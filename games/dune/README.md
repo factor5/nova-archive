@@ -11,7 +11,8 @@ The pilot book game. This folder is its self-contained package. General rules an
 | Status | beta (behind "Show games (beta)") |
 | Identity and text | `game.json` |
 | Logic and drawing | `game.js` |
-| Tuning | `tuning.js` |
+| Tuning | `tuning.js` (`C` for the game, `S` for sound levels) |
+| Sound and vibration | `sounds.js` (section 9) |
 | Frame | `frame.css` |
 | Tests | `tests/dune.feature`, `tests/steps_dune.py` (section 8) |
 
@@ -80,7 +81,8 @@ All values are in `tuning.js` (world units and seconds; joystick values in scree
 |---|---|---|---|
 | 1 | "The touch control is too unresponsive; it's almost impossible to move slow." | Joystick radius 60 → 110 px, dead zone, curved response (silent range about 3.5 → 10 mm); base follows the thumb; inner ring | #12 |
 | 2 | "The worm starts moving too fast when it detects me." | Hunt speed 70–130 → 58–105; gradual speed-up instead of a jump | #13 |
-| — | "It feels OK now." Stop rule passed. | Intro line and tips; decorative frame; turning the phone mid-run fixed | this PR |
+| — | "It feels OK now." Stop rule passed. | Intro line and tips; decorative frame; turning the phone mid-run fixed | #14 |
+| — | "I need some sound." | Sound effects and vibration (section 9), mute and vibration switches | this PR |
 
 ## 8. Game-specific tests
 In `tests/dune.feature` (the shared shell is covered by `tests/features/13-games.feature` at the repo root):
@@ -89,4 +91,23 @@ In `tests/dune.feature` (the shared shell is covered by `tests/features/13-games
 - GM-11: a full run (fixed seed, 3× speed) collects spice, ends, and keeps the best score.
 - GM-16: changing direction after a long drag is immediate (the base follows the thumb).
 - GM-18: turning the phone mid-run keeps the game going.
+- GM-22: a full run plays its key sounds (start, footsteps, spice, the ending, new best) and vibrates (spice, the ending, new best). Only that each moment fires; how it sounds is for the playtest.
 - GM-14 (manual): the playtest checklist on the phone.
+
+## 9. Sound and vibration
+Sound effects only, no music. Everything is made in code (`sounds.js`, on the engine's audio service); no sound files. Levels and ranges are `S` in `tuning.js`: first guesses, to be balanced in the playtest. Phone speakers play little below about 150 Hz, so the low sounds carry their weight in the harmonics above that.
+
+| Moment | Sound | Vibration |
+|---|---|---|
+| Start screen | Quiet desert wind with a slow, deep thrum | |
+| Worm roaming | Rumble and growl under the sand; louder, brighter and faster-pulsing as it gets closer (from 260 units away), panned toward it | |
+| Worm hears you | A falling growl as it starts to hunt | Double pulse |
+| Worm hunting | The same rumble, harder and with a quicker pulse | |
+| Footsteps | Sand shuffles, one every 16 units walked; soft at a walk, louder and brighter at a run | |
+| Storm | Wind that swells and rises as the edge gets near (from 190 units), grit when it is very close | Light pulses while it is right on you |
+| Spice | A short bright chime | Tiny tick |
+| Taken by the worm | Roar and crunch, then silence | Long buzz |
+| Lost in the storm | The wind howls up, then fades | Building pattern |
+
+The engine adds the sounds every game shares (button clicks, pause and resume, Start and Play again, the new-best cue during a run and the flourish on the game-over screen) and the settings: a sound button in the top bar (or **M**), and "Vibration: on/off" on the start and pause screens. See `../engine/README.md`.
+

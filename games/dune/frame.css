@@ -13,6 +13,7 @@
 .game-dune .gtitle::before,.game-dune .gtitle::after{content:"◆";color:var(--d-spice);font-size:10px;vertical-align:middle;margin:0 .5em}
 .game-dune .gbar .gbtn{background:transparent;color:var(--d-gold);border-color:var(--d-gold)}
 .game-dune .gscore{color:var(--d-sand)}
+@media (max-width:480px){.game-dune .gtitle{letter-spacing:.06em}.game-dune .gtitle::before,.game-dune .gtitle::after{display:none}}
 
 /* frame around the play area: a diamond chain on dark rust, with a gold inner rule */
 .game-dune .gframe{margin:0 6px 6px;padding:10px;border-radius:4px;

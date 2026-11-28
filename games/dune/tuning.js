@@ -11,3 +11,14 @@ export const C={
   // joystick, in screen pixels: full speed at joyR; nothing within joyDead; joyCurve > 1 gives more room for slow, quiet walking
   joyR:110, joyDead:8, joyCurve:1.6
 };
+
+/* Sound levels (gain 0..1, before the engine's limiter) and ranges in world units. First guesses, to be balanced in the author's playtest. */
+export const S={
+  wormHearRange:260,            // the worm's rumble starts this far away and grows as it gets closer
+  wormBase:0.015, wormGain:0.32, wormGrowl:0.16,
+  stormHearRange:190,           // the wind grows as the storm's edge gets this close
+  windBase:0.02, windGain:0.30, grit:0.12,
+  stepLen:16,                   // world units between footsteps
+  stepQuiet:0.03, stepLoud:0.22,
+  introWind:0.07, introThrum:0.09
+};

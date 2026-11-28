@@ -3,7 +3,9 @@ Game-specific steps live with each game, in games/<slug>/tests/.
 The shell scenarios use Spice Run as the game to drive.
 
 The game reads window.__gameTest = {seed, speed} when it first loads: a fixed seed makes runs repeatable,
-speed > 1 runs the game faster so a whole run fits in a test. window.__gameState() then returns the game state."""
+speed > 1 runs the game faster so a whole run fits in a test. window.__gameState() then returns the game state,
+and window.__gameAudio() the sound log (names of sounds played and 'vibrate:<name>'), the audio state and the settings.
+navigator.vibrate is replaced by a stub, so the vibration switch shows in every browser and nothing really vibrates."""
 from playwright.sync_api import expect
 from steps.common import step, go_tab, go_book, T
 
@@ -12,12 +14,15 @@ GAME = '#gameRoot'
 
 
 def hook(env, speed=1):
-    js = 'window.__gameTest={seed:%d,speed:%s};' % (SEED, speed)
+    js = 'window.__gameTest={seed:%d,speed:%s};navigator.vibrate=function(){return true};' % (SEED, speed)
     env.page.context.add_init_script(js)
     env.page.evaluate(js)
 
 
 def state(env): return env.page.evaluate('window.__gameState && window.__gameState()')
+
+
+def audio(env): return env.page.evaluate('window.__gameAudio && window.__gameAudio()')
 
 
 def phase(env, p): expect(env.page.locator(GAME)).to_have_attribute('data-phase', p, timeout=T)
@@ -85,6 +90,7 @@ def _start_screen(env):
 @step(r'I tap the game button "(?P<b>[^"]+)"')
 def _game_btn(env, b):
     if b == 'Pause': env.page.click(GAME + ' [data-g=pause]')
+    elif b == 'Sound': env.page.click(GAME + ' [data-g=sound]')
     elif b == '← Book': env.page.click(GAME + ' .gbar [data-g=back]')
     else: env.page.click('#gPanel button:text-is("%s")' % b)
 
@@ -161,3 +167,43 @@ def _frame(env):
 def _no_overflow(env):
     d = env.page.evaluate("[document.documentElement.scrollWidth-document.documentElement.clientWidth, (e=>e.scrollWidth-e.clientWidth)(document.getElementById('gameRoot'))]")
     assert d[0] <= 0 and d[1] <= 0, d
+
+
+@step(r'the sound is (?P<v>on|off)')
+def _sound(env, v):
+    expect(env.page.locator(GAME + ' [data-g=sound]')).to_have_attribute('aria-pressed', 'false' if v == 'on' else 'true')
+    assert audio(env)['sound'] == (v == 'on')
+
+
+@step(r'the game makes no sound')
+def _silent(env):
+    n = len(audio(env)['log'])
+    env.page.click(GAME + ' [data-g=pause]'); phase(env, 'paused')
+    env.page.click('#gPanel button:text-is("Resume")'); phase(env, 'play')
+    env.page.wait_for_timeout(300)
+    log = audio(env)['log']
+    assert len(log) == n, log[n:]
+    env.page.wait_for_function("__gameAudio().state!=='running'", timeout=T)
+
+
+@step(r'I press the key "(?P<key>[^"]+)"')
+def _press(env, key): env.page.keyboard.press(key)
+
+
+@step(r'the game audio is (?P<v>stopped|running)')
+def _audio_state(env, v):
+    env.page.wait_for_function("__gameAudio().state%s'running'" % ('!==' if v == 'stopped' else '==='), timeout=T)
+
+
+@step(r'the start screen shows "(?P<t>[^"]+)"')
+def _start_shows(env, t):
+    phase(env, 'start')
+    expect(env.page.locator('#gPanel button', has_text=t)).to_be_visible()
+
+
+@step(r'the sound log includes "(?P<names>[^"]+)"')
+def _log_has(env, names):
+    """Comma-separated names; "a|b" means either a or b."""
+    log = set(audio(env)['log'])
+    for want in [n.strip() for n in names.split(',')]:
+        assert any(alt in log for alt in want.split('|')), (want, sorted(log))

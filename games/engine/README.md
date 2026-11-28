@@ -1,21 +1,23 @@
 # Game engine
 
-The layer every book game runs in: the full-screen game screen, the loop, and KAPLAY. It knows nothing about Nova Archive or any particular game. The host (in this app, `js/games.js`) passes a game's manifest and a few callbacks; the game package supplies the rest through the contract below.
+The layer every book game runs in: the full-screen game screen, the loop, sound and vibration, and KAPLAY. It knows nothing about Nova Archive or any particular game. The host (in this app, `js/games.js`) passes a game's manifest and a few callbacks; the game package supplies the rest through the contract below.
 
 | File | What |
 |---|---|
 | `shell.js` | Opens and closes the game screen, runs the loop, shows the panels, handles pause and auto-pause |
+| `audio.js` | Sound and vibration service (Web Audio, no sound files), plus the sounds every game shares |
 | `shell.css` | Default look of the game screen (loaded by `shell.js` on first open) |
 | `vendor/kaplay.mjs` | KAPLAY 3001.0.19, MIT ([`vendor/kaplay.LICENSE.md`](vendor/kaplay.LICENSE.md)), unchanged except the source map line |
 
 ## Host API
 ```js
 import {open} from 'games/engine/shell.js';
-const h = await open(manifest, {best, saveBest, back});
+const h = await open(manifest, {best, saveBest, back, prefs, savePrefs});
 h.close();
 ```
 - `manifest`: the game's `game.json` (from the catalog).
 - `best`: the best score so far. `saveBest(n)`: store a new score, return `true` if it is a new best. `back()`: the player asked to leave.
+- `prefs`: the player's settings for all games, `{sound, vibrate}` (both `true` if missing). `savePrefs(prefs)`: called when the player changes one; the host stores it.
 - The engine loads `games/<slug>/game.js` (and `frame.css`) relative to itself, so the host page's location does not matter.
 
 ## Game package contract
@@ -37,8 +39,8 @@ A game lives in `games/<slug>/` (the slug is the folder name).
 
 ### `game.js`
 ```js
-export default function start(k, {seed, canvas, reducedMotion, onScore, onGameOver}) {
-  return {update(dt) {}, draw() {}, destroy() {}, state() {}};
+export default function start(k, {seed, canvas, reducedMotion, audio, onScore, onGameOver}) {
+  return {update(dt) {}, draw() {}, destroy() {}, phase(p) {}, state() {}};
 }
 ```
 - `k`: the KAPLAY context on the engine's canvas: drawing, `dt`, keys.
@@ -46,10 +48,28 @@ export default function start(k, {seed, canvas, reducedMotion, onScore, onGameOv
 - `onScore(n)`: report the running score. `onGameOver(score, reason)`: end the run; `reason` is shown as the heading and picks the tip.
 - `update(dt)`: called only while playing, in steps of at most 1/30 s. Use `dt` for all movement (screens may run at 144 Hz).
 - `draw()`: called every frame, also while paused.
-- `destroy()`: remove anything you added, such as pointer listeners on `canvas`.
+- `audio`: the sound and vibration service (below).
+- `phase(p)`: optional, called on every phase change (`start`, `play`, `paused`, `over`): start or fade the game's continuous sounds.
+- `destroy()`: remove anything you added, such as pointer listeners on `canvas`, and stop your sound layers.
 - `state()`: optional, for tests only.
 - Resizing: check `k.width()` and `k.height()` each frame. KAPLAY resizes the canvas after the window's resize event.
 - Imports: only from your own package.
+
+### Sound and vibration (`audio`)
+Sound effects are made in code with the Web Audio API; there are no sound files.
+
+| Call | What |
+|---|---|
+| `audio.play(name, fn)` | A named one-shot: `fn` makes it with `tone()` and `noise()`. Skipped while sound is off; the name goes to the test log |
+| `audio.tone({f, f1, type, dur, gain, attack, at, pan, lp, lp1})` | A tone; `f → f1` glides the pitch, `lp → lp1` a low-pass filter, `at` delays it (seconds) |
+| `audio.noise({filter, f, f1, q, dur, gain, attack, at, pan})` | A burst of filtered noise (sand, wind, crunch) |
+| `audio.layer({source, filter, freq, q, pitch, rate, depth})` | A continuous sound (`source`: `noise` or an oscillator type), silent at first. Returns `{set({gain, freq, q, pitch, pan, rate, depth}), stop()}`; `set()` glides, so call it every update. `rate`/`depth` pulse the volume |
+| `audio.vibrate(name, pattern)` | Vibrate (ms, or `[on, off, on, …]`) if the player has vibration on and the device can |
+| `audio.sound`, `audio.vibration`, `audio.canVibrate` | Current settings and device support |
+
+The engine handles the rest: starting audio on the first tap (browsers require one), the sound button in the top bar and the **M** key, the vibration switch on the start and pause screens (only where the device can vibrate), suspending audio while paused, in the background and when muted, a limiter on the output, and the shared sounds: button clicks, pause and resume, Start and Play again, a cue when the running score passes the best score (if there was one), and a flourish on the game-over screen for a new best.
+
+Phone speakers play little below about 150 Hz: give low sounds harmonics above that (a sawtooth through a low-pass filter, band-passed noise).
 
 ### `frame.css`: decorative frame
 Scope every rule with `.game-<slug>`. Hooks:
@@ -57,7 +77,7 @@ Scope every rule with `.game-<slug>`. Hooks:
 | Hook | What |
 |---|---|
 | `.game-<slug>` | The whole screen (background, colours) |
-| `.gbar`, `.gtitle`, `.gscore`, `.gbtn` | Top bar and buttons |
+| `.gbar`, `.gtitle`, `.gscore`, `.gbtn` | Top bar and buttons (`.gbtn.gicon`: the sound button) |
 | `.gframe` | Frame around the play area (padding, border pattern) |
 | `.gc.tl`, `.gc.tr`, `.gc.bl`, `.gc.br` | Corner ornaments (hidden unless styled) |
 | `.gstage` | The play area |
@@ -67,6 +87,7 @@ Rules: CSS and inline SVG only; leave the play area at least the screen width mi
 
 ## Behaviour
 - Phases: `start` → `play` ⇄ `paused` → `over` → `play` (Play again). Exposed as `#gameRoot[data-phase]`, with the score in `data-score`.
-- Auto-pause when the page is hidden or loses focus; Escape or P pauses.
+- Auto-pause when the page is hidden or loses focus; Escape or P pauses; M turns sound on or off.
+- On narrow screens (480 px or less) the back button shows only its arrow, to leave room for the title.
 - KAPLAY runs with `global: false`, `maxFPS: 60`, pixel density at most 2, and the game stage as `root` (otherwise it restyles the host's `<html>` and `<body>`). After `quit()` the engine clears KAPLAY's module state (`_k.k = null`) so the next game starts clean.
-- Test hook: if `window.__gameTest = {seed, speed}` is set before the engine loads, it uses that seed, runs the game `speed` times faster, and exposes `window.__gameState()`.
+- Test hook: if `window.__gameTest = {seed, speed}` is set before the engine loads, it uses that seed, runs the game `speed` times faster, and exposes `window.__gameState()` and `window.__gameAudio()` (`{log, state, sound, vibration}`: the names of the sounds played and `vibrate:<name>` for each vibration, and the audio context state).
