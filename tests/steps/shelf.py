@@ -275,7 +275,7 @@ def _filled_and_btn(env, n, b):
 
 @step(r'the cards are "Dune", "Neuromancer", "Hyperion"')
 def _cards_ordered(env):
-    assert env.page.eval_on_selector_all('#results .card h3 a', 'e=>e.map(x=>x.textContent)') == ['Dune', 'Neuromancer', 'Hyperion']
+    assert env.page.eval_on_selector_all('#results .card h3 a:not(.gico)', 'e=>e.map(x=>x.textContent)') == ['Dune', 'Neuromancer', 'Hyperion']
 
 
 @step(r'I tap "✓ Finish" on "(?P<t>[^"]+)" and then "Save"')

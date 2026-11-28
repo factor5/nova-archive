@@ -67,7 +67,7 @@ def open_hash(env, h):
 def card(env, title):
     """Locator for the card of a book, searching for it if it is not on the current page."""
     page = env.page
-    loc = page.locator('#results .card', has=page.locator('h3 a', has_text=re.compile('^%s$' % re.escape(title))))
+    loc = page.locator('#results .card', has=page.locator('h3 a:not(.gico)', has_text=re.compile('^%s$' % re.escape(title))))
     if loc.count() == 0 and page.locator('#q').count():
         page.fill('#q', title); env.searched = True
         try: loc.first.wait_for(state='visible', timeout=3000)
@@ -158,11 +158,11 @@ def _no_now(env): expect(env.page.locator('#nowReading')).to_be_hidden()
 
 
 @step(r'the first card is "(?P<t>[^"]+)"')
-def _first(env, t): expect(env.page.locator('#results .card h3 a').nth(0)).to_have_text(t)
+def _first(env, t): expect(env.page.locator('#results .card h3 a:not(.gico)').nth(0)).to_have_text(t)
 
 
 @step(r'the second card is "(?P<t>[^"]+)"')
-def _second(env, t): expect(env.page.locator('#results .card h3 a').nth(1)).to_have_text(t)
+def _second(env, t): expect(env.page.locator('#results .card h3 a:not(.gico)').nth(1)).to_have_text(t)
 
 
 @step(r'the card for "(?P<t>[^"]+)" shows the author "(?P<a>[^"]+)"')
@@ -206,7 +206,7 @@ def _search2(env, t): _search(env, t)
 
 @step(r'the cards are (?P<ts>.+?)(?: in some order)?')
 def _cards_are(env, ts):
-    got = env.page.eval_on_selector_all('#results .card h3 a', 'e=>e.map(x=>x.textContent)')
+    got = env.page.eval_on_selector_all('#results .card h3 a:not(.gico)', 'e=>e.map(x=>x.textContent)')
     want = split_titles(ts)
     assert sorted(got) == sorted(want) if 'some order' in ts or True else got == want, (got, want)
 
@@ -618,16 +618,16 @@ def _open_book(env, t): go_book(env, t)
 
 
 @step(r'I tap the title "(?P<t>[^"]+)" on its card')
-def _title_card(env, t): card(env, t).locator('h3 a').click(); env.page.wait_for_selector('.bpage')
+def _title_card(env, t): card(env, t).locator('h3 a:not(.gico)').click(); env.page.wait_for_selector('.bpage')
 
 
 @step(r'I tap the title in the book preview dialog')
 def _title_dlg(env):
-    card(env, 'Ancillary Justice').locator('h3 a')  # ensure present
+    card(env, 'Ancillary Justice').locator('h3 a:not(.gico)')  # ensure present
     env.page.evaluate("localStorage.setItem('nova-archive-v1', JSON.stringify({v:2,read:[],lists:[],reading:{'ancillary-justice--ann-leckie':Date.now()},meta:{},custom:[]}))")
     env.page.reload(); wait_ready(env)
     env.page.locator('#nowReading .ncard').click()
-    dialog(env).locator('a.bl, h3 a').first.click(); env.page.wait_for_selector('.bpage')
+    dialog(env).locator('a.bl, h3 a:not(.gico)').first.click(); env.page.wait_for_selector('.bpage')
 
 
 @step(r'I tap the title in a reading list')
@@ -726,7 +726,7 @@ def _enter_book(env, t, a, y):
 @step(r'searching for "(?P<q>[^"]+)" finds "(?P<t>[^"]+)"')
 def _finds(env, q, t):
     env.page.fill('#q', q); env.page.wait_for_timeout(300)
-    expect(env.page.locator('#results .card h3 a')).to_have_text(t)
+    expect(env.page.locator('#results .card h3 a:not(.gico)')).to_have_text(t)
 
 
 @step(r'the book page for "(?P<t>[^"]+)" opens with the note "(?P<n>[^"]+)"')
@@ -808,7 +808,7 @@ def _del_twice(env):
 @step(r'the Library is shown without "(?P<t>[^"]+)"')
 def _lib_without(env, t):
     expect(env.page.locator('#results')).to_be_visible()
-    assert t not in ' '.join(env.page.locator('#results .card h3 a').all_inner_texts())
+    assert t not in ' '.join(env.page.locator('#results .card h3 a:not(.gico)').all_inner_texts())
 
 
 @step(r'its read mark, rating, note and list entries are gone from the saved data')

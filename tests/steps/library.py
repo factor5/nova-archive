@@ -52,7 +52,7 @@ def _every_author(env, a):
 
 
 @step(r'the card for "(?P<t>[^"]+)" is shown')
-def _card_shown(env, t): expect(env.page.locator('#results .card h3 a', has_text=t).first).to_be_visible()
+def _card_shown(env, t): expect(env.page.locator('#results .card h3 a:not(.gico)', has_text=t).first).to_be_visible()
 
 
 @step(r'I select the "(?P<a>[^"]+)" award filter again')
@@ -130,7 +130,7 @@ def _award_groups(env, hs):
 def _group_first(env, g, t):
     env.group = g; expand_all(env)
     h = env.page.locator('#results .group', has=env.page.locator('h2', has_text=re.compile('^%s$' % g))).first
-    first = h.locator('xpath=following-sibling::div[contains(@class,"grid")][1]').locator('.card h3 a').first
+    first = h.locator('xpath=following-sibling::div[contains(@class,"grid")][1]').locator('.card h3 a:not(.gico)').first
     expect(first).to_have_text(t)
 
 
@@ -152,7 +152,7 @@ def _first_author(env, a): expect(env.page.locator('#results .card .author').fir
 
 @step(r'the card titles are in ascending locale order')
 def _title_order(env):
-    assert env.page.evaluate("""()=>{const t=[...document.querySelectorAll('#results .card h3 a')].map(a=>a.textContent);
+    assert env.page.evaluate("""()=>{const t=[...document.querySelectorAll('#results .card h3 a:not(.gico)')].map(a=>a.textContent);
       return t.every((x,i)=>i===0||t[i-1].localeCompare(x)<=0)}""")
 
 

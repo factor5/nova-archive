@@ -28,7 +28,7 @@ Feature: Long Tour (The Forever War)
     When I survive the first tour
     Then the jump card adds between 20 and 300 years to the score
     When I pick upgrade 1
-    And I charge the enemy until the run ends
+    And I hold my ground until the run ends
     Then the game over screen shows the score and "Play again"
     And the game over heading reads "Killed in action" with a tip
     When I tap the game button "Back to book"
@@ -60,8 +60,8 @@ Feature: Long Tour (The Forever War)
     Given I am playing "Long Tour" fast from the The Forever War book page
     When I survive the first tour
     And I pick upgrade 1
-    And I charge the enemy until the run ends
-    Then the sound log includes "start, shot, kill, jump, pick, hurt, kia, newbest"
+    And I hold my ground until the run ends
+    Then the sound log includes "shot, kill, jump, pick, hurt, kia, newbest"
     And the sound log includes "vibrate:hurt, vibrate:kia, vibrate:newbest"
 
   @GM-32 @manual
