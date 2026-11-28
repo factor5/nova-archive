@@ -2,6 +2,7 @@
 import {AW} from './config.js';
 import {$,esc} from './util.js';
 import {S,hasNote,rating} from './state.js';
+import {gameIcon} from './games.js';
 export function badge(e){
   const a=AW[e.award]||{short:e.award,color:'#999'};
   return `<span class="b ${e.result==='winner'?'w':'dim'}" style="--c:${a.color}" title="${esc(e.award)} ${e.year} — ${e.result}">${e.result==='winner'?'★ ':''}${esc(a.short)} ${e.year}</span>`;
@@ -35,7 +36,7 @@ export function card(b){
   const hasWin=b.wins>0;
   const inLists=S.lists.filter(l=>l.books.includes(b.id)).length;
   return `<article class="card ${hasWin?'win':''} ${r?'is-read':''} ${S.reading[b.id]?'is-reading':''}" data-id="${esc(b.id)}">
-    <h3><a class="bl" href="#book/${esc(encodeURIComponent(b.id))}" data-act="gobook" data-v="${esc(b.id)}">${esc(b.title)}</a></h3>
+    <h3><a class="bl" href="#book/${esc(encodeURIComponent(b.id))}" data-act="gobook" data-v="${esc(b.id)}">${esc(b.title)}</a>${gameIcon(b.id)}</h3>
     <button class="author" data-act="author" data-v="${esc(b.author)}" title="Show all books by this author">${esc(b.author)}</button>
     <div class="badges">${b.custom?`<span class="b mine">My book${b.year?' · '+b.year:''}</span>`:b.entries.map(badge).join('')}</div>
     ${linkRow(b)}

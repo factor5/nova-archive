@@ -36,7 +36,7 @@ One game per winner book is out of scope: 296 of the 1,329 books have at least o
 
 ## 3. Player experience and navigation
 
-- **Entry point:** a **Play** button in a "Game" panel on the book page, shown only for books that have a game. No Games tab or library filter while there are at most 3 games.
+- **Entry point:** a **Play** button in a "Game" panel on the book page, shown only for books that have a game. A small game icon next to the title on the book's card opens the book page scrolled to that panel. No Games tab or library filter while there are at most 3 games.
 - **Beta switch:** until the author approves a game, it is hidden for everyone. **"Show games (beta)"** on the About page shows games on that device (local storage, not synced). The switch is removed once games are released.
 - **Shell around every game:** start screen (title, intro line, how to play), pause, restart, score and best score, game-over screen (reason, score, tip), and an always visible **Back to book**. The game never traps the user.
 - **Decorative frame:** every game has its own frame around the play area, in the spirit of its book (4.6). Not bare borders.
@@ -49,7 +49,7 @@ One game per winner book is out of scope: 296 of the 1,329 books have at least o
 ### 4.0 Layers and folders
 ```
 js/ css/                 the Nova Archive app (knows nothing about games, except the bridge)
-js/games.js              bridge: Game panel, beta switch, best scores, #play route; the only app file that imports from games/
+js/games.js              bridge: card game icon, Game panel, beta switch, best scores, sound settings, #play route; the only app file that imports from games/
 games/catalog.js         generated list of games (from each game.json), precached
 games/engine/            engine: game layer, loop, KAPLAY; knows nothing about the app or any game
 games/<slug>/            one package per game: code, text, tuning, frame, docs, tests, assets
@@ -171,7 +171,7 @@ Each game is a folder `games/<slug>/`:
 ## 9. Test plan and process
 
 ### 9.1 Automated (pytest-bdd + Playwright)
-- `tests/features/13-games.feature` covers the shared shell: beta switch, Play, frame stylesheet, start screen, pause, resume and restart, auto-pause, back by button and by browser, best score, phone layout, the sound button (mute, kept, M key), audio stopping on pause and in the background, the vibration switch. It drives Spice Run as the example game.
+- `tests/features/13-games.feature` covers the shared shell: beta switch, Play, frame stylesheet, start screen, pause, resume and restart, auto-pause, back by button and by browser, best score, phone layout, the sound button (mute, kept, M key), audio stopping on pause and in the background, the vibration switch, and the game icon on book cards. It drives Spice Run as the example game.
 - Each game keeps its own scenarios in `games/<slug>/tests/`; `tests/test_features.py` and `tests/conftest.py` pick them up, and `-m f13` runs all game tests.
 - Per game: a smoke check with a **fixed random seed** (loads, responds to input, a run can end) and tests for game logic that could break silently.
 - **What gets an automated test:** the shell and wiring, and logic that could break silently. **Tuning values** (speeds, ranges, curves) get no tests: they change on purpose after playtests, and the author's playtests check them.
