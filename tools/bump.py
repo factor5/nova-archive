@@ -5,7 +5,8 @@ Run from anywhere:  python3 tools/bump.py        (next number)
                     python3 tools/bump.py 25     (explicit number)
 
 Updates: the ?v=N on CSS/JS URLs and the app-version meta tag in index.html, VERSION in sw.js.
-Also lists every css/*.css and js/*.js file in the service worker's precache list.
+Also lists every css/*.css and js/*.js file in the service worker's precache list, and rebuilds
+games/catalog.js (the list of games) from games/*/game.json; the catalog is precached too, so book pages know their game offline.
 """
 import glob, os, re, sys
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
@@ -15,7 +16,11 @@ sw = open(path('sw.js')).read()
 cur = int(re.search(r"VERSION = 'nova-v(\d+)'", sw).group(1))
 new = int(sys.argv[1]) if len(sys.argv) > 1 else cur + 1
 
-files = sorted(glob.glob(path('css', '*.css'))) + sorted(glob.glob(path('js', '*.js')))
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from games_catalog import catalog
+open(path('games', 'catalog.js'), 'w', encoding='utf-8').write(catalog(root))
+files = sorted(glob.glob(path('css', '*.css'))) + sorted(glob.glob(path('js', '*.js'))) + [path('games', 'catalog.js')]
 rel = [os.path.relpath(f, root).replace(os.sep, '/') for f in files]
 shell = "const SHELL = ['./', 'index.html', " + ', '.join("'%s'" % f for f in rel) + ", 'data.json', 'firebase-config.js', 'manifest.webmanifest',\n  'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];"
 sw = re.sub(r"VERSION = 'nova-v\d+'", "VERSION = 'nova-v%d'" % new, sw)

@@ -1,39 +1,39 @@
-/* Game shell: the full-screen layer around every game (top bar, start, pause, game over, best score, auto-pause).
-   The game module draws in a canvas; everything else here is plain HTML so it stays accessible and testable.
-
-   Game module contract (js/games/<slug>.js):
-     export const meta = {background: '#rrggbb', help: ['line', ...], intro?: 'line', tips?: {reason: 'line'}, frame?: true}
-       intro: shown at the top of the start screen. tips: shown on the game-over screen for that reason.
-       frame: load css/games/<slug>.css, the game's decorative frame (styles .game-<slug>, .gframe, .gc corners, .gpanel).
-     export default function start(k, {seed, canvas, reducedMotion, onScore, onGameOver})
-       -> {update(dt), draw(), destroy(), state?()}
-   The shell owns the loop: it calls update(dt) only while playing (dt in seconds, small steps), draw() every frame.
-   onScore(n) reports the running score, onGameOver(score, reason) ends the run. */
-import kaplay,{_k} from '../vendor/kaplay.mjs';
+/* Game engine: the full-screen layer around every game (top bar, frame, start, pause, game over, best score, auto-pause),
+   the loop and the KAPLAY setup. The game draws in a canvas; everything else here is plain HTML so it stays accessible and testable.
+   Knows nothing about the host app: the host passes the game's manifest (game.json) and a few callbacks.
+   The contract for game packages is in games/engine/README.md. */
+import kaplay,{_k} from './vendor/kaplay.mjs';
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Test hook (set by the test suite before the page loads): {seed, speed}. Never set in normal use. */
-const TEST=(typeof window!=='undefined'&&window.__novaGameTest)||null;
+const TEST=(typeof window!=='undefined'&&window.__gameTest)||null;
 
+/* Waits (briefly) for a stylesheet so the screen does not flash unstyled. */
+function sheet(href,tag){
+  const l=document.createElement('link');l.rel='stylesheet';l.href=href;l.dataset.gameCss=tag;
+  return new Promise(res=>{l.onload=l.onerror=()=>res(l);setTimeout(()=>res(l),1500);document.head.appendChild(l)});
+}
+let shellCss=null;
+const pkg=(g,file)=>new URL('../'+g.slug+'/'+file,import.meta.url).href;   // games/<slug>/<file>, wherever the host page lives
+
+/* g: the game's manifest (game.json). opts: {best, saveBest(n) -> isNewBest, back()}. Returns {close()}. */
 export async function open(g,opts){
-  const mod=await import('./'+g.slug+'.js');
-  const meta=mod.meta||{};
+  const mod=await import(pkg(g,'game.js'));
+  const meta=g;
+  const label=esc(g.scoreLabel||'Score');
   const root=document.createElement('div');
   root.id='gameRoot';root.className='game game-'+g.slug;
   root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label',g.title);
   root.innerHTML=`<div class="gbar">
       <button type="button" class="gbtn" data-g="back">← Book</button>
       <div class="gtitle">${esc(g.title)}</div>
-      <div class="gscore" aria-live="off"><span>Spice <b id="gScore">0</b></span><span>Best <b id="gBest">${opts.best}</b></span></div>
+      <div class="gscore" aria-live="off"><span>${label} <b id="gScore">0</b></span><span>Best <b id="gBest">${opts.best}</b></span></div>
       <button type="button" class="gbtn" data-g="pause" aria-label="Pause">❚❚</button>
     </div>
     <div class="gframe"><div class="gstage"><canvas id="gCanvas" tabindex="0" aria-label="${esc(g.title)} play area"></canvas><div class="gpanel" id="gPanel"></div></div>
       <i class="gc tl" aria-hidden="true"></i><i class="gc tr" aria-hidden="true"></i><i class="gc bl" aria-hidden="true"></i><i class="gc br" aria-hidden="true"></i></div>`;
-  let css=null;
-  if(meta.frame){   // wait (briefly) for the frame stylesheet so the game does not flash unstyled
-    css=document.createElement('link');css.rel='stylesheet';css.href='css/games/'+g.slug+'.css';css.dataset.gameCss=g.slug;
-    await new Promise(res=>{css.onload=css.onerror=res;setTimeout(res,1500);document.head.appendChild(css)});
-  }
+  if(!shellCss||!shellCss.isConnected)shellCss=await sheet(new URL('./shell.css',import.meta.url).href,'engine');
+  const css=meta.frame?await sheet(pkg(g,'frame.css'),g.slug):null;
   document.body.appendChild(root);
   document.documentElement.classList.add('game-open');
   const $=s=>root.querySelector(s);
@@ -74,7 +74,7 @@ export async function open(g,opts){
   function over(reason){
     const isNew=opts.saveBest(score);
     if(isNew){bestNow=score;$('#gBest').textContent=score}
-    panel.innerHTML=`<h2>${esc(reason||'Game over')}</h2><p class="gbig">Spice: <b id="gFinal">${score}</b></p>
+    panel.innerHTML=`<h2>${esc(reason||'Game over')}</h2><p class="gbig">${label}: <b id="gFinal">${score}</b></p>
       <p>${isNew?'New best score!':'Best: '+bestNow}</p>${meta.tips&&meta.tips[reason]?`<p class="gtip">${esc(meta.tips[reason])}</p>`:''}
       <div class="gacts"><button type="button" class="gbtn big" data-g="again">Play again</button>${backBtn}</div>`;
     setPhase('over');
@@ -104,7 +104,7 @@ export async function open(g,opts){
     root.dataset.score=score;
   });
   k.onDraw(()=>{if(game)game.draw()});
-  if(TEST)window.__novaGameState=()=>game&&game.state?game.state():null;
+  if(TEST)window.__gameState=()=>game&&game.state?game.state():null;
 
   newGame();showStart();
 
@@ -119,7 +119,6 @@ export async function open(g,opts){
     root.remove();
     if(css)css.remove();
     document.documentElement.classList.remove('game-open');
-    if(TEST)delete window.__novaGameState;
-    const p=document.getElementById('playBtn');if(p)p.focus({preventScroll:true});
+    if(TEST)delete window.__gameState;
   }};
 }

@@ -1,34 +1,8 @@
-/* Spice Run (Dune): top-down survival, endless score run. Game spec: docs/games/dune/README.md.
+/* Spice Run (Dune): game logic and drawing. Spec: games/dune/README.md. Text: game.json. Tuning: tuning.js.
    Collect spice. Moving fast makes noise; noise draws the worm. The storm moves in from the top; spice pushes it back.
-   World units: the shorter side of the play area is always 360 units, so the game feels the same on any screen. */
-
-export const meta={
-  background:'#d8b57c',
-  frame:true,
-  intro:'Betrayed and hunted, you have fled into the deep desert. The storm that hid you is still at your back, and something vast moves under the sand.',
-  tips:{
-    'Taken by the worm':'Tip: the desert people walk without rhythm. Slow, soft steps do not carry through the sand, so stay inside the inner ring when the worm is near.',
-    'Lost in the storm':'Tip: every spice you gather pushes the storm back. Creeping keeps you safe from the worm, but not from the storm.'
-  },
-  help:[
-    'Drag anywhere to move (arrow keys or WASD on a keyboard, hold Shift to run).',
-    'The further you drag, the faster you go, and the more noise you make. Noise draws the worm.',
-    'The storm moves in from the top. Collect spice to push it back.'
-  ]
-};
-
-/* Tuning knobs, all in world units and seconds. Changed after playtests. */
-const C={
-  side:360, playerR:9, maxSpeed:140, quietBelow:0.35,
-  noiseUp:2.5, noiseDown:0.6, hearAt:0.3,
-  wormR:13, wormRoam:35, wormHunt:58, wormHuntLoud:47, wormTurn:2.2, wormLen:16,
-  wormAccel:40, wormBrake:80,   // the worm speeds up gradually when it hears you (units/s per second), slows down faster
-  stormSpeed:9, stormPush:28, stormStart:-20,
-  spiceCount:4, spiceR:6, pickup:15, respawn:0.6,
-  rampSeconds:120, maxDiff:1.8,
-  // joystick, in screen pixels: full speed at joyR; nothing within joyDead; joyCurve > 1 gives more room for slow, quiet walking
-  joyR:110, joyDead:8, joyCurve:1.6
-};
+   World units: the shorter side of the play area is always 360 units, so the game feels the same on any screen.
+   Implements the engine contract (games/engine/README.md); imports nothing outside this package. */
+import {C} from './tuning.js';
 
 function rng(seed){let a=seed>>>0;return ()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296}}
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;

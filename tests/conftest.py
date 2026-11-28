@@ -7,7 +7,10 @@ import functools, http.server, json, os, re, socketserver, threading
 import pytest
 from playwright.sync_api import sync_playwright
 
-pytest_plugins = ['steps.common', 'steps.sync', 'steps.offline', 'steps.themes', 'steps.nav', 'steps.integrity', 'steps.library', 'steps.shelf', 'steps.lists', 'steps.pages', 'steps.games']
+import glob as _glob, sys as _sys
+_GAME_TESTS = sorted(_glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'games', '*', 'tests')))
+_sys.path[:0] = [os.path.abspath(d) for d in _GAME_TESTS]   # each game's steps_<slug>.py
+pytest_plugins = ['steps.common', 'steps.sync', 'steps.offline', 'steps.themes', 'steps.nav', 'steps.integrity', 'steps.library', 'steps.shelf', 'steps.lists', 'steps.pages', 'steps.games'] + sorted(os.path.basename(f)[:-3] for d in _GAME_TESTS for f in _glob.glob(os.path.join(d, 'steps_*.py')))
 from playwright.sync_api import expect as _expect
 _expect.set_options(timeout=6000)
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
@@ -122,3 +125,4 @@ def pytest_collection_modifyitems(items):
         if tpl is not None:
             m = re.match(r'(\d\d)-', os.path.basename(tpl.feature.filename))
             if m: item.add_marker(getattr(pytest.mark, 'f' + m.group(1)))
+            elif os.sep + 'games' + os.sep in os.path.abspath(tpl.feature.filename): item.add_marker(pytest.mark.f13)   # game packages run with -m f13
