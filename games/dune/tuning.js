@@ -4,6 +4,7 @@ export const C={
   side:360, playerR:9, maxSpeed:140, quietBelow:0.35,
   noiseUp:2.5, noiseDown:0.6, hearAt:0.3,
   wormR:13, wormRoam:35, wormHunt:58, wormHuntLoud:47, wormTurn:2.2, wormLen:16,
+  wormStartAway:140,   // the worm surfaces on the left, right or bottom edge, at least this far from you when possible
   wormAccel:40, wormBrake:80,   // the worm speeds up gradually when it hears you (units/s per second), slows down faster
   stormSpeed:9, stormPush:28, stormStart:-20,
   spiceCount:4, spiceR:6, pickup:15, respawn:0.6,

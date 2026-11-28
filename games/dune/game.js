@@ -16,11 +16,24 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
   function measure(){u=Math.min(k.width(),k.height())/C.side;W=k.width()/u;H=k.height()/u}
   measure();
   const P={x:W/2,y:H*0.62,vx:0,vy:0};
-  const worm={x:W*0.12,y:H-24,dir:-Math.PI/2,state:'roam',tx:W*0.5,ty:H*0.8,trail:[],speed:C.wormRoam};
   let noise=0,storm=C.stormStart,t=0,score=0,alive=true,shake=0,spawnT=[];
   const spice=[];
   const dunes=Array.from({length:14},()=>({y:R(),a:4+R()*10,f:0.006+R()*0.01,p:R()*6.28}));
   const rnd=(a,b)=>a+R()*(b-a);
+  // the worm surfaces at a random point on the left, right or bottom edge (the storm holds the top), well away from you
+  function wormStart(){
+    let best=null;
+    for(let i=0;i<12;i++){
+      const side=Math.floor(R()*3);
+      const p=side===0?{x:0,y:rnd(H*0.35,H)}:side===1?{x:W,y:rnd(H*0.35,H)}:{x:rnd(0,W),y:H};
+      p.d=Math.hypot(p.x-P.x,p.y-P.y);
+      if(!best||p.d>best.d)best=p;
+      if(p.d>=C.wormStartAway)break;
+    }
+    const tx=rnd(W*0.2,W*0.8),ty=rnd(H*0.45,H*0.85);
+    return {x:best.x,y:best.y,dir:Math.atan2(ty-best.y,tx-best.x),state:'roam',tx,ty,trail:[],speed:C.wormRoam};
+  }
+  const worm=wormStart();
   function placeSpice(){
     for(let i=0;i<20;i++){
       const s={x:rnd(20,W-20),y:rnd(Math.max(storm,0)+50,H-20)};
