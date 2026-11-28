@@ -2,7 +2,7 @@
 
 This document covers what applies to **all** book games: goals, scope, architecture, content rules, testing and process. Everything game-related lives in this `games/` folder, outside the app source: the engine in `engine/` (contract in [`engine/README.md`](engine/README.md)) and one self-contained package per game (section 6).
 
-Status: **pilot *Spice Run* (*Dune*) in beta**, hidden behind the beta switch. Two rounds of playtest changes done and the stop rule passed (it feels OK). The success test (section 2) is still open. Decisions were settled in a Q&A with the author on 2026-11-28.
+Status: **pilot *Spice Run* (*Dune*) passed the success test** (2026-11-28: the author has played it many times and it is good); it becomes `released` in the *Long Tour* build PR, when the shell tests switch to *Long Tour* as their beta example. **Game 2, *Long Tour* (*The Forever War*): spec agreed**, rough playable build next. Decisions were settled in Q&As with the author on 2026-11-28.
 
 ## 1. The idea (author's words, lightly edited)
 
@@ -155,7 +155,8 @@ Each game is a folder `games/<slug>/`:
 
 | Game | Book | Status | Package |
 |---|---|---|---|
-| Spice Run | *Dune* | beta | [`dune/`](dune/README.md) |
+| Spice Run | *Dune* | beta (passed; `released` in the next build PR) | [`dune/`](dune/README.md) |
+| Long Tour | *The Forever War* | spec agreed | [`forever-war/`](forever-war/README.md) |
 
 ## 7. Data and sync
 - **Best score per game in local storage only.** Nothing written to `users/<uid>`; the Firestore document and the data-integrity checks are unchanged.
@@ -203,13 +204,14 @@ Nothing beyond a game's core loop until the author has played it twice: no menus
 1. ~~PR 1: spec with all decisions.~~ Done (#10).
 2. ~~PR 2: engine, shell, registry, beta switch, Play button, rough playable *Dune*, tests.~~ Done (#11).
 3. ~~Playtest changes for *Dune*.~~ Rounds 1 and 2 done (#12, #13). Then intro, tips and decorative frame (#14), the move to self-contained packages under `games/` (#15), and sound and vibration.
-4. **Now:** the author keeps playing until *Dune* passes or fails the success test (section 2).
-5. **Then:** if it passes, pick the second game (genre and plot moments per section 5), at most 3 in total. Once a game is approved, its status becomes `released`; when all are approved, the beta switch is removed.
+4. ~~The author plays until *Dune* passes or fails the success test.~~ Passed (2026-11-28).
+5. **Now:** game 2, *Long Tour* (*The Forever War*): ~~spec and plot moments~~ (this PR), then a rough playable build with *Spice Run* set to `released`, then playtests. Same success test and stop rule as section 2.
+6. **Then:** if *Long Tour* passes, a third game at most. Once a game is approved, its status becomes `released`; when all are approved, the beta switch is removed.
 
 GitHub Pages serves only `main`, so pull requests cannot be tried on the phone before merging; the beta switch is how unapproved games ship safely.
 
 ## 11. Later candidates (not committed)
-- Other game ideas: *Neuromancer* (puzzle: route a signal through a grid of ICE nodes before a timer ends), *The Martian* (resource puzzle: plan potato plots and water on a small base grid), *The Forever War* (run and gun, time dilation changes the world between levels), *Hyperion* (quest with branching pilgrim stories).
+- Other game ideas: *Neuromancer* (puzzle: route a signal through a grid of ICE nodes before a timer ends), *The Martian* (resource puzzle: plan potato plots and water on a small base grid), *Hyperion* (quest with branching pilgrim stories).
 - Cheap extras: data-only quiz modes, daily random book, "guess the book from three clues".
 - Music, synced scores, a Games tab, if games multiply.
 
