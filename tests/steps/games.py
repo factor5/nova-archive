@@ -1,6 +1,6 @@
 """Steps for 13-games.feature: the shared game shell (beta switch, Play, pause, back, best score, frame, layout).
 Game-specific steps live with each game, in games/<slug>/tests/.
-The shell scenarios use Spice Run as the game to drive.
+The shell scenarios drive Long Tour (The Forever War) as the example beta game; Spice Run (Dune) is the released one.
 
 The game reads window.__gameTest = {seed, speed} when it first loads: a fixed seed makes runs repeatable,
 speed > 1 runs the game faster so a whole run fits in a test. window.__gameState() then returns the game state,
@@ -10,11 +10,12 @@ from playwright.sync_api import expect
 from steps.common import step, go_tab, go_book, card, T
 
 SEED = 7
+BOOK_OF = {'Spice Run': 'Dune', 'Long Tour': 'The Forever War'}
 GAME = '#gameRoot'
 
 
-def hook(env, speed=1):
-    js = 'window.__gameTest={seed:%d,speed:%s};navigator.vibrate=function(){return true};' % (SEED, speed)
+def hook(env, speed=1, seed=SEED):
+    js = 'window.__gameTest={seed:%d,speed:%s};navigator.vibrate=function(){return true};' % (seed, speed)
     env.page.context.add_init_script(js)
     env.page.evaluate(js)
 
@@ -33,10 +34,10 @@ def beta_on(env):
     env.page.check('#gamesToggle')
 
 
-def start_playing(env, speed):
-    hook(env, speed)
+def start_playing(env, game, speed, seed=SEED):
+    hook(env, speed, seed)
     beta_on(env)
-    go_book(env, 'Dune')
+    go_book(env, BOOK_OF[game])
     env.page.click('#playBtn')
     phase(env, 'start')
     env.page.click('#gPanel button:text-is("Start")')
@@ -121,12 +122,10 @@ def _closed(env): expect(env.page.locator(GAME)).to_have_count(0)
 def _back(env): env.page.go_back(); env.page.wait_for_selector('.bpage', timeout=T)
 
 
-@step(r'I am playing "Spice Run" from the Dune book page')
-def _playing(env): start_playing(env, 1)
-
-
-@step(r'I am playing "Spice Run" fast from the Dune book page')
-def _playing_fast(env): start_playing(env, 3)
+@step(r'I am playing "(?P<g>[^"]+)"(?P<fast> fast)? from (?:its|the (?P<b>.+)) book page')
+def _playing(env, g, fast, b=None):
+    assert b in (None, BOOK_OF[g]), (g, b)
+    start_playing(env, g, 3 if fast else 1)
 
 
 @step(r'the page becomes hidden')
@@ -142,7 +141,7 @@ def _over(env):
 
 @step(r'the game panel shows the best score')
 def _best(env):
-    assert env.final >= 1, 'the run should have collected at least one spice'
+    assert env.final >= 1, 'the run should have scored'
     expect(env.page.locator('.bpage')).to_be_visible()
     expect(env.page.locator('#bookBest')).to_have_text('Best: %d' % env.final)
 
@@ -224,3 +223,28 @@ def _tap_icon(env, t): card(env, t).locator('.gico').click()
 def _panel_in_view(env):
     expect(env.page.locator('.bpage')).to_be_visible()
     expect(env.page.locator('#bookGame')).to_be_in_viewport(timeout=T)
+
+
+# Steps any game can use: they need only x in the game state and the canvas.
+@step(r'I hold the right arrow key for a moment')
+def _hold_right(env):
+    env.x0 = state(env)['x']
+    env.page.keyboard.down('ArrowRight'); env.page.wait_for_timeout(600); env.page.keyboard.up('ArrowRight')
+
+
+@step(r'the player has moved (?P<d>right|left)')
+def _moved(env, d):
+    x = state(env)['x']
+    assert (x > env.x0 + 10) if d == 'right' else (x < env.x0 - 10), (env.x0, x)
+
+
+@step(r'I turn the phone to landscape')
+def _landscape(env):
+    env.page.set_viewport_size({'width': 844, 'height': 390})
+    env.page.wait_for_timeout(600)
+
+
+@step(r'the play area fills the wider screen')
+def _wide(env):
+    c = env.page.locator('#gCanvas').bounding_box()
+    assert c['width'] >= 844 - 80 and c['width'] > c['height'], c

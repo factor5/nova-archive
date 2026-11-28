@@ -1,19 +1,7 @@
-"""Steps for games/dune/tests/dune.feature (Spice Run). Shared helpers come from tests/steps/games.py."""
+"""Steps for games/dune/tests/dune.feature (Spice Run). Shared helpers and steps (moving, turning the phone) come from tests/steps/games.py."""
 from playwright.sync_api import expect
 from steps.common import step, T
 from steps.games import state, phase, GAME
-
-
-@step(r'I hold the right arrow key for a moment')
-def _hold_right(env):
-    env.x0 = state(env)['x']
-    env.page.keyboard.down('ArrowRight'); env.page.wait_for_timeout(600); env.page.keyboard.up('ArrowRight')
-
-
-@step(r'the player has moved (?P<d>right|left)')
-def _moved(env, d):
-    x = state(env)['x']
-    assert (x > env.x0 + 10) if d == 'right' else (x < env.x0 - 10), (env.x0, x)
 
 
 @step(r'I drag far to the left on the play area and hold')
@@ -55,12 +43,6 @@ def _until_over(env):
     env.final = int(env.page.locator('#gFinal').inner_text())
 
 
-@step(r'I turn the phone to landscape')
-def _landscape(env):
-    env.page.set_viewport_size({'width': 844, 'height': 390})
-    env.page.wait_for_timeout(600)
-
-
 @step(r'the game is still running with the player on the screen')
 def _still_running(env):
     phase(env, 'play')
@@ -69,12 +51,6 @@ def _still_running(env):
     assert st['alive'] and st['y'] > st['storm'], st
     # world units: the shorter side is 360, so the world is 360 high and wider than tall
     assert 0 <= st['x'] <= 360 * c['width'] / c['height'] + 1 and 0 <= st['y'] <= 361, (st, c)
-
-
-@step(r'the play area fills the wider screen')
-def _wide(env):
-    c = env.page.locator('#gCanvas').bounding_box()
-    assert c['width'] >= 844 - 80 and c['width'] > c['height'], c
 
 
 def drag_from_middle(env, dx, at=0.5):

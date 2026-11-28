@@ -6,7 +6,7 @@ export default [
   "title": "Spice Run",
   "genre": "Top-down survival",
   "blurb": "Gather spice on the open sand. Running is fast but loud, and noise draws the worm.",
-  "status": "beta",
+  "status": "released",
   "scoreLabel": "Spice",
   "background": "#d8b57c",
   "frame": true,
@@ -19,6 +19,31 @@ export default [
   "tips": {
    "Taken by the worm": "Tip: the desert people walk without rhythm. Slow, soft steps do not carry through the sand, so stay inside the inner ring when the worm is near.",
    "Lost in the storm": "Tip: every spice you gather pushes the storm back. Creeping keeps you safe from the worm, but not from the storm."
+  }
+ },
+ {
+  "slug": "forever-war",
+  "bookId": "the-forever-war--joe-haldeman",
+  "title": "Long Tour",
+  "genre": "Top-down shooter",
+  "blurb": "Survive tour after tour while every jump home costs decades, and the enemy uses those years better than you.",
+  "status": "beta",
+  "scoreLabel": "Years",
+  "background": "#0e121a",
+  "frame": true,
+  "intro": "Drafted, trained and shipped out through the collapsars. Every jump costs the folks back home decades; the enemy uses those years better than we do.",
+  "help": [
+   "Drag anywhere to move (arrow keys or WASD on a keyboard). Your weapon aims and fires by itself.",
+   "Survive each 45-second tour. Every jump adds years at home, and the enemy's tech moves ahead with them.",
+   "After each jump, pick one upgrade (tap a card, or press 1 or 2)."
+  ],
+  "tips": {
+   "Killed in action: overrun": "Tip: keep moving in wide loops. The rifle does the aiming; your job is not to be where they are.",
+   "Killed in action: run down": "Tip: the arrowheads come straight at you. Step sideways at the last moment and let the rifle finish them.",
+   "Killed in action: shields held": "Tip: ringed ones take two hits. Damage and piercing cut through them faster.",
+   "Killed in action: shot down": "Tip: a red, pulsing core means a shot is coming. Move across its line, not along it.",
+   "Killed in action: swarmed": "Tip: the double ones split in two. Spread and piercing deal with the pieces.",
+   "Killed in action: cut down": "Tip: in a stasis field only blades work. Let them come into reach, then step back while the blade recovers."
   }
  }
 ];
