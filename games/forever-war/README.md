@@ -1,6 +1,6 @@
 # Long Tour (*The Forever War*)
 
-The second book game. This folder will hold its self-contained package; for now it holds only this spec. General rules and the process are in [`../README.md`](../README.md); the engine contract is in [`../engine/README.md`](../engine/README.md). Decisions were settled in a Q&A with the author on 2026-11-28.
+The second book game. This folder is its self-contained package. General rules and the process are in [`../README.md`](../README.md); the engine contract is in [`../engine/README.md`](../engine/README.md). Decisions were settled in a Q&A with the author on 2026-11-28.
 
 ## 1. Overview
 | | |
@@ -8,13 +8,13 @@ The second book game. This folder will hold its self-contained package; for now 
 | Book | *The Forever War*, Joe Haldeman (`the-forever-war--joe-haldeman`; Hugo 1976, Nebula 1975) |
 | Game | Long Tour, top-down auto-fire shooter, endless score run in tours |
 | Slug | `forever-war` |
-| Status | spec agreed; rough playable build next (will ship as `beta`) |
+| Status | beta (behind "Show games (beta)"), rough playable build waiting for playtests |
 | Identity and text | `game.json` |
 | Logic and drawing | `game.js` |
-| Tuning | `tuning.js` |
+| Tuning | `tuning.js` (`C` for the game, `S` for sound levels) |
 | Sound and vibration | `sounds.js` (section 9) |
 | Frame | `frame.css` |
-| Tests | `tests/forever-war.feature`, `tests/steps_forever-war.py` (section 8) |
+| Tests | `tests/forever-war.feature`, `tests/steps_forever_war.py` (section 8) |
 
 ## 2. Plot moments (approved by the author, 2026-11-28)
 Drafted from the Wikipedia plot section of *The Forever War* in our own words; no names, generic terms ("the enemy", "home").
@@ -35,8 +35,8 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Years" via `scor
 
 - **Intro** (start screen, from moments 1 to 3): "Drafted, trained and shipped out through the collapsars. Every jump costs the folks back home decades; the enemy uses those years better than we do."
 - **How to play** (start screen): drag anywhere to move (keyboard: arrows or WASD); your weapon aims and fires by itself; survive each tour; after each jump, pick one upgrade.
-- **Jump card lines:** short flavour lines drawn from moments 2 to 4 (for example "Your squad no longer speaks your language"), written with the build.
-- **Tips** (game-over screen): one way of losing, "Killed in action", with the tip picked by what killed you (basic, fast, shielded, ranged, splitter, or a blade in a stasis tour). Written with the build.
+- **Jump card** (drawn in the canvas): "+N years at home", the total, one of eight flavour lines from moments 2 to 4 (in `game.js`, for example "Your squad no longer speaks your language."), and an intel line for each enemy trait that the jump unlocked ("Intel: they shoot back now.").
+- **Tips** (game-over screen): one way of losing, "Killed in action". The heading names what killed you and picks the tip: *overrun* (basic), *run down* (fast), *shields held* (shielded), *shot down* (ranged), *swarmed* (splitter or its pieces), *cut down* (anything in a stasis tour).
 
 ## 4. Design sheet
 
@@ -67,7 +67,8 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Years" via `scor
 
 ### 4.6 Health and losing
 - **3 armour points.** Each hit takes one. No healing; only the +1 armour upgrade restores any.
-- Losing all armour ends the run: "Killed in action".
+- Touching an enemy costs one armour and knocks it back; a red enemy shot costs one too. After a hit you blink and cannot be hit again for 1 s.
+- Losing all armour ends the run: "Killed in action: …" (section 3).
 
 ### 4.7 World and art
 - Same world rule as Spice Run: the shorter side of the play area is always 360 units, and positions scale with the screen when the phone turns.
@@ -82,29 +83,51 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Years" via `scor
 - Panels: steel plate with an amber rule.
 
 ## 6. Tuning
-All values will be in `tuning.js` (world units and seconds). Agreed so far: tour length 45 s, jump 20 to 300 years, 3 armour points, stasis from tour 3 at 1 in 4. Everything else is a first guess in the build and is checked by the author's playtests, not by tests.
+All values are in `tuning.js` (world units and seconds; joystick values in screen pixels). Agreed in the Q&A: tour length 45 s, jump 20 to 300 years, 3 armour points, stasis from tour 3 at 1 in 4. Everything else is a first guess, checked by the author's playtests, not by tests.
+
+| Area | Values |
+|---|---|
+| Player | `speed` 120, `armour` 3 (max 5), `hurtGrace` 1 s, `knock` 34 |
+| Tours | `tourSeconds` 45, `graceSeconds` 1.5 (no spawns at the start of a tour), `cardSeconds` 2.6, jump 20–300 years |
+| Rifle | `fireEvery` 0.42 s, `range` 230, `shotSpeed` 330, `spreadAngle` 0.2 |
+| Blade | `swingEvery` 0.6 s, `reach` 36 (+15% per spread upgrade) |
+| Spawning | every 1.35 s / (1 + years/420), never below 0.32 s; enemy speed × (1 + years/2400) |
+| Traits unlock at | fast 100 years, shielded 250, ranged 450, splitter 700 |
+| Enemies | basic 36 u/s; fast 72; shielded 32, two hits; ranged 34, keeps 140 away, fires every 2.6 s (0.7 s warning); splitter 30, splits into two pieces at 52 |
+| Upgrades | fire and swing rate ×0.8 interval, +1 damage, move ×1.15, +1 pierce, +1 shot |
+| Joystick | `joyR` 90, `joyDead` 8, `joyCurve` 1.2 |
+
+Checked before the first playtest only with a bot that stands still: it gets through two tours untouched and dies in the third, so a moving player should last the planned 4 to 6 tours.
 
 ## 7. Playtest log
 | Round | Feedback | Change | PR |
 |---|---|---|---|
+| — | (first build) | Rough playable build | this PR |
 
 ## 8. Game-specific tests
-Planned for the build, in `tests/forever-war.feature`. No tests for tuning values.
-- The keyboard and dragging move the player.
-- A full run (fixed seed, sped up) passes tours, adds up years, ends, and keeps the best score.
-- Picking an upgrade applies it.
-- A stasis tour switches the weapon to the blade.
-- A full run plays its key sounds and vibrates (only that each moment fires).
+In `tests/forever-war.feature` (the shared shell is covered by `tests/features/13-games.feature`, which drives this game as its beta example). No tests for tuning values.
+- GM-25: the keyboard moves the player.
+- GM-26: dragging moves the player.
+- GM-27: a full run (fixed seed, 3× speed) passes the first tour, the jump adds 20 to 300 years to the score, the run ends with "Killed in action" and a tip, and the best score is kept.
+- GM-28: tapping an upgrade card applies it and starts tour 2.
+- GM-29: with seed 6 (6× speed), tour 3 is a stasis field and the weapon is the blade. Stasis tours come from their own random stream, so they are the same for a seed whatever happens in play.
+- GM-30: turning the phone mid-run keeps the game going.
+- GM-31: a full run plays its key sounds and vibrates (only that each moment fires).
+- GM-32 (manual): the playtest checklist on the phone.
+
+The test runs end with a bot that stands still and takes the first upgrade at every jump; it is outgrown by the enemy within a few tours.
 
 ## 9. Sound and vibration
 Sound effects only, made in code on the engine's audio service; no sound files. Levels are first guesses, balanced in the playtest.
 
 | Moment | Sound | Vibration |
 |---|---|---|
-| Shot | Short sharp zap | |
+| Start screen | A low ship's hum | |
+| Shot | Short sharp zap (at most one every 60 ms, so spread shots do not stack) | |
 | Enemy hit / killed | Tick / burst | |
 | Your armour hit | Dull thud | Short pulse |
 | Blade swing (stasis) | Swish | |
+| Enemy shot | Rising blip | |
 | Jump | Rising whoosh | |
 | Upgrade picked | Bright confirm | |
 | Killed in action | Low crash, then silence | Long buzz |

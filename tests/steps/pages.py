@@ -15,7 +15,7 @@ def ensure_app(env):
     if env.page.url in ('about:blank', ''): open_hash(env, '#library')
 
 
-def titles(env): return env.page.eval_on_selector_all('#results .card h3 a', 'e=>e.map(x=>x.textContent)')
+def titles(env): return env.page.eval_on_selector_all('#results .card h3 a:not(.gico)', 'e=>e.map(x=>x.textContent)')
 
 
 def custom_id(env, i=0): return saved(env)['custom'][i]['id']
@@ -25,7 +25,7 @@ def custom_id(env, i=0): return saved(env)['custom'][i]['id']
 @step(r'I opened the book page for "(?P<t>[^"]+)" from the Library')
 def _from_library(env, t):
     env.page.fill('#q', 'ancillary'); env.page.wait_for_timeout(300)
-    env.page.locator('#results .card h3 a', has_text=t).first.click(); env.page.wait_for_selector('.bpage')
+    env.page.locator('#results .card h3 a:not(.gico)', has_text=t).first.click(); env.page.wait_for_selector('.bpage')
 
 
 @step(r'the Library tab is shown with my previous filters')
@@ -150,7 +150,7 @@ def _scrolled(env):
 
 @step(r'I open a book page')
 def _open_any_page(env):
-    env.page.locator('#results .card h3 a').nth(8).click(); env.page.wait_for_selector('.bpage'); env.page.wait_for_timeout(250)
+    env.page.locator('#results .card h3 a:not(.gico)').nth(8).click(); env.page.wait_for_selector('.bpage'); env.page.wait_for_timeout(250)
 
 
 # ================================================================ 06 my books
@@ -221,7 +221,7 @@ def _add_markup(env): add_book(env, '<b>X</b>', 'A <i>B</i>')
 def _literal(env, t):
     env.page.fill('#q', t); env.page.wait_for_timeout(300)
     c = env.page.locator('#results .card').filter(has_text=t).first
-    expect(c.locator('h3 a')).to_have_text(t); expect(c.locator('b, i')).to_have_count(0)
+    expect(c.locator('h3 a:not(.gico)')).to_have_text(t); expect(c.locator('b, i')).to_have_count(0)
 
 
 def _search_ol(env, q):
@@ -276,13 +276,13 @@ def _no_search_box(env):
 
 
 @step(r'only "(?P<t>[^"]+)" is listed')
-def _only(env, t): expect(env.page.locator('#results .card h3 a')).to_have_text([t])
+def _only(env, t): expect(env.page.locator('#results .card h3 a:not(.gico)')).to_have_text([t])
 
 
 @step(r'"(?P<t>[^"]+)" is not listed')
 def _not_listed(env, t):
     env.page.fill('#q', t.split()[0]); env.page.wait_for_timeout(300)
-    expect(env.page.locator('#results .card h3 a', has_text=t)).to_have_count(0)
+    expect(env.page.locator('#results .card h3 a:not(.gico)', has_text=t)).to_have_count(0)
     env.page.fill('#q', ''); env.page.wait_for_timeout(200)
 
 
@@ -309,7 +309,7 @@ def _group_by(env, g): env.page.select_option('#group', label=g); env.page.wait_
 
 def group_titles(env, head):
     g = env.page.locator('#results .group', has=env.page.locator('h2', has_text=re.compile('^%s$' % re.escape(head)))).first
-    return g.locator('xpath=following-sibling::div[contains(@class,"grid")][1]').locator('.card h3 a').all_inner_texts()
+    return g.locator('xpath=following-sibling::div[contains(@class,"grid")][1]').locator('.card h3 a:not(.gico)').all_inner_texts()
 
 
 @step(r'both appear under "My books"')
@@ -366,7 +366,7 @@ def _no_edit(env): expect(env.page.get_by_text('Your book details')).to_have_cou
 @step(r'"(?P<t>[^"]+)" is still there')
 def _still_there(env, t):
     env.page.fill('#q', t.split()[0]); env.page.wait_for_timeout(300)
-    expect(env.page.locator('#results .card h3 a')).to_have_text([t])
+    expect(env.page.locator('#results .card h3 a:not(.gico)')).to_have_text([t])
 
 
 @step(r'the cloud document has it in the "custom" field')

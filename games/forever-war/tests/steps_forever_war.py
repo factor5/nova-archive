@@ -77,26 +77,14 @@ def _tour(env, n):
     assert s['tour'] == int(n) and s['mode'] == 'fight' and s['alive'], s
 
 
-@step(r'I charge the enemy until the run ends')
-def _charge(env):
-    """Walk into the nearest enemy until the armour runs out."""
-    kb, held = env.page.keyboard, set()
-    def hold(keys):
-        for k in held - keys: kb.up(k)
-        for k in keys - held: kb.down(k)
-        held.clear(); held.update(keys)
-    for _ in range(1500):
+@step(r'I hold my ground until the run ends')
+def _hold(env):
+    """Stand still and take the first upgrade at every jump: the enemy outgrows a player who does not move within a few tours."""
+    for _ in range(4000):
         s = state(env)
-        if not s['alive']: break
-        keys = set()
-        if s['enemies']:
-            e = min(s['enemies'], key=lambda p: (p['x'] - s['x']) ** 2 + (p['y'] - s['y']) ** 2)
-            dx, dy = e['x'] - s['x'], e['y'] - s['y']
-            if abs(dx) > 3: keys.add('ArrowRight' if dx > 0 else 'ArrowLeft')
-            if abs(dy) > 3: keys.add('ArrowDown' if dy > 0 else 'ArrowUp')
-        hold(keys)
-        env.page.wait_for_timeout(40)
-    hold(set())
+        if s is None or not s['alive']: break
+        if s['mode'] == 'pick': env.page.keyboard.press('1')
+        env.page.wait_for_timeout(50)
     env.page.wait_for_selector(GAME + '[data-phase=over]', timeout=T)
     env.final = int(env.page.locator('#gFinal').inner_text())
 

@@ -8,7 +8,7 @@ The pilot book game. This folder is its self-contained package. General rules an
 | Book | *Dune*, Frank Herbert (`dune--frank-herbert`; Hugo 1966, Nebula 1965) |
 | Game | Spice Run, top-down survival, endless score run |
 | Slug | `dune` |
-| Status | beta (behind "Show games (beta)") |
+| Status | released (passed the success test, 2026-11-28) |
 | Identity and text | `game.json` |
 | Logic and drawing | `game.js` |
 | Tuning | `tuning.js` (`C` for the game, `S` for sound levels) |
