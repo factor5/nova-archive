@@ -128,3 +128,15 @@ Feature: Book games: the shared game shell
     When I tap the game button "← Book"
     And I tap Play
     Then the start screen shows "Vibration: off"
+
+  @GM-23
+  Scenario: A book card shows a game icon that opens the book page at its Game panel
+    Then the card for "Dune" shows no game icon
+    Given games (beta) are switched on
+    When I open the "Library" tab
+    Then the card for "Dune" shows a game icon
+    And the card for "Hyperion" shows no game icon
+    When I tap the game icon on the card for "Dune"
+    Then the address ends with "#book/dune--frank-herbert"
+    And the Game panel is in view
+

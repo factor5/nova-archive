@@ -8,7 +8,7 @@ import {touch} from './sync.js';
 import {BOOKS,BYID,groups,visible,baseCount} from './data.js';
 import {badge,card,linkRow,stars,stateBtns} from './cards.js';
 import {refreshBookOv} from './overlay.js';
-import {betaOn,setBeta,syncGame} from './games.js';
+import {betaOn,revealGame,setBeta,syncGame} from './games.js';
 export function decades(){const s=new Set();BOOKS.forEach(b=>b.entries.forEach(e=>s.add(Math.floor(e.year/10)*10)));return [...s].sort((a,b)=>b-a)}
 export function shellLibrary(){
   const app=$('#app');
@@ -149,4 +149,5 @@ export function route(){
   if(t!==ui.tab||page!==ui.page||!$('#app').children.length){ui.tab=t;ui.page=page;$('#app').innerHTML='';if(t==='book')window.scrollTo(0,0)}
   renderAll();
   syncGame(pm?decodeURIComponent(pm[1]):null);
+  if(bm&&!pm)revealGame(page);
 }

@@ -19,6 +19,22 @@ function prefs(){try{const o=JSON.parse(localStorage.getItem(PREFS)||'{}');retur
 function savePrefs(p){try{localStorage.setItem(PREFS,JSON.stringify({sound:!!p.sound,vibrate:!!p.vibrate}))}catch(e){}}
 
 const playHref=id=>'#play/'+encodeURIComponent(id);
+const bookHref=id=>'#book/'+encodeURIComponent(id);
+const PAD='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12a4 4 0 0 1 3.9 4.9l-1 4.3a2.5 2.5 0 0 1-4.3 1.1L14.5 16h-5l-2.1 2.3a2.5 2.5 0 0 1-4.3-1.1l-1-4.3A4 4 0 0 1 6 8z"/><path d="M8 11v3M6.5 12.5h3"/><circle cx="15.5" cy="11.5" r=".7" fill="currentColor"/><circle cx="17.5" cy="13.5" r=".7" fill="currentColor"/></svg>';
+/* Small game icon for a book card; empty when the book has no (visible) game. Opens the book page at its Game panel. */
+export function gameIcon(id){
+  const g=gameFor(id);if(!g)return '';
+  return `<a class="gico" href="${esc(bookHref(id))}" data-act="gogame" data-v="${esc(id)}" title="Game: ${esc(g.title)}" aria-label="Game: ${esc(g.title)}">${PAD}</a>`;
+}
+/* The card icon asks for the Game panel; the router calls revealGame(bookId) after rendering a book page. */
+let reveal=null;
+export function revealGameNext(id){reveal=id}
+export function revealGame(id){
+  if(!id||reveal!==id)return;reveal=null;
+  const el=document.getElementById('bookGame');if(!el)return;
+  el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');
+}
 /* Panel on the book page; empty when the book has no (visible) game. */
 export function gamePanel(id){
   const g=gameFor(id);if(!g)return '';
@@ -51,11 +67,11 @@ async function openNow(g,id){
     if(cur!==me)return;
     cur=null;fromBook=false;
     toast('Could not load the game. Check your connection and try again.');
-    location.replace('#book/'+encodeURIComponent(id));
+    location.replace(bookHref(id));
   }
 }
 function closeNow(){
   const c=cur;cur=null;fromBook=false;
   if(c&&c.h){c.h.close();const p=document.getElementById('playBtn');if(p)p.focus({preventScroll:true})}
 }
-function back(id){if(fromBook){fromBook=false;history.back()}else location.replace('#book/'+encodeURIComponent(id))}
+function back(id){if(fromBook){fromBook=false;history.back()}else location.replace(bookHref(id))}

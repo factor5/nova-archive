@@ -7,7 +7,7 @@ speed > 1 runs the game faster so a whole run fits in a test. window.__gameState
 and window.__gameAudio() the sound log (names of sounds played and 'vibrate:<name>'), the audio state and the settings.
 navigator.vibrate is replaced by a stub, so the vibration switch shows in every browser and nothing really vibrates."""
 from playwright.sync_api import expect
-from steps.common import step, go_tab, go_book, T
+from steps.common import step, go_tab, go_book, card, T
 
 SEED = 7
 GAME = '#gameRoot'
@@ -207,3 +207,20 @@ def _log_has(env, names):
     log = set(audio(env)['log'])
     for want in [n.strip() for n in names.split(',')]:
         assert any(alt in log for alt in want.split('|')), (want, sorted(log))
+
+
+@step(r'the card for "(?P<t>[^"]+)" shows (?P<no>no|a) game icon')
+def _card_icon(env, t, no):
+    c = card(env, t)
+    expect(c).to_be_visible()
+    expect(c.locator('.gico')).to_have_count(0 if no == "no" else 1)
+
+
+@step(r'I tap the game icon on the card for "(?P<t>[^"]+)"')
+def _tap_icon(env, t): card(env, t).locator('.gico').click()
+
+
+@step(r'the Game panel is in view')
+def _panel_in_view(env):
+    expect(env.page.locator('.bpage')).to_be_visible()
+    expect(env.page.locator('#bookGame')).to_be_in_viewport(timeout=T)

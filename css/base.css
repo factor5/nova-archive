@@ -226,4 +226,7 @@ table.aw td.wn,table.aw td.fn{white-space:nowrap}
 #abRes small{color:var(--muted)}
 .abmsg{color:var(--amber);font-size:14px;margin:6px 0}
 /* Book games: the Game panel on the book page. The game screen itself is styled by games/engine/shell.css. */
+.gico{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:32px;height:30px;margin:-6px 0 -6px 4px;border-radius:7px;color:var(--cyan)}
+.gico:hover{background:rgba(var(--acc),.14)}.gico:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
+.bgame.flash{animation:flash 1.6s}
 .bgame h3{margin:0 0 6px}.bgame p{margin:6px 0 8px}.bgame .gname b{font-size:16px}.bgame .acts{align-items:center}
