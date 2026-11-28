@@ -1,0 +1,39 @@
+/* Long Tour (The Forever War): decorative frame. Loaded by the game shell only when this game opens (meta.frame).
+   Cold military look: gunmetal grey, amber hazard stripes, stencil capitals, a rivet-plate border, collapsar spirals in the corners,
+   steel-plate panels. All ornaments are drawn here (CSS and inline SVG), no image files. */
+.game-forever-war{
+  --f-ink:#07090d; --f-steel:#2a3039; --f-steel2:#3b434f; --f-rivet:#6b7684; --f-amber:#ffb02e; --f-white:#e8eaee;
+  background:var(--f-steel) linear-gradient(180deg,rgba(255,255,255,.04),rgba(0,0,0,.18));color:var(--f-white)}
+
+/* top bar: amber and black hazard stripes along the bottom edge; stencil-style capitals */
+.game-forever-war .gbar{position:relative;background:linear-gradient(180deg,var(--f-steel2),var(--f-steel));margin-bottom:10px}
+.game-forever-war .gbar::after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:8px;pointer-events:none;
+  background:repeating-linear-gradient(135deg,var(--f-amber) 0 8px,var(--f-ink) 8px 16px)}
+.game-forever-war .gtitle{font-family:'Stencil','Impact','Arial Narrow Bold','Arial Black',sans-serif;text-transform:uppercase;letter-spacing:.18em;color:var(--f-amber);text-align:center}
+.game-forever-war .gbar .gbtn{background:transparent;color:var(--f-amber);border-color:var(--f-amber)}
+.game-forever-war .gscore{color:var(--f-white)}
+@media (max-width:480px){.game-forever-war .gtitle{letter-spacing:.08em}}
+
+/* frame around the play area: riveted steel plate */
+.game-forever-war .gframe{margin:0 6px 6px;padding:10px;border-radius:3px;
+  background:var(--f-steel2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Crect width='24' height='24' fill='%233b434f'/%3E%3Cpath d='M0 23.5H24M23.5 0V24' stroke='%232a3039' stroke-width='1'/%3E%3Ccircle cx='12' cy='12' r='2.2' fill='%236b7684' stroke='%2307090d' stroke-width='.8'/%3E%3C/svg%3E") repeat;
+  box-shadow:inset 0 0 0 1px var(--f-ink),0 0 0 1px var(--f-rivet)}
+.game-forever-war .gstage{box-shadow:0 0 0 2px var(--f-amber),0 0 0 4px var(--f-ink),inset 0 0 24px rgba(0,0,0,.6)}
+
+/* corners: a small collapsar spiral */
+.game-forever-war .gc{display:block;position:absolute;width:30px;height:30px;z-index:2;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Ccircle cx='15' cy='15' r='13' fill='%2307090d' stroke='%23ffb02e' stroke-width='1.4'/%3E%3Cpath d='M15 15 m0 -2 a2 2 0 1 1 -2 2 a4 4 0 0 1 4 -4 a6 6 0 0 1 6 6 a8 8 0 0 1 -8 8 a10 10 0 0 1 -10 -10' fill='none' stroke='%23e8eaee' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
+.game-forever-war .gc.tl{left:-6px;top:-6px}.game-forever-war .gc.tr{right:-6px;top:-6px}
+.game-forever-war .gc.bl{left:-6px;bottom:-6px}.game-forever-war .gc.br{right:-6px;bottom:-6px}
+
+/* panels: steel plate with an amber rule */
+.game-forever-war .gpanel{background:linear-gradient(180deg,#363d48,#262b33);color:var(--f-white);border:2px solid var(--f-amber);border-radius:4px;
+  box-shadow:0 0 0 4px var(--f-ink),0 12px 30px rgba(0,0,0,.6)}
+.game-forever-war .gpanel::before{content:"";display:block;height:6px;margin:-6px -6px 10px;border-radius:2px;
+  background:repeating-linear-gradient(135deg,var(--f-amber) 0 6px,var(--f-ink) 6px 12px)}
+.game-forever-war .gpanel h2{font-family:'Stencil','Impact','Arial Narrow Bold','Arial Black',sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--f-amber)}
+.game-forever-war .gpanel .gintro{color:#cfd4dc}
+.game-forever-war .gpanel .gtip{border-top:1px solid rgba(255,176,46,.35);padding-top:8px;opacity:1}
+.game-forever-war .gpanel .gbtn{background:var(--f-amber);color:var(--f-ink);border-color:var(--f-white)}
+.game-forever-war .gpanel .gbtn.ghost{background:transparent;color:var(--f-white);border-color:var(--f-rivet)}
+.game-forever-war .gbtn:focus-visible{outline-color:var(--f-amber)}
