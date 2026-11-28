@@ -1,0 +1,21 @@
+{
+  "slug": "dune",
+  "bookId": "dune--frank-herbert",
+  "title": "Spice Run",
+  "genre": "Top-down survival",
+  "blurb": "Gather spice on the open sand. Running is fast but loud, and noise draws the worm.",
+  "status": "beta",
+  "scoreLabel": "Spice",
+  "background": "#d8b57c",
+  "frame": true,
+  "intro": "Betrayed and hunted, you have fled into the deep desert. The storm that hid you is still at your back, and something vast moves under the sand.",
+  "help": [
+    "Drag anywhere to move (arrow keys or WASD on a keyboard, hold Shift to run).",
+    "The further you drag, the faster you go, and the more noise you make. Noise draws the worm.",
+    "The storm moves in from the top. Collect spice to push it back."
+  ],
+  "tips": {
+    "Taken by the worm": "Tip: the desert people walk without rhythm. Slow, soft steps do not carry through the sand, so stay inside the inner ring when the worm is near.",
+    "Lost in the storm": "Tip: every spice you gather pushes the storm back. Creeping keeps you safe from the worm, but not from the storm."
+  }
+}

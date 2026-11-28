@@ -1,0 +1,27 @@
+/* Game engine: the full-screen game layer (bar, frame, play area, panels). Loaded by shell.js when a game opens.
+   Fixed sand palette, independent of the host app's theme. A game's frame.css restyles these hooks (see README.md). */
+html.game-open{overflow:hidden}
+.game{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;background:#2b1c10;color:#f6ead4;font-family:system-ui,sans-serif;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);height:100dvh}
+.gbar{display:flex;align-items:center;gap:8px;padding:6px 8px;min-height:48px;box-sizing:border-box}
+.gtitle{flex:1;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gscore{display:flex;gap:10px;font-size:14px}.gscore b{font-variant-numeric:tabular-nums}
+.gbtn{font:inherit;font-weight:600;font-size:15px;min-height:44px;min-width:44px;padding:8px 14px;border-radius:10px;cursor:pointer;
+  color:#2b1c10;background:#f2c97f;border:2px solid #f6ead4}
+.gbtn.ghost{background:transparent;color:#f6ead4}
+.gbtn.big{font-size:18px;padding:12px 26px}
+.gbtn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.gframe{position:relative;flex:1;min-height:0;display:flex}
+.gstage{position:relative;flex:1;min-width:0;min-height:0}
+.gc{display:none}   /* corner ornaments: a game's css/games/<slug>.css styles them */
+.gintro{font-style:italic}.gtip{font-size:14px;opacity:.9}
+#gCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;-webkit-user-select:none;user-select:none}
+.gpanel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,calc(100% - 32px));max-height:calc(100% - 24px);overflow:auto;box-sizing:border-box;
+  background:rgba(43,28,16,.94);border:2px solid #f2c97f;border-radius:14px;padding:18px;text-align:center}
+.gpanel[hidden]{display:none}
+.gpanel h2{margin:0 0 10px;font-size:22px}.gpanel p{margin:8px 0;font-size:15px;line-height:1.4}.gpanel .gbig{font-size:20px}
+.gacts{display:flex;flex-direction:column;gap:10px;margin-top:14px;align-items:stretch}
+@media (max-height:520px){   /* landscape phone: keep panels short enough to need no scrolling */
+  .gpanel{padding:10px 14px;width:min(460px,calc(100% - 24px))}.gpanel h2{font-size:18px;margin-bottom:4px}.gpanel p{margin:4px 0;font-size:14px}
+  .gpanel .gbig{font-size:16px}.gacts{flex-direction:row;flex-wrap:wrap;justify-content:center;margin-top:8px}.gbtn.big{font-size:16px;padding:8px 18px}
+  .gpanel::before{display:none!important}}

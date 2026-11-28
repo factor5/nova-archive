@@ -9,6 +9,7 @@ def ok(c, m):
 
 AW = {'Hugo Award','Nebula Award','Arthur C. Clarke Award','John W. Campbell Memorial Award','Locus Award','Philip K. Dick Award','BSFA Award'}
 d = json.load(open(P('data.json')))
+d_books = d
 ok(isinstance(d, list) and len(d) == 1329, 'DI-01 expected 1329 books, got %d' % len(d))
 ids = [b.get('id') for b in d]
 ok(len(set(ids)) == len(ids), 'DI-02 duplicate ids')
@@ -47,18 +48,44 @@ for ref in re.findall(r'(?:href|src)="([^"#:]+?)(?:\?[^"]*)?"', html):
     ok(os.path.exists(P(ref)), 'DI-12 missing %s' % ref)
 mf = json.load(open(P('manifest.webmanifest')))
 for i in mf.get('icons', []): ok(os.path.exists(P(i['src'])), 'DI-12 icon %s' % i['src'])
-for f in glob.glob(P('js','*.js')) + glob.glob(P('js','games','*.js')):
+GAME_JS = [f for f in glob.glob(P('games','**','*.js'), recursive=True) + glob.glob(P('games','**','*.mjs'), recursive=True)]
+def imports(src): return re.findall(r"from\s+'(\.[^']+)'", src) + re.findall(r"import\('(\.[^']+)'\)", src)
+for f in glob.glob(P('js','*.js')) + GAME_JS:
     src = open(f).read()
-    for imp in re.findall(r"from\s+'(\.[^']+)'", src) + re.findall(r"import\('(\.[^']+)'\)", src):
+    for imp in imports(src):
         ok(os.path.exists(os.path.normpath(os.path.join(os.path.dirname(f), imp))), 'DI-13 import %s in %s' % (imp, f))
     if subprocess.run(['node','--check',f], capture_output=True).returncode: bad.append('DI-13 syntax %s' % f)
+# DI-17 layering (games/README.md): app -> bridge (js/games.js) -> engine -> game packages.
+games_dir = P('games')
+inside = lambda f, d: os.path.normpath(f).startswith(os.path.normpath(d) + os.sep)
+for f in glob.glob(P('js','*.js')):
+    for imp in imports(open(f).read()):
+        tgt = os.path.normpath(os.path.join(os.path.dirname(f), imp))
+        ok(not inside(tgt, games_dir) or os.path.basename(f) == 'games.js', 'DI-17 only js/games.js may import from games/: %s in %s' % (imp, f))
+for f in GAME_JS:
+    pkg = os.path.relpath(f, games_dir).split(os.sep)[0]
+    for imp in imports(open(f).read()):
+        tgt = os.path.normpath(os.path.join(os.path.dirname(f), imp))
+        ok(inside(tgt, games_dir), 'DI-17 games/ must not import from the app: %s in %s' % (imp, f))
+        if pkg not in ('engine', 'catalog.js'):
+            ok(inside(tgt, os.path.join(games_dir, pkg)), 'DI-17 a game imports only from its own package: %s in %s' % (imp, f))
+# DI-18 the catalog is current and every game package has its files
+sys.dont_write_bytecode = True
+sys.path.insert(0, P('tools'))
+from games_catalog import catalog
+ok(os.path.exists(P('games','catalog.js')) and open(P('games','catalog.js'), encoding='utf-8').read() == catalog(R), 'DI-18 games/catalog.js is out of date: run python3 tools/bump.py')
+for d in glob.glob(P('games','*','game.json')):
+    g = json.load(open(d, encoding='utf-8')); pkgd = os.path.dirname(d)
+    for need in ['game.js', 'README.md'] + (['frame.css'] if g.get('frame') else []):
+        ok(os.path.exists(os.path.join(pkgd, need)), 'DI-18 %s is missing %s' % (os.path.basename(pkgd), need))
+    ok(any(b['id'] == g.get('bookId') for b in d0) if (d0 := d_books) else True, 'DI-18 %s: unknown bookId %s' % (os.path.basename(pkgd), g.get('bookId')))
 for f in glob.glob(P('**','*'), recursive=True):
     if os.path.isfile(f) and '.git' not in f and not f.endswith('check_repo.py') and f.endswith(('.js','.json','.html','.py','.md','.webmanifest')):
         t = open(f, errors='ignore').read()
         ok('PRIVATE KEY-----' not in t and '"private_key"' not in t, 'DI-14 secret in %s' % f)
 for f in ('LICENSE','README.md','IDEAS.md','tools/README.md','tests/README.md'): ok(os.path.exists(P(f)), 'DI-15 missing %s' % f)
 tags = {}
-for f in sorted(glob.glob(P('tests','features','*.feature'))):
+for f in sorted(glob.glob(P('tests','features','*.feature')) + glob.glob(P('games','*','tests','*.feature'))):
     lines = open(f).read().splitlines()
     for i, l in enumerate(lines):
         if re.match(r'\s*Scenario', l):

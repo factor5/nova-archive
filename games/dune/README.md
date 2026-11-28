@@ -1,6 +1,6 @@
 # Spice Run (*Dune*)
 
-The pilot book game. General rules, the shell and the process are in [`../README.md`](../README.md).
+The pilot book game. This folder is its self-contained package. General rules and the process are in [`../README.md`](../README.md); the engine contract is in [`../engine/README.md`](../engine/README.md).
 
 ## 1. Overview
 | | |
@@ -9,9 +9,11 @@ The pilot book game. General rules, the shell and the process are in [`../README
 | Game | Spice Run, top-down survival, endless score run |
 | Slug | `dune` |
 | Status | beta (behind "Show games (beta)") |
-| Code | `js/games/dune.js` |
-| Frame | `css/games/dune.css` |
-| Tests | `tests/features/13-games.feature` (section 8) |
+| Identity and text | `game.json` |
+| Logic and drawing | `game.js` |
+| Tuning | `tuning.js` |
+| Frame | `frame.css` |
+| Tests | `tests/dune.feature`, `tests/steps_dune.py` (section 8) |
 
 ## 2. Plot moments (approved by the author, 2026-11-28)
 Drafted from the Wikipedia plot section of *Dune* (novel) in our own words; no names, generic terms for places and peoples ("the desert planet", "the desert people").
@@ -27,7 +29,7 @@ Drafted from the Wikipedia plot section of *Dune* (novel) in our own words; no n
 | 5 | The desert people take the fugitives in; in the end they ride giant sandworms into battle. | Not now. Candidate twist (ride the worm) only if the core loop sticks |
 
 ## 3. Text in the game
-In `meta` at the top of `js/games/dune.js`.
+In `game.json` (`intro`, `help`, `tips`; the score is labelled "Spice" via `scoreLabel`).
 
 - **Intro** (start screen, from moments 1 and 3): "Betrayed and hunted, you have fled into the deep desert. The storm that hid you is still at your back, and something vast moves under the sand."
 - **How to play** (start screen): drag anywhere to move (keyboard: arrows or WASD, Shift to run); the further you drag, the faster and louder you are; noise draws the worm; the storm moves in from the top and spice pushes it back.
@@ -54,14 +56,14 @@ The plan was one tip line; there is one per way of losing because each needs dif
 - **Art:** shapes on a sand palette. Danger is shown by shape and motion, not only colour (rings, stripes, the LOUD label). No screen shake with reduced motion.
 
 ## 5. Decorative frame
-`css/games/dune.css`, loaded only when the game opens. CSS and inline SVG only.
+`frame.css`, loaded only when the game opens. CSS and inline SVG only.
 - Palette: dark rust, spice orange, gold and sand.
 - Top bar: a banner with a gold rule and a dune-wave edge; the title in serif capitals between spice diamonds.
 - Play area: a diamond-chain border (gold diamonds with spice centres on dark rust), a gold inner rule, and an eight-point star in each corner.
 - Panels: parchment with a gold and rust double rule, three spice diamonds above the title, rust buttons.
 
 ## 6. Tuning
-All values are in the `C` block at the top of `js/games/dune.js` (world units and seconds; joystick values in screen pixels).
+All values are in `tuning.js` (world units and seconds; joystick values in screen pixels).
 
 | Area | Values |
 |---|---|
@@ -81,7 +83,7 @@ All values are in the `C` block at the top of `js/games/dune.js` (world units an
 | — | "It feels OK now." Stop rule passed. | Intro line and tips; decorative frame; turning the phone mid-run fixed | this PR |
 
 ## 8. Game-specific tests
-In `tests/features/13-games.feature` (the rest of that file covers the shared shell):
+In `tests/dune.feature` (the shared shell is covered by `tests/features/13-games.feature` at the repo root):
 - GM-09: the keyboard moves the player.
 - GM-10: dragging moves the player, and a long drag makes noise.
 - GM-11: a full run (fixed seed, 3× speed) collects spice, ends, and keeps the best score.

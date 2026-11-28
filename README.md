@@ -30,7 +30,8 @@ A static site, with no build step and no framework.
 | `js/*.js` | Modules: `config`, `util`, `state`, `theme`, `sync` (Firebase), `data` (filtering and sorting), `cards`, `overlay`, `views`, `bookpage`, `enrich` (Open Library lookup), `addbook` (your own books), `actions` |
 | `data.json` | The award data, one book per line |
 | `firebase-config.js` | Firebase web config (public by design; access is limited by Firestore rules) |
-| `js/games.js`, `js/games/`, `css/games/`, `js/vendor/` | Book games (beta, see [`docs/games/`](docs/games/README.md)): registry and beta switch, the game shell, the games and their decorative frames (loaded only on Play), and the KAPLAY engine |
+| `js/games.js` | Bridge to the book games: Game panel on the book page, beta switch, best scores, `#play` route |
+| `games/` | Book games (beta), kept apart from the app source: the engine, one self-contained package per game, and the generated catalog. See [`games/README.md`](games/README.md) |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Offline support and installability (PWA) |
 | `tools/` | Source data, the script that generates `data.json`, and the version bump script |
 
