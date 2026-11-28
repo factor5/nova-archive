@@ -47,7 +47,7 @@ The plan was one tip line; there is one per way of losing because each needs dif
 - **Controls (touch):** a floating joystick. Put a thumb down anywhere and drag; how far you drag sets speed, and speed is noise. Full speed at 110 px of drag (about 18 mm on the reference phone), nothing within 8 px, and a curved response (speed = drag^1.6), so the silent walking range is about 60 px (about 10 mm). An inner ring on the joystick marks the silent range. Once the thumb passes the edge, the base follows it, so changing direction is immediate.
 - **Controls (keyboard):** arrow keys or WASD walk silently; hold Shift to run.
 - **Noise:** rises quickly with speed and fades slowly; silent below 35% of full speed. Above the hearing level the meter turns dark and reads "NOISE: LOUD, the worm hears you".
-- **Worm:** roams at 35 units/s. When it hears you it heads for the place it last heard you, hunting at 58, up to 105 at full noise (you run at 140). It speeds up gradually (40 units/s per second) and turns at a limited rate, so a sidestep can save you. When it reaches the last place it heard you and hears nothing, it goes back to roaming.
+- **Worm:** surfaces at a random point on the left, right or bottom edge each run (never the top, where the storm is), at least 140 units from you where possible, heading inward. Roams at 35 units/s. When it hears you it heads for the place it last heard you, hunting at 58, up to 105 at full noise (you run at 140). It speeds up gradually (40 units/s per second) and turns at a limited rate, so a sidestep can save you. When it reaches the last place it heard you and hears nothing, it goes back to roaming.
 - **Storm:** a band that moves in from the top and speeds up with difficulty. Each spice pushes it back 28 units.
 - **Spice:** 4 on the sand at a time, a new one shortly after each pickup, never right next to you, never inside the storm.
 - **Lose:** the worm reaches you ("Taken by the worm"), or the storm covers you ("Lost in the storm").
@@ -70,7 +70,7 @@ All values are in `tuning.js` (world units and seconds; joystick values in scree
 |---|---|
 | Player | `maxSpeed` 140, `quietBelow` 0.35 |
 | Noise | `noiseUp` 2.5, `noiseDown` 0.6, `hearAt` 0.3 |
-| Worm | `wormRoam` 35, `wormHunt` 58, `wormHuntLoud` 47, `wormAccel` 40, `wormBrake` 80, `wormTurn` 2.2 |
+| Worm | `wormRoam` 35, `wormHunt` 58, `wormHuntLoud` 47, `wormAccel` 40, `wormBrake` 80, `wormTurn` 2.2, `wormStartAway` 140 |
 | Storm | `stormSpeed` 9, `stormPush` 28 |
 | Spice | `spiceCount` 4, `pickup` 15, `respawn` 0.6 |
 | Difficulty | `rampSeconds` 120, `maxDiff` 1.8 |
@@ -82,7 +82,8 @@ All values are in `tuning.js` (world units and seconds; joystick values in scree
 | 1 | "The touch control is too unresponsive; it's almost impossible to move slow." | Joystick radius 60 → 110 px, dead zone, curved response (silent range about 3.5 → 10 mm); base follows the thumb; inner ring | #12 |
 | 2 | "The worm starts moving too fast when it detects me." | Hunt speed 70–130 → 58–105; gradual speed-up instead of a jump | #13 |
 | — | "It feels OK now." Stop rule passed. | Intro line and tips; decorative frame; turning the phone mid-run fixed | #14 |
-| — | "I need some sound." | Sound effects and vibration (section 9), mute and vibration switches | this PR |
+| — | "I need some sound." | Sound effects and vibration (section 9), mute and vibration switches | #16 |
+| — | "The worm always appears from the same place at the bottom." | It surfaces at a random point on the left, right or bottom edge, away from you | this PR |
 
 ## 8. Game-specific tests
 In `tests/dune.feature` (the shared shell is covered by `tests/features/13-games.feature` at the repo root):
