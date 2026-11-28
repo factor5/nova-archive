@@ -44,6 +44,13 @@ Feature: Spice Run (Dune)
     Then the game is still running with the player on the screen
     And the play area fills the wider screen
 
+  @GM-22
+  Scenario: Key moments play their sound and vibrate
+    Given I am playing "Spice Run" fast from the Dune book page
+    When I wait for the run to end
+    Then the sound log includes "start, step, spice, caught|storm-lost, newbest"
+    And the sound log includes "vibrate:spice, vibrate:caught|vibrate:storm-lost, vibrate:newbest"
+
   @GM-14 @manual
   Scenario: Playtest on the phone (Motorola Edge 30)
     Given the installed app with games (beta) switched on
@@ -55,4 +62,7 @@ Feature: Spice Run (Dune)
     And pause, going to the background and coming back work
     And "Back to book" is always reachable
     And it works offline after the first play
+    And the sounds are clear on the phone speaker, balanced, and not annoying after a few runs
+    And I can tell how close the worm is, and when it hears me, by sound alone
+    And the vibrations are noticeable but not too much
     And I would play it again

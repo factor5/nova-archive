@@ -10,6 +10,8 @@ html.game-open{overflow:hidden}
   color:#2b1c10;background:#f2c97f;border:2px solid #f6ead4}
 .gbtn.ghost{background:transparent;color:#f6ead4}
 .gbtn.big{font-size:18px;padding:12px 26px}
+.gbtn.gicon{display:inline-flex;align-items:center;justify-content:center;padding:8px 10px}.gbtn.gicon svg{display:block}
+.gbtn.gicon[data-on="0"]{opacity:.75}
 .gbtn:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .gframe{position:relative;flex:1;min-height:0;display:flex}
 .gstage{position:relative;flex:1;min-width:0;min-height:0}
@@ -21,6 +23,7 @@ html.game-open{overflow:hidden}
 .gpanel[hidden]{display:none}
 .gpanel h2{margin:0 0 10px;font-size:22px}.gpanel p{margin:8px 0;font-size:15px;line-height:1.4}.gpanel .gbig{font-size:20px}
 .gacts{display:flex;flex-direction:column;gap:10px;margin-top:14px;align-items:stretch}
+@media (max-width:480px){.gbar{gap:6px;padding:6px}.gbl{display:none}.gscore{gap:8px}}   /* phone: leave room for the title */
 @media (max-height:520px){   /* landscape phone: keep panels short enough to need no scrolling */
   .gpanel{padding:10px 14px;width:min(460px,calc(100% - 24px))}.gpanel h2{font-size:18px;margin-bottom:4px}.gpanel p{margin:4px 0;font-size:14px}
   .gpanel .gbig{font-size:16px}.gacts{flex-direction:row;flex-wrap:wrap;justify-content:center;margin-top:8px}.gbtn.big{font-size:16px;padding:8px 18px}

@@ -93,3 +93,38 @@ Feature: Book games: the shared game shell
     Given I am playing "Spice Run" from the Dune book page
     Then the framed play area fills the screen below the top bar
     And nothing on the game screen overflows horizontally
+
+  @GM-19
+  Scenario: The sound button mutes all game sound, and the choice is kept
+    Given I am playing "Spice Run" from the Dune book page
+    Then the sound is on
+    When I tap the game button "Sound"
+    Then the sound is off
+    And the game makes no sound
+    When I tap the game button "← Book"
+    And I tap Play
+    Then the sound is off
+    When I press the key "M"
+    Then the sound is on
+
+  @GM-20
+  Scenario: Game audio stops while paused and in the background
+    Given I am playing "Spice Run" from the Dune book page
+    When I tap the game button "Pause"
+    Then the game audio is stopped
+    When I tap the game button "Resume"
+    Then the game audio is running
+    When the page becomes hidden
+    Then the game audio is stopped
+
+  @GM-21
+  Scenario: Vibration can be switched off, and the choice is kept
+    Given games (beta) are switched on
+    And I open the book page for "Dune"
+    When I tap Play
+    Then the start screen shows "Vibration: on"
+    When I tap the game button "Vibration: on"
+    Then the start screen shows "Vibration: off"
+    When I tap the game button "← Book"
+    And I tap Play
+    Then the start screen shows "Vibration: off"

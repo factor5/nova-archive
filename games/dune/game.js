@@ -1,15 +1,17 @@
-/* Spice Run (Dune): game logic and drawing. Spec: games/dune/README.md. Text: game.json. Tuning: tuning.js.
+/* Spice Run (Dune): game logic and drawing. Spec: games/dune/README.md. Text: game.json. Tuning: tuning.js. Sound: sounds.js.
    Collect spice. Moving fast makes noise; noise draws the worm. The storm moves in from the top; spice pushes it back.
    World units: the shorter side of the play area is always 360 units, so the game feels the same on any screen.
    Implements the engine contract (games/engine/README.md); imports nothing outside this package. */
 import {C} from './tuning.js';
+import {sounds} from './sounds.js';
 
 function rng(seed){let a=seed>>>0;return ()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296}}
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const ang=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
-export default function start(k,{seed,canvas,reducedMotion,onScore,onGameOver}){
+export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameOver}){
   const R=rng(seed);
+  const snd=sounds(audio);
   let u=1,W=C.side,H=C.side;           // pixels per unit, world size in units
   function measure(){u=Math.min(k.width(),k.height())/C.side;W=k.width()/u;H=k.height()/u}
   measure();
@@ -70,7 +72,7 @@ export default function start(k,{seed,canvas,reducedMotion,onScore,onGameOver}){
     return [x/l,y/l,k.isKeyDown('shift')?1:0.34];
   }
 
-  function end(reason){alive=false;if(!reducedMotion)shake=0.35;onGameOver(score,reason)}
+  function end(reason){alive=false;if(reason==='Taken by the worm')snd.caught();else snd.lost();if(!reducedMotion)shake=0.35;onGameOver(score,reason)}
 
   function update(dt){
     if(!alive)return;
@@ -78,14 +80,15 @@ export default function start(k,{seed,canvas,reducedMotion,onScore,onGameOver}){
     const diff=Math.min(C.maxDiff,1+t/C.rampSeconds);
     // player
     const [ix,iy,d]=input();
-    const sp=C.maxSpeed*d;
+    const sp=C.maxSpeed*d,px=P.x,py=P.y;
     P.x=clamp(P.x+ix*sp*dt,C.playerR,W-C.playerR);
     P.y=clamp(P.y+iy*sp*dt,C.playerR,H-C.playerR);
+    const moved=Math.hypot(P.x-px,P.y-py);
     // noise follows speed; slow walking is silent
     const target=Math.pow(clamp((d-C.quietBelow)/(1-C.quietBelow),0,1),1.2);
     noise=target>noise?Math.min(target,noise+C.noiseUp*dt):Math.max(target,noise-C.noiseDown*dt);
     // worm: hears noise, hunts the last place it heard you, roams when it loses you
-    if(noise>C.hearAt){worm.state='hunt';worm.tx=P.x;worm.ty=P.y}
+    if(noise>C.hearAt){if(worm.state!=='hunt')snd.warn();worm.state='hunt';worm.tx=P.x;worm.ty=P.y}
     const toT=Math.hypot(worm.tx-worm.x,worm.ty-worm.y);
     if(toT<12){
       if(worm.state==='hunt')worm.state='roam';
@@ -109,12 +112,13 @@ export default function start(k,{seed,canvas,reducedMotion,onScore,onGameOver}){
       const s=spice[i];
       if(s.y<storm){spice.splice(i,1);spawnT.push(C.respawn);continue}
       if(Math.hypot(s.x-P.x,s.y-P.y)<C.pickup){
-        spice.splice(i,1);spawnT.push(C.respawn);score++;onScore(score);
+        spice.splice(i,1);spawnT.push(C.respawn);score++;snd.spice();onScore(score);
         storm=Math.max(C.stormStart,storm-C.stormPush);
       }
     }
     spawnT=spawnT.map(x=>x-dt);
     while(spawnT.length&&spawnT[0]<=0){spawnT.shift();placeSpice()}
+    snd.tick({dt,wormDist:Math.hypot(worm.x-P.x,worm.y-P.y),wormDx:worm.x-P.x,hunt:worm.state==='hunt',moved,share:d,stormGap:P.y-C.playerR-storm});
   }
 
   /* Drawing. Danger is shown by shape and motion, not only colour (worm rings, striped storm, LOUD label). */
@@ -179,8 +183,10 @@ export default function start(k,{seed,canvas,reducedMotion,onScore,onGameOver}){
 
   return {
     update,draw,
+    phase:p=>snd.phase(p),
     state:()=>({x:P.x,y:P.y,noise,storm,score,alive,t,worm:{x:worm.x,y:worm.y,state:worm.state},spice:spice.map(s=>({x:s.x,y:s.y}))}),
     destroy(){
+      snd.stop();
       canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);
       canvas.removeEventListener('pointerup',up);canvas.removeEventListener('pointercancel',up);
     }

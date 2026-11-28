@@ -1,0 +1,90 @@
+/* Spice Run sounds and vibration, made in code with the engine's audio service (games/engine/audio.js).
+   Continuous layers: the worm's rumble and growl (louder, brighter and faster-pulsing as it gets closer, panned toward it),
+   the storm's wind and grit (grow as its edge gets near), and the start screen's wind and deep thrum.
+   One-shots: footsteps, the worm hearing you, spice, taken by the worm, lost in the storm. Levels: S in tuning.js.
+   Phone speakers play little below about 150 Hz, so the low sounds carry their weight in the harmonics above that. */
+import {S} from './tuning.js';
+
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const NONE={phase(){},tick(){},warn(){},spice(){},caught(){},lost(){},stop(){}};
+
+export function sounds(a){
+  if(!a)return NONE;
+  const rumble=a.layer({source:'noise',filter:'bandpass',freq:180,q:1.4,rate:1.5,depth:0.5});
+  const growl=a.layer({source:'sawtooth',filter:'lowpass',freq:200,pitch:52});
+  const wind=a.layer({source:'noise',filter:'bandpass',freq:420,q:0.8,rate:0.25,depth:0.45});
+  const grit=a.layer({source:'noise',filter:'highpass',freq:3500,q:0.5,rate:7,depth:0.6});
+  const thrum=a.layer({source:'sine',filter:'lowpass',freq:400,pitch:62,rate:0.3,depth:0.85});
+  const all=[rumble,growl,wind,grit,thrum];
+  const silence=tc=>{for(const l of all)l.set({gain:0},tc)};
+  let walked=0,side=1,stormBuzzT=0;
+
+  return {
+    /* engine phases: start (intro bed), play (game layers, driven by tick), paused and over (fade out) */
+    phase(p){
+      if(p==='start'){silence(0.2);wind.set({gain:S.introWind,freq:420,rate:0.2,depth:0.5},0.6);thrum.set({gain:S.introThrum},0.8)}
+      else if(p==='play')thrum.set({gain:0},0.4);
+      else silence(p==='over'?0.5:0.12);
+    },
+
+    /* every update step while playing.
+       wormDist, wormDx: distance and horizontal offset to the worm; hunt: it hears you;
+       moved: distance walked this step; share: speed as a share of the maximum (0..1); stormGap: distance to the storm's edge */
+    tick({dt,wormDist,wormDx,hunt,moved,share,stormGap}){
+      const c=clamp(1-wormDist/S.wormHearRange,0,1),c2=c*c,pan=clamp(wormDx/150,-1,1)*0.7;
+      rumble.set({gain:S.wormBase+S.wormGain*c2*(hunt?1.35:1),freq:140+260*c+(hunt?60:0),rate:1.5+5*c+(hunt?2:0),depth:0.5+0.3*c,pan});
+      growl.set({gain:S.wormGrowl*c2*(hunt?1.3:0.6),freq:150+650*c,pitch:46+18*c+(hunt?8:0),pan});
+      const s=clamp(1-stormGap/S.stormHearRange,0,1);
+      wind.set({gain:S.windBase+S.windGain*Math.pow(s,1.3),freq:350+850*s,rate:0.2+0.7*s,depth:0.45},0.15);
+      grit.set({gain:S.grit*Math.pow(Math.max(0,(s-0.6)/0.4),2)},0.15);
+      // light pulses while the storm is right on you
+      stormBuzzT-=dt;
+      if(s>0.85&&stormBuzzT<=0){stormBuzzT=1.2;a.vibrate('storm',[25,60,25])}
+      // footsteps: soft at a walk, louder and quicker when you run (you can hear your own noise)
+      walked+=moved;
+      if(walked>=S.stepLen){
+        walked%=S.stepLen;side=-side;
+        const g=S.stepQuiet+S.stepLoud*Math.pow(share,1.5);
+        a.play('step',()=>{
+          a.noise({filter:'bandpass',f:900+900*share,q:1.2,dur:0.07+0.03*share,gain:g,pan:0.15*side});
+          a.noise({filter:'lowpass',f:300,dur:0.06,gain:g*0.6,pan:0.15*side});
+        });
+      }
+    },
+
+    warn(){   // the worm hears you and starts to hunt
+      a.play('worm-hears',()=>{
+        a.tone({type:'sawtooth',f:240,f1:80,dur:0.6,gain:0.22,lp:900,lp1:200,attack:0.02});
+        a.noise({filter:'lowpass',f:500,f1:150,dur:0.5,gain:0.22,attack:0.03});
+      });
+      a.vibrate('worm-hears',[50,60,50]);
+    },
+    spice(){
+      a.play('spice',()=>{
+        a.tone({f:988,dur:0.35,gain:0.14});a.tone({f:1480,dur:0.35,gain:0.08,at:0.05});
+        a.tone({type:'triangle',f:1976,dur:0.2,gain:0.04,at:0.08});
+      });
+      a.vibrate('spice',15);
+    },
+    caught(){   // roar and crunch, then silence
+      silence(0.05);
+      a.play('caught',()=>{
+        a.tone({type:'sawtooth',f:170,f1:45,dur:1.3,gain:0.35,lp:1400,lp1:150,attack:0.03});
+        a.noise({filter:'lowpass',f:900,f1:120,dur:1.2,gain:0.45,attack:0.02});
+        a.noise({filter:'highpass',f:2500,dur:0.12,gain:0.3,at:0.05});
+        a.noise({filter:'bandpass',f:1200,dur:0.08,gain:0.25,at:0.18});
+      });
+      a.vibrate('caught',[250,80,450]);
+    },
+    lost(){   // the wind howls up, then fades
+      silence(0.3);
+      a.play('storm-lost',()=>{
+        a.noise({filter:'bandpass',f:500,f1:1600,q:2,dur:0.9,gain:0.35,attack:0.35});
+        a.noise({filter:'bandpass',f:1600,f1:300,q:1.5,dur:1.3,gain:0.3,at:0.85});
+        a.tone({f:900,f1:1400,dur:1.4,gain:0.05,at:0.2,attack:0.4});
+      });
+      a.vibrate('storm-lost',[120,60,120,60,300]);
+    },
+    stop(){for(const l of all)l.stop()}
+  };
+}
