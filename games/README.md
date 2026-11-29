@@ -2,7 +2,7 @@
 
 This document covers what applies to **all** book games: goals, scope, architecture, content rules, testing and process. Everything game-related lives in this `games/` folder, outside the app source: the engine in `engine/` (contract in [`engine/README.md`](engine/README.md)) and one self-contained package per game (section 6).
 
-Status: **pilot *Spice Run* (*Dune*) passed the success test** (2026-11-28: the author has played it many times and it is good); it is `released` and shows to everyone. **Game 2, *Long Tour* (*The Forever War*): rough playable build in beta**, waiting for the author's playtests. Decisions were settled in Q&As with the author on 2026-11-28.
+Status: **pilot *Spice Run* (*Dune*) passed the success test** (2026-11-28: the author has played it many times and it is good); it is `released` and shows to everyone. **Game 2, *Long Tour* (*The Forever War*) passed the success test** (2026-11-29: the author played it and likes it as a first version; improvements follow as playtest rounds); it becomes `released` in the *Icebreaker* build PR. **Game 3, *Icebreaker* (*Neuromancer*), the last under the cap: spec agreed**, rough playable build next. Decisions were settled in Q&As with the author on 2026-11-28 and 2026-11-29.
 
 ## 1. The idea (author's words, lightly edited)
 
@@ -156,7 +156,8 @@ Each game is a folder `games/<slug>/`:
 | Game | Book | Status | Package |
 |---|---|---|---|
 | Spice Run | *Dune* | released | [`dune/`](dune/README.md) |
-| Long Tour | *The Forever War* | beta | [`forever-war/`](forever-war/README.md) |
+| Long Tour | *The Forever War* | beta (passed; `released` in the Icebreaker build PR) | [`forever-war/`](forever-war/README.md) |
+| Icebreaker | *Neuromancer* | spec agreed | [`neuromancer/`](neuromancer/README.md) |
 
 ## 7. Data and sync
 - **Best score per game in local storage only.** Nothing written to `users/<uid>`; the Firestore document and the data-integrity checks are unchanged.
@@ -206,13 +207,14 @@ Nothing beyond a game's core loop until the author has played it twice: no menus
 2. ~~PR 2: engine, shell, registry, beta switch, Play button, rough playable *Dune*, tests.~~ Done (#11).
 3. ~~Playtest changes for *Dune*.~~ Rounds 1 and 2 done (#12, #13). Then intro, tips and decorative frame (#14), the move to self-contained packages under `games/` (#15), and sound and vibration.
 4. ~~The author plays until *Dune* passes or fails the success test.~~ Passed (2026-11-28).
-5. **Now:** game 2, *Long Tour* (*The Forever War*): ~~spec and plot moments~~ (#19), ~~rough playable build, *Spice Run* `released`~~ (this PR), then playtests. Same success test and stop rule as section 2.
-6. **Then:** if *Long Tour* passes, a third game at most. Once a game is approved, its status becomes `released`; when all are approved, the beta switch is removed.
+5. ~~Game 2, *Long Tour* (*The Forever War*): spec and plot moments (#19), rough playable build, *Spice Run* `released`, then playtests.~~ Passed (2026-11-29); playtest improvements continue in their own PRs.
+6. **Now:** game 3, *Icebreaker* (*Neuromancer*), the last under the cap: ~~spec and plot moments~~ (this PR), then the rough playable build (with *Long Tour* `released` and the shell tests moved to *Icebreaker* as their beta example), then playtests. Same success test and stop rule as section 2.
+7. **Then:** once a game is approved, its status becomes `released`; when all are approved, the beta switch is removed.
 
 GitHub Pages serves only `main`, so pull requests cannot be tried on the phone before merging; the beta switch is how unapproved games ship safely.
 
 ## 11. Later candidates (not committed)
-- Other game ideas: *Neuromancer* (puzzle: route a signal through a grid of ICE nodes before a timer ends), *The Martian* (resource puzzle: plan potato plots and water on a small base grid), *Hyperion* (quest with branching pilgrim stories).
+- Other game ideas (only after all 3 games have been played, section 2): *The Martian* (resource puzzle: plan potato plots and water on a small base grid), *Hyperion* (quest with branching pilgrim stories).
 - Cheap extras: data-only quiz modes, daily random book, "guess the book from three clues".
 - Music, synced scores, a Games tab, if games multiply.
 
