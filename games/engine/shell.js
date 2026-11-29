@@ -6,7 +6,7 @@ import kaplay,{_k} from './vendor/kaplay.mjs';
 import {createAudio,uiSounds} from './audio.js';
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-/* Test hook (set by the test suite before the page loads): {seed, speed}. Never set in normal use. */
+/* Test hook (set by the test suite before the page loads): {seed, speed, game}. Never set in normal use. */
 const TEST=(typeof window!=='undefined'&&window.__gameTest)||null;
 
 /* Waits (briefly) for a stylesheet so the screen does not flash unstyled. */
@@ -92,7 +92,7 @@ export async function open(g,opts){
     seedN=seed();bestAtStart=bestNow;bestCued=false;
     game=mod.default(k,{seed:seedN,canvas,reducedMotion,audio,settings:Object.assign({},runCfg),
       onScore:n=>{score=n;$('#gScore').textContent=n;if(!bestCued&&bestAtStart>0&&n>bestAtStart){bestCued=true;ui.best()}},
-      onGameOver:(n,reason)=>{score=n;over(reason)}});
+      onGameOver:(n,reason,more)=>{score=n;over(reason,more&&more.detail)},test:TEST&&TEST.game||{}});
   }
   function setPhase(p){
     phase=p;root.dataset.phase=p;root.dataset.score=score;delete root.dataset.panel;
@@ -147,11 +147,11 @@ export async function open(g,opts){
     if(setFrom==='paused')showPause();
     else{if(setFrom==='over'||changed())newGame();showStart()}   // from the start or game-over screen: a fresh run, with the new settings
   }
-  function over(reason){
+  function over(reason,detail){
     const isNew=opts.saveBest(score,runCfg.difficulty);
     if(isNew){bestNow=score;$('#gBest').textContent=score;ui.newBest()}
     const bl=hardness()?`Best (${diffName(runCfg.difficulty)})`:'Best';
-    panel.innerHTML=`<h2>${esc(reason||'Game over')}</h2><p class="gbig">${label}: <b id="gFinal">${score}</b></p>
+    panel.innerHTML=`<h2>${esc(reason||'Game over')}</h2><p class="gbig">${label}: <b id="gFinal">${score}</b></p>${detail?`<p class="gdetail">${esc(detail)}</p>`:''}
       <p>${isNew?'New best score!':bl+': '+bestNow}</p>${meta.tips&&meta.tips[reason]?`<p class="gtip">${esc(meta.tips[reason])}</p>`:''}
       <div class="gacts"><button type="button" class="gbtn big" data-g="again">Play again</button>${setBtn}${backBtn}</div>`;
     setPhase('over');

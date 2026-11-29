@@ -1,7 +1,7 @@
 """Steps for games/dune/tests/dune.feature (Spice Run). Shared helpers and steps (moving, turning the phone) come from tests/steps/games.py."""
 from playwright.sync_api import expect
 from steps.common import step, T
-from steps.games import state, phase, GAME
+from steps.games import state, phase, start_playing, GAME
 
 
 @step(r'I drag far to the left on the play area and hold')
@@ -20,9 +20,8 @@ def _loud(env):
     assert n > 0.3, n
 
 
-@step(r'I wait for the run to end')
-def _until_over(env):
-    """Walk to the nearest spice once (so the score is above 0), then stand still until the storm or the worm ends the run."""
+def walk_to_spice(env, done):
+    """Walk silently (arrow keys) to the nearest spice until done(state) is true or the run ends."""
     kb, held = env.page.keyboard, set()
     def hold(keys):
         for k in held - keys: kb.up(k)
@@ -30,7 +29,7 @@ def _until_over(env):
         held.clear(); held.update(keys)
     for _ in range(600):
         s = state(env)
-        if not s['alive'] or s['score'] >= 1: break
+        if not s['alive'] or done(s): break
         sp = min(s['spice'], key=lambda p: (p['x'] - s['x']) ** 2 + (p['y'] - s['y']) ** 2)
         dx, dy = sp['x'] - s['x'], sp['y'] - s['y']
         keys = set()
@@ -39,6 +38,12 @@ def _until_over(env):
         hold(keys)
         env.page.wait_for_timeout(40)
     hold(set())
+
+
+@step(r'I wait for the run to end')
+def _until_over(env):
+    """Walk to the nearest spice once (so the score is above 0), then stand still until the storm or the worm ends the run."""
+    walk_to_spice(env, lambda s: s['score'] >= 1)
     env.page.wait_for_selector(GAME + '[data-phase=over]', timeout=60000)
     env.final = int(env.page.locator('#gFinal').inner_text())
 
@@ -89,3 +94,62 @@ def _ring(env, v):
 @step(r'the joystick is larger than before')
 def _bigger(env):
     assert state(env)['joyR'] > env.joy0, (state(env)['joyR'], env.joy0)
+
+
+# Levels (levels-spec.md). These tests check the level wiring, so through the test hook they set one spice per level (no level target,
+# a tuning value, is assumed) and a worm that stays where it surfaces (so it cannot end the run by chance while the test waits).
+@step(r'I am playing "Spice Run" fast with one spice per level from the Dune book page')
+def _playing_levels(env):
+    still = {'wormRoam': 0, 'wormHunt': 0, 'wormHuntLoud': 0}
+    start_playing(env, 'Spice Run', 3, opts={'tuning': dict(still, targets=[1])})
+
+
+@step(r'I wait for the storm to move in')
+def _storm_in(env):
+    # far enough in that "back at its start" is a clear jump, well short of the player
+    env.page.wait_for_function('__gameState().storm > __gameState().stormStart + 80 || !__gameState().alive', timeout=20000)
+    assert state(env)['alive'], state(env)
+
+
+@step(r'I collect spice until the level is cleared')
+def _clear_level(env):
+    walk_to_spice(env, lambda s: s['card'])
+    assert state(env)['card'], state(env)
+
+
+@step(r"the vision card shows and the run's clock is stopped")
+def _card_shows(env):
+    a = state(env)
+    env.page.wait_for_timeout(300)
+    b = state(env)
+    assert a['card'] and b['card'] and b['alive'], b
+    assert b['level'] == 1 and b['levelSpice'] == b['target'], b
+    assert (a['t'], a['storm'], a['worm']) == (b['t'], b['storm'], b['worm']), (a, b)
+    env.card_storm = b['storm']
+
+
+@step(r'I tap the vision card until it goes')
+def _tap_card(env):
+    b = env.page.locator('#gCanvas').bounding_box()
+    for _ in range(100):
+        if not state(env)['card']: break
+        env.page.mouse.click(b['x'] + b['width'] / 2, b['y'] + b['height'] * 0.8)
+        env.page.wait_for_timeout(100)
+    env.after_card = state(env)
+
+
+@step(r'level 2 is under way with the storm back at its start')
+def _level2(env):
+    s = env.after_card
+    assert not s['card'] and s['alive'] and s['level'] == 2 and s['levelSpice'] == 0, s
+    assert s['storm'] < s['stormStart'] + 20 < env.card_storm, (s['storm'], s['stormStart'], env.card_storm)
+    phase(env, 'play')
+
+
+@step(r'the vision card was ended by the tap')
+def _by_tap(env): assert state(env)['cardEnd'] == 'tap', state(env)['cardEnd']
+
+
+@step(r'the game over screen says "(?P<t>[^"]+)"')
+def _over_says(env, t):
+    expect(env.page.locator('#gPanel .gdetail')).to_have_text(t, timeout=T)

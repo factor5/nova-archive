@@ -3,8 +3,8 @@ Game-specific steps live with each game, in games/<slug>/tests/.
 All games are released. The shell scenarios still need a beta game to drive the beta switch, so they serve a test copy of the
 game catalog in which Icebreaker (Neuromancer) is beta (step 'Icebreaker is a beta game in a test catalog').
 
-The game reads window.__gameTest = {seed, speed} when it first loads: a fixed seed makes runs repeatable,
-speed > 1 runs the game faster so a whole run fits in a test. window.__gameState() then returns the game state,
+The game reads window.__gameTest = {seed, speed, game} when it first loads: a fixed seed makes runs repeatable,
+speed > 1 runs the game faster so a whole run fits in a test, game holds test-only options for the game itself. window.__gameState() then returns the game state,
 and window.__gameAudio() the sound log (names of sounds played and 'vibrate:<name>'), the audio state and the settings.
 navigator.vibrate is replaced by a stub, so the vibration switch shows in every browser and nothing really vibrates."""
 import json, os, re
@@ -16,8 +16,9 @@ BOOK_OF = {'Spice Run': 'Dune', 'Long Tour': 'The Forever War', 'Icebreaker': 'N
 GAME = '#gameRoot'
 
 
-def hook(env, speed=1, seed=SEED):
-    js = 'window.__gameTest={seed:%d,speed:%s};navigator.vibrate=function(){return true};' % (seed, speed)
+def hook(env, speed=1, seed=SEED, game=None):
+    """game: test-only options passed to the game as `test` (games/engine/README.md, test hook)."""
+    js = 'window.__gameTest={seed:%d,speed:%s,game:%s};navigator.vibrate=function(){return true};' % (seed, speed, json.dumps(game or {}))
     env.page.context.add_init_script(js)
     env.page.evaluate(js)
 
@@ -64,8 +65,8 @@ def _switch_if_beta(env):
     expect(env.page.locator('#gamesToggle')).to_have_count(1 if want else 0)
 
 
-def start_playing(env, game, speed, seed=SEED):
-    hook(env, speed, seed)
+def start_playing(env, game, speed, seed=SEED, opts=None):
+    hook(env, speed, seed, opts)
     beta_on(env)
     go_book(env, BOOK_OF[game])
     env.page.click('#playBtn')
