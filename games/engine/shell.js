@@ -20,9 +20,25 @@ const SPK='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fi
 const ICON={on:SPK+'<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>',off:SPK+'<path d="M17 9l5 6M22 9l-5 6"/></svg>'};
 const pkg=(g,file)=>new URL('../'+g.slug+'/'+file,import.meta.url).href;   // games/<slug>/<file>, wherever the host page lives
 
+const DIFF=[['easy','Easy'],['normal','Normal'],['hard','Hard']];
+/* The settings a game offers: difficulty if its manifest has "difficulty": true, then its own "settings" (README.md, Settings). */
+function settingDefs(g){
+  const defs=g.difficulty?[{id:'difficulty',label:'Difficulty',options:DIFF,default:'normal'}]:[];
+  for(const d of g.settings||[])if(d&&d.id&&d.id!=='difficulty'&&Array.isArray(d.options)&&d.options.length)defs.push(d);
+  return defs;
+}
+/* Saved values that the game still offers, defaults for the rest; difficulty is always there ('normal' if the game has none). */
+function cleanSettings(defs,saved){
+  const out={difficulty:'normal'};saved=saved&&typeof saved==='object'?saved:{};
+  for(const d of defs){const ok=d.options.some(o=>o[0]===saved[d.id]);out[d.id]=ok?saved[d.id]:('default' in d?d.default:d.options[0][0])}
+  return out;
+}
+
 /* g: the game's manifest (game.json).
-   opts: {best, saveBest(n) -> isNewBest, back(), prefs: {sound, vibrate}, savePrefs(prefs)}. Returns {close()}.
-   prefs are the player's settings for all games (default: both on); the host stores them. */
+   opts: {best(difficulty) -> n, saveBest(n, difficulty) -> isNewBest, back(), prefs: {sound, vibrate}, savePrefs(prefs),
+          settings, saveSettings(settings)}. Returns {close()}.
+   prefs are the player's sound and vibration for all games (default: both on); settings are this game's difficulty and options.
+   The host stores both. Best scores are kept per difficulty. */
 export async function open(g,opts){
   const mod=await import(pkg(g,'game.js'));
   const meta=g;
@@ -33,7 +49,7 @@ export async function open(g,opts){
   root.innerHTML=`<div class="gbar">
       <button type="button" class="gbtn" data-g="back" aria-label="Back to book">←<span class="gbl"> Book</span></button>
       <div class="gtitle">${esc(g.title)}</div>
-      <div class="gscore" aria-live="off"><span>${label} <b id="gScore">0</b></span><span>Best <b id="gBest">${opts.best}</b></span></div>
+      <div class="gscore" aria-live="off"><span>${label} <b id="gScore">0</b></span><span>Best <b id="gBest">0</b></span></div>
       <button type="button" class="gbtn gicon" data-g="sound"></button>
       <button type="button" class="gbtn" data-g="pause" aria-label="Pause">❚❚</button>
     </div>
@@ -50,7 +66,10 @@ export async function open(g,opts){
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const prefs=Object.assign({sound:true,vibrate:true},opts.prefs||{});
   const audio=createAudio(prefs),ui=uiSounds(audio);
-  let game=null,phase='start',score=0,bestNow=opts.best,closed=false,seedN=0,bestAtStart=0,bestCued=false,quietT=0;
+  const defs=settingDefs(meta);
+  let cfg=cleanSettings(defs,opts.settings),runCfg=cfg;   // cfg: the chosen settings; runCfg: the ones the current run started with
+  const bestFor=d=>Math.max(0,Math.floor(+(typeof opts.best==='function'?opts.best(d):opts.best)||0));
+  let game=null,phase='start',score=0,bestNow=0,closed=false,seedN=0,bestAtStart=0,bestCued=false,quietT=0;
   function savePrefs(){if(opts.savePrefs)opts.savePrefs({sound:audio.sound,vibrate:audio.vibration})}
   function soundBtn(){const b=$('[data-g=sound]');const on=audio.sound;b.innerHTML=on?ICON.on:ICON.off;
     b.setAttribute('aria-label',on?'Sound on, tap to mute':'Sound off, tap to turn on');b.setAttribute('aria-pressed',on?'false':'true');b.dataset.on=on?'1':'0'}
@@ -62,19 +81,21 @@ export async function open(g,opts){
     else if(phase==='paused')quietT=setTimeout(()=>{if(phase==='paused')audio.run(false)},350);
     else audio.run(true);
   }
-  const vibBtn=()=>audio.canVibrate?`<button type="button" class="gbtn ghost gvib" data-g="vibrate" aria-pressed="${audio.vibration}">Vibration: ${audio.vibration?'on':'off'}</button>`:'';
+  const diffName=d=>(DIFF.find(x=>x[0]===d)||DIFF[1])[1];
+  const hardness=()=>meta.difficulty&&runCfg.difficulty!=='normal';   // say the difficulty only when it is not Normal
   const seed=()=>TEST&&TEST.seed!=null?TEST.seed:(Math.random()*2**31)|0;
 
   function newGame(){
     if(game)game.destroy();
     score=0;$('#gScore').textContent='0';
+    runCfg=Object.assign({},cfg);bestNow=bestFor(runCfg.difficulty);$('#gBest').textContent=bestNow;
     seedN=seed();bestAtStart=bestNow;bestCued=false;
-    game=mod.default(k,{seed:seedN,canvas,reducedMotion,audio,
+    game=mod.default(k,{seed:seedN,canvas,reducedMotion,audio,settings:Object.assign({},runCfg),
       onScore:n=>{score=n;$('#gScore').textContent=n;if(!bestCued&&bestAtStart>0&&n>bestAtStart){bestCued=true;ui.best()}},
       onGameOver:(n,reason)=>{score=n;over(reason)}});
   }
   function setPhase(p){
-    phase=p;root.dataset.phase=p;root.dataset.score=score;
+    phase=p;root.dataset.phase=p;root.dataset.score=score;delete root.dataset.panel;
     runAudio();
     if(game&&game.phase)try{game.phase(p)}catch(e){}
     $('[data-g=pause]').hidden=p!=='play';
@@ -83,24 +104,56 @@ export async function open(g,opts){
     else{const f=panel.querySelector('button');if(f)f.focus({preventScroll:true})}
   }
   const backBtn='<button type="button" class="gbtn ghost" data-g="back">Back to book</button>';
+  const setBtn='<button type="button" class="gbtn ghost" data-g="settings">Settings</button>';
   function showStart(){
     panel.innerHTML=`<h2>${esc(g.title)}</h2>${meta.intro?`<p class="gintro">${esc(meta.intro)}</p>`:''}${(meta.help||[]).map(l=>`<p>${esc(l)}</p>`).join('')}
-      <div class="gacts"><button type="button" class="gbtn big" data-g="go">Start</button>${vibBtn()}${backBtn}</div>`;
+      ${hardness()?`<p class="gdiff">Difficulty: ${diffName(runCfg.difficulty)}</p>`:''}
+      <div class="gacts"><button type="button" class="gbtn big" data-g="go">Start</button>${setBtn}${backBtn}</div>`;
     setPhase('start');
   }
   function play(){setPhase('play')}
   function pause(){
     if(phase!=='play')return;
-    ui.pause();
-    panel.innerHTML=`<h2>Paused</h2><div class="gacts"><button type="button" class="gbtn big" data-g="resume">Resume</button><button type="button" class="gbtn" data-g="restart">Restart</button>${vibBtn()}${backBtn}</div>`;
+    ui.pause();showPause();
+  }
+  const changed=()=>defs.some(d=>cfg[d.id]!==runCfg[d.id]);
+  function showPause(){
+    panel.innerHTML=`<h2>Paused</h2>${changed()?'<p class="gnote">The new settings start with the next run. Restart to use them now.</p>':''}
+      <div class="gacts"><button type="button" class="gbtn big" data-g="resume">Resume</button><button type="button" class="gbtn" data-g="restart">Restart</button>${setBtn}${backBtn}</div>`;
     setPhase('paused');
   }
+  /* Settings panel, from the start, pause or game-over screen; the phase stays as it was. Every choice is a row of buttons (aria-pressed). */
+  let setFrom='start';
+  function row(id,name,options,cur){
+    return `<div class="gset" role="group" aria-label="${esc(name)}"><span class="gsetl">${esc(name)}</span><span class="gseg">${options.map(([v,l])=>
+      `<button type="button" class="gbtn${v===cur?'':' ghost'}" data-g="set" data-k="${esc(id)}" data-v="${esc(JSON.stringify(v))}" aria-pressed="${v===cur}">${esc(l)}</button>`).join('')}</span></div>`;
+  }
+  const ONOFF=[[true,'On'],[false,'Off']];
+  function showSettings(focus){
+    panel.innerHTML=`<h2>Settings</h2><div class="gsets">${row('sound','Sound',ONOFF,audio.sound)}${audio.canVibrate?row('vibrate','Vibration',ONOFF,audio.vibration):''}
+      ${defs.map(d=>row(d.id,d.label||d.id,d.options,cfg[d.id])).join('')}</div>
+      <div class="gacts"><button type="button" class="gbtn big" data-g="done">Done</button></div>`;
+    root.dataset.panel='settings';
+    const f=focus&&panel.querySelector(`[data-k="${CSS.escape(focus.k)}"][data-v="${CSS.escape(focus.v)}"]`)||panel.querySelector('button');
+    if(f)f.focus({preventScroll:true});
+  }
+  function setOne(key,v){
+    if(key==='sound'){if(v!==audio.sound)setSound(v);return}
+    if(key==='vibrate'){if(v!==audio.vibration){audio.setVibration(v);savePrefs()}ui.click();if(v)audio.vibrate('switch',30);return}
+    if(!defs.some(d=>d.id===key))return;
+    cfg[key]=v;if(opts.saveSettings)opts.saveSettings(Object.assign({},cfg));ui.click();
+  }
+  function settingsDone(){
+    if(setFrom==='paused')showPause();
+    else{if(setFrom==='over'||changed())newGame();showStart()}   // from the start or game-over screen: a fresh run, with the new settings
+  }
   function over(reason){
-    const isNew=opts.saveBest(score);
+    const isNew=opts.saveBest(score,runCfg.difficulty);
     if(isNew){bestNow=score;$('#gBest').textContent=score;ui.newBest()}
+    const bl=hardness()?`Best (${diffName(runCfg.difficulty)})`:'Best';
     panel.innerHTML=`<h2>${esc(reason||'Game over')}</h2><p class="gbig">${label}: <b id="gFinal">${score}</b></p>
-      <p>${isNew?'New best score!':'Best: '+bestNow}</p>${meta.tips&&meta.tips[reason]?`<p class="gtip">${esc(meta.tips[reason])}</p>`:''}
-      <div class="gacts"><button type="button" class="gbtn big" data-g="again">Play again</button>${backBtn}</div>`;
+      <p>${isNew?'New best score!':bl+': '+bestNow}</p>${meta.tips&&meta.tips[reason]?`<p class="gtip">${esc(meta.tips[reason])}</p>`:''}
+      <div class="gacts"><button type="button" class="gbtn big" data-g="again">Play again</button>${setBtn}${backBtn}</div>`;
     setPhase('over');
   }
 
@@ -112,16 +165,18 @@ export async function open(g,opts){
     else if(a==='resume'){ui.resume();play()}
     else if(a==='pause')pause();
     else if(a==='restart'||a==='again'){ui.start();newGame();play()}
-    else if(a==='sound')setSound(!audio.sound);
-    else if(a==='vibrate'){audio.setVibration(!audio.vibration);b.setAttribute('aria-pressed',audio.vibration);b.textContent='Vibration: '+(audio.vibration?'on':'off');
-      savePrefs();ui.click();audio.vibrate('switch',30)}
+    else if(a==='sound'){setSound(!audio.sound);if(root.dataset.panel==='settings')showSettings({k:'sound',v:JSON.stringify(audio.sound)})}
+    else if(a==='settings'){ui.click();setFrom=phase;showSettings()}
+    else if(a==='done'){ui.click();settingsDone()}
+    else if(a==='set'){let v;try{v=JSON.parse(b.dataset.v)}catch(x){return}setOne(b.dataset.k,v);showSettings({k:b.dataset.k,v:b.dataset.v})}
   });
   // browsers start audio only after a tap or key press
   const unlock=()=>audio.unlock();
   root.addEventListener('pointerdown',unlock,true);root.addEventListener('keydown',unlock,true);
   const onKey=e=>{
-    if(e.key==='Escape'||e.key==='p'||e.key==='P'){if(phase==='play'){pause();e.preventDefault()}else if(phase==='paused'&&e.key!=='Escape'){ui.resume();play()}}
-    else if((e.key==='m'||e.key==='M')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){unlock();setSound(!audio.sound)}
+    if(e.key==='Escape'&&root.dataset.panel==='settings'){ui.click();settingsDone();e.preventDefault()}
+    else if(e.key==='Escape'||e.key==='p'||e.key==='P'){if(phase==='play'){pause();e.preventDefault()}else if(phase==='paused'&&e.key!=='Escape'){ui.resume();play()}}
+    else if((e.key==='m'||e.key==='M')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){unlock();setSound(!audio.sound);if(root.dataset.panel==='settings')showSettings({k:'sound',v:JSON.stringify(audio.sound)})}
   };
   const onHide=()=>{if(document.hidden)pause();runAudio()};
   const onBlur=()=>pause();

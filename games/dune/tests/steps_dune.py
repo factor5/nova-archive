@@ -76,3 +76,16 @@ def _drag_turn(env):
 def _left_since(env):
     x = state(env)['x']; env.page.mouse.up()
     assert x < env.x0 - 10, (env.x0, x)
+
+
+@step(r'the game has the silent ring (?P<v>on|off)')
+def _ring(env, v):
+    phase(env, 'play')
+    st = state(env)
+    assert st['ring'] == (v == 'on'), st
+    env.joy0 = getattr(env, 'joy0', None) or st['joyR']
+
+
+@step(r'the joystick is larger than before')
+def _bigger(env):
+    assert state(env)['joyR'] > env.joy0, (state(env)['joyR'], env.joy0)

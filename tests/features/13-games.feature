@@ -121,16 +121,37 @@ Feature: Book games: the shared game shell
     Then the game audio is stopped
 
   @GM-21
-  Scenario: Vibration can be switched off, and the choice is kept
+  Scenario: Vibration can be switched off in Settings, and the choice is kept
     Given games (beta) are switched on
     And I open the book page for "Neuromancer"
     When I tap Play
-    Then the start screen shows "Vibration: on"
-    When I tap the game button "Vibration: on"
-    Then the start screen shows "Vibration: off"
+    And I tap the game button "Settings"
+    Then the setting "Vibration" is "On"
+    When I set "Vibration" to "Off"
+    And I tap the game button "← Book"
+    And I tap Play
+    And I tap the game button "Settings"
+    Then the setting "Vibration" is "Off"
+
+  @GM-44
+  Scenario: Settings open from the start and pause screens and go back with Done
+    Given I am playing "Icebreaker" from its book page
+    When I tap the game button "Pause"
+    And I tap the game button "Settings"
+    Then the settings offer only "Sound, Vibration"
+    When I set "Sound" to "Off"
+    Then the sound is off
+    When I tap the game button "Done"
+    Then the game is paused
+    When I tap the game button "Resume"
+    Then the game is running
     When I tap the game button "← Book"
     And I tap Play
-    Then the start screen shows "Vibration: off"
+    Then the game shows its start screen with "Start" and "Back to book"
+    When I tap the game button "Settings"
+    Then the setting "Sound" is "Off"
+    When I press the key "Escape"
+    Then the game shows its start screen with "Start" and "Back to book"
 
   @GM-23
   Scenario: A book card shows a game icon that opens the book page at its Game panel

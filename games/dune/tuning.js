@@ -13,6 +13,14 @@ export const C={
   joyR:110, joyDead:8, joyCurve:1.6
 };
 
+/* Difficulty (Settings): Normal is C as it is; Easy and Hard replace these values. First guesses, to be balanced in the author's playtest. */
+export const D={
+  easy:{wormHunt:50, wormHuntLoud:38, wormAccel:30, stormSpeed:7, maxDiff:1.5},
+  hard:{wormHunt:66, wormHuntLoud:56, wormAccel:50, stormSpeed:11, maxDiff:2.1, rampSeconds:100}
+};
+/* Joystick size (Settings): full speed at this many screen pixels of drag. */
+export const JOY={small:85, normal:110, large:140};
+
 /* Sound levels (gain 0..1, before the engine's limiter) and ranges in world units. First guesses, to be balanced in the author's playtest. */
 export const S={
   wormHearRange:260,            // the worm's rumble starts this far away and grows as it gets closer

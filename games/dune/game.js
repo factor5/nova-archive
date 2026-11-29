@@ -2,14 +2,17 @@
    Collect spice. Moving fast makes noise; noise draws the worm. The storm moves in from the top; spice pushes it back.
    World units: the shorter side of the play area is always 360 units, so the game feels the same on any screen.
    Implements the engine contract (games/engine/README.md); imports nothing outside this package. */
-import {C} from './tuning.js';
+import {C as BASE,D,JOY} from './tuning.js';
 import {sounds} from './sounds.js';
 
 function rng(seed){let a=seed>>>0;return ()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296}}
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const ang=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
-export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameOver}){
+export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameOver,settings={}}){
+  // settings (README.md, Settings): difficulty replaces some tuning values; joystick size and the silent ring are the player's choice
+  const C=Object.assign({},BASE,D[settings.difficulty]||{},{joyR:JOY[settings.joystick]||BASE.joyR});
+  const ring=settings.ring!==false;
   const R=rng(seed);
   const snd=sounds(audio);
   let u=1,W=C.side,H=C.side;           // pixels per unit, world size in units
@@ -188,7 +191,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     if(joy.id!==null){
       k.drawCircle({pos:V(joy.ox,joy.oy),radius:C.joyR,fill:false,outline:{width:2,color:col.ink},opacity:0.5});
       // inner ring: inside it you walk silently
-      k.drawCircle({pos:V(joy.ox,joy.oy),radius:C.joyDead+(C.joyR-C.joyDead)*Math.pow(C.quietBelow,1/C.joyCurve),fill:false,outline:{width:1.5,color:col.ink},opacity:0.35});
+      if(ring)k.drawCircle({pos:V(joy.ox,joy.oy),radius:C.joyDead+(C.joyR-C.joyDead)*Math.pow(C.quietBelow,1/C.joyCurve),fill:false,outline:{width:1.5,color:col.ink},opacity:0.35});
       const len=Math.hypot(joy.dx,joy.dy),m=Math.min(len,C.joyR),kx=len?joy.ox+joy.dx/len*m:joy.ox,ky=len?joy.oy+joy.dy/len*m:joy.oy;
       k.drawCircle({pos:V(kx,ky),radius:16,fill:false,outline:{width:3,color:col.ink},opacity:0.45});
     }
@@ -197,7 +200,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
   return {
     update,draw,
     phase:p=>snd.phase(p),
-    state:()=>({x:P.x,y:P.y,noise,storm,score,alive,t,worm:{x:worm.x,y:worm.y,state:worm.state},spice:spice.map(s=>({x:s.x,y:s.y}))}),
+    state:()=>({difficulty:settings.difficulty||'normal',joyR:C.joyR,ring,x:P.x,y:P.y,noise,storm,score,alive,t,worm:{x:worm.x,y:worm.y,state:worm.state},spice:spice.map(s=>({x:s.x,y:s.y}))}),
     destroy(){
       snd.stop();
       canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);

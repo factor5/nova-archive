@@ -11,7 +11,8 @@ The pilot book game. This folder is its self-contained package. General rules an
 | Status | released (passed the success test, 2026-11-28) |
 | Identity and text | `game.json` |
 | Logic and drawing | `game.js` |
-| Tuning | `tuning.js` (`C` for the game, `S` for sound levels) |
+| Tuning | `tuning.js` (`C` for the game, `D` for difficulty, `JOY` for joystick sizes, `S` for sound levels) |
+| Settings | Difficulty, joystick size, silent ring (section 11) |
 | Sound and vibration | `sounds.js` (section 9) |
 | Frame | `frame.css` |
 | Tests | `tests/dune.feature`, `tests/steps_dune.py` (section 8) |
@@ -51,7 +52,7 @@ The plan was one tip line; there is one per way of losing because each needs dif
 - **Storm:** a band that moves in from the top and speeds up with difficulty. Each spice pushes it back 28 units.
 - **Spice:** 4 on the sand at a time, a new one shortly after each pickup, never right next to you, never inside the storm.
 - **Lose:** the worm reaches you ("Taken by the worm"), or the storm covers you ("Lost in the storm").
-- **Score:** spice collected. Best score kept locally.
+- **Score:** spice collected. Best score kept locally, per difficulty.
 - **Difficulty:** rises over 2 minutes to 1.8× (worm speed and turning, storm speed).
 - **Feedback:** noise meter with a hearing-level mark; rings around the worm's head (three while hunting); a ridge of sand trailing the worm; a striped storm band with a ragged front.
 - **Art:** shapes on a sand palette. Danger is shown by shape and motion, not only colour (rings, stripes, the LOUD label). No screen shake with reduced motion.
@@ -74,7 +75,8 @@ All values are in `tuning.js` (world units and seconds; joystick values in scree
 | Storm | `stormSpeed` 9, `stormPush` 28 |
 | Spice | `spiceCount` 4, `pickup` 15, `respawn` 0.6 |
 | Difficulty | `rampSeconds` 120, `maxDiff` 1.8 |
-| Joystick | `joyR` 110, `joyDead` 8, `joyCurve` 1.6 |
+| Joystick | `joyR` 110 (Settings: Small 85, Normal 110, Large 140), `joyDead` 8, `joyCurve` 1.6 |
+| Difficulty (`D`) | Normal is the values above. Easy: `wormHunt` 50, `wormHuntLoud` 38, `wormAccel` 30, `stormSpeed` 7, `maxDiff` 1.5. Hard: `wormHunt` 66, `wormHuntLoud` 56, `wormAccel` 50, `stormSpeed` 11, `maxDiff` 2.1, `rampSeconds` 100. First guesses, not yet playtested |
 
 ## 7. Playtest log
 | Round | Feedback | Change | PR |
@@ -93,6 +95,10 @@ In `tests/dune.feature` (the shared shell is covered by `tests/features/13-games
 - GM-16: changing direction after a long drag is immediate (the base follows the thumb).
 - GM-18: turning the phone mid-run keeps the game going.
 - GM-22: a full run plays its key sounds (start, footsteps, spice, the ending, new best) and vibrates (spice, the ending, new best). Only that each moment fires; how it sounds is for the playtest.
+- GM-45: choosing Hard is kept, the run plays on Hard, and its best score is kept separately ("Best: Hard n" on the book page).
+- GM-46: a difficulty chosen while paused starts with the next run.
+- GM-47: joystick size and the silent ring reach the game.
+- GM-48: the settings panel (Spice Run has the most rows) fits a phone in portrait and landscape without scrolling.
 - GM-14 (manual): the playtest checklist on the phone.
 
 ## 9. Sound and vibration
@@ -150,3 +156,15 @@ Between levels a short vision (#1) makes the break and gives the story line. The
 4. Ride the worm (#4).
 
 Not decided: the author picks what to build and in what order.
+
+## 11. Settings
+Added 2026-11-29 with the Settings panel for all games (main spec 4.8). Normal is the approved tuning; Easy and Hard are first guesses for the next playtest.
+
+| Setting | Choices | Default | What it changes |
+|---|---|---|---|
+| Difficulty | Easy, Normal, Hard | Normal | How fast the worm hunts and speeds up, how fast the storm moves, and how hard the game gets over time (`D` in `tuning.js`) |
+| Joystick size | Small, Normal, Large | Normal | How far you drag for full speed: 85, 110 or 140 px. A larger joystick gives more room for slow, silent walking |
+| Silent ring | On, Off | On | Shows or hides the inner ring on the joystick that marks the silent range |
+
+Difficulty and options apply from the next run; best scores are kept per difficulty.
+

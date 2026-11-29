@@ -30,7 +30,7 @@ A static site, with no build step and no framework.
 | `js/*.js` | Modules: `config`, `util`, `state`, `theme`, `sync` (Firebase), `data` (filtering and sorting), `cards`, `overlay`, `views`, `bookpage`, `enrich` (Open Library lookup), `addbook` (your own books), `actions` |
 | `data.json` | The award data, one book per line |
 | `firebase-config.js` | Firebase web config (public by design; access is limited by Firestore rules) |
-| `js/games.js` | Bridge to the book games: game icon on book cards, Game panel on the book page, beta switch, best scores, sound settings, `#play` route |
+| `js/games.js` | Bridge to the book games: game icon on book cards, Game panel on the book page, beta switch, best scores (per difficulty), game settings, `#play` route |
 | `games/` | Book games (beta), kept apart from the app source: the engine, one self-contained package per game, and the generated catalog. See [`games/README.md`](games/README.md) |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Offline support and installability (PWA) |
 | `tools/` | Source data, the script that generates `data.json`, and the version bump script |
