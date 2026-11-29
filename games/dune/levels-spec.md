@@ -1,0 +1,92 @@
+# Spice Run levels: spec and task plan
+
+Status: **agreed, not started** (2026-11-29). Written so the work can start from a clean context: everything needed is in this file and the files it links.
+
+Background: `README.md` section 10 (improvement ideas; 10.2 is the level plan this spec turns into tasks). General rules for all games: `../README.md` (content rules in section 5, settings in 4.8, tests in 9.1, PRs in 9.4). Engine contract: `../engine/README.md`.
+
+## 1. Decisions (author, 2026-11-29)
+1. **A level ends when you collect its spice target.** Spice stays the score.
+2. **Between levels the storm resets**, and a short **vision card** makes the break.
+3. **Best score stays per run** (total spice), per difficulty as now. No best per level.
+4. **Order of new features:** level 1 is today's game, level 2 brings night, level 3 brings rocks.
+
+## 2. Design
+### 2.1 Run structure
+| Level | Spice to collect in the level | New | Running total at the end |
+|---|---|---|---|
+| 1 | 8 | Today's game | 8 |
+| 2 | 12 | Night (section 2.4) | 20 |
+| 3 | 16 | Rocks (section 2.5) | 36 |
+| 4 and on | 20 each | Night and rocks together; later rich patches, water, diving, a second worm (`README.md` 10.1) | |
+
+- The targets are tuning (in `tuning.js`), first guesses. Aim: an average run on Normal reaches level 3 to 4 within 2 to 5 minutes.
+- The score is the total spice of the run, as now. The top bar keeps showing it.
+
+### 2.2 Difficulty over a run
+- Today difficulty rises with time over the whole run (`rampSeconds`, `maxDiff`). With levels, each level starts a step harder and rises a little within the level:
+  `diff = min(maxDiff, 1 + levelStep * (level - 1) + levelRamp * min(1, tInLevel / levelRampSeconds))`.
+- New tuning values (first guesses): `levelStep` 0.15, `levelRamp` 0.2, `levelRampSeconds` 60. `maxDiff` stays the cap. Easy and Hard (`D` in `tuning.js`) set their own values where needed, so Easy, which the author just approved (playtest "Easy 1"), keeps about the same feel in levels 1 and 2.
+
+### 2.3 Between levels: the vision card
+Follow Icebreaker's grid card (`../neuromancer/README.md` section 3 and its playtest round 2, which the author approved):
+- Drawn in the canvas when the target is reached. The run's clock is stopped: the worm, the storm and the player do not move.
+- It shows "Level N cleared", the spice count, one vision line (section 3) and the name of what comes next ("Night falls", "Rocks ahead"), a thin bar for how long it stays, and "Tap to continue".
+- It stays 4 s, plus 3 s if it names something new; a tap (or a key) goes on after 0.6 s.
+- Then the next level starts: the storm back at its start, the worm resurfaces at an edge away from you (the current `wormStart()` rule), new spice, the player stays where they are, noise drops to zero.
+- Pause, going to the background and Back to book work during the card as at any other time.
+
+### 2.4 Night (level 2, and from level 4 on)
+From `README.md` 10.1 idea 8:
+- The sand palette darkens (not the whole screen), so the player, the spice and the noise meter stay easy to read.
+- The worm is harder to see: its body and sand ridge are fainter, but its rings and its sound still give it away. Danger must not depend on sight alone (`README.md` section 4, Art).
+- Night falls with a short fade at the start of the level, never in the middle of a level.
+- With reduced motion: no fade, it is simply night.
+
+### 2.5 Rocks (level 3, and from level 4 on)
+From `README.md` 10.1 idea 11 (the author's idea):
+- One to three patches of rock, placed at the start of the level: never in the storm, never where the worm surfaces, never under the player, never covering a spice.
+- The worm cannot go onto rock. It steers around it, and while hunting it circles close by. On rock you are safe from the worm, nothing more: no spice grows on rock, and the storm still comes, so you cannot wait there.
+- Drawn as hard shapes with a dark edge and a different texture, clearly unlike sand also at night.
+- **Content check first:** see whether the plot page supports the worm not reaching people on rock. If not, the author decides whether it fits (as with walking without rhythm).
+
+### 2.6 Screens and text
+- **HUD:** "Level 2 · 5/12" drawn in the canvas at the top right (the noise meter is at the top left).
+- **Game over:** add a line "Reached level 3". This needs a small engine addition: an optional detail line, for example `onGameOver(score, reason, {detail})`, shown under the score. Update `../engine/README.md`. The tips stay keyed by reason.
+- **How to play** (`game.json` `help`): one more line: "Collect the spice target to clear a level; each level brings something new."
+
+## 3. Text needing the author's approval
+Drafts in our own words, from the approved plot moments (`README.md` section 2); no names. **The author approves or rewrites these before they go in.**
+| After level | Moment | Vision line (draft) |
+|---|---|---|
+| 1 | 2 | "The spice is thick here. For a moment you see the desert ahead as if you had already crossed it." |
+| 2 | 1 | "Dawn. Somewhere behind the storm, the ones who betrayed you are still searching." |
+| 3 | 5 | "In a vision you glimpse riders on the backs of the great worms." |
+| 4 and on | 4 | "The desert people walk without rhythm. The sand carries no sound of them." (and further lines from moments 2 to 5, picked in turn) |
+- Next-feature names on the card: "Night falls" (before level 2), "Rocks ahead" (before level 3), "Night and rocks" (before level 4).
+
+## 4. Tasks
+One PR each, each from a new branch started from the latest `main`, each followed by a phone playtest from the author. Update `README.md` in the same PR (design sheet section 4, text section 3, tuning section 6, playtest log section 7, tests section 8) and run `python3 tools/bump.py`.
+
+### Task 1: levels framework
+- Levels, targets and the per-level difficulty (2.1, 2.2); the vision card (2.3) with the approved lines (section 3); the HUD (2.6); the game-over detail line with its engine addition (2.6); the new help line. Levels 2 and 3 have no new feature yet (the card still says what is coming once those tasks land).
+- Add the author's playtest note on the new Easy, "It's much better now" (2026-11-29), to the playtest log row "Easy 1".
+- `state()` exposes `level`, `levelSpice`, `target` and whether the card is showing.
+- Tests (no tuning values; see section 5): reaching a level's target shows the card and starts the next level with the storm back at its start; a tap on the card goes on; the game-over screen names the level reached.
+
+### Task 2: night
+- Night in level 2 and from level 4 on (2.4). State exposes `night`.
+- Test: level 2 runs at night, level 3 does not. The look and readability are for the playtest.
+
+### Task 3: rocks
+- Content check first (2.5). Then rocks in level 3 and from level 4 on; worm steering around rock; rock never blocks spawning (2.5).
+- Tests: in level 3 the worm never enters a rock (check its position against the rocks in `state()` over a fast run); spice and the worm's start are never on rock.
+
+### Later (not in this plan)
+Rich patches and water (level 4), diving, a second worm or storm waves (level 5 and on), riding the worm: each from `README.md` 10.1, with its own Q&A when its turn comes.
+
+## 5. Rules that apply to every task
+- **Tests cover wiring and logic that could break silently, never tuning values** (targets, speeds, durations). The author checks feel on the phone (`../README.md` 9.1).
+- To reach a level in a test without playing 8 spice by hand: add a test-only option to the engine's test hook (for example `window.__gameTest.settings`, passed to the game), or a bot step that collects spice at 3× speed. Decide in task 1 and record it in `../engine/README.md`.
+- New text only from approved plot moments, in our own words, approved by the author before it ships (`../README.md` 5.3).
+- Every change from a playtest goes in the playtest log with its PR number.
+- Each PR from a new branch; never force-push; if a push is rejected, stop and ask.
