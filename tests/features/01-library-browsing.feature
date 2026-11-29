@@ -108,6 +108,12 @@ Feature: Browse the award library
     Then the result count reads "296 books match"
     And every badge on the visible cards that matches the filter is a winner badge
 
+  @LIB-55
+  Scenario: Books with a game
+    When I choose "Books with a game" in the "Show" filter
+    Then the result count matches the number of released games
+    And every visible card shows a game icon
+
   @LIB-21 @smoke
   Scenario Outline: Filter by one award
     When I select the "<award>" award filter

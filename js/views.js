@@ -16,7 +16,7 @@ export function shellLibrary(){
   <section class="panel filters" aria-label="Filters">
     <div class="row">
       <label class="f">Search<input type="text" id="q" placeholder="Title or author…" value="${esc(ui.q)}"></label>
-      <label class="f">Show<select id="result"><option value="all">Winners &amp; finalists</option><option value="winner">Winners only</option></select></label>
+      <label class="f">Show<select id="result"><option value="all">Winners &amp; finalists</option><option value="winner">Winners only</option><option value="game">Books with a game</option></select></label>
       <label class="f">Status<select id="read"><option value="all">All books</option><option value="unread">Not read yet</option><option value="reading">Reading now</option><option value="read">Already read</option><option value="rated">Rated by me</option></select></label>
       <label class="f">Decade<select id="decade"><option value="">All years</option>${decades().map(d=>`<option value="${d}">${d}s</option>`).join('')}</select></label>
       <label class="f">Source<select id="source"><option value="all">All books</option><option value="awards">Award lists</option><option value="mine">My books</option></select></label>

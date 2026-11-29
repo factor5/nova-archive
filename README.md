@@ -7,7 +7,7 @@ A personal web app for browsing science-fiction novel awards, tracking what you'
 ## What it does
 
 - Winners **and finalists** (novels only) for seven awards: Hugo, Nebula, Arthur C. Clarke, John W. Campbell Memorial, Locus (SF Novel), Philip K. Dick and BSFA. 1,329 books in total.
-- Browse and filter by year, decade, award, author, winners only, or read status. Group and sort the results.
+- Browse and filter by year, decade, award, author, winners only, books with a game, or read status. Group and sort the results.
 - Add your own books that aren't in the award lists (manually, or by searching Open Library and filling the form), then treat them like any other book: lists, reading status, ratings, notes. A "Source" filter shows award books, your books, or both.
 - Mark books as read, start reading them (shown in a "Now reading" row), rate them 1–5 stars and keep private notes.
 - Build reading lists, reorder or sort them, and copy them as text.
