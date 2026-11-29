@@ -35,7 +35,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
   const snd=sounds(audio);
   let g=0,grid=null,conf=null,lv=new Set(),tgt=[],vis=[],clock=C.clockStart,cores=0,breakers=C.breakersStart;
   let mode='play',modeT=0,t=0,alive=true,playing=false,armT=0,creepT=0,lastBeat=Infinity,hold=null,flashes=[];
-  let added=0,line='',news=[],gained=0,lay={x0:0,y0:0,cs:40};
+  let added=0,line='',news=[],gained=0,cardT=0,cardEnd='',lay={x0:0,y0:0,cs:40};
 
   function nextGrid(){
     g++;conf=cfg(g);
@@ -74,10 +74,11 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     if(nx.black&&!conf.black)news.push(NEWS.black);
     if(nx.creep&&!conf.creep)news.push(NEWS.creep);
     line=LINES[Math.floor(R()*LINES.length)];
+    cardT=C.cardSeconds+news.length*C.cardPerNews;
     mode='card';modeT=0;snd.crack();
   }
 
-  /* Input: tap a tile to turn it; press and hold a locked tile to break it. */
+  /* Input: tap a tile to turn it; press and hold a locked tile to break it; tap the grid card to go on. */
   const pos=e=>{const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*k.width()/r.width,(e.clientY-r.top)*k.height()/r.height]};
   function cellAt(x,y){
     const c=Math.floor((x-lay.x0)/lay.cs),r=Math.floor((y-lay.y0)/lay.cs);
@@ -85,7 +86,9 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
   }
   const down=e=>{
     e.preventDefault();
-    if(!alive||!playing||mode!=='play'||hold)return;
+    if(!alive||!playing||hold)return;
+    if(mode==='card'){if(modeT>=C.cardSkipAfter){cardEnd='tap';nextGrid()}return}
+    if(mode!=='play')return;
     const i=cellAt(...pos(e));
     if(i<0||grid.cells[i].black)return;
     if(grid.cells[i].lock){hold={id:e.pointerId,i,t:0};try{canvas.setPointerCapture(e.pointerId)}catch(x){}return}
@@ -106,7 +109,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     for(let i=0;i<vis.length;i++)if(vis[i]<tgt[i])vis[i]=Math.min(tgt[i],vis[i]+C.turnSpeed*dt);
     for(const f of flashes)f.t+=dt;
     if(mode==='live'){if(modeT>=C.liveSeconds)crack();return}
-    if(mode==='card'){if(modeT>=C.cardSeconds)nextGrid();return}
+    if(mode==='card'){if(modeT>=cardT){cardEnd='time';nextGrid()}return}
     // the poison
     clock-=dt;
     if(clock<=0){clock=0;die('time');return}
@@ -215,13 +218,17 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
       let yy=top+120*gp;
       if(gained){txt('+1 icebreaker',w/2,yy,14,col.frost);yy+=28*gp}
       for(const s of news){txt(s,w/2,yy,14,col.redHi,wide);yy+=34*gp}
+      // how long the card stays, and how to go on sooner
+      const bw=Math.min(160,w-80);
+      k.drawRect({pos:V(w/2-bw/2,h-34),width:bw*Math.max(0,1-modeT/cardT),height:3,radius:2,color:col.dim});
+      if(modeT>=C.cardSkipAfter)txt('Tap to continue',w/2,h-20,12,col.mute);
     }
   }
 
   return {
     update,draw,
     phase:p=>{playing=p==='play';if(!playing)hold=null},
-    state:()=>({g,n:grid.n,cores,clock,added,mode,alive,t,breakers,armed:armT<=0,r0:grid.r0,r1:grid.r1,path:grid.path.slice(),
+    state:()=>({g,n:grid.n,cores,clock,added,modeT,cardT,cardEnd,mode,alive,t,breakers,armed:armT<=0,r0:grid.r0,r1:grid.r1,path:grid.path.slice(),
       cells:grid.cells.map(c=>({...c})),live:[...lv],turns:tgt.slice(),layout:{...lay}}),
     destroy(){
       snd.stop();

@@ -76,6 +76,14 @@ Feature: Icebreaker (Neuromancer)
     Then the sound log includes "turn, live, crack, beat, poison"
     And the sound log includes "vibrate:crack, vibrate:beat, vibrate:poison"
 
+  @GM-42 @mobile
+  Scenario: Tapping the grid card starts the next grid
+    Given I am playing "Icebreaker" from the Neuromancer book page
+    When I solve the grid
+    And I tap the grid card until it goes
+    Then grid 2 is under way
+    And the card was ended by the tap
+
   @GM-41 @manual
   Scenario: Playtest on the phone (Motorola Edge 30)
     Given the installed app with games (beta) switched on

@@ -43,7 +43,7 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Cores" via `scor
   - "Tap a tile to turn it (or click). Join the entry point to the core with one unbroken line, and the grid goes live."
   - "The clock is the poison in your blood. Every cracked grid buys more time."
   - "Never let your line touch black ICE. Press and hold a locked tile to spend an icebreaker on it."
-- **Grid card** (drawn in the canvas, about 1.5 s, after each cracked grid): "+N s", one flavour line from moment 4, and the name of any ICE type that just unlocked. Flavour lines (in `game.js`):
+- **Grid card** (drawn in the canvas after each cracked grid; it stays 4 s, plus 3 s for each new ICE type it names, and a tap on it goes on sooner; the clock is stopped meanwhile): "+N s", one flavour line from moment 4, and the name of any ICE type that just unlocked. Flavour lines (in `game.js`):
   - "Something in the network is helping you. You don't know why."
   - "Your employer pays well and never shows a face."
   - "A door opens that should have been locked."
@@ -114,7 +114,7 @@ All values go in `tuning.js`. First guesses, checked by the author's playtests, 
 | Black ICE | pulses 1.5 s before going live |
 | Icebreakers | 2 at the start, +1 every 5 grids, at most 3 held |
 | Hold to break | 0.5 s |
-| Grid card | about 1.5 s |
+| Grid card | 4 s, +3 s per new ICE type named; a tap goes on after 0.6 s (round 2; was 1.5 s, no tap) |
 
 Checked before the first playtest with a simulated solver (40 runs per speed; time to think per grid plus time per tap):
 
@@ -131,7 +131,8 @@ Those first values sat at the short end of the 2 to 5 minute target, and the fir
 |---|---|---|---|
 | — | (spec) | Spec agreed | #21 |
 | — | (first build) | Rough playable build | #22 |
-| 1 | Looks and feels very nice; the time is too short after the second grid (from grid 3 the grids are 5×5 but the bonus only rose from 8 to 11 s) | Time per grid +10 / +18 / +24 s (was +8 / +11 / +14) | this PR |
+| 1 | Looks and feels very nice; the time is too short after the second grid (from grid 3 the grids are 5×5 but the bonus only rose from 8 to 11 s) | Time per grid +10 / +18 / +24 s (was +8 / +11 / +14) | #23 |
+| 2 | The hints before each grid disappear too fast to read | The grid card stays 4 s, plus 3 s for each new ICE type it names (was 1.5 s); a tap on it goes on sooner; a thin bar shows how long it stays, and "Tap to continue" | this PR |
 
 ## 8. Game-specific tests
 In `tests/neuromancer.feature`, steps in `tests/steps_neuromancer.py`. The shared shell is covered by `tests/features/13-games.feature`, which drives this game as its beta example. No tests for tuning values.
@@ -143,6 +144,7 @@ In `tests/neuromancer.feature`, steps in `tests/steps_neuromancer.py`. The share
 - GM-38: with seed 21, on grid 5 once black ICE is live, turning a live path tile into it ends the run with "Burned by black ICE" and its tip. The taps are planned in the page with the game's own `grid.js`.
 - GM-39: turning the phone mid-run keeps the game going with the whole grid on the screen.
 - GM-40: a run plays its key sounds and vibrates (only that each moment fires). The icebreaker sound is checked in GM-35 and the black ICE crash in GM-38; the creeping ICE tick has no browser test (it needs grid 8).
+- GM-42: tapping the grid card starts the next grid (the game records whether a card ended by a tap or by time).
 - GM-41 (manual): the playtest checklist on the phone.
 
 ## 9. Sound and vibration

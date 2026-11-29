@@ -22,7 +22,9 @@ export const C={
 
   // between grids
   liveSeconds:0.5,                    // the live line shows before the card
-  cardSeconds:1.5,
+  cardSeconds:4,                      // the grid card stays this long (the clock is stopped meanwhile) ...
+  cardPerNews:3,                      // ... plus this for each new ICE type it names
+  cardSkipAfter:0.6,                  // after this, a tap on the card starts the next grid
 
   turnSpeed:14                        // quarter turns per second for the tile turn animation
 };
