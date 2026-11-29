@@ -98,10 +98,12 @@ def _bigger(env):
 
 # Levels (levels-spec.md). These tests check the level wiring, so through the test hook they set one spice per level (no level target,
 # a tuning value, is assumed) and a worm that stays where it surfaces (so it cannot end the run by chance while the test waits).
-@step(r'I am playing "Spice Run" fast with one spice per level from the Dune book page')
-def _playing_levels(env):
-    still = {'wormRoam': 0, 'wormHunt': 0, 'wormHuntLoud': 0}
-    start_playing(env, 'Spice Run', 3, opts={'tuning': dict(still, targets=[1])})
+@step(r'I am playing "Spice Run" fast with one spice per level(?P<long> and a long vision card)? from the Dune book page')
+def _playing_levels(env, long=None):
+    tuning = {'wormRoam': 0, 'wormHunt': 0, 'wormHuntLoud': 0, 'targets': [1]}
+    # a long card for tapping: at 3x speed its 4 s last about 1.3 s, which a loaded test machine can miss before the tap lands
+    if long: tuning['cardSeconds'] = 60
+    start_playing(env, 'Spice Run', 3, opts={'tuning': tuning})
 
 
 @step(r'I wait for the storm to move in')
