@@ -52,7 +52,7 @@ export default [
   "title": "Icebreaker",
   "genre": "Timed routing puzzle",
   "blurb": "Turn the tiles, wire a line through the ICE to the core, and keep cracking before the poison in your blood wins.",
-  "status": "beta",
+  "status": "released",
   "scoreLabel": "Cores",
   "background": "#05070a",
   "frame": true,

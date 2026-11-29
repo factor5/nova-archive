@@ -2,7 +2,7 @@
 
 This document covers what applies to **all** book games: goals, scope, architecture, content rules, testing and process. Everything game-related lives in this `games/` folder, outside the app source: the engine in `engine/` (contract in [`engine/README.md`](engine/README.md)) and one self-contained package per game (section 6).
 
-Status: **pilot *Spice Run* (*Dune*) passed the success test** (2026-11-28: the author has played it many times and it is good); it is `released` and shows to everyone. **Game 2, *Long Tour* (*The Forever War*) passed the success test** (2026-11-29: the author played it and likes it as a first version; improvements follow as playtest rounds); it is `released`. **Game 3, *Icebreaker* (*Neuromancer*), the last under the cap: rough playable build in beta**, waiting for the author's playtests. Decisions were settled in Q&As with the author on 2026-11-28 and 2026-11-29.
+Status: **pilot *Spice Run* (*Dune*) passed the success test** (2026-11-28: the author has played it many times and it is good); it is `released` and shows to everyone. **Game 2, *Long Tour* (*The Forever War*) passed the success test** (2026-11-29: the author played it and likes it as a first version; improvements follow as playtest rounds); it is `released`. **Game 3, *Icebreaker* (*Neuromancer*) passed the success test** (2026-11-29, after two playtest rounds); it is `released`. **All three games are released, and the author wants to go on with more games, one at a time** (2026-11-29): the cap of 3 is lifted (section 2). Decisions were settled in Q&As with the author on 2026-11-28 and 2026-11-29.
 
 ## 1. The idea (author's words, lightly edited)
 
@@ -23,9 +23,9 @@ One game per winner book is out of scope: 296 of the 1,329 books have at least o
 - **Success:** the author finishes the first game on the phone at least twice unprompted and wants another one.
 - **Stop:** if it is not fun or not comfortable after two rounds of playtest changes, the games idea stops there.
 
-### Scope cap
-- **At most 3 games.** Build one, play it, then decide on the next. More than 3 only after all 3 have been played.
-- One game at a time: the next game does not start until the current one has passed or failed the success test.
+### Scope
+- **One game at a time:** build one, play it, then decide on the next. The next game does not start until the current one has passed or failed the success test, and each game gets its own spec Q&A first.
+- The first cap (at most 3 games until all 3 had been played) was met and lifted by the author on 2026-11-29, after Spice Run, Long Tour and Icebreaker all passed.
 
 ### Non-goals
 - A game for every winner book.
@@ -36,8 +36,8 @@ One game per winner book is out of scope: 296 of the 1,329 books have at least o
 
 ## 3. Player experience and navigation
 
-- **Entry point:** a **Play** button in a "Game" panel on the book page, shown only for books that have a game. A small game icon next to the title on the book's card opens the book page scrolled to that panel. No Games tab or library filter while there are at most 3 games.
-- **Beta switch:** until the author approves a game, it is hidden for everyone. **"Show games (beta)"** on the About page shows games on that device (local storage, not synced). The switch is removed once games are released.
+- **Entry point:** a **Play** button in a "Game" panel on the book page, shown only for books that have a game. A small game icon next to the title on the book's card opens the book page scrolled to that panel. No Games tab or library filter for now (section 11).
+- **Beta switch:** until the author approves a game, it is hidden for everyone. **"Show games (beta)"** on the About page shows games on that device (local storage, not synced). The About page offers the switch **only while some game is in beta**, so it disappears when every game is released and comes back by itself with the next game's rough build (decided 2026-11-29).
 - **Shell around every game:** start screen (title, intro line, how to play), pause, restart, score and best score, game-over screen (reason, score, tip), and an always visible **Back to book**. The game never traps the user.
 - **Decorative frame:** every game has its own frame around the play area, in the spirit of its book (4.6). Not bare borders.
 - **Pause:** automatic when the tab is hidden or the app goes to the background; manual pause button.
@@ -157,7 +157,7 @@ Each game is a folder `games/<slug>/`:
 |---|---|---|---|
 | Spice Run | *Dune* | released | [`dune/`](dune/README.md) |
 | Long Tour | *The Forever War* | released | [`forever-war/`](forever-war/README.md) |
-| Icebreaker | *Neuromancer* | beta | [`neuromancer/`](neuromancer/README.md) |
+| Icebreaker | *Neuromancer* | released | [`neuromancer/`](neuromancer/README.md) |
 
 ## 7. Data and sync
 - **Best score per game in local storage only.** Nothing written to `users/<uid>`; the Firestore document and the data-integrity checks are unchanged.
@@ -173,7 +173,7 @@ Each game is a folder `games/<slug>/`:
 ## 9. Test plan and process
 
 ### 9.1 Automated (pytest-bdd + Playwright)
-- `tests/features/13-games.feature` covers the shared shell: beta switch, Play, frame stylesheet, start screen, pause, resume and restart, auto-pause, back by button and by browser, best score, phone layout, the sound button (mute, kept, M key), audio stopping on pause and in the background, the vibration switch, the game icon on book cards, and a released game showing without the switch (GM-24). It drives Icebreaker as the example beta game; Spice Run and Long Tour are the released ones.
+- `tests/features/13-games.feature` covers the shared shell: beta switch, Play, frame stylesheet, start screen, pause, resume and restart, auto-pause, back by button and by browser, best score, phone layout, the sound button (mute, kept, M key), audio stopping on pause and in the background, the vibration switch, the game icon on book cards, and a released game showing without the switch (GM-24). All games are released, so these scenarios serve a test copy of the catalog in which Icebreaker is beta, to drive the beta switch (step "Icebreaker is a beta game in a test catalog" in `tests/steps/games.py`). GM-43 (with Icebreaker's scenarios) checks, with the real catalog, that the About page offers the switch only while a game is in beta.
 - Steps any game can use (moving with the keyboard, turning the phone, the play area filling a wide screen) live in `tests/steps/games.py`.
 - Each game keeps its own scenarios in `games/<slug>/tests/`; `tests/test_features.py` and `tests/conftest.py` pick them up, and `-m f13` runs all game tests.
 - Per game: a smoke check with a **fixed random seed** (loads, responds to input, a run can end) and tests for game logic that could break silently.
@@ -208,13 +208,13 @@ Nothing beyond a game's core loop until the author has played it twice: no menus
 3. ~~Playtest changes for *Dune*.~~ Rounds 1 and 2 done (#12, #13). Then intro, tips and decorative frame (#14), the move to self-contained packages under `games/` (#15), and sound and vibration.
 4. ~~The author plays until *Dune* passes or fails the success test.~~ Passed (2026-11-28).
 5. ~~Game 2, *Long Tour* (*The Forever War*): spec and plot moments (#19), rough playable build, *Spice Run* `released`, then playtests.~~ Passed (2026-11-29); playtest improvements continue in their own PRs.
-6. **Now:** game 3, *Icebreaker* (*Neuromancer*), the last under the cap: ~~spec and plot moments~~ (#21), ~~rough playable build, *Long Tour* `released`, shell tests moved to *Icebreaker* as their beta example~~ (this PR), then playtests. Same success test and stop rule as section 2.
-7. **Then:** once a game is approved, its status becomes `released`; when all are approved, the beta switch is removed.
+6. ~~Game 3, *Icebreaker* (*Neuromancer*): spec and plot moments (#21), rough playable build, *Long Tour* `released` (#22), playtest rounds 1 and 2 (#23, #24).~~ Passed (2026-11-29); `released`, the beta switch shows only while a game is in beta, the cap of 3 lifted (this PR).
+7. **Next:** more games, one at a time, each with a spec Q&A, a rough playable build in beta, and playtests; same success test and stop rule as section 2. Once a game is approved, its status becomes `released`.
 
 GitHub Pages serves only `main`, so pull requests cannot be tried on the phone before merging; the beta switch is how unapproved games ship safely.
 
 ## 11. Later candidates (not committed)
-- Other game ideas (only after all 3 games have been played, section 2): *The Martian* (resource puzzle: plan potato plots and water on a small base grid), *Hyperion* (quest with branching pilgrim stories).
+- Other game ideas (one at a time, section 2): *The Martian* (resource puzzle: plan potato plots and water on a small base grid), *Hyperion* (quest with branching pilgrim stories).
 - Cheap extras: data-only quiz modes, daily random book, "guess the book from three clues".
 - Music, synced scores, a Games tab, if games multiply.
 
@@ -222,12 +222,12 @@ GitHub Pages serves only `main`, so pull requests cannot be tried on the phone b
 | Risk | Mitigation |
 |---|---|
 | Wrong plot details | Wikipedia as reference, own wording, author approves before text is written (5.1) |
-| Scope creep | Cap of 3 games, one at a time, core-loop-only rule (9.3), stop rule (2) |
+| Scope creep | One game at a time, core-loop-only rule (9.3), stop rule (2) |
 | Not fun on a phone | Rough playable build early, author playtests, two rounds then stop |
 | Performance or battery on the phone | Delta-time movement, frame cap, engine size limit, reference phone |
 | Copyright | Original mechanics, wording and art; no names, quotes, covers or copied text (5.2) |
 | Engine heavier than expected | Measured before committing (4.1) |
-| Unfinished games visible to visitors | Beta switch, hidden by default |
+| Unfinished games visible to visitors | Beta switch, hidden by default and offered only while a game is in beta |
 
 ## 13. Constraints from the existing app
 - Static site on GitHub Pages, ES modules, no build step (`js/`, `css/`, `tools/bump.py` keeps the version consistent).
