@@ -15,7 +15,10 @@ export const C={
 
 /* Difficulty (Settings): Normal is C as it is; Easy and Hard replace these values. First guesses, to be balanced in the author's playtest. */
 export const D={
-  easy:{wormHunt:50, wormHuntLoud:38, wormAccel:30, stormSpeed:7, maxDiff:1.5},
+  // Easy, playtest 1 (2026-11-29, "even on Easy I barely reach 10 spice"): a wider silent range, a worm that hears less, roams and hunts
+  // slower and turns wider (easier to sidestep), and a gentler storm
+  easy:{quietBelow:0.45, hearAt:0.4, wormRoam:28, wormHunt:42, wormHuntLoud:30, wormAccel:25, wormTurn:1.8,
+        stormSpeed:6, stormPush:32, maxDiff:1.4, rampSeconds:150},
   hard:{wormHunt:66, wormHuntLoud:56, wormAccel:50, stormSpeed:11, maxDiff:2.1, rampSeconds:100}
 };
 /* Joystick size (Settings): full speed at this many screen pixels of drag. */

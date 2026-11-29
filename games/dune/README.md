@@ -76,7 +76,7 @@ All values are in `tuning.js` (world units and seconds; joystick values in scree
 | Spice | `spiceCount` 4, `pickup` 15, `respawn` 0.6 |
 | Difficulty | `rampSeconds` 120, `maxDiff` 1.8 |
 | Joystick | `joyR` 110 (Settings: Small 85, Normal 110, Large 140), `joyDead` 8, `joyCurve` 1.6 |
-| Difficulty (`D`) | Normal is the values above. Easy: `wormHunt` 50, `wormHuntLoud` 38, `wormAccel` 30, `stormSpeed` 7, `maxDiff` 1.5. Hard: `wormHunt` 66, `wormHuntLoud` 56, `wormAccel` 50, `stormSpeed` 11, `maxDiff` 2.1, `rampSeconds` 100. First guesses, not yet playtested |
+| Difficulty (`D`) | Normal is the values above. Easy: `quietBelow` 0.45, `hearAt` 0.4, `wormRoam` 28, `wormHunt` 42, `wormHuntLoud` 30, `wormAccel` 25, `wormTurn` 1.8, `stormSpeed` 6, `stormPush` 32, `maxDiff` 1.4, `rampSeconds` 150 (playtest 1). Hard: `wormHunt` 66, `wormHuntLoud` 56, `wormAccel` 50, `stormSpeed` 11, `maxDiff` 2.1, `rampSeconds` 100. Hard is still a first guess |
 
 ## 7. Playtest log
 | Round | Feedback | Change | PR |
@@ -85,7 +85,8 @@ All values are in `tuning.js` (world units and seconds; joystick values in scree
 | 2 | "The worm starts moving too fast when it detects me." | Hunt speed 70–130 → 58–105; gradual speed-up instead of a jump | #13 |
 | — | "It feels OK now." Stop rule passed. | Intro line and tips; decorative frame; turning the phone mid-run fixed | #14 |
 | — | "I need some sound." | Sound effects and vibration (section 9), mute and vibration switches | #16 |
-| — | "The worm always appears from the same place at the bottom." | It surfaces at a random point on the left, right or bottom edge, away from you | this PR |
+| — | "The worm always appears from the same place at the bottom." | It surfaces at a random point on the left, right or bottom edge, away from you | #17 |
+| Easy 1 | "Even on Easy I barely survive to 10 spice." (2026-11-29) | Easy only, Normal unchanged. A rough simulation (silent walking straight to the nearest spice, no worm) showed the storm alone is survivable on every difficulty, so the worm is what ends Easy runs. Easy now: silent up to 45% of full speed (was 35%), the worm hears from 0.4 (was 0.3), roams at 28 (35), hunts at 42 to 72 (50 to 88), speeds up and turns more slowly (easier to sidestep); the storm moves at 6 (7), each spice pushes it back 32 (28), difficulty rises more slowly to 1.4× | this PR |
 
 ## 8. Game-specific tests
 In `tests/dune.feature` (the shared shell is covered by `tests/features/13-games.feature` at the repo root):
@@ -135,6 +136,7 @@ Collected 2026-11-29, after the game passed the success test, so the core-loop-o
 | 8 | **Day and night.** The light cycles; at night the worm is harder to see. | Author | A change of rhythm inside a run; at night you play by sound and by the noise meter | Danger must not depend on sight alone (section 4, Art): at night the worm's rings, its ridge of sand and its sound still show it, only fainter. Darken the sand palette, not the whole screen, so the player and spice stay readable. Pairs with idea 7. |
 | 9 | **Rhythm-based noise.** Noise depends on keeping an irregular step, as in the book, not just on speed. | Claude | Closer to moment 4 | **Not recommended:** it makes the touch control harder to judge, and that control took two playtest rounds to get right. Kept here so it is not proposed again. |
 | 10 | **Levels.** Each level ends after a set time or a set amount of spice, then the next starts harder or with something new. | Author | Goals within a run, a sense of progress, a natural place for new features | See 10.2 for how it could fit the 2 to 5 minute run. |
+| 11 | **Rocks.** One to three patches of rock on the sand. The worm cannot go onto rock, so standing on it is safe from the worm. | Author (2026-11-29) | A refuge to run for, and a reason to take risks near it; the worm has to go around rocks, so they shape its path | In the book the worm cannot reach people on rock; check it against the plot page, and if it is not there the author decides whether it fits (as with ideas 2 and 6). Keep it a refuge, not a fortress: no spice on rock, and the storm still comes, so you cannot wait there; the worm circles close by while it hunts you. Rocks never sit in the storm or where the worm surfaces, and are drawn as hard shapes with a dark edge, clearly different from sand. Pairs with diving (#7): a diving worm cannot surface under rock. |
 
 ### 10.2 How the ideas could fit together
 Levels (#10) can be the frame for the others, as stages within one run rather than separate games from a menu, so a run still lasts 2 to 5 minutes and the score stays "spice collected":
@@ -143,7 +145,7 @@ Levels (#10) can be the frame for the others, as stages within one run rather th
 |---|---|---|
 | 1 | for example 8 spice | Today's game |
 | 2 | 12 spice | Night falls (#8) |
-| 3 | 16 spice | The worm dives (#7) |
+| 3 | 16 spice | Rocks appear (#11); the worm dives (#7) |
 | 4 | 20 spice | Rich patches, water (#2, #6) |
 | 5 and on | endless | A second worm or storm waves (#3); visions at milestones (#1) |
 
@@ -151,7 +153,7 @@ Between levels a short vision (#1) makes the break and gives the story line. The
 
 ### 10.3 Suggested order
 1. Spice visions (#1) and the polish items (#5): small and low risk.
-2. Levels (#10) with night (#8) as the first new stage.
+2. Levels (#10) with night (#8) as the first new stage; rocks (#11) are a candidate to come early, since they also make the game easier to survive.
 3. Diving (#7), then water (#6) and rich patches (#2).
 4. Ride the worm (#4).
 
