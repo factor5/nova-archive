@@ -139,6 +139,8 @@ Collected 2026-11-29, after the game passed the success test, so the core-loop-o
 | 11 | **Rocks.** One to three patches of rock on the sand. The worm cannot go onto rock, so standing on it is safe from the worm. | Author (2026-11-29) | A refuge to run for, and a reason to take risks near it; the worm has to go around rocks, so they shape its path | In the book the worm cannot reach people on rock; check it against the plot page, and if it is not there the author decides whether it fits (as with ideas 2 and 6). Keep it a refuge, not a fortress: no spice on rock, and the storm still comes, so you cannot wait there; the worm circles close by while it hunts you. Rocks never sit in the storm or where the worm surfaces, and are drawn as hard shapes with a dark edge, clearly different from sand. Pairs with diving (#7): a diving worm cannot surface under rock. |
 
 ### 10.2 How the ideas could fit together
+The level plan below is agreed and turned into a spec and tasks in [`levels-spec.md`](levels-spec.md) (2026-11-29).
+
 Levels (#10) can be the frame for the others, as stages within one run rather than separate games from a menu, so a run still lasts 2 to 5 minutes and the score stays "spice collected":
 
 | Level | Goal (spice or time) | New |
