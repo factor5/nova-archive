@@ -69,6 +69,20 @@ def _grid(env, g):
     assert s['added'] > 0, ('the cracked grid should have added time', s)
 
 
+@step(r'I tap the grid card until it goes')
+def _tap_card(env):
+    env.page.wait_for_function("__gameState().mode==='card'", timeout=T)
+    b = env.page.locator('#gCanvas').bounding_box()
+    for _ in range(100):
+        if state(env)['mode'] != 'card': break
+        env.page.mouse.click(b['x'] + b['width'] / 2, b['y'] + b['height'] * 0.8)
+        env.page.wait_for_timeout(100)
+
+
+@step(r'the card was ended by the tap')
+def _by_tap(env): assert state(env)['cardEnd'] == 'tap', state(env)['cardEnd']
+
+
 @step(r'I solve grids until grid (?P<g>\d+)')
 def _until(env, g):
     for n in range(1, int(g)):
