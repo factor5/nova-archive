@@ -27,7 +27,7 @@ export default [
   "title": "Long Tour",
   "genre": "Top-down shooter",
   "blurb": "Survive tour after tour while every jump home costs decades, and the enemy uses those years better than you.",
-  "status": "beta",
+  "status": "released",
   "scoreLabel": "Years",
   "background": "#0e121a",
   "frame": true,
@@ -44,6 +44,27 @@ export default [
    "Killed in action: shot down": "Tip: a red, pulsing core means a shot is coming. Move across its line, not along it.",
    "Killed in action: swarmed": "Tip: the double ones split in two. Spread and piercing deal with the pieces.",
    "Killed in action: cut down": "Tip: in a stasis field only blades work. Let them come into reach, then step back while the blade recovers."
+  }
+ },
+ {
+  "slug": "neuromancer",
+  "bookId": "neuromancer--william-gibson",
+  "title": "Icebreaker",
+  "genre": "Timed routing puzzle",
+  "blurb": "Turn the tiles, wire a line through the ICE to the core, and keep cracking before the poison in your blood wins.",
+  "status": "beta",
+  "scoreLabel": "Cores",
+  "background": "#05070a",
+  "frame": true,
+  "intro": "They repaired your nerves so you could jack in again, then left a slow poison in your blood as insurance. Crack their cores before it dissolves.",
+  "help": [
+   "Tap a tile to turn it (or click). Join the entry point to the core with one unbroken line, and the grid goes live.",
+   "The clock is the poison in your blood. Every cracked grid buys more time.",
+   "Never let your line touch black ICE. Press and hold a locked tile to spend an icebreaker on it."
+  ],
+  "tips": {
+   "Out of time: the poison": "Tip: work backwards from the core. The last tiles near the entry usually fall into place.",
+   "Burned by black ICE": "Tip: a pulsing red cell is about to go live. Route around it before you close the line."
   }
  }
 ];

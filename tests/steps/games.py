@@ -1,6 +1,6 @@
 """Steps for 13-games.feature: the shared game shell (beta switch, Play, pause, back, best score, frame, layout).
 Game-specific steps live with each game, in games/<slug>/tests/.
-The shell scenarios drive Long Tour (The Forever War) as the example beta game; Spice Run (Dune) is the released one.
+The shell scenarios drive Icebreaker (Neuromancer) as the example beta game; Spice Run (Dune) and Long Tour (The Forever War) are released.
 
 The game reads window.__gameTest = {seed, speed} when it first loads: a fixed seed makes runs repeatable,
 speed > 1 runs the game faster so a whole run fits in a test. window.__gameState() then returns the game state,
@@ -10,7 +10,7 @@ from playwright.sync_api import expect
 from steps.common import step, go_tab, go_book, card, T
 
 SEED = 7
-BOOK_OF = {'Spice Run': 'Dune', 'Long Tour': 'The Forever War'}
+BOOK_OF = {'Spice Run': 'Dune', 'Long Tour': 'The Forever War', 'Icebreaker': 'Neuromancer'}
 GAME = '#gameRoot'
 
 
