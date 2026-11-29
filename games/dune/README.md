@@ -27,7 +27,7 @@ Drafted from the Wikipedia plot section of *Dune* (novel) in our own words; no n
 | 2 | In the deep desert spice is concentrated enough to bring visions; it is the most valuable substance there is. | What you collect; later maybe "vision" lines at score milestones |
 | 3 | Giant sandworms make harvesting spice deadly. | The worm; game-over "Taken by the worm" |
 | 4 | Desert people walk without rhythm so the worm does not sense them. | The noise rule; the worm tip |
-| 5 | The desert people take the fugitives in; in the end they ride giant sandworms into battle. | Not now. Candidate twist (ride the worm) only if the core loop sticks |
+| 5 | The desert people take the fugitives in; in the end they ride giant sandworms into battle. | Not yet. The core loop has stuck, so riding the worm is now a candidate (section 10, idea 4) |
 
 ## 3. Text in the game
 In `game.json` (`intro`, `help`, `tips`; the score is labelled "Spice" via `scoreLabel`).
@@ -112,3 +112,41 @@ Sound effects only, no music. Everything is made in code (`sounds.js`, on the en
 
 The engine adds the sounds every game shares (button clicks, pause and resume, Start and Play again, the new-best cue during a run and the flourish on the game-over screen) and the settings: a sound button in the top bar (or **M**), and "Vibration: on/off" on the start and pause screens. See `../engine/README.md`.
 
+
+## 10. Improvement ideas (not committed)
+Collected 2026-11-29, after the game passed the success test, so the core-loop-only rule (main spec 9.3) no longer holds it back. The main spec limits still apply: runs of 2 to 5 minutes, sound effects only, new text drawn from a plot moment and approved by the author (section 2). Each idea would be its own PR with a playtest round, and get its row in the playtest log.
+
+### 10.1 Ideas
+| # | Idea | From | What it adds | Notes |
+|---|---|---|---|---|
+| 1 | **Spice visions.** At spice milestones a short vision: a dotted line shows where the worm will head next for a few seconds, with one line of story text. | Claude (moment 2) | A reward for scoring; gives the run stages | Already planned in section 2. Cheap. |
+| 2 | **Spice that pays for risk.** Spice grows in value the longer it lies on the sand, or rare rich patches (3 to 5 together) appear far away or near the worm's path. | Claude | Makes greed vs noise a decision on every pickup, not just on how fast to walk | Spice blows are not on the plot page: the author decides whether they fit the book, as with walking without rhythm. |
+| 3 | **Something new after 2 minutes.** A second worm after about 25 spice, or the storm comes in waves instead of a steady crawl. | Claude | Difficulty stops rising at 2 minutes (`rampSeconds`), so long runs flatten out | Overlaps with levels (10.1 #10). |
+| 4 | **Ride the worm.** When the worm surfaces next to you while you are silent, a quick tap mounts it. You steer it for a few seconds, sweeping up spice, then it dives and you are on foot again. | Claude (moment 5) | The big twist; turns the hunter into a reward | Largest build and hardest to tune. Best after 1 to 3 have been played. |
+| 5 | **Polish.** A sand ripple just before the worm surfaces; near-miss feedback (sound and vibration when it barely misses); a stats line on the game-over screen (time survived, peak noise, near misses). | Claude | Fairer surprises, more tension, a reason to replay | Small, can ship together. |
+| 6 | **Water harms the worm.** Water drops or a water flask on the sand. Using it (or dropping it in the worm's path) slows or stops the worm for a while. | Author | A defensive tool, and a second choice beside spice: carry water or grab spice | Check the plot page first: if water as poison to the worm is not there, the author decides whether it fits, as with idea 2. Generic wording, no book terms. Needs a limit (one at a time, rare) so it does not remove the danger. |
+| 7 | **The worm dives.** From time to time it goes under the sand for a while and can change direction while hidden, then surfaces somewhere new. | Author | Uncertainty: you cannot just watch it and keep away | Must stay fair: show a faint moving ripple or let the rumble (section 9, panned toward it) carry where it is, and telegraph the surfacing (idea 5's ripple). The worm should not surface right on top of you without warning. |
+| 8 | **Day and night.** The light cycles; at night the worm is harder to see. | Author | A change of rhythm inside a run; at night you play by sound and by the noise meter | Danger must not depend on sight alone (section 4, Art): at night the worm's rings, its ridge of sand and its sound still show it, only fainter. Darken the sand palette, not the whole screen, so the player and spice stay readable. Pairs with idea 7. |
+| 9 | **Rhythm-based noise.** Noise depends on keeping an irregular step, as in the book, not just on speed. | Claude | Closer to moment 4 | **Not recommended:** it makes the touch control harder to judge, and that control took two playtest rounds to get right. Kept here so it is not proposed again. |
+| 10 | **Levels.** Each level ends after a set time or a set amount of spice, then the next starts harder or with something new. | Author | Goals within a run, a sense of progress, a natural place for new features | See 10.2 for how it could fit the 2 to 5 minute run. |
+
+### 10.2 How the ideas could fit together
+Levels (#10) can be the frame for the others, as stages within one run rather than separate games from a menu, so a run still lasts 2 to 5 minutes and the score stays "spice collected":
+
+| Level | Goal (spice or time) | New |
+|---|---|---|
+| 1 | for example 8 spice | Today's game |
+| 2 | 12 spice | Night falls (#8) |
+| 3 | 16 spice | The worm dives (#7) |
+| 4 | 20 spice | Rich patches, water (#2, #6) |
+| 5 and on | endless | A second worm or storm waves (#3); visions at milestones (#1) |
+
+Between levels a short vision (#1) makes the break and gives the story line. The worm ride (#4) could be the reward for clearing a level, or a late-run event. Open questions for the author: does a level end on spice or time; does the storm reset between levels; is the best score per run or per level; can you start from a level you have reached (that would be the first menu)?
+
+### 10.3 Suggested order
+1. Spice visions (#1) and the polish items (#5): small and low risk.
+2. Levels (#10) with night (#8) as the first new stage.
+3. Diving (#7), then water (#6) and rich patches (#2).
+4. Ride the worm (#4).
+
+Not decided: the author picks what to build and in what order.
