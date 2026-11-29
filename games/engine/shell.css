@@ -21,7 +21,7 @@ html.game-open{overflow:hidden}
 .gpanel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,calc(100% - 32px));max-height:calc(100% - 24px);overflow:auto;box-sizing:border-box;
   background:rgba(43,28,16,.94);border:2px solid #f2c97f;border-radius:14px;padding:18px;text-align:center}
 .gpanel[hidden]{display:none}
-.gpanel h2{margin:0 0 10px;font-size:22px}.gpanel p{margin:8px 0;font-size:15px;line-height:1.4}.gpanel .gbig{font-size:20px}
+.gpanel h2{margin:0 0 10px;font-size:22px}.gpanel p{margin:8px 0;font-size:15px;line-height:1.4}.gpanel .gbig{font-size:20px}.gpanel .gbig+.gdetail{margin-top:-4px}
 .gacts{display:flex;flex-direction:column;gap:10px;margin-top:14px;align-items:stretch}
 /* settings panel: one row per setting, the choices as a row of buttons (the chosen one filled, aria-pressed) */
 .gsets{display:flex;flex-direction:column;gap:10px;text-align:left}

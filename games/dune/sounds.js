@@ -1,12 +1,12 @@
 /* Spice Run sounds and vibration, made in code with the engine's audio service (games/engine/audio.js).
    Continuous layers: the worm's rumble and growl (louder, brighter and faster-pulsing as it gets closer, panned toward it),
    the storm's wind and grit (grow as its edge gets near), and the start screen's wind and deep thrum.
-   One-shots: footsteps, the worm hearing you, spice, taken by the worm, lost in the storm. Levels: S in tuning.js.
+   One-shots: footsteps, the worm hearing you, spice, a level cleared, taken by the worm, lost in the storm. Levels: S in tuning.js.
    Phone speakers play little below about 150 Hz, so the low sounds carry their weight in the harmonics above that. */
 import {S} from './tuning.js';
 
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
-const NONE={phase(){},tick(){},warn(){},spice(){},caught(){},lost(){},stop(){}};
+const NONE={phase(){},tick(){},warn(){},spice(){},cleared(){},caught(){},lost(){},stop(){}};
 
 export function sounds(a){
   if(!a)return NONE;
@@ -65,6 +65,14 @@ export function sounds(a){
         a.tone({type:'triangle',f:1976,dur:0.2,gain:0.04,at:0.08});
       });
       a.vibrate('spice',15);
+    },
+    cleared(){   // a level's target reached: the worm and the storm fall quiet under the vision card, and a rising chime
+      silence(0.6);
+      a.play('level',()=>{
+        a.tone({f:740,dur:0.5,gain:0.1});a.tone({f:988,dur:0.5,gain:0.1,at:0.12});a.tone({f:1480,dur:0.8,gain:0.08,at:0.24});
+        a.tone({type:'triangle',f:1976,dur:0.6,gain:0.03,at:0.3});
+      });
+      a.vibrate('level',[20,60,20]);
     },
     caught(){   // roar and crunch, then silence
       silence(0.05);

@@ -6,7 +6,7 @@ The pilot book game. This folder is its self-contained package. General rules an
 | | |
 |---|---|
 | Book | *Dune*, Frank Herbert (`dune--frank-herbert`; Hugo 1966, Nebula 1965) |
-| Game | Spice Run, top-down survival, endless score run |
+| Game | Spice Run, top-down survival, a score run in levels (section 4, [`levels-spec.md`](levels-spec.md)) |
 | Slug | `dune` |
 | Status | released (passed the success test, 2026-11-28) |
 | Identity and text | `game.json` |
@@ -34,7 +34,14 @@ Drafted from the Wikipedia plot section of *Dune* (novel) in our own words; no n
 In `game.json` (`intro`, `help`, `tips`; the score is labelled "Spice" via `scoreLabel`).
 
 - **Intro** (start screen, from moments 1 and 3): "Betrayed and hunted, you have fled into the deep desert. The storm that hid you is still at your back, and something vast moves under the sand."
-- **How to play** (start screen): drag anywhere to move (keyboard: arrows or WASD, Shift to run); the further you drag, the faster and louder you are; noise draws the worm; the storm moves in from the top and spice pushes it back.
+- **How to play** (start screen): drag anywhere to move (keyboard: arrows or WASD, Shift to run); the further you drag, the faster and louder you are; noise draws the worm; the storm moves in from the top and spice pushes it back; "Collect the spice target to clear a level; each level brings something new."
+- **Vision card** (between levels, drawn in the canvas, in `game.js`): "LEVEL N CLEARED", "Spice: n" (the run's total), one vision line, the name of what comes next once that level has something new ("Night falls", "Rocks ahead", "Night and rocks": added with night and rocks), and "Tap to continue". Vision lines (approved by the author, 2026-11-29), one after each level, then round again from level 5:
+  1. (moment 2) "The spice is thick here. For a moment you see the desert ahead as if you had already crossed it."
+  2. (moment 1) "Dawn. Somewhere behind the storm, the ones who betrayed you are still searching."
+  3. (moment 5) "In a vision you glimpse riders on the backs of the great worms."
+  4. (moment 4) "The desert people walk without rhythm. The sand carries no sound of them."
+- **HUD** (top right of the play area): "Level 2 · 5/12" (the level, its spice so far and its target).
+- **Game over:** "Reached level N" under the score.
 - **Tips** (game-over screen, one per way of losing):
   - *Taken by the worm* (moment 4): "Tip: the desert people walk without rhythm. Slow, soft steps do not carry through the sand, so stay inside the inner ring when the worm is near."
   - *Lost in the storm*: "Tip: every spice you gather pushes the storm back. Creeping keeps you safe from the worm, but not from the storm."
@@ -42,7 +49,7 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Spice" via `scor
 The plan was one tip line; there is one per way of losing because each needs different advice.
 
 ## 4. Design sheet
-- **Goal:** collect as much spice as possible before being caught.
+- **Goal:** collect as much spice as possible before being caught, clearing level after level.
 - **Core tension (greed vs noise):** moving fast makes noise, and noise draws the sandworm. Moving slowly is quiet, but the storm closes in, so you cannot just creep.
 - **World:** the shorter side of the play area is always 360 units, so the game feels the same on any screen. Turning the phone scales every position with the screen.
 - **Controls (touch):** a floating joystick. Put a thumb down anywhere and drag; how far you drag sets speed, and speed is noise. Full speed at 110 px of drag (about 18 mm on the reference phone), nothing within 8 px, and a curved response (speed = drag^1.6), so the silent walking range is about 60 px (about 10 mm). An inner ring on the joystick marks the silent range. Once the thumb passes the edge, the base follows it, so changing direction is immediate.
@@ -51,10 +58,11 @@ The plan was one tip line; there is one per way of losing because each needs dif
 - **Worm:** surfaces at a random point on the left, right or bottom edge each run (never the top, where the storm is), at least 140 units from you where possible, heading inward. Roams at 35 units/s. When it hears you it heads for the place it last heard you, hunting at 58, up to 105 at full noise (you run at 140). It speeds up gradually (40 units/s per second) and turns at a limited rate, so a sidestep can save you. When it reaches the last place it heard you and hears nothing, it goes back to roaming.
 - **Storm:** a band that moves in from the top and speeds up with difficulty. Each spice pushes it back 28 units.
 - **Spice:** 4 on the sand at a time, a new one shortly after each pickup, never right next to you, never inside the storm.
+- **Levels:** a level ends when you collect its spice target: 8, 12, 16, then 20 for each level after. A vision card makes the break (the run's clock is stopped: nothing moves); it stays 4 s (+3 s once it names something new), and a tap or key goes on after 0.6 s. The next level starts with the storm back at its start, the worm resurfacing at an edge away from you, new spice and no noise; you stay where you are. Pause, the background and Back to book work during the card as at any other time. New things per level (night in level 2, rocks in level 3) come in their own PRs ([`levels-spec.md`](levels-spec.md)).
 - **Lose:** the worm reaches you ("Taken by the worm"), or the storm covers you ("Lost in the storm").
-- **Score:** spice collected. Best score kept locally, per difficulty.
-- **Difficulty:** rises over 2 minutes to 1.8× (worm speed and turning, storm speed).
-- **Feedback:** noise meter with a hearing-level mark; rings around the worm's head (three while hunting); a ridge of sand trailing the worm; a striped storm band with a ragged front.
+- **Score:** spice collected over the whole run (all levels). Best score kept locally, per run and per difficulty; no best per level.
+- **Difficulty** (worm speed and turning, storm speed): each level starts a step harder (+0.15) and rises a little within the level (+0.2 over its first 60 s), up to 1.8×. Level 1 runs 1 to 1.2×, level 2 1.15 to 1.35×, level 3 1.3 to 1.5×. (Before levels it rose with time over the whole run, 1 to 1.8× over 2 minutes.)
+- **Feedback:** level and spice target at the top right; noise meter with a hearing-level mark; rings around the worm's head (three while hunting); a ridge of sand trailing the worm; a striped storm band with a ragged front.
 - **Art:** shapes on a sand palette. Danger is shown by shape and motion, not only colour (rings, stripes, the LOUD label). No screen shake with reduced motion.
 
 ## 5. Decorative frame
@@ -74,9 +82,11 @@ All values are in `tuning.js` (world units and seconds; joystick values in scree
 | Worm | `wormRoam` 35, `wormHunt` 58, `wormHuntLoud` 47, `wormAccel` 40, `wormBrake` 80, `wormTurn` 2.2, `wormStartAway` 140 |
 | Storm | `stormSpeed` 9, `stormPush` 28 |
 | Spice | `spiceCount` 4, `pickup` 15, `respawn` 0.6 |
-| Difficulty | `rampSeconds` 120, `maxDiff` 1.8 |
+| Difficulty | `maxDiff` 1.8; `rampSeconds` 120 retired with levels |
+| Levels | `targets` 8, 12, 16, 20 (the last repeats), `levelStep` 0.15, `levelRamp` 0.2, `levelRampSeconds` 60: first guesses, aim: an average Normal run reaches level 3 to 4 in 2 to 5 minutes |
+| Vision card | `cardSeconds` 4, `cardPerNews` 3, `cardSkipAfter` 0.6 (as Icebreaker's grid card) |
 | Joystick | `joyR` 110 (Settings: Small 85, Normal 110, Large 140), `joyDead` 8, `joyCurve` 1.6 |
-| Difficulty (`D`) | Normal is the values above. Easy: `quietBelow` 0.45, `hearAt` 0.4, `wormRoam` 28, `wormHunt` 42, `wormHuntLoud` 30, `wormAccel` 25, `wormTurn` 1.8, `stormSpeed` 6, `stormPush` 32, `maxDiff` 1.4, `rampSeconds` 150 (playtest 1). Hard: `wormHunt` 66, `wormHuntLoud` 56, `wormAccel` 50, `stormSpeed` 11, `maxDiff` 2.1, `rampSeconds` 100. Hard is still a first guess |
+| Difficulty (`D`) | Normal is the values above. Easy: `quietBelow` 0.45, `hearAt` 0.4, `wormRoam` 28, `wormHunt` 42, `wormHuntLoud` 30, `wormAccel` 25, `wormTurn` 1.8, `stormSpeed` 6, `stormPush` 32, `maxDiff` 1.4 (playtest 1), `levelStep` 0.2, so level 1 runs 1 to 1.2× and level 2 1.2 to 1.4×, close to the approved Easy (1 to 1.4× over its first minute). Hard: `wormHunt` 66, `wormHuntLoud` 56, `wormAccel` 50, `stormSpeed` 11, `maxDiff` 2.1, `levelStep` 0.2, `levelRamp` 0.25. Hard is still a first guess |
 
 ## 7. Playtest log
 | Round | Feedback | Change | PR |
@@ -86,7 +96,8 @@ All values are in `tuning.js` (world units and seconds; joystick values in scree
 | — | "It feels OK now." Stop rule passed. | Intro line and tips; decorative frame; turning the phone mid-run fixed | #14 |
 | — | "I need some sound." | Sound effects and vibration (section 9), mute and vibration switches | #16 |
 | — | "The worm always appears from the same place at the bottom." | It surfaces at a random point on the left, right or bottom edge, away from you | #17 |
-| Easy 1 | "Even on Easy I barely survive to 10 spice." (2026-11-29) | Easy only, Normal unchanged. A rough simulation (silent walking straight to the nearest spice, no worm) showed the storm alone is survivable on every difficulty, so the worm is what ends Easy runs. Easy now: silent up to 45% of full speed (was 35%), the worm hears from 0.4 (was 0.3), roams at 28 (35), hunts at 42 to 72 (50 to 88), speeds up and turns more slowly (easier to sidestep); the storm moves at 6 (7), each spice pushes it back 32 (28), difficulty rises more slowly to 1.4× | this PR |
+| Easy 1 | "Even on Easy I barely survive to 10 spice." (2026-11-29) | Easy only, Normal unchanged. A rough simulation (silent walking straight to the nearest spice, no worm) showed the storm alone is survivable on every difficulty, so the worm is what ends Easy runs. Easy now: silent up to 45% of full speed (was 35%), the worm hears from 0.4 (was 0.3), roams at 28 (35), hunts at 42 to 72 (50 to 88), speeds up and turns more slowly (easier to sidestep); the storm moves at 6 (7), each spice pushes it back 32 (28), difficulty rises more slowly to 1.4×. Then: "It's much better now" (2026-11-29) | #29 |
+| Levels 1 | (spec agreed 2026-11-29, `levels-spec.md` task 1) | Levels with spice targets, the vision card, the level in the HUD, "Reached level N" on the game-over screen; difficulty per level instead of over the whole run | this PR |
 
 ## 8. Game-specific tests
 In `tests/dune.feature` (the shared shell is covered by `tests/features/13-games.feature` at the repo root):
@@ -99,6 +110,8 @@ In `tests/dune.feature` (the shared shell is covered by `tests/features/13-games
 - GM-45: choosing Hard is kept, the run plays on Hard, and its best score is kept separately ("Best: Hard n" on the book page).
 - GM-46: a difficulty chosen while paused starts with the next run.
 - GM-47: joystick size and the silent ring reach the game.
+- GM-49: reaching a level's spice target shows the vision card with the run's clock stopped; a tap on it starts level 2 with the storm back at its start (through the test hook the level tests set one spice per level and a worm that stays still, so no target is assumed and the worm cannot end the run by chance).
+- GM-50: the game-over screen names the level reached.
 - GM-48: the settings panel (Spice Run has the most rows) fits a phone in portrait and landscape without scrolling.
 - GM-14 (manual): the playtest checklist on the phone.
 
@@ -114,6 +127,7 @@ Sound effects only, no music. Everything is made in code (`sounds.js`, on the en
 | Footsteps | Sand shuffles, one every 16 units walked; soft at a walk, louder and brighter at a run | |
 | Storm | Wind that swells and rises as the edge gets near (from 190 units), grit when it is very close | Light pulses while it is right on you |
 | Spice | A short bright chime | Tiny tick |
+| Level cleared | The worm and the storm fall quiet under the vision card; a rising chime | Double tick |
 | Taken by the worm | Roar and crunch, then silence | Long buzz |
 | Lost in the storm | The wind howls up, then fades | Building pattern |
 

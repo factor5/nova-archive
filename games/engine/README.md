@@ -42,13 +42,13 @@ A game lives in `games/<slug>/` (the slug is the folder name).
 
 ### `game.js`
 ```js
-export default function start(k, {seed, canvas, reducedMotion, audio, settings, onScore, onGameOver}) {
+export default function start(k, {seed, canvas, reducedMotion, audio, settings, onScore, onGameOver, test}) {
   return {update(dt) {}, draw() {}, destroy() {}, phase(p) {}, state() {}};
 }
 ```
 - `k`: the KAPLAY context on the engine's canvas: drawing, `dt`, keys.
 - `seed`: use it for all randomness, so tests can repeat a run.
-- `onScore(n)`: report the running score. `onGameOver(score, reason)`: end the run; `reason` is shown as the heading and picks the tip.
+- `onScore(n)`: report the running score. `onGameOver(score, reason, {detail})`: end the run; `reason` is shown as the heading and picks the tip; `detail` (optional) is one line shown under the score, for example "Reached level 3".
 - `update(dt)`: called only while playing, in steps of at most 1/30 s. Use `dt` for all movement (screens may run at 144 Hz).
 - `draw()`: called every frame, also while paused.
 - `audio`: the sound and vibration service (below).
@@ -56,6 +56,7 @@ export default function start(k, {seed, canvas, reducedMotion, audio, settings, 
 - `phase(p)`: optional, called on every phase change (`start`, `play`, `paused`, `over`): start or fade the game's continuous sounds.
 - `destroy()`: remove anything you added, such as pointer listeners on `canvas`, and stop your sound layers.
 - `state()`: optional, for tests only.
+- `test`: test-only options from the test hook (`window.__gameTest.game`, below); `{}` in normal use. A game may read its own keys from it, for example Spice Run's `tuning` (overrides for `tuning.js`: one spice per level and a worm that stays still), so a test reaches a later level without playing it out.
 - Resizing: check `k.width()` and `k.height()` each frame. KAPLAY resizes the canvas after the window's resize event.
 - Imports: only from your own package.
 
@@ -86,6 +87,7 @@ Scope every rule with `.game-<slug>`. Hooks:
 | `.gc.tl`, `.gc.tr`, `.gc.bl`, `.gc.br` | Corner ornaments (hidden unless styled) |
 | `.gstage` | The play area |
 | `.gpanel`, `.gintro`, `.gtip`, `.gacts` | Start, settings, pause and game-over panels |
+| `.gdetail` | The game-over detail line under the score (`onGameOver`'s `detail`) |
 | `.gsets`, `.gset`, `.gsetl`, `.gseg`, `.gnote` | Settings rows, their labels, the button row (the chosen button is `.gbtn`, the others `.gbtn.ghost`), the pause screen's note |
 
 Rules: CSS and inline SVG only; leave the play area at least the screen width minus 80 px; panels must fit a landscape phone without scrolling.
@@ -98,4 +100,4 @@ Rules: CSS and inline SVG only; leave the play area at least the screen width mi
 - Auto-pause when the page is hidden or loses focus; Escape or P pauses; M turns sound on or off.
 - On narrow screens (480 px or less) the back button shows only its arrow, to leave room for the title.
 - KAPLAY runs with `global: false`, `maxFPS: 60`, pixel density at most 2, and the game stage as `root` (otherwise it restyles the host's `<html>` and `<body>`). After `quit()` the engine clears KAPLAY's module state (`_k.k = null`) so the next game starts clean.
-- Test hook: if `window.__gameTest = {seed, speed}` is set before the engine loads, it uses that seed, runs the game `speed` times faster, and exposes `window.__gameState()` and `window.__gameAudio()` (`{log, state, sound, vibration}`: the names of the sounds played and `vibrate:<name>` for each vibration, and the audio context state).
+- Test hook: if `window.__gameTest = {seed, speed, game}` is set before the engine loads, it uses that seed, runs the game `speed` times faster, passes `game` (optional) to the game as `test`, and exposes `window.__gameState()` and `window.__gameAudio()` (`{log, state, sound, vibration}`: the names of the sounds played and `vibrate:<name>` for each vibration, and the audio context state).

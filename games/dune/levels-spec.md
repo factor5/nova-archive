@@ -1,6 +1,6 @@
 # Spice Run levels: spec and task plan
 
-Status: **agreed, not started** (2026-11-29). Written so the work can start from a clean context: everything needed is in this file and the files it links.
+Status: **agreed** (2026-11-29). Task 1 (levels framework) built; vision lines in section 3 approved by the author as written (2026-11-29). Tasks 2 and 3 not started. Written so the work can start from a clean context: everything needed is in this file and the files it links.
 
 Background: `README.md` section 10 (improvement ideas; 10.2 is the level plan this spec turns into tasks). General rules for all games: `../README.md` (content rules in section 5, settings in 4.8, tests in 9.1, PRs in 9.4). Engine contract: `../engine/README.md`.
 
@@ -86,7 +86,7 @@ Rich patches and water (level 4), diving, a second worm or storm waves (level 5 
 
 ## 5. Rules that apply to every task
 - **Tests cover wiring and logic that could break silently, never tuning values** (targets, speeds, durations). The author checks feel on the phone (`../README.md` 9.1).
-- To reach a level in a test without playing 8 spice by hand: add a test-only option to the engine's test hook (for example `window.__gameTest.settings`, passed to the game), or a bot step that collects spice at 3× speed. Decide in task 1 and record it in `../engine/README.md`.
+- To reach a level in a test without playing 8 spice by hand: add a test-only option to the engine's test hook (for example `window.__gameTest.settings`, passed to the game), or a bot step that collects spice at 3× speed. Decide in task 1 and record it in `../engine/README.md`. Decided: the test hook's `window.__gameTest.game` reaches the game as `test`; Spice Run reads `test.tuning` (overrides for `tuning.js`); the level tests use one spice per level and a still worm, so they check the wiring, not the tuning.
 - New text only from approved plot moments, in our own words, approved by the author before it ships (`../README.md` 5.3).
 - Every change from a playtest goes in the playtest log with its PR number.
 - Each PR from a new branch; never force-push; if a push is rejected, stop and ask.

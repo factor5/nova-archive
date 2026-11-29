@@ -8,7 +8,11 @@ export const C={
   wormAccel:40, wormBrake:80,   // the worm speeds up gradually when it hears you (units/s per second), slows down faster
   stormSpeed:9, stormPush:28, stormStart:-20,
   spiceCount:4, spiceR:6, pickup:15, respawn:0.6,
-  rampSeconds:120, maxDiff:1.8,
+  maxDiff:1.8,
+  // levels (levels-spec.md): spice to collect in each level (the last one repeats); each level starts levelStep harder
+  // and rises levelRamp over its first levelRampSeconds, never above maxDiff
+  targets:[8,12,16,20], levelStep:0.15, levelRamp:0.2, levelRampSeconds:60,
+  cardSeconds:4, cardPerNews:3, cardSkipAfter:0.6,   // the vision card stays 4 s, +3 s if it names something new; a tap goes on after 0.6 s
   // joystick, in screen pixels: full speed at joyR; nothing within joyDead; joyCurve > 1 gives more room for slow, quiet walking
   joyR:110, joyDead:8, joyCurve:1.6
 };
@@ -17,9 +21,10 @@ export const C={
 export const D={
   // Easy, playtest 1 (2026-11-29, "even on Easy I barely reach 10 spice"): a wider silent range, a worm that hears less, roams and hunts
   // slower and turns wider (easier to sidestep), and a gentler storm
+  // Levels: Easy rises 1 to 1.2 in level 1 and 1.2 to 1.4 in level 2, close to the approved Easy (1 to 1.4 over its first minute)
   easy:{quietBelow:0.45, hearAt:0.4, wormRoam:28, wormHunt:42, wormHuntLoud:30, wormAccel:25, wormTurn:1.8,
-        stormSpeed:6, stormPush:32, maxDiff:1.4, rampSeconds:150},
-  hard:{wormHunt:66, wormHuntLoud:56, wormAccel:50, stormSpeed:11, maxDiff:2.1, rampSeconds:100}
+        stormSpeed:6, stormPush:32, maxDiff:1.4, levelStep:0.2},
+  hard:{wormHunt:66, wormHuntLoud:56, wormAccel:50, stormSpeed:11, maxDiff:2.1, levelStep:0.2, levelRamp:0.25}
 };
 /* Joystick size (Settings): full speed at this many screen pixels of drag. */
 export const JOY={small:85, normal:110, large:140};

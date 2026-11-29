@@ -112,6 +112,22 @@ Feature: Spice Run (Dune)
     When I turn the phone to landscape
     Then the game panel fits without scrolling
 
+  @GM-49
+  Scenario: Reaching a level's spice target shows the vision card, and a tap starts the next level
+    Given I am playing "Spice Run" fast with one spice per level from the Dune book page
+    When I wait for the storm to move in
+    And I collect spice until the level is cleared
+    Then the vision card shows and the run's clock is stopped
+    When I tap the vision card until it goes
+    Then level 2 is under way with the storm back at its start
+    And the vision card was ended by the tap
+
+  @GM-50
+  Scenario: The game over screen names the level reached
+    Given I am playing "Spice Run" fast with one spice per level from the Dune book page
+    When I wait for the run to end
+    Then the game over screen says "Reached level 2"
+
   @GM-14 @manual
   Scenario: Playtest on the phone (Motorola Edge 30)
     Given the installed app with games (beta) switched on
@@ -120,6 +136,7 @@ Feature: Spice Run (Dune)
     And the joystick feels right (no drift, speed easy to control)
     And the noise and worm rule is understandable without explanation
     And a run lasts 2 to 5 minutes
+    And the vision card between levels is easy to read and does not stay too long
     And pause, going to the background and coming back work
     And "Back to book" is always reachable
     And it works offline after the first play

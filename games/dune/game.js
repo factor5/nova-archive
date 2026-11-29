@@ -1,5 +1,7 @@
 /* Spice Run (Dune): game logic and drawing. Spec: games/dune/README.md. Text: game.json. Tuning: tuning.js. Sound: sounds.js.
    Collect spice. Moving fast makes noise; noise draws the worm. The storm moves in from the top; spice pushes it back.
+   A run is a series of levels (levels-spec.md): collect a level's spice target and a vision card makes the break, then the
+   next level starts a step harder with the storm back at its start. The score is the run's total spice.
    World units: the shorter side of the play area is always 360 units, so the game feels the same on any screen.
    Implements the engine contract (games/engine/README.md); imports nothing outside this package. */
 import {C as BASE,D,JOY} from './tuning.js';
@@ -9,10 +11,24 @@ function rng(seed){let a=seed>>>0;return ()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Mat
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const ang=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
-export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameOver,settings={}}){
-  // settings (README.md, Settings): difficulty replaces some tuning values; joystick size and the silent ring are the player's choice
-  const C=Object.assign({},BASE,D[settings.difficulty]||{},{joyR:JOY[settings.joystick]||BASE.joyR});
+/* Vision lines on the card between levels, in our own words, from the approved plot moments 2, 1, 5 and 4 (README.md sections 2 and 3).
+   After level n the card shows LINES[(n-1) % 4]: one line per level for levels 1 to 4, then they come round again. */
+const LINES=[
+  'The spice is thick here. For a moment you see the desert ahead as if you had already crossed it.',
+  'Dawn. Somewhere behind the storm, the ones who betrayed you are still searching.',
+  'In a vision you glimpse riders on the backs of the great worms.',
+  'The desert people walk without rhythm. The sand carries no sound of them.'
+];
+/* What the card names as coming next, by the level about to start. Night (level 2) and rocks (level 3) add theirs when they land:
+   2: 'Night falls', 3: 'Rocks ahead', and from 4 on: 'Night and rocks' (levels-spec.md 2.3 and section 3). */
+const NEXT=()=>'';
+
+export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameOver,settings={},test={}}){
+  // settings (README.md, Settings): difficulty replaces some tuning values; joystick size and the silent ring are the player's choice.
+  // test.tuning: test-only overrides from the engine's test hook (games/engine/README.md), e.g. one spice per level; never set in play
+  const C=Object.assign({},BASE,D[settings.difficulty]||{},{joyR:JOY[settings.joystick]||BASE.joyR},test&&test.tuning||{});
   const ring=settings.ring!==false;
+  const targetOf=n=>C.targets[Math.min(n,C.targets.length)-1];   // spice to collect in level n; the last target repeats
   const R=rng(seed);
   const snd=sounds(audio);
   let u=1,W=C.side,H=C.side;           // pixels per unit, world size in units
@@ -20,6 +36,8 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
   measure();
   const P={x:W/2,y:H*0.62,vx:0,vy:0};
   let noise=0,storm=C.stormStart,t=0,score=0,alive=true,shake=0,spawnT=[];
+  // levels: level, spice collected in it, time in it; card: the vision card between levels (null while playing a level)
+  let level=1,levelSpice=0,tInLevel=0,card=null,cardEnd='',playing=false;
   const spice=[];
   const dunes=Array.from({length:14},()=>({y:R(),a:4+R()*10,f:0.006+R()*0.01,p:R()*6.28}));
   const rnd=(a,b)=>a+R()*(b-a);
@@ -37,6 +55,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     return {x:best.x,y:best.y,dir:Math.atan2(ty-best.y,tx-best.x),state:'roam',tx,ty,trail:[],speed:C.wormRoam};
   }
   const worm=wormStart();
+  function resetWorm(){Object.assign(worm,wormStart());for(let i=0;i<C.wormLen;i++)worm.trail.push({x:worm.x,y:worm.y})}
   function placeSpice(){
     for(let i=0;i<20;i++){
       const s={x:rnd(20,W-20),y:rnd(Math.max(storm,0)+50,H-20)};
@@ -47,10 +66,24 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
   for(let i=0;i<C.spiceCount;i++)placeSpice();
   for(let i=0;i<C.wormLen;i++)worm.trail.push({x:worm.x,y:worm.y});
 
+  /* Levels (levels-spec.md 2.1 to 2.3). The card stops the run's clock: nothing moves until it goes, by time or by a tap or key. */
+  function clearLevel(){
+    const next=NEXT(level+1);
+    card={level,line:LINES[(level-1)%LINES.length],next,t:0,dur:C.cardSeconds+(next?C.cardPerNews:0)};
+    joy.id=null;joy.dx=joy.dy=0;snd.cleared();
+  }
+  function nextLevel(how){
+    cardEnd=how;card=null;level++;levelSpice=0;tInLevel=0;
+    // the storm back at its start, the worm resurfaces at an edge away from you, new spice; you stay where you are, in silence
+    storm=C.stormStart;noise=0;resetWorm();
+    spice.length=0;spawnT=[];for(let i=0;i<C.spiceCount;i++)placeSpice();
+  }
+  const goOn=()=>{if(card&&playing&&alive&&card.t>=C.cardSkipAfter)nextLevel('tap')};
+
   /* Input: one pointer (touch, mouse or pen) is a floating joystick; keyboard as a fallback. */
   const joy={id:null,ox:0,oy:0,dx:0,dy:0};
   const pos=e=>{const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*k.width()/r.width,(e.clientY-r.top)*k.height()/r.height]};
-  const down=e=>{if(joy.id!==null)return;joy.id=e.pointerId;[joy.ox,joy.oy]=pos(e);joy.dx=joy.dy=0;try{canvas.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()};
+  const down=e=>{if(card){goOn();e.preventDefault();return}if(joy.id!==null)return;joy.id=e.pointerId;[joy.ox,joy.oy]=pos(e);joy.dx=joy.dy=0;try{canvas.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()};
   const move=e=>{
     if(e.pointerId!==joy.id)return;
     const [x,y]=pos(e);let dx=x-joy.ox,dy=y-joy.oy;const len=Math.hypot(dx,dy);
@@ -60,6 +93,9 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
   const up=e=>{if(e.pointerId!==joy.id)return;joy.id=null;joy.dx=joy.dy=0};
   canvas.addEventListener('pointerdown',down);canvas.addEventListener('pointermove',move);
   canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
+  // any key goes on from the card, except the engine's own keys (pause, sound) and held keys repeating
+  const key=e=>{if(!card||e.repeat||e.ctrlKey||e.metaKey||e.altKey||/^(Escape|p|P|m|M|Shift|Tab)$/.test(e.key))return;goOn()};
+  document.addEventListener('keydown',key);
   // the canvas is resized by KAPLAY after the window's resize event, so check its size every frame instead
   let seenW=k.width(),seenH=k.height();
   // on a resize (e.g. turning the phone) everything keeps its place relative to the screen, so the storm cannot jump onto you
@@ -88,12 +124,15 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     return [x/l,y/l,k.isKeyDown('shift')?1:0.34];
   }
 
-  function end(reason){alive=false;if(reason==='Taken by the worm')snd.caught();else snd.lost();if(!reducedMotion)shake=0.35;onGameOver(score,reason)}
+  function end(reason){alive=false;if(reason==='Taken by the worm')snd.caught();else snd.lost();if(!reducedMotion)shake=0.35;
+    onGameOver(score,reason,{detail:'Reached level '+level})}
 
   function update(dt){
     if(!alive)return;
-    t+=dt;
-    const diff=Math.min(C.maxDiff,1+t/C.rampSeconds);
+    if(card){card.t+=dt;if(card.t>=card.dur)nextLevel('time');return}
+    t+=dt;tInLevel+=dt;
+    // each level starts a step harder and rises a little within the level (levels-spec.md 2.2)
+    const diff=Math.min(C.maxDiff,1+C.levelStep*(level-1)+C.levelRamp*Math.min(1,tInLevel/C.levelRampSeconds));
     // player
     const [ix,iy,d]=input();
     const sp=C.maxSpeed*d,px=P.x,py=P.y;
@@ -128,8 +167,9 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
       const s=spice[i];
       if(s.y<storm){spice.splice(i,1);spawnT.push(C.respawn);continue}
       if(Math.hypot(s.x-P.x,s.y-P.y)<C.pickup){
-        spice.splice(i,1);spawnT.push(C.respawn);score++;snd.spice();onScore(score);
+        spice.splice(i,1);spawnT.push(C.respawn);score++;levelSpice++;snd.spice();onScore(score);
         storm=Math.max(C.stormStart,storm-C.stormPush);
+        if(levelSpice>=targetOf(level)){clearLevel();return}
       }
     }
     spawnT=spawnT.map(x=>x-dt);
@@ -140,7 +180,8 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
   /* Drawing. Danger is shown by shape and motion, not only colour (worm rings, striped storm, LOUD label). */
   const col={sand:k.rgb(216,181,124),dune:k.rgb(190,150,95),ink:k.rgb(43,28,16),player:k.rgb(250,244,230),
     spice:k.rgb(214,96,28),spiceHi:k.rgb(255,196,120),worm:k.rgb(92,60,34),storm:k.rgb(120,84,52),stormLine:k.rgb(236,214,176),
-    meter:k.rgb(60,40,22),quiet:k.rgb(244,236,218),loud:k.rgb(40,24,12)};
+    meter:k.rgb(60,40,22),quiet:k.rgb(244,236,218),loud:k.rgb(40,24,12),card:k.rgb(52,30,16),cardText:k.rgb(246,232,204),
+    cardHi:k.rgb(255,196,120),cardDim:k.rgb(206,180,140)};
   const V=(x,y)=>k.vec2(x,y);
   function draw(){
     if(k.width()!==seenW||k.height()!==seenH)onResize();
@@ -187,6 +228,8 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     k.drawRect({pos:V(mx+2,my+2),width:Math.max(0,(mw-4)*noise),height:10,color:loud?col.ink:col.meter,opacity:loud?1:0.6,radius:3});
     k.drawLine({p1:V(mx+2+(mw-4)*C.hearAt,my-3),p2:V(mx+2+(mw-4)*C.hearAt,my+17),width:2,color:col.ink});
     k.drawText({text:loud?'NOISE: LOUD, the worm hears you':'noise',pos:V(mx,my+18),size:12,color:col.ink});
+    // level and its spice (screen space, top right)
+    k.drawText({text:'Level '+level+' · '+levelSpice+'/'+targetOf(level),pos:V(k.width()-12,my),size:14,color:col.ink,anchor:'topright'});
     // floating joystick
     if(joy.id!==null){
       k.drawCircle({pos:V(joy.ox,joy.oy),radius:C.joyR,fill:false,outline:{width:2,color:col.ink},opacity:0.5});
@@ -195,14 +238,29 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
       const len=Math.hypot(joy.dx,joy.dy),m=Math.min(len,C.joyR),kx=len?joy.ox+joy.dx/len*m:joy.ox,ky=len?joy.oy+joy.dy/len*m:joy.oy;
       k.drawCircle({pos:V(kx,ky),radius:16,fill:false,outline:{width:3,color:col.ink},opacity:0.45});
     }
+    if(card)drawCard();
+  }
+  // the vision card between levels (like Icebreaker's grid card): what you cleared, a vision line, what comes next, how long it stays
+  function drawCard(){
+    const w=k.width(),h=k.height(),wide=Math.min(w-48,440),top=Math.max(56,h*0.2),gp=Math.max(0.7,Math.min(1,(h-120)/280));
+    const txt=(text,y,size,color)=>k.drawText({text,pos:V(w/2,y),size,color,anchor:'center',align:'center',width:wide});
+    k.drawRect({pos:V(0,0),width:w,height:h,color:col.card,opacity:0.82});
+    txt('LEVEL '+card.level+' CLEARED',top,16,col.cardHi);
+    txt('Spice: '+score,top+36*gp,24,col.cardText);
+    txt(card.line,top+84*gp,15,col.cardText);
+    if(card.next)txt(card.next,top+140*gp,16,col.cardHi);
+    const bw=Math.min(160,w-80);
+    k.drawRect({pos:V(w/2-bw/2,h-34),width:bw*Math.max(0,1-card.t/card.dur),height:3,radius:2,color:col.cardDim});
+    if(card.t>=C.cardSkipAfter)txt('Tap to continue',h-20,12,col.cardDim);
   }
 
   return {
     update,draw,
-    phase:p=>snd.phase(p),
-    state:()=>({difficulty:settings.difficulty||'normal',joyR:C.joyR,ring,x:P.x,y:P.y,noise,storm,score,alive,t,worm:{x:worm.x,y:worm.y,state:worm.state},spice:spice.map(s=>({x:s.x,y:s.y}))}),
+    phase:p=>{playing=p==='play';snd.phase(p)},
+    state:()=>({difficulty:settings.difficulty||'normal',joyR:C.joyR,ring,x:P.x,y:P.y,noise,storm,stormStart:C.stormStart,score,alive,t,
+      level,levelSpice,target:targetOf(level),card:!!card,cardEnd,worm:{x:worm.x,y:worm.y,state:worm.state},spice:spice.map(s=>({x:s.x,y:s.y}))}),
     destroy(){
-      snd.stop();
+      snd.stop();document.removeEventListener('keydown',key);
       canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);
       canvas.removeEventListener('pointerup',up);canvas.removeEventListener('pointercancel',up);
     }
