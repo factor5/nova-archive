@@ -36,7 +36,7 @@ One game per winner book is out of scope: 296 of the 1,329 books have at least o
 
 ## 3. Player experience and navigation
 
-- **Entry point:** a **Play** button in a "Game" panel on the book page, shown only for books that have a game. A small game icon next to the title on the book's card opens the book page scrolled to that panel. No Games tab or library filter for now (section 11).
+- **Entry point:** a **Play** button in a "Game" panel on the book page, shown only for books that have a game. A small game icon next to the title on the book's card opens the book page scrolled to that panel. In the Library, **"Books with a game"** in the Show filter lists every book with a game shown on this device (2026-11-29). No Games tab for now (section 11).
 - **Beta switch:** until the author approves a game, it is hidden for everyone. **"Show games (beta)"** on the About page shows games on that device (local storage, not synced). The About page offers the switch **only while some game is in beta**, so it disappears when every game is released and comes back by itself with the next game's rough build (decided 2026-11-29).
 - **Shell around every game:** start screen (title, intro line, how to play), pause, restart, score and best score, game-over screen (reason, score, tip), and an always visible **Back to book**. The game never traps the user.
 - **Decorative frame:** every game has its own frame around the play area, in the spirit of its book (4.6). Not bare borders.

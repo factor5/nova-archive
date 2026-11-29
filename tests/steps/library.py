@@ -226,3 +226,18 @@ def _header_visible(env):
 def _author_before(env, a, b):
     h = headings(env); assert a in h and b in h, (a, b)
     assert h.index(a) < h.index(b), (h.index(a), h.index(b))
+
+
+@step(r'the result count matches the number of released games')
+def _count_games(env):
+    src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'games', 'catalog.js'), encoding='utf-8').read()
+    n = sum(1 for g in json.loads(src[src.index('['):src.rindex(']') + 1]) if g['status'] == 'released')
+    assert n > 0
+    expect(env.page.locator('#count')).to_contain_text('%d book%s match' % (n, '' if n == 1 else 's'))
+
+
+@step(r'every visible card shows a game icon')
+def _all_icons(env):
+    cards = env.page.locator('#results .card')
+    assert cards.count() > 0
+    for i in range(cards.count()): expect(cards.nth(i).locator('.gico')).to_have_count(1)
