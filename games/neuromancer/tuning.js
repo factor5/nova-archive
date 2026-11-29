@@ -3,7 +3,7 @@
 export const C={
   // the run clock: the poison in your blood
   clockStart:60, clockMax:99,
-  timePer:{4:8, 5:11, 6:14},          // seconds added for cracking a grid of that size
+  timePer:{4:10, 5:18, 6:24},         // seconds added for cracking a grid of that size
   beatFrom:10,                        // heartbeat each second from here down
 
   // grids: size by grid number (1-based)

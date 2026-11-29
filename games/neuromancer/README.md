@@ -107,7 +107,7 @@ All values go in `tuning.js`. First guesses, checked by the author's playtests, 
 | Area | Values |
 |---|---|
 | Run clock | 60 s at start, at most 99 s |
-| Time per grid | +8 s (4×4), +11 s (5×5), +14 s (6×6) |
+| Time per grid | +10 s (4×4), +18 s (5×5), +24 s (6×6) (round 1; was +8, +11, +14) |
 | Grid size | grids 1–2: 4×4; grids 3–6: 5×5; grid 7 on: 6×6 |
 | Unlocks | locked ICE from grid 3, black ICE from grid 5, creeping ICE from grid 8 |
 | Creeping ICE | locks one tile every 6 s |
@@ -124,13 +124,14 @@ Checked before the first playtest with a simulated solver (40 runs per speed; ti
 | medium (4 s, 0.8 s) | about 1 min 55 s | about 4 to 5 |
 | slow (6 s, 1 s) | about 1 min 30 s | about 3 |
 
-So the agreed values sit at the short end of the 2 to 5 minute target: a slow player meets locked ICE but rarely black ICE. If the first playtest feels rushed, the levers are `clockStart` and `timePer`.
+Those first values sat at the short end of the 2 to 5 minute target, and the first playtest confirmed it. After round 1 (+10 / +18 / +24 s) the same solver gives: medium about 3 min 45 s (8 grids), slow about 2 min (3 to 4 grids), and the quick solver no longer runs out of time within 40 grids. The solver ignores black and creeping ICE, so real runs end sooner; if a good run never ends, the next lever is a bonus that shrinks a little with every grid.
 
 ## 7. Playtest log
 | Round | Feedback | Change | PR |
 |---|---|---|---|
 | — | (spec) | Spec agreed | #21 |
-| — | (first build) | Rough playable build | this PR |
+| — | (first build) | Rough playable build | #22 |
+| 1 | Looks and feels very nice; the time is too short after the second grid (from grid 3 the grids are 5×5 but the bonus only rose from 8 to 11 s) | Time per grid +10 / +18 / +24 s (was +8 / +11 / +14) | this PR |
 
 ## 8. Game-specific tests
 In `tests/neuromancer.feature`, steps in `tests/steps_neuromancer.py`. The shared shell is covered by `tests/features/13-games.feature`, which drives this game as its beta example. No tests for tuning values.
