@@ -107,7 +107,7 @@ def _icon_names(env):
     bad = env.page.evaluate("""() => [...document.querySelectorAll('button, a[href]')].filter(e => {
       const r = e.getBoundingClientRect(); return r.width && r.height; })
       .filter(e => !(e.textContent || '').replace(/[\\s\\u200b]/g, '') .length || !(e.getAttribute('aria-label') || (e.textContent || '').trim()))
-      .map(e => e.outerHTML.slice(0, 80)).filter(x => !/aria-label/.test(x))""")
+      .filter(e => !(e.getAttribute('aria-label') || '').trim()).map(e => e.outerHTML.slice(0, 80))""")
     assert not bad, bad
 
 
