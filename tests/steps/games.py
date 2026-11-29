@@ -1,11 +1,13 @@
 """Steps for 13-games.feature: the shared game shell (beta switch, Play, pause, back, best score, frame, layout).
 Game-specific steps live with each game, in games/<slug>/tests/.
-The shell scenarios drive Icebreaker (Neuromancer) as the example beta game; Spice Run (Dune) and Long Tour (The Forever War) are released.
+All games are released. The shell scenarios still need a beta game to drive the beta switch, so they serve a test copy of the
+game catalog in which Icebreaker (Neuromancer) is beta (step 'Icebreaker is a beta game in a test catalog').
 
 The game reads window.__gameTest = {seed, speed} when it first loads: a fixed seed makes runs repeatable,
 speed > 1 runs the game faster so a whole run fits in a test. window.__gameState() then returns the game state,
 and window.__gameAudio() the sound log (names of sounds played and 'vibrate:<name>'), the audio state and the settings.
 navigator.vibrate is replaced by a stub, so the vibration switch shows in every browser and nothing really vibrates."""
+import json, os, re
 from playwright.sync_api import expect
 from steps.common import step, go_tab, go_book, card, T
 
@@ -29,9 +31,37 @@ def audio(env): return env.page.evaluate('window.__gameAudio && window.__gameAud
 def phase(env, p): expect(env.page.locator(GAME)).to_have_attribute('data-phase', p, timeout=T)
 
 
+CATALOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'games', 'catalog.js')
+
+
+def catalog():
+    """The generated catalog (games/catalog.js) as a list of game manifests."""
+    src = open(CATALOG, encoding='utf-8').read()
+    return json.loads(src[src.index('['):src.rindex(']') + 1])
+
+
 def beta_on(env):
+    """Turn the beta switch on, if the About page offers it (only while some game is in beta)."""
     go_tab(env, 'about')
-    env.page.check('#gamesToggle')
+    if env.page.locator('#gamesToggle').count(): env.page.check('#gamesToggle')
+
+
+@step(r'(?P<title>[^ ]+) is a beta game in a test catalog')
+def _test_catalog(env, title):
+    games = catalog()
+    for g in games:
+        if g['title'] == title: g['status'] = 'beta'
+    assert any(g['status'] == 'beta' for g in games), title
+    body = '/* test catalog */\nexport default ' + json.dumps(games) + ';\n'
+    env.page.route(re.compile(r'.*/games/catalog\.js(\?.*)?$'), lambda r: r.fulfill(status=200, content_type='application/javascript', body=body))
+    env.page.reload(); env.page.wait_for_selector('#results', timeout=T)
+
+
+@step(r'the About page offers the beta switch only if a game is in beta')
+def _switch_if_beta(env):
+    go_tab(env, 'about')
+    want = any(g['status'] == 'beta' for g in catalog())
+    expect(env.page.locator('#gamesToggle')).to_have_count(1 if want else 0)
 
 
 def start_playing(env, game, speed, seed=SEED):

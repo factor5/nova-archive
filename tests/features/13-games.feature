@@ -4,14 +4,16 @@ Feature: Book games: the shared game shell
   So that the app is more playful
 
   Games are hidden behind "Show games (beta)" on the About page until they are approved.
-  These scenarios cover the shell every game shares; they drive Icebreaker (Neuromancer) as the example beta game.
-  Spice Run (Dune) and Long Tour (The Forever War) are released, so they show without the switch (GM-24).
+  These scenarios cover the shell every game shares. All games are released, so the About page offers the switch only
+  while a game is in beta (GM-43, with Icebreaker's scenarios); to test the switch, these scenarios serve a test copy of the catalog in which
+  Icebreaker (Neuromancer) is beta. Spice Run (Dune) and Long Tour (The Forever War) show without the switch (GM-24).
   Game-specific scenarios live with each game, in games/<slug>/tests/.
   Tests start every run with a fixed seed and may speed the game up (test hook window.__gameTest).
 
   Background:
     Given a fresh browser profile
     And the app is open on the Library tab
+    And Icebreaker is a beta game in a test catalog
 
   @GM-01 @smoke
   Scenario: Games are hidden by default

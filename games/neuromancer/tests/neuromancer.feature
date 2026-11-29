@@ -84,6 +84,12 @@ Feature: Icebreaker (Neuromancer)
     Then grid 2 is under way
     And the card was ended by the tap
 
+  @GM-43 @smoke
+  Scenario: The beta switch shows only while a game is in beta, and Icebreaker is released
+    Then the About page offers the beta switch only if a game is in beta
+    When I open the book page for "Neuromancer"
+    Then the book page shows the game "Icebreaker" with a Play button
+
   @GM-41 @manual
   Scenario: Playtest on the phone (Motorola Edge 30)
     Given the installed app with games (beta) switched on

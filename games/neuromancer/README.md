@@ -1,6 +1,6 @@
 # Icebreaker (*Neuromancer*)
 
-The third and last book game under the scope cap (section 2 of [`../README.md`](../README.md)). This folder is its self-contained package; the engine contract is in [`../engine/README.md`](../engine/README.md). Decisions were settled in a Q&A with the author on 2026-11-29.
+The third book game, and the last under the first cap of 3 (section 2 of [`../README.md`](../README.md)), which the author lifted once all three had passed. This folder is its self-contained package; the engine contract is in [`../engine/README.md`](../engine/README.md). Decisions were settled in a Q&A with the author on 2026-11-29.
 
 ## 1. Overview
 | | |
@@ -8,7 +8,7 @@ The third and last book game under the scope cap (section 2 of [`../README.md`](
 | Book | *Neuromancer*, William Gibson (`neuromancer--william-gibson`; Hugo 1985, Nebula 1984, Philip K. Dick 1985) |
 | Game | Icebreaker, timed routing puzzle, endless score run of generated grids |
 | Slug | `neuromancer` |
-| Status | beta (behind "Show games (beta)"), rough playable build waiting for playtests |
+| Status | released (passed the success test, 2026-11-29, after two playtest rounds) |
 | Identity and text | `game.json` |
 | Logic and drawing | `game.js` |
 | Grid logic | `grid.js` (generation, the live network, black ICE, creeping ICE; pure functions, also loaded by the logic tests) |
@@ -132,7 +132,8 @@ Those first values sat at the short end of the 2 to 5 minute target, and the fir
 | — | (spec) | Spec agreed | #21 |
 | — | (first build) | Rough playable build | #22 |
 | 1 | Looks and feels very nice; the time is too short after the second grid (from grid 3 the grids are 5×5 but the bonus only rose from 8 to 11 s) | Time per grid +10 / +18 / +24 s (was +8 / +11 / +14) | #23 |
-| 2 | The hints before each grid disappear too fast to read | The grid card stays 4 s, plus 3 s for each new ICE type it names (was 1.5 s); a tap on it goes on sooner; a thin bar shows how long it stays, and "Tap to continue" | this PR |
+| 2 | The hints before each grid disappear too fast to read | The grid card stays 4 s, plus 3 s for each new ICE type it names (was 1.5 s); a tap on it goes on sooner; a thin bar shows how long it stays, and "Tap to continue" | #24 |
+| — | "It's good now" (2026-11-29) | Passed the success test; status `released` | this PR |
 
 ## 8. Game-specific tests
 In `tests/neuromancer.feature`, steps in `tests/steps_neuromancer.py`. The shared shell is covered by `tests/features/13-games.feature`, which drives this game as its beta example. No tests for tuning values.
@@ -144,6 +145,7 @@ In `tests/neuromancer.feature`, steps in `tests/steps_neuromancer.py`. The share
 - GM-38: with seed 21, on grid 5 once black ICE is live, turning a live path tile into it ends the run with "Burned by black ICE" and its tip. The taps are planned in the page with the game's own `grid.js`.
 - GM-39: turning the phone mid-run keeps the game going with the whole grid on the screen.
 - GM-40: a run plays its key sounds and vibrates (only that each moment fires). The icebreaker sound is checked in GM-35 and the black ICE crash in GM-38; the creeping ICE tick has no browser test (it needs grid 8).
+- GM-43: with the real catalog, the About page offers the beta switch only while a game is in beta, and Icebreaker shows without it.
 - GM-42: tapping the grid card starts the next grid (the game records whether a card ended by a tap or by time).
 - GM-41 (manual): the playtest checklist on the phone.
 
