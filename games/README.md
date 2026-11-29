@@ -2,7 +2,7 @@
 
 This document covers what applies to **all** book games: goals, scope, architecture, content rules, testing and process. Everything game-related lives in this `games/` folder, outside the app source: the engine in `engine/` (contract in [`engine/README.md`](engine/README.md)) and one self-contained package per game (section 6).
 
-Status: **pilot *Spice Run* (*Dune*) passed the success test** (2026-11-28: the author has played it many times and it is good); it is `released` and shows to everyone. **Game 2, *Long Tour* (*The Forever War*) passed the success test** (2026-11-29: the author played it and likes it as a first version; improvements follow as playtest rounds); it becomes `released` in the *Icebreaker* build PR. **Game 3, *Icebreaker* (*Neuromancer*), the last under the cap: spec agreed**, rough playable build next. Decisions were settled in Q&As with the author on 2026-11-28 and 2026-11-29.
+Status: **pilot *Spice Run* (*Dune*) passed the success test** (2026-11-28: the author has played it many times and it is good); it is `released` and shows to everyone. **Game 2, *Long Tour* (*The Forever War*) passed the success test** (2026-11-29: the author played it and likes it as a first version; improvements follow as playtest rounds); it is `released`. **Game 3, *Icebreaker* (*Neuromancer*), the last under the cap: rough playable build in beta**, waiting for the author's playtests. Decisions were settled in Q&As with the author on 2026-11-28 and 2026-11-29.
 
 ## 1. The idea (author's words, lightly edited)
 
@@ -156,8 +156,8 @@ Each game is a folder `games/<slug>/`:
 | Game | Book | Status | Package |
 |---|---|---|---|
 | Spice Run | *Dune* | released | [`dune/`](dune/README.md) |
-| Long Tour | *The Forever War* | beta (passed; `released` in the Icebreaker build PR) | [`forever-war/`](forever-war/README.md) |
-| Icebreaker | *Neuromancer* | spec agreed | [`neuromancer/`](neuromancer/README.md) |
+| Long Tour | *The Forever War* | released | [`forever-war/`](forever-war/README.md) |
+| Icebreaker | *Neuromancer* | beta | [`neuromancer/`](neuromancer/README.md) |
 
 ## 7. Data and sync
 - **Best score per game in local storage only.** Nothing written to `users/<uid>`; the Firestore document and the data-integrity checks are unchanged.
@@ -173,7 +173,7 @@ Each game is a folder `games/<slug>/`:
 ## 9. Test plan and process
 
 ### 9.1 Automated (pytest-bdd + Playwright)
-- `tests/features/13-games.feature` covers the shared shell: beta switch, Play, frame stylesheet, start screen, pause, resume and restart, auto-pause, back by button and by browser, best score, phone layout, the sound button (mute, kept, M key), audio stopping on pause and in the background, the vibration switch, the game icon on book cards, and a released game showing without the switch (GM-24). It drives Long Tour as the example beta game; Spice Run is the released one.
+- `tests/features/13-games.feature` covers the shared shell: beta switch, Play, frame stylesheet, start screen, pause, resume and restart, auto-pause, back by button and by browser, best score, phone layout, the sound button (mute, kept, M key), audio stopping on pause and in the background, the vibration switch, the game icon on book cards, and a released game showing without the switch (GM-24). It drives Icebreaker as the example beta game; Spice Run and Long Tour are the released ones.
 - Steps any game can use (moving with the keyboard, turning the phone, the play area filling a wide screen) live in `tests/steps/games.py`.
 - Each game keeps its own scenarios in `games/<slug>/tests/`; `tests/test_features.py` and `tests/conftest.py` pick them up, and `-m f13` runs all game tests.
 - Per game: a smoke check with a **fixed random seed** (loads, responds to input, a run can end) and tests for game logic that could break silently.
@@ -208,7 +208,7 @@ Nothing beyond a game's core loop until the author has played it twice: no menus
 3. ~~Playtest changes for *Dune*.~~ Rounds 1 and 2 done (#12, #13). Then intro, tips and decorative frame (#14), the move to self-contained packages under `games/` (#15), and sound and vibration.
 4. ~~The author plays until *Dune* passes or fails the success test.~~ Passed (2026-11-28).
 5. ~~Game 2, *Long Tour* (*The Forever War*): spec and plot moments (#19), rough playable build, *Spice Run* `released`, then playtests.~~ Passed (2026-11-29); playtest improvements continue in their own PRs.
-6. **Now:** game 3, *Icebreaker* (*Neuromancer*), the last under the cap: ~~spec and plot moments~~ (this PR), then the rough playable build (with *Long Tour* `released` and the shell tests moved to *Icebreaker* as their beta example), then playtests. Same success test and stop rule as section 2.
+6. **Now:** game 3, *Icebreaker* (*Neuromancer*), the last under the cap: ~~spec and plot moments~~ (#21), ~~rough playable build, *Long Tour* `released`, shell tests moved to *Icebreaker* as their beta example~~ (this PR), then playtests. Same success test and stop rule as section 2.
 7. **Then:** once a game is approved, its status becomes `released`; when all are approved, the beta switch is removed.
 
 GitHub Pages serves only `main`, so pull requests cannot be tried on the phone before merging; the beta switch is how unapproved games ship safely.

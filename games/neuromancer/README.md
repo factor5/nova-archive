@@ -8,9 +8,10 @@ The third and last book game under the scope cap (section 2 of [`../README.md`](
 | Book | *Neuromancer*, William Gibson (`neuromancer--william-gibson`; Hugo 1985, Nebula 1984, Philip K. Dick 1985) |
 | Game | Icebreaker, timed routing puzzle, endless score run of generated grids |
 | Slug | `neuromancer` |
-| Status | spec agreed; rough playable build next (beta, behind "Show games (beta)") |
+| Status | beta (behind "Show games (beta)"), rough playable build waiting for playtests |
 | Identity and text | `game.json` |
 | Logic and drawing | `game.js` |
+| Grid logic | `grid.js` (generation, the live network, black ICE, creeping ICE; pure functions, also loaded by the logic tests) |
 | Tuning | `tuning.js` |
 | Sound and vibration | `sounds.js` (section 9) |
 | Frame | `frame.css` |
@@ -115,24 +116,33 @@ All values go in `tuning.js`. First guesses, checked by the author's playtests, 
 | Hold to break | 0.5 s |
 | Grid card | about 1.5 s |
 
-Before the first playtest the values are checked with a bot that solves at a fixed slow speed.
+Checked before the first playtest with a simulated solver (40 runs per speed; time to think per grid plus time per tap):
+
+| Solver | Run | Grids |
+|---|---|---|
+| quick (2 s per 4×4 grid, 0.6 s per tap) | about 2 min 45 s | about 8 |
+| medium (4 s, 0.8 s) | about 1 min 55 s | about 4 to 5 |
+| slow (6 s, 1 s) | about 1 min 30 s | about 3 |
+
+So the agreed values sit at the short end of the 2 to 5 minute target: a slow player meets locked ICE but rarely black ICE. If the first playtest feels rushed, the levers are `clockStart` and `timePer`.
 
 ## 7. Playtest log
 | Round | Feedback | Change | PR |
 |---|---|---|---|
-| — | (spec) | Spec agreed | this PR |
+| — | (spec) | Spec agreed | #21 |
+| — | (first build) | Rough playable build | this PR |
 
-## 8. Game-specific tests (planned)
-In `tests/neuromancer.feature`; the shared shell stays in `tests/features/13-games.feature`, which switches to Icebreaker as its beta example in the build PR (Long Tour becomes `released` there). Ids from GM-33 on. No tests for tuning values.
-- Tapping a tile turns it; tapping a locked tile does not.
-- Pressing and holding a locked tile spends an icebreaker and unlocks it.
-- Generated grids are solvable (several fixed seeds and every size).
-- Creeping ICE never locks a tile on the solution path.
-- Solving a grid (fixed seed, scripted taps) clears it, adds time and raises the score.
-- A run ends with "Out of time" when the clock runs out, and with "Burned by black ICE" when the live line touches black ICE, each with its tip; the best score is kept.
-- Turning the phone mid-run keeps the game going.
-- A run plays its key sounds and vibrates (only that each moment fires).
-- Manual: the playtest checklist on the phone.
+## 8. Game-specific tests
+In `tests/neuromancer.feature`, steps in `tests/steps_neuromancer.py`. The shared shell is covered by `tests/features/13-games.feature`, which drives this game as its beta example. No tests for tuning values.
+- GM-33: solving a grid (seed 7, scripted taps at the cells' centres) cracks the core, raises the score, adds time and starts grid 2; then the clock runs out, "Out of time: the poison" with its tip, and the best score is kept.
+- GM-34: tapping a tile turns it a quarter turn clockwise.
+- GM-35: on grid 3, a locked tile does not turn on a tap; press and hold unlocks it and spends one icebreaker.
+- GM-36: 450 generated grids (every size, 4 locked and 3 black ICE each) are solved by turning their path tiles; no locked path tile is the wrong way round, no black ICE on a path, none starts solved or touching black ICE.
+- GM-37: creeping ICE, run to exhaustion on 150 grids, never picks a path tile, black ICE or a locked tile.
+- GM-38: with seed 21, on grid 5 once black ICE is live, turning a live path tile into it ends the run with "Burned by black ICE" and its tip. The taps are planned in the page with the game's own `grid.js`.
+- GM-39: turning the phone mid-run keeps the game going with the whole grid on the screen.
+- GM-40: a run plays its key sounds and vibrates (only that each moment fires). The icebreaker sound is checked in GM-35 and the black ICE crash in GM-38; the creeping ICE tick has no browser test (it needs grid 8).
+- GM-41 (manual): the playtest checklist on the phone.
 
 ## 9. Sound and vibration
 Sound effects only, made in code on the engine's audio service. Levels are first guesses, balanced in the playtest.

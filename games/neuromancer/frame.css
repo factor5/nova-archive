@@ -1,0 +1,44 @@
+/* Icebreaker (Neuromancer): decorative frame. Loaded by the game shell only when this game opens (meta.frame).
+   Black glass and neon: cyan lines, a little magenta, a faint scanline overlay on the play area, circuit-trace corner ornaments,
+   a monospace title, dark glass panels with a cyan rule. Clearly not the app's green-on-black Terminal theme.
+   All ornaments are drawn here (CSS and inline SVG), no image files. */
+.game-neuromancer{
+  --f-ink:#020305; --f-glass:#0a1018; --f-glass2:#111a26; --f-cyan:#22d3ee; --f-mag:#ff3ec8; --f-text:#d8f6ff; --f-mute:#7896aa;
+  background:var(--f-ink) radial-gradient(120% 80% at 50% 0%,rgba(34,211,238,.10),transparent 60%);color:var(--f-text)}
+
+/* top bar: dark glass, monospace title with a soft neon glow, a thin cyan and magenta rule underneath */
+.game-neuromancer .gbar{position:relative;background:linear-gradient(180deg,var(--f-glass2),var(--f-glass));margin-bottom:6px}
+.game-neuromancer .gbar::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:2px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,var(--f-cyan) 20%,var(--f-mag) 50%,var(--f-cyan) 80%,transparent)}
+.game-neuromancer .gtitle{font-family:ui-monospace,'SFMono-Regular','Cascadia Mono','Roboto Mono',Menlo,Consolas,monospace;
+  text-transform:uppercase;letter-spacing:.2em;color:var(--f-cyan);text-align:center;text-shadow:0 0 8px rgba(34,211,238,.55)}
+.game-neuromancer .gbar .gbtn{background:transparent;color:var(--f-cyan);border-color:rgba(34,211,238,.6)}
+.game-neuromancer .gscore{color:var(--f-text);font-family:ui-monospace,Menlo,Consolas,monospace}
+@media (max-width:480px){.game-neuromancer .gtitle{letter-spacing:.08em}}
+
+/* frame around the play area: a thin cyan border; the scanlines sit over the canvas without catching taps */
+.game-neuromancer .gframe{margin:0 6px 6px;padding:8px;border-radius:4px;background:var(--f-glass);
+  box-shadow:inset 0 0 0 1px rgba(34,211,238,.25),0 0 0 1px var(--f-ink)}
+.game-neuromancer .gstage{box-shadow:0 0 0 1px var(--f-cyan),0 0 14px rgba(34,211,238,.25)}
+.game-neuromancer .gstage::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
+  background:repeating-linear-gradient(180deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px)}
+
+/* corners: a circuit trace with a solder pad */
+.game-neuromancer .gc{display:block;position:absolute;width:30px;height:30px;z-index:2;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cpath d='M3 27V12l9-9h15' fill='none' stroke='%2322d3ee' stroke-width='1.6'/%3E%3Cpath d='M8 27V15l7-7h12' fill='none' stroke='%2322d3ee' stroke-width='1' opacity='.55'/%3E%3Ccircle cx='27' cy='3' r='2.4' fill='%23020305' stroke='%23ff3ec8' stroke-width='1.4'/%3E%3Ccircle cx='3' cy='27' r='2.4' fill='%23020305' stroke='%2322d3ee' stroke-width='1.4'/%3E%3C/svg%3E") center/contain no-repeat}
+.game-neuromancer .gc.tl{left:-4px;top:-4px}
+.game-neuromancer .gc.tr{right:-4px;top:-4px;transform:scaleX(-1)}
+.game-neuromancer .gc.bl{left:-4px;bottom:-4px;transform:scaleY(-1)}
+.game-neuromancer .gc.br{right:-4px;bottom:-4px;transform:scale(-1,-1)}
+
+/* panels: dark glass with a cyan rule */
+.game-neuromancer .gpanel{z-index:3;background:linear-gradient(180deg,rgba(17,26,38,.97),rgba(8,12,18,.97));color:var(--f-text);
+  border:1px solid var(--f-cyan);border-radius:6px;box-shadow:0 0 0 3px var(--f-ink),0 0 24px rgba(34,211,238,.25)}
+.game-neuromancer .gpanel::before{content:"";display:block;height:2px;margin:-4px -4px 10px;
+  background:linear-gradient(90deg,var(--f-cyan),var(--f-mag))}
+.game-neuromancer .gpanel h2{font-family:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--f-cyan)}
+.game-neuromancer .gpanel .gintro{color:#b8dcea}
+.game-neuromancer .gpanel .gtip{border-top:1px solid rgba(34,211,238,.3);padding-top:8px;opacity:1}
+.game-neuromancer .gpanel .gbtn{background:var(--f-cyan);color:var(--f-ink);border-color:var(--f-text)}
+.game-neuromancer .gpanel .gbtn.ghost{background:transparent;color:var(--f-text);border-color:var(--f-mute)}
+.game-neuromancer .gbtn:focus-visible{outline-color:var(--f-mag)}

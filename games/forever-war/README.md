@@ -8,7 +8,7 @@ The second book game. This folder is its self-contained package. General rules a
 | Book | *The Forever War*, Joe Haldeman (`the-forever-war--joe-haldeman`; Hugo 1976, Nebula 1975) |
 | Game | Long Tour, top-down auto-fire shooter, endless score run in tours |
 | Slug | `forever-war` |
-| Status | beta (behind "Show games (beta)"), rough playable build waiting for playtests |
+| Status | released (passed the success test, 2026-11-29); playtest improvements continue |
 | Identity and text | `game.json` |
 | Logic and drawing | `game.js` |
 | Tuning | `tuning.js` (`C` for the game, `S` for sound levels) |
@@ -102,10 +102,11 @@ Checked before the first playtest only with a bot that stands still: it gets thr
 ## 7. Playtest log
 | Round | Feedback | Change | PR |
 |---|---|---|---|
-| — | (first build) | Rough playable build | this PR |
+| — | (first build) | Rough playable build | #20 |
+| — | Author: "I like it", improvements to come (2026-11-29) | Passed the success test; status `released` | Icebreaker build PR |
 
 ## 8. Game-specific tests
-In `tests/forever-war.feature` (the shared shell is covered by `tests/features/13-games.feature`, which drives this game as its beta example). No tests for tuning values.
+In `tests/forever-war.feature` (the shared shell is covered by `tests/features/13-games.feature`, which now drives Icebreaker as its beta example; GM-24 checks that Long Tour shows without the switch). No tests for tuning values.
 - GM-25: the keyboard moves the player.
 - GM-26: dragging moves the player.
 - GM-27: a full run (fixed seed, 3× speed) passes the first tour, the jump adds 20 to 300 years to the score, the run ends with "Killed in action" and a tip, and the best score is kept.
