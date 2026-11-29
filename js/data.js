@@ -2,6 +2,7 @@
 import {AW,AWARDS} from './config.js';
 import {norm,surname,sortKey} from './util.js';
 import {S,rating,ui} from './state.js';
+import {gameFor} from './games.js';
 export let BOOKS=[],BYID=new Map();
 /* ---------- data prep ---------- */
 let BASE=[];
@@ -51,6 +52,7 @@ export function visible(){
     if(ui.read==='rated'&&!rating(b.id))return false;
     if(ui.source==='awards'&&b.custom)return false;
     if(ui.source==='mine'&&!b.custom)return false;
+    if(ui.result==='game'&&!gameFor(b.id))return false;   // games shown to this device (released, or beta with the switch on)
     return matchBook(b);
   });
 }
