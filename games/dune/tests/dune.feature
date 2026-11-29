@@ -114,7 +114,7 @@ Feature: Spice Run (Dune)
 
   @GM-49
   Scenario: Reaching a level's spice target shows the vision card, and a tap starts the next level
-    Given I am playing "Spice Run" fast with one spice per level from the Dune book page
+    Given I am playing "Spice Run" fast with one spice per level and a long vision card from the Dune book page
     When I wait for the storm to move in
     And I collect spice until the level is cleared
     Then the vision card shows and the run's clock is stopped
