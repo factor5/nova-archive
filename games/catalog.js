@@ -10,6 +10,43 @@ export default [
   "scoreLabel": "Spice",
   "background": "#d8b57c",
   "frame": true,
+  "difficulty": true,
+  "settings": [
+   {
+    "id": "joystick",
+    "label": "Joystick size",
+    "options": [
+     [
+      "small",
+      "Small"
+     ],
+     [
+      "normal",
+      "Normal"
+     ],
+     [
+      "large",
+      "Large"
+     ]
+    ],
+    "default": "normal"
+   },
+   {
+    "id": "ring",
+    "label": "Silent ring",
+    "options": [
+     [
+      true,
+      "On"
+     ],
+     [
+      false,
+      "Off"
+     ]
+    ],
+    "default": true
+   }
+  ],
   "intro": "Betrayed and hunted, you have fled into the deep desert. The storm that hid you is still at your back, and something vast moves under the sand.",
   "help": [
    "Drag anywhere to move (arrow keys or WASD on a keyboard, hold Shift to run).",

@@ -23,8 +23,15 @@ html.game-open{overflow:hidden}
 .gpanel[hidden]{display:none}
 .gpanel h2{margin:0 0 10px;font-size:22px}.gpanel p{margin:8px 0;font-size:15px;line-height:1.4}.gpanel .gbig{font-size:20px}
 .gacts{display:flex;flex-direction:column;gap:10px;margin-top:14px;align-items:stretch}
+/* settings panel: one row per setting, the choices as a row of buttons (the chosen one filled, aria-pressed) */
+.gsets{display:flex;flex-direction:column;gap:10px;text-align:left}
+.gset{display:flex;flex-direction:column;gap:4px}.gsetl{font-size:14px;font-weight:600}
+.gseg{display:flex;gap:6px}.gseg .gbtn{flex:1;padding:8px 6px;font-size:14px}
+.gnote,.gdiff{font-size:14px;font-weight:600}
 @media (max-width:480px){.gbar{gap:6px;padding:6px}.gbl{display:none}.gscore{gap:8px}}   /* phone: leave room for the title */
 @media (max-height:520px){   /* landscape phone: keep panels short enough to need no scrolling */
   .gpanel{padding:10px 14px;width:min(460px,calc(100% - 24px))}.gpanel h2{font-size:18px;margin-bottom:4px}.gpanel p{margin:4px 0;font-size:14px}
   .gpanel .gbig{font-size:16px}.gacts{flex-direction:row;flex-wrap:wrap;justify-content:center;margin-top:8px}.gbtn.big{font-size:16px;padding:8px 18px}
+  #gameRoot[data-panel=settings] .gpanel{width:min(640px,calc(100% - 24px))}
+  .gsets{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 12px}.gseg{gap:4px}.gseg .gbtn{min-height:38px;padding:4px 4px;font-size:13px;min-width:0}
   .gpanel::before{display:none!important}}

@@ -12,12 +12,13 @@ The layer every book game runs in: the full-screen game screen, the loop, sound 
 ## Host API
 ```js
 import {open} from 'games/engine/shell.js';
-const h = await open(manifest, {best, saveBest, back, prefs, savePrefs});
+const h = await open(manifest, {best, saveBest, back, prefs, savePrefs, settings, saveSettings});
 h.close();
 ```
 - `manifest`: the game's `game.json` (from the catalog).
-- `best`: the best score so far. `saveBest(n)`: store a new score, return `true` if it is a new best. `back()`: the player asked to leave.
-- `prefs`: the player's settings for all games, `{sound, vibrate}` (both `true` if missing). `savePrefs(prefs)`: called when the player changes one; the host stores it.
+- `best(difficulty)`: the best score so far for that difficulty (`easy`, `normal` or `hard`; always `normal` for a game without difficulty). `saveBest(n, difficulty)`: store a new score, return `true` if it is a new best. `back()`: the player asked to leave.
+- `prefs`: the player's sound and vibration for all games, `{sound, vibrate}` (both `true` if missing). `savePrefs(prefs)`: called when the player changes one; the host stores it.
+- `settings`: this game's saved settings, `{difficulty, <option id>: value}` (may be empty). The engine keeps only values the game still offers and fills in defaults. `saveSettings(settings)`: called when the player changes one; the host stores it for this game.
 - The engine loads `games/<slug>/game.js` (and `frame.css`) relative to itself, so the host page's location does not matter.
 
 ## Game package contract
@@ -36,10 +37,12 @@ A game lives in `games/<slug>/` (the slug is the folder name).
 | `intro` | no | One line at the top of the start screen |
 | `help` | no | How-to-play lines on the start screen |
 | `tips` | no | `{reason: line}`: shown on the game-over screen for that reason |
+| `difficulty` | no | `true` to offer Easy / Normal / Hard in Settings |
+| `settings` | no | The game's own options in Settings: `[{id, label, options: [[value, label], …], default}]`. Values are strings, numbers or `true`/`false` (an on/off switch is `[[true, "On"], [false, "Off"]]`) |
 
 ### `game.js`
 ```js
-export default function start(k, {seed, canvas, reducedMotion, audio, onScore, onGameOver}) {
+export default function start(k, {seed, canvas, reducedMotion, audio, settings, onScore, onGameOver}) {
   return {update(dt) {}, draw() {}, destroy() {}, phase(p) {}, state() {}};
 }
 ```
@@ -49,6 +52,7 @@ export default function start(k, {seed, canvas, reducedMotion, audio, onScore, o
 - `update(dt)`: called only while playing, in steps of at most 1/30 s. Use `dt` for all movement (screens may run at 144 Hz).
 - `draw()`: called every frame, also while paused.
 - `audio`: the sound and vibration service (below).
+- `settings`: the settings this run started with, `{difficulty, <option id>: value}` (`difficulty` is `normal` for a game without it). They do not change during a run: a change made while paused applies from the next run.
 - `phase(p)`: optional, called on every phase change (`start`, `play`, `paused`, `over`): start or fade the game's continuous sounds.
 - `destroy()`: remove anything you added, such as pointer listeners on `canvas`, and stop your sound layers.
 - `state()`: optional, for tests only.
@@ -67,7 +71,7 @@ Sound effects are made in code with the Web Audio API; there are no sound files.
 | `audio.vibrate(name, pattern)` | Vibrate (ms, or `[on, off, on, …]`) if the player has vibration on and the device can |
 | `audio.sound`, `audio.vibration`, `audio.canVibrate` | Current settings and device support |
 
-The engine handles the rest: starting audio on the first tap (browsers require one), the sound button in the top bar and the **M** key, the vibration switch on the start and pause screens (only where the device can vibrate), suspending audio while paused, in the background and when muted, a limiter on the output, and the shared sounds: button clicks, pause and resume, Start and Play again, a cue when the running score passes the best score (if there was one), and a flourish on the game-over screen for a new best.
+The engine handles the rest: starting audio on the first tap (browsers require one), the sound button in the top bar and the **M** key, sound and vibration in the Settings panel (vibration only where the device can vibrate), suspending audio while paused, in the background and when muted, a limiter on the output, and the shared sounds: button clicks, pause and resume, Start and Play again, a cue when the running score passes the best score (if there was one), and a flourish on the game-over screen for a new best.
 
 Phone speakers play little below about 150 Hz: give low sounds harmonics above that (a sawtooth through a low-pass filter, band-passed noise).
 
@@ -81,9 +85,13 @@ Scope every rule with `.game-<slug>`. Hooks:
 | `.gframe` | Frame around the play area (padding, border pattern) |
 | `.gc.tl`, `.gc.tr`, `.gc.bl`, `.gc.br` | Corner ornaments (hidden unless styled) |
 | `.gstage` | The play area |
-| `.gpanel`, `.gintro`, `.gtip`, `.gacts` | Start, pause and game-over panels |
+| `.gpanel`, `.gintro`, `.gtip`, `.gacts` | Start, settings, pause and game-over panels |
+| `.gsets`, `.gset`, `.gsetl`, `.gseg`, `.gnote` | Settings rows, their labels, the button row (the chosen button is `.gbtn`, the others `.gbtn.ghost`), the pause screen's note |
 
 Rules: CSS and inline SVG only; leave the play area at least the screen width minus 80 px; panels must fit a landscape phone without scrolling.
+
+## Settings
+**Settings** on the start, pause and game-over screens opens a panel (`#gameRoot[data-panel=settings]`; the phase stays as it was). Rows: Sound, Vibration (if the device can vibrate), Difficulty (if `difficulty`), then the game's `settings`. Each row is a group of buttons with `aria-pressed`. **Done** or Escape goes back: to the pause screen, or to the start screen with a new run if something changed. From the pause screen the run goes on unchanged and the pause screen says that the new settings start with the next run. Best scores are kept per difficulty; the start and game-over screens name the difficulty when it is not Normal. Design: `../README.md` section 4.8.
 
 ## Behaviour
 - Phases: `start` → `play` ⇄ `paused` → `over` → `play` (Play again). Exposed as `#gameRoot[data-phase]`, with the score in `data-score`.

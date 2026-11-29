@@ -40,6 +40,7 @@ One game per winner book is out of scope: 296 of the 1,329 books have at least o
 - **Beta switch:** until the author approves a game, it is hidden for everyone. **"Show games (beta)"** on the About page shows games on that device (local storage, not synced). The About page offers the switch **only while some game is in beta**, so it disappears when every game is released and comes back by itself with the next game's rough build (decided 2026-11-29).
 - **Shell around every game:** start screen (title, intro line, how to play), pause, restart, score and best score, game-over screen (reason, score, tip), and an always visible **Back to book**. The game never traps the user.
 - **Decorative frame:** every game has its own frame around the play area, in the spirit of its book (4.6). Not bare borders.
+- **Settings:** a **Settings** button on the start, pause and game-over screens opens one panel with sound and vibration for all games, plus the game's difficulty (Easy / Normal / Hard) and its own options when it has them (4.8, decided 2026-11-29).
 - **Pause:** automatic when the tab is hidden or the app goes to the background; manual pause button.
 - **Orientation:** designed for portrait, still playable in landscape, never scrolls. Turning the phone mid-run keeps the game going.
 - **Spoilers:** allowed. Games may show plot events and endings. Games are not locked behind marking a book read.
@@ -79,8 +80,8 @@ games/<slug>/            one package per game: code, text, tuning, frame, docs, 
 
 ### 4.3 Game package contract
 In short (details in [`engine/README.md`](engine/README.md)):
-- `game.json`: identity and text: `slug`, `bookId`, `title`, `genre`, `blurb`, `status`, `scoreLabel`, `background`, `frame`, `intro`, `help`, `tips`.
-- `game.js`: `export default function start(k, {seed, canvas, reducedMotion, audio, onScore, onGameOver}) -> {update(dt), draw(), destroy(), phase?(p), state?()}`.
+- `game.json`: identity and text: `slug`, `bookId`, `title`, `genre`, `blurb`, `status`, `scoreLabel`, `background`, `frame`, `intro`, `help`, `tips`; optional `difficulty` and `settings` (4.8).
+- `game.js`: `export default function start(k, {seed, canvas, reducedMotion, audio, settings, onScore, onGameOver}) -> {update(dt), draw(), destroy(), phase?(p), state?()}`.
 - The **engine owns the loop**: `update(dt)` only while playing (steps of at most 1/30 s), `draw()` every frame. Pause needs nothing from the game.
 - Resizing: KAPLAY resizes the canvas after the window's resize event, so a game checks the canvas size each frame and keeps its objects in place relative to the screen.
 - Test hook: `window.__gameTest = {seed, speed}`, set by the test suite before Play; the engine then exposes `window.__gameState()` and `window.__gameAudio()` (the sound log and audio state). Never set in normal use.
@@ -110,13 +111,30 @@ In short (details in [`engine/README.md`](engine/README.md)):
 - Ornaments are CSS and inline SVG only. The frame must leave the play area at least the screen width minus 80 px, and panels must fit a landscape phone without scrolling.
 - **Sound effects, no music,** made in code with the Web Audio API (no sound files, nothing to license, almost nothing to download). The engine's audio service (`engine/audio.js`) plays the shared sounds (buttons, pause, start, new best) and gives each game helpers for one-shots and continuous layers; each game defines its own sounds (for example `dune/sounds.js`).
 - **Vibration** (`navigator.vibrate`) at key moments where the device supports it (Android; iPhones do nothing).
-- **Settings, one for all games, kept on the device:** sound on/off (top bar button, or **M**) and vibration on/off (start and pause screens). Both on by default. Audio is suspended while paused, in the background and when muted.
+- **Sound and vibration settings, one for all games, kept on the device:** sound on/off (top bar button, **M**, or the Settings panel) and vibration on/off (Settings panel). Both on by default. Audio is suspended while paused, in the background and when muted.
 
 ### 4.7 Offline and caching
 - Rely on the existing service worker (network first, cache fallback for same-origin files): **a game works offline after it has been played once**.
 - Game code, frame styles and the engine stay out of the precache, so the install size is the same for people who never play.
 - Known limit: each app update starts a new cache, so after an update a game must be played once online again before it works offline.
 - Version bump with `python3 tools/bump.py` for every app change, as usual.
+
+### 4.8 Settings (decided 2026-11-29)
+One panel for every game, drawn by the engine in the game's frame style. It opens from **Settings** on the start, pause and game-over screens; **Done** (or Escape) goes back.
+
+| Row | Shown | Kept | Applies |
+|---|---|---|---|
+| Sound | always | on the device, for all games | at once (the top bar button and **M** still work) |
+| Vibration | where the device can vibrate | on the device, for all games | at once |
+| Difficulty: Easy / Normal / Hard | if the game sets `"difficulty": true` | on the device, per game | from the next run |
+| The game's own options | if the game lists `settings` | on the device, per game | from the next run |
+
+- **Normal is the tuning the author approved in playtests.** Each game decides what Easy and Hard change, in its `tuning.js` (Spice Run: the worm's hunting speed and the storm). Easy and Hard are first guesses until a playtest.
+- **From the next run:** a change from the start or game-over screen starts the next run with it; from the pause screen the run goes on unchanged and the pause screen says "Restart to use them now". So a run never changes difficulty halfway and its score stays honest.
+- **Best score per difficulty**, so an Easy run cannot set a best that Normal can never beat. The top bar shows the best for the run's difficulty; the start and game-over screens name the difficulty when it is not Normal. The book page shows "Best: 12", or "Best: Easy 20 · Normal 12 · Hard 5" once other difficulties have been played. Existing best scores count as Normal.
+- **Game options** are short choice lists (an on/off switch is a list of two). They are for comfort and accessibility (control size, helper marks), not to switch game features on and off; a game describes them in its README.
+- **Every new game:** its spec Q&A decides whether it offers difficulty, what Easy and Hard change, and which options it has, if any. Difficulty and options come after the game passes the success test, so Normal is tuned first; the rough build has only sound and vibration.
+- Not synced (section 7). No difficulty for Long Tour and Icebreaker yet: each gets it in its own PR, with a playtest.
 
 ## 5. Content and rights
 
@@ -147,7 +165,7 @@ Each game is a folder `games/<slug>/`:
 | `tuning.js` | Tuning values, with comments |
 | `sounds.js` | Sounds and vibration (optional) |
 | `frame.css` | Decorative frame (if `frame` is set) |
-| `README.md` | The game's spec: plot moments, text, design, frame, tuning, playtest log, tests |
+| `README.md` | The game's spec: plot moments, text, design, frame, tuning, difficulty and settings, playtest log, tests |
 | `tests/<slug>.feature`, `tests/steps_<slug>.py` | Game-specific scenarios and steps |
 | `assets/` | Files the game needs, if any |
 
@@ -160,7 +178,7 @@ Each game is a folder `games/<slug>/`:
 | Icebreaker | *Neuromancer* | released | [`neuromancer/`](neuromancer/README.md) |
 
 ## 7. Data and sync
-- **Best score per game in local storage only.** Nothing written to `users/<uid>`; the Firestore document and the data-integrity checks are unchanged.
+- **Best score per game and difficulty, and each game's settings, in local storage only** (4.8). Nothing written to `users/<uid>`; the Firestore document and the data-integrity checks are unchanged.
 - Syncing results may be added later if the author cares about scores across devices.
 
 ## 8. Phone requirements and performance
@@ -173,7 +191,7 @@ Each game is a folder `games/<slug>/`:
 ## 9. Test plan and process
 
 ### 9.1 Automated (pytest-bdd + Playwright)
-- `tests/features/13-games.feature` covers the shared shell: beta switch, Play, frame stylesheet, start screen, pause, resume and restart, auto-pause, back by button and by browser, best score, phone layout, the sound button (mute, kept, M key), audio stopping on pause and in the background, the vibration switch, the game icon on book cards, and a released game showing without the switch (GM-24). All games are released, so these scenarios serve a test copy of the catalog in which Icebreaker is beta, to drive the beta switch (step "Icebreaker is a beta game in a test catalog" in `tests/steps/games.py`). GM-43 (with Icebreaker's scenarios) checks, with the real catalog, that the About page offers the switch only while a game is in beta.
+- `tests/features/13-games.feature` covers the shared shell: beta switch, Play, frame stylesheet, start screen, pause, resume and restart, auto-pause, back by button and by browser, best score, phone layout, the sound button (mute, kept, M key), audio stopping on pause and in the background, the vibration switch and the Settings panel (GM-21, GM-44; a game's difficulty and options are tested with the game), the game icon on book cards, and a released game showing without the switch (GM-24). All games are released, so these scenarios serve a test copy of the catalog in which Icebreaker is beta, to drive the beta switch (step "Icebreaker is a beta game in a test catalog" in `tests/steps/games.py`). GM-43 (with Icebreaker's scenarios) checks, with the real catalog, that the About page offers the switch only while a game is in beta.
 - Steps any game can use (moving with the keyboard, turning the phone, the play area filling a wide screen) live in `tests/steps/games.py`.
 - Each game keeps its own scenarios in `games/<slug>/tests/`; `tests/test_features.py` and `tests/conftest.py` pick them up, and `-m f13` runs all game tests.
 - Per game: a smoke check with a **fixed random seed** (loads, responds to input, a run can end) and tests for game logic that could break silently.
@@ -191,6 +209,7 @@ Checklist for each playtest build:
 - Portrait and landscape both usable.
 - Works offline after the first play.
 - Sound clear and balanced on the phone speaker; vibration noticeable but not too much.
+- If the game offers difficulty: Easy and Hard feel clearly easier and harder than Normal.
 - Would you play again?
 
 Claude cannot judge fun or touch feel; that comes only from the author's playtests.
@@ -209,7 +228,8 @@ Nothing beyond a game's core loop until the author has played it twice: no menus
 4. ~~The author plays until *Dune* passes or fails the success test.~~ Passed (2026-11-28).
 5. ~~Game 2, *Long Tour* (*The Forever War*): spec and plot moments (#19), rough playable build, *Spice Run* `released`, then playtests.~~ Passed (2026-11-29); playtest improvements continue in their own PRs.
 6. ~~Game 3, *Icebreaker* (*Neuromancer*): spec and plot moments (#21), rough playable build, *Long Tour* `released` (#22), playtest rounds 1 and 2 (#23, #24).~~ Passed (2026-11-29); `released`, the beta switch shows only while a game is in beta, the cap of 3 lifted (this PR).
-7. **Next:** more games, one at a time, each with a spec Q&A, a rough playable build in beta, and playtests; same success test and stop rule as section 2. Once a game is approved, its status becomes `released`.
+7. Settings panel for all games, with difficulty and two options for *Spice Run* (2026-11-29, 4.8).
+8. **Next:** *Spice Run* levels (`dune/README.md` section 10), then more games, one at a time, each with a spec Q&A, a rough playable build in beta, and playtests; same success test and stop rule as section 2. Once a game is approved, its status becomes `released`.
 
 GitHub Pages serves only `main`, so pull requests cannot be tried on the phone before merging; the beta switch is how unapproved games ship safely.
 

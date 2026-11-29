@@ -51,6 +51,67 @@ Feature: Spice Run (Dune)
     Then the sound log includes "start, step, spice, caught|storm-lost, newbest"
     And the sound log includes "vibrate:spice, vibrate:caught|vibrate:storm-lost, vibrate:newbest"
 
+  @GM-45
+  Scenario: Difficulty is kept for the game and each difficulty keeps its own best score
+    Given I am playing "Spice Run" fast from the Dune book page
+    When I tap the game button "Pause"
+    And I tap the game button "Settings"
+    Then the settings offer only "Sound, Vibration, Difficulty, Joystick size, Silent ring"
+    And the setting "Difficulty" is "Normal"
+    When I set "Difficulty" to "Hard"
+    And I tap the game button "Done"
+    And I tap the game button "Restart"
+    Then the game runs on "hard"
+    When I wait for the run to end
+    And I tap the game button "← Book"
+    Then the game panel shows the best score on "Hard"
+    When I tap Play
+    Then the start screen says "Difficulty: Hard"
+    When I tap the game button "Start"
+    And I wait for the run to end
+    And I tap the game button "Settings"
+    And I tap the game button "Done"
+    Then the start screen says "Difficulty: Hard"
+    When I tap the game button "Start"
+    Then the game runs on "hard"
+    And the score is 0
+
+  @GM-46
+  Scenario: Settings changed during a pause start with the next run
+    Given I am playing "Spice Run" from the Dune book page
+    When I tap the game button "Pause"
+    And I tap the game button "Settings"
+    And I set "Difficulty" to "Easy"
+    And I tap the game button "Done"
+    Then the pause screen says the new settings start with the next run
+    When I tap the game button "Resume"
+    Then the game runs on "normal"
+    When I tap the game button "Pause"
+    And I tap the game button "Restart"
+    Then the game runs on "easy"
+
+  @GM-47
+  Scenario: Joystick size and the silent ring reach the game
+    Given I am playing "Spice Run" from the Dune book page
+    Then the game has the silent ring on
+    When I tap the game button "Pause"
+    And I tap the game button "Settings"
+    And I set "Joystick size" to "Large"
+    And I set "Silent ring" to "Off"
+    And I tap the game button "Done"
+    And I tap the game button "Restart"
+    Then the game has the silent ring off
+    And the joystick is larger than before
+
+  @GM-48 @mobile
+  Scenario: The settings panel fits a phone in portrait and landscape
+    Given I am playing "Spice Run" from the Dune book page
+    When I tap the game button "Pause"
+    And I tap the game button "Settings"
+    Then the game panel fits without scrolling
+    When I turn the phone to landscape
+    Then the game panel fits without scrolling
+
   @GM-14 @manual
   Scenario: Playtest on the phone (Motorola Edge 30)
     Given the installed app with games (beta) switched on
@@ -65,4 +126,5 @@ Feature: Spice Run (Dune)
     And the sounds are clear on the phone speaker, balanced, and not annoying after a few runs
     And I can tell how close the worm is, and when it hears me, by sound alone
     And the vibrations are noticeable but not too much
+    And Easy and Hard (Settings) feel clearly easier and harder than Normal
     And I would play it again
