@@ -105,7 +105,7 @@ All values are in `tuning.js` (world units and seconds; joystick values in scree
 | Levels 1 | (spec agreed 2026-11-29, `levels-spec.md` task 1) | Levels with spice targets, the vision card, the level in the HUD, "Reached level N" on the game-over screen; difficulty per level instead of over the whole run | #30 |
 | Levels 2 | "Playing feels OK." "Increase the card time by 4 s." "It's not clear whether the worm will stop chasing me when I stop making noise; sometimes it stops, sometimes not." (2026-11-30) | The vision card stays 8 s (was 4), +3 s when it names something new. While the worm hunts, the place it last heard you is marked on the sand with a dotted line from its head, its rings pulse faster and thicker, and the line under the noise meter says "Worm searching where it heard you" after you go quiet. Night in level 2 and from level 4 on (`levels-spec.md` task 2) | #31 |
 | Levels 3 | "It works nicely." The mark and the dotted line should be a setting: on by default on Easy, off on Normal unless turned on (2026-11-30) | New setting Hunting mark: Auto (on for Easy, off for Normal and Hard), On, Off. The faster rings and the line under the noise meter stay on for everyone | #32 |
-| Levels 4 | (`levels-spec.md` task 3) | Rocks in level 3 and from level 4 on: the worm cannot go onto them, so standing on rock is safe from it | |
+| Levels 4 | (`levels-spec.md` task 3) | Rocks in level 3 and from level 4 on: the worm cannot go onto them, so standing on rock is safe from it | #33 |
 
 ## 8. Game-specific tests
 In `tests/dune.feature` (the shared shell is covered by `tests/features/13-games.feature` at the repo root):
