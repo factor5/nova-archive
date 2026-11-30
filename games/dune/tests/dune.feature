@@ -186,6 +186,15 @@ Feature: Spice Run (Dune)
     When I stand still for a while
     Then the worm dived while it hunted me, passed under me, and I am still alive
 
+  @GM-57
+  Scenario: The card before level 5 names the faster worm, and from level 5 the hunting worm is faster
+    Given I am playing "Spice Run" fast from level 4 with one spice per level
+    Then level 4 has the usual worm
+    When I collect spice until the level is cleared
+    Then the vision card names "The worm is faster now"
+    When I tap the vision card until it goes
+    Then level 5 has the faster worm
+
   @GM-14 @manual
   Scenario: Playtest on the phone (Motorola Edge 30)
     Given the installed app with games (beta) switched on
@@ -198,6 +207,7 @@ Feature: Spice Run (Dune)
     And at night the player, the spice and the noise meter are easy to read, and the worm is harder to see but still noticeable
     And rocks are easy to tell from the sand by day and at night, and it is clear that the worm cannot reach me on them
     And from level 3 I can follow the worm under the sand (the small wave above it and its rumble), and the ring warns me in time before it comes up
+    And from level 5 the hunting worm feels faster, hard but still fair
     And pause, going to the background and coming back work
     And "Back to book" is always reachable
     And it works offline after the first play
