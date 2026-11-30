@@ -8,7 +8,7 @@ import {touch} from './sync.js';
 import {BOOKS,BYID,groups,visible,baseCount} from './data.js';
 import {badge,card,linkRow,stars,stateBtns} from './cards.js';
 import {refreshBookOv} from './overlay.js';
-import {anyBeta,betaOn,revealGame,setBeta,syncGame} from './games.js';
+import {anyBeta,betaOn,playtestOn,revealGame,setBeta,setPlaytest,syncGame} from './games.js';
 export function decades(){const s=new Set();BOOKS.forEach(b=>b.entries.forEach(e=>s.add(Math.floor(e.year/10)*10)));return [...s].sort((a,b)=>b-a)}
 export function shellLibrary(){
   const app=$('#app');
@@ -116,10 +116,14 @@ export function renderAbout(){
     ${anyBeta()?`<h2>Games (beta)</h2>
     <p>A game still being tested. When switched on, its book shows a Play button on its page. This setting applies to this device only.</p>
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="gamesToggle"${betaOn()?' checked':''}> Show games (beta)</label>`:''}
+    <h2>Playtest tools</h2>
+    <p>Extra settings in the games for testing them, such as starting Spice Run at a later level. They show in a game's Settings; runs that use them do not save a best score. This setting applies to this device only.</p>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="playtestToggle"${playtestOn()?' checked':''}> Playtest tools in games</label>
     <p style="color:var(--muted);font-size:13px">App version ${esc((document.querySelector('meta[name=app-version]')||{}).content||'?')}</p>
   </section>`;
   const ol=$('#olToggle');if(ol)ol.addEventListener('change',()=>setEnrich(ol.checked));
   const gt=$('#gamesToggle');if(gt)gt.addEventListener('change',()=>setBeta(gt.checked));
+  const pt=$('#playtestToggle');if(pt)pt.addEventListener('change',()=>setPlaytest(pt.checked));
 }
 export function renderNow(){
   const el=$('#nowReading');const ids=Object.keys(S.reading).filter(id=>BYID.has(id)).sort((a,b)=>S.reading[a]-S.reading[b]);

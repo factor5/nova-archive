@@ -232,6 +232,33 @@ Feature: Spice Run (Dune)
     Then both worms hunted me and never went onto a rock
     And I am still alive on the rock
 
+  @GM-62
+  Scenario: With the playtest tools on, a run can start at a later level, and such a test run saves no best score
+    Given the playtest tools are switched on
+    And I am playing "Spice Run" fast from the Dune book page
+    When I tap the game button "Pause"
+    And I tap the game button "Settings"
+    Then the settings offer only "Sound, Vibration, Difficulty, Joystick size, Silent ring, Hunting mark, Start at level"
+    And the setting "Start at level" is "1"
+    When I set "Start at level" to "4"
+    And I tap the game button "Done"
+    And I tap the game button "Restart"
+    Then the run is under way in level 4
+    When I wait for the run to end
+    Then the game over screen says the best score is not saved
+    When I tap the game button "← Book"
+    Then the game panel shows no best score
+
+  @GM-63 @mobile
+  Scenario: With the playtest tools on, the settings panel still fits a phone in portrait and landscape
+    Given the playtest tools are switched on
+    And I am playing "Spice Run" from the Dune book page
+    When I tap the game button "Pause"
+    And I tap the game button "Settings"
+    Then the game panel fits without scrolling
+    When I turn the phone to landscape
+    Then the game panel fits without scrolling
+
   @GM-14 @manual
   Scenario: Playtest on the phone (Motorola Edge 30)
     Given the installed app with games (beta) switched on

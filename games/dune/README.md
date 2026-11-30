@@ -117,6 +117,7 @@ All values are in `tuning.js` (world units and seconds; joystick values in scree
 | Levels 7 | "The idea is to increase the difficulty by using different approaches, so write them as ideas in the doc; keep rising and decide for each next level." Same step for Easy, Normal and Hard; card name "The worm is faster now" (2026-11-30, spec Q&A for task 5) | From level 5 the hunting worm is 1.15× faster and speeds up 1.15× faster; ideas for the steps after level 5 in `levels-spec.md` 2.8 (`levels-spec.md` task 5) | #37 |
 | Levels 8 | Water: a flask on the sand, one per level, no carry-over; poured as a puddle trap where the worm stays surfaced and stuck, which later could lead to riding it; harder step: sharper hearing; card name "A flask of water; the worm listens closer" (2026-11-30, spec Q&A for task 6) | From level 6 a flask of water per level: tap (Space) to pour a puddle; a surfaced worm that reaches it is stuck for 3 s, harmless; the worm hears you at 0.8× the hearing level (`levels-spec.md` task 6) | #38 |
 | Levels 9 | Level 7: both worms hunt by noise; the second surfaces about 15 s in, far from you and the first, a little slower, its rumble deeper; the device draws both; two buttons on screen; no extra harder step; two PRs, the second worm first (2026-11-30, spec Q&A for task 7) | From level 7 a second worm surfaces 15 s into the level, at 0.9× the speed, with a deeper rumble and growl; card name draft "Two worms now" (`levels-spec.md` task 7 part 1). The noise device follows in part 2 | #39 |
+| — | "Before task 7 part 2 I need a way to start the game on a particular level, like a test mode, so I can play and validate easily." A Settings row, shown only with a testing switch, and no best score for such runs (2026-11-30) | Playtest tools: a switch on the About page shows a Start at level setting (1 to 7); a run started above level 1 saves no best score and says so (section 11) | |
 
 ## 8. Game-specific tests
 In `tests/dune.feature` (the shared shell is covered by `tests/features/13-games.feature` at the repo root):
@@ -141,6 +142,8 @@ In `tests/dune.feature` (the shared shell is covered by `tests/features/13-games
 - GM-59: in level 6 you pick up the flask, a tap pours a puddle where you stand, and a hunting worm that reaches it is stuck above the sand without taking you (the worm always hears you and never dives, the storm stands still).
 - GM-60: starting at level 6 there is one worm, the card names "Two worms now", level 7 starts with one worm, and a second comes, away from you and from the first (through the test hook it comes after 3 s and the worms stay still).
 - GM-61: in level 7 both worms hunt you by your noise and neither goes onto rock while you stand on one (the worms always hear you and never dive, the second comes at once, the storm stands still).
+- GM-62: with the playtest tools on, Settings offers Start at level; a run started at level 4 is in level 4, and its game-over screen says the best score is not saved, and none is kept.
+- GM-63: with the playtest tools on, the settings panel (seven rows) still fits a phone in portrait and landscape.
 - GM-52: the Hunting mark setting reaches the game: off on Normal and on on Easy with Auto (the default), and on on Normal when set to On.
 - GM-48: the settings panel (Spice Run has the most rows) fits a phone in portrait and landscape without scrolling.
 - GM-14 (manual): the playtest checklist on the phone.
@@ -233,6 +236,7 @@ Added 2026-11-29 with the Settings panel for all games (main spec 4.8). Normal i
 | Joystick size | Small, Normal, Large | Normal | How far you drag for full speed: 85, 110 or 140 px. A larger joystick gives more room for slow, silent walking |
 | Silent ring | On, Off | On | Shows or hides the inner ring on the joystick that marks the silent range |
 | Hunting mark | Auto, On, Off | Auto | Shows or hides the mark where the hunting worm last heard you, and the dotted line from its head to it. Auto: on for Easy, off for Normal and Hard (added 2026-11-30, playtest Levels 3) |
+| Start at level | 1 to 7 | 1 | Playtest setting, shown only with **Playtest tools in games** on (About page): the run starts at that level, so a later level can be tested without playing up to it. A run started above level 1 saves no best score (added 2026-11-30, before task 7 part 2) |
 
 Difficulty and options apply from the next run; best scores are kept per difficulty.
 

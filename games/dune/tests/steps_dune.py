@@ -428,3 +428,11 @@ def _both_hunt(env):
             for o in s['rocks']: assert not _on(w, o), (w, o)
     last = ss[-1]
     assert all(w['state'] == 'hunt' for w in last['worms']), last['worms']
+
+
+# Start at level (a playtest setting): the run starts at the chosen level
+@step(r'the run is under way in level (?P<n>\d+)')
+def _run_level(env, n):
+    phase(env, 'play')
+    s = state(env)
+    assert s['alive'] and not s['card'] and s['level'] == int(n) and s['levelSpice'] == 0, s

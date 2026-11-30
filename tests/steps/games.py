@@ -333,3 +333,23 @@ def _best_on(env, d):
 def _panel_fits(env):
     d = env.page.evaluate("(e => [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth])(document.getElementById('gPanel'))")
     assert d[0] <= 1 and d[1] <= 1, (d, env.page.viewport_size)
+
+
+# Playtest tools (About page): the games' extra settings for testing (games/engine/README.md, Settings)
+@step(r'the playtest tools are switched on')
+def _playtest_on(env):
+    go_tab(env, 'about')
+    env.page.check('#playtestToggle')
+
+
+@step(r'the game over screen says the best score is not saved')
+def _over_test(env):
+    expect(env.page.locator('#gFinal')).to_be_visible()
+    expect(env.page.locator('#gPanel .gtest')).to_have_text('Test run: the best score is not saved')
+    expect(env.page.locator('#gPanel', has_text='New best score!')).to_have_count(0)
+
+
+@step(r'the game panel shows no best score')
+def _no_best(env):
+    expect(env.page.locator('.bpage')).to_be_visible()
+    expect(env.page.locator('#bookBest')).to_have_count(0)
