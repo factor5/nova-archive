@@ -1,6 +1,6 @@
 # Spice Run levels: spec and task plan
 
-Status: **agreed** (2026-11-29). Task 1 (levels framework) built; vision lines in section 3 approved by the author as written (2026-11-29). Task 2 (night) built (2026-11-30), with the card's time raised from 4 to 8 s after the playtest of task 1. Task 3 (rocks) built (2026-11-30); the author confirmed rocks fit the book (see 2.5). Task 4 (diving, with rocks moved to every level) agreed and built (2026-11-30, section 1.1 and 2.7); its card names and rocks line approved by the author. Levels 5 to 8 planned (author, 2026-11-30, section 1.2; tasks 5 to 8 in section 4), each with its own Q&A when its turn comes. Task 5 (level 5, a faster worm) agreed and built (2026-11-30, section 1.3 and 2.8). Written so the work can start from a clean context: everything needed is in this file and the files it links.
+Status: **agreed** (2026-11-29). Task 1 (levels framework) built; vision lines in section 3 approved by the author as written (2026-11-29). Task 2 (night) built (2026-11-30), with the card's time raised from 4 to 8 s after the playtest of task 1. Task 3 (rocks) built (2026-11-30); the author confirmed rocks fit the book (see 2.5). Task 4 (diving, with rocks moved to every level) agreed and built (2026-11-30, section 1.1 and 2.7); its card names and rocks line approved by the author. Levels 5 to 8 planned (author, 2026-11-30, section 1.2; tasks 5 to 8 in section 4), each with its own Q&A when its turn comes. Task 5 (level 5, a faster worm) agreed and built (2026-11-30, section 1.3 and 2.8). Task 6 (level 6, water and sharper hearing) agreed and built (2026-11-30, section 1.4 and 2.9); its card name approved by the author, its How to play line and HUD texts still to approve. Written so the work can start from a clean context: everything needed is in this file and the files it links.
 
 Background: `README.md` section 10 (improvement ideas; 10.2 is the level plan this spec turns into tasks). General rules for all games: `../README.md` (content rules in section 5, settings in 4.8, tests in 9.1, PRs in 9.4). Engine contract: `../engine/README.md`.
 
@@ -28,6 +28,12 @@ Background: `README.md` section 10 (improvement ideas; 10.2 is the level plan th
 2. **Easy, Normal and Hard take the same step**: each step is a factor on that difficulty's own value.
 3. Card name before level 5: **"The worm is faster now"**.
 
+### 1.4 Decisions for water (author, 2026-11-30, task 6 Q&A)
+1. **Water fits the book** as a tool against the worm (the author's call, as with rocks). It shows up as **a flask on the sand**, one per level from level 6; an unused flask does not carry over.
+2. **Poured as a puddle trap**: a quick tap (Space on a keyboard) pours it where you stand; a worm that reaches the puddle is stuck there for a moment, **staying above the sand** (later this could become the moment to climb on and ride it, `README.md` 10.1 idea 4).
+3. **Harder step for level 6: sharper hearing** (section 2.8 idea 4).
+4. Card name before level 6: **"A flask of water; the worm listens closer"**.
+
 ## 2. Design
 ### 2.1 Run structure
 | Level | Spice to collect in the level | New | Running total at the end |
@@ -37,11 +43,11 @@ Background: `README.md` section 10 (improvement ideas; 10.2 is the level plan th
 | 3 | 16 | The worm dives while it roams (section 2.7) | 36 |
 | 4 | 20 | Night, and the worm dives also while it hunts (section 2.7) | 56 |
 | 5 | 20 | The hunting worm is faster (section 2.8) | 76 |
-| 6 | 20 | Planned (task 6): water, which helps the player | 96 |
+| 6 | 20 | A flask of water, and the worm hears you sooner (section 2.9) | 96 |
 | 7 | 20 | Planned (task 7): two worms, and the noise device | 116 |
 | 8 and on | 20 each | Planned (task 8): storm waves | |
 
-Night and diving while it hunts stay on in every level from 4, and each new feature stays on in the levels after the one that brings it. The faster worm stays on from level 5. Until tasks 6 to 8 are built, levels 6 and on play as level 5.
+Night and diving while it hunts stay on in every level from 4, and each new feature stays on in the levels after the one that brings it. The faster worm stays on from level 5, water and sharper hearing from level 6. Until tasks 7 and 8 are built, levels 7 and on play as level 6.
 
 Rocks lie on the sand in every level.
 
@@ -94,9 +100,18 @@ Decisions 1.3. Each step stacks on the per-level difficulty (2.2), which on Norm
   1. **Sharper turning**: the worm turns faster, so a late sidestep throws it off less often.
   2. **More dives**: shorter time above the sand between dives (from level 4 it also dives while it hunts), so it comes up somewhere unexpected more often.
   3. **A faster storm**: less time to pick a route, and spice pushes it back a little less.
-  4. **Sharper hearing**: it hears you at a lower noise, so the silent walking range narrows.
+  4. **Sharper hearing** (taken for level 6, section 2.9): it hears you at a lower noise, so the silent walking range narrows.
   5. **Longer hunts**: after you go quiet it keeps searching around where it heard you for a while before giving up.
   6. **Scarcer spice**: fewer pieces on the sand at a time, or spread further apart, so each one is a longer walk.
+
+### 2.9 Water and sharper hearing (level 6 on)
+Decisions 1.4.
+- **The flask:** one per level from level 6, placed at the start of the level on sand (not on rock), away from you, the storm and the worm; the storm takes it if it reaches it first. Drawn as a small blue bottle with a pale glint, bright on the sand by day and at night. Walk over it to pick it up (the spice pickup range); you carry one at most, shown under the level at the top right with "Tap to pour". An unused flask or puddle is gone when the level ends.
+- **Pouring:** a quick tap without dragging (shorter than `pourTap`, 0.3 s, and within the joystick's dead zone, so it never moves you), or Space on a keyboard, pours it where you stand: a puddle of radius `puddleR` (24). Not on rock (the worm cannot come there anyway); the tap then does nothing and you keep the flask. An untouched puddle dries up after `puddleLast` (12 s), fading over its last 3 s, or when the storm reaches it.
+- **The trap:** when the worm, above the sand, gets its head within `puddleR` + half its radius of the middle, it is stuck for `wormStuck` (3 s): it stays above the sand, does not move, hear, dive or take you, and thrashes (its head shakes, unless reduced motion is on) inside splashing rings of water, with a wavering growl, a long splash and a stutter of vibration; the line under the noise meter says "The worm is stuck in the water". The puddle is used up. Then it roams on, having lost you, and hears you again as usual. Under the sand it passes under a puddle without harm; if it comes up in one, it is caught.
+- Poured at your feet as the worm comes for you, the puddle catches it before it reaches you: a last-moment save, once per level.
+- **Sharper hearing:** from level 6 the worm hears you at `hearSharper` (0.8, first guess) times the hearing level, for every difficulty; the mark on the noise meter moves with it.
+- State exposes `flask`, `carried`, `puddle`, `sharper`, `hearAt` and the worm's `stuck`.
 
 ### 2.6 Screens and text
 - **HUD:** "Level 2 · 5/12" drawn in the canvas at the top right (the noise meter is at the top left).
@@ -137,7 +152,7 @@ One PR each, each from a new branch started from the latest `main`, each followe
 - Tests (no tuning values; through the test hook a worm that dives soon and often): rocks from level 1 and no diving there; in level 3 a roaming worm dives and comes up behind the ring, away from you and never on rock; in level 3 a hunting worm does not dive; from level 4 a hunting worm dives and passes under you without taking you.
 
 ### Done
-Tasks 1 to 4: levels framework (#30), night (#31), rocks (#33), diving and rocks from level 1 (#34; the look under the sand changed in #35).
+Tasks 1 to 5: levels framework (#30), night (#31), rocks (#33), diving and rocks from level 1 (#34; the look under the sand changed in #35), a faster worm in level 5 (#37).
 
 ### Task 5: level 5, a faster worm
 - Decisions 1.3, design 2.8. From level 5 the hunting worm is faster (`wormFaster`, a factor, so every difficulty takes the same step); the card before level 5 says "The worm is faster now".
@@ -145,8 +160,10 @@ Tasks 1 to 4: levels framework (#30), night (#31), rocks (#33), diving and rocks
 - Test (no tuning values; one spice per level, a still worm): starting at level 4 the worm is the usual one; the card names "The worm is faster now"; level 5 has the faster worm.
 - Tasks 6 to 8 each also pick one harder step from the ideas in 2.8 in their Q&A.
 
-### Task 6: level 6, water (planned)
-- `README.md` 10.1 idea 6: water helps the player by slowing or stopping the worm for a while. Open for its Q&A: whether it fits the book (water as harmful to the worm is not on the plot page; the author decides, as with rocks); flask carried or drops on the sand; how it is used (tap, Space) and what it does exactly; how rare (it must not remove the danger); how it shows at night.
+### Task 6: level 6, water and sharper hearing
+- Decisions 1.4, design 2.9: the flask, pouring a puddle, the worm stuck at it, sharper hearing; card name "A flask of water; the worm listens closer".
+- Texts for the author's approval: the How to play line "From level 6, pick up the flask of water and tap (Space on a keyboard) to pour it: a worm that reaches the puddle is stuck there for a moment."; the HUD "Tap to pour"; the line under the noise meter "The worm is stuck in the water".
+- Tests (no tuning values): level 5 has no water and the usual hearing, the card names the water, level 6 has a flask (not on rock) and the sharper hearing; picking up the flask, a tap pours a puddle where you stand, and a hunting worm that reaches it is stuck above the sand without taking you (worm that always hears you, never dives, storm still).
 
 ### Task 7: level 7, two worms and the noise device (planned)
 - A second worm (idea 3) and the noise device (idea 12, decided 2026-11-30: fits the book; one per level, found among the rocks, never carried over; planted with a quick tap, Space on a keyboard; beats for 8 s).

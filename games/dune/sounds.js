@@ -6,7 +6,7 @@
 import {S} from './tuning.js';
 
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
-const NONE={phase(){},tick(){},warn(){},dive(){},rise(){},surfaced(){},spice(){},cleared(){},caught(){},lost(){},stop(){}};
+const NONE={phase(){},tick(){},warn(){},dive(){},rise(){},surfaced(){},spice(){},water(){},pour(){},stuck(){},cleared(){},caught(){},lost(){},stop(){}};
 
 export function sounds(a){
   if(!a)return NONE;
@@ -78,6 +78,28 @@ export function sounds(a){
         a.tone({type:'triangle',f:1976,dur:0.2,gain:0.04,at:0.08});
       });
       a.vibrate('spice',15);
+    },
+    water(){   // the flask picked up: a short slosh and a low clink
+      a.play('water',()=>{
+        a.noise({filter:'bandpass',f:700,f1:400,q:3,dur:0.25,gain:S.waterGain,attack:0.02});
+        a.tone({type:'triangle',f:660,dur:0.15,gain:S.waterGain*0.5,at:0.05});
+      });
+      a.vibrate('water',15);
+    },
+    pour(){   // pouring the water: a falling splash
+      a.play('pour',()=>{
+        a.noise({filter:'bandpass',f:1800,f1:500,q:1.5,dur:0.5,gain:S.waterGain,attack:0.02});
+        a.noise({filter:'lowpass',f:600,dur:0.3,gain:S.waterGain*0.6,at:0.1});
+      });
+      a.vibrate('pour',20);
+    },
+    stuck(){   // the worm reaches the puddle: a pained, wavering growl and a long splash while it thrashes
+      a.play('worm-stuck',()=>{
+        a.tone({type:'sawtooth',f:120,f1:60,dur:1.4,gain:0.2,lp:700,lp1:250,attack:0.05});
+        a.tone({type:'sawtooth',f:150,f1:90,dur:1.2,gain:0.12,lp:900,at:0.5});
+        a.noise({filter:'bandpass',f:1400,f1:400,q:1,dur:1.6,gain:S.waterGain,attack:0.05});
+      });
+      a.vibrate('worm-stuck',[40,50,40,50,40]);
     },
     cleared(){   // a level's target reached: the worm and the storm fall quiet under the vision card, and a rising chime
       silence(0.6);

@@ -25,7 +25,14 @@ export const C={
   surfaceNear:90,     // in level 3, if it hears you while under, it comes up once it is this close to where it heard you
   waveEvery:1.6, waveShow:0.5,
   // harder levels (levels-spec.md 2.8): from level 5 the hunting worm is faster; a factor, so Easy and Hard take the same step. First guess
-  wormFaster:1.15,    // hunt speed (with its loud part) and how fast it speeds up after hearing you   // under the sand it is invisible but for a small wave above its head, every 1.6 s for 0.5 s (playtest Levels 5)
+  wormFaster:1.15,    // hunt speed (with its loud part) and how fast it speeds up after hearing you
+  hearSharper:0.8,    // from level 6 it hears you at this share of hearAt (playtest Levels 7: sharper hearing)
+  // water (levels-spec.md 2.9; level 6 on): one flask per level on the sand; tap to pour a puddle; a worm that reaches it is stuck. First guesses
+  flaskR:7,           // drawn size of the flask (it is picked up within pickup, like spice)
+  pourTap:0.3,        // a touch shorter than this, without dragging past joyDead, is a tap (pours the water)
+  puddleR:24,         // radius of the puddle; the worm is caught once its head is within puddleR + wormR/2 of the middle
+  puddleLast:12,      // seconds before an unused puddle dries up
+  wormStuck:3,        // seconds the worm stays stuck at the puddle, surfaced and harmless; then it roams on and the puddle is gone   // under the sand it is invisible but for a small wave above its head, every 1.6 s for 0.5 s (playtest Levels 5)
   // joystick, in screen pixels: full speed at joyR; nothing within joyDead; joyCurve > 1 gives more room for slow, quiet walking
   joyR:110, joyDead:8, joyCurve:1.6
 };
@@ -53,5 +60,6 @@ export const S={
   underGain:0.55, underGrowl:0.3,   // under the sand the rumble plays at 55% and the growl at 30%
   diveGain:0.12, riseGain:0.2,      // the hiss as it dives; the swell and burst as it comes up
   riseVibrate:200,                  // a short pulse when it starts to come up within this distance of you
+  waterGain:0.14,                   // picking up the flask, pouring it, and the worm thrashing in the puddle
   introWind:0.07, introThrum:0.09
 };

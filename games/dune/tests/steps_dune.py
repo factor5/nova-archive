@@ -118,6 +118,21 @@ def _playing_levels_from(env, n):
     start_playing(env, 'Spice Run', 3, opts={'level': int(n), 'tuning': {'wormRoam': 0, 'wormHunt': 0, 'wormHuntLoud': 0, 'targets': [1]}})
 
 
+@step(r'level (?P<n>\d+) has no water and the usual hearing')
+def _no_water(env, n):
+    s = state(env)
+    assert s['alive'] and not s['card'] and s['level'] == int(n), s
+    assert s['flask'] is None and not s['carried'] and not s['sharper'], s
+
+
+@step(r'level (?P<n>\d+) has a flask of water on the sand and the sharper hearing')
+def _water(env, n):
+    s = state(env)
+    assert s['alive'] and not s['card'] and s['level'] == int(n), s
+    assert s['flask'] is not None and s['sharper'], s
+    for o in s['rocks']: assert not _on(s['flask'], o), (s['flask'], o)
+
+
 @step(r'level (?P<n>\d+) has the (?P<which>usual|faster) worm')
 def _faster(env, n, which):
     s = state(env)
@@ -193,11 +208,12 @@ def _night(env, n, when):
 # A worm that always hears you hunts you the whole time and is slow enough that walking to a rock is not a race; one that never hears
 # you only roams. "Dives quickly" makes it dive soon and often (and "stays under" keeps it under), so a test sees dives without
 # waiting; the checks are the rock and diving rules, not tuning.
-@step(r'I am playing "Spice Run" fast from level (?P<n>\d+) with a worm that (?P<ear>always|never) hears me(?P<dives> and dives quickly)?(?P<stay> and stays under)?')
-def _playing_rocks(env, n, ear, dives=None, stay=None):
+@step(r'I am playing "Spice Run" fast from level (?P<n>\d+) with a worm that (?P<ear>always|never) hears me(?P<dives> and dives quickly)?(?P<stay> and stays under)?(?P<nodive> and never dives)?')
+def _playing_rocks(env, n, ear, dives=None, stay=None, nodive=None):
     tuning = {'stormSpeed': 0}
     tuning.update({'hearAt': -1, 'wormHunt': 25, 'wormHuntLoud': 0} if ear == 'always' else {'hearAt': 2})
     # the warning ring lasts 3 s here, so the test's checks (coarse on a loaded machine) always see it before the worm comes up
+    if nodive: tuning['diveEvery'] = [1000, 1000]
     if dives: tuning.update({'diveEvery': [0.3, 0.3], 'diveFor': [100, 100] if stay else [1, 1], 'surfaceWarn': 3})
     env.level = int(n)
     start_playing(env, 'Spice Run', 3, opts={'level': env.level, 'tuning': tuning})
@@ -307,3 +323,54 @@ def _dived_hunting(env):
     near = min(((s['worm']['x'] - s['x']) ** 2 + (s['worm']['y'] - s['y']) ** 2) ** 0.5 for s in under)
     assert near < TOUCH, near
     assert all(s['alive'] for s in ss), 'taken while the worm was under the sand'
+
+
+# Water (levels-spec.md 2.9). The worm always hears you, never dives and the storm stands still, so the checks are the water rules.
+@step(r'I walk to the flask')
+def _walk_flask(env):
+    kb, held = env.page.keyboard, set()
+    def hold(keys):
+        for k in held - keys: kb.up(k)
+        for k in keys - held: kb.down(k)
+        held.clear(); held.update(keys)
+    for _ in range(600):
+        s = state(env)
+        if not s['alive'] or s['carried'] or not s['flask']: break
+        dx, dy = s['flask']['x'] - s['x'], s['flask']['y'] - s['y']
+        keys = set()
+        if abs(dx) > 4: keys.add('ArrowRight' if dx > 0 else 'ArrowLeft')
+        if abs(dy) > 4: keys.add('ArrowDown' if dy > 0 else 'ArrowUp')
+        hold(keys)
+        env.page.wait_for_timeout(40)
+    hold(set())
+
+
+@step(r'I carry the water')
+def _carry(env):
+    s = state(env)
+    assert s['alive'] and s['carried'] and s['flask'] is None, s
+
+
+@step(r'I tap the play area')
+def _tap_area(env):
+    b = env.page.locator('#gCanvas').bounding_box()
+    env.page.mouse.click(b['x'] + b['width'] * 0.5, b['y'] + b['height'] * 0.7)
+    env.page.wait_for_timeout(100)
+
+
+@step(r'a puddle lies where I stand and I no longer carry the water')
+def _puddle(env):
+    s = state(env)
+    assert s['puddle'] and not s['carried'], s
+    assert (s['puddle']['x'] - s['x']) ** 2 + (s['puddle']['y'] - s['y']) ** 2 < 4, s
+
+
+@step(r'I stand still until the worm reaches the puddle')
+def _wait_stuck(env):
+    env.page.wait_for_function('__gameState().worm.stuck || !__gameState().alive', timeout=30000)
+
+
+@step(r'the worm is stuck at the puddle, above the sand, and I am still alive')
+def _stuck(env):
+    s = state(env)
+    assert s['alive'] and s['worm']['stuck'] and not s['worm']['under'] and s['puddle'] is None, s
