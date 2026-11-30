@@ -126,7 +126,8 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     if(!hasWater(level))return;
     for(let i=0;i<40;i++){
       const f={x:rnd(30,W-30),y:rnd(Math.max(storm,0)+70,H-30)};
-      if(rockAt(f.x,f.y,C.flaskR+6)||Math.hypot(f.x-worm.x,f.y-worm.y)<60)continue;
+      // far enough from rock that picking it up never leaves you on rock, where you cannot pour it
+      if(rockAt(f.x,f.y,C.pickup+C.playerR+6)||Math.hypot(f.x-worm.x,f.y-worm.y)<60)continue;
       if(i>=30||Math.hypot(f.x-P.x,f.y-P.y)>90){flask=f;return}
     }
   }

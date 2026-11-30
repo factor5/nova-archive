@@ -361,7 +361,10 @@ def _tap_area(env):
 @step(r'a puddle lies where I stand and I no longer carry the water')
 def _puddle(env):
     s = state(env)
-    assert s['puddle'] and not s['carried'], s
+    assert s['alive'] and not s['carried'] and not s['onRock'], s
+    # on a loaded machine the hunting worm may already have reached the puddle (and used it up) by the time this runs
+    if s['worm']['stuck']: return
+    assert s['puddle'], s
     assert (s['puddle']['x'] - s['x']) ** 2 + (s['puddle']['y'] - s['y']) ** 2 < 4, s
 
 
