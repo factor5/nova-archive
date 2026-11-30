@@ -1,6 +1,6 @@
 # Spice Run levels: spec and task plan
 
-Status: **agreed** (2026-11-29). Task 1 (levels framework) built; vision lines in section 3 approved by the author as written (2026-11-29). Task 2 (night) built (2026-11-30), with the card's time raised from 4 to 8 s after the playtest of task 1. Task 3 (rocks) built (2026-11-30); the author confirmed rocks fit the book (see 2.5). Task 4 (diving, with rocks moved to every level) agreed and built (2026-11-30, section 1.1 and 2.7). Written so the work can start from a clean context: everything needed is in this file and the files it links.
+Status: **agreed** (2026-11-29). Task 1 (levels framework) built; vision lines in section 3 approved by the author as written (2026-11-29). Task 2 (night) built (2026-11-30), with the card's time raised from 4 to 8 s after the playtest of task 1. Task 3 (rocks) built (2026-11-30); the author confirmed rocks fit the book (see 2.5). Task 4 (diving, with rocks moved to every level) agreed and built (2026-11-30, section 1.1 and 2.7); its card names and rocks line approved by the author. Written so the work can start from a clean context: everything needed is in this file and the files it links.
 
 Background: `README.md` section 10 (improvement ideas; 10.2 is the level plan this spec turns into tasks). General rules for all games: `../README.md` (content rules in section 5, settings in 4.8, tests in 9.1, PRs in 9.4). Engine contract: `../engine/README.md`.
 
@@ -67,7 +67,7 @@ From `README.md` 10.1 idea 7 (the author's idea) and the decisions in 1.1:
 - **Seen and heard while under:** a faint raised line along its path and a bow wave at its head (pale, so it shows at night); fainter rings that still show whether it hunts; the rumble at 55% and the growl at 30%, still panned toward it. The line under the noise meter says "The worm is under the sand" (unless it hears you or is searching).
 - **Coming up:** never closer to you than 70 units (it stays under a little longer instead) and never on rock (it cannot go onto rock even under the sand). First a ring on the sand closes in on the place for 1.2 s while it holds still, with a rising swell of sand and growl, and a short pulse if it is within 200 units of you. If you step into the ring, it stays under a moment longer. Then it breaks the surface (a burst of sand) and is dangerous again.
 - A hunting worm under the sand keeps the hunting mark (if the setting shows it).
-- Card names: "The worm dives" (before level 3), "Night, and the worm dives while it hunts" (before level 4). How to play gets a rocks line: "The worm cannot go onto rock: on rock you are safe from it." **Both need the author's approval** (section 3).
+- Card names: "The worm dives" (before level 3), "Night, and the worm dives while it hunts" (before level 4). How to play gets a rocks line: "The worm cannot go onto rock: on rock you are safe from it." Both approved by the author (2026-11-30).
 
 ### 2.6 Screens and text
 - **HUD:** "Level 2 · 5/12" drawn in the canvas at the top right (the noise meter is at the top left).
@@ -82,7 +82,7 @@ Drafts in our own words, from the approved plot moments (`README.md` section 2);
 | 2 | 1 | "Dawn. Somewhere behind the storm, the ones who betrayed you are still searching." |
 | 3 | 5 | "In a vision you glimpse riders on the backs of the great worms." |
 | 4 and on | 4 | "The desert people walk without rhythm. The sand carries no sound of them." (and further lines from moments 2 to 5, picked in turn) |
-- Next-feature names on the card: "Night falls" (before level 2), "Rocks ahead" (before level 3), "Night and rocks" (before level 4). **Since task 4 (drafts, for the author's approval):** "Night falls" (before level 2), "The worm dives" (before level 3), "Night, and the worm dives while it hunts" (before level 4). New How to play line (draft): "The worm cannot go onto rock: on rock you are safe from it."
+- Next-feature names on the card: "Night falls" (before level 2), "Rocks ahead" (before level 3), "Night and rocks" (before level 4). **Since task 4 (approved by the author, 2026-11-30):** "Night falls" (before level 2), "The worm dives" (before level 3), "Night, and the worm dives while it hunts" (before level 4). New How to play line (approved): "The worm cannot go onto rock: on rock you are safe from it."
 
 
 ## 4. Tasks
