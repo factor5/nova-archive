@@ -14,6 +14,8 @@ export const C={
   targets:[8,12,16,20], levelStep:0.15, levelRamp:0.2, levelRampSeconds:60,
   cardSeconds:8, cardPerNews:3, cardSkipAfter:0.6,   // the vision card stays 8 s (4 s before playtest Levels 1), +3 s if it names something new; a tap goes on after 0.6 s
   nightFade:1.5, nightFaint:0.55,   // night falls over 1.5 s at the start of a level; at night the worm's body and ridge are drawn 55% fainter
+  rockMin:22, rockMax:38,   // rocks (level 3, and from level 4 on): radius of each patch
+  rockLook:70,              // how far ahead the worm sees a rock in its way and steers round it
   // joystick, in screen pixels: full speed at joyR; nothing within joyDead; joyCurve > 1 gives more room for slow, quiet walking
   joyR:110, joyDead:8, joyCurve:1.6
 };

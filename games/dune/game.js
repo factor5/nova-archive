@@ -1,7 +1,8 @@
 /* Spice Run (Dune): game logic and drawing. Spec: games/dune/README.md. Text: game.json. Tuning: tuning.js. Sound: sounds.js.
    Collect spice. Moving fast makes noise; noise draws the worm. The storm moves in from the top; spice pushes it back.
    A run is a series of levels (levels-spec.md): collect a level's spice target and a vision card makes the break, then the
-   next level starts a step harder with the storm back at its start; level 2 and levels 4 on are played at night.
+   next level starts a step harder with the storm back at its start; level 2 and levels 4 on are played at night, and from
+   level 3 on rocks lie on the sand: the worm cannot go onto them, so standing on rock is safe from it.
    The score is the run's total spice.
    World units: the shorter side of the play area is always 360 units, so the game feels the same on any screen.
    Implements the engine contract (games/engine/README.md); imports nothing outside this package. */
@@ -20,11 +21,12 @@ const LINES=[
   'In a vision you glimpse riders on the backs of the great worms.',
   'The desert people walk without rhythm. The sand carries no sound of them.'
 ];
-/* What the card names as coming next, by the level about to start (levels-spec.md 2.3 and section 3). Night comes in level 2 and
-   again in level 4; rocks (level 3) add 'Rocks ahead', and level 4 becomes 'Night and rocks', when they land. */
-const NEXT=n=>n===2||n===4?'Night falls':'';
+/* What the card names as coming next, by the level about to start (levels-spec.md 2.3 and section 3). */
+const NEXT=n=>n===2?'Night falls':n===3?'Rocks ahead':n===4?'Night and rocks':'';
 /* Night (levels-spec.md 2.4): level 2 and from level 4 on. */
 const isNight=n=>n===2||n>=4;
+/* Rocks (levels-spec.md 2.5): level 3 and from level 4 on. */
+const hasRocks=n=>n>=3;
 
 export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameOver,settings={},test={}}){
   // settings (README.md, Settings): difficulty replaces some tuning values; joystick size and the silent ring are the player's choice.
@@ -42,10 +44,15 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
   const P={x:W/2,y:H*0.62,vx:0,vy:0};
   let noise=0,storm=C.stormStart,t=0,score=0,alive=true,shake=0,spawnT=[];
   // levels: level, spice collected in it, time in it; card: the vision card between levels (null while playing a level)
-  let level=1,levelSpice=0,tInLevel=0,card=null,cardEnd='',playing=false;
+  // test.level: test-only, start the run at this level (so a test reaches rocks without playing two levels first)
+  let level=test&&test.level||1,levelSpice=0,tInLevel=0,card=null,cardEnd='',playing=false;
   // dark: how far night has fallen, 0 (day) to 1 (night); it fades at the start of a level (at once with reduced motion), never mid-level
   let dark=0;
   const spice=[];
+  // rocks: {x,y,r} plus the drawn shape. The worm's head stays keepOff outside r; standing within r is safe from the worm
+  let rocks=[];
+  const keepOff=C.wormR*0.7;
+  const rockAt=(x,y,pad=0)=>rocks.find(o=>Math.hypot(x-o.x,y-o.y)<o.r+pad);
   const dunes=Array.from({length:14},()=>({y:R(),a:4+R()*10,f:0.006+R()*0.01,p:R()*6.28}));
   const rnd=(a,b)=>a+R()*(b-a);
   // the worm surfaces at a random point on the left, right or bottom edge (the storm holds the top), well away from you
@@ -59,17 +66,44 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
       if(p.d>=C.wormStartAway)break;
     }
     const tx=rnd(W*0.2,W*0.8),ty=rnd(H*0.45,H*0.85);
-    return {x:best.x,y:best.y,dir:Math.atan2(ty-best.y,tx-best.x),state:'roam',tx,ty,trail:[],speed:C.wormRoam};
+    return {x:best.x,y:best.y,sx:best.x,sy:best.y,dir:Math.atan2(ty-best.y,tx-best.x),state:'roam',tx,ty,trail:[],speed:C.wormRoam,orbit:0};
   }
   const worm=wormStart();
   function resetWorm(){Object.assign(worm,wormStart());for(let i=0;i<C.wormLen;i++)worm.trail.push({x:worm.x,y:worm.y})}
-  function placeSpice(){
+  // somewhere new for the roaming worm to head for, off the rocks
+  function roamTo(){
     for(let i=0;i<20;i++){
+      worm.tx=rnd(20,W-20);worm.ty=rnd(Math.max(storm,0)+40,H-20);
+      if(!rockAt(worm.tx,worm.ty,keepOff+16))return;
+    }
+  }
+  /* Rocks at the start of a level (levels-spec.md 2.5): one to three patches, never in the storm, never where the worm surfaces,
+     never under the player, with room for the worm to pass between them and the edges. Placed before the spice, which avoids them. */
+  function placeRocks(){
+    rocks=[];
+    if(!hasRocks(level))return;
+    const n=1+Math.floor(R()*3);
+    for(let tries=0;rocks.length<n&&tries<80;tries++){
+      const r=rnd(C.rockMin,C.rockMax),x=rnd(r+30,W-r-30),y=rnd(Math.max(H*0.3,r+60),H-r-30);
+      if(Math.hypot(x-P.x,y-P.y)<r+C.playerR+30||Math.hypot(x-worm.x,y-worm.y)<r+C.wormR+50)continue;
+      if(rocks.some(o=>Math.hypot(x-o.x,y-o.y)<r+o.r+2*C.wormR+20))continue;
+      // the drawn shape: an irregular outline close to r, a lighter facet and a couple of cracks
+      const m=7+Math.floor(R()*3),a0=R()*6.28;
+      const pts=Array.from({length:m},(_,i)=>{const a=a0+i/m*6.28+rnd(-0.2,0.2),f=rnd(0.9,1.06);return {x:Math.cos(a)*r*f,y:Math.sin(a)*r*f}});
+      const cracks=Array.from({length:2},()=>{const a=R()*6.28,b=a+rnd(-0.6,0.6);return [{x:Math.cos(a)*r*0.15,y:Math.sin(a)*r*0.15},{x:Math.cos(b)*r*0.7,y:Math.sin(b)*r*0.7}]});
+      rocks.push({x,y,r,pts,cracks});
+    }
+    if(rockAt(worm.tx,worm.ty,keepOff+16))roamTo();
+  }
+  function placeSpice(){
+    for(let i=0;i<40;i++){
       const s={x:rnd(20,W-20),y:rnd(Math.max(storm,0)+50,H-20)};
-      if(Math.hypot(s.x-P.x,s.y-P.y)>60){spice.push(s);return}
+      if(rockAt(s.x,s.y,C.spiceR+4))continue;   // no spice on rock
+      if(i>=20||Math.hypot(s.x-P.x,s.y-P.y)>60){spice.push(s);return}
     }
     spice.push({x:rnd(20,W-20),y:rnd(Math.max(storm,0)+50,H-20)});
   }
+  placeRocks();
   for(let i=0;i<C.spiceCount;i++)placeSpice();
   for(let i=0;i<C.wormLen;i++)worm.trail.push({x:worm.x,y:worm.y});
 
@@ -82,7 +116,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
   function nextLevel(how){
     cardEnd=how;card=null;level++;levelSpice=0;tInLevel=0;
     // the storm back at its start, the worm resurfaces at an edge away from you, new spice; you stay where you are, in silence
-    storm=C.stormStart;noise=0;resetWorm();
+    storm=C.stormStart;noise=0;resetWorm();placeRocks();
     spice.length=0;spawnT=[];for(let i=0;i<C.spiceCount;i++)placeSpice();
   }
   const goOn=()=>{if(card&&playing&&alive&&card.t>=C.cardSkipAfter)nextLevel('tap')};
@@ -110,7 +144,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     seenW=k.width();seenH=k.height();
     const W0=W,H0=H;measure();const sx=W/W0,sy=H/H0;
     const fit=(o,r)=>{o.x=clamp(o.x*sx,r,W-r);o.y=clamp(o.y*sy,r,H-r)};
-    fit(P,C.playerR);fit(worm,0);for(const s of spice)fit(s,20);for(const a of worm.trail){a.x*=sx;a.y*=sy}
+    fit(P,C.playerR);fit(worm,0);for(const s of spice)fit(s,20);for(const o of rocks){o.x*=sx;o.y*=sy}for(const a of worm.trail){a.x*=sx;a.y*=sy}
     worm.tx*=sx;worm.ty*=sy;storm=storm>0?storm*sy:storm;
   };
 
@@ -134,6 +168,32 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
   function end(reason){alive=false;if(reason==='Taken by the worm')snd.caught();else snd.lost();if(!reducedMotion)shake=0.35;
     onGameOver(score,reason,{detail:'Reached level '+level})}
 
+  /* Rocks in the worm's way (levels-spec.md 2.5). head: the way to where it is going, toT: how far that is, onT: the rock that place
+     is on, if any. Near that rock it circles it (one way round, the shorter way first) until it hears you elsewhere or gives up;
+     otherwise it heads past the edge of the nearest rock in its way. */
+  function steer(head,toT,onT){
+    if(onT){
+      const d=Math.hypot(worm.x-onT.x,worm.y-onT.y),ring=onT.r+keepOff+6;
+      if(d<ring+C.rockLook*0.5){
+        const a=Math.atan2(worm.y-onT.y,worm.x-onT.x);
+        if(!worm.orbit)worm.orbit=ang(Math.atan2(worm.ty-onT.y,worm.tx-onT.x)-a)>=0?1:-1;
+        // along the edge, leaning in when too far out and out when too close
+        return a+worm.orbit*(Math.PI/2+clamp((d-ring)/12,-0.6,0.6));
+      }
+    }
+    worm.orbit=0;
+    let best=null;
+    for(const o of rocks){
+      if(o===onT)continue;
+      const dx=o.x-worm.x,dy=o.y-worm.y,d=Math.hypot(dx,dy),z=o.r+keepOff+10;
+      if(d>z+C.rockLook||d-z>toT)continue;
+      const toR=Math.atan2(dy,dx),off=ang(head-toR),half=Math.asin(Math.min(1,z/d));
+      if(Math.abs(off)>Math.PI/2||Math.abs(off)>=half)continue;   // behind it, or the way past is clear
+      if(!best||d<best.d)best={d,toR,off,half};
+    }
+    return best?best.toR+(best.off>=0?1:-1)*best.half:head;
+  }
+
   function update(dt){
     if(!alive)return;
     if(card){card.t+=dt;if(card.t>=card.dur)nextLevel('time');return}
@@ -154,20 +214,28 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     // worm: hears noise, hunts the last place it heard you, roams when it loses you
     if(noise>C.hearAt){if(worm.state!=='hunt')snd.warn();worm.state='hunt';worm.tx=P.x;worm.ty=P.y}
     const toT=Math.hypot(worm.tx-worm.x,worm.ty-worm.y);
-    if(toT<12){
+    // where it heard you may be on rock: then it counts as there once it is as close as the rock lets it get
+    const onT=rockAt(worm.tx,worm.ty,keepOff);
+    const reach=onT?onT.r+keepOff-Math.hypot(worm.tx-onT.x,worm.ty-onT.y)+16:12;
+    if(toT<reach&&(worm.state==='roam'||noise<=C.hearAt)){
       if(worm.state==='hunt')worm.state='roam';
-      worm.tx=rnd(20,W-20);worm.ty=rnd(Math.max(storm,0)+40,H-20);
+      roamTo();
     }
-    const head=Math.atan2(worm.ty-worm.y,worm.tx-worm.x);
+    const head=steer(Math.atan2(worm.ty-worm.y,worm.tx-worm.x),toT,onT);
     const turn=C.wormTurn*Math.sqrt(diff)*dt;
     worm.dir+=clamp(ang(head-worm.dir),-turn,turn);
     const wantSpeed=(worm.state==='hunt'?C.wormHunt+C.wormHuntLoud*noise:C.wormRoam)*diff;
     worm.speed=wantSpeed>worm.speed?Math.min(wantSpeed,worm.speed+C.wormAccel*diff*dt):Math.max(wantSpeed,worm.speed-C.wormBrake*dt);
     worm.x=clamp(worm.x+Math.cos(worm.dir)*worm.speed*dt,0,W);
     worm.y=clamp(worm.y+Math.sin(worm.dir)*worm.speed*dt,0,H);
+    // the worm cannot go onto rock: if its turn was too wide, it slides along the edge
+    for(const o of rocks){
+      const dx=worm.x-o.x,dy=worm.y-o.y,dd=Math.hypot(dx,dy),z=o.r+keepOff;
+      if(dd<z){const a=dd?Math.atan2(dy,dx):worm.dir+Math.PI;worm.x=o.x+Math.cos(a)*z;worm.y=o.y+Math.sin(a)*z}
+    }
     const last=worm.trail[0];
     if(Math.hypot(worm.x-last.x,worm.y-last.y)>5){worm.trail.unshift({x:worm.x,y:worm.y});worm.trail.length=C.wormLen}
-    if(Math.hypot(worm.x-P.x,worm.y-P.y)<C.wormR+C.playerR){end('Taken by the worm');return}
+    if(Math.hypot(worm.x-P.x,worm.y-P.y)<C.wormR+C.playerR&&!rockAt(P.x,P.y)){end('Taken by the worm');return}
     // storm closes in from the top
     storm+=C.stormSpeed*diff*dt;
     if(P.y-C.playerR<storm){end('Lost in the storm');return}
@@ -192,7 +260,9 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     meter:k.rgb(60,40,22),quiet:k.rgb(244,236,218),loud:k.rgb(40,24,12),card:k.rgb(52,30,16),cardText:k.rgb(246,232,204),
     cardHi:k.rgb(255,196,120),cardDim:k.rgb(206,180,140),
     // night: the sand darkens (drawn under everything else), dune lines and the worm's rings turn pale, the HUD text turns light
-    night:k.rgb(40,38,62),duneNight:k.rgb(104,98,132),ringNight:k.rgb(236,222,190),hudNight:k.rgb(244,236,218)};
+    night:k.rgb(40,38,62),duneNight:k.rgb(104,98,132),ringNight:k.rgb(236,222,190),hudNight:k.rgb(244,236,218),
+    // rocks: grey stone with a dark edge by day; at night darker stone with a pale edge, so they stay unlike the sand
+    rock:k.rgb(128,114,104),rockHi:k.rgb(164,150,136),rockNight:k.rgb(86,84,104),rockHiNight:k.rgb(118,116,140),rockEdgeNight:k.rgb(214,206,226)};
   const V=(x,y)=>k.vec2(x,y);
   const mix=(a,b,f)=>f<=0?a:f>=1?b:k.rgb(a.r+(b.r-a.r)*f,a.g+(b.g-a.g)*f,a.b+(b.b-a.b)*f);
   function draw(){
@@ -206,6 +276,14 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
       const y0=d.y*H,pts=[];
       for(let x=0;x<=W+20;x+=20)pts.push(V(x,y0+Math.sin(x*d.f+d.p)*d.a));
       k.drawLines({pts,width:1.5,color:duneCol,opacity:0.7});
+    }
+    // rocks: hard shapes with an edge, a lighter facet and cracks, clearly unlike sand by day and at night
+    const rockCol=mix(col.rock,col.rockNight,dark),rockHi=mix(col.rockHi,col.rockHiNight,dark),rockEdge=mix(col.ink,col.rockEdgeNight,dark);
+    for(const o of rocks){
+      k.drawPolygon({pts:o.pts.map(p=>V(o.x+p.x+2,o.y+p.y+3)),color:col.ink,opacity:0.25});
+      k.drawPolygon({pts:o.pts.map(p=>V(o.x+p.x,o.y+p.y)),color:rockCol,outline:{width:3,color:rockEdge}});
+      k.drawPolygon({pts:o.pts.map(p=>V(o.x-o.r*0.18+p.x*0.5,o.y-o.r*0.22+p.y*0.5)),color:rockHi,opacity:0.8});
+      for(const c of o.cracks)k.drawLine({p1:V(o.x+c[0].x,o.y+c[0].y),p2:V(o.x+c[1].x,o.y+c[1].y),width:1.5,color:rockEdge,opacity:0.7});
     }
     for(const s of spice){
       const p=1+0.15*Math.sin(t*5+s.x);
@@ -288,7 +366,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     update,draw,
     phase:p=>{playing=p==='play';snd.phase(p)},
     state:()=>({difficulty:settings.difficulty||'normal',joyR:C.joyR,ring,mark,x:P.x,y:P.y,noise,storm,stormStart:C.stormStart,score,alive,t,
-      level,levelSpice,target:targetOf(level),card:!!card,night:isNight(level),dark,cardEnd,worm:{x:worm.x,y:worm.y,state:worm.state,heard:worm.state==='hunt'?{x:worm.tx,y:worm.ty}:null},spice:spice.map(s=>({x:s.x,y:s.y}))}),
+      level,levelSpice,target:targetOf(level),card:!!card,night:isNight(level),dark,rocks:rocks.map(o=>({x:o.x,y:o.y,r:o.r})),onRock:!!rockAt(P.x,P.y),cardEnd,worm:{x:worm.x,y:worm.y,start:{x:worm.sx,y:worm.sy},state:worm.state,heard:worm.state==='hunt'?{x:worm.tx,y:worm.ty}:null},spice:spice.map(s=>({x:s.x,y:s.y}))}),
     destroy(){
       snd.stop();document.removeEventListener('keydown',key);
       canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);
