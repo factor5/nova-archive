@@ -1,6 +1,6 @@
 # Spice Run levels: spec and task plan
 
-Status: **agreed** (2026-11-29). Task 1 (levels framework) built; vision lines in section 3 approved by the author as written (2026-11-29). Tasks 2 and 3 not started. Written so the work can start from a clean context: everything needed is in this file and the files it links.
+Status: **agreed** (2026-11-29). Task 1 (levels framework) built; vision lines in section 3 approved by the author as written (2026-11-29). Task 2 (night) built (2026-11-30), with the card's time raised from 4 to 8 s after the playtest of task 1. Task 3 not started. Written so the work can start from a clean context: everything needed is in this file and the files it links.
 
 Background: `README.md` section 10 (improvement ideas; 10.2 is the level plan this spec turns into tasks). General rules for all games: `../README.md` (content rules in section 5, settings in 4.8, tests in 9.1, PRs in 9.4). Engine contract: `../engine/README.md`.
 
@@ -31,7 +31,7 @@ Background: `README.md` section 10 (improvement ideas; 10.2 is the level plan th
 Follow Icebreaker's grid card (`../neuromancer/README.md` section 3 and its playtest round 2, which the author approved):
 - Drawn in the canvas when the target is reached. The run's clock is stopped: the worm, the storm and the player do not move.
 - It shows "Level N cleared", the spice count, one vision line (section 3) and the name of what comes next ("Night falls", "Rocks ahead"), a thin bar for how long it stays, and "Tap to continue".
-- It stays 4 s, plus 3 s if it names something new; a tap (or a key) goes on after 0.6 s.
+- It stays 8 s (4 s until the playtest of task 1, 2026-11-30), plus 3 s if it names something new; a tap (or a key) goes on after 0.6 s.
 - Then the next level starts: the storm back at its start, the worm resurfaces at an edge away from you (the current `wormStart()` rule), new spice, the player stays where they are, noise drops to zero.
 - Pause, going to the background and Back to book work during the card as at any other time.
 

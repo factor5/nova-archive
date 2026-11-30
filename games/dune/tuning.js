@@ -12,7 +12,8 @@ export const C={
   // levels (levels-spec.md): spice to collect in each level (the last one repeats); each level starts levelStep harder
   // and rises levelRamp over its first levelRampSeconds, never above maxDiff
   targets:[8,12,16,20], levelStep:0.15, levelRamp:0.2, levelRampSeconds:60,
-  cardSeconds:4, cardPerNews:3, cardSkipAfter:0.6,   // the vision card stays 4 s, +3 s if it names something new; a tap goes on after 0.6 s
+  cardSeconds:8, cardPerNews:3, cardSkipAfter:0.6,   // the vision card stays 8 s (4 s before playtest Levels 1), +3 s if it names something new; a tap goes on after 0.6 s
+  nightFade:1.5, nightFaint:0.55,   // night falls over 1.5 s at the start of a level; at night the worm's body and ridge are drawn 55% fainter
   // joystick, in screen pixels: full speed at joyR; nothing within joyDead; joyCurve > 1 gives more room for slow, quiet walking
   joyR:110, joyDead:8, joyCurve:1.6
 };

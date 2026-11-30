@@ -35,7 +35,7 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Spice" via `scor
 
 - **Intro** (start screen, from moments 1 and 3): "Betrayed and hunted, you have fled into the deep desert. The storm that hid you is still at your back, and something vast moves under the sand."
 - **How to play** (start screen): drag anywhere to move (keyboard: arrows or WASD, Shift to run); the further you drag, the faster and louder you are; noise draws the worm; the storm moves in from the top and spice pushes it back; "Collect the spice target to clear a level; each level brings something new."
-- **Vision card** (between levels, drawn in the canvas, in `game.js`): "LEVEL N CLEARED", "Spice: n" (the run's total), one vision line, the name of what comes next once that level has something new ("Night falls", "Rocks ahead", "Night and rocks": added with night and rocks), and "Tap to continue". Vision lines (approved by the author, 2026-11-29), one after each level, then round again from level 5:
+- **Vision card** (between levels, drawn in the canvas, in `game.js`): "LEVEL N CLEARED", "Spice: n" (the run's total), one vision line, the name of what comes next once that level has something new ("Night falls" before levels 2 and 4; "Rocks ahead" before level 3 and "Night and rocks" before level 4 come with rocks), and "Tap to continue". Vision lines (approved by the author, 2026-11-29), one after each level, then round again from level 5:
   1. (moment 2) "The spice is thick here. For a moment you see the desert ahead as if you had already crossed it."
   2. (moment 1) "Dawn. Somewhere behind the storm, the ones who betrayed you are still searching."
   3. (moment 5) "In a vision you glimpse riders on the backs of the great worms."
@@ -58,7 +58,8 @@ The plan was one tip line; there is one per way of losing because each needs dif
 - **Worm:** surfaces at a random point on the left, right or bottom edge each run (never the top, where the storm is), at least 140 units from you where possible, heading inward. Roams at 35 units/s. When it hears you it heads for the place it last heard you, hunting at 58, up to 105 at full noise (you run at 140). It speeds up gradually (40 units/s per second) and turns at a limited rate, so a sidestep can save you. When it reaches the last place it heard you and hears nothing, it goes back to roaming.
 - **Storm:** a band that moves in from the top and speeds up with difficulty. Each spice pushes it back 28 units.
 - **Spice:** 4 on the sand at a time, a new one shortly after each pickup, never right next to you, never inside the storm.
-- **Levels:** a level ends when you collect its spice target: 8, 12, 16, then 20 for each level after. A vision card makes the break (the run's clock is stopped: nothing moves); it stays 4 s (+3 s once it names something new), and a tap or key goes on after 0.6 s. The next level starts with the storm back at its start, the worm resurfacing at an edge away from you, new spice and no noise; you stay where you are. Pause, the background and Back to book work during the card as at any other time. New things per level (night in level 2, rocks in level 3) come in their own PRs ([`levels-spec.md`](levels-spec.md)).
+- **Levels:** a level ends when you collect its spice target: 8, 12, 16, then 20 for each level after. A vision card makes the break (the run's clock is stopped: nothing moves); it stays 8 s (+3 s when it names something new), and a tap or key goes on after 0.6 s. The next level starts with the storm back at its start, the worm resurfacing at an edge away from you, new spice and no noise; you stay where you are. Pause, the background and Back to book work during the card as at any other time. New things per level (night in level 2, rocks in level 3) come in their own PRs ([`levels-spec.md`](levels-spec.md)).
+- **Night** (level 2, and from level 4 on): the sand darkens to a deep blue-grey over 1.5 s at the start of the level (at once with reduced motion), never mid-level; level 3 is day again. The player, the spice and the noise meter keep their colours; the dune lines, the HUD text and the joystick turn pale, and the noise meter's background brightens. The worm's body and sand ridge are drawn 55% fainter, but its rings turn pale and stay as clear as by day, and its sound is unchanged, so danger never depends on sight alone.
 - **Lose:** the worm reaches you ("Taken by the worm"), or the storm covers you ("Lost in the storm").
 - **Score:** spice collected over the whole run (all levels). Best score kept locally, per run and per difficulty; no best per level.
 - **Difficulty** (worm speed and turning, storm speed): each level starts a step harder (+0.15) and rises a little within the level (+0.2 over its first 60 s), up to 1.8×. Level 1 runs 1 to 1.2×, level 2 1.15 to 1.35×, level 3 1.3 to 1.5×. (Before levels it rose with time over the whole run, 1 to 1.8× over 2 minutes.)
@@ -84,7 +85,8 @@ All values are in `tuning.js` (world units and seconds; joystick values in scree
 | Spice | `spiceCount` 4, `pickup` 15, `respawn` 0.6 |
 | Difficulty | `maxDiff` 1.8; `rampSeconds` 120 retired with levels |
 | Levels | `targets` 8, 12, 16, 20 (the last repeats), `levelStep` 0.15, `levelRamp` 0.2, `levelRampSeconds` 60: first guesses, aim: an average Normal run reaches level 3 to 4 in 2 to 5 minutes |
-| Vision card | `cardSeconds` 4, `cardPerNews` 3, `cardSkipAfter` 0.6 (as Icebreaker's grid card) |
+| Vision card | `cardSeconds` 8 (was 4, as Icebreaker's grid card, until playtest Levels 1), `cardPerNews` 3, `cardSkipAfter` 0.6 |
+| Night | `nightFade` 1.5 (seconds for night to fall), `nightFaint` 0.55 (how much fainter the worm's body and ridge are at night) |
 | Joystick | `joyR` 110 (Settings: Small 85, Normal 110, Large 140), `joyDead` 8, `joyCurve` 1.6 |
 | Difficulty (`D`) | Normal is the values above. Easy: `quietBelow` 0.45, `hearAt` 0.4, `wormRoam` 28, `wormHunt` 42, `wormHuntLoud` 30, `wormAccel` 25, `wormTurn` 1.8, `stormSpeed` 6, `stormPush` 32, `maxDiff` 1.4 (playtest 1), `levelStep` 0.2, so level 1 runs 1 to 1.2× and level 2 1.2 to 1.4×, close to the approved Easy (1 to 1.4× over its first minute). Hard: `wormHunt` 66, `wormHuntLoud` 56, `wormAccel` 50, `stormSpeed` 11, `maxDiff` 2.1, `levelStep` 0.2, `levelRamp` 0.25. Hard is still a first guess |
 
@@ -97,7 +99,8 @@ All values are in `tuning.js` (world units and seconds; joystick values in scree
 | — | "I need some sound." | Sound effects and vibration (section 9), mute and vibration switches | #16 |
 | — | "The worm always appears from the same place at the bottom." | It surfaces at a random point on the left, right or bottom edge, away from you | #17 |
 | Easy 1 | "Even on Easy I barely survive to 10 spice." (2026-11-29) | Easy only, Normal unchanged. A rough simulation (silent walking straight to the nearest spice, no worm) showed the storm alone is survivable on every difficulty, so the worm is what ends Easy runs. Easy now: silent up to 45% of full speed (was 35%), the worm hears from 0.4 (was 0.3), roams at 28 (35), hunts at 42 to 72 (50 to 88), speeds up and turns more slowly (easier to sidestep); the storm moves at 6 (7), each spice pushes it back 32 (28), difficulty rises more slowly to 1.4×. Then: "It's much better now" (2026-11-29) | #29 |
-| Levels 1 | (spec agreed 2026-11-29, `levels-spec.md` task 1) | Levels with spice targets, the vision card, the level in the HUD, "Reached level N" on the game-over screen; difficulty per level instead of over the whole run | this PR |
+| Levels 1 | (spec agreed 2026-11-29, `levels-spec.md` task 1) | Levels with spice targets, the vision card, the level in the HUD, "Reached level N" on the game-over screen; difficulty per level instead of over the whole run | #30 |
+| Levels 2 | "Playing feels OK." "Increase the card time by 4 s." (2026-11-30) | The vision card stays 8 s (was 4), +3 s when it names something new. Night in level 2 and from level 4 on (`levels-spec.md` task 2) | this PR |
 
 ## 8. Game-specific tests
 In `tests/dune.feature` (the shared shell is covered by `tests/features/13-games.feature` at the repo root):
@@ -112,6 +115,7 @@ In `tests/dune.feature` (the shared shell is covered by `tests/features/13-games
 - GM-47: joystick size and the silent ring reach the game.
 - GM-49: reaching a level's spice target shows the vision card with the run's clock stopped; a tap on it starts level 2 with the storm back at its start (through the test hook the level tests set one spice per level and a worm that stays still, so no target is assumed and the worm cannot end the run by chance).
 - GM-50: the game-over screen names the level reached.
+- GM-51: level 2 is played at night, level 3 by day (same test-hook settings as GM-49). How night looks and reads is for the playtest.
 - GM-48: the settings panel (Spice Run has the most rows) fits a phone in portrait and landscape without scrolling.
 - GM-14 (manual): the playtest checklist on the phone.
 

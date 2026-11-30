@@ -101,7 +101,7 @@ def _bigger(env):
 @step(r'I am playing "Spice Run" fast with one spice per level(?P<long> and a long vision card)? from the Dune book page')
 def _playing_levels(env, long=None):
     tuning = {'wormRoam': 0, 'wormHunt': 0, 'wormHuntLoud': 0, 'targets': [1]}
-    # a long card for tapping: at 3x speed its 4 s last about 1.3 s, which a loaded test machine can miss before the tap lands
+    # a long card for tapping: at 3x speed its 8 s last under 3 s, which a loaded test machine can miss before the tap lands
     if long: tuning['cardSeconds'] = 60
     start_playing(env, 'Spice Run', 3, opts={'tuning': tuning})
 
@@ -155,3 +155,10 @@ def _by_tap(env): assert state(env)['cardEnd'] == 'tap', state(env)['cardEnd']
 @step(r'the game over screen says "(?P<t>[^"]+)"')
 def _over_says(env, t):
     expect(env.page.locator('#gPanel .gdetail')).to_have_text(t, timeout=T)
+
+
+@step(r'level (?P<n>\d+) is played (?P<when>at night|by day)')
+def _night(env, n, when):
+    s = state(env)
+    assert s['alive'] and not s['card'] and s['level'] == int(n), s
+    assert s['night'] == (when == 'at night'), s
