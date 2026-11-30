@@ -168,3 +168,68 @@ def _night(env, n, when):
     s = state(env)
     assert s['alive'] and not s['card'] and s['level'] == int(n), s
     assert s['night'] == (when == 'at night'), s
+
+
+# Rocks (levels-spec.md 2.5). Through the test hook the run starts at level 3, the worm always hears you (so it hunts you the whole
+# time) and is slow enough that walking to a rock is not a race, and the storm stands still; the checks are the rock rules, not tuning.
+@step(r'I am playing "Spice Run" fast from level 3 with a worm that always hears me')
+def _playing_rocks(env):
+    start_playing(env, 'Spice Run', 3, opts={'level': 3, 'tuning': {'hearAt': -1, 'wormHunt': 25, 'wormHuntLoud': 0, 'stormSpeed': 0}})
+
+
+def _on(p, o, pad=0):
+    return (p['x'] - o['x']) ** 2 + (p['y'] - o['y']) ** 2 < (o['r'] + pad) ** 2
+
+
+@step(r'rocks lie on the sand, away from the spice and from where the worm surfaced')
+def _rocks_placed(env):
+    s = state(env)
+    assert s['level'] == 3 and 1 <= len(s['rocks']) <= 3, s
+    for o in s['rocks']:
+        assert not _on(s['worm']['start'], o), (s['worm']['start'], o)
+        assert not _on(s, o), (s, o)
+        for p in s['spice']: assert not _on(p, o), (p, o)
+
+
+@step(r'I walk onto the nearest rock and stay there while the worm hunts me')
+def _to_rock(env):
+    kb, held = env.page.keyboard, set()
+    def hold(keys):
+        for k in held - keys: kb.up(k)
+        for k in keys - held: kb.down(k)
+        held.clear(); held.update(keys)
+    s = state(env)
+    rock = min(s['rocks'], key=lambda o: (o['x'] - s['x']) ** 2 + (o['y'] - s['y']) ** 2)
+    env.samples = []
+    for _ in range(300):
+        s = state(env); env.samples.append(s)
+        if not s['alive']: break
+        dx, dy = rock['x'] - s['x'], rock['y'] - s['y']
+        if abs(dx) < 4 and abs(dy) < 4: break
+        keys = set()
+        if abs(dx) > 3: keys.add('ArrowRight' if dx > 0 else 'ArrowLeft')
+        if abs(dy) > 3: keys.add('ArrowDown' if dy > 0 else 'ArrowUp')
+        hold(keys)
+        env.page.wait_for_timeout(30)
+    hold(set())
+    assert state(env)['onRock'], state(env)
+    for _ in range(120):   # about 6 s of play at 3x speed: the worm gets there and goes round
+        env.samples.append(state(env))
+        env.page.wait_for_timeout(50)
+    env.rock = rock
+
+
+@step(r'the worm never went onto a rock and came round to the rock I am on')
+def _worm_off_rock(env):
+    for s in env.samples:
+        for o in s['rocks']: assert not _on(s['worm'], o), (s['worm'], o)
+    assert all(s['worm']['state'] == 'hunt' for s in env.samples), 'the worm stopped hunting'
+    # not a tuning check: only that it got close enough to have had to go round the rock
+    near = min(((s['worm']['x'] - env.rock['x']) ** 2 + (s['worm']['y'] - env.rock['y']) ** 2) ** 0.5 - env.rock['r'] for s in env.samples)
+    assert near < 40, near
+
+
+@step(r'I am still alive on the rock')
+def _alive_on_rock(env):
+    s = state(env)
+    assert s['alive'] and s['onRock'] and s['level'] == 3, s

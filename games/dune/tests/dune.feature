@@ -159,6 +159,14 @@ Feature: Spice Run (Dune)
     And I tap the vision card until it goes
     Then level 3 is played by day
 
+  @GM-53
+  Scenario: From level 3 rocks lie on the sand; the worm cannot go onto them, so standing on rock is safe
+    Given I am playing "Spice Run" fast from level 3 with a worm that always hears me
+    Then rocks lie on the sand, away from the spice and from where the worm surfaced
+    When I walk onto the nearest rock and stay there while the worm hunts me
+    Then the worm never went onto a rock and came round to the rock I am on
+    And I am still alive on the rock
+
   @GM-14 @manual
   Scenario: Playtest on the phone (Motorola Edge 30)
     Given the installed app with games (beta) switched on
@@ -169,6 +177,7 @@ Feature: Spice Run (Dune)
     And a run lasts 2 to 5 minutes
     And the vision card between levels is easy to read and does not stay too long
     And at night the player, the spice and the noise meter are easy to read, and the worm is harder to see but still noticeable
+    And rocks are easy to tell from the sand by day and at night, and it is clear that the worm cannot reach me on them
     And pause, going to the background and coming back work
     And "Back to book" is always reachable
     And it works offline after the first play

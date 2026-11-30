@@ -56,7 +56,7 @@ export default function start(k, {seed, canvas, reducedMotion, audio, settings, 
 - `phase(p)`: optional, called on every phase change (`start`, `play`, `paused`, `over`): start or fade the game's continuous sounds.
 - `destroy()`: remove anything you added, such as pointer listeners on `canvas`, and stop your sound layers.
 - `state()`: optional, for tests only.
-- `test`: test-only options from the test hook (`window.__gameTest.game`, below); `{}` in normal use. A game may read its own keys from it, for example Spice Run's `tuning` (overrides for `tuning.js`: one spice per level and a worm that stays still), so a test reaches a later level without playing it out.
+- `test`: test-only options from the test hook (`window.__gameTest.game`, below); `{}` in normal use. A game may read its own keys from it, for example Spice Run's `tuning` (overrides for `tuning.js`: one spice per level and a worm that stays still) and `level` (the level the run starts at), so a test reaches a later level without playing it out.
 - Resizing: check `k.width()` and `k.height()` each frame. KAPLAY resizes the canvas after the window's resize event.
 - Imports: only from your own package.
 
