@@ -197,7 +197,7 @@ def _rocks_placed(env):
         for p in s['spice']: assert not _on(p, o), (p, o)
 
 
-@step(r'I walk onto the nearest rock and stay there(?: while the worm (?:hunts me|roams))?')
+@step(r'I walk onto (?:the nearest|a nearby) rock and stay there(?: while the worm (?:hunts me|roams))?')
 def _to_rock(env):
     kb, held = env.page.keyboard, set()
     def hold(keys):
@@ -205,7 +205,9 @@ def _to_rock(env):
         for k in keys - held: kb.down(k)
         held.clear(); held.update(keys)
     s = state(env)
-    rock = min(s['rocks'], key=lambda o: (o['x'] - s['x']) ** 2 + (o['y'] - s['y']) ** 2)
+    # the rock you reach with the most room before the worm (the nearest one may lie toward a worm that already hunts you)
+    d = lambda p, o: ((p['x'] - o['x']) ** 2 + (p['y'] - o['y']) ** 2) ** 0.5
+    rock = max(s['rocks'], key=lambda o: d(s['worm'], o) - d(s, o))
     env.samples = []
     for _ in range(300):
         s = state(env); env.samples.append(s)
