@@ -64,6 +64,42 @@ export default [
      ]
     ],
     "default": "auto"
+   },
+   {
+    "id": "start",
+    "label": "Start at level",
+    "playtest": true,
+    "options": [
+     [
+      1,
+      "1"
+     ],
+     [
+      2,
+      "2"
+     ],
+     [
+      3,
+      "3"
+     ],
+     [
+      4,
+      "4"
+     ],
+     [
+      5,
+      "5"
+     ],
+     [
+      6,
+      "6"
+     ],
+     [
+      7,
+      "7"
+     ]
+    ],
+    "default": 1
    }
   ],
   "intro": "Betrayed and hunted, you have fled into the deep desert. The storm that hid you is still at your back, and something vast moves under the sand.",

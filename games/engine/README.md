@@ -12,13 +12,14 @@ The layer every book game runs in: the full-screen game screen, the loop, sound 
 ## Host API
 ```js
 import {open} from 'games/engine/shell.js';
-const h = await open(manifest, {best, saveBest, back, prefs, savePrefs, settings, saveSettings});
+const h = await open(manifest, {best, saveBest, back, prefs, savePrefs, settings, saveSettings, playtest});
 h.close();
 ```
 - `manifest`: the game's `game.json` (from the catalog).
 - `best(difficulty)`: the best score so far for that difficulty (`easy`, `normal` or `hard`; always `normal` for a game without difficulty). `saveBest(n, difficulty)`: store a new score, return `true` if it is a new best. `back()`: the player asked to leave.
 - `prefs`: the player's sound and vibration for all games, `{sound, vibrate}` (both `true` if missing). `savePrefs(prefs)`: called when the player changes one; the host stores it.
 - `settings`: this game's saved settings, `{difficulty, <option id>: value}` (may be empty). The engine keeps only values the game still offers and fills in defaults. `saveSettings(settings)`: called when the player changes one; the host stores it for this game.
+- `playtest`: `true` while the host's playtest tools are on; then settings marked `"playtest": true` are offered too (see Settings).
 - The engine loads `games/<slug>/game.js` (and `frame.css`) relative to itself, so the host page's location does not matter.
 
 ## Game package contract
@@ -38,7 +39,7 @@ A game lives in `games/<slug>/` (the slug is the folder name).
 | `help` | no | How-to-play lines on the start screen |
 | `tips` | no | `{reason: line}`: shown on the game-over screen for that reason |
 | `difficulty` | no | `true` to offer Easy / Normal / Hard in Settings |
-| `settings` | no | The game's own options in Settings: `[{id, label, options: [[value, label], …], default}]`. Values are strings, numbers or `true`/`false` (an on/off switch is `[[true, "On"], [false, "Off"]]`) |
+| `settings` | no | The game's own options in Settings: `[{id, label, options: [[value, label], …], default, playtest}]`. Values are strings, numbers or `true`/`false` (an on/off switch is `[[true, "On"], [false, "Off"]]`). `"playtest": true` marks a setting for testing, offered only while the host's playtest tools are on |
 
 ### `game.js`
 ```js
@@ -94,6 +95,8 @@ Rules: CSS and inline SVG only; leave the play area at least the screen width mi
 
 ## Settings
 **Settings** on the start, pause and game-over screens opens a panel (`#gameRoot[data-panel=settings]`; the phase stays as it was). Rows: Sound, Vibration (if the device can vibrate), Difficulty (if `difficulty`), then the game's `settings`. Each row is a group of buttons with `aria-pressed`. **Done** or Escape goes back: to the pause screen, or to the start screen with a new run if something changed. From the pause screen the run goes on unchanged and the pause screen says that the new settings start with the next run. Best scores are kept per difficulty; the start and game-over screens name the difficulty when it is not Normal. Design: `../README.md` section 4.8.
+
+**Playtest settings:** a setting marked `"playtest": true` shows only while the host passes `playtest: true`; otherwise the game does not get it and plays as with its default. A run that starts with any playtest setting away from its default is a **test run**: it saves no best score, gives no new-best cue, and the start and game-over screens say "Test run: the best score is not saved" (`.gtest`). With more than six rows the panel uses four columns in landscape, and a row with more than four choices (`.gset.wide`) spans two.
 
 ## Behaviour
 - Phases: `start` → `play` ⇄ `paused` → `over` → `play` (Play again). Exposed as `#gameRoot[data-phase]`, with the score in `data-score`.

@@ -128,12 +128,14 @@ One panel for every game, drawn by the engine in the game's frame style. It open
 | Vibration | where the device can vibrate | on the device, for all games | at once |
 | Difficulty: Easy / Normal / Hard | if the game sets `"difficulty": true` | on the device, per game | from the next run |
 | The game's own options | if the game lists `settings` | on the device, per game | from the next run |
+| Playtest settings (e.g. Spice Run's Start at level) | only with **Playtest tools in games** on (About page) | on the device, per game | from the next run |
 
 - **Normal is the tuning the author approved in playtests.** Each game decides what Easy and Hard change, in its `tuning.js` (Spice Run: the worm's hunting speed and the storm). Easy and Hard are first guesses until a playtest.
 - **From the next run:** a change from the start or game-over screen starts the next run with it; from the pause screen the run goes on unchanged and the pause screen says "Restart to use them now". So a run never changes difficulty halfway and its score stays honest.
 - **Best score per difficulty**, so an Easy run cannot set a best that Normal can never beat. The top bar shows the best for the run's difficulty; the start and game-over screens name the difficulty when it is not Normal. The book page shows "Best: 12", or "Best: Easy 20 · Normal 12 · Hard 5" once other difficulties have been played. Existing best scores count as Normal.
 - **Game options** are short choice lists (an on/off switch is a list of two). They are for comfort and accessibility (control size, helper marks), not to switch game features on and off; a game describes them in its README.
 - **Every new game:** its spec Q&A decides whether it offers difficulty, what Easy and Hard change, and which options it has, if any. Difficulty and options come after the game passes the success test, so Normal is tuned first; the rough build has only sound and vibration.
+- **Playtest settings** (decided 2026-11-30) help the author test later parts of a game on the phone without playing up to them. They are marked `"playtest": true` in `game.json` and show only while the About page's switch **Playtest tools in games** is on (this device only). A run that uses one away from its default saves no best score and says so on the start and game-over screens.
 - Not synced (section 7). No difficulty for Long Tour and Icebreaker yet: each gets it in its own PR, with a playtest.
 
 ## 5. Content and rights

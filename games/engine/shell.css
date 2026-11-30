@@ -26,7 +26,7 @@ html.game-open{overflow:hidden}
 /* settings panel: one row per setting, the choices as a row of buttons (the chosen one filled, aria-pressed) */
 .gsets{display:flex;flex-direction:column;gap:10px;text-align:left}
 .gset{display:flex;flex-direction:column;gap:4px}.gsetl{font-size:14px;font-weight:600}
-.gseg{display:flex;gap:6px}.gseg .gbtn{flex:1;padding:8px 6px;font-size:14px}
+.gseg{display:flex;gap:6px}.gseg .gbtn{flex:1;padding:8px 6px;font-size:14px;min-width:0}
 .gnote,.gdiff{font-size:14px;font-weight:600}
 @media (max-width:480px){.gbar{gap:6px;padding:6px}.gbl{display:none}.gscore{gap:8px}}   /* phone: leave room for the title */
 @media (max-height:520px){   /* landscape phone: keep panels short enough to need no scrolling */
@@ -34,4 +34,7 @@ html.game-open{overflow:hidden}
   .gpanel .gbig{font-size:16px}.gacts{flex-direction:row;flex-wrap:wrap;justify-content:center;margin-top:8px}.gbtn.big{font-size:16px;padding:8px 18px}
   #gameRoot[data-panel=settings] .gpanel{width:min(640px,calc(100% - 24px))}
   .gsets{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 12px}.gseg{gap:4px}.gseg .gbtn{min-height:38px;padding:4px 4px;font-size:13px;min-width:0}
+  /* more than six rows (e.g. with playtest settings): four columns on a wider panel, a row with many choices across two */
+  #gameRoot[data-panel=settings] .gpanel:has(.gsets.many){width:min(780px,calc(100% - 24px))}
+  .gsets.many{grid-template-columns:repeat(4,1fr)}.gsets.many .gset.wide{grid-column:span 2}
   .gpanel::before{display:none!important}}

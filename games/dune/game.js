@@ -59,7 +59,8 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
   let noise=0,storm=C.stormStart,t=0,score=0,alive=true,shake=0,spawnT=[];
   // levels: level, spice collected in it, time in it; card: the vision card between levels (null while playing a level)
   // test.level: test-only, start the run at this level (so a test reaches rocks without playing two levels first)
-  let level=test&&test.level||1,levelSpice=0,tInLevel=0,card=null,cardEnd='',playing=false;
+  // settings.start: the Start at level setting, offered only with the playtest tools on (a test run: no best score)
+  let level=test&&test.level||settings.start||1,levelSpice=0,tInLevel=0,card=null,cardEnd='',playing=false;
   // dark: how far night has fallen, 0 (day) to 1 (night); it fades at the start of a level (at once with reduced motion), never mid-level
   let dark=0;
   const spice=[];

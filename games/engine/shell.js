@@ -21,22 +21,27 @@ const ICON={on:SPK+'<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><
 const pkg=(g,file)=>new URL('../'+g.slug+'/'+file,import.meta.url).href;   // games/<slug>/<file>, wherever the host page lives
 
 const DIFF=[['easy','Easy'],['normal','Normal'],['hard','Hard']];
-/* The settings a game offers: difficulty if its manifest has "difficulty": true, then its own "settings" (README.md, Settings). */
-function settingDefs(g){
+/* The settings a game offers: difficulty if its manifest has "difficulty": true, then its own "settings" (README.md, Settings).
+   A setting marked "playtest": true is offered only while the host's playtest tools are on (opts.playtest); otherwise the game
+   does not get it at all, so it plays as with that setting's default. */
+function settingDefs(g,playtest){
   const defs=g.difficulty?[{id:'difficulty',label:'Difficulty',options:DIFF,default:'normal'}]:[];
-  for(const d of g.settings||[])if(d&&d.id&&d.id!=='difficulty'&&Array.isArray(d.options)&&d.options.length)defs.push(d);
+  for(const d of g.settings||[])if(d&&d.id&&d.id!=='difficulty'&&Array.isArray(d.options)&&d.options.length&&(!d.playtest||playtest))defs.push(d);
   return defs;
 }
+const defaultOf=d=>'default' in d?d.default:d.options[0][0];
 /* Saved values that the game still offers, defaults for the rest; difficulty is always there ('normal' if the game has none). */
 function cleanSettings(defs,saved){
   const out={difficulty:'normal'};saved=saved&&typeof saved==='object'?saved:{};
-  for(const d of defs){const ok=d.options.some(o=>o[0]===saved[d.id]);out[d.id]=ok?saved[d.id]:('default' in d?d.default:d.options[0][0])}
+  for(const d of defs){const ok=d.options.some(o=>o[0]===saved[d.id]);out[d.id]=ok?saved[d.id]:defaultOf(d)}
   return out;
 }
 
 /* g: the game's manifest (game.json).
    opts: {best(difficulty) -> n, saveBest(n, difficulty) -> isNewBest, back(), prefs: {sound, vibrate}, savePrefs(prefs),
-          settings, saveSettings(settings)}. Returns {close()}.
+          settings, saveSettings(settings), playtest}. Returns {close()}.
+   playtest: the host's playtest tools are on, so settings marked "playtest" are offered. A run that starts with any of them away
+   from its default is a test run: it saves no best score and says so on the start and game-over screens.
    prefs are the player's sound and vibration for all games (default: both on); settings are this game's difficulty and options.
    The host stores both. Best scores are kept per difficulty. */
 export async function open(g,opts){
@@ -66,7 +71,7 @@ export async function open(g,opts){
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const prefs=Object.assign({sound:true,vibrate:true},opts.prefs||{});
   const audio=createAudio(prefs),ui=uiSounds(audio);
-  const defs=settingDefs(meta);
+  const defs=settingDefs(meta,!!opts.playtest);
   let cfg=cleanSettings(defs,opts.settings),runCfg=cfg;   // cfg: the chosen settings; runCfg: the ones the current run started with
   const bestFor=d=>Math.max(0,Math.floor(+(typeof opts.best==='function'?opts.best(d):opts.best)||0));
   let game=null,phase='start',score=0,bestNow=0,closed=false,seedN=0,bestAtStart=0,bestCued=false,quietT=0;
@@ -83,6 +88,8 @@ export async function open(g,opts){
   }
   const diffName=d=>(DIFF.find(x=>x[0]===d)||DIFF[1])[1];
   const hardness=()=>meta.difficulty&&runCfg.difficulty!=='normal';   // say the difficulty only when it is not Normal
+  const testRun=()=>defs.some(d=>d.playtest&&runCfg[d.id]!==defaultOf(d));   // playtest settings in use: no best score
+  const TESTNOTE='Test run: the best score is not saved';
   const seed=()=>TEST&&TEST.seed!=null?TEST.seed:(Math.random()*2**31)|0;
 
   function newGame(){
@@ -91,7 +98,7 @@ export async function open(g,opts){
     runCfg=Object.assign({},cfg);bestNow=bestFor(runCfg.difficulty);$('#gBest').textContent=bestNow;
     seedN=seed();bestAtStart=bestNow;bestCued=false;
     game=mod.default(k,{seed:seedN,canvas,reducedMotion,audio,settings:Object.assign({},runCfg),
-      onScore:n=>{score=n;$('#gScore').textContent=n;if(!bestCued&&bestAtStart>0&&n>bestAtStart){bestCued=true;ui.best()}},
+      onScore:n=>{score=n;$('#gScore').textContent=n;if(!bestCued&&!testRun()&&bestAtStart>0&&n>bestAtStart){bestCued=true;ui.best()}},
       onGameOver:(n,reason,more)=>{score=n;over(reason,more&&more.detail)},test:TEST&&TEST.game||{}});
   }
   function setPhase(p){
@@ -107,7 +114,7 @@ export async function open(g,opts){
   const setBtn='<button type="button" class="gbtn ghost" data-g="settings">Settings</button>';
   function showStart(){
     panel.innerHTML=`<h2>${esc(g.title)}</h2>${meta.intro?`<p class="gintro">${esc(meta.intro)}</p>`:''}${(meta.help||[]).map(l=>`<p>${esc(l)}</p>`).join('')}
-      ${hardness()?`<p class="gdiff">Difficulty: ${diffName(runCfg.difficulty)}</p>`:''}
+      ${hardness()?`<p class="gdiff">Difficulty: ${diffName(runCfg.difficulty)}</p>`:''}${testRun()?`<p class="gdiff gtest">${TESTNOTE}</p>`:''}
       <div class="gacts"><button type="button" class="gbtn big" data-g="go">Start</button>${setBtn}${backBtn}</div>`;
     setPhase('start');
   }
@@ -125,12 +132,13 @@ export async function open(g,opts){
   /* Settings panel, from the start, pause or game-over screen; the phase stays as it was. Every choice is a row of buttons (aria-pressed). */
   let setFrom='start';
   function row(id,name,options,cur){
-    return `<div class="gset" role="group" aria-label="${esc(name)}"><span class="gsetl">${esc(name)}</span><span class="gseg">${options.map(([v,l])=>
+    return `<div class="gset${options.length>4?' wide':''}" role="group" aria-label="${esc(name)}"><span class="gsetl">${esc(name)}</span><span class="gseg">${options.map(([v,l])=>
       `<button type="button" class="gbtn${v===cur?'':' ghost'}" data-g="set" data-k="${esc(id)}" data-v="${esc(JSON.stringify(v))}" aria-pressed="${v===cur}">${esc(l)}</button>`).join('')}</span></div>`;
   }
   const ONOFF=[[true,'On'],[false,'Off']];
   function showSettings(focus){
-    panel.innerHTML=`<h2>Settings</h2><div class="gsets">${row('sound','Sound',ONOFF,audio.sound)}${audio.canVibrate?row('vibrate','Vibration',ONOFF,audio.vibration):''}
+    const many=2+defs.length>6;   // sound, vibration and the game's settings: more than six rows get a wider layout in landscape
+    panel.innerHTML=`<h2>Settings</h2><div class="gsets${many?' many':''}">${row('sound','Sound',ONOFF,audio.sound)}${audio.canVibrate?row('vibrate','Vibration',ONOFF,audio.vibration):''}
       ${defs.map(d=>row(d.id,d.label||d.id,d.options,cfg[d.id])).join('')}</div>
       <div class="gacts"><button type="button" class="gbtn big" data-g="done">Done</button></div>`;
     root.dataset.panel='settings';
@@ -148,11 +156,11 @@ export async function open(g,opts){
     else{if(setFrom==='over'||changed())newGame();showStart()}   // from the start or game-over screen: a fresh run, with the new settings
   }
   function over(reason,detail){
-    const isNew=opts.saveBest(score,runCfg.difficulty);
+    const test=testRun(),isNew=!test&&opts.saveBest(score,runCfg.difficulty);
     if(isNew){bestNow=score;$('#gBest').textContent=score;ui.newBest()}
     const bl=hardness()?`Best (${diffName(runCfg.difficulty)})`:'Best';
     panel.innerHTML=`<h2>${esc(reason||'Game over')}</h2><p class="gbig">${label}: <b id="gFinal">${score}</b></p>${detail?`<p class="gdetail">${esc(detail)}</p>`:''}
-      <p>${isNew?'New best score!':bl+': '+bestNow}</p>${meta.tips&&meta.tips[reason]?`<p class="gtip">${esc(meta.tips[reason])}</p>`:''}
+      <p>${test?`<span class="gtest">${TESTNOTE}</span>`:isNew?'New best score!':bl+': '+bestNow}</p>${meta.tips&&meta.tips[reason]?`<p class="gtip">${esc(meta.tips[reason])}</p>`:''}
       <div class="gacts"><button type="button" class="gbtn big" data-g="again">Play again</button>${setBtn}${backBtn}</div>`;
     setPhase('over');
   }
