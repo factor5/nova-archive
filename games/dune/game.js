@@ -217,10 +217,22 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
       const a=worm.trail[i];
       k.drawCircle({pos:V(a.x,a.y),radius:C.wormR*(1-i/worm.trail.length*0.6),color:col.worm,opacity:(0.18+0.4*(1-i/worm.trail.length))*faint});
     }
-    const rings=worm.state==='hunt'?3:1;
+    // hunting: where it last heard you, marked on the sand (a ring with a cross) with a dotted line from its head. While you are loud
+    // the mark sits on you; once you go quiet it stays behind, and if you are away from it when the worm gets there, the worm gives up
+    const hunt=worm.state==='hunt';
+    if(hunt){
+      const dx=worm.tx-worm.x,dy=worm.ty-worm.y,dist=Math.hypot(dx,dy);
+      for(let s=14;s<dist-12;s+=9)k.drawCircle({pos:V(worm.x+dx/dist*s,worm.y+dy/dist*s),radius:1.4,color:ringCol,opacity:0.45});
+      const pr=11+1.5*Math.sin(t*8);
+      k.drawCircle({pos:V(worm.tx,worm.ty),radius:pr,fill:false,outline:{width:2,color:ringCol},opacity:0.75});
+      k.drawLine({p1:V(worm.tx-pr*0.6,worm.ty-pr*0.6),p2:V(worm.tx+pr*0.6,worm.ty+pr*0.6),width:2,color:ringCol,opacity:0.75});
+      k.drawLine({p1:V(worm.tx-pr*0.6,worm.ty+pr*0.6),p2:V(worm.tx+pr*0.6,worm.ty-pr*0.6),width:2,color:ringCol,opacity:0.75});
+    }
+    // rings: one slow ring while it roams; three faster, thicker rings while it hunts
+    const rings=hunt?3:1;
     for(let r=0;r<rings;r++){
-      const ph=((t*1.5+r/rings)%1);
-      k.drawCircle({pos:V(worm.x,worm.y),radius:C.wormR+ph*26,fill:false,outline:{width:2,color:ringCol},opacity:(1-ph)*0.8});
+      const ph=((t*(hunt?2.4:1.5)+r/rings)%1);
+      k.drawCircle({pos:V(worm.x,worm.y),radius:C.wormR+ph*26,fill:false,outline:{width:hunt?3:2,color:ringCol},opacity:(1-ph)*0.8});
     }
     k.drawCircle({pos:V(worm.x,worm.y),radius:C.wormR,color:col.worm,outline:{width:2,color:col.ink},opacity:faint});
     // player
@@ -242,7 +254,8 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     k.drawRect({pos:V(mx,my),width:mw,height:14,color:col.quiet,opacity:0.55+0.35*dark,radius:4,outline:{width:2,color:col.ink}});
     k.drawRect({pos:V(mx+2,my+2),width:Math.max(0,(mw-4)*noise),height:10,color:loud?col.ink:col.meter,opacity:loud?1:0.6,radius:3});
     k.drawLine({p1:V(mx+2+(mw-4)*C.hearAt,my-3),p2:V(mx+2+(mw-4)*C.hearAt,my+17),width:2,color:col.ink});
-    k.drawText({text:loud?'NOISE: LOUD, the worm hears you':'noise',pos:V(mx,my+18),size:12,color:hud});
+    // under the meter: what the worm is doing (it hears you; it is still going to where it heard you; or nothing, it roams)
+    k.drawText({text:loud?'NOISE: LOUD, the worm hears you':worm.state==='hunt'?'Worm searching where it heard you':'noise',pos:V(mx,my+18),size:12,color:hud});
     // level and its spice (screen space, top right)
     k.drawText({text:'Level '+level+' · '+levelSpice+'/'+targetOf(level),pos:V(k.width()-12,my),size:14,color:hud,anchor:'topright'});
     // floating joystick
@@ -273,7 +286,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     update,draw,
     phase:p=>{playing=p==='play';snd.phase(p)},
     state:()=>({difficulty:settings.difficulty||'normal',joyR:C.joyR,ring,x:P.x,y:P.y,noise,storm,stormStart:C.stormStart,score,alive,t,
-      level,levelSpice,target:targetOf(level),card:!!card,night:isNight(level),dark,cardEnd,worm:{x:worm.x,y:worm.y,state:worm.state},spice:spice.map(s=>({x:s.x,y:s.y}))}),
+      level,levelSpice,target:targetOf(level),card:!!card,night:isNight(level),dark,cardEnd,worm:{x:worm.x,y:worm.y,state:worm.state,heard:worm.state==='hunt'?{x:worm.tx,y:worm.ty}:null},spice:spice.map(s=>({x:s.x,y:s.y}))}),
     destroy(){
       snd.stop();document.removeEventListener('keydown',key);
       canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);
