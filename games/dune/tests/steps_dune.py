@@ -91,6 +91,12 @@ def _ring(env, v):
     env.joy0 = getattr(env, 'joy0', None) or st['joyR']
 
 
+@step(r'the game shows the hunting mark "(?P<v>on|off)"')
+def _mark(env, v):
+    phase(env, 'play')
+    assert state(env)['mark'] == (v == 'on'), state(env)
+
+
 @step(r'the joystick is larger than before')
 def _bigger(env):
     assert state(env)['joyR'] > env.joy0, (state(env)['joyR'], env.joy0)

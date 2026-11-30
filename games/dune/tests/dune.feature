@@ -56,7 +56,7 @@ Feature: Spice Run (Dune)
     Given I am playing "Spice Run" fast from the Dune book page
     When I tap the game button "Pause"
     And I tap the game button "Settings"
-    Then the settings offer only "Sound, Vibration, Difficulty, Joystick size, Silent ring"
+    Then the settings offer only "Sound, Vibration, Difficulty, Joystick size, Silent ring, Hunting mark"
     And the setting "Difficulty" is "Normal"
     When I set "Difficulty" to "Hard"
     And I tap the game button "Done"
@@ -102,6 +102,26 @@ Feature: Spice Run (Dune)
     And I tap the game button "Restart"
     Then the game has the silent ring off
     And the joystick is larger than before
+
+  @GM-52
+  Scenario: The hunting mark shows on Easy by default, and can be turned on for Normal
+    Given I am playing "Spice Run" from the Dune book page
+    Then the game shows the hunting mark "off"
+    When I tap the game button "Pause"
+    And I tap the game button "Settings"
+    Then the setting "Hunting mark" is "Auto"
+    When I set "Difficulty" to "Easy"
+    And I tap the game button "Done"
+    And I tap the game button "Restart"
+    Then the game shows the hunting mark "on"
+    When I tap the game button "Pause"
+    And I tap the game button "Settings"
+    And I set "Difficulty" to "Normal"
+    And I set "Hunting mark" to "On"
+    And I tap the game button "Done"
+    And I tap the game button "Restart"
+    Then the game runs on "normal"
+    And the game shows the hunting mark "on"
 
   @GM-48 @mobile
   Scenario: The settings panel fits a phone in portrait and landscape

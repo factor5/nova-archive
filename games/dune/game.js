@@ -31,6 +31,8 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
   // test.tuning: test-only overrides from the engine's test hook (games/engine/README.md), e.g. one spice per level; never set in play
   const C=Object.assign({},BASE,D[settings.difficulty]||{},{joyR:JOY[settings.joystick]||BASE.joyR},test&&test.tuning||{});
   const ring=settings.ring!==false;
+  // hunting mark (where the hunting worm last heard you, and its dotted path there): Auto shows it on Easy only
+  const mark=settings.mark===true||(settings.mark!==false&&settings.difficulty==='easy');
   const targetOf=n=>C.targets[Math.min(n,C.targets.length)-1];   // spice to collect in level n; the last target repeats
   const R=rng(seed);
   const snd=sounds(audio);
@@ -217,10 +219,10 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
       const a=worm.trail[i];
       k.drawCircle({pos:V(a.x,a.y),radius:C.wormR*(1-i/worm.trail.length*0.6),color:col.worm,opacity:(0.18+0.4*(1-i/worm.trail.length))*faint});
     }
-    // hunting: where it last heard you, marked on the sand (a ring with a cross) with a dotted line from its head. While you are loud
+    // hunting (if the Hunting mark setting shows it): where it last heard you, marked on the sand (a ring with a cross) with a dotted line from its head. While you are loud
     // the mark sits on you; once you go quiet it stays behind, and if you are away from it when the worm gets there, the worm gives up
     const hunt=worm.state==='hunt';
-    if(hunt){
+    if(hunt&&mark){
       const dx=worm.tx-worm.x,dy=worm.ty-worm.y,dist=Math.hypot(dx,dy);
       for(let s=14;s<dist-12;s+=9)k.drawCircle({pos:V(worm.x+dx/dist*s,worm.y+dy/dist*s),radius:1.4,color:ringCol,opacity:0.45});
       const pr=11+1.5*Math.sin(t*8);
@@ -285,7 +287,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
   return {
     update,draw,
     phase:p=>{playing=p==='play';snd.phase(p)},
-    state:()=>({difficulty:settings.difficulty||'normal',joyR:C.joyR,ring,x:P.x,y:P.y,noise,storm,stormStart:C.stormStart,score,alive,t,
+    state:()=>({difficulty:settings.difficulty||'normal',joyR:C.joyR,ring,mark,x:P.x,y:P.y,noise,storm,stormStart:C.stormStart,score,alive,t,
       level,levelSpice,target:targetOf(level),card:!!card,night:isNight(level),dark,cardEnd,worm:{x:worm.x,y:worm.y,state:worm.state,heard:worm.state==='hunt'?{x:worm.tx,y:worm.ty}:null},spice:spice.map(s=>({x:s.x,y:s.y}))}),
     destroy(){
       snd.stop();document.removeEventListener('keydown',key);

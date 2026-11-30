@@ -45,6 +45,25 @@ export default [
      ]
     ],
     "default": true
+   },
+   {
+    "id": "mark",
+    "label": "Hunting mark",
+    "options": [
+     [
+      "auto",
+      "Auto"
+     ],
+     [
+      true,
+      "On"
+     ],
+     [
+      false,
+      "Off"
+     ]
+    ],
+    "default": "auto"
    }
   ],
   "intro": "Betrayed and hunted, you have fled into the deep desert. The storm that hid you is still at your back, and something vast moves under the sand.",
