@@ -113,9 +113,44 @@ def _playing_levels(env, long=None):
 
 
 # Harder levels (levels-spec.md 2.8): the level-5 switch, not how much faster the worm is (a tuning value)
-@step(r'I am playing "Spice Run" fast from level (?P<n>\d+) with one spice per level')
-def _playing_levels_from(env, n):
-    start_playing(env, 'Spice Run', 3, opts={'level': int(n), 'tuning': {'wormRoam': 0, 'wormHunt': 0, 'wormHuntLoud': 0, 'targets': [1]}})
+# Two worms (levels-spec.md 2.10): "a second worm that comes soon" brings it in 3 s into the level instead of waiting the tuned time
+# (at 3x speed about 1 s), so the test checks that it comes and where, not when.
+@step(r'I am playing "Spice Run" fast from level (?P<n>\d+) with one spice per level(?P<two> and a second worm that comes soon)?')
+def _playing_levels_from(env, n, two=None):
+    tuning = {'wormRoam': 0, 'wormHunt': 0, 'wormHuntLoud': 0, 'targets': [1]}
+    if two: tuning['worm2At'] = 3
+    start_playing(env, 'Spice Run', 3, opts={'level': int(n), 'tuning': tuning})
+
+
+@step(r'level (?P<n>\d+) keeps one worm')
+def _one_worm_stays(env, n):
+    env.page.wait_for_timeout(2000)   # longer than the second worm takes to come in level 7 here
+    s = state(env)
+    assert s['alive'] and not s['card'] and s['level'] == int(n) and not s['two'], s
+    assert len(s['worms']) == 1, s['worms']
+
+
+@step(r'level 7 starts with one worm')
+def _level7_one(env):
+    s = env.after_card
+    assert s['alive'] and not s['card'] and s['level'] == 7 and s['two'], s
+    assert len(s['worms']) == 1, s['worms']
+
+
+@step(r'I wait for the second worm')
+def _wait_worm2(env):
+    env.page.wait_for_function('__gameState().worms.length > 1 || !__gameState().alive', timeout=20000)
+
+
+@step(r'a second worm surfaced away from me and from the first worm')
+def _worm2_away(env):
+    s = state(env)
+    assert s['alive'] and len(s['worms']) == 2 and s['worms'][1]['second'] and not s['worms'][0]['second'], s
+    w1, w2 = s['worms'][0], s['worms'][1]['start']
+    d = lambda p, q: ((p['x'] - q['x']) ** 2 + (p['y'] - q['y']) ** 2) ** 0.5
+    # not a tuning check: only that it did not come up on top of you or of the first worm
+    assert d(w2, s) > 3 * TOUCH and d(w2, w1) > 3 * TOUCH, (w2, s['x'], s['y'], w1)
+    for o in s['rocks']: assert not _on(w2, o), (w2, o)
 
 
 @step(r'level (?P<n>\d+) has no water and the usual hearing')
@@ -208,15 +243,17 @@ def _night(env, n, when):
 # A worm that always hears you hunts you the whole time and is slow enough that walking to a rock is not a race; one that never hears
 # you only roams. "Dives quickly" makes it dive soon and often (and "stays under" keeps it under), so a test sees dives without
 # waiting; the checks are the rock and diving rules, not tuning.
-@step(r'I am playing "Spice Run" fast from level (?P<n>\d+) with a worm that (?P<ear>always|never) hears me(?P<dives> and dives quickly)?(?P<stay> and stays under)?(?P<nodive> and never dives)?')
-def _playing_rocks(env, n, ear, dives=None, stay=None, nodive=None):
+@step(r'I am playing "Spice Run" fast from level (?P<n>\d+) with a worm that (?P<ear>always|never) hears me(?P<dives> and dives quickly)?(?P<stay> and stays under)?(?P<nodive> and never dives)?(?P<two> and a second worm that comes soon)?')
+def _playing_rocks(env, n, ear, dives=None, stay=None, nodive=None, two=None):
     tuning = {'stormSpeed': 0}
     tuning.update({'hearAt': -1, 'wormHunt': 25, 'wormHuntLoud': 0} if ear == 'always' else {'hearAt': 2})
     # the warning ring lasts 3 s here, so the test's checks (coarse on a loaded machine) always see it before the worm comes up
     if nodive: tuning['diveEvery'] = [1000, 1000]
     if dives: tuning.update({'diveEvery': [0.3, 0.3], 'diveFor': [100, 100] if stay else [1, 1], 'surfaceWarn': 3})
+    if two: tuning['worm2At'] = 0.5
     env.level = int(n)
     start_playing(env, 'Spice Run', 3, opts={'level': env.level, 'tuning': tuning})
+    if two: env.page.wait_for_function('__gameState().worms.length > 1', timeout=10000)
 
 
 def _on(p, o, pad=0):
@@ -243,7 +280,8 @@ def _to_rock(env):
     s = state(env)
     # the rock you reach with the most room before the worm (the nearest one may lie toward a worm that already hunts you)
     d = lambda p, o: ((p['x'] - o['x']) ** 2 + (p['y'] - o['y']) ** 2) ** 0.5
-    rock = max(s['rocks'], key=lambda o: d(s['worm'], o) - d(s, o))
+    # (with two worms, the room before the nearer of them)
+    rock = max(s['rocks'], key=lambda o: min(d(w, o) for w in s['worms']) - d(s, o))
     env.samples = []
     # short key taps with the keys up between them, so the player moves only while a tap lasts: on a loaded test machine a check
     # can take long, and with keys held the player would run on meanwhile and could pass right over the rock
@@ -377,3 +415,14 @@ def _wait_stuck(env):
 def _stuck(env):
     s = state(env)
     assert s['alive'] and s['worm']['stuck'] and not s['worm']['under'] and s['puddle'] is None, s
+
+
+@step(r'both worms hunted me and never went onto a rock')
+def _both_hunt(env):
+    ss = [s for s in env.samples if len(s['worms']) == 2]
+    assert ss, 'the second worm never came'
+    for s in ss:
+        for w in s['worms']:
+            for o in s['rocks']: assert not _on(w, o), (w, o)
+    last = ss[-1]
+    assert all(w['state'] == 'hunt' for w in last['worms']), last['worms']

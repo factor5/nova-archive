@@ -33,6 +33,9 @@ export const C={
   puddleR:24,         // radius of the puddle; the worm is caught once its head is within puddleR + wormR/2 of the middle
   puddleLast:12,      // seconds before an unused puddle dries up
   wormStuck:3,        // seconds the worm stays stuck at the puddle, surfaced and harmless; then it roams on and the puddle is gone   // under the sand it is invisible but for a small wave above its head, every 1.6 s for 0.5 s (playtest Levels 5)
+  // two worms (levels-spec.md 2.10; level 7 on): the second surfaces this many seconds into the level, a little slower. First guesses
+  worm2At:15,         // seconds into the level before the second worm surfaces (at an edge far from you and from the first)
+  worm2Slow:0.9,      // the second worm's roam and hunt speeds and its speed-up, as a share of the first's
   // joystick, in screen pixels: full speed at joyR; nothing within joyDead; joyCurve > 1 gives more room for slow, quiet walking
   joyR:110, joyDead:8, joyCurve:1.6
 };
@@ -60,6 +63,7 @@ export const S={
   underGain:0.55, underGrowl:0.3,   // under the sand the rumble plays at 55% and the growl at 30%
   diveGain:0.12, riseGain:0.2,      // the hiss as it dives; the swell and burst as it comes up
   riseVibrate:200,                  // a short pulse when it starts to come up within this distance of you
-  waterGain:0.14,                   // picking up the flask, pouring it, and the worm thrashing in the puddle
+  waterGain:0.14,
+  worm2Deep:0.72,                   // the second worm's rumble and growl sit this much lower (pitch and filter), so the two are told apart by ear                   // picking up the flask, pouring it, and the worm thrashing in the puddle
   introWind:0.07, introThrum:0.09
 };

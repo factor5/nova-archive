@@ -5,7 +5,8 @@
    onto them, so standing on rock is safe from it. Level 2 and levels 4 on are played at night; from level 3 the worm dives
    under the sand from time to time (in level 3 only while it roams, from level 4 also while it hunts). From level 5 the hunting
    worm is faster. From level 6 it hears you sooner, and each level a flask of water lies on the sand: pour it (a tap) and a
-   worm that reaches the puddle is stuck there for a moment, surfaced and harmless.
+   worm that reaches the puddle is stuck there for a moment, surfaced and harmless. From level 7 a second worm, a little slower
+   and deeper-voiced, surfaces some seconds into the level; both hunt by your noise.
    The score is the run's total spice.
    World units: the shorter side of the play area is always 360 units, so the game feels the same on any screen.
    Implements the engine contract (games/engine/README.md); imports nothing outside this package. */
@@ -25,7 +26,7 @@ const LINES=[
   'The desert people walk without rhythm. The sand carries no sound of them.'
 ];
 /* What the card names as coming next, by the level about to start (levels-spec.md 2.3 and section 3). */
-const NEXT=n=>n===2?'Night falls':n===3?'The worm dives':n===4?'Night, and the worm dives while it hunts':n===5?'The worm is faster now':n===6?'A flask of water; the worm listens closer':'';
+const NEXT=n=>n===2?'Night falls':n===3?'The worm dives':n===4?'Night, and the worm dives while it hunts':n===5?'The worm is faster now':n===6?'A flask of water; the worm listens closer':n===7?'Two worms now':'';
 /* Night (levels-spec.md 2.4): level 2 and from level 4 on. */
 const isNight=n=>n===2||n>=4;
 /* Rocks (levels-spec.md 2.5): every level (level 3 on until the diving task; the author: rocks are there to make it easier). */
@@ -38,6 +39,8 @@ const isFaster=n=>n>=5;
 /* Level 6 on (levels-spec.md 2.9): water, and the worm hears you sooner (hearSharper in tuning.js, a factor for every difficulty). */
 const hasWater=n=>n>=6;
 const isSharper=n=>n>=6;
+/* Level 7 on (levels-spec.md 2.10): a second worm surfaces worm2At seconds into the level (task 7 part 1; the noise device is part 2). */
+const hasTwo=n=>n>=7;
 
 export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameOver,settings={},test={}}){
   // settings (README.md, Settings): difficulty replaces some tuning values; joystick size and the silent ring are the player's choice.
@@ -70,28 +73,37 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
   // whether you carry it, and the puddle you poured ({x,y,t}: t is the time before it dries up)
   let flask=null,carried=false,puddle=null;
   const hearAt=()=>C.hearAt*(isSharper(level)?C.hearSharper:1);
-  // the worm surfaces at a random point on the left, right or bottom edge (the storm holds the top), well away from you
-  function wormStart(){
+  // a worm surfaces at a random point on the left, right or bottom edge (the storm holds the top), well away from you
+  // and, for the second worm, from the first (far: try for that much room, else take the point with the most)
+  // second: the second worm (levels-spec.md 2.10), a little slower (worm2Slow) and deeper-voiced
+  function wormStart(second){
     let best=null;
-    for(let i=0;i<12;i++){
+    const far=second?Math.max(C.wormStartAway,Math.min(W,H)*0.6):C.wormStartAway;
+    for(let i=0;i<(second?24:12);i++){
       const side=Math.floor(R()*3);
       const p=side===0?{x:0,y:rnd(H*0.35,H)}:side===1?{x:W,y:rnd(H*0.35,H)}:{x:rnd(0,W),y:H};
       p.d=Math.hypot(p.x-P.x,p.y-P.y);
+      if(second)for(const o of worms)p.d=Math.min(p.d,Math.hypot(p.x-o.x,p.y-o.y));
       if(!best||p.d>best.d)best=p;
-      if(p.d>=C.wormStartAway)break;
+      if(p.d>=far)break;
     }
     const tx=rnd(W*0.2,W*0.8),ty=rnd(H*0.45,H*0.85);
     // dive: 'up' (above the sand), 'sink' (going under), 'under', 'rise' (the ring warns where it comes up); diveT: time left in that phase
     return {x:best.x,y:best.y,sx:best.x,sy:best.y,dir:Math.atan2(ty-best.y,tx-best.x),state:'roam',tx,ty,trail:[],speed:C.wormRoam,orbit:0,
-      dive:'up',diveT:rnd(C.diveEvery[0],C.diveEvery[1]),rx:0,ry:0,underAt:0,stuck:0};
+      dive:'up',diveT:rnd(C.diveEvery[0],C.diveEvery[1]),rx:0,ry:0,underAt:0,stuck:0,
+      second:!!second,slow:second?C.worm2Slow:1};
   }
-  const worm=wormStart();
-  function resetWorm(){Object.assign(worm,wormStart());for(let i=0;i<C.wormLen;i++)worm.trail.push({x:worm.x,y:worm.y})}
-  // somewhere new for the roaming worm to head for, off the rocks
-  function roamTo(){
+  // worms[0] is there from the start of every level; worms[1], the second worm, surfaces in level 7 on (levels-spec.md 2.10)
+  const worms=[];
+  const worm=wormStart();worms.push(worm);
+  const fillTrail=w=>{w.trail.length=0;for(let i=0;i<C.wormLen;i++)w.trail.push({x:w.x,y:w.y})};
+  function resetWorm(){worms.length=1;Object.assign(worm,wormStart());fillTrail(worm)}
+  function addWorm2(){const w=wormStart(true);fillTrail(w);worms.push(w);snd.surfaced()}
+  // somewhere new for a roaming worm to head for, off the rocks
+  function roamTo(w){
     for(let i=0;i<20;i++){
-      worm.tx=rnd(20,W-20);worm.ty=rnd(Math.max(storm,0)+40,H-20);
-      if(!rockAt(worm.tx,worm.ty,keepOff+16))return;
+      w.tx=rnd(20,W-20);w.ty=rnd(Math.max(storm,0)+40,H-20);
+      if(!rockAt(w.tx,w.ty,keepOff+16))return;
     }
   }
   /* Rocks at the start of a level (levels-spec.md 2.5): one to three patches, never in the storm, never where the worm surfaces,
@@ -110,7 +122,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
       const cracks=Array.from({length:2},()=>{const a=R()*6.28,b=a+rnd(-0.6,0.6);return [{x:Math.cos(a)*r*0.15,y:Math.sin(a)*r*0.15},{x:Math.cos(b)*r*0.7,y:Math.sin(b)*r*0.7}]});
       rocks.push({x,y,r,pts,cracks});
     }
-    if(rockAt(worm.tx,worm.ty,keepOff+16))roamTo();
+    if(rockAt(worm.tx,worm.ty,keepOff+16))roamTo(worm);
   }
   function placeSpice(){
     for(let i=0;i<40;i++){
@@ -138,7 +150,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
   placeRocks();
   for(let i=0;i<C.spiceCount;i++)placeSpice();
   placeFlask();
-  for(let i=0;i<C.wormLen;i++)worm.trail.push({x:worm.x,y:worm.y});
+  fillTrail(worm);
 
   /* Levels (levels-spec.md 2.1 to 2.3). The card stops the run's clock: nothing moves until it goes, by time or by a tap or key. */
   function clearLevel(){
@@ -187,8 +199,9 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     seenW=k.width();seenH=k.height();
     const W0=W,H0=H;measure();const sx=W/W0,sy=H/H0;
     const fit=(o,r)=>{o.x=clamp(o.x*sx,r,W-r);o.y=clamp(o.y*sy,r,H-r)};
-    fit(P,C.playerR);fit(worm,0);for(const s of spice)fit(s,20);if(flask)fit(flask,20);if(puddle)fit(puddle,0);for(const o of rocks){o.x*=sx;o.y*=sy}for(const a of worm.trail){a.x*=sx;a.y*=sy}
-    worm.tx*=sx;worm.ty*=sy;storm=storm>0?storm*sy:storm;
+    fit(P,C.playerR);for(const s of spice)fit(s,20);if(flask)fit(flask,20);if(puddle)fit(puddle,0);for(const o of rocks){o.x*=sx;o.y*=sy}
+    for(const w of worms){fit(w,0);for(const a of w.trail){a.x*=sx;a.y*=sy}w.tx*=sx;w.ty*=sy;w.rx*=sx;w.ry*=sy}
+    storm=storm>0?storm*sy:storm;
   };
 
   function input(){
@@ -214,7 +227,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
   /* Rocks in the worm's way (levels-spec.md 2.5). head: the way to where it is going, toT: how far that is, onT: the rock that place
      is on, if any. Near that rock it circles it (one way round, the shorter way first) until it hears you elsewhere or gives up;
      otherwise it heads past the edge of the nearest rock in its way. */
-  function steer(head,toT,onT){
+  function steer(worm,head,toT,onT){
     if(onT){
       const d=Math.hypot(worm.x-onT.x,worm.y-onT.y),ring=onT.r+keepOff+6;
       if(d<ring+C.rockLook*0.5){
@@ -240,8 +253,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
   /* Diving (levels-spec.md 2.7). Under the sand it moves, hears and steers round rocks as above, but cannot take you. It comes up
      when its time is over (in level 3, if it heard you while under, once it is near where it heard you), never close to you:
      first a ring on the sand marks the place for surfaceWarn while it holds still, and if you step into the ring it stays under. */
-  function diveStep(dt){
-    const w=worm;
+  function diveStep(w,dt){
     if(!dives(level)||w.stuck>0)return;
     w.diveT-=dt;
     const away=Math.hypot(w.x-P.x,w.y-P.y);
@@ -250,7 +262,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
       // in level 3 it does not dive while it hunts: it waits, and dives a little after it gives up
       if(w.state==='hunt'&&!divesHunting(level)){w.diveT=2;return}
       w.dive='sink';w.diveT=C.diveSink;snd.dive();
-      if(w.state==='roam')roamTo();   // hidden, it may change direction
+      if(w.state==='roam')roamTo(w);   // hidden, it may change direction
     }else if(w.dive==='sink'){
       if(w.diveT<=0){w.dive='under';w.diveT=rnd(C.diveFor[0],C.diveFor[1]);w.underAt=t}
     }else if(w.dive==='under'){
@@ -260,6 +272,42 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
       if(away<C.wormR+C.playerR+12){w.dive='under';w.diveT=0.8;w.underAt=t}   // you stepped into the ring: it stays under a moment longer
       else{w.dive='up';w.diveT=rnd(C.diveEvery[0],C.diveEvery[1]);snd.surfaced()}
     }
+  }
+
+  /* One worm's step: hears noise, hunts the last place it heard you, roams when it loses you, dives, steers round rocks, can be
+     caught by the puddle. Each worm hears and moves on its own; the second is a little slower (w.slow). True if it takes you. */
+  function wormStep(worm,dt,diff){
+    // stuck at a puddle (levels-spec.md 2.9) it neither hears nor moves; then it roams on, having lost you
+    if(worm.stuck>0){worm.stuck-=dt;if(worm.stuck<=0){worm.stuck=0;worm.state='roam';roamTo(worm)}}
+    else if(noise>hearAt()){if(worm.state!=='hunt')snd.warn();worm.state='hunt';worm.tx=P.x;worm.ty=P.y}
+    const toT=Math.hypot(worm.tx-worm.x,worm.ty-worm.y);
+    // where it heard you may be on rock: then it counts as there once it is as close as the rock lets it get
+    const onT=rockAt(worm.tx,worm.ty,keepOff);
+    const reach=onT?onT.r+keepOff-Math.hypot(worm.tx-onT.x,worm.ty-onT.y)+16:12;
+    if(toT<reach&&(worm.state==='roam'||noise<=hearAt())){
+      if(worm.state==='hunt')worm.state='roam';
+      roamTo(worm);
+    }
+    diveStep(worm,dt);
+    const head=steer(worm,Math.atan2(worm.ty-worm.y,worm.tx-worm.x),toT,onT);
+    const turn=C.wormTurn*Math.sqrt(diff)*dt;
+    worm.dir+=clamp(ang(head-worm.dir),-turn,turn);
+    const fast=isFaster(level)?C.wormFaster:1;
+    const wantSpeed=(worm.state==='hunt'?(C.wormHunt+C.wormHuntLoud*noise)*fast:C.wormRoam)*diff*worm.slow;
+    worm.speed=wantSpeed>worm.speed?Math.min(wantSpeed,worm.speed+C.wormAccel*fast*diff*worm.slow*dt):Math.max(wantSpeed,worm.speed-C.wormBrake*dt);
+    if(worm.dive==='rise'||worm.stuck>0)worm.speed=0;   // it holds still under the warning ring, and while stuck at a puddle
+    worm.x=clamp(worm.x+Math.cos(worm.dir)*worm.speed*dt,0,W);
+    worm.y=clamp(worm.y+Math.sin(worm.dir)*worm.speed*dt,0,H);
+    // the worm cannot go onto rock: if its turn was too wide, it slides along the edge
+    for(const o of rocks){
+      const dx=worm.x-o.x,dy=worm.y-o.y,dd=Math.hypot(dx,dy),z=o.r+keepOff;
+      if(dd<z){const a=dd?Math.atan2(dy,dx):worm.dir+Math.PI;worm.x=o.x+Math.cos(a)*z;worm.y=o.y+Math.sin(a)*z}
+    }
+    const last=worm.trail[0];
+    if(Math.hypot(worm.x-last.x,worm.y-last.y)>5){worm.trail.unshift({x:worm.x,y:worm.y});worm.trail.length=C.wormLen}
+    // a surfaced worm whose head reaches the puddle is stuck there, and the puddle is used up
+    if(puddle&&worm.dive==='up'&&!worm.stuck&&Math.hypot(worm.x-puddle.x,worm.y-puddle.y)<C.puddleR+C.wormR*0.5){worm.stuck=C.wormStuck;worm.speed=0;puddle=null;snd.stuck()}
+    return worm.dive==='up'&&!worm.stuck&&Math.hypot(worm.x-P.x,worm.y-P.y)<C.wormR+C.playerR&&!rockAt(P.x,P.y);
   }
 
   function update(dt){
@@ -279,44 +327,13 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     // noise follows speed; slow walking is silent
     const target=Math.pow(clamp((d-C.quietBelow)/(1-C.quietBelow),0,1),1.2);
     noise=target>noise?Math.min(target,noise+C.noiseUp*dt):Math.max(target,noise-C.noiseDown*dt);
-    // worm: hears noise, hunts the last place it heard you, roams when it loses you
-    // stuck at a puddle (levels-spec.md 2.9) it neither hears nor moves; then it roams on, having lost you
-    if(worm.stuck>0){worm.stuck-=dt;if(worm.stuck<=0){worm.stuck=0;worm.state='roam';roamTo()}}
-    else if(noise>hearAt()){if(worm.state!=='hunt')snd.warn();worm.state='hunt';worm.tx=P.x;worm.ty=P.y}
-    const toT=Math.hypot(worm.tx-worm.x,worm.ty-worm.y);
-    // where it heard you may be on rock: then it counts as there once it is as close as the rock lets it get
-    const onT=rockAt(worm.tx,worm.ty,keepOff);
-    const reach=onT?onT.r+keepOff-Math.hypot(worm.tx-onT.x,worm.ty-onT.y)+16:12;
-    if(toT<reach&&(worm.state==='roam'||noise<=hearAt())){
-      if(worm.state==='hunt')worm.state='roam';
-      roamTo();
-    }
-    diveStep(dt);
-    const head=steer(Math.atan2(worm.ty-worm.y,worm.tx-worm.x),toT,onT);
-    const turn=C.wormTurn*Math.sqrt(diff)*dt;
-    worm.dir+=clamp(ang(head-worm.dir),-turn,turn);
-    const fast=isFaster(level)?C.wormFaster:1;
-    const wantSpeed=(worm.state==='hunt'?(C.wormHunt+C.wormHuntLoud*noise)*fast:C.wormRoam)*diff;
-    worm.speed=wantSpeed>worm.speed?Math.min(wantSpeed,worm.speed+C.wormAccel*fast*diff*dt):Math.max(wantSpeed,worm.speed-C.wormBrake*dt);
-    if(worm.dive==='rise'||worm.stuck>0)worm.speed=0;   // it holds still under the warning ring, and while stuck at a puddle
-    worm.x=clamp(worm.x+Math.cos(worm.dir)*worm.speed*dt,0,W);
-    worm.y=clamp(worm.y+Math.sin(worm.dir)*worm.speed*dt,0,H);
-    // the worm cannot go onto rock: if its turn was too wide, it slides along the edge
-    for(const o of rocks){
-      const dx=worm.x-o.x,dy=worm.y-o.y,dd=Math.hypot(dx,dy),z=o.r+keepOff;
-      if(dd<z){const a=dd?Math.atan2(dy,dx):worm.dir+Math.PI;worm.x=o.x+Math.cos(a)*z;worm.y=o.y+Math.sin(a)*z}
-    }
-    const last=worm.trail[0];
-    if(Math.hypot(worm.x-last.x,worm.y-last.y)>5){worm.trail.unshift({x:worm.x,y:worm.y});worm.trail.length=C.wormLen}
-    // water (levels-spec.md 2.9): pick up the flask by walking over it; a surfaced worm whose head reaches the puddle is stuck there
+    // the second worm (levels-spec.md 2.10) surfaces worm2At seconds into the level
+    if(hasTwo(level)&&worms.length<2&&tInLevel>=C.worm2At)addWorm2();
+    for(const w of worms)if(wormStep(w,dt,diff)){end('Taken by the worm');return}
+    // water (levels-spec.md 2.9): pick up the flask by walking over it
     if(flask&&flask.y<storm)flask=null;   // lost to the storm
     if(flask&&Math.hypot(flask.x-P.x,flask.y-P.y)<C.pickup){flask=null;carried=true;snd.water()}
-    if(puddle){
-      puddle.t-=dt;
-      if(worm.dive==='up'&&!worm.stuck&&Math.hypot(worm.x-puddle.x,worm.y-puddle.y)<C.puddleR+C.wormR*0.5){worm.stuck=C.wormStuck;worm.speed=0;puddle=null;snd.stuck()}
-      else if(puddle.t<=0||puddle.y<storm)puddle=null;
-    }
-    if(worm.dive==='up'&&!worm.stuck&&Math.hypot(worm.x-P.x,worm.y-P.y)<C.wormR+C.playerR&&!rockAt(P.x,P.y)){end('Taken by the worm');return}
+    if(puddle){puddle.t-=dt;if(puddle.t<=0||puddle.y<storm)puddle=null}
     // storm closes in from the top
     storm+=C.stormSpeed*diff*dt;
     if(P.y-C.playerR<storm){end('Lost in the storm');return}
@@ -332,7 +349,9 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     }
     spawnT=spawnT.map(x=>x-dt);
     while(spawnT.length&&spawnT[0]<=0){spawnT.shift();placeSpice()}
-    snd.tick({dt,wormDist:Math.hypot(worm.x-P.x,worm.y-P.y),wormDx:worm.x-P.x,hunt:worm.state==='hunt',under:worm.dive!=='up',moved,share:d,stormGap:P.y-C.playerR-storm});
+    // each worm's rumble and growl, panned toward it; the second worm's are deeper (sounds.js)
+    const ear=w=>w&&{dist:Math.hypot(w.x-P.x,w.y-P.y),dx:w.x-P.x,hunt:w.state==='hunt',under:w.dive!=='up'};
+    snd.tick({dt,worm:ear(worms[0]),worm2:ear(worms[1]),moved,share:d,stormGap:P.y-C.playerR-storm});
   }
 
   /* Drawing. Danger is shown by shape and motion, not only colour (worm rings, striped storm, LOUD label). */
@@ -381,62 +400,65 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
       k.drawCircle({pos:V(puddle.x,puddle.y),radius:C.puddleR*(0.3+0.4*((t*0.8)%1)),fill:false,outline:{width:1.5,color:col.waterHi},opacity:0.6*left*(1-(t*0.8)%1)});
     }
     if(flask)drawFlask(flask.x,flask.y,1+0.12*Math.sin(t*4));
-    // worm: a moving ridge of sand with rings around its head; rings grow while it hunts.
-    // At night its body and ridge are fainter, but the rings (pale on the dark sand) and its sound still give it away
-    // vis: how much of the worm is above the sand (it fades out as it sinks; nothing of the body shows while it is under)
-    const vis=worm.dive==='up'?1:worm.dive==='sink'?Math.max(0,worm.diveT/C.diveSink):0;
-    const faint=(1-C.nightFaint*dark)*vis;
-    for(let i=worm.trail.length-1;i>0;i--){
-      const a=worm.trail[i];
-      k.drawCircle({pos:V(a.x,a.y),radius:C.wormR*(1-i/worm.trail.length*0.6),color:col.worm,opacity:(0.18+0.4*(1-i/worm.trail.length))*faint});
-    }
-    // under the sand it is invisible (its sound still carries), except for a small wave that rises above its head every waveEvery
-    // seconds for waveShow: a short arc curving the way it is heading (playtest Levels 5)
-    if(worm.dive==='under'){
-      const ph=(t-worm.underAt+C.waveEvery*0.5)%C.waveEvery;
-      if(ph<C.waveShow){
-        const q=ph/C.waveShow,op=Math.sin(Math.PI*q)*(0.6+0.2*dark),r=8+5*q;
-        const cx=worm.x-Math.cos(worm.dir)*r*0.6,cy=worm.y-Math.sin(worm.dir)*r*0.6,pts=[];
-        for(let i=0;i<=8;i++){const a=worm.dir-0.9+1.8*i/8;pts.push(V(cx+Math.cos(a)*r,cy+Math.sin(a)*r))}
-        k.drawLines({pts,width:2.5,color:ringCol,opacity:op});
+    // each worm in turn (the second, from level 7, is drawn like the first: the two are told apart by their sound)
+    for(const worm of worms){
+      // worm: a moving ridge of sand with rings around its head; rings grow while it hunts.
+      // At night its body and ridge are fainter, but the rings (pale on the dark sand) and its sound still give it away
+      // vis: how much of the worm is above the sand (it fades out as it sinks; nothing of the body shows while it is under)
+      const vis=worm.dive==='up'?1:worm.dive==='sink'?Math.max(0,worm.diveT/C.diveSink):0;
+      const faint=(1-C.nightFaint*dark)*vis;
+      for(let i=worm.trail.length-1;i>0;i--){
+        const a=worm.trail[i];
+        k.drawCircle({pos:V(a.x,a.y),radius:C.wormR*(1-i/worm.trail.length*0.6),color:col.worm,opacity:(0.18+0.4*(1-i/worm.trail.length))*faint});
       }
-    }
-    // coming up: a ring on the sand closes in on the place, which darkens, with grains thrown up around it
-    if(worm.dive==='rise'){
-      const q=1-Math.max(0,worm.diveT)/C.surfaceWarn;
-      k.drawCircle({pos:V(worm.rx,worm.ry),radius:C.wormR*(0.4+0.8*q),color:col.worm,opacity:0.15+0.35*q});
-      k.drawCircle({pos:V(worm.rx,worm.ry),radius:C.wormR+6+28*(1-q),fill:false,outline:{width:3,color:ringCol},opacity:0.9});
-      for(let i=0;i<8;i++){
-        const a=i/8*6.28+t*2,r=C.wormR+4+10*((t*3+i*0.37)%1);
-        k.drawCircle({pos:V(worm.rx+Math.cos(a)*r,worm.ry+Math.sin(a)*r),radius:1.6,color:ringCol,opacity:0.7*q});
+      // under the sand it is invisible (its sound still carries), except for a small wave that rises above its head every waveEvery
+      // seconds for waveShow: a short arc curving the way it is heading (playtest Levels 5)
+      if(worm.dive==='under'){
+        const ph=(t-worm.underAt+C.waveEvery*0.5)%C.waveEvery;
+        if(ph<C.waveShow){
+          const q=ph/C.waveShow,op=Math.sin(Math.PI*q)*(0.6+0.2*dark),r=8+5*q;
+          const cx=worm.x-Math.cos(worm.dir)*r*0.6,cy=worm.y-Math.sin(worm.dir)*r*0.6,pts=[];
+          for(let i=0;i<=8;i++){const a=worm.dir-0.9+1.8*i/8;pts.push(V(cx+Math.cos(a)*r,cy+Math.sin(a)*r))}
+          k.drawLines({pts,width:2.5,color:ringCol,opacity:op});
+        }
       }
+      // coming up: a ring on the sand closes in on the place, which darkens, with grains thrown up around it
+      if(worm.dive==='rise'){
+        const q=1-Math.max(0,worm.diveT)/C.surfaceWarn;
+        k.drawCircle({pos:V(worm.rx,worm.ry),radius:C.wormR*(0.4+0.8*q),color:col.worm,opacity:0.15+0.35*q});
+        k.drawCircle({pos:V(worm.rx,worm.ry),radius:C.wormR+6+28*(1-q),fill:false,outline:{width:3,color:ringCol},opacity:0.9});
+        for(let i=0;i<8;i++){
+          const a=i/8*6.28+t*2,r=C.wormR+4+10*((t*3+i*0.37)%1);
+          k.drawCircle({pos:V(worm.rx+Math.cos(a)*r,worm.ry+Math.sin(a)*r),radius:1.6,color:ringCol,opacity:0.7*q});
+        }
+      }
+      // hunting (if the Hunting mark setting shows it): where it last heard you, marked on the sand (a ring with a cross) with a dotted line from its head. While you are loud
+      // the mark sits on you; once you go quiet it stays behind, and if you are away from it when the worm gets there, the worm gives up
+      const hunt=worm.state==='hunt';
+      if(hunt&&mark){
+        const dx=worm.tx-worm.x,dy=worm.ty-worm.y,dist=Math.hypot(dx,dy);
+        // (no dotted line while it is under the sand, where it would give away where the worm is)
+        if(worm.dive!=='under')for(let s=14;s<dist-12;s+=9)k.drawCircle({pos:V(worm.x+dx/dist*s,worm.y+dy/dist*s),radius:1.4,color:ringCol,opacity:0.45});
+        const pr=11+1.5*Math.sin(t*8);
+        k.drawCircle({pos:V(worm.tx,worm.ty),radius:pr,fill:false,outline:{width:2,color:ringCol},opacity:0.75});
+        k.drawLine({p1:V(worm.tx-pr*0.6,worm.ty-pr*0.6),p2:V(worm.tx+pr*0.6,worm.ty+pr*0.6),width:2,color:ringCol,opacity:0.75});
+        k.drawLine({p1:V(worm.tx-pr*0.6,worm.ty+pr*0.6),p2:V(worm.tx+pr*0.6,worm.ty-pr*0.6),width:2,color:ringCol,opacity:0.75});
+      }
+      // rings: one slow ring while it roams; three faster, thicker rings while it hunts
+      // (they fade out with the body as it sinks, and do not show while it is under the sand)
+      const rings=hunt?3:1,ringOp=0.8*vis;
+      // stuck at a puddle: it thrashes (its head shakes) inside splashing rings of water
+      if(worm.stuck>0){
+        for(let r=0;r<3;r++){const ph=(t*3+r/3)%1;k.drawCircle({pos:V(worm.x,worm.y),radius:C.wormR+ph*22,fill:false,outline:{width:2.5,color:col.waterHi},opacity:(1-ph)*0.9})}
+        for(let i=0;i<6;i++){const a=i/6*6.28+t*5,r=C.wormR+6+8*((t*4+i*0.3)%1);k.drawCircle({pos:V(worm.x+Math.cos(a)*r,worm.y+Math.sin(a)*r),radius:2,color:col.water,opacity:0.8})}
+      }
+      for(let r=0;r<rings&&worm.dive!=='rise'&&!worm.stuck;r++){
+        const ph=((t*(hunt?2.4:1.5)+r/rings)%1);
+        k.drawCircle({pos:V(worm.x,worm.y),radius:C.wormR+ph*26,fill:false,outline:{width:hunt?3:2,color:ringCol},opacity:(1-ph)*ringOp});
+      }
+      const shakeX=worm.stuck>0&&!reducedMotion?Math.sin(t*40)*2:0;
+      if(vis>0)k.drawCircle({pos:V(worm.x+shakeX,worm.y),radius:C.wormR,color:col.worm,outline:{width:2,color:col.ink},opacity:faint});
     }
-    // hunting (if the Hunting mark setting shows it): where it last heard you, marked on the sand (a ring with a cross) with a dotted line from its head. While you are loud
-    // the mark sits on you; once you go quiet it stays behind, and if you are away from it when the worm gets there, the worm gives up
-    const hunt=worm.state==='hunt';
-    if(hunt&&mark){
-      const dx=worm.tx-worm.x,dy=worm.ty-worm.y,dist=Math.hypot(dx,dy);
-      // (no dotted line while it is under the sand, where it would give away where the worm is)
-      if(worm.dive!=='under')for(let s=14;s<dist-12;s+=9)k.drawCircle({pos:V(worm.x+dx/dist*s,worm.y+dy/dist*s),radius:1.4,color:ringCol,opacity:0.45});
-      const pr=11+1.5*Math.sin(t*8);
-      k.drawCircle({pos:V(worm.tx,worm.ty),radius:pr,fill:false,outline:{width:2,color:ringCol},opacity:0.75});
-      k.drawLine({p1:V(worm.tx-pr*0.6,worm.ty-pr*0.6),p2:V(worm.tx+pr*0.6,worm.ty+pr*0.6),width:2,color:ringCol,opacity:0.75});
-      k.drawLine({p1:V(worm.tx-pr*0.6,worm.ty+pr*0.6),p2:V(worm.tx+pr*0.6,worm.ty-pr*0.6),width:2,color:ringCol,opacity:0.75});
-    }
-    // rings: one slow ring while it roams; three faster, thicker rings while it hunts
-    // (they fade out with the body as it sinks, and do not show while it is under the sand)
-    const rings=hunt?3:1,ringOp=0.8*vis;
-    // stuck at a puddle: it thrashes (its head shakes) inside splashing rings of water
-    if(worm.stuck>0){
-      for(let r=0;r<3;r++){const ph=(t*3+r/3)%1;k.drawCircle({pos:V(worm.x,worm.y),radius:C.wormR+ph*22,fill:false,outline:{width:2.5,color:col.waterHi},opacity:(1-ph)*0.9})}
-      for(let i=0;i<6;i++){const a=i/6*6.28+t*5,r=C.wormR+6+8*((t*4+i*0.3)%1);k.drawCircle({pos:V(worm.x+Math.cos(a)*r,worm.y+Math.sin(a)*r),radius:2,color:col.water,opacity:0.8})}
-    }
-    for(let r=0;r<rings&&worm.dive!=='rise'&&!worm.stuck;r++){
-      const ph=((t*(hunt?2.4:1.5)+r/rings)%1);
-      k.drawCircle({pos:V(worm.x,worm.y),radius:C.wormR+ph*26,fill:false,outline:{width:hunt?3:2,color:ringCol},opacity:(1-ph)*ringOp});
-    }
-    const shakeX=worm.stuck>0&&!reducedMotion?Math.sin(t*40)*2:0;
-    if(vis>0)k.drawCircle({pos:V(worm.x+shakeX,worm.y),radius:C.wormR,color:col.worm,outline:{width:2,color:col.ink},opacity:faint});
     // player
     k.drawCircle({pos:V(P.x,P.y),radius:C.playerR+3,color:col.ink,opacity:0.25});
     k.drawCircle({pos:V(P.x,P.y),radius:C.playerR,color:col.player,outline:{width:2.5,color:col.ink}});
@@ -457,7 +479,9 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     k.drawRect({pos:V(mx+2,my+2),width:Math.max(0,(mw-4)*noise),height:10,color:loud?col.ink:col.meter,opacity:loud?1:0.6,radius:3});
     k.drawLine({p1:V(mx+2+(mw-4)*hearAt(),my-3),p2:V(mx+2+(mw-4)*hearAt(),my+17),width:2,color:col.ink});
     // under the meter: what the worm is doing (it hears you; it is still going to where it heard you; or nothing, it roams)
-    k.drawText({text:worm.stuck>0?'The worm is stuck in the water':loud?'NOISE: LOUD, the worm hears you':worm.state==='hunt'?'Worm searching where it heard you':worm.dive!=='up'?'The worm is under the sand':'noise',pos:V(mx,my+18),size:12,color:hud});
+    // (with two worms: stuck or searching if either is, under the sand only while both are)
+    const anyStuck=worms.some(w=>w.stuck>0),anyHunt=worms.some(w=>w.state==='hunt'),allUnder=worms.every(w=>w.dive!=='up');
+    k.drawText({text:anyStuck?'The worm is stuck in the water':loud?'NOISE: LOUD, the worm hears you':anyHunt?'Worm searching where it heard you':allUnder?'The worm is under the sand':'noise',pos:V(mx,my+18),size:12,color:hud});
     // level and its spice (screen space, top right)
     k.drawText({text:'Level '+level+' · '+levelSpice+'/'+targetOf(level),pos:V(k.width()-12,my),size:14,color:hud,anchor:'topright'});
     // the water you carry: the flask under the level, with how to pour it
@@ -499,7 +523,8 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     update,draw,
     phase:p=>{playing=p==='play';snd.phase(p)},
     state:()=>({difficulty:settings.difficulty||'normal',joyR:C.joyR,ring,mark,x:P.x,y:P.y,noise,storm,stormStart:C.stormStart,score,alive,t,
-      level,levelSpice,target:targetOf(level),card:!!card,cardNext:card?card.next:'',night:isNight(level),faster:isFaster(level),sharper:isSharper(level),hearAt:hearAt(),flask:flask?{x:flask.x,y:flask.y}:null,carried,puddle:puddle?{x:puddle.x,y:puddle.y}:null,dark,rocks:rocks.map(o=>({x:o.x,y:o.y,r:o.r})),onRock:!!rockAt(P.x,P.y),cardEnd,worm:{x:worm.x,y:worm.y,start:{x:worm.sx,y:worm.sy},state:worm.state,dive:worm.dive,under:worm.dive!=='up',rise:worm.dive==='rise'?{x:worm.rx,y:worm.ry}:null,heard:worm.state==='hunt'?{x:worm.tx,y:worm.ty}:null,stuck:worm.stuck>0},spice:spice.map(s=>({x:s.x,y:s.y}))}),
+      level,levelSpice,target:targetOf(level),card:!!card,cardNext:card?card.next:'',night:isNight(level),faster:isFaster(level),sharper:isSharper(level),hearAt:hearAt(),flask:flask?{x:flask.x,y:flask.y}:null,carried,puddle:puddle?{x:puddle.x,y:puddle.y}:null,dark,rocks:rocks.map(o=>({x:o.x,y:o.y,r:o.r})),onRock:!!rockAt(P.x,P.y),cardEnd,worm:{x:worm.x,y:worm.y,start:{x:worm.sx,y:worm.sy},state:worm.state,dive:worm.dive,under:worm.dive!=='up',rise:worm.dive==='rise'?{x:worm.rx,y:worm.ry}:null,heard:worm.state==='hunt'?{x:worm.tx,y:worm.ty}:null,stuck:worm.stuck>0},
+      two:hasTwo(level),worms:worms.map(w=>({x:w.x,y:w.y,start:{x:w.sx,y:w.sy},second:w.second,state:w.state,under:w.dive!=='up',stuck:w.stuck>0})),spice:spice.map(s=>({x:s.x,y:s.y}))}),
     destroy(){
       snd.stop();document.removeEventListener('keydown',key);
       canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);
