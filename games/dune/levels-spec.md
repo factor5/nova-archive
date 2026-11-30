@@ -82,7 +82,7 @@ One PR each, each from a new branch started from the latest `main`, each followe
 - Tests: in level 3 the worm never enters a rock (check its position against the rocks in `state()` over a fast run); spice and the worm's start are never on rock.
 
 ### Later (not in this plan)
-Rich patches and water (level 4), diving, a second worm or storm waves (level 5 and on), riding the worm, and the noise device (the author's idea 12, 2026-11-30: one per level, found among the rocks, so after task 3): each from `README.md` 10.1, with its own Q&A when its turn comes.
+Rich patches and water (level 4), diving, a second worm or storm waves (level 5 and on), riding the worm, and the noise device (the author's idea 12, decided 2026-11-30: fits the book; one per level, found among the rocks, so after task 3, never carried over; planted with a quick tap, Space on a keyboard; beats for 8 s): each from `README.md` 10.1, with its own Q&A when its turn comes.
 
 ## 5. Rules that apply to every task
 - **Tests cover wiring and logic that could break silently, never tuning values** (targets, speeds, durations). The author checks feel on the phone (`../README.md` 9.1).
