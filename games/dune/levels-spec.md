@@ -1,6 +1,6 @@
 # Spice Run levels: spec and task plan
 
-Status: **agreed** (2026-11-29). Task 1 (levels framework) built; vision lines in section 3 approved by the author as written (2026-11-29). Task 2 (night) built (2026-11-30), with the card's time raised from 4 to 8 s after the playtest of task 1. Task 3 (rocks) built (2026-11-30); the author confirmed rocks fit the book (see 2.5). Task 4 (diving, with rocks moved to every level) agreed and built (2026-11-30, section 1.1 and 2.7); its card names and rocks line approved by the author. Written so the work can start from a clean context: everything needed is in this file and the files it links.
+Status: **agreed** (2026-11-29). Task 1 (levels framework) built; vision lines in section 3 approved by the author as written (2026-11-29). Task 2 (night) built (2026-11-30), with the card's time raised from 4 to 8 s after the playtest of task 1. Task 3 (rocks) built (2026-11-30); the author confirmed rocks fit the book (see 2.5). Task 4 (diving, with rocks moved to every level) agreed and built (2026-11-30, section 1.1 and 2.7); its card names and rocks line approved by the author. Levels 5 to 8 planned (author, 2026-11-30, section 1.2; tasks 5 to 8 in section 4), each with its own Q&A when its turn comes. Written so the work can start from a clean context: everything needed is in this file and the files it links.
 
 Background: `README.md` section 10 (improvement ideas; 10.2 is the level plan this spec turns into tasks). General rules for all games: `../README.md` (content rules in section 5, settings in 4.8, tests in 9.1, PRs in 9.4). Engine contract: `../engine/README.md`.
 
@@ -16,6 +16,13 @@ Background: `README.md` section 10 (improvement ideas; 10.2 is the level plan th
 3. **While it is under the sand** a faint ripple moves where it is (since playtest Levels 5: only a small wave above it from time to time, section 2.7) and its rumble stays on, quieter and panned toward it; before it comes up, a ring on the sand warns where.
 4. **Under the sand it cannot take you.** It never comes up on you or on rock.
 
+### 1.2 Plan for levels 5 to 8 (author, 2026-11-30)
+1. **Level 5: a step harder**, for example a faster worm. No new feature.
+2. **Level 6: water**, which helps the player (`README.md` 10.1 idea 6).
+3. **Level 7: two worms, and the noise device** (ideas 3 and 12).
+4. **Level 8: storm waves** (idea 3).
+5. The other ideas come after these (`README.md` 10.3).
+
 ## 2. Design
 ### 2.1 Run structure
 | Level | Spice to collect in the level | New | Running total at the end |
@@ -23,7 +30,13 @@ Background: `README.md` section 10 (improvement ideas; 10.2 is the level plan th
 | 1 | 8 | Rocks (section 2.5; level 3 on until task 4) | 8 |
 | 2 | 12 | Night (section 2.4) | 20 |
 | 3 | 16 | The worm dives while it roams (section 2.7) | 36 |
-| 4 and on | 20 each | Night, and the worm dives also while it hunts; later rich patches, water, a second worm (`README.md` 10.1) | |
+| 4 | 20 | Night, and the worm dives also while it hunts (section 2.7) | 56 |
+| 5 | 20 | Planned (task 5): a step harder, for example a faster worm | 76 |
+| 6 | 20 | Planned (task 6): water, which helps the player | 96 |
+| 7 | 20 | Planned (task 7): two worms, and the noise device | 116 |
+| 8 and on | 20 each | Planned (task 8): storm waves | |
+
+Night and diving while it hunts stay on in every level from 4, and each new feature stays on in the levels after the one that brings it. Until tasks 5 to 8 are built, levels 5 and on play as level 4.
 
 Rocks lie on the sand in every level.
 
@@ -107,8 +120,25 @@ One PR each, each from a new branch started from the latest `main`, each followe
 - State exposes the worm's `dive` phase, `under` and the `rise` point while the ring shows.
 - Tests (no tuning values; through the test hook a worm that dives soon and often): rocks from level 1 and no diving there; in level 3 a roaming worm dives and comes up behind the ring, away from you and never on rock; in level 3 a hunting worm does not dive; from level 4 a hunting worm dives and passes under you without taking you.
 
+### Done
+Tasks 1 to 4: levels framework (#30), night (#31), rocks (#33), diving and rocks from level 1 (#34; the look under the sand changed in #35).
+
+### Task 5: level 5, a step harder (planned)
+- No new feature: the level feels harder, for example a faster worm (author, 2026-11-30). Open for its Q&A: what gets harder (worm hunt speed, its speed-up, turning, how often it dives, the storm) and by how much; whether it is a one-off step at level 5 or keeps rising after it; how Easy and Hard follow.
+- Card name before level 5 (draft for approval in its Q&A).
+
+### Task 6: level 6, water (planned)
+- `README.md` 10.1 idea 6: water helps the player by slowing or stopping the worm for a while. Open for its Q&A: whether it fits the book (water as harmful to the worm is not on the plot page; the author decides, as with rocks); flask carried or drops on the sand; how it is used (tap, Space) and what it does exactly; how rare (it must not remove the danger); how it shows at night.
+
+### Task 7: level 7, two worms and the noise device (planned)
+- A second worm (idea 3) and the noise device (idea 12, decided 2026-11-30: fits the book; one per level, found among the rocks, never carried over; planted with a quick tap, Space on a keyboard; beats for 8 s).
+- Open for its Q&A: where and when the second worm surfaces; whether both hunt you at once or one roams; how their sounds stay apart; whether the device draws both worms; what happens if its 8 s run out before a worm reaches it (first guess: back to hunting by your noise). Large enough to split into two PRs (second worm first, then the device), decided in the Q&A.
+
+### Task 8: level 8 and on, storm waves (planned)
+- Idea 3: the storm comes in waves instead of a steady crawl. Open for its Q&A: the rhythm of the waves, how a wave is telegraphed (sound, the storm front), and how spice pushing the storm back works with waves.
+
 ### Later (not in this plan)
-Rich patches and water (level 4), a second worm or storm waves (level 5 and on), riding the worm, and the noise device (the author's idea 12, decided 2026-11-30: fits the book; one per level, found among the rocks, so after task 3, never carried over; planted with a quick tap, Space on a keyboard; beats for 8 s): each from `README.md` 10.1, with its own Q&A when its turn comes.
+In this order unless the author picks otherwise (`README.md` 10.3): rich patches (idea 2, needs the author's book-fit decision), polish (idea 5: near-miss feedback, a stats line on the game-over screen; the surfacing warning is done with the ring), visions at milestones showing where the worm heads next (idea 1; the vision card covers the rest), riding the worm (idea 4, the largest build). Each from `README.md` 10.1, with its own Q&A when its turn comes.
 
 ## 5. Rules that apply to every task
 - **Tests cover wiring and logic that could break silently, never tuning values** (targets, speeds, durations). The author checks feel on the phone (`../README.md` 9.1).
