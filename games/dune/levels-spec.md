@@ -34,6 +34,14 @@ Background: `README.md` section 10 (improvement ideas; 10.2 is the level plan th
 3. **Harder step for level 6: sharper hearing** (section 2.8 idea 4).
 4. Card name before level 6: **"A flask of water; the worm listens closer"**.
 
+### 1.5 Decisions for level 7 (author, 2026-11-30, task 7 Q&A)
+1. **Both worms hunt by noise**, each like today's worm (roams, hunts when it hears you, dives as from level 4). The second surfaces about 15 s into the level at an edge far from you and from the first worm; it is a little slower and its rumble deeper, so the two are told apart by ear.
+2. **The noise device draws both worms**: while it beats (8 s) both head for it and ignore your noise; a worm that reaches it swallows it; if the 8 s run out first, both go back to hunting by your noise.
+3. **Two buttons on screen** for water and the device (instead of a tap), since both can be carried at once. Keyboard keys to be picked in the build (Space is taken by water today; WASD moves).
+4. **No extra harder step at level 7**: the second worm is hard enough.
+5. **Two PRs**: the second worm first, then the device.
+6. Still open: the card name before level 7 (draft for approval), and whether the How to play line and HUD texts from task 6 are approved (PR #38 merged 2026-11-30 without an explicit word on them).
+
 ## 2. Design
 ### 2.1 Run structure
 | Level | Spice to collect in the level | New | Running total at the end |
@@ -165,7 +173,7 @@ Tasks 1 to 5: levels framework (#30), night (#31), rocks (#33), diving and rocks
 - Texts for the author's approval: the How to play line "From level 6, pick up the flask of water and tap (Space on a keyboard) to pour it: a worm that reaches the puddle is stuck there for a moment."; the HUD "Tap to pour"; the line under the noise meter "The worm is stuck in the water".
 - Tests (no tuning values): level 5 has no water and the usual hearing, the card names the water, level 6 has a flask (not on rock) and the sharper hearing; picking up the flask, a tap pours a puddle where you stand, and a hunting worm that reaches it is stuck above the sand without taking you (worm that always hears you, never dives, storm still).
 
-### Task 7: level 7, two worms and the noise device (planned)
+### Task 7: level 7, two worms and the noise device (agreed, section 1.5; to build)
 - A second worm (idea 3) and the noise device (idea 12, decided 2026-11-30: fits the book; one per level, found among the rocks, never carried over; planted with a quick tap, Space on a keyboard; beats for 8 s).
 - Open for its Q&A: where and when the second worm surfaces; whether both hunt you at once or one roams; how their sounds stay apart; whether the device draws both worms; what happens if its 8 s run out before a worm reaches it (first guess: back to hunting by your noise). Large enough to split into two PRs (second worm first, then the device), decided in the Q&A.
 
