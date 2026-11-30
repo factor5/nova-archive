@@ -1,6 +1,6 @@
 # Spice Run levels: spec and task plan
 
-Status: **agreed** (2026-11-29). Task 1 (levels framework) built; vision lines in section 3 approved by the author as written (2026-11-29). Task 2 (night) built (2026-11-30), with the card's time raised from 4 to 8 s after the playtest of task 1. Task 3 (rocks) built (2026-11-30); the author confirmed rocks fit the book (see 2.5). Task 4 (diving, with rocks moved to every level) agreed and built (2026-11-30, section 1.1 and 2.7); its card names and rocks line approved by the author. Levels 5 to 8 planned (author, 2026-11-30, section 1.2; tasks 5 to 8 in section 4), each with its own Q&A when its turn comes. Task 5 (level 5, a faster worm) agreed and built (2026-11-30, section 1.3 and 2.8). Task 6 (level 6, water and sharper hearing) agreed and built (2026-11-30, section 1.4 and 2.9); its card name approved by the author, its How to play line and HUD texts still to approve. Written so the work can start from a clean context: everything needed is in this file and the files it links.
+Status: **agreed** (2026-11-29). Task 1 (levels framework) built; vision lines in section 3 approved by the author as written (2026-11-29). Task 2 (night) built (2026-11-30), with the card's time raised from 4 to 8 s after the playtest of task 1. Task 3 (rocks) built (2026-11-30); the author confirmed rocks fit the book (see 2.5). Task 4 (diving, with rocks moved to every level) agreed and built (2026-11-30, section 1.1 and 2.7); its card names and rocks line approved by the author. Levels 5 to 8 planned (author, 2026-11-30, section 1.2; tasks 5 to 8 in section 4), each with its own Q&A when its turn comes. Task 5 (level 5, a faster worm) agreed and built (2026-11-30, section 1.3 and 2.8). Task 6 (level 6, water and sharper hearing) agreed and built (2026-11-30, section 1.4 and 2.9); its card name approved by the author, its How to play line and HUD texts still to approve. Task 7 agreed (2026-11-30, section 1.5); part 1, the second worm, built (2026-11-30, section 2.10), its card name a draft for approval; part 2, the noise device, to build. Written so the work can start from a clean context: everything needed is in this file and the files it links.
 
 Background: `README.md` section 10 (improvement ideas; 10.2 is the level plan this spec turns into tasks). General rules for all games: `../README.md` (content rules in section 5, settings in 4.8, tests in 9.1, PRs in 9.4). Engine contract: `../engine/README.md`.
 
@@ -40,7 +40,7 @@ Background: `README.md` section 10 (improvement ideas; 10.2 is the level plan th
 3. **Two buttons on screen** for water and the device (instead of a tap), since both can be carried at once. Keyboard keys to be picked in the build (Space is taken by water today; WASD moves).
 4. **No extra harder step at level 7**: the second worm is hard enough.
 5. **Two PRs**: the second worm first, then the device.
-6. Still open: the card name before level 7 (draft for approval), and whether the How to play line and HUD texts from task 6 are approved (PR #38 merged 2026-11-30 without an explicit word on them).
+6. Still open: the card name before level 7 (draft for approval: "Two worms now", in the build since part 1; to revise for the device in part 2), and whether the How to play line and HUD texts from task 6 are approved (PR #38 merged 2026-11-30 without an explicit word on them).
 
 ## 2. Design
 ### 2.1 Run structure
@@ -52,10 +52,10 @@ Background: `README.md` section 10 (improvement ideas; 10.2 is the level plan th
 | 4 | 20 | Night, and the worm dives also while it hunts (section 2.7) | 56 |
 | 5 | 20 | The hunting worm is faster (section 2.8) | 76 |
 | 6 | 20 | A flask of water, and the worm hears you sooner (section 2.9) | 96 |
-| 7 | 20 | Planned (task 7): two worms, and the noise device | 116 |
+| 7 | 20 | A second worm (section 2.10); the noise device to come (task 7 part 2) | 116 |
 | 8 and on | 20 each | Planned (task 8): storm waves | |
 
-Night and diving while it hunts stay on in every level from 4, and each new feature stays on in the levels after the one that brings it. The faster worm stays on from level 5, water and sharper hearing from level 6. Until tasks 7 and 8 are built, levels 7 and on play as level 6.
+Night and diving while it hunts stay on in every level from 4, and each new feature stays on in the levels after the one that brings it. The faster worm stays on from level 5, water and sharper hearing from level 6. The second worm stays on from level 7. Until task 7 part 2 and task 8 are built, levels 7 and on have no device and no storm waves.
 
 Rocks lie on the sand in every level.
 
@@ -121,6 +121,17 @@ Decisions 1.4.
 - **Sharper hearing:** from level 6 the worm hears you at `hearSharper` (0.8, first guess) times the hearing level, for every difficulty; the mark on the noise meter moves with it.
 - State exposes `flask`, `carried`, `puddle`, `sharper`, `hearAt` and the worm's `stuck`.
 
+### 2.10 Two worms (level 7 on; task 7 part 1)
+Decisions 1.5 (1 and 4).
+- **The second worm** surfaces `worm2At` (15 s, first guess) into the level, at a point on the left, right or bottom edge as far as it can from you and from the first worm (it tries for 0.6 of the shorter side, never less than `wormStartAway`), with the burst of sand of a worm breaking the surface. It is gone when the level ends; the next level brings it again after `worm2At`.
+- **It behaves like the first:** it roams, hunts when it hears you (the same hearing level, sharper from level 6), dives as from level 4, steers round rocks, can be caught by the puddle (the first worm to reach it uses it up) and takes you if it touches you above the sand. Each worm hears and moves on its own.
+- **A little slower:** its roam and hunt speeds and its speed-up are `worm2Slow` (0.9, first guess) times the first worm's, after the faster-worm step.
+- **Told apart by ear:** it has its own rumble and growl, panned toward it, pitched and filtered `worm2Deep` (0.72) lower and pulsing slower. It is drawn like the first worm.
+- **The line under the noise meter** keeps its texts: stuck or searching if either worm is, "The worm is under the sand" only while both are.
+- No extra harder step at level 7 (decision 1.5.4).
+- Card name before level 7 (draft, for the author's approval): **"Two worms now"**. Part 2 may change it to name the device too.
+- State exposes `two` and `worms` (each with `x`, `y`, `start`, `second`, `state`, `under`, `stuck`); `worm` stays the first worm.
+
 ### 2.6 Screens and text
 - **HUD:** "Level 2 · 5/12" drawn in the canvas at the top right (the noise meter is at the top left).
 - **Game over:** add a line "Reached level 3". This needs a small engine addition: an optional detail line, for example `onGameOver(score, reason, {detail})`, shown under the score. Update `../engine/README.md`. The tips stay keyed by reason.
@@ -160,7 +171,7 @@ One PR each, each from a new branch started from the latest `main`, each followe
 - Tests (no tuning values; through the test hook a worm that dives soon and often): rocks from level 1 and no diving there; in level 3 a roaming worm dives and comes up behind the ring, away from you and never on rock; in level 3 a hunting worm does not dive; from level 4 a hunting worm dives and passes under you without taking you.
 
 ### Done
-Tasks 1 to 5: levels framework (#30), night (#31), rocks (#33), diving and rocks from level 1 (#34; the look under the sand changed in #35), a faster worm in level 5 (#37).
+Tasks 1 to 6: levels framework (#30), night (#31), rocks (#33), diving and rocks from level 1 (#34; the look under the sand changed in #35), a faster worm in level 5 (#37), water and sharper hearing in level 6 (#38). Task 7 part 1: the second worm.
 
 ### Task 5: level 5, a faster worm
 - Decisions 1.3, design 2.8. From level 5 the hunting worm is faster (`wormFaster`, a factor, so every difficulty takes the same step); the card before level 5 says "The worm is faster now".
@@ -173,7 +184,9 @@ Tasks 1 to 5: levels framework (#30), night (#31), rocks (#33), diving and rocks
 - Texts for the author's approval: the How to play line "From level 6, pick up the flask of water and tap (Space on a keyboard) to pour it: a worm that reaches the puddle is stuck there for a moment."; the HUD "Tap to pour"; the line under the noise meter "The worm is stuck in the water".
 - Tests (no tuning values): level 5 has no water and the usual hearing, the card names the water, level 6 has a flask (not on rock) and the sharper hearing; picking up the flask, a tap pours a puddle where you stand, and a hunting worm that reaches it is stuck above the sand without taking you (worm that always hears you, never dives, storm still).
 
-### Task 7: level 7, two worms and the noise device (agreed, section 1.5; to build)
+### Task 7: level 7, two worms and the noise device (agreed, section 1.5; part 1 built, part 2 to build)
+- **Part 1, the second worm (built 2026-11-30):** design 2.10. Tests (no tuning values): starting at level 6 there is one worm and the card names the second; level 7 starts with one worm, and a second comes, away from you and from the first (through the test hook it comes after 3 s); in level 7 both worms hunt you by your noise and neither goes onto rock while you stand on one.
+- **Part 2, the noise device:** decisions 1.5 (2 and 3), two buttons on screen for water and the device; to build.
 - A second worm (idea 3) and the noise device (idea 12, decided 2026-11-30: fits the book; one per level, found among the rocks, never carried over; planted with a quick tap, Space on a keyboard; beats for 8 s).
 - Open for its Q&A: where and when the second worm surfaces; whether both hunt you at once or one roams; how their sounds stay apart; whether the device draws both worms; what happens if its 8 s run out before a worm reaches it (first guess: back to hunting by your noise). Large enough to split into two PRs (second worm first, then the device), decided in the Q&A.
 

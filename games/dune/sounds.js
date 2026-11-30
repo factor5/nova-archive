@@ -1,5 +1,6 @@
 /* Spice Run sounds and vibration, made in code with the engine's audio service (games/engine/audio.js).
-   Continuous layers: the worm's rumble and growl (louder, brighter and faster-pulsing as it gets closer, panned toward it),
+   Continuous layers: the worm's rumble and growl (louder, brighter and faster-pulsing as it gets closer, panned toward it;
+   from level 7 the second worm has its own pair, deeper by worm2Deep, so the two are told apart by ear),
    the storm's wind and grit (grow as its edge gets near), and the start screen's wind and deep thrum.
    One-shots: footsteps, the worm hearing you, the worm diving and coming up, spice, a level cleared, taken by the worm, lost in the storm. Levels: S in tuning.js.
    Phone speakers play little below about 150 Hz, so the low sounds carry their weight in the harmonics above that. */
@@ -12,12 +13,22 @@ export function sounds(a){
   if(!a)return NONE;
   const rumble=a.layer({source:'noise',filter:'bandpass',freq:180,q:1.4,rate:1.5,depth:0.5});
   const growl=a.layer({source:'sawtooth',filter:'lowpass',freq:200,pitch:52});
+  const rumble2=a.layer({source:'noise',filter:'bandpass',freq:180*S.worm2Deep,q:1.4,rate:1.2,depth:0.5});
+  const growl2=a.layer({source:'sawtooth',filter:'lowpass',freq:200*S.worm2Deep,pitch:52*S.worm2Deep});
   const wind=a.layer({source:'noise',filter:'bandpass',freq:420,q:0.8,rate:0.25,depth:0.45});
   const grit=a.layer({source:'noise',filter:'highpass',freq:3500,q:0.5,rate:7,depth:0.6});
   const thrum=a.layer({source:'sine',filter:'lowpass',freq:400,pitch:62,rate:0.3,depth:0.85});
-  const all=[rumble,growl,wind,grit,thrum];
+  const all=[rumble,growl,rumble2,growl2,wind,grit,thrum];
   const silence=tc=>{for(const l of all)l.set({gain:0},tc)};
   let walked=0,side=1,stormBuzzT=0;
+  // one worm's rumble and growl: louder, brighter and faster-pulsing as it gets closer, panned toward it; deep lowers pitch and filter
+  function wormVoice(rum,gro,w,deep){
+    if(!w){rum.set({gain:0});gro.set({gain:0});return}
+    const {dist,dx,hunt,under}=w;
+    const c=clamp(1-dist/S.wormHearRange,0,1),c2=c*c,pan=clamp(dx/150,-1,1)*0.7,ug=under?S.underGain:1;
+    rum.set({gain:(S.wormBase+S.wormGain*c2*(hunt?1.35:1))*ug,freq:(140+260*c+(hunt?60:0))*(under?0.75:1)*deep,rate:(1.5+5*c+(hunt?2:0))*deep,depth:0.5+0.3*c,pan});
+    gro.set({gain:S.wormGrowl*c2*(hunt?1.3:0.6)*(under?S.underGrowl:1),freq:(150+650*c)*deep,pitch:(46+18*c+(hunt?8:0))*deep,pan});
+  }
 
   return {
     /* engine phases: start (intro bed), play (game layers, driven by tick), paused and over (fade out) */
@@ -28,12 +39,12 @@ export function sounds(a){
     },
 
     /* every update step while playing.
-       wormDist, wormDx: distance and horizontal offset to the worm; hunt: it hears you; under: it is under the sand (quieter, duller);
+       worm, worm2: {dist, dx, hunt, under} for each worm (worm2 null until the second surfaces): distance and horizontal offset to it;
+       hunt: it hears you; under: it is under the sand (quieter, duller). The second worm's pair plays deeper (worm2Deep, pitch and filter).
        moved: distance walked this step; share: speed as a share of the maximum (0..1); stormGap: distance to the storm's edge */
-    tick({dt,wormDist,wormDx,hunt,under,moved,share,stormGap}){
-      const c=clamp(1-wormDist/S.wormHearRange,0,1),c2=c*c,pan=clamp(wormDx/150,-1,1)*0.7,ug=under?S.underGain:1;
-      rumble.set({gain:(S.wormBase+S.wormGain*c2*(hunt?1.35:1))*ug,freq:(140+260*c+(hunt?60:0))*(under?0.75:1),rate:1.5+5*c+(hunt?2:0),depth:0.5+0.3*c,pan});
-      growl.set({gain:S.wormGrowl*c2*(hunt?1.3:0.6)*(under?S.underGrowl:1),freq:150+650*c,pitch:46+18*c+(hunt?8:0),pan});
+    tick({dt,worm,worm2,moved,share,stormGap}){
+      wormVoice(rumble,growl,worm,1);
+      wormVoice(rumble2,growl2,worm2,S.worm2Deep);
       const s=clamp(1-stormGap/S.stormHearRange,0,1);
       wind.set({gain:S.windBase+S.windGain*Math.pow(s,1.3),freq:350+850*s,rate:0.2+0.7*s,depth:0.45},0.15);
       grit.set({gain:S.grit*Math.pow(Math.max(0,(s-0.6)/0.4),2)},0.15);

@@ -214,6 +214,24 @@ Feature: Spice Run (Dune)
     When I stand still until the worm reaches the puddle
     Then the worm is stuck at the puddle, above the sand, and I am still alive
 
+  @GM-60
+  Scenario: The card before level 7 names the second worm, and in level 7 a second worm surfaces a while in, away from me and from the first
+    Given I am playing "Spice Run" fast from level 6 with one spice per level and a second worm that comes soon
+    Then level 6 keeps one worm
+    When I collect spice until the level is cleared
+    Then the vision card names "Two worms now"
+    When I tap the vision card until it goes
+    Then level 7 starts with one worm
+    When I wait for the second worm
+    Then a second worm surfaced away from me and from the first worm
+
+  @GM-61
+  Scenario: In level 7 both worms hunt me by my noise, and neither can reach me on rock
+    Given I am playing "Spice Run" fast from level 7 with a worm that always hears me and never dives and a second worm that comes soon
+    When I walk onto a nearby rock and stay there while the worm hunts me
+    Then both worms hunted me and never went onto a rock
+    And I am still alive on the rock
+
   @GM-14 @manual
   Scenario: Playtest on the phone (Motorola Edge 30)
     Given the installed app with games (beta) switched on
@@ -228,6 +246,7 @@ Feature: Spice Run (Dune)
     And from level 3 I can follow the worm under the sand (the small wave above it and its rumble), and the ring warns me in time before it comes up
     And from level 5 the hunting worm feels faster, hard but still fair
     And from level 6 the flask is easy to spot by day and at night, a tap pours it without moving me, and a worm stuck in the puddle is clear to see and hear
+    And from level 7 I can tell the two worms apart by ear (the second deeper), and two worms are hard but still fair
     And pause, going to the background and coming back work
     And "Back to book" is always reachable
     And it works offline after the first play
