@@ -128,6 +128,17 @@ Feature: Spice Run (Dune)
     When I wait for the run to end
     Then the game over screen says "Reached level 2"
 
+  @GM-51
+  Scenario: Level 2 is played at night, level 3 by day
+    Given I am playing "Spice Run" fast with one spice per level from the Dune book page
+    Then level 1 is played by day
+    When I collect spice until the level is cleared
+    And I tap the vision card until it goes
+    Then level 2 is played at night
+    When I collect spice until the level is cleared
+    And I tap the vision card until it goes
+    Then level 3 is played by day
+
   @GM-14 @manual
   Scenario: Playtest on the phone (Motorola Edge 30)
     Given the installed app with games (beta) switched on
@@ -137,6 +148,7 @@ Feature: Spice Run (Dune)
     And the noise and worm rule is understandable without explanation
     And a run lasts 2 to 5 minutes
     And the vision card between levels is easy to read and does not stay too long
+    And at night the player, the spice and the noise meter are easy to read, and the worm is harder to see but still noticeable
     And pause, going to the background and coming back work
     And "Back to book" is always reachable
     And it works offline after the first play

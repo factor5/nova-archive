@@ -1,7 +1,8 @@
 /* Spice Run (Dune): game logic and drawing. Spec: games/dune/README.md. Text: game.json. Tuning: tuning.js. Sound: sounds.js.
    Collect spice. Moving fast makes noise; noise draws the worm. The storm moves in from the top; spice pushes it back.
    A run is a series of levels (levels-spec.md): collect a level's spice target and a vision card makes the break, then the
-   next level starts a step harder with the storm back at its start. The score is the run's total spice.
+   next level starts a step harder with the storm back at its start; level 2 and levels 4 on are played at night.
+   The score is the run's total spice.
    World units: the shorter side of the play area is always 360 units, so the game feels the same on any screen.
    Implements the engine contract (games/engine/README.md); imports nothing outside this package. */
 import {C as BASE,D,JOY} from './tuning.js';
@@ -19,9 +20,11 @@ const LINES=[
   'In a vision you glimpse riders on the backs of the great worms.',
   'The desert people walk without rhythm. The sand carries no sound of them.'
 ];
-/* What the card names as coming next, by the level about to start. Night (level 2) and rocks (level 3) add theirs when they land:
-   2: 'Night falls', 3: 'Rocks ahead', and from 4 on: 'Night and rocks' (levels-spec.md 2.3 and section 3). */
-const NEXT=()=>'';
+/* What the card names as coming next, by the level about to start (levels-spec.md 2.3 and section 3). Night comes in level 2 and
+   again in level 4; rocks (level 3) add 'Rocks ahead', and level 4 becomes 'Night and rocks', when they land. */
+const NEXT=n=>n===2||n===4?'Night falls':'';
+/* Night (levels-spec.md 2.4): level 2 and from level 4 on. */
+const isNight=n=>n===2||n>=4;
 
 export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameOver,settings={},test={}}){
   // settings (README.md, Settings): difficulty replaces some tuning values; joystick size and the silent ring are the player's choice.
@@ -38,6 +41,8 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
   let noise=0,storm=C.stormStart,t=0,score=0,alive=true,shake=0,spawnT=[];
   // levels: level, spice collected in it, time in it; card: the vision card between levels (null while playing a level)
   let level=1,levelSpice=0,tInLevel=0,card=null,cardEnd='',playing=false;
+  // dark: how far night has fallen, 0 (day) to 1 (night); it fades at the start of a level (at once with reduced motion), never mid-level
+  let dark=0;
   const spice=[];
   const dunes=Array.from({length:14},()=>({y:R(),a:4+R()*10,f:0.006+R()*0.01,p:R()*6.28}));
   const rnd=(a,b)=>a+R()*(b-a);
@@ -131,6 +136,8 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     if(!alive)return;
     if(card){card.t+=dt;if(card.t>=card.dur)nextLevel('time');return}
     t+=dt;tInLevel+=dt;
+    const want=isNight(level)?1:0;
+    dark=reducedMotion?want:want>dark?Math.min(want,dark+dt/C.nightFade):Math.max(want,dark-dt/C.nightFade);
     // each level starts a step harder and rises a little within the level (levels-spec.md 2.2)
     const diff=Math.min(C.maxDiff,1+C.levelStep*(level-1)+C.levelRamp*Math.min(1,tInLevel/C.levelRampSeconds));
     // player
@@ -149,9 +156,9 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
       if(worm.state==='hunt')worm.state='roam';
       worm.tx=rnd(20,W-20);worm.ty=rnd(Math.max(storm,0)+40,H-20);
     }
-    const want=Math.atan2(worm.ty-worm.y,worm.tx-worm.x);
+    const head=Math.atan2(worm.ty-worm.y,worm.tx-worm.x);
     const turn=C.wormTurn*Math.sqrt(diff)*dt;
-    worm.dir+=clamp(ang(want-worm.dir),-turn,turn);
+    worm.dir+=clamp(ang(head-worm.dir),-turn,turn);
     const wantSpeed=(worm.state==='hunt'?C.wormHunt+C.wormHuntLoud*noise:C.wormRoam)*diff;
     worm.speed=wantSpeed>worm.speed?Math.min(wantSpeed,worm.speed+C.wormAccel*diff*dt):Math.max(wantSpeed,worm.speed-C.wormBrake*dt);
     worm.x=clamp(worm.x+Math.cos(worm.dir)*worm.speed*dt,0,W);
@@ -181,34 +188,41 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
   const col={sand:k.rgb(216,181,124),dune:k.rgb(190,150,95),ink:k.rgb(43,28,16),player:k.rgb(250,244,230),
     spice:k.rgb(214,96,28),spiceHi:k.rgb(255,196,120),worm:k.rgb(92,60,34),storm:k.rgb(120,84,52),stormLine:k.rgb(236,214,176),
     meter:k.rgb(60,40,22),quiet:k.rgb(244,236,218),loud:k.rgb(40,24,12),card:k.rgb(52,30,16),cardText:k.rgb(246,232,204),
-    cardHi:k.rgb(255,196,120),cardDim:k.rgb(206,180,140)};
+    cardHi:k.rgb(255,196,120),cardDim:k.rgb(206,180,140),
+    // night: the sand darkens (drawn under everything else), dune lines and the worm's rings turn pale, the HUD text turns light
+    night:k.rgb(40,38,62),duneNight:k.rgb(104,98,132),ringNight:k.rgb(236,222,190),hudNight:k.rgb(244,236,218)};
   const V=(x,y)=>k.vec2(x,y);
+  const mix=(a,b,f)=>f<=0?a:f>=1?b:k.rgb(a.r+(b.r-a.r)*f,a.g+(b.g-a.g)*f,a.b+(b.b-a.b)*f);
   function draw(){
     if(k.width()!==seenW||k.height()!==seenH)onResize();
     k.pushTransform();
     if(shake>0){shake=Math.max(0,shake-k.dt());k.pushTranslate(V((R()-0.5)*8*shake/0.35,(R()-0.5)*8*shake/0.35))}
     k.pushScale(V(u,u));
+    if(dark>0)k.drawRect({pos:V(-20,-20),width:W+40,height:H+40,color:col.night,opacity:0.88*dark});
+    const duneCol=mix(col.dune,col.duneNight,dark),ringCol=mix(col.ink,col.ringNight,dark),hud=mix(col.ink,col.hudNight,dark);
     for(const d of dunes){
       const y0=d.y*H,pts=[];
       for(let x=0;x<=W+20;x+=20)pts.push(V(x,y0+Math.sin(x*d.f+d.p)*d.a));
-      k.drawLines({pts,width:1.5,color:col.dune,opacity:0.7});
+      k.drawLines({pts,width:1.5,color:duneCol,opacity:0.7});
     }
     for(const s of spice){
       const p=1+0.15*Math.sin(t*5+s.x);
       k.drawCircle({pos:V(s.x,s.y),radius:C.spiceR*1.9*p,color:col.spiceHi,opacity:0.35});
       k.drawPolygon({pts:[V(s.x,s.y-C.spiceR*1.3),V(s.x+C.spiceR,s.y),V(s.x,s.y+C.spiceR*1.3),V(s.x-C.spiceR,s.y)],color:col.spice});
     }
-    // worm: a moving ridge of sand with rings around its head; rings grow while it hunts
+    // worm: a moving ridge of sand with rings around its head; rings grow while it hunts.
+    // At night its body and ridge are fainter, but the rings (pale on the dark sand) and its sound still give it away
+    const faint=1-C.nightFaint*dark;
     for(let i=worm.trail.length-1;i>0;i--){
       const a=worm.trail[i];
-      k.drawCircle({pos:V(a.x,a.y),radius:C.wormR*(1-i/worm.trail.length*0.6),color:col.worm,opacity:0.18+0.4*(1-i/worm.trail.length)});
+      k.drawCircle({pos:V(a.x,a.y),radius:C.wormR*(1-i/worm.trail.length*0.6),color:col.worm,opacity:(0.18+0.4*(1-i/worm.trail.length))*faint});
     }
     const rings=worm.state==='hunt'?3:1;
     for(let r=0;r<rings;r++){
       const ph=((t*1.5+r/rings)%1);
-      k.drawCircle({pos:V(worm.x,worm.y),radius:C.wormR+ph*26,fill:false,outline:{width:2,color:col.ink},opacity:(1-ph)*0.8});
+      k.drawCircle({pos:V(worm.x,worm.y),radius:C.wormR+ph*26,fill:false,outline:{width:2,color:ringCol},opacity:(1-ph)*0.8});
     }
-    k.drawCircle({pos:V(worm.x,worm.y),radius:C.wormR,color:col.worm,outline:{width:2,color:col.ink}});
+    k.drawCircle({pos:V(worm.x,worm.y),radius:C.wormR,color:col.worm,outline:{width:2,color:col.ink},opacity:faint});
     // player
     k.drawCircle({pos:V(P.x,P.y),radius:C.playerR+3,color:col.ink,opacity:0.25});
     k.drawCircle({pos:V(P.x,P.y),radius:C.playerR,color:col.player,outline:{width:2.5,color:col.ink}});
@@ -224,19 +238,20 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     // noise meter (screen space, top left)
     const mw=Math.min(160,k.width()*0.42),mx=12,my=12;
     const loud=noise>C.hearAt;
-    k.drawRect({pos:V(mx,my),width:mw,height:14,color:col.quiet,opacity:0.55,radius:4,outline:{width:2,color:col.ink}});
+    // at night the meter's background turns brighter, so its dark fill stays easy to read
+    k.drawRect({pos:V(mx,my),width:mw,height:14,color:col.quiet,opacity:0.55+0.35*dark,radius:4,outline:{width:2,color:col.ink}});
     k.drawRect({pos:V(mx+2,my+2),width:Math.max(0,(mw-4)*noise),height:10,color:loud?col.ink:col.meter,opacity:loud?1:0.6,radius:3});
     k.drawLine({p1:V(mx+2+(mw-4)*C.hearAt,my-3),p2:V(mx+2+(mw-4)*C.hearAt,my+17),width:2,color:col.ink});
-    k.drawText({text:loud?'NOISE: LOUD, the worm hears you':'noise',pos:V(mx,my+18),size:12,color:col.ink});
+    k.drawText({text:loud?'NOISE: LOUD, the worm hears you':'noise',pos:V(mx,my+18),size:12,color:hud});
     // level and its spice (screen space, top right)
-    k.drawText({text:'Level '+level+' · '+levelSpice+'/'+targetOf(level),pos:V(k.width()-12,my),size:14,color:col.ink,anchor:'topright'});
+    k.drawText({text:'Level '+level+' · '+levelSpice+'/'+targetOf(level),pos:V(k.width()-12,my),size:14,color:hud,anchor:'topright'});
     // floating joystick
     if(joy.id!==null){
-      k.drawCircle({pos:V(joy.ox,joy.oy),radius:C.joyR,fill:false,outline:{width:2,color:col.ink},opacity:0.5});
+      k.drawCircle({pos:V(joy.ox,joy.oy),radius:C.joyR,fill:false,outline:{width:2,color:hud},opacity:0.5});
       // inner ring: inside it you walk silently
-      if(ring)k.drawCircle({pos:V(joy.ox,joy.oy),radius:C.joyDead+(C.joyR-C.joyDead)*Math.pow(C.quietBelow,1/C.joyCurve),fill:false,outline:{width:1.5,color:col.ink},opacity:0.35});
+      if(ring)k.drawCircle({pos:V(joy.ox,joy.oy),radius:C.joyDead+(C.joyR-C.joyDead)*Math.pow(C.quietBelow,1/C.joyCurve),fill:false,outline:{width:1.5,color:hud},opacity:0.35});
       const len=Math.hypot(joy.dx,joy.dy),m=Math.min(len,C.joyR),kx=len?joy.ox+joy.dx/len*m:joy.ox,ky=len?joy.oy+joy.dy/len*m:joy.oy;
-      k.drawCircle({pos:V(kx,ky),radius:16,fill:false,outline:{width:3,color:col.ink},opacity:0.45});
+      k.drawCircle({pos:V(kx,ky),radius:16,fill:false,outline:{width:3,color:hud},opacity:0.45});
     }
     if(card)drawCard();
   }
@@ -258,7 +273,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     update,draw,
     phase:p=>{playing=p==='play';snd.phase(p)},
     state:()=>({difficulty:settings.difficulty||'normal',joyR:C.joyR,ring,x:P.x,y:P.y,noise,storm,stormStart:C.stormStart,score,alive,t,
-      level,levelSpice,target:targetOf(level),card:!!card,cardEnd,worm:{x:worm.x,y:worm.y,state:worm.state},spice:spice.map(s=>({x:s.x,y:s.y}))}),
+      level,levelSpice,target:targetOf(level),card:!!card,night:isNight(level),dark,cardEnd,worm:{x:worm.x,y:worm.y,state:worm.state},spice:spice.map(s=>({x:s.x,y:s.y}))}),
     destroy(){
       snd.stop();document.removeEventListener('keydown',key);
       canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);
