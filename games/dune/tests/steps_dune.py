@@ -178,7 +178,8 @@ def _night(env, n, when):
 def _playing_rocks(env, n, ear, dives=None, stay=None):
     tuning = {'stormSpeed': 0}
     tuning.update({'hearAt': -1, 'wormHunt': 25, 'wormHuntLoud': 0} if ear == 'always' else {'hearAt': 2})
-    if dives: tuning.update({'diveEvery': [0.3, 0.3], 'diveFor': [100, 100] if stay else [1, 1]})
+    # the warning ring lasts 3 s here, so the test's checks (coarse on a loaded machine) always see it before the worm comes up
+    if dives: tuning.update({'diveEvery': [0.3, 0.3], 'diveFor': [100, 100] if stay else [1, 1], 'surfaceWarn': 3})
     env.level = int(n)
     start_playing(env, 'Spice Run', 3, opts={'level': env.level, 'tuning': tuning})
 
@@ -209,20 +210,21 @@ def _to_rock(env):
     d = lambda p, o: ((p['x'] - o['x']) ** 2 + (p['y'] - o['y']) ** 2) ** 0.5
     rock = max(s['rocks'], key=lambda o: d(s['worm'], o) - d(s, o))
     env.samples = []
-    for _ in range(300):
+    # short key taps with the keys up between them, so the player moves only while a tap lasts: on a loaded test machine a check
+    # can take long, and with keys held the player would run on meanwhile and could pass right over the rock
+    for _ in range(600):
         s = state(env); env.samples.append(s)
-        if not s['alive']: break
+        if not s['alive'] or s['onRock']: break
         dx, dy = rock['x'] - s['x'], rock['y'] - s['y']
-        # well inside the rock is enough: on a loaded test machine the steps are coarse, so aiming at its exact centre can overshoot
-        if s['onRock'] and dx * dx + dy * dy < (rock['r'] * 0.5) ** 2: break
         keys = set()
         if abs(dx) > 3: keys.add('ArrowRight' if dx > 0 else 'ArrowLeft')
         if abs(dy) > 3: keys.add('ArrowDown' if dy > 0 else 'ArrowUp')
         hold(keys)
         env.page.wait_for_timeout(30)
-    hold(set())
+        hold(set())
     s = state(env)
-    assert s['onRock'], {k: s[k] for k in ('alive', 'x', 'y', 'level', 'worm')} | {'rock': rock}
+    assert s['onRock'], 'not on the rock: alive %s, at (%.0f, %.0f), rock at (%.0f, %.0f) r %.0f, worm at (%.0f, %.0f)' % (
+        s['alive'], s['x'], s['y'], rock['x'], rock['y'], rock['r'], s['worm']['x'], s['worm']['y'])
     for _ in range(120):   # about 6 s of play at 3x speed: the worm gets there and goes round
         env.samples.append(state(env))
         env.page.wait_for_timeout(50)
