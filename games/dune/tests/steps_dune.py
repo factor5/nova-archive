@@ -170,11 +170,17 @@ def _night(env, n, when):
     assert s['night'] == (when == 'at night'), s
 
 
-# Rocks (levels-spec.md 2.5). Through the test hook the run starts at level 3, the worm always hears you (so it hunts you the whole
-# time) and is slow enough that walking to a rock is not a race, and the storm stands still; the checks are the rock rules, not tuning.
-@step(r'I am playing "Spice Run" fast from level 3 with a worm that always hears me')
-def _playing_rocks(env):
-    start_playing(env, 'Spice Run', 3, opts={'level': 3, 'tuning': {'hearAt': -1, 'wormHunt': 25, 'wormHuntLoud': 0, 'stormSpeed': 0}})
+# Rocks and diving (levels-spec.md 2.5 and 2.7). Through the test hook the run starts at the given level and the storm stands still.
+# A worm that always hears you hunts you the whole time and is slow enough that walking to a rock is not a race; one that never hears
+# you only roams. "Dives quickly" makes it dive soon and often (and "stays under" keeps it under), so a test sees dives without
+# waiting; the checks are the rock and diving rules, not tuning.
+@step(r'I am playing "Spice Run" fast from level (?P<n>\d+) with a worm that (?P<ear>always|never) hears me(?P<dives> and dives quickly)?(?P<stay> and stays under)?')
+def _playing_rocks(env, n, ear, dives=None, stay=None):
+    tuning = {'stormSpeed': 0}
+    tuning.update({'hearAt': -1, 'wormHunt': 25, 'wormHuntLoud': 0} if ear == 'always' else {'hearAt': 2})
+    if dives: tuning.update({'diveEvery': [0.3, 0.3], 'diveFor': [100, 100] if stay else [1, 1]})
+    env.level = int(n)
+    start_playing(env, 'Spice Run', 3, opts={'level': env.level, 'tuning': tuning})
 
 
 def _on(p, o, pad=0):
@@ -184,14 +190,14 @@ def _on(p, o, pad=0):
 @step(r'rocks lie on the sand, away from the spice and from where the worm surfaced')
 def _rocks_placed(env):
     s = state(env)
-    assert s['level'] == 3 and 1 <= len(s['rocks']) <= 3, s
+    assert s['level'] == env.level and 1 <= len(s['rocks']) <= 3, s
     for o in s['rocks']:
         assert not _on(s['worm']['start'], o), (s['worm']['start'], o)
         assert not _on(s, o), (s, o)
         for p in s['spice']: assert not _on(p, o), (p, o)
 
 
-@step(r'I walk onto the nearest rock and stay there while the worm hunts me')
+@step(r'I walk onto the nearest rock and stay there(?: while the worm (?:hunts me|roams))?')
 def _to_rock(env):
     kb, held = env.page.keyboard, set()
     def hold(keys):
@@ -205,14 +211,16 @@ def _to_rock(env):
         s = state(env); env.samples.append(s)
         if not s['alive']: break
         dx, dy = rock['x'] - s['x'], rock['y'] - s['y']
-        if abs(dx) < 4 and abs(dy) < 4: break
+        # well inside the rock is enough: on a loaded test machine the steps are coarse, so aiming at its exact centre can overshoot
+        if s['onRock'] and dx * dx + dy * dy < (rock['r'] * 0.5) ** 2: break
         keys = set()
         if abs(dx) > 3: keys.add('ArrowRight' if dx > 0 else 'ArrowLeft')
         if abs(dy) > 3: keys.add('ArrowDown' if dy > 0 else 'ArrowUp')
         hold(keys)
         env.page.wait_for_timeout(30)
     hold(set())
-    assert state(env)['onRock'], state(env)
+    s = state(env)
+    assert s['onRock'], {k: s[k] for k in ('alive', 'x', 'y', 'level', 'worm')} | {'rock': rock}
     for _ in range(120):   # about 6 s of play at 3x speed: the worm gets there and goes round
         env.samples.append(state(env))
         env.page.wait_for_timeout(50)
@@ -232,4 +240,47 @@ def _worm_off_rock(env):
 @step(r'I am still alive on the rock')
 def _alive_on_rock(env):
     s = state(env)
-    assert s['alive'] and s['onRock'] and s['level'] == 3, s
+    assert s['alive'] and s['onRock'] and s['level'] == env.level, s
+
+
+@step(r'I stand still for a while')
+def _stand(env):
+    env.samples = []
+    for _ in range(120):   # about 6 s of play at 3x speed
+        env.samples.append(state(env))
+        env.page.wait_for_timeout(50)
+
+
+@step(r'the worm never dived')
+def _no_dive(env):
+    assert env.samples and not any(s['worm']['under'] for s in env.samples), 'the worm dived'
+
+
+# the worm and the player touch at this distance (wormR + playerR in tuning.js); not a tuning check, only "it was on top of you"
+TOUCH = 22
+
+
+@step(r'the worm dived while it roamed and came up behind a warning ring, away from me and never on a rock')
+def _dived_roaming(env):
+    ss = env.samples
+    assert any(s['worm']['under'] and s['worm']['state'] == 'roam' for s in ss), 'the worm never dived'
+    ups = 0
+    for a, b in zip(ss, ss[1:]):
+        if a['worm']['under'] and not b['worm']['under']:
+            ups += 1
+            assert a['worm']['rise'], ('it came up without the ring', a['worm'])
+            r = a['worm']['rise']
+            for o in b['rocks']: assert not _on(r, o), (r, o)
+            assert ((r['x'] - b['x']) ** 2 + (r['y'] - b['y']) ** 2) ** 0.5 > TOUCH, (r, b['x'], b['y'])
+    assert ups >= 1, 'the worm never came up'
+    assert ss[-1]['alive'], ss[-1]
+
+
+@step(r'the worm dived while it hunted me, passed under me, and I am still alive')
+def _dived_hunting(env):
+    ss = env.samples
+    under = [s for s in ss if s['worm']['under'] and s['worm']['state'] == 'hunt']
+    assert under, 'the worm never dived while it hunted'
+    near = min(((s['worm']['x'] - s['x']) ** 2 + (s['worm']['y'] - s['y']) ** 2) ** 0.5 for s in under)
+    assert near < TOUCH, near
+    assert all(s['alive'] for s in ss), 'taken while the worm was under the sand'

@@ -160,12 +160,31 @@ Feature: Spice Run (Dune)
     Then level 3 is played by day
 
   @GM-53
-  Scenario: From level 3 rocks lie on the sand; the worm cannot go onto them, so standing on rock is safe
-    Given I am playing "Spice Run" fast from level 3 with a worm that always hears me
+  Scenario: From level 1 rocks lie on the sand; the worm cannot go onto them, so standing on rock is safe
+    Given I am playing "Spice Run" fast from level 1 with a worm that always hears me and dives quickly
     Then rocks lie on the sand, away from the spice and from where the worm surfaced
     When I walk onto the nearest rock and stay there while the worm hunts me
     Then the worm never went onto a rock and came round to the rock I am on
     And I am still alive on the rock
+    And the worm never dived
+
+  @GM-54
+  Scenario: In level 3 the worm dives while it roams and comes up behind a warning ring, away from me and never on rock
+    Given I am playing "Spice Run" fast from level 3 with a worm that never hears me and dives quickly
+    When I walk onto the nearest rock and stay there while the worm roams
+    Then the worm dived while it roamed and came up behind a warning ring, away from me and never on a rock
+
+  @GM-55
+  Scenario: In level 3 the worm does not dive while it hunts
+    Given I am playing "Spice Run" fast from level 3 with a worm that always hears me and dives quickly
+    When I walk onto the nearest rock and stay there while the worm hunts me
+    Then the worm never dived
+
+  @GM-56
+  Scenario: From level 4 the worm dives while it hunts, and under the sand it cannot take me
+    Given I am playing "Spice Run" fast from level 4 with a worm that always hears me and dives quickly and stays under
+    When I stand still for a while
+    Then the worm dived while it hunted me, passed under me, and I am still alive
 
   @GM-14 @manual
   Scenario: Playtest on the phone (Motorola Edge 30)
@@ -178,6 +197,7 @@ Feature: Spice Run (Dune)
     And the vision card between levels is easy to read and does not stay too long
     And at night the player, the spice and the noise meter are easy to read, and the worm is harder to see but still noticeable
     And rocks are easy to tell from the sand by day and at night, and it is clear that the worm cannot reach me on them
+    And from level 3 I can follow the worm under the sand (ripple and rumble), and the ring warns me in time before it comes up
     And pause, going to the background and coming back work
     And "Back to book" is always reachable
     And it works offline after the first play
