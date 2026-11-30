@@ -250,7 +250,9 @@ def _playing_rocks(env, n, ear, dives=None, stay=None, nodive=None, two=None):
     # the warning ring lasts 3 s here, so the test's checks (coarse on a loaded machine) always see it before the worm comes up
     if nodive: tuning['diveEvery'] = [1000, 1000]
     if dives: tuning.update({'diveEvery': [0.3, 0.3], 'diveFor': [100, 100] if stay else [1, 1], 'surfaceWarn': 3})
-    if two: tuning['worm2At'] = 0.5
+    # level 7 runs at the difficulty cap with the faster worm (about 2x level 1), so a slower hunt keeps the walk to the rock from
+    # being a race, as it is in level 1 (not a tuning check)
+    if two: tuning.update({'worm2At': 0.5, 'wormHunt': 12})
     env.level = int(n)
     start_playing(env, 'Spice Run', 3, opts={'level': env.level, 'tuning': tuning})
     if two: env.page.wait_for_function('__gameState().worms.length > 1', timeout=10000)
