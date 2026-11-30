@@ -1,6 +1,6 @@
 # Spice Run levels: spec and task plan
 
-Status: **agreed** (2026-11-29). Task 1 (levels framework) built; vision lines in section 3 approved by the author as written (2026-11-29). Task 2 (night) built (2026-11-30), with the card's time raised from 4 to 8 s after the playtest of task 1. Task 3 (rocks) built (2026-11-30); the author confirmed rocks fit the book (see 2.5). Task 4 (diving, with rocks moved to every level) agreed and built (2026-11-30, section 1.1 and 2.7); its card names and rocks line approved by the author. Levels 5 to 8 planned (author, 2026-11-30, section 1.2; tasks 5 to 8 in section 4), each with its own Q&A when its turn comes. Written so the work can start from a clean context: everything needed is in this file and the files it links.
+Status: **agreed** (2026-11-29). Task 1 (levels framework) built; vision lines in section 3 approved by the author as written (2026-11-29). Task 2 (night) built (2026-11-30), with the card's time raised from 4 to 8 s after the playtest of task 1. Task 3 (rocks) built (2026-11-30); the author confirmed rocks fit the book (see 2.5). Task 4 (diving, with rocks moved to every level) agreed and built (2026-11-30, section 1.1 and 2.7); its card names and rocks line approved by the author. Levels 5 to 8 planned (author, 2026-11-30, section 1.2; tasks 5 to 8 in section 4), each with its own Q&A when its turn comes. Task 5 (level 5, a faster worm) agreed and built (2026-11-30, section 1.3 and 2.8). Written so the work can start from a clean context: everything needed is in this file and the files it links.
 
 Background: `README.md` section 10 (improvement ideas; 10.2 is the level plan this spec turns into tasks). General rules for all games: `../README.md` (content rules in section 5, settings in 4.8, tests in 9.1, PRs in 9.4). Engine contract: `../engine/README.md`.
 
@@ -23,6 +23,11 @@ Background: `README.md` section 10 (improvement ideas; 10.2 is the level plan th
 4. **Level 8: storm waves** (idea 3).
 5. The other ideas come after these (`README.md` 10.3).
 
+### 1.3 Decisions for harder levels (author, 2026-11-30, task 5 Q&A)
+1. **Difficulty keeps rising after level 5**, each time in a different way: level 5 makes the worm faster, and each later level gets its own kind of step (ideas in section 2.8), picked level by level in that level's Q&A.
+2. **Easy, Normal and Hard take the same step**: each step is a factor on that difficulty's own value.
+3. Card name before level 5: **"The worm is faster now"**.
+
 ## 2. Design
 ### 2.1 Run structure
 | Level | Spice to collect in the level | New | Running total at the end |
@@ -31,12 +36,12 @@ Background: `README.md` section 10 (improvement ideas; 10.2 is the level plan th
 | 2 | 12 | Night (section 2.4) | 20 |
 | 3 | 16 | The worm dives while it roams (section 2.7) | 36 |
 | 4 | 20 | Night, and the worm dives also while it hunts (section 2.7) | 56 |
-| 5 | 20 | Planned (task 5): a step harder, for example a faster worm | 76 |
+| 5 | 20 | The hunting worm is faster (section 2.8) | 76 |
 | 6 | 20 | Planned (task 6): water, which helps the player | 96 |
 | 7 | 20 | Planned (task 7): two worms, and the noise device | 116 |
 | 8 and on | 20 each | Planned (task 8): storm waves | |
 
-Night and diving while it hunts stay on in every level from 4, and each new feature stays on in the levels after the one that brings it. Until tasks 5 to 8 are built, levels 5 and on play as level 4.
+Night and diving while it hunts stay on in every level from 4, and each new feature stays on in the levels after the one that brings it. The faster worm stays on from level 5. Until tasks 6 to 8 are built, levels 6 and on play as level 5.
 
 Rocks lie on the sand in every level.
 
@@ -82,6 +87,17 @@ From `README.md` 10.1 idea 7 (the author's idea) and the decisions in 1.1:
 - A hunting worm under the sand keeps the hunting mark (if the setting shows it).
 - Card names: "The worm dives" (before level 3), "Night, and the worm dives while it hunts" (before level 4). How to play gets a rocks line: "The worm cannot go onto rock: on rock you are safe from it." Both approved by the author (2026-11-30).
 
+### 2.8 Harder levels (level 5 on)
+Decisions 1.3. Each step stacks on the per-level difficulty (2.2), which on Normal reaches its cap (1.8) in level 5, and stays on in every later level.
+- **Level 5: a faster worm.** While it hunts, its speed (with the part that grows with your noise) and how fast it speeds up after hearing you are `wormFaster` times (1.15, first guess) what they were. Roaming speed is unchanged, so the quiet stretches stay as calm. It applies under the sand as above it. Card name: "The worm is faster now".
+- **Ideas for the next steps** (not decided; the author picks one per level, in that level's Q&A, alongside its new feature):
+  1. **Sharper turning**: the worm turns faster, so a late sidestep throws it off less often.
+  2. **More dives**: shorter time above the sand between dives (from level 4 it also dives while it hunts), so it comes up somewhere unexpected more often.
+  3. **A faster storm**: less time to pick a route, and spice pushes it back a little less.
+  4. **Sharper hearing**: it hears you at a lower noise, so the silent walking range narrows.
+  5. **Longer hunts**: after you go quiet it keeps searching around where it heard you for a while before giving up.
+  6. **Scarcer spice**: fewer pieces on the sand at a time, or spread further apart, so each one is a longer walk.
+
 ### 2.6 Screens and text
 - **HUD:** "Level 2 · 5/12" drawn in the canvas at the top right (the noise meter is at the top left).
 - **Game over:** add a line "Reached level 3". This needs a small engine addition: an optional detail line, for example `onGameOver(score, reason, {detail})`, shown under the score. Update `../engine/README.md`. The tips stay keyed by reason.
@@ -123,9 +139,11 @@ One PR each, each from a new branch started from the latest `main`, each followe
 ### Done
 Tasks 1 to 4: levels framework (#30), night (#31), rocks (#33), diving and rocks from level 1 (#34; the look under the sand changed in #35).
 
-### Task 5: level 5, a step harder (planned)
-- No new feature: the level feels harder, for example a faster worm (author, 2026-11-30). Open for its Q&A: what gets harder (worm hunt speed, its speed-up, turning, how often it dives, the storm) and by how much; whether it is a one-off step at level 5 or keeps rising after it; how Easy and Hard follow.
-- Card name before level 5 (draft for approval in its Q&A).
+### Task 5: level 5, a faster worm
+- Decisions 1.3, design 2.8. From level 5 the hunting worm is faster (`wormFaster`, a factor, so every difficulty takes the same step); the card before level 5 says "The worm is faster now".
+- State exposes `faster`, and the card's next-feature name as `cardNext`.
+- Test (no tuning values; one spice per level, a still worm): starting at level 4 the worm is the usual one; the card names "The worm is faster now"; level 5 has the faster worm.
+- Tasks 6 to 8 each also pick one harder step from the ideas in 2.8 in their Q&A.
 
 ### Task 6: level 6, water (planned)
 - `README.md` 10.1 idea 6: water helps the player by slowing or stopping the worm for a while. Open for its Q&A: whether it fits the book (water as harmful to the worm is not on the plot page; the author decides, as with rocks); flask carried or drops on the sand; how it is used (tap, Space) and what it does exactly; how rare (it must not remove the danger); how it shows at night.
