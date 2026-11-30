@@ -4,7 +4,8 @@
    next level starts a step harder with the storm back at its start. Rocks lie on the sand in every level: the worm cannot go
    onto them, so standing on rock is safe from it. Level 2 and levels 4 on are played at night; from level 3 the worm dives
    under the sand from time to time (in level 3 only while it roams, from level 4 also while it hunts). From level 5 the hunting
-   worm is faster.
+   worm is faster. From level 6 it hears you sooner, and each level a flask of water lies on the sand: pour it (a tap) and a
+   worm that reaches the puddle is stuck there for a moment, surfaced and harmless.
    The score is the run's total spice.
    World units: the shorter side of the play area is always 360 units, so the game feels the same on any screen.
    Implements the engine contract (games/engine/README.md); imports nothing outside this package. */
@@ -24,7 +25,7 @@ const LINES=[
   'The desert people walk without rhythm. The sand carries no sound of them.'
 ];
 /* What the card names as coming next, by the level about to start (levels-spec.md 2.3 and section 3). */
-const NEXT=n=>n===2?'Night falls':n===3?'The worm dives':n===4?'Night, and the worm dives while it hunts':n===5?'The worm is faster now':'';
+const NEXT=n=>n===2?'Night falls':n===3?'The worm dives':n===4?'Night, and the worm dives while it hunts':n===5?'The worm is faster now':n===6?'A flask of water; the worm listens closer':'';
 /* Night (levels-spec.md 2.4): level 2 and from level 4 on. */
 const isNight=n=>n===2||n>=4;
 /* Rocks (levels-spec.md 2.5): every level (level 3 on until the diving task; the author: rocks are there to make it easier). */
@@ -34,6 +35,9 @@ const dives=n=>n>=3;
 const divesHunting=n=>n>=4;
 /* Harder levels (levels-spec.md 2.8): from level 5 the hunting worm is faster (wormFaster in tuning.js, a factor for every difficulty). */
 const isFaster=n=>n>=5;
+/* Level 6 on (levels-spec.md 2.9): water, and the worm hears you sooner (hearSharper in tuning.js, a factor for every difficulty). */
+const hasWater=n=>n>=6;
+const isSharper=n=>n>=6;
 
 export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameOver,settings={},test={}}){
   // settings (README.md, Settings): difficulty replaces some tuning values; joystick size and the silent ring are the player's choice.
@@ -62,6 +66,10 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
   const rockAt=(x,y,pad=0)=>rocks.find(o=>Math.hypot(x-o.x,y-o.y)<o.r+pad);
   const dunes=Array.from({length:14},()=>({y:R(),a:4+R()*10,f:0.006+R()*0.01,p:R()*6.28}));
   const rnd=(a,b)=>a+R()*(b-a);
+  // water (levels-spec.md 2.9): the flask on the sand (null once picked up, lost to the storm or in levels without water),
+  // whether you carry it, and the puddle you poured ({x,y,t}: t is the time before it dries up)
+  let flask=null,carried=false,puddle=null;
+  const hearAt=()=>C.hearAt*(isSharper(level)?C.hearSharper:1);
   // the worm surfaces at a random point on the left, right or bottom edge (the storm holds the top), well away from you
   function wormStart(){
     let best=null;
@@ -75,7 +83,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     const tx=rnd(W*0.2,W*0.8),ty=rnd(H*0.45,H*0.85);
     // dive: 'up' (above the sand), 'sink' (going under), 'under', 'rise' (the ring warns where it comes up); diveT: time left in that phase
     return {x:best.x,y:best.y,sx:best.x,sy:best.y,dir:Math.atan2(ty-best.y,tx-best.x),state:'roam',tx,ty,trail:[],speed:C.wormRoam,orbit:0,
-      dive:'up',diveT:rnd(C.diveEvery[0],C.diveEvery[1]),rx:0,ry:0,underAt:0};
+      dive:'up',diveT:rnd(C.diveEvery[0],C.diveEvery[1]),rx:0,ry:0,underAt:0,stuck:0};
   }
   const worm=wormStart();
   function resetWorm(){Object.assign(worm,wormStart());for(let i=0;i<C.wormLen;i++)worm.trail.push({x:worm.x,y:worm.y})}
@@ -112,8 +120,23 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     }
     spice.push({x:rnd(20,W-20),y:rnd(Math.max(storm,0)+50,H-20)});
   }
+  /* The flask (levels-spec.md 2.9): one per level from level 6, on sand, away from you, the storm and where the worm surfaced. */
+  function placeFlask(){
+    flask=null;
+    if(!hasWater(level))return;
+    for(let i=0;i<40;i++){
+      const f={x:rnd(30,W-30),y:rnd(Math.max(storm,0)+70,H-30)};
+      if(rockAt(f.x,f.y,C.flaskR+6)||Math.hypot(f.x-worm.x,f.y-worm.y)<60)continue;
+      if(i>=30||Math.hypot(f.x-P.x,f.y-P.y)>90){flask=f;return}
+    }
+  }
+  function pour(){
+    if(!carried||card||!alive||!playing||rockAt(P.x,P.y))return;   // not on rock: the worm cannot come there anyway
+    carried=false;puddle={x:P.x,y:P.y,t:C.puddleLast};snd.pour();
+  }
   placeRocks();
   for(let i=0;i<C.spiceCount;i++)placeSpice();
+  placeFlask();
   for(let i=0;i<C.wormLen;i++)worm.trail.push({x:worm.x,y:worm.y});
 
   /* Levels (levels-spec.md 2.1 to 2.3). The card stops the run's clock: nothing moves until it goes, by time or by a tap or key. */
@@ -127,24 +150,34 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     // the storm back at its start, the worm resurfaces at an edge away from you, new spice; you stay where you are, in silence
     storm=C.stormStart;noise=0;resetWorm();placeRocks();
     spice.length=0;spawnT=[];for(let i=0;i<C.spiceCount;i++)placeSpice();
+    // an unused flask or puddle does not carry over
+    carried=false;puddle=null;placeFlask();
   }
   const goOn=()=>{if(card&&playing&&alive&&card.t>=C.cardSkipAfter)nextLevel('tap')};
 
   /* Input: one pointer (touch, mouse or pen) is a floating joystick; keyboard as a fallback. */
-  const joy={id:null,ox:0,oy:0,dx:0,dy:0};
+  // a touch that ends quickly without dragging is a tap: it pours the water you carry (at:start time, far: how far it dragged)
+  const joy={id:null,ox:0,oy:0,dx:0,dy:0,at:0,far:0};
   const pos=e=>{const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*k.width()/r.width,(e.clientY-r.top)*k.height()/r.height]};
-  const down=e=>{if(card){goOn();e.preventDefault();return}if(joy.id!==null)return;joy.id=e.pointerId;[joy.ox,joy.oy]=pos(e);joy.dx=joy.dy=0;try{canvas.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()};
+  const down=e=>{if(card){goOn();e.preventDefault();return}if(joy.id!==null)return;joy.id=e.pointerId;[joy.ox,joy.oy]=pos(e);joy.dx=joy.dy=0;joy.at=e.timeStamp;joy.far=0;try{canvas.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()};
   const move=e=>{
     if(e.pointerId!==joy.id)return;
     const [x,y]=pos(e);let dx=x-joy.ox,dy=y-joy.oy;const len=Math.hypot(dx,dy);
     // the base follows the thumb once it passes the edge, so changing direction is immediate
     if(len>C.joyR){const f=1-C.joyR/len;joy.ox+=dx*f;joy.oy+=dy*f;dx=x-joy.ox;dy=y-joy.oy}
-    joy.dx=dx;joy.dy=dy;e.preventDefault()};
-  const up=e=>{if(e.pointerId!==joy.id)return;joy.id=null;joy.dx=joy.dy=0};
+    joy.dx=dx;joy.dy=dy;joy.far=Math.max(joy.far,Math.hypot(x-joy.ox,y-joy.oy));e.preventDefault()};
+  const up=e=>{
+    if(e.pointerId!==joy.id)return;joy.id=null;joy.dx=joy.dy=0;
+    if(e.type==='pointerup'&&e.timeStamp-joy.at<C.pourTap*1000&&joy.far<C.joyDead)pour();
+  };
   canvas.addEventListener('pointerdown',down);canvas.addEventListener('pointermove',move);
   canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
   // any key goes on from the card, except the engine's own keys (pause, sound) and held keys repeating
-  const key=e=>{if(!card||e.repeat||e.ctrlKey||e.metaKey||e.altKey||/^(Escape|p|P|m|M|Shift|Tab)$/.test(e.key))return;goOn()};
+  // Space pours the water you carry
+  const key=e=>{
+    if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
+    if(!card){if(e.key===' '&&playing&&alive){pour();e.preventDefault()}return}
+    if(/^(Escape|p|P|m|M|Shift|Tab)$/.test(e.key))return;goOn()};
   document.addEventListener('keydown',key);
   // the canvas is resized by KAPLAY after the window's resize event, so check its size every frame instead
   let seenW=k.width(),seenH=k.height();
@@ -153,7 +186,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     seenW=k.width();seenH=k.height();
     const W0=W,H0=H;measure();const sx=W/W0,sy=H/H0;
     const fit=(o,r)=>{o.x=clamp(o.x*sx,r,W-r);o.y=clamp(o.y*sy,r,H-r)};
-    fit(P,C.playerR);fit(worm,0);for(const s of spice)fit(s,20);for(const o of rocks){o.x*=sx;o.y*=sy}for(const a of worm.trail){a.x*=sx;a.y*=sy}
+    fit(P,C.playerR);fit(worm,0);for(const s of spice)fit(s,20);if(flask)fit(flask,20);if(puddle)fit(puddle,0);for(const o of rocks){o.x*=sx;o.y*=sy}for(const a of worm.trail){a.x*=sx;a.y*=sy}
     worm.tx*=sx;worm.ty*=sy;storm=storm>0?storm*sy:storm;
   };
 
@@ -208,7 +241,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
      first a ring on the sand marks the place for surfaceWarn while it holds still, and if you step into the ring it stays under. */
   function diveStep(dt){
     const w=worm;
-    if(!dives(level))return;
+    if(!dives(level)||w.stuck>0)return;
     w.diveT-=dt;
     const away=Math.hypot(w.x-P.x,w.y-P.y);
     if(w.dive==='up'){
@@ -246,12 +279,14 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     const target=Math.pow(clamp((d-C.quietBelow)/(1-C.quietBelow),0,1),1.2);
     noise=target>noise?Math.min(target,noise+C.noiseUp*dt):Math.max(target,noise-C.noiseDown*dt);
     // worm: hears noise, hunts the last place it heard you, roams when it loses you
-    if(noise>C.hearAt){if(worm.state!=='hunt')snd.warn();worm.state='hunt';worm.tx=P.x;worm.ty=P.y}
+    // stuck at a puddle (levels-spec.md 2.9) it neither hears nor moves; then it roams on, having lost you
+    if(worm.stuck>0){worm.stuck-=dt;if(worm.stuck<=0){worm.stuck=0;worm.state='roam';roamTo()}}
+    else if(noise>hearAt()){if(worm.state!=='hunt')snd.warn();worm.state='hunt';worm.tx=P.x;worm.ty=P.y}
     const toT=Math.hypot(worm.tx-worm.x,worm.ty-worm.y);
     // where it heard you may be on rock: then it counts as there once it is as close as the rock lets it get
     const onT=rockAt(worm.tx,worm.ty,keepOff);
     const reach=onT?onT.r+keepOff-Math.hypot(worm.tx-onT.x,worm.ty-onT.y)+16:12;
-    if(toT<reach&&(worm.state==='roam'||noise<=C.hearAt)){
+    if(toT<reach&&(worm.state==='roam'||noise<=hearAt())){
       if(worm.state==='hunt')worm.state='roam';
       roamTo();
     }
@@ -262,7 +297,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     const fast=isFaster(level)?C.wormFaster:1;
     const wantSpeed=(worm.state==='hunt'?(C.wormHunt+C.wormHuntLoud*noise)*fast:C.wormRoam)*diff;
     worm.speed=wantSpeed>worm.speed?Math.min(wantSpeed,worm.speed+C.wormAccel*fast*diff*dt):Math.max(wantSpeed,worm.speed-C.wormBrake*dt);
-    if(worm.dive==='rise')worm.speed=0;   // it holds still under the warning ring
+    if(worm.dive==='rise'||worm.stuck>0)worm.speed=0;   // it holds still under the warning ring, and while stuck at a puddle
     worm.x=clamp(worm.x+Math.cos(worm.dir)*worm.speed*dt,0,W);
     worm.y=clamp(worm.y+Math.sin(worm.dir)*worm.speed*dt,0,H);
     // the worm cannot go onto rock: if its turn was too wide, it slides along the edge
@@ -272,7 +307,15 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     }
     const last=worm.trail[0];
     if(Math.hypot(worm.x-last.x,worm.y-last.y)>5){worm.trail.unshift({x:worm.x,y:worm.y});worm.trail.length=C.wormLen}
-    if(worm.dive==='up'&&Math.hypot(worm.x-P.x,worm.y-P.y)<C.wormR+C.playerR&&!rockAt(P.x,P.y)){end('Taken by the worm');return}
+    // water (levels-spec.md 2.9): pick up the flask by walking over it; a surfaced worm whose head reaches the puddle is stuck there
+    if(flask&&flask.y<storm)flask=null;   // lost to the storm
+    if(flask&&Math.hypot(flask.x-P.x,flask.y-P.y)<C.pickup){flask=null;carried=true;snd.water()}
+    if(puddle){
+      puddle.t-=dt;
+      if(worm.dive==='up'&&!worm.stuck&&Math.hypot(worm.x-puddle.x,worm.y-puddle.y)<C.puddleR+C.wormR*0.5){worm.stuck=C.wormStuck;worm.speed=0;puddle=null;snd.stuck()}
+      else if(puddle.t<=0||puddle.y<storm)puddle=null;
+    }
+    if(worm.dive==='up'&&!worm.stuck&&Math.hypot(worm.x-P.x,worm.y-P.y)<C.wormR+C.playerR&&!rockAt(P.x,P.y)){end('Taken by the worm');return}
     // storm closes in from the top
     storm+=C.stormSpeed*diff*dt;
     if(P.y-C.playerR<storm){end('Lost in the storm');return}
@@ -299,7 +342,9 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     // night: the sand darkens (drawn under everything else), dune lines and the worm's rings turn pale, the HUD text turns light
     night:k.rgb(40,38,62),duneNight:k.rgb(104,98,132),ringNight:k.rgb(236,222,190),hudNight:k.rgb(244,236,218),
     // rocks: grey stone with a dark edge by day; at night darker stone with a pale edge, so they stay unlike the sand
-    rock:k.rgb(128,114,104),rockHi:k.rgb(164,150,136),rockNight:k.rgb(86,84,104),rockHiNight:k.rgb(118,116,140),rockEdgeNight:k.rgb(214,206,226)};
+    rock:k.rgb(128,114,104),rockHi:k.rgb(164,150,136),rockNight:k.rgb(86,84,104),rockHiNight:k.rgb(118,116,140),rockEdgeNight:k.rgb(214,206,226),
+    // water: a clear blue with a pale rim, bright against the sand by day and at night
+    water:k.rgb(58,132,200),waterHi:k.rgb(196,230,255),wet:k.rgb(96,78,58)};
   const V=(x,y)=>k.vec2(x,y);
   const mix=(a,b,f)=>f<=0?a:f>=1?b:k.rgb(a.r+(b.r-a.r)*f,a.g+(b.g-a.g)*f,a.b+(b.b-a.b)*f);
   function draw(){
@@ -327,6 +372,14 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
       k.drawCircle({pos:V(s.x,s.y),radius:C.spiceR*1.9*p,color:col.spiceHi,opacity:0.35});
       k.drawPolygon({pts:[V(s.x,s.y-C.spiceR*1.3),V(s.x+C.spiceR,s.y),V(s.x,s.y+C.spiceR*1.3),V(s.x-C.spiceR,s.y)],color:col.spice});
     }
+    // water: the puddle (a dark wet patch with a blue sheen that fades as it dries) and the flask on the sand (a small bottle with a glint)
+    if(puddle){
+      const left=Math.min(1,puddle.t/3);
+      k.drawCircle({pos:V(puddle.x,puddle.y),radius:C.puddleR,color:col.wet,opacity:0.45*left});
+      k.drawCircle({pos:V(puddle.x,puddle.y),radius:C.puddleR*0.8,color:col.water,opacity:0.55*left,outline:{width:2,color:col.waterHi}});
+      k.drawCircle({pos:V(puddle.x,puddle.y),radius:C.puddleR*(0.3+0.4*((t*0.8)%1)),fill:false,outline:{width:1.5,color:col.waterHi},opacity:0.6*left*(1-(t*0.8)%1)});
+    }
+    if(flask)drawFlask(flask.x,flask.y,1+0.12*Math.sin(t*4));
     // worm: a moving ridge of sand with rings around its head; rings grow while it hunts.
     // At night its body and ridge are fainter, but the rings (pale on the dark sand) and its sound still give it away
     // vis: how much of the worm is above the sand (it fades out as it sinks; nothing of the body shows while it is under)
@@ -372,11 +425,17 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     // rings: one slow ring while it roams; three faster, thicker rings while it hunts
     // (they fade out with the body as it sinks, and do not show while it is under the sand)
     const rings=hunt?3:1,ringOp=0.8*vis;
-    for(let r=0;r<rings&&worm.dive!=='rise';r++){
+    // stuck at a puddle: it thrashes (its head shakes) inside splashing rings of water
+    if(worm.stuck>0){
+      for(let r=0;r<3;r++){const ph=(t*3+r/3)%1;k.drawCircle({pos:V(worm.x,worm.y),radius:C.wormR+ph*22,fill:false,outline:{width:2.5,color:col.waterHi},opacity:(1-ph)*0.9})}
+      for(let i=0;i<6;i++){const a=i/6*6.28+t*5,r=C.wormR+6+8*((t*4+i*0.3)%1);k.drawCircle({pos:V(worm.x+Math.cos(a)*r,worm.y+Math.sin(a)*r),radius:2,color:col.water,opacity:0.8})}
+    }
+    for(let r=0;r<rings&&worm.dive!=='rise'&&!worm.stuck;r++){
       const ph=((t*(hunt?2.4:1.5)+r/rings)%1);
       k.drawCircle({pos:V(worm.x,worm.y),radius:C.wormR+ph*26,fill:false,outline:{width:hunt?3:2,color:ringCol},opacity:(1-ph)*ringOp});
     }
-    if(vis>0)k.drawCircle({pos:V(worm.x,worm.y),radius:C.wormR,color:col.worm,outline:{width:2,color:col.ink},opacity:faint});
+    const shakeX=worm.stuck>0&&!reducedMotion?Math.sin(t*40)*2:0;
+    if(vis>0)k.drawCircle({pos:V(worm.x+shakeX,worm.y),radius:C.wormR,color:col.worm,outline:{width:2,color:col.ink},opacity:faint});
     // player
     k.drawCircle({pos:V(P.x,P.y),radius:C.playerR+3,color:col.ink,opacity:0.25});
     k.drawCircle({pos:V(P.x,P.y),radius:C.playerR,color:col.player,outline:{width:2.5,color:col.ink}});
@@ -391,15 +450,20 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     k.popTransform();
     // noise meter (screen space, top left)
     const mw=Math.min(160,k.width()*0.42),mx=12,my=12;
-    const loud=noise>C.hearAt;
+    const loud=noise>hearAt();
     // at night the meter's background turns brighter, so its dark fill stays easy to read
     k.drawRect({pos:V(mx,my),width:mw,height:14,color:col.quiet,opacity:0.55+0.35*dark,radius:4,outline:{width:2,color:col.ink}});
     k.drawRect({pos:V(mx+2,my+2),width:Math.max(0,(mw-4)*noise),height:10,color:loud?col.ink:col.meter,opacity:loud?1:0.6,radius:3});
-    k.drawLine({p1:V(mx+2+(mw-4)*C.hearAt,my-3),p2:V(mx+2+(mw-4)*C.hearAt,my+17),width:2,color:col.ink});
+    k.drawLine({p1:V(mx+2+(mw-4)*hearAt(),my-3),p2:V(mx+2+(mw-4)*hearAt(),my+17),width:2,color:col.ink});
     // under the meter: what the worm is doing (it hears you; it is still going to where it heard you; or nothing, it roams)
-    k.drawText({text:loud?'NOISE: LOUD, the worm hears you':worm.state==='hunt'?'Worm searching where it heard you':worm.dive!=='up'?'The worm is under the sand':'noise',pos:V(mx,my+18),size:12,color:hud});
+    k.drawText({text:worm.stuck>0?'The worm is stuck in the water':loud?'NOISE: LOUD, the worm hears you':worm.state==='hunt'?'Worm searching where it heard you':worm.dive!=='up'?'The worm is under the sand':'noise',pos:V(mx,my+18),size:12,color:hud});
     // level and its spice (screen space, top right)
     k.drawText({text:'Level '+level+' · '+levelSpice+'/'+targetOf(level),pos:V(k.width()-12,my),size:14,color:hud,anchor:'topright'});
+    // the water you carry: the flask under the level, with how to pour it
+    if(carried){
+      k.pushTransform();k.pushTranslate(V(k.width()-16,my+30));k.pushScale(V(1.4,1.4));drawFlask(0,0,1);k.popTransform();
+      k.drawText({text:'Tap to pour',pos:V(k.width()-40,my+24),size:12,color:hud,anchor:'topright'});
+    }
     // floating joystick
     if(joy.id!==null){
       k.drawCircle({pos:V(joy.ox,joy.oy),radius:C.joyR,fill:false,outline:{width:2,color:hud},opacity:0.5});
@@ -409,6 +473,12 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
       k.drawCircle({pos:V(kx,ky),radius:16,fill:false,outline:{width:3,color:hud},opacity:0.45});
     }
     if(card)drawCard();
+  }
+  function drawFlask(x,y,p){
+    const r=C.flaskR;
+    k.drawCircle({pos:V(x,y),radius:r*1.9*p,color:col.waterHi,opacity:0.3});
+    k.drawRect({pos:V(x-r*0.7,y-r*0.6),width:r*1.4,height:r*1.6,radius:2,color:col.water,outline:{width:1.5,color:col.ink}});
+    k.drawRect({pos:V(x-r*0.3,y-r*1.1),width:r*0.6,height:r*0.55,color:col.waterHi,outline:{width:1,color:col.ink}});
   }
   // the vision card between levels (like Icebreaker's grid card): what you cleared, a vision line, what comes next, how long it stays
   function drawCard(){
@@ -428,7 +498,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     update,draw,
     phase:p=>{playing=p==='play';snd.phase(p)},
     state:()=>({difficulty:settings.difficulty||'normal',joyR:C.joyR,ring,mark,x:P.x,y:P.y,noise,storm,stormStart:C.stormStart,score,alive,t,
-      level,levelSpice,target:targetOf(level),card:!!card,cardNext:card?card.next:'',night:isNight(level),faster:isFaster(level),dark,rocks:rocks.map(o=>({x:o.x,y:o.y,r:o.r})),onRock:!!rockAt(P.x,P.y),cardEnd,worm:{x:worm.x,y:worm.y,start:{x:worm.sx,y:worm.sy},state:worm.state,dive:worm.dive,under:worm.dive!=='up',rise:worm.dive==='rise'?{x:worm.rx,y:worm.ry}:null,heard:worm.state==='hunt'?{x:worm.tx,y:worm.ty}:null},spice:spice.map(s=>({x:s.x,y:s.y}))}),
+      level,levelSpice,target:targetOf(level),card:!!card,cardNext:card?card.next:'',night:isNight(level),faster:isFaster(level),sharper:isSharper(level),hearAt:hearAt(),flask:flask?{x:flask.x,y:flask.y}:null,carried,puddle:puddle?{x:puddle.x,y:puddle.y}:null,dark,rocks:rocks.map(o=>({x:o.x,y:o.y,r:o.r})),onRock:!!rockAt(P.x,P.y),cardEnd,worm:{x:worm.x,y:worm.y,start:{x:worm.sx,y:worm.sy},state:worm.state,dive:worm.dive,under:worm.dive!=='up',rise:worm.dive==='rise'?{x:worm.rx,y:worm.ry}:null,heard:worm.state==='hunt'?{x:worm.tx,y:worm.ty}:null,stuck:worm.stuck>0},spice:spice.map(s=>({x:s.x,y:s.y}))}),
     destroy(){
       snd.stop();document.removeEventListener('keydown',key);
       canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);

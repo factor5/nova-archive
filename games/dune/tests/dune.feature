@@ -195,6 +195,25 @@ Feature: Spice Run (Dune)
     When I tap the vision card until it goes
     Then level 5 has the faster worm
 
+  @GM-58
+  Scenario: The card before level 6 names the water and the sharper hearing, and both start in level 6
+    Given I am playing "Spice Run" fast from level 5 with one spice per level
+    Then level 5 has no water and the usual hearing
+    When I collect spice until the level is cleared
+    Then the vision card names "A flask of water; the worm listens closer"
+    When I tap the vision card until it goes
+    Then level 6 has a flask of water on the sand and the sharper hearing
+
+  @GM-59
+  Scenario: I pick up the flask and pour it; a worm that reaches the puddle is stuck there and cannot take me
+    Given I am playing "Spice Run" fast from level 6 with a worm that always hears me and never dives
+    When I walk to the flask
+    Then I carry the water
+    When I tap the play area
+    Then a puddle lies where I stand and I no longer carry the water
+    When I stand still until the worm reaches the puddle
+    Then the worm is stuck at the puddle, above the sand, and I am still alive
+
   @GM-14 @manual
   Scenario: Playtest on the phone (Motorola Edge 30)
     Given the installed app with games (beta) switched on
@@ -208,6 +227,7 @@ Feature: Spice Run (Dune)
     And rocks are easy to tell from the sand by day and at night, and it is clear that the worm cannot reach me on them
     And from level 3 I can follow the worm under the sand (the small wave above it and its rumble), and the ring warns me in time before it comes up
     And from level 5 the hunting worm feels faster, hard but still fair
+    And from level 6 the flask is easy to spot by day and at night, a tap pours it without moving me, and a worm stuck in the puddle is clear to see and hear
     And pause, going to the background and coming back work
     And "Back to book" is always reachable
     And it works offline after the first play
