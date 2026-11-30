@@ -1,12 +1,12 @@
 /* Spice Run sounds and vibration, made in code with the engine's audio service (games/engine/audio.js).
    Continuous layers: the worm's rumble and growl (louder, brighter and faster-pulsing as it gets closer, panned toward it),
    the storm's wind and grit (grow as its edge gets near), and the start screen's wind and deep thrum.
-   One-shots: footsteps, the worm hearing you, spice, a level cleared, taken by the worm, lost in the storm. Levels: S in tuning.js.
+   One-shots: footsteps, the worm hearing you, the worm diving and coming up, spice, a level cleared, taken by the worm, lost in the storm. Levels: S in tuning.js.
    Phone speakers play little below about 150 Hz, so the low sounds carry their weight in the harmonics above that. */
 import {S} from './tuning.js';
 
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
-const NONE={phase(){},tick(){},warn(){},spice(){},cleared(){},caught(){},lost(){},stop(){}};
+const NONE={phase(){},tick(){},warn(){},dive(){},rise(){},surfaced(){},spice(){},cleared(){},caught(){},lost(){},stop(){}};
 
 export function sounds(a){
   if(!a)return NONE;
@@ -28,12 +28,12 @@ export function sounds(a){
     },
 
     /* every update step while playing.
-       wormDist, wormDx: distance and horizontal offset to the worm; hunt: it hears you;
+       wormDist, wormDx: distance and horizontal offset to the worm; hunt: it hears you; under: it is under the sand (quieter, duller);
        moved: distance walked this step; share: speed as a share of the maximum (0..1); stormGap: distance to the storm's edge */
-    tick({dt,wormDist,wormDx,hunt,moved,share,stormGap}){
-      const c=clamp(1-wormDist/S.wormHearRange,0,1),c2=c*c,pan=clamp(wormDx/150,-1,1)*0.7;
-      rumble.set({gain:S.wormBase+S.wormGain*c2*(hunt?1.35:1),freq:140+260*c+(hunt?60:0),rate:1.5+5*c+(hunt?2:0),depth:0.5+0.3*c,pan});
-      growl.set({gain:S.wormGrowl*c2*(hunt?1.3:0.6),freq:150+650*c,pitch:46+18*c+(hunt?8:0),pan});
+    tick({dt,wormDist,wormDx,hunt,under,moved,share,stormGap}){
+      const c=clamp(1-wormDist/S.wormHearRange,0,1),c2=c*c,pan=clamp(wormDx/150,-1,1)*0.7,ug=under?S.underGain:1;
+      rumble.set({gain:(S.wormBase+S.wormGain*c2*(hunt?1.35:1))*ug,freq:(140+260*c+(hunt?60:0))*(under?0.75:1),rate:1.5+5*c+(hunt?2:0),depth:0.5+0.3*c,pan});
+      growl.set({gain:S.wormGrowl*c2*(hunt?1.3:0.6)*(under?S.underGrowl:1),freq:150+650*c,pitch:46+18*c+(hunt?8:0),pan});
       const s=clamp(1-stormGap/S.stormHearRange,0,1);
       wind.set({gain:S.windBase+S.windGain*Math.pow(s,1.3),freq:350+850*s,rate:0.2+0.7*s,depth:0.45},0.15);
       grit.set({gain:S.grit*Math.pow(Math.max(0,(s-0.6)/0.4),2)},0.15);
@@ -58,6 +58,19 @@ export function sounds(a){
         a.noise({filter:'lowpass',f:500,f1:150,dur:0.5,gain:0.22,attack:0.03});
       });
       a.vibrate('worm-hears',[50,60,50]);
+    },
+    dive(){   // the worm goes under: a soft falling hiss of sand
+      a.play('worm-dives',()=>{a.noise({filter:'bandpass',f:900,f1:250,q:1,dur:0.6,gain:S.diveGain,attack:0.05})});
+    },
+    rise(dist){   // the ring warns where it will come up: sand rising in a swell under a rising growl; a pulse when it is close
+      a.play('worm-rises',()=>{
+        a.noise({filter:'bandpass',f:250,f1:1100,q:1.2,dur:1.1,gain:S.riseGain,attack:0.6});
+        a.tone({type:'sawtooth',f:70,f1:150,dur:1.1,gain:S.riseGain*0.6,lp:500,lp1:1200,attack:0.6});
+      });
+      if(dist<S.riseVibrate)a.vibrate('worm-rises',30);
+    },
+    surfaced(){   // it breaks the surface: a burst of sand
+      a.play('worm-up',()=>{a.noise({filter:'lowpass',f:1400,f1:300,dur:0.35,gain:S.riseGain,attack:0.01})});
     },
     spice(){
       a.play('spice',()=>{

@@ -69,6 +69,7 @@
     "Drag anywhere to move (arrow keys or WASD on a keyboard, hold Shift to run).",
     "The further you drag, the faster you go, and the more noise you make. Noise draws the worm.",
     "The storm moves in from the top. Collect spice to push it back.",
+    "The worm cannot go onto rock: on rock you are safe from it.",
     "Collect the spice target to clear a level; each level brings something new."
   ],
   "tips": {

@@ -1,6 +1,6 @@
 # Spice Run levels: spec and task plan
 
-Status: **agreed** (2026-11-29). Task 1 (levels framework) built; vision lines in section 3 approved by the author as written (2026-11-29). Task 2 (night) built (2026-11-30), with the card's time raised from 4 to 8 s after the playtest of task 1. Task 3 (rocks) built (2026-11-30); the author confirmed rocks fit the book (see 2.5). Written so the work can start from a clean context: everything needed is in this file and the files it links.
+Status: **agreed** (2026-11-29). Task 1 (levels framework) built; vision lines in section 3 approved by the author as written (2026-11-29). Task 2 (night) built (2026-11-30), with the card's time raised from 4 to 8 s after the playtest of task 1. Task 3 (rocks) built (2026-11-30); the author confirmed rocks fit the book (see 2.5). Task 4 (diving, with rocks moved to every level) agreed and built (2026-11-30, section 1.1 and 2.7). Written so the work can start from a clean context: everything needed is in this file and the files it links.
 
 Background: `README.md` section 10 (improvement ideas; 10.2 is the level plan this spec turns into tasks). General rules for all games: `../README.md` (content rules in section 5, settings in 4.8, tests in 9.1, PRs in 9.4). Engine contract: `../engine/README.md`.
 
@@ -10,14 +10,22 @@ Background: `README.md` section 10 (improvement ideas; 10.2 is the level plan th
 3. **Best score stays per run** (total spice), per difficulty as now. No best per level.
 4. **Order of new features:** level 1 is today's game, level 2 brings night, level 3 brings rocks.
 
+### 1.1 Decisions for diving (author, 2026-11-30)
+1. **Rocks from level 1.** Rocks are there to make the game easier (a refuge), not harder, so they lie on the sand in every level.
+2. **Level 3: the worm dives** (`README.md` 10.1 idea 7), only while it roams. **Level 4 on: night, and it dives also while it hunts.**
+3. **While it is under the sand** a faint ripple moves where it is and its rumble stays on, quieter and panned toward it; before it comes up, a ring on the sand warns where.
+4. **Under the sand it cannot take you.** It never comes up on you or on rock.
+
 ## 2. Design
 ### 2.1 Run structure
 | Level | Spice to collect in the level | New | Running total at the end |
 |---|---|---|---|
-| 1 | 8 | Today's game | 8 |
+| 1 | 8 | Rocks (section 2.5; level 3 on until task 4) | 8 |
 | 2 | 12 | Night (section 2.4) | 20 |
-| 3 | 16 | Rocks (section 2.5) | 36 |
-| 4 and on | 20 each | Night and rocks together; later rich patches, water, diving, a second worm (`README.md` 10.1) | |
+| 3 | 16 | The worm dives while it roams (section 2.7) | 36 |
+| 4 and on | 20 each | Night, and the worm dives also while it hunts; later rich patches, water, a second worm (`README.md` 10.1) | |
+
+Rocks lie on the sand in every level.
 
 - The targets are tuning (in `tuning.js`), first guesses. Aim: an average run on Normal reaches level 3 to 4 within 2 to 5 minutes.
 - The score is the total spice of the run, as now. The top bar keeps showing it.
@@ -42,13 +50,24 @@ From `README.md` 10.1 idea 8:
 - Night falls with a short fade at the start of the level, never in the middle of a level.
 - With reduced motion: no fade, it is simply night.
 
-### 2.5 Rocks (level 3, and from level 4 on)
+### 2.5 Rocks (every level since task 4; level 3 and from level 4 on before)
 From `README.md` 10.1 idea 11 (the author's idea):
 - One to three patches of rock, placed at the start of the level: never in the storm, never where the worm surfaces, never under the player, never covering a spice.
 - The worm cannot go onto rock. It steers around it, and while hunting it circles close by. On rock you are safe from the worm, nothing more: no spice grows on rock, and the storm still comes, so you cannot wait there.
 - Drawn as hard shapes with a dark edge and a different texture, clearly unlike sand also at night.
 - **Content check first:** see whether the plot page supports the worm not reaching people on rock. If not, the author decides whether it fits (as with walking without rhythm).
 - **Content check (2026-11-30):** not done. The plot page could not be fetched from the session that built rocks (Wikipedia is not on its network allowlist), and the plot moments in `README.md` section 2 do not mention rock. Rocks are the author's own idea (`README.md` 10.1 idea 11). **Decided (author, 2026-11-30): it fits**, as with walking without rhythm.
+
+### 2.7 Diving (level 3 while it roams; from level 4 also while it hunts)
+From `README.md` 10.1 idea 7 (the author's idea) and the decisions in 1.1:
+- Every 7 to 12 s above the sand (tuning) the worm dives. It sinks out of sight over half a second and is harmless from the moment it starts to sink. A roaming worm picks somewhere new to head for as it goes under, so it can change direction while hidden.
+- In level 3 it does not dive while it hunts: it waits, and dives a little after it gives up. If it hears you while under, it hunts underground and comes up once it is near where it heard you.
+- From level 4 it dives also while it hunts, and keeps hunting underground.
+- Under the sand it moves, hears and steers round rocks as above, but cannot take you. It stays under 3 to 5 s (tuning).
+- **Seen and heard while under:** a faint raised line along its path and a bow wave at its head (pale, so it shows at night); fainter rings that still show whether it hunts; the rumble at 55% and the growl at 30%, still panned toward it. The line under the noise meter says "The worm is under the sand" (unless it hears you or is searching).
+- **Coming up:** never closer to you than 70 units (it stays under a little longer instead) and never on rock (it cannot go onto rock even under the sand). First a ring on the sand closes in on the place for 1.2 s while it holds still, with a rising swell of sand and growl, and a short pulse if it is within 200 units of you. If you step into the ring, it stays under a moment longer. Then it breaks the surface (a burst of sand) and is dangerous again.
+- A hunting worm under the sand keeps the hunting mark (if the setting shows it).
+- Card names: "The worm dives" (before level 3), "Night, and the worm dives while it hunts" (before level 4). How to play gets a rocks line: "The worm cannot go onto rock: on rock you are safe from it." **Both need the author's approval** (section 3).
 
 ### 2.6 Screens and text
 - **HUD:** "Level 2 · 5/12" drawn in the canvas at the top right (the noise meter is at the top left).
@@ -63,7 +82,8 @@ Drafts in our own words, from the approved plot moments (`README.md` section 2);
 | 2 | 1 | "Dawn. Somewhere behind the storm, the ones who betrayed you are still searching." |
 | 3 | 5 | "In a vision you glimpse riders on the backs of the great worms." |
 | 4 and on | 4 | "The desert people walk without rhythm. The sand carries no sound of them." (and further lines from moments 2 to 5, picked in turn) |
-- Next-feature names on the card: "Night falls" (before level 2), "Rocks ahead" (before level 3), "Night and rocks" (before level 4).
+- Next-feature names on the card: "Night falls" (before level 2), "Rocks ahead" (before level 3), "Night and rocks" (before level 4). **Since task 4 (drafts, for the author's approval):** "Night falls" (before level 2), "The worm dives" (before level 3), "Night, and the worm dives while it hunts" (before level 4). New How to play line (draft): "The worm cannot go onto rock: on rock you are safe from it."
+
 
 ## 4. Tasks
 One PR each, each from a new branch started from the latest `main`, each followed by a phone playtest from the author. Update `README.md` in the same PR (design sheet section 4, text section 3, tuning section 6, playtest log section 7, tests section 8) and run `python3 tools/bump.py`.
@@ -82,8 +102,13 @@ One PR each, each from a new branch started from the latest `main`, each followe
 - Content check first (2.5). Then rocks in level 3 and from level 4 on; worm steering around rock; rock never blocks spawning (2.5).
 - Tests: in level 3 the worm never enters a rock (check its position against the rocks in `state()` over a fast run); spice and the worm's start are never on rock.
 
+### Task 4: diving, and rocks from level 1
+- Decisions 1.1, design 2.7. Rocks in every level; the worm dives in level 3 while it roams and from level 4 also while it hunts; it cannot take you while under; the ripple, the quieter rumble, the warning ring and its sounds.
+- State exposes the worm's `dive` phase, `under` and the `rise` point while the ring shows.
+- Tests (no tuning values; through the test hook a worm that dives soon and often): rocks from level 1 and no diving there; in level 3 a roaming worm dives and comes up behind the ring, away from you and never on rock; in level 3 a hunting worm does not dive; from level 4 a hunting worm dives and passes under you without taking you.
+
 ### Later (not in this plan)
-Rich patches and water (level 4), diving, a second worm or storm waves (level 5 and on), riding the worm, and the noise device (the author's idea 12, decided 2026-11-30: fits the book; one per level, found among the rocks, so after task 3, never carried over; planted with a quick tap, Space on a keyboard; beats for 8 s): each from `README.md` 10.1, with its own Q&A when its turn comes.
+Rich patches and water (level 4), a second worm or storm waves (level 5 and on), riding the worm, and the noise device (the author's idea 12, decided 2026-11-30: fits the book; one per level, found among the rocks, so after task 3, never carried over; planted with a quick tap, Space on a keyboard; beats for 8 s): each from `README.md` 10.1, with its own Q&A when its turn comes.
 
 ## 5. Rules that apply to every task
 - **Tests cover wiring and logic that could break silently, never tuning values** (targets, speeds, durations). The author checks feel on the phone (`../README.md` 9.1).

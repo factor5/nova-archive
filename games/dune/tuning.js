@@ -14,8 +14,15 @@ export const C={
   targets:[8,12,16,20], levelStep:0.15, levelRamp:0.2, levelRampSeconds:60,
   cardSeconds:8, cardPerNews:3, cardSkipAfter:0.6,   // the vision card stays 8 s (4 s before playtest Levels 1), +3 s if it names something new; a tap goes on after 0.6 s
   nightFade:1.5, nightFaint:0.55,   // night falls over 1.5 s at the start of a level; at night the worm's body and ridge are drawn 55% fainter
-  rockMin:22, rockMax:38,   // rocks (level 3, and from level 4 on): radius of each patch
+  rockMin:22, rockMax:38,   // rocks (every level since the diving task; level 3 on before): radius of each patch
   rockLook:70,              // how far ahead the worm sees a rock in its way and steers round it
+  // diving (levels-spec.md 2.7; level 3: only while it roams, level 4 on: also while it hunts). First guesses
+  diveEvery:[7,12],   // seconds above the sand between dives (picked at random in this range)
+  diveFor:[3,5],      // seconds under the sand
+  diveSink:0.5,       // seconds for the body to sink out of sight (harmless from the moment it starts to sink)
+  surfaceWarn:1.2,    // the ring on the sand warns this long before it comes up; it holds still meanwhile
+  surfaceAway:70,     // it never starts to come up closer to you than this (it stays under a little longer instead)
+  surfaceNear:90,     // in level 3, if it hears you while under, it comes up once it is this close to where it heard you
   // joystick, in screen pixels: full speed at joyR; nothing within joyDead; joyCurve > 1 gives more room for slow, quiet walking
   joyR:110, joyDead:8, joyCurve:1.6
 };
@@ -40,5 +47,8 @@ export const S={
   windBase:0.02, windGain:0.30, grit:0.12,
   stepLen:16,                   // world units between footsteps
   stepQuiet:0.03, stepLoud:0.22,
+  underGain:0.55, underGrowl:0.3,   // under the sand the rumble plays at 55% and the growl at 30%
+  diveGain:0.12, riseGain:0.2,      // the hiss as it dives; the swell and burst as it comes up
+  riseVibrate:200,                  // a short pulse when it starts to come up within this distance of you
   introWind:0.07, introThrum:0.09
 };
