@@ -3,7 +3,8 @@
    A run is a series of levels (levels-spec.md): collect a level's spice target and a vision card makes the break, then the
    next level starts a step harder with the storm back at its start. Rocks lie on the sand in every level: the worm cannot go
    onto them, so standing on rock is safe from it. Level 2 and levels 4 on are played at night; from level 3 the worm dives
-   under the sand from time to time (in level 3 only while it roams, from level 4 also while it hunts).
+   under the sand from time to time (in level 3 only while it roams, from level 4 also while it hunts). From level 5 the hunting
+   worm is faster.
    The score is the run's total spice.
    World units: the shorter side of the play area is always 360 units, so the game feels the same on any screen.
    Implements the engine contract (games/engine/README.md); imports nothing outside this package. */
@@ -23,7 +24,7 @@ const LINES=[
   'The desert people walk without rhythm. The sand carries no sound of them.'
 ];
 /* What the card names as coming next, by the level about to start (levels-spec.md 2.3 and section 3). */
-const NEXT=n=>n===2?'Night falls':n===3?'The worm dives':n===4?'Night, and the worm dives while it hunts':'';
+const NEXT=n=>n===2?'Night falls':n===3?'The worm dives':n===4?'Night, and the worm dives while it hunts':n===5?'The worm is faster now':'';
 /* Night (levels-spec.md 2.4): level 2 and from level 4 on. */
 const isNight=n=>n===2||n>=4;
 /* Rocks (levels-spec.md 2.5): every level (level 3 on until the diving task; the author: rocks are there to make it easier). */
@@ -31,6 +32,8 @@ const hasRocks=n=>n>=1;
 /* Diving (levels-spec.md 2.7): from level 3 the worm dives while it roams; from level 4 also while it hunts. */
 const dives=n=>n>=3;
 const divesHunting=n=>n>=4;
+/* Harder levels (levels-spec.md 2.8): from level 5 the hunting worm is faster (wormFaster in tuning.js, a factor for every difficulty). */
+const isFaster=n=>n>=5;
 
 export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameOver,settings={},test={}}){
   // settings (README.md, Settings): difficulty replaces some tuning values; joystick size and the silent ring are the player's choice.
@@ -256,8 +259,9 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     const head=steer(Math.atan2(worm.ty-worm.y,worm.tx-worm.x),toT,onT);
     const turn=C.wormTurn*Math.sqrt(diff)*dt;
     worm.dir+=clamp(ang(head-worm.dir),-turn,turn);
-    const wantSpeed=(worm.state==='hunt'?C.wormHunt+C.wormHuntLoud*noise:C.wormRoam)*diff;
-    worm.speed=wantSpeed>worm.speed?Math.min(wantSpeed,worm.speed+C.wormAccel*diff*dt):Math.max(wantSpeed,worm.speed-C.wormBrake*dt);
+    const fast=isFaster(level)?C.wormFaster:1;
+    const wantSpeed=(worm.state==='hunt'?(C.wormHunt+C.wormHuntLoud*noise)*fast:C.wormRoam)*diff;
+    worm.speed=wantSpeed>worm.speed?Math.min(wantSpeed,worm.speed+C.wormAccel*fast*diff*dt):Math.max(wantSpeed,worm.speed-C.wormBrake*dt);
     if(worm.dive==='rise')worm.speed=0;   // it holds still under the warning ring
     worm.x=clamp(worm.x+Math.cos(worm.dir)*worm.speed*dt,0,W);
     worm.y=clamp(worm.y+Math.sin(worm.dir)*worm.speed*dt,0,H);
@@ -424,7 +428,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     update,draw,
     phase:p=>{playing=p==='play';snd.phase(p)},
     state:()=>({difficulty:settings.difficulty||'normal',joyR:C.joyR,ring,mark,x:P.x,y:P.y,noise,storm,stormStart:C.stormStart,score,alive,t,
-      level,levelSpice,target:targetOf(level),card:!!card,night:isNight(level),dark,rocks:rocks.map(o=>({x:o.x,y:o.y,r:o.r})),onRock:!!rockAt(P.x,P.y),cardEnd,worm:{x:worm.x,y:worm.y,start:{x:worm.sx,y:worm.sy},state:worm.state,dive:worm.dive,under:worm.dive!=='up',rise:worm.dive==='rise'?{x:worm.rx,y:worm.ry}:null,heard:worm.state==='hunt'?{x:worm.tx,y:worm.ty}:null},spice:spice.map(s=>({x:s.x,y:s.y}))}),
+      level,levelSpice,target:targetOf(level),card:!!card,cardNext:card?card.next:'',night:isNight(level),faster:isFaster(level),dark,rocks:rocks.map(o=>({x:o.x,y:o.y,r:o.r})),onRock:!!rockAt(P.x,P.y),cardEnd,worm:{x:worm.x,y:worm.y,start:{x:worm.sx,y:worm.sy},state:worm.state,dive:worm.dive,under:worm.dive!=='up',rise:worm.dive==='rise'?{x:worm.rx,y:worm.ry}:null,heard:worm.state==='hunt'?{x:worm.tx,y:worm.ty}:null},spice:spice.map(s=>({x:s.x,y:s.y}))}),
     destroy(){
       snd.stop();document.removeEventListener('keydown',key);
       canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);

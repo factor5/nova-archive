@@ -112,6 +112,25 @@ def _playing_levels(env, long=None):
     start_playing(env, 'Spice Run', 3, opts={'tuning': tuning})
 
 
+# Harder levels (levels-spec.md 2.8): the level-5 switch, not how much faster the worm is (a tuning value)
+@step(r'I am playing "Spice Run" fast from level (?P<n>\d+) with one spice per level')
+def _playing_levels_from(env, n):
+    start_playing(env, 'Spice Run', 3, opts={'level': int(n), 'tuning': {'wormRoam': 0, 'wormHunt': 0, 'wormHuntLoud': 0, 'targets': [1]}})
+
+
+@step(r'level (?P<n>\d+) has the (?P<which>usual|faster) worm')
+def _faster(env, n, which):
+    s = state(env)
+    assert s['alive'] and not s['card'] and s['level'] == int(n), s
+    assert s['faster'] == (which == 'faster'), s
+
+
+@step(r'the vision card names "(?P<t>[^"]+)"')
+def _card_names(env, t):
+    s = state(env)
+    assert s['card'] and s['cardNext'] == t, s
+
+
 @step(r'I wait for the storm to move in')
 def _storm_in(env):
     # far enough in that "back at its start" is a clear jump, well short of the player
