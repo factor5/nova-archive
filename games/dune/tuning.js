@@ -23,6 +23,7 @@ export const C={
   surfaceWarn:1.2,    // the ring on the sand warns this long before it comes up; it holds still meanwhile
   surfaceAway:70,     // it never starts to come up closer to you than this (it stays under a little longer instead)
   surfaceNear:90,     // in level 3, if it hears you while under, it comes up once it is this close to where it heard you
+  waveEvery:1.6, waveShow:0.5,   // under the sand it is invisible but for a small wave above its head, every 1.6 s for 0.5 s (playtest Levels 5)
   // joystick, in screen pixels: full speed at joyR; nothing within joyDead; joyCurve > 1 gives more room for slow, quiet walking
   joyR:110, joyDead:8, joyCurve:1.6
 };

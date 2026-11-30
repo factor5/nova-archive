@@ -13,7 +13,7 @@ Background: `README.md` section 10 (improvement ideas; 10.2 is the level plan th
 ### 1.1 Decisions for diving (author, 2026-11-30)
 1. **Rocks from level 1.** Rocks are there to make the game easier (a refuge), not harder, so they lie on the sand in every level.
 2. **Level 3: the worm dives** (`README.md` 10.1 idea 7), only while it roams. **Level 4 on: night, and it dives also while it hunts.**
-3. **While it is under the sand** a faint ripple moves where it is and its rumble stays on, quieter and panned toward it; before it comes up, a ring on the sand warns where.
+3. **While it is under the sand** a faint ripple moves where it is (since playtest Levels 5: only a small wave above it from time to time, section 2.7) and its rumble stays on, quieter and panned toward it; before it comes up, a ring on the sand warns where.
 4. **Under the sand it cannot take you.** It never comes up on you or on rock.
 
 ## 2. Design
@@ -64,7 +64,7 @@ From `README.md` 10.1 idea 7 (the author's idea) and the decisions in 1.1:
 - In level 3 it does not dive while it hunts: it waits, and dives a little after it gives up. If it hears you while under, it hunts underground and comes up once it is near where it heard you.
 - From level 4 it dives also while it hunts, and keeps hunting underground.
 - Under the sand it moves, hears and steers round rocks as above, but cannot take you. It stays under 3 to 5 s (tuning).
-- **Seen and heard while under:** a faint raised line along its path and a bow wave at its head (pale, so it shows at night); fainter rings that still show whether it hunts; the rumble at 55% and the growl at 30%, still panned toward it. The line under the noise meter says "The worm is under the sand" (unless it hears you or is searching).
+- **Seen and heard while under:** (since playtest Levels 5, 2026-11-30) nothing of the worm shows, no body, ridge or rings, except a small wave that rises above its head every 1.6 s for 0.5 s: a short pale arc curving the way it is heading. The hunting mark keeps its ring and cross but loses the dotted line from the worm's head. (Before: a faint raised line along its path, a bow wave at its head and fainter rings.) The sound is unchanged: the rumble at 55% and the growl at 30%, still panned toward it. The line under the noise meter says "The worm is under the sand" (unless it hears you or is searching).
 - **Coming up:** never closer to you than 70 units (it stays under a little longer instead) and never on rock (it cannot go onto rock even under the sand). First a ring on the sand closes in on the place for 1.2 s while it holds still, with a rising swell of sand and growl, and a short pulse if it is within 200 units of you. If you step into the ring, it stays under a moment longer. Then it breaks the surface (a burst of sand) and is dangerous again.
 - A hunting worm under the sand keeps the hunting mark (if the setting shows it).
 - Card names: "The worm dives" (before level 3), "Night, and the worm dives while it hunts" (before level 4). How to play gets a rocks line: "The worm cannot go onto rock: on rock you are safe from it." Both approved by the author (2026-11-30).

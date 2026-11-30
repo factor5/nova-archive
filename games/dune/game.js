@@ -72,7 +72,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     const tx=rnd(W*0.2,W*0.8),ty=rnd(H*0.45,H*0.85);
     // dive: 'up' (above the sand), 'sink' (going under), 'under', 'rise' (the ring warns where it comes up); diveT: time left in that phase
     return {x:best.x,y:best.y,sx:best.x,sy:best.y,dir:Math.atan2(ty-best.y,tx-best.x),state:'roam',tx,ty,trail:[],speed:C.wormRoam,orbit:0,
-      dive:'up',diveT:rnd(C.diveEvery[0],C.diveEvery[1]),rx:0,ry:0};
+      dive:'up',diveT:rnd(C.diveEvery[0],C.diveEvery[1]),rx:0,ry:0,underAt:0};
   }
   const worm=wormStart();
   function resetWorm(){Object.assign(worm,wormStart());for(let i=0;i<C.wormLen;i++)worm.trail.push({x:worm.x,y:worm.y})}
@@ -215,12 +215,12 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
       w.dive='sink';w.diveT=C.diveSink;snd.dive();
       if(w.state==='roam')roamTo();   // hidden, it may change direction
     }else if(w.dive==='sink'){
-      if(w.diveT<=0){w.dive='under';w.diveT=rnd(C.diveFor[0],C.diveFor[1])}
+      if(w.diveT<=0){w.dive='under';w.diveT=rnd(C.diveFor[0],C.diveFor[1]);w.underAt=t}
     }else if(w.dive==='under'){
       const near=!divesHunting(level)&&w.state==='hunt'&&Math.hypot(w.tx-w.x,w.ty-w.y)<C.surfaceNear;
       if((w.diveT<=0||near)&&away>=C.surfaceAway){w.dive='rise';w.diveT=C.surfaceWarn;w.rx=w.x;w.ry=w.y;snd.rise(away)}
     }else if(w.dive==='rise'&&w.diveT<=0){
-      if(away<C.wormR+C.playerR+12){w.dive='under';w.diveT=0.8}   // you stepped into the ring: it stays under a moment longer
+      if(away<C.wormR+C.playerR+12){w.dive='under';w.diveT=0.8;w.underAt=t}   // you stepped into the ring: it stays under a moment longer
       else{w.dive='up';w.diveT=rnd(C.diveEvery[0],C.diveEvery[1]);snd.surfaced()}
     }
   }
@@ -332,13 +332,15 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
       const a=worm.trail[i];
       k.drawCircle({pos:V(a.x,a.y),radius:C.wormR*(1-i/worm.trail.length*0.6),color:col.worm,opacity:(0.18+0.4*(1-i/worm.trail.length))*faint});
     }
-    // under the sand: a faint moving ripple where it goes (a raised line along its path and a bow wave at its head)
-    if(vis<1){
-      const op=(1-vis)*(0.35+0.15*dark);
-      k.drawLines({pts:worm.trail.map(a=>V(a.x,a.y)),width:2,color:ringCol,opacity:op*0.7});
-      for(const s of [-1,1]){
-        const a=worm.dir+s*2.4;
-        k.drawLine({p1:V(worm.x+Math.cos(worm.dir)*4,worm.y+Math.sin(worm.dir)*4),p2:V(worm.x+Math.cos(a)*12,worm.y+Math.sin(a)*12),width:2,color:ringCol,opacity:op});
+    // under the sand it is invisible (its sound still carries), except for a small wave that rises above its head every waveEvery
+    // seconds for waveShow: a short arc curving the way it is heading (playtest Levels 5)
+    if(worm.dive==='under'){
+      const ph=(t-worm.underAt+C.waveEvery*0.5)%C.waveEvery;
+      if(ph<C.waveShow){
+        const q=ph/C.waveShow,op=Math.sin(Math.PI*q)*(0.6+0.2*dark),r=8+5*q;
+        const cx=worm.x-Math.cos(worm.dir)*r*0.6,cy=worm.y-Math.sin(worm.dir)*r*0.6,pts=[];
+        for(let i=0;i<=8;i++){const a=worm.dir-0.9+1.8*i/8;pts.push(V(cx+Math.cos(a)*r,cy+Math.sin(a)*r))}
+        k.drawLines({pts,width:2.5,color:ringCol,opacity:op});
       }
     }
     // coming up: a ring on the sand closes in on the place, which darkens, with grains thrown up around it
@@ -356,15 +358,16 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     const hunt=worm.state==='hunt';
     if(hunt&&mark){
       const dx=worm.tx-worm.x,dy=worm.ty-worm.y,dist=Math.hypot(dx,dy);
-      for(let s=14;s<dist-12;s+=9)k.drawCircle({pos:V(worm.x+dx/dist*s,worm.y+dy/dist*s),radius:1.4,color:ringCol,opacity:0.45});
+      // (no dotted line while it is under the sand, where it would give away where the worm is)
+      if(worm.dive!=='under')for(let s=14;s<dist-12;s+=9)k.drawCircle({pos:V(worm.x+dx/dist*s,worm.y+dy/dist*s),radius:1.4,color:ringCol,opacity:0.45});
       const pr=11+1.5*Math.sin(t*8);
       k.drawCircle({pos:V(worm.tx,worm.ty),radius:pr,fill:false,outline:{width:2,color:ringCol},opacity:0.75});
       k.drawLine({p1:V(worm.tx-pr*0.6,worm.ty-pr*0.6),p2:V(worm.tx+pr*0.6,worm.ty+pr*0.6),width:2,color:ringCol,opacity:0.75});
       k.drawLine({p1:V(worm.tx-pr*0.6,worm.ty+pr*0.6),p2:V(worm.tx+pr*0.6,worm.ty-pr*0.6),width:2,color:ringCol,opacity:0.75});
     }
     // rings: one slow ring while it roams; three faster, thicker rings while it hunts
-    // (under the sand the rings are fainter, but still show whether it hunts)
-    const rings=hunt?3:1,ringOp=0.8*(0.35+0.65*vis);
+    // (they fade out with the body as it sinks, and do not show while it is under the sand)
+    const rings=hunt?3:1,ringOp=0.8*vis;
     for(let r=0;r<rings&&worm.dive!=='rise';r++){
       const ph=((t*(hunt?2.4:1.5)+r/rings)%1);
       k.drawCircle({pos:V(worm.x,worm.y),radius:C.wormR+ph*26,fill:false,outline:{width:hunt?3:2,color:ringCol},opacity:(1-ph)*ringOp});
