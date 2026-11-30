@@ -162,16 +162,16 @@ Collected 2026-11-29, after the game passed the success test, so the core-loop-o
 |---|---|---|---|---|
 | 1 | **Spice visions.** At spice milestones a short vision: a dotted line shows where the worm will head next for a few seconds, with one line of story text. | Claude (moment 2) | A reward for scoring; gives the run stages | Already planned in section 2. Cheap. |
 | 2 | **Spice that pays for risk.** Spice grows in value the longer it lies on the sand, or rare rich patches (3 to 5 together) appear far away or near the worm's path. | Claude | Makes greed vs noise a decision on every pickup, not just on how fast to walk | Spice blows are not on the plot page: the author decides whether they fit the book, as with walking without rhythm. |
-| 3 | **Something new after 2 minutes.** A second worm after about 25 spice, or the storm comes in waves instead of a steady crawl. | Claude | Difficulty stops rising at 2 minutes (`rampSeconds`), so long runs flatten out | Overlaps with levels (10.1 #10). |
+| 3 | **Something new after 2 minutes.** (planned: two worms in level 7, storm waves in level 8, `levels-spec.md` tasks 7 and 8) A second worm after about 25 spice, or the storm comes in waves instead of a steady crawl. | Claude | Difficulty stops rising at 2 minutes (`rampSeconds`), so long runs flatten out | Overlaps with levels (10.1 #10). |
 | 4 | **Ride the worm.** When the worm surfaces next to you while you are silent, a quick tap mounts it. You steer it for a few seconds, sweeping up spice, then it dives and you are on foot again. | Claude (moment 5) | The big twist; turns the hunter into a reward | Largest build and hardest to tune. Best after 1 to 3 have been played. |
 | 5 | **Polish.** A sand ripple just before the worm surfaces; near-miss feedback (sound and vibration when it barely misses); a stats line on the game-over screen (time survived, peak noise, near misses). | Claude | Fairer surprises, more tension, a reason to replay | Small, can ship together. |
-| 6 | **Water harms the worm.** Water drops or a water flask on the sand. Using it (or dropping it in the worm's path) slows or stops the worm for a while. | Author | A defensive tool, and a second choice beside spice: carry water or grab spice | Check the plot page first: if water as poison to the worm is not there, the author decides whether it fits, as with idea 2. Generic wording, no book terms. Needs a limit (one at a time, rare) so it does not remove the danger. |
+| 6 | **Water harms the worm.** (planned for level 6, `levels-spec.md` task 6) Water drops or a water flask on the sand. Using it (or dropping it in the worm's path) slows or stops the worm for a while. | Author | A defensive tool, and a second choice beside spice: carry water or grab spice | Check the plot page first: if water as poison to the worm is not there, the author decides whether it fits, as with idea 2. Generic wording, no book terms. Needs a limit (one at a time, rare) so it does not remove the danger. |
 | 7 | **The worm dives.** (built, `levels-spec.md` task 4) From time to time it goes under the sand for a while and can change direction while hidden, then surfaces somewhere new. | Author | Uncertainty: you cannot just watch it and keep away | Must stay fair: show a faint moving ripple or let the rumble (section 9, panned toward it) carry where it is, and telegraph the surfacing (idea 5's ripple). The worm should not surface right on top of you without warning. |
 | 8 | **Day and night.** The light cycles; at night the worm is harder to see. | Author | A change of rhythm inside a run; at night you play by sound and by the noise meter | Danger must not depend on sight alone (section 4, Art): at night the worm's rings, its ridge of sand and its sound still show it, only fainter. Darken the sand palette, not the whole screen, so the player and spice stay readable. Pairs with idea 7. |
 | 9 | **Rhythm-based noise.** Noise depends on keeping an irregular step, as in the book, not just on speed. | Claude | Closer to moment 4 | **Not recommended:** it makes the touch control harder to judge, and that control took two playtest rounds to get right. Kept here so it is not proposed again. |
 | 10 | **Levels.** Each level ends after a set time or a set amount of spice, then the next starts harder or with something new. | Author | Goals within a run, a sense of progress, a natural place for new features | See 10.2 for how it could fit the 2 to 5 minute run. |
 | 11 | **Rocks.** (built, `levels-spec.md` task 3, in every level since task 4; the author confirmed it fits the book, 2026-11-30) One to three patches of rock on the sand. The worm cannot go onto rock, so standing on it is safe from the worm. | Author (2026-11-29) | A refuge to run for, and a reason to take risks near it; the worm has to go around rocks, so they shape its path | In the book the worm cannot reach people on rock; check it against the plot page, and if it is not there the author decides whether it fits (as with ideas 2 and 6). Keep it a refuge, not a fortress: no spice on rock, and the storm still comes, so you cannot wait there; the worm circles close by while it hunts you. Rocks never sit in the storm or where the worm surfaces, and are drawn as hard shapes with a dark edge, clearly different from sand. Pairs with diving (#7): a diving worm cannot surface under rock. |
-| 12 | **A noise device.** Once per level you find a device (for example among the rocks). Planted on the sand, it beats out a rhythm for a while, which draws the worm more strongly than your steps, so you can run (and make noise) freely. When the worm reaches it, it swallows the device, and from then on your own noise counts again. | Author (2026-11-30) | A tool you choose when to use: buy a safe sprint to far spice, or pull the worm off you when it is close. The opposite of walking without rhythm (moment 4): rhythm is what calls the worm | **Decided (author, 2026-11-30):** it fits the book (generic wording, no book term). Comes after rocks (task 3) and is found among them, one per level; an unused device does not carry over, so each level you find a new one. Planted with a quick tap without dragging (Space on a keyboard). It beats for 8 s (tuning). While it beats the worm heads for it and ignores your noise (from the idea as described), though touching the worm still ends the run. Still open, for the spec Q&A when its turn comes: what happens if the 8 s run out before the worm arrives (it goes back to hunting by your noise, first guess). Must stay readable: the device drawn with its own pulsing rings and a shrinking timer, a carried device shown in the HUD, the hunting mark moving to the device, its own rhythmic thump sound (and the worm's growl as it swallows it). Tests: picking it up, planting it, the worm heading for it while you are loud, the device gone once the worm reaches it; no tuning values. |
+| 12 | **A noise device.** (planned for level 7, `levels-spec.md` task 7) Once per level you find a device (for example among the rocks). Planted on the sand, it beats out a rhythm for a while, which draws the worm more strongly than your steps, so you can run (and make noise) freely. When the worm reaches it, it swallows the device, and from then on your own noise counts again. | Author (2026-11-30) | A tool you choose when to use: buy a safe sprint to far spice, or pull the worm off you when it is close. The opposite of walking without rhythm (moment 4): rhythm is what calls the worm | **Decided (author, 2026-11-30):** it fits the book (generic wording, no book term). Comes after rocks (task 3) and is found among them, one per level; an unused device does not carry over, so each level you find a new one. Planted with a quick tap without dragging (Space on a keyboard). It beats for 8 s (tuning). While it beats the worm heads for it and ignores your noise (from the idea as described), though touching the worm still ends the run. Still open, for the spec Q&A when its turn comes: what happens if the 8 s run out before the worm arrives (it goes back to hunting by your noise, first guess). Must stay readable: the device drawn with its own pulsing rings and a shrinking timer, a carried device shown in the HUD, the hunting mark moving to the device, its own rhythmic thump sound (and the worm's growl as it swallows it). Tests: picking it up, planting it, the worm heading for it while you are loud, the device gone once the worm reaches it; no tuning values. |
 
 ### 10.2 How the ideas could fit together
 The level plan below is agreed and turned into a spec and tasks in [`levels-spec.md`](levels-spec.md) (2026-11-29).
@@ -180,21 +180,35 @@ Levels (#10) can be the frame for the others, as stages within one run rather th
 
 | Level | Goal (spice or time) | New |
 |---|---|---|
-| 1 | for example 8 spice | Today's game |
-| 2 | 12 spice | Night falls (#8) |
-| 3 | 16 spice | Rocks appear (#11); the worm dives (#7) (built: rocks from level 1, diving in level 3 while it roams and from level 4 while it hunts, `levels-spec.md` task 4) |
-| 4 | 20 spice | Rich patches, water (#2, #6) |
-| 5 and on | endless | A second worm or storm waves (#3); visions at milestones (#1) |
+| 1 | 8 spice | Rocks (#11) (**done**; first planned for level 3, moved to level 1 in task 4) |
+| 2 | 12 spice | Night falls (#8) (**done**) |
+| 3 | 16 spice | The worm dives while it roams (#7) (**done**) |
+| 4 | 20 spice | Night, and the worm dives also while it hunts (**done**) |
+| 5 | 20 spice | A step harder, for example a faster worm (planned, `levels-spec.md` task 5) |
+| 6 | 20 spice | Water, which helps the player (#6) (planned, task 6) |
+| 7 | 20 spice | Two worms (#3), and the noise device (#12) (planned, task 7) |
+| 8 and on | 20 spice each | Storm waves (#3) (planned, task 8) |
+
+Levels 5 to 8 were planned by the author on 2026-11-30 (`levels-spec.md` 1.2). The first three questions below were answered on 2026-11-29 (`levels-spec.md` section 1); the fourth, starting from a level you have reached, was not taken up.
 
 Between levels a short vision (#1) makes the break and gives the story line. The worm ride (#4) could be the reward for clearing a level, or a late-run event. Open questions for the author: does a level end on spice or time; does the storm reset between levels; is the best score per run or per level; can you start from a level you have reached (that would be the first menu)?
 
-### 10.3 Suggested order
-1. Spice visions (#1) and the polish items (#5): small and low risk.
-2. Levels (#10) with night (#8) as the first new stage; rocks (#11) are a candidate to come early, since they also make the game easier to survive.
-3. Diving (#7), then water (#6) and rich patches (#2). The noise device (#12) comes after rocks (decided 2026-11-30: it is found among them).
-4. Ride the worm (#4).
+### 10.3 Order
+Done: levels (#10), night (#8), rocks (#11), diving (#7); the vision card between levels covers most of spice visions (#1).
 
-Not decided: the author picks what to build and in what order.
+Planned (author, 2026-11-30, `levels-spec.md` tasks 5 to 8):
+1. Level 5: a step harder, for example a faster worm.
+2. Level 6: water (#6).
+3. Level 7: two worms (#3) and the noise device (#12).
+4. Level 8: storm waves (#3).
+
+After that, in this order unless the author picks otherwise:
+5. Rich patches (#2): needs the author's book-fit decision.
+6. Polish (#5): near-miss feedback and a stats line on the game-over screen (the surfacing warning is done with the ring).
+7. Visions at milestones showing where the worm heads next (#1).
+8. Ride the worm (#4): the largest build, last.
+
+Not recommended: rhythm-based noise (#9).
 
 ## 11. Settings
 Added 2026-11-29 with the Settings panel for all games (main spec 4.8). Normal is the approved tuning; Easy and Hard are first guesses for the next playtest.
