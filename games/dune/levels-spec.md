@@ -1,6 +1,6 @@
 # Spice Run levels: spec and task plan
 
-Status: **agreed** (2026-11-29). Task 1 (levels framework) built; vision lines in section 3 approved by the author as written (2026-11-29). Task 2 (night) built (2026-11-30), with the card's time raised from 4 to 8 s after the playtest of task 1. Task 3 (rocks) built (2026-11-30); its content check could not be done from this session (see 2.5), so it waits for the author. Written so the work can start from a clean context: everything needed is in this file and the files it links.
+Status: **agreed** (2026-11-29). Task 1 (levels framework) built; vision lines in section 3 approved by the author as written (2026-11-29). Task 2 (night) built (2026-11-30), with the card's time raised from 4 to 8 s after the playtest of task 1. Task 3 (rocks) built (2026-11-30); the author confirmed rocks fit the book (see 2.5). Written so the work can start from a clean context: everything needed is in this file and the files it links.
 
 Background: `README.md` section 10 (improvement ideas; 10.2 is the level plan this spec turns into tasks). General rules for all games: `../README.md` (content rules in section 5, settings in 4.8, tests in 9.1, PRs in 9.4). Engine contract: `../engine/README.md`.
 
@@ -48,7 +48,7 @@ From `README.md` 10.1 idea 11 (the author's idea):
 - The worm cannot go onto rock. It steers around it, and while hunting it circles close by. On rock you are safe from the worm, nothing more: no spice grows on rock, and the storm still comes, so you cannot wait there.
 - Drawn as hard shapes with a dark edge and a different texture, clearly unlike sand also at night.
 - **Content check first:** see whether the plot page supports the worm not reaching people on rock. If not, the author decides whether it fits (as with walking without rhythm).
-- **Content check (2026-11-30):** not done. The plot page could not be fetched from the session that built rocks (Wikipedia is not on its network allowlist), and the plot moments in `README.md` section 2 do not mention rock. Rocks are the author's own idea (`README.md` 10.1 idea 11); the author decides whether it fits, as with walking without rhythm.
+- **Content check (2026-11-30):** not done. The plot page could not be fetched from the session that built rocks (Wikipedia is not on its network allowlist), and the plot moments in `README.md` section 2 do not mention rock. Rocks are the author's own idea (`README.md` 10.1 idea 11). **Decided (author, 2026-11-30): it fits**, as with walking without rhythm.
 
 ### 2.6 Screens and text
 - **HUD:** "Level 2 · 5/12" drawn in the canvas at the top right (the noise meter is at the top left).
