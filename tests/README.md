@@ -46,6 +46,8 @@ The scenarios are written so that two runs give the same result.
 - **The data is real and fixed.** Scenarios use `data.json` as shipped. The numbers in the scenarios (for example 361 Hugo books) come from `fixtures/facts.json`. When the award data changes, regenerate the facts, then fix the scenarios. CI runs `python3 tests/support/gen_facts.py --check` so a data change cannot slip through without updating the tests.
 - **Viewport.** Scenarios tagged `@mobile` use 390 x 844 (a phone). Scenarios tagged `@desktop` use 1280 x 800. Untagged scenarios must pass in both.
 - **Reduced motion.** Run with `prefers-reduced-motion: reduce` so animations and smooth scrolling do not make assertions flaky.
+- **No fixed waits in new steps.** `page.wait_for_timeout` and `time.sleep` pass on a fast machine and fail on a slow one (GM-59, GM-61). Wait for a condition instead (`expect(...)`, `page.wait_for_function`, `window.__gameState()`), and drive game time and randomness with `window.__gameTest`. `support/check_waits.py` fails if the count of fixed waits grows; lower its `BASELINE` when you remove some.
+- **Pinned tools.** `requirements.txt` pins exact versions, and `.python-version` / `.nvmrc` set the Python and Node that CI uses.
 
 ## Tags
 
@@ -117,6 +119,8 @@ the browser, mocks and local web server in `tests/conftest.py`.
 ```
 pip install -r tests/requirements.txt
 python -m playwright install chromium
+tools/check.sh                                              # everything CI runs, in CI's order
+tools/check.sh fast                                         # browser-free checks only
 python -m pytest tests -m "smoke and not manual" -n 4      # the CI "smoke" job
 python -m pytest tests -m "not smoke and not manual and not wip" -n 4   # the CI "regression" job
 python -m pytest tests -k "LIB-01 or dune"                  # a single scenario or topic
@@ -149,4 +153,7 @@ Later: Firestore rules tests with the Firebase emulator (`@SY-30`) and visual sn
 `python3 tests/support/check_repo.py` implements the scenarios in `12-data-integrity.feature`
 (plus the version/precache consistency in `10-offline-and-updates.feature` PW-11).
 `python3 tests/support/gen_facts.py --check` confirms `tests/fixtures/facts.json` matches `data.json`.
-Both exit non-zero on failure and need no browser, so they are the first CI step.
+`check_waits.py` is the fixed-wait ratchet. `check_bump.py [BASE]` fails when a branch changes served files without a version bump,
+and `check_commits.py [BASE]` rejects merge commits, leftover fixup/WIP commits and subjects outside the house style (BASE defaults to `origin/main`;
+the CI job **tests / conventions** runs both against the PR base).
+All exit non-zero on failure and need no browser; `tools/check.sh fast` runs them all, and they are the first CI step.
