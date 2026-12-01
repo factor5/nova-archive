@@ -48,6 +48,16 @@ export const C={
   stormSurge:3,       // storm speed during a surge, as a share of its usual speed
   stormLull:0.5,      // storm speed during a lull (warning included)
   stormWarn:2,        // seconds before a surge that the wind rises and the front churns and darkens
+  // rich spice patches (levels-spec.md 2.10; level 8 on): once per level a cluster of spice appears far from you, ahead of the first
+  // worm, and fades if not taken. Each piece is one spice. First guesses
+  patchAt:[10,40],    // seconds into the level when it appears (picked at random in this range), if the level is still going
+  patchMin:3, patchMax:5,   // pieces in a patch
+  patchSpread:36,     // every piece lies within this of the patch's middle
+  patchLast:15,       // seconds before pieces not taken are gone
+  patchFade:3,        // they fade out over the last 3 s
+  patchFront:120,     // never within this of the storm's front, so a patch does not appear only to be swallowed at once
+  patchWorm:60,       // never within this of a worm's head
+  richR:8,            // drawn size of a piece (spice is spiceR 6); picked up within pickup, like spice
   // joystick, in screen pixels: full speed at joyR; nothing within joyDead; joyCurve > 1 gives more room for slow, quiet walking
   joyR:110, joyDead:8, joyCurve:1.6
 };
@@ -81,5 +91,6 @@ export const S={
   gustGain:0.22, surgeGain:0.26,    // storm waves: the wind gathering before a surge, and the roar as it breaks (louder the closer the front)
   galeWind:0.18,                    // the steady wind swells by up to this much while a surge gathers and runs
   surgeVibrate:200,                 // a short pulse when a surge starts to gather within this distance of the front
+  patchGain:0.1, richGain:0.13,     // rich patches: the shimmer as one appears (panned toward it), the chime for each piece picked up
   introWind:0.07, introThrum:0.09
 };

@@ -274,11 +274,11 @@ Feature: Spice Run (Dune)
     Then the game panel shows no best score
 
   @GM-66
-  Scenario: The card before level 8 names the storm waves; level 7 has a steady storm and level 8 starts in a lull
+  Scenario: The card before level 8 names the storm waves and the rich spice; level 7 has a steady storm and level 8 starts in a lull
     Given I am playing "Spice Run" fast from level 7 with one spice per level
     Then level 7 has a steady storm
     When I collect spice until the level is cleared
-    Then the vision card names "The storm comes in waves"
+    Then the vision card names "The storm comes in waves; rich spice glints far off"
     When I tap the vision card until it goes
     Then level 8 starts with the storm in a lull
 
@@ -296,6 +296,29 @@ Feature: Spice Run (Dune)
     When I wait for the storm to surge
     And I collect a spice while the storm surges
     Then the storm was pushed back when I picked it up, during the surge
+
+  @GM-69
+  Scenario: Level 7 has no rich spice patch; in level 8 one appears, of 3 to 5 pieces, none on rock or in the storm
+    Given I am playing "Spice Run" fast from level 7 with one spice per level and a rich patch that comes at once
+    Then no rich patch appears in level 7
+    When I collect spice until the level is cleared
+    And I tap the vision card until it goes
+    Then a rich patch appears in level 8 with 3 to 5 pieces, none on rock or in the storm
+    And the rich patch announced itself by sound
+
+  @GM-70
+  Scenario: In level 8 every piece of a rich patch I pick up counts toward the level target
+    Given I am playing "Spice Run" fast from level 8 with a rich patch that comes at once and no other spice
+    When the rich patch appears
+    And I pick up every piece of the rich patch
+    Then each piece counted toward the level target and the score, and the patch is gone
+    And each piece played the rich spice chime
+
+  @GM-71
+  Scenario: In level 8 a rich patch I leave alone fades and is gone, and no other comes in that level
+    Given I am playing "Spice Run" fast from level 8 with a rich patch that comes at once and fades soon
+    When the rich patch appears
+    Then it is gone once it fades, and no other rich patch comes in this level
 
   @GM-63 @mobile
   Scenario: With the playtest tools on, the settings panel still fits a phone in portrait and landscape
@@ -323,6 +346,7 @@ Feature: Spice Run (Dune)
     And from level 6 the flask is easy to spot by day and at night, a tap pours it without moving me, and a worm stuck in the puddle is clear to see and hear
     And from level 7 I can tell the two worms apart by ear (the second deeper), and two worms are hard but still fair
     And from level 8 I notice every storm surge coming, by the wind and by the front, in time to step back, and the waves are hard but still fair
+    And from level 8 I notice a rich spice patch when it appears, by sight and by its shimmer, by day and at night, and going for it feels like a risk worth weighing
     And pause, going to the background and coming back work
     And "Back to book" is always reachable
     And it works offline after the first play

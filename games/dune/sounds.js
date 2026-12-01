@@ -3,12 +3,12 @@
    from level 7 the second worm has its own pair, deeper by worm2Deep, so the two are told apart by ear),
    the storm's wind and grit (grow as its edge gets near), and the start screen's wind and deep thrum.
    One-shots: footsteps, the worm hearing you, the worm diving and coming up, spice, water, the noise device (picked up, planted,
-   its thump, swallowed, running out), the storm gathering and surging (level 8 on), a level cleared, taken by the worm, lost in the storm. Levels: S in tuning.js.
+   its thump, swallowed, running out), the storm gathering and surging and a rich spice patch appearing and its pieces (level 8 on), a level cleared, taken by the worm, lost in the storm. Levels: S in tuning.js.
    Phone speakers play little below about 150 Hz, so the low sounds carry their weight in the harmonics above that. */
 import {S} from './tuning.js';
 
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
-const NONE={phase(){},tick(){},gust(){},surge(){},warn(){},dive(){},rise(){},surfaced(){},spice(){},water(){},pour(){},stuck(){},device(){},plant(){},beat(){},swallow(){},deviceEnds(){},cleared(){},caught(){},lost(){},stop(){}};
+const NONE={phase(){},tick(){},gust(){},surge(){},warn(){},dive(){},rise(){},surfaced(){},spice(){},water(){},pour(){},stuck(){},device(){},plant(){},beat(){},swallow(){},deviceEnds(){},patch(){},richSpice(){},cleared(){},caught(){},lost(){},stop(){}};
 
 export function sounds(a){
   if(!a)return NONE;
@@ -162,6 +162,21 @@ export function sounds(a){
         a.noise({filter:'bandpass',f:1300,f1:500,q:1,dur:1.2,gain:S.surgeGain*c,attack:0.05});
         a.noise({filter:'highpass',f:3000,dur:0.8,gain:S.grit*c,attack:0.1});
       });
+    },
+    patch(dx){   // a rich spice patch appears: a rising shimmer, panned toward it
+      const pan=clamp(dx/150,-1,1)*0.7;
+      a.play('spice-patch',()=>{
+        a.tone({type:'triangle',f:880,f1:1760,dur:0.9,gain:S.patchGain,attack:0.4,pan});
+        a.tone({f:1320,f1:2640,dur:0.8,gain:S.patchGain*0.5,at:0.15,attack:0.3,pan});
+        a.noise({filter:'highpass',f:5000,dur:0.9,gain:S.patchGain*0.4,attack:0.5,pan});
+      });
+    },
+    richSpice(){   // a piece of a rich patch picked up: a richer chime than spice, a chord with a bright top
+      a.play('rich-spice',()=>{
+        a.tone({f:784,dur:0.45,gain:S.richGain});a.tone({f:1175,dur:0.45,gain:S.richGain*0.7,at:0.04});
+        a.tone({f:1568,dur:0.4,gain:S.richGain*0.55,at:0.08});a.tone({type:'triangle',f:2349,dur:0.3,gain:S.richGain*0.3,at:0.12});
+      });
+      a.vibrate('rich-spice',20);
     },
     cleared(){   // a level's target reached: the worm and the storm fall quiet under the vision card, and a rising chime
       silence(0.6);
