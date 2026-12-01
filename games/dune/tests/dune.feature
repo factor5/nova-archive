@@ -206,7 +206,7 @@ Feature: Spice Run (Dune)
 
   @GM-59
   Scenario: I pick up the flask and pour it; a worm that reaches the puddle is stuck there and cannot take me
-    Given I am playing "Spice Run" fast from level 6 with a worm that always hears me and never dives
+    Given I am playing "Spice Run" fast from level 6 with a slow worm that always hears me and never dives
     When I walk to the flask
     Then I carry the water
     When I tap the play area
