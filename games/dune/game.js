@@ -8,6 +8,7 @@
    worm that reaches the puddle is stuck there for a moment, surfaced and harmless. From level 7 a second worm, a little slower
    and deeper-voiced, surfaces some seconds into the level; both hunt by your noise. From level 7 a noise device also lies among
    the rocks: planted on the sand (its button), it beats for a few seconds and both worms go for it instead of your noise.
+   From level 8 the storm comes in waves: a slow lull, then a short surge, announced by rising wind and a churning, darker front.
    The score is the run's total spice.
    World units: the shorter side of the play area is always 360 units, so the game feels the same on any screen.
    Implements the engine contract (games/engine/README.md); imports nothing outside this package. */
@@ -27,7 +28,7 @@ const LINES=[
   'The desert people walk without rhythm. The sand carries no sound of them.'
 ];
 /* What the card names as coming next, by the level about to start (levels-spec.md 2.3 and section 3). */
-const NEXT=n=>n===2?'Night falls':n===3?'The worm dives':n===4?'Night, and the worm dives while it hunts':n===5?'The worm is faster now':n===6?'A flask of water; the worm listens closer':n===7?'Two worms now, and a device among the rocks':'';
+const NEXT=n=>n===2?'Night falls':n===3?'The worm dives':n===4?'Night, and the worm dives while it hunts':n===5?'The worm is faster now':n===6?'A flask of water; the worm listens closer':n===7?'Two worms now, and a device among the rocks':n===8?'The storm comes in waves':'';
 /* Night (levels-spec.md 2.4): level 2 and from level 4 on. */
 const isNight=n=>n===2||n>=4;
 /* Rocks (levels-spec.md 2.5): every level (level 3 on until the diving task; the author: rocks are there to make it easier). */
@@ -43,6 +44,8 @@ const isSharper=n=>n>=6;
 /* Level 7 on (levels-spec.md 2.8 and 2.9): a second worm surfaces worm2At seconds into the level, and a noise device lies among the rocks. */
 const hasTwo=n=>n>=7;
 const hasDevice=n=>n>=7;
+/* Level 8 on (levels-spec.md 2.10): the storm comes in waves, a lull and then a surge, instead of a steady crawl. */
+const hasWaves=n=>n>=8;
 
 export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameOver,settings={},test={}}){
   // settings (README.md, Settings): difficulty replaces some tuning values; joystick size and the silent ring are the player's choice.
@@ -59,6 +62,11 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
   measure();
   const P={x:W/2,y:H*0.62,vx:0,vy:0};
   let noise=0,storm=C.stormStart,t=0,score=0,alive=true,shake=0,spawnT=[];
+  // storm waves (level 8 on): wave is the time into the storm's cycle (a lull, its warning, then a surge); gale how wild the front
+  // looks and the wind sounds, 0 (calm) to 1 (surging); stripes, how far its stripes have moved (faster in a surge)
+  let wave=0,gale=0,stripes=0;
+  const lullLast=()=>C.stormCycle-C.stormSurgeLast;
+  const wavePhase=()=>!hasWaves(level)?'steady':wave<lullLast()-C.stormWarn?'lull':wave<lullLast()?'warn':'surge';
   // levels: level, spice collected in it, time in it; card: the vision card between levels (null while playing a level)
   // test.level: test-only, start the run at this level (so a test reaches rocks without playing two levels first)
   // settings.start: the Start at level setting, offered only with the playtest tools on (a test run: no best score)
@@ -187,6 +195,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     cardEnd=how;card=null;level++;levelSpice=0;tInLevel=0;
     // the storm back at its start, the worm resurfaces at an edge away from you, new spice; you stay where you are, in silence
     storm=C.stormStart;noise=0;resetWorm();placeRocks();
+    wave=0;gale=0;   // the storm's cycle starts again from a lull
     spice.length=0;spawnT=[];for(let i=0;i<C.spiceCount;i++)placeSpice();
     // an unused flask or puddle does not carry over
     carried=false;puddle=null;placeFlask();
@@ -385,8 +394,20 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
       if(beacon.t<=0||beacon.y<storm){snd.deviceEnds();beaconGone()}
       else if(beacon.beat<=0){beacon.beat+=C.deviceEvery;snd.beat(Math.hypot(beacon.x-P.x,beacon.y-P.y),beacon.x-P.x)}
     }
-    // storm closes in from the top
-    storm+=C.stormSpeed*diff*dt;
+    // storm closes in from the top; from level 8 in waves (levels-spec.md 2.10): a slow lull, a warning, then a short surge
+    let surge=1;
+    if(hasWaves(level)){
+      const was=wavePhase();
+      wave=(wave+dt)%C.stormCycle;
+      const ph=wavePhase();
+      if(ph!==was&&ph==='warn')snd.gust(P.y-C.playerR-storm);
+      if(ph!==was&&ph==='surge')snd.surge(P.y-C.playerR-storm);
+      surge=ph==='surge'?C.stormSurge:C.stormLull;
+      const want=ph==='surge'?1:ph==='warn'?(wave-(lullLast()-C.stormWarn))/C.stormWarn:0;
+      gale=want>gale?want:Math.max(want,gale-dt/0.6);   // gathers with the warning, settles soon after the surge
+    }
+    stripes+=30*(surge>1?2.5:1)*dt;
+    storm+=C.stormSpeed*diff*surge*dt;
     if(P.y-C.playerR<storm){end('Lost in the storm');return}
     // spice
     for(let i=spice.length-1;i>=0;i--){
@@ -402,7 +423,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     while(spawnT.length&&spawnT[0]<=0){spawnT.shift();placeSpice()}
     // each worm's rumble and growl, panned toward it; the second worm's are deeper (sounds.js)
     const ear=w=>w&&{dist:Math.hypot(w.x-P.x,w.y-P.y),dx:w.x-P.x,hunt:w.state==='hunt',under:w.dive!=='up'};
-    snd.tick({dt,worm:ear(worms[0]),worm2:ear(worms[1]),moved,share:d,stormGap:P.y-C.playerR-storm});
+    snd.tick({dt,worm:ear(worms[0]),worm2:ear(worms[1]),moved,share:d,stormGap:P.y-C.playerR-storm,gale});
   }
 
   /* Drawing. Danger is shown by shape and motion, not only colour (worm rings, striped storm, LOUD label). */
@@ -532,12 +553,15 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     k.drawCircle({pos:V(P.x,P.y),radius:C.playerR+3,color:col.ink,opacity:0.25});
     k.drawCircle({pos:V(P.x,P.y),radius:C.playerR,color:col.player,outline:{width:2.5,color:col.ink}});
     k.drawCircle({pos:V(P.x,P.y),radius:2.5,color:col.ink});
-    // storm band with moving stripes and a ragged front
+    // storm band with moving stripes and a ragged front; from level 8, as a surge gathers and runs (gale), the front churns higher
+    // and darkens and the stripes race (levels-spec.md 2.10); with reduced motion it darkens without the churn
     if(storm>0){
       k.drawRect({pos:V(0,0),width:W,height:storm,color:col.storm,opacity:0.85});
-      for(let y=storm-6-((t*30)%14);y>0;y-=14)k.drawLine({p1:V(0,y),p2:V(W,y+6),width:2,color:col.stormLine,opacity:0.5});
-      const pts=[];for(let x=0;x<=W+12;x+=12)pts.push(V(x,storm+Math.sin(x*0.15+t*4)*3));
-      k.drawLines({pts,width:3,color:col.ink});
+      for(let y=storm-6-(stripes%14);y>0;y-=14)k.drawLine({p1:V(0,y),p2:V(W,y+6),width:2,color:col.stormLine,opacity:0.5});
+      if(gale>0)k.drawRect({pos:V(0,Math.max(0,storm-46)),width:W,height:Math.min(storm,46),color:col.ink,opacity:0.35*gale});
+      const amp=3+(reducedMotion?0:7*gale),spin=t*(4+(reducedMotion?0:5*gale));
+      const pts=[];for(let x=0;x<=W+12;x+=12)pts.push(V(x,storm+Math.sin(x*0.15+spin)*amp+(reducedMotion?0:Math.sin(x*0.41-spin*1.3)*amp*0.5*gale)));
+      k.drawLines({pts,width:3+2*gale,color:col.ink});
     }
     k.popTransform();
     // noise meter (screen space, top left)
@@ -607,7 +631,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     state:()=>({difficulty:settings.difficulty||'normal',joyR:C.joyR,ring,mark,x:P.x,y:P.y,noise,storm,stormStart:C.stormStart,score,alive,t,
       level,levelSpice,target:targetOf(level),card:!!card,cardNext:card?card.next:'',night:isNight(level),faster:isFaster(level),sharper:isSharper(level),hearAt:hearAt(),flask:flask?{x:flask.x,y:flask.y}:null,carried,device:device?{x:device.x,y:device.y}:null,carriedDevice,beacon:beacon?{x:beacon.x,y:beacon.y,t:beacon.t}:null,
       buttons:buttons(),view:{w:k.width(),h:k.height()},puddle:puddle?{x:puddle.x,y:puddle.y}:null,dark,rocks:rocks.map(o=>({x:o.x,y:o.y,r:o.r})),onRock:!!rockAt(P.x,P.y),cardEnd,worm:{x:worm.x,y:worm.y,start:{x:worm.sx,y:worm.sy},state:worm.state,dive:worm.dive,under:worm.dive!=='up',rise:worm.dive==='rise'?{x:worm.rx,y:worm.ry}:null,heard:worm.state==='hunt'?{x:worm.tx,y:worm.ty}:null,stuck:worm.stuck>0},
-      two:hasTwo(level),worms:worms.map(w=>({x:w.x,y:w.y,start:{x:w.sx,y:w.sy},second:w.second,state:w.state,under:w.dive!=='up',stuck:w.stuck>0,heard:w.state==='hunt'?{x:w.tx,y:w.ty}:null})),spice:spice.map(s=>({x:s.x,y:s.y}))}),
+      waves:hasWaves(level),wave:{phase:wavePhase(),left:wavePhase()==='surge'?C.stormCycle-wave:wavePhase()==='steady'?0:lullLast()-wave},two:hasTwo(level),worms:worms.map(w=>({x:w.x,y:w.y,start:{x:w.sx,y:w.sy},second:w.second,state:w.state,under:w.dive!=='up',stuck:w.stuck>0,heard:w.state==='hunt'?{x:w.tx,y:w.ty}:null})),spice:spice.map(s=>({x:s.x,y:s.y}))}),
     destroy(){
       snd.stop();document.removeEventListener('keydown',key);
       canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);

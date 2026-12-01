@@ -1,7 +1,7 @@
 """Steps for games/dune/tests/dune.feature (Spice Run). Shared helpers and steps (moving, turning the phone) come from tests/steps/games.py."""
 from playwright.sync_api import expect
 from steps.common import step, T
-from steps.games import state, phase, start_playing, GAME
+from steps.games import state, phase, start_playing, audio, GAME
 
 
 @step(r'I drag far to the left on the play area and hold')
@@ -586,3 +586,109 @@ def _back_to_noise(env):
     assert s['alive'] and s['beacon'] is None, s
     assert 'device-ends' in env.page.evaluate('__gameAudio().log'), 'no sound for the device running out'
     for w in s['worms']: assert w['state'] == 'hunt' and _same(w['heard'], s), (w, s['x'], s['y'])
+
+
+# Storm waves (levels-spec.md 2.10, level 8 on). The tests check the order of the phases, that a surge is faster than a lull and that
+# spice still pushes the storm back in a surge; never the tuned lengths or speeds. A short cycle and a slow storm keep two cycles short
+# and the storm far from the player; the worm stands still and never hears you.
+WAVE_REC = """() => { window.__waveRec = []; const tick = () => { const s = window.__gameState && window.__gameState();
+  if (s) window.__waveRec.push({t: s.t, storm: s.storm, score: s.score, phase: s.wave.phase, alive: s.alive});
+  if (window.__waveRec.length < 100000) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }"""
+
+
+def _still_storm_tuning(**more):
+    t = {'wormRoam': 0, 'wormHunt': 0, 'wormHuntLoud': 0, 'hearAt': 2, 'diveEvery': [1000, 1000]}
+    t.update(more)
+    return t
+
+
+@step(r'level 7 has a steady storm')
+def _steady(env):
+    s = state(env)
+    assert s['alive'] and not s['card'] and s['level'] == 7 and not s['waves'] and s['wave']['phase'] == 'steady', s
+
+
+@step(r'level 8 starts with the storm in a lull')
+def _lull8(env):
+    s = env.after_card
+    assert s['alive'] and not s['card'] and s['level'] == 8 and s['waves'] and s['wave']['phase'] == 'lull', s
+
+
+@step(r'I am playing "Spice Run" fast from level 8 with a (?P<kind>short storm cycle|long storm surge) and a still worm')
+def _playing_waves(env, kind):
+    if kind.startswith('short'):
+        tuning = _still_storm_tuning(stormSpeed=3, stormCycle=6, stormSurgeLast=2, stormWarn=1)
+    else:
+        # nearly all surge, and a storm slow enough that walking to a spice during it is not a race
+        tuning = _still_storm_tuning(stormSpeed=2, stormCycle=200, stormSurgeLast=197, stormWarn=1)
+    start_playing(env, 'Spice Run', 3, opts={'level': 8, 'tuning': tuning})
+    env.page.evaluate(WAVE_REC)
+
+
+@step(r'I watch the storm for two cycles')
+def _watch(env):
+    t0 = state(env)['t']
+    env.page.wait_for_function(f'__gameState().t > {t0 + 13} || !__gameState().alive', timeout=30000)
+    env.rec = env.page.evaluate('window.__waveRec')
+    assert env.rec[-1]['alive'], env.rec[-1]
+
+
+def _runs(rec):
+    """The recording as runs of one phase: [(phase, first sample, last sample)]."""
+    out = []
+    for r in rec:
+        if out and out[-1][0] == r['phase']: out[-1][2] = r
+        else: out.append([r['phase'], r, r])
+    return out
+
+
+@step(r'a warning came before every surge, and every surge was followed by a lull')
+def _order(env):
+    runs = _runs(env.rec)
+    names = [r[0] for r in runs]
+    assert names.count('surge') >= 2, names
+    for i, n in enumerate(names):
+        if n == 'surge' and i > 0: assert names[i - 1] == 'warn', names
+        if n == 'surge' and i + 1 < len(names): assert names[i + 1] == 'lull', names
+        if n == 'warn' and i + 1 < len(names): assert names[i + 1] == 'surge', names
+
+
+@step(r'the storm moved faster in each surge than in the lulls')
+def _faster_surge(env):
+    def rate(run):
+        _, a, b = run
+        return (b['storm'] - a['storm']) / (b['t'] - a['t']) if b['t'] > a['t'] else None
+    runs = [r for r in _runs(env.rec) if r[2]['t'] - r[1]['t'] > 0.3]
+    lulls = [rate(r) for r in runs if r[0] == 'lull']
+    surges = [rate(r) for r in runs if r[0] == 'surge']
+    assert lulls and surges, [r[0] for r in runs]
+    assert min(surges) > max(lulls), (surges, lulls)
+
+
+@step(r'the wind gathered and the surge broke, by sound')
+def _wave_sounds(env):
+    log = audio(env)['log']
+    for n in ('storm-gathers', 'storm-surges'): assert n in log, log
+
+
+@step(r'I wait for the storm to surge')
+def _wait_surge(env):
+    # and well in from its start, so the push back is not hidden by the storm's start, which it never goes above
+    env.page.wait_for_function("(__gameState().wave.phase === 'surge' && __gameState().storm > __gameState().stormStart + 30) || !__gameState().alive", timeout=20000)
+    assert state(env)['alive'], state(env)
+
+
+@step(r'I collect a spice while the storm surges')
+def _spice_in_surge(env):
+    n = state(env)['score']
+    walk_to_spice(env, lambda s: s['score'] > n)
+    env.rec = env.page.evaluate('window.__waveRec')
+    assert state(env)['score'] > n, state(env)
+
+
+@step(r'the storm was pushed back when I picked it up, during the surge')
+def _pushed(env):
+    rec = env.rec
+    i = next(i for i in range(1, len(rec)) if rec[i]['score'] > rec[i - 1]['score'])
+    a, b = rec[i - 1], rec[i]
+    assert a['phase'] == 'surge' and b['storm'] < a['storm'], (a, b)
