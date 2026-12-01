@@ -243,9 +243,10 @@ def _night(env, n, when):
 # A worm that always hears you hunts you the whole time and is slow enough that walking to a rock is not a race; one that never hears
 # you only roams. "Dives quickly" makes it dive soon and often (and "stays under" keeps it under), so a test sees dives without
 # waiting; the checks are the rock and diving rules, not tuning.
-@step(r'I am playing "Spice Run" fast from level (?P<n>\d+) with a worm that (?P<ear>always|never) hears me(?P<dives> and dives quickly)?(?P<stay> and stays under)?(?P<nodive> and never dives)?(?P<two> and a second worm that comes soon)?')
-def _playing_rocks(env, n, ear, dives=None, stay=None, nodive=None, two=None):
+@step(r'I am playing "Spice Run" fast from level (?P<n>\d+) with (?P<still>still worms that always hear me|a worm that (?P<ear>always|never) hears me)(?P<dives> and dives quickly)?(?P<stay> and stays under)?(?P<nodive> and never dives)?(?P<two> and a second worm that comes soon)?(?: and a device that beats (?P<beat>long|briefly))?')
+def _playing_rocks(env, n, still=None, ear=None, dives=None, stay=None, nodive=None, two=None, beat=None):
     tuning = {'stormSpeed': 0}
+    if still.startswith('still'): ear, nodive = 'always', True
     tuning.update({'hearAt': -1, 'wormHunt': 25, 'wormHuntLoud': 0} if ear == 'always' else {'hearAt': 2})
     # the warning ring lasts 3 s here, so the test's checks (coarse on a loaded machine) always see it before the worm comes up
     if nodive: tuning['diveEvery'] = [1000, 1000]
@@ -253,6 +254,11 @@ def _playing_rocks(env, n, ear, dives=None, stay=None, nodive=None, two=None):
     # level 7 runs at the difficulty cap with the faster worm (about 2x level 1), so a slower hunt keeps the walk to the rock from
     # being a race, as it is in level 1 (not a tuning check)
     if two: tuning.update({'worm2At': 0.5, 'wormHunt': 12})
+    if still.startswith('still'): tuning.update({'wormRoam': 0, 'wormHunt': 0})
+    # the device (levels-spec.md 2.9): beating long enough for slow test worms to reach it, or briefly so a test sees it run out
+    if beat: tuning['deviceBeat'] = 200 if beat == 'long' else 4
+    # the device may lie on a rock toward the worms, so slower still: the walk there and back to a rock is not a race
+    if beat == 'long': tuning['wormHunt'] = 4
     env.level = int(n)
     start_playing(env, 'Spice Run', 3, opts={'level': env.level, 'tuning': tuning})
     if two: env.page.wait_for_function('__gameState().worms.length > 1', timeout=10000)
@@ -391,6 +397,27 @@ def _carry(env):
     assert s['alive'] and s['carried'] and s['flask'] is None, s
 
 
+@step(r'I still carry the water')
+def _still_carry(env):
+    s = state(env)
+    assert s['alive'] and s['carried'] and s['puddle'] is None, s
+
+
+def tap_button(env, which):
+    """Tap a button drawn in the canvas: state() gives it in canvas pixels, mapped here to the page."""
+    s = state(env)
+    b = next(b for b in s['buttons'] if b['id'] == which)
+    c = env.page.locator('#gCanvas').bounding_box()
+    f = c['width'] / s['view']['w']
+    env.page.mouse.click(c['x'] + b['x'] * f, c['y'] + b['y'] * f)
+    env.page.wait_for_timeout(100)
+
+
+@step(r'I tap the "(?P<which>water|device)" button')
+def _tap_btn(env, which):
+    tap_button(env, which)
+
+
 @step(r'I tap the play area')
 def _tap_area(env):
     b = env.page.locator('#gCanvas').bounding_box()
@@ -436,3 +463,123 @@ def _run_level(env, n):
     phase(env, 'play')
     s = state(env)
     assert s['alive'] and not s['card'] and s['level'] == int(n) and s['levelSpice'] == 0, s
+
+
+# The noise device (levels-spec.md 2.9). The worms always hear you and never dive, the storm stands still, and the device beats
+# long (so slow test worms reach it) or briefly (so the test sees it run out): the checks are the device rules, not tuning.
+def walk_to(env, done, target):
+    """Short key taps toward target(state) until done(state) or the run ends (keys up between taps, as in the walk to the rock)."""
+    kb, held = env.page.keyboard, set()
+    def hold(keys):
+        for k in held - keys: kb.up(k)
+        for k in keys - held: kb.down(k)
+        held.clear(); held.update(keys)
+    for _ in range(600):
+        s = state(env)
+        if not s['alive'] or done(s): break
+        p = target(s)
+        dx, dy = p['x'] - s['x'], p['y'] - s['y']
+        keys = set()
+        if abs(dx) > 3: keys.add('ArrowRight' if dx > 0 else 'ArrowLeft')
+        if abs(dy) > 3: keys.add('ArrowDown' if dy > 0 else 'ArrowUp')
+        hold(keys)
+        env.page.wait_for_timeout(30)
+        hold(set())
+
+
+@step(r'I pick up the device among the rocks')
+def _pick_device(env):
+    s = state(env)
+    assert s['device'] and any(_on(s['device'], o) for o in s['rocks']), s
+    walk_to(env, lambda s: s['carriedDevice'] or not s['device'], lambda s: s['device'])
+
+
+@step(r'I carry the device and the device button shows')
+def _carry_device(env):
+    s = state(env)
+    assert s['alive'] and s['carriedDevice'] and s['device'] is None, s
+    assert [b['id'] for b in s['buttons']] == ['device'], s['buttons']
+
+
+def _off_rock_plant(env):
+    s = state(env)
+    rock = next(o for o in s['rocks'] if _on(s, o, 4))
+    # straight out from the rock's middle, on the side away from the nearer worm, until clear of the rock
+    near = min(s['worms'], key=lambda w: (w['x'] - s['x']) ** 2 + (w['y'] - s['y']) ** 2)
+    ax, ay = rock['x'] - near['x'], rock['y'] - near['y']
+    n = (ax * ax + ay * ay) ** 0.5 or 1
+    out = {'x': rock['x'] + ax / n * (rock['r'] + 20), 'y': rock['y'] + ay / n * (rock['r'] + 20)}
+    v = s['view']; ww, wh = v['w'] / min(v['w'], v['h']) * 360, v['h'] / min(v['w'], v['h']) * 360   # the world in units
+    out['x'] = min(max(out['x'], 15), ww - 15); out['y'] = min(max(out['y'], 15), wh - 15)
+    walk_to(env, lambda s: not s['onRock'] and not any(_on(s, o, 12) for o in s['rocks']), lambda s: out)
+    s = state(env)
+    assert s['alive'] and not s['onRock'], s
+    env.at = (s['x'], s['y'])
+
+
+@step(r'I step off the rock and tap the "device" button')
+def _off_tap(env):
+    _off_rock_plant(env); tap_button(env, 'device')
+
+
+@step(r'I step off the rock and press "E"')
+def _off_key(env):
+    _off_rock_plant(env); env.page.keyboard.press('e'); env.page.wait_for_timeout(100)
+
+
+@step(r'the device beats where I stood and I no longer carry it')
+def _beats(env):
+    s = state(env)
+    assert s['alive'] and not s['carriedDevice'] and s['beacon'], s
+    b = s['beacon']
+    assert (b['x'] - env.at[0]) ** 2 + (b['y'] - env.at[1]) ** 2 < 9, (b, env.at)
+    env.beacon = b
+
+
+@step(r'both worms go for the device')
+def _go_device(env):
+    env.page.wait_for_function('__gameState().beacon && __gameState().worms.every(w => w.heard)', timeout=5000)
+    s = state(env)
+    for w in s['worms']: assert _same(w['heard'], env.beacon), (w, env.beacon)
+
+
+def _same(p, q): return p and abs(p['x'] - q['x']) < 1 and abs(p['y'] - q['y']) < 1
+
+
+@step(r'while the device beat both worms went for it and not for me')
+def _went_device(env):
+    ss = [s for s in env.samples if s['beacon'] and len(s['worms']) == 2]
+    assert ss, 'no samples while the device beat'
+    for s in ss:
+        for w in s['worms']:
+            if w['stuck']: continue
+            assert w['state'] == 'hunt' and _same(w['heard'], s['beacon']), (w, s['beacon'], s['x'], s['y'])
+
+
+@step(r'I wait for a worm to reach the device')
+def _wait_swallow(env):
+    env.page.wait_for_function('!__gameState().beacon || !__gameState().alive', timeout=40000)
+
+
+@step(r'the device is gone, swallowed by a worm, and I am still alive')
+def _swallowed(env):
+    s = state(env)
+    assert s['alive'] and s['beacon'] is None and not s['carriedDevice'], s
+    # swallowed, not run out (it beats far longer than this test) or lost to the storm (which stands still); the worm that swallowed
+    # it roams on at once, so where the worms are by the time this runs says nothing
+    log = env.page.evaluate('__gameAudio().log')
+    assert 'device-swallowed' in log and 'device-ends' not in log, log
+
+
+@step(r'I wait for the device to run out')
+def _wait_out(env):
+    env.page.wait_for_function('!__gameState().beacon || !__gameState().alive', timeout=20000)
+    env.page.wait_for_timeout(200)
+
+
+@step(r'both worms hunt me by my noise again')
+def _back_to_noise(env):
+    s = state(env)
+    assert s['alive'] and s['beacon'] is None, s
+    assert 'device-ends' in env.page.evaluate('__gameAudio().log'), 'no sound for the device running out'
+    for w in s['worms']: assert w['state'] == 'hunt' and _same(w['heard'], s), (w, s['x'], s['y'])

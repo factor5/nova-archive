@@ -27,15 +27,20 @@ export const C={
   // harder levels (levels-spec.md 2.8): from level 5 the hunting worm is faster; a factor, so Easy and Hard take the same step. First guess
   wormFaster:1.15,    // hunt speed (with its loud part) and how fast it speeds up after hearing you
   hearSharper:0.8,    // from level 6 it hears you at this share of hearAt (playtest Levels 7: sharper hearing)
-  // water (levels-spec.md 2.9; level 6 on): one flask per level on the sand; tap to pour a puddle; a worm that reaches it is stuck. First guesses
+  // water (levels-spec.md 2.9; level 6 on): one flask per level on the sand; its button pours a puddle; a worm that reaches it is stuck. First guesses
   flaskR:7,           // drawn size of the flask (it is picked up within pickup, like spice)
-  pourTap:0.3,        // a touch shorter than this, without dragging past joyDead, is a tap (pours the water)
   puddleR:24,         // radius of the puddle; the worm is caught once its head is within puddleR + wormR/2 of the middle
   puddleLast:12,      // seconds before an unused puddle dries up
   wormStuck:3,        // seconds the worm stays stuck at the puddle, surfaced and harmless; then it roams on and the puddle is gone   // under the sand it is invisible but for a small wave above its head, every 1.6 s for 0.5 s (playtest Levels 5)
   // two worms (levels-spec.md 2.10; level 7 on): the second surfaces this many seconds into the level, a little slower. First guesses
   worm2At:15,         // seconds into the level before the second worm surfaces (at an edge far from you and from the first)
   worm2Slow:0.9,      // the second worm's roam and hunt speeds and its speed-up, as a share of the first's
+  // the noise device (levels-spec.md 2.9; level 7 on): one per level on a rock; planted, both worms go for it instead of your noise. First guesses
+  deviceR:7,          // drawn size (picked up within pickup; a worm swallows it once its head is within wormR + deviceR)
+  deviceBeat:8,       // seconds it beats once planted
+  deviceEvery:0.5,    // seconds between its thumps
+  // buttons on screen for the water and the device (levels-spec.md 2.11), radius in screen pixels
+  btnR:28,
   // joystick, in screen pixels: full speed at joyR; nothing within joyDead; joyCurve > 1 gives more room for slow, quiet walking
   joyR:110, joyDead:8, joyCurve:1.6
 };
@@ -63,7 +68,8 @@ export const S={
   underGain:0.55, underGrowl:0.3,   // under the sand the rumble plays at 55% and the growl at 30%
   diveGain:0.12, riseGain:0.2,      // the hiss as it dives; the swell and burst as it comes up
   riseVibrate:200,                  // a short pulse when it starts to come up within this distance of you
-  waterGain:0.14,
-  worm2Deep:0.72,                   // the second worm's rumble and growl sit this much lower (pitch and filter), so the two are told apart by ear                   // picking up the flask, pouring it, and the worm thrashing in the puddle
+  waterGain:0.14,                   // picking up the flask, pouring it, and the worm thrashing in the puddle
+  worm2Deep:0.72,                   // the second worm's rumble and growl sit this much lower (pitch and filter), so the two are told apart by ear
+  beatGain:0.2, deviceGain:0.14,    // the planted device's thump (louder the closer you are to it); picking it up, planting it, it running out
   introWind:0.07, introThrum:0.09
 };

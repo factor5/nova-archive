@@ -108,7 +108,8 @@ export default [
    "The further you drag, the faster you go, and the more noise you make. Noise draws the worm.",
    "The storm moves in from the top. Collect spice to push it back.",
    "The worm cannot go onto rock: on rock you are safe from it.",
-   "From level 6, pick up the flask of water and tap (Space on a keyboard) to pour it: a worm that reaches the puddle is stuck there for a moment.",
+   "From level 6, pick up the flask of water and tap its button (Space on a keyboard) to pour it: a worm that reaches the puddle is stuck there for a moment.",
+   "From level 7, pick up the device among the rocks and tap its button (E on a keyboard) to plant it: for a few seconds both worms go for its beat instead of your noise.",
    "Collect the spice target to clear a level; each level brings something new."
   ],
   "tips": {

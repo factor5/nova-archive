@@ -39,7 +39,8 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Spice" via `scor
   - "The further you drag, the faster you go, and the more noise you make. Noise draws the worm."
   - "The storm moves in from the top. Collect spice to push it back."
   - "The worm cannot go onto rock: on rock you are safe from it."
-  - "From level 6, pick up the flask of water and tap (Space on a keyboard) to pour it: a worm that reaches the puddle is stuck there for a moment." (awaiting explicit approval)
+  - "From level 6, pick up the flask of water and tap its button (Space on a keyboard) to pour it: a worm that reaches the puddle is stuck there for a moment." (draft: "tap" became "tap its button")
+  - "From level 7, pick up the device among the rocks and tap its button (E on a keyboard) to plant it: for a few seconds both worms go for its beat instead of your noise." (draft)
   - "Collect the spice target to clear a level; each level brings something new."
 - **Vision card** (between levels): "LEVEL N CLEARED", "Spice: n" (the run's total), one vision line, the name of what comes next, and "Tap to continue".
   - Vision lines, one after each level, then round again from level 5:
@@ -47,9 +48,10 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Spice" via `scor
     2. (moment 1) "Dawn. Somewhere behind the storm, the ones who betrayed you are still searching."
     3. (moment 5) "In a vision you glimpse riders on the backs of the great worms."
     4. (moment 4) "The desert people walk without rhythm. The sand carries no sound of them."
-  - What comes next: "Night falls" (before level 2), "The worm dives" (3), "Night, and the worm dives while it hunts" (4), "The worm is faster now" (5), "A flask of water; the worm listens closer" (6), "Two worms now" (7, draft).
-- **HUD** (top right of the play area): "Level 2 · 5/12" (the level, its spice so far and its target); "Tap to pour" under it while you carry a flask (awaiting explicit approval).
-- **Under the noise meter:** "noise"; "NOISE: LOUD, the worm hears you" while it hears you; "Worm searching where it heard you" while it still hunts after you went quiet; "The worm is under the sand" while it is under and neither hears you nor searches; "The worm is stuck in the water" (awaiting explicit approval).
+  - What comes next: "Night falls" (before level 2), "The worm dives" (3), "Night, and the worm dives while it hunts" (4), "The worm is faster now" (5), "A flask of water; the worm listens closer" (6), "Two worms now, and a device among the rocks" (7, draft).
+- **HUD** (top right of the play area): "Level 2 · 5/12" (the level, its spice so far and its target).
+- **Buttons** (bottom right, while you carry the item): "Pour" under the flask, "Plant" under the device (drafts).
+- **Under the noise meter:** "noise"; "NOISE: LOUD, the worm hears you" while it hears you; "Worm searching where it heard you" while it still hunts after you went quiet; "The worm is under the sand" while it is under and neither hears you nor searches; "The worm is stuck in the water" (awaiting explicit approval); "The worms go for the device" while the device beats (draft).
 - **Game over:** "Reached level N" under the score.
 - **Tips** (game-over screen, one per way of losing, since each needs different advice):
   - *Taken by the worm* (moment 4): "Tip: the desert people walk without rhythm. Slow, soft steps do not carry through the sand, so stay inside the inner ring when the worm is near."
@@ -59,8 +61,8 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Spice" via `scor
 - **Goal:** collect as much spice as possible before being caught, clearing level after level.
 - **Core tension (greed vs noise):** moving fast makes noise, and noise draws the sandworm. Moving slowly is quiet, but the storm closes in, so you cannot just creep.
 - **World:** the shorter side of the play area is always 360 units, so the game feels the same on any screen. Turning the phone scales every position with the screen.
-- **Controls (touch):** a floating joystick. Put a thumb down anywhere and drag; how far you drag sets speed, and speed is noise. Full speed at 110 px of drag (about 18 mm on the reference phone), nothing within 8 px, and a curved response (speed = drag^1.6), so the silent walking range is about 60 px (about 10 mm). An inner ring on the joystick marks the silent range. Once the thumb passes the edge, the base follows it, so changing direction is immediate. A quick tap without dragging pours water (level 6 on).
-- **Controls (keyboard):** arrow keys or WASD walk silently; hold Shift to run; Space pours water.
+- **Controls (touch):** a floating joystick. Put a thumb down anywhere and drag; how far you drag sets speed, and speed is noise. Full speed at 110 px of drag (about 18 mm on the reference phone), nothing within 8 px, and a curved response (speed = drag^1.6), so the silent walking range is about 60 px (about 10 mm). An inner ring on the joystick marks the silent range. Once the thumb passes the edge, the base follows it, so changing direction is immediate. What you carry has its own button at the bottom right (a second thumb can press it while the first drags): Pour for the water (level 6 on), Plant for the device (level 7 on). A button shows only while you carry its item, and is dimmed on rock, where it does nothing.
+- **Controls (keyboard):** arrow keys or WASD walk silently; hold Shift to run; Space pours water; E plants the device.
 - **Noise:** rises quickly with speed and fades slowly; silent below 35% of full speed. Above the hearing level the meter turns dark and reads "NOISE: LOUD, the worm hears you".
 - **Worm:** surfaces at a random point on the left, right or bottom edge (never the top, where the storm is), at least 140 units from you where possible, heading inward. Roams at 35 units/s. When it hears you it heads for the place it last heard you, hunting at 58, up to 105 at full noise (you run at 140). It speeds up gradually (40 units/s per second) and turns at a limited rate, so a sidestep can save you. When it reaches the last place it heard you and hears nothing, it goes back to roaming. While it hunts, its rings pulse faster and thicker, and that place can be marked on the sand (a ring with a cross, and a dotted line from the worm's head to it; the Hunting mark setting, section 11): while you are loud the mark sits on you; once you go quiet it stays behind, so you can see whether you have slipped away.
 - **Storm:** a band that moves in from the top and speeds up with difficulty. Each spice pushes it back 28 units.
@@ -75,14 +77,15 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Spice" via `scor
   | 4 on | Night, and the worm dives also while it hunts |
   | 5 on | A faster hunting worm |
   | 6 on | A flask of water, and sharper hearing |
-  | 7 on | A second worm (the noise device is still to build) |
+  | 7 on | A second worm, and the noise device |
   | 8 on | Storm waves (to build) |
 
 - **Night** (level 2, and from level 4 on): the sand darkens to a deep blue-grey over 1.5 s at the start of the level (at once with reduced motion), never mid-level. The player, the spice and the noise meter keep their colours; the dune lines, the HUD text and the joystick turn pale, and the noise meter's background brightens. The worm's body and sand ridge are drawn 55% fainter, but its rings turn pale and stay as clear as by day, and its sound is unchanged, so danger never depends on sight alone.
 - **Rocks** (every level, as a refuge): one to three patches of rock (radius 22 to 38) placed at the start of the level, never in the storm, under you, where the worm surfaces or under spice, with room for the worm to pass between them and the edges. The worm cannot go onto rock: it steers round any rock in its way (it sees one 70 units ahead) and slides along the edge if its turn is too wide. Standing on rock is safe from the worm: while it hunts you there it circles close by, and if you go quiet it gives up once it is as close as the rock lets it get. The storm still comes, so you cannot wait there. Drawn as grey stone with a dark edge, a lighter facet and cracks; at night darker stone with a pale edge.
 - **Diving** (level 3 while it roams; from level 4 also while it hunts): every 7 to 12 s above the sand the worm dives. It sinks out of sight over 0.5 s, harmless from the moment it starts to sink, and stays under 3 to 5 s. A roaming worm heads somewhere new as it goes under. In level 3 it waits to dive until it stops hunting; if it hears you while under, it comes up once it is within 90 units of where it heard you. Under the sand it moves, hears and steers round rocks, but cannot take you. Nothing of it shows except a small wave above its head every 1.6 s for 0.5 s, a short arc curving the way it is heading, and the hunting mark loses its dotted line; you hear its rumble at 55% and its growl at 30%. It never comes up within 70 units of you or on rock: first a ring on the sand closes in on the place for 1.2 s while it holds still, and if you step into the ring it stays under 0.8 s longer.
-- **Water** (level 6 on): one flask per level lies on the sand, away from rock, you, the storm and the worm. Walk over it to pick it up (you carry one at most); a tap or Space pours a puddle where you stand (not on rock). A surfaced worm that reaches the puddle is stuck there for 3 s, thrashing and harmless, then roams on, having lost you; the puddle is used up. An untouched puddle dries up after 12 s. A flask or puddle does not carry over to the next level.
+- **Water** (level 6 on): one flask per level lies on the sand, away from rock, you, the storm and the worm. Walk over it to pick it up (you carry one at most); its button (Pour) or Space pours a puddle where you stand (not on rock). A surfaced worm that reaches the puddle is stuck there for 3 s, thrashing and harmless, then roams on, having lost you; the puddle is used up. An untouched puddle dries up after 12 s. A flask or puddle does not carry over to the next level.
 - **Two worms** (level 7 on): 15 s into the level a second worm surfaces at an edge as far as it can from you and from the first worm. It roams, hunts, dives, steers round rocks and falls into the puddle like the first, each hearing you on its own, but moves at 0.9× the first worm's speeds and speed-up, and its rumble and growl are deeper (0.72× the pitch), so the two are told apart by ear. It goes when the level ends. The line under the noise meter says stuck or searching if either worm is, and "under the sand" only while both are.
+- **The noise device** (level 7 on): one per level lies on a rock (an iron stake with a pale steel cap, a steel ring pulsing out from it). Walk over it to pick it up; its button (Plant) or E plants it where you stand (not on rock). It beats for 8 s, a thump every 0.5 s with a ring going out on each and an arc around it that shrinks with the time left. While it beats, both worms go for it and do not hear you (your noise does not speed them up either), so you can run; touching a worm still ends the run, and a worm stuck in the puddle stays stuck. A surfaced worm that reaches it swallows it. When it is swallowed, runs out or the storm takes it, the worms roam until they hear you again. The hunting mark (if shown) sits on the device. An unused device does not carry over.
 - **Lose:** the worm reaches you ("Taken by the worm"), or the storm covers you ("Lost in the storm").
 - **Score:** spice collected over the whole run (all levels). Best score kept locally, per run and per difficulty; no best per level.
 - **Difficulty** (worm speed and turning, storm speed): each level starts a step harder (+0.15) and rises a little within the level (+0.2 over its first 60 s), up to 1.8×. Level 1 runs 1 to 1.2×, level 2 1.15 to 1.35×, level 3 1.3 to 1.5×. From level 5 difficulty keeps rising in a new way each level ([`levels-spec.md`](levels-spec.md) 2.6), the same step on Easy, Normal and Hard: from level 5 the hunting worm is 1.15× faster and speeds up 1.15× faster (roaming is unchanged); from level 6 it hears you at 0.8× the hearing level (the mark on the noise meter moves with it).
@@ -113,8 +116,10 @@ All values are in `tuning.js` (world units and seconds; joystick values in scree
 | Rocks | `rockMin` 22, `rockMax` 38 (radius of each patch), `rockLook` 70 (how far ahead the worm sees a rock) |
 | Diving | `diveEvery` 7 to 12 s, `diveFor` 3 to 5 s, `diveSink` 0.5, `surfaceWarn` 1.2, `surfaceAway` 70, `surfaceNear` 90, `waveEvery` 1.6, `waveShow` 0.5; sound `underGain` 0.55, `underGrowl` 0.3, `diveGain` 0.12, `riseGain` 0.2, `riseVibrate` 200 |
 | Harder levels | `wormFaster` 1.15 (level 5 on: hunt speed, its loud part and its speed-up) |
-| Water | `hearSharper` 0.8 (level 6 on), `flaskR` 7, `pourTap` 0.3, `puddleR` 24, `puddleLast` 12, `wormStuck` 3; sound `waterGain` 0.14 |
+| Water | `hearSharper` 0.8 (level 6 on), `flaskR` 7, `puddleR` 24, `puddleLast` 12, `wormStuck` 3; sound `waterGain` 0.14 |
 | Two worms | `worm2At` 15 (seconds into the level), `worm2Slow` 0.9 (its speeds and speed-up as a share of the first's); sound `worm2Deep` 0.72 |
+| Noise device | `deviceR` 7 (drawn size; a worm swallows it within `wormR` + `deviceR`), `deviceBeat` 8 (seconds it beats), `deviceEvery` 0.5 (seconds between thumps); sound `beatGain` 0.2, `deviceGain` 0.14 |
+| Buttons | `btnR` 28 (screen pixels) |
 | Joystick | `joyR` 110 (Settings: Small 85, Normal 110, Large 140), `joyDead` 8, `joyCurve` 1.6 |
 | Difficulty (`D`) | Normal is the values above. **Easy:** `quietBelow` 0.45, `hearAt` 0.4, `wormRoam` 28, `wormHunt` 42, `wormHuntLoud` 30, `wormAccel` 25, `wormTurn` 1.8, `stormSpeed` 6, `stormPush` 32, `maxDiff` 1.4, `levelStep` 0.2 (level 1 runs 1 to 1.2×, level 2 1.2 to 1.4×). **Hard** (first guess): `wormHunt` 66, `wormHuntLoud` 56, `wormAccel` 50, `stormSpeed` 11, `maxDiff` 2.1, `levelStep` 0.2, `levelRamp` 0.25 |
 
@@ -137,6 +142,7 @@ All values are in `tuning.js` (world units and seconds; joystick values in scree
 | Levels 8 | Water: a flask on the sand, one per level, no carry-over; poured as a puddle trap where the worm stays surfaced and stuck; harder step: sharper hearing; card name "A flask of water; the worm listens closer". | From level 6 a flask of water per level, poured as a puddle that holds a surfaced worm for 3 s; the worm hears you at 0.8× the hearing level (task 6) | #38 |
 | Levels 9 | Level 7: both worms hunt by noise; the second surfaces about 15 s in, far from you and the first, a little slower, its rumble deeper; the device draws both; two buttons on screen; no extra harder step; two PRs, the second worm first. | From level 7 a second worm surfaces 15 s into the level, at 0.9× the speed, with a deeper rumble and growl; card name draft "Two worms now" (task 7 part 1) | #39 |
 | — | "Before task 7 part 2 I need a way to start the game on a particular level, like a test mode, so I can play and validate easily." A Settings row, shown only with a testing switch, and no best score for such runs. | Playtest tools: a switch on the About page shows a Start at level setting (1 to 7); a run started above level 1 saves no best score and says so (section 11) | #40 |
+| Levels 10 | (task 7 part 2) | From level 7 a noise device lies on a rock, one per level: planted on the sand it beats for 8 s and both worms go for it instead of your noise; a worm that reaches it swallows it. Buttons on screen for the water (Pour) and the device (Plant) replace the tap to pour; E plants on a keyboard. Card name before level 7 "Two worms now, and a device among the rocks" (draft) | (this PR) |
 
 ## 8. Game-specific tests
 In `tests/dune.feature` (the shared shell is covered by `tests/features/13-games.feature` at the repo root). Level tests use the engine's test hook: one spice per level and a still worm unless noted, so they check the wiring, not the tuning.
@@ -168,8 +174,10 @@ In `tests/dune.feature` (the shared shell is covered by `tests/features/13-games
 - GM-56: from level 4 a hunting worm dives, passes under you, and does not take you while under (GM-54 to GM-56: the run starts at that level, the worm dives soon and often, the storm stands still).
 - GM-57: starting at level 4 the worm is the usual one, the card names "The worm is faster now", and level 5 has the faster worm.
 - GM-58: starting at level 5 there is no water and the usual hearing, the card names "A flask of water; the worm listens closer", and level 6 has a flask (not on rock) and the sharper hearing.
-- GM-59: in level 6 you pick up the flask, a tap pours a puddle where you stand, and a hunting worm that reaches it is stuck above the sand without taking you (the worm always hears you and never dives, the storm stands still).
+- GM-59: in level 6 you pick up the flask, a tap on the play area no longer pours it, its button pours a puddle where you stand, and a hunting worm that reaches it is stuck above the sand without taking you (the worm always hears you and never dives, the storm stands still).
 - GM-60: starting at level 6 there is one worm, the card names "Two worms now", level 7 starts with one worm, and a second comes, away from you and from the first (it comes after 3 s and the worms stay still).
+- GM-64: in level 7 you pick up the device from a rock, step off and plant it with its button; while it beats both worms go for it and not for you (they always hear you), and a worm swallows it (slow test worms, a device that beats long).
+- GM-65: planted with E, the device draws both worms; when it runs out they hunt you by your noise again (still worms, a device that beats briefly).
 - GM-61: in level 7 both worms hunt you by your noise and neither goes onto rock while you stand on one (the worms always hear you and never dive, the second comes at once, the storm stands still).
 
 **Manual**
@@ -190,6 +198,7 @@ Sound effects only, no music. Everything is made in code (`sounds.js`, on the en
 | Footsteps | Sand shuffles, one every 16 units walked; soft at a walk, louder and brighter at a run | |
 | Storm | Wind that swells and rises as the edge gets near (from 190 units), grit when it is very close | Light pulses while it is right on you |
 | Spice | A short bright chime | Tiny tick |
+| Noise device | Picking it up: a metallic clink. Planting: a dull thud. While it beats: a steady knock every 0.5 s, panned toward it, louder the closer you are. A worm swallows it: a deep growl over a crunch of metal. It runs out: two last, fainter knocks | Tiny tick; a tick; none; a double pulse |
 | Water | Picking up the flask: a short slosh and a clink. Pouring: a falling splash. The worm stuck in the puddle: a wavering growl and a long splash | Tiny tick; a tick; a stutter of short pulses |
 | Level cleared | The worm and the storm fall quiet under the vision card; a rising chime | Double tick |
 | Taken by the worm | Roar and crunch, then silence | Long buzz |
@@ -214,23 +223,22 @@ Collected after the game passed the success test. The main spec limits still app
 | 9 | **Rhythm-based noise.** Noise depends on keeping an irregular step, as in the book, not just on speed. | Claude | **Not recommended:** it makes the touch control harder to judge, and that control took two playtest rounds to get right. Kept here so it is not proposed again |
 | 10 | **Levels.** Each level ends after a set amount of spice, then the next starts harder or with something new: goals within a run, a sense of progress, and a place for new features. | Author | Done ([`levels-spec.md`](levels-spec.md)) |
 | 11 | **Rocks.** One to three patches of rock; the worm cannot go onto rock, so standing on it is safe. A refuge, not a fortress: no spice on rock, and the storm still comes. | Author | Done (every level) |
-| 12 | **A noise device.** Found among the rocks, one per level. Planted on the sand, it beats out a rhythm for 8 s that draws the worms more strongly than your steps, so you can run freely; a worm that reaches it swallows it. The opposite of walking without rhythm (moment 4). | Author | To build (level 7, [`levels-spec.md`](levels-spec.md) 2.9) |
+| 12 | **A noise device.** Found among the rocks, one per level. Planted on the sand, it beats out a rhythm for 8 s that draws the worms more strongly than your steps, so you can run freely; a worm that reaches it swallows it. The opposite of walking without rhythm (moment 4). | Author | Done (level 7) |
 
 ### 10.2 How the ideas fit together
 Levels (#10) are the frame for the others: stages within one run rather than separate games from a menu, so a run still lasts 2 to 5 minutes and the score stays "spice collected". The vision card (#1) makes the break between levels and carries the story. The level plan, its design and its remaining tasks are in [`levels-spec.md`](levels-spec.md). Starting from a level you have reached (as a menu) was not taken up; starting at a chosen level exists only as a playtest setting (section 11).
 
 ### 10.3 Order
-Done: levels (#10), rocks (#11), night (#8), diving (#7), a faster worm in level 5, water (#6) and sharper hearing in level 6, the second worm (#3) in level 7.
+Done: levels (#10), rocks (#11), night (#8), diving (#7), a faster worm in level 5, water (#6) and sharper hearing in level 6, the second worm (#3) and the noise device (#12) in level 7.
 
 Next:
-1. Level 7: the noise device (#12).
-2. Level 8: storm waves (#3).
+1. Level 8: storm waves (#3).
 
 After that, in this order unless the author picks otherwise:
-3. Rich patches (#2): needs the author's book-fit decision.
-4. Polish (#5): near-miss feedback and a stats line on the game-over screen.
-5. Visions at milestones showing where the worm heads next (#1).
-6. Ride the worm (#4): the largest build, last.
+2. Rich patches (#2): needs the author's book-fit decision.
+3. Polish (#5): near-miss feedback and a stats line on the game-over screen.
+4. Visions at milestones showing where the worm heads next (#1).
+5. Ride the worm (#4): the largest build, last.
 
 Not recommended: rhythm-based noise (#9).
 
