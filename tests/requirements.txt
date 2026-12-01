@@ -1,4 +1,6 @@
-pytest>=8
-pytest-bdd>=8
-playwright>=1.45
-pytest-xdist>=3
+# Exact versions so every machine (CI, agent sessions, a laptop) runs the same test stack.
+# Raise them together, in their own pull request, and run tools/check.sh before merging.
+pytest==9.1.1
+pytest-bdd==9.0.1
+playwright==1.63.0
+pytest-xdist==3.8.0
