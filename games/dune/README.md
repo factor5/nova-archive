@@ -41,7 +41,7 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Spice" via `scor
   - "The worm cannot go onto rock: on rock you are safe from it."
   - "From level 6, pick up the flask of water and tap its button (Space on a keyboard) to pour it: a worm that reaches the puddle is stuck there for a moment." (draft: "tap" became "tap its button")
   - "From level 7, pick up the device among the rocks and tap its button (E on a keyboard) to plant it: for a few seconds both worms go for its beat instead of your noise." (draft)
-  - "From level 8 the storm comes in waves: listen for the wind rising before it surges." (draft; the rich patches part comes with task 8 part 2)
+  - "From level 8 the storm comes in waves: listen for the wind rising before it surges. Rich patches of spice appear now and then, far away; take them before they fade." (draft)
   - "Collect the spice target to clear a level; each level brings something new."
 - **Vision card** (between levels): "LEVEL N CLEARED", "Spice: n" (the run's total), one vision line, the name of what comes next, and "Tap to continue".
   - Vision lines, one after each level, then round again from level 5:
@@ -49,7 +49,7 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Spice" via `scor
     2. (moment 1) "Dawn. Somewhere behind the storm, the ones who betrayed you are still searching."
     3. (moment 5) "In a vision you glimpse riders on the backs of the great worms."
     4. (moment 4) "The desert people walk without rhythm. The sand carries no sound of them."
-  - What comes next: "Night falls" (before level 2), "The worm dives" (3), "Night, and the worm dives while it hunts" (4), "The worm is faster now" (5), "A flask of water; the worm listens closer" (6), "Two worms now, and a device among the rocks" (7, draft). The card before level 8: "The storm comes in waves" (draft; becomes "The storm comes in waves; rich spice glints far off" with task 8 part 2).
+  - What comes next: "Night falls" (before level 2), "The worm dives" (3), "Night, and the worm dives while it hunts" (4), "The worm is faster now" (5), "A flask of water; the worm listens closer" (6), "Two worms now, and a device among the rocks" (7, draft). The card before level 8: "The storm comes in waves; rich spice glints far off" (draft).
 - **HUD** (top right of the play area): "Level 2 · 5/12" (the level, its spice so far and its target).
 - **Buttons** (bottom right, while you carry the item): "Pour" under the flask, "Plant" under the device (drafts).
 - **Under the noise meter:** "noise"; "NOISE: LOUD, the worm hears you" while it hears you; "Worm searching where it heard you" while it still hunts after you went quiet; "The worm is under the sand" while it is under and neither hears you nor searches; "The worm is stuck in the water" (awaiting explicit approval); "The worms go for the device" while the device beats (draft).
@@ -68,6 +68,7 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Spice" via `scor
 - **Worm:** surfaces at a random point on the left, right or bottom edge (never the top, where the storm is), at least 140 units from you where possible, heading inward. Roams at 35 units/s. When it hears you it heads for the place it last heard you, hunting at 58, up to 105 at full noise (you run at 140). It speeds up gradually (40 units/s per second) and turns at a limited rate, so a sidestep can save you. When it reaches the last place it heard you and hears nothing, it goes back to roaming. While it hunts, its rings pulse faster and thicker, and that place can be marked on the sand (a ring with a cross, and a dotted line from the worm's head to it; the Hunting mark setting, section 11): while you are loud the mark sits on you; once you go quiet it stays behind, so you can see whether you have slipped away.
 - **Storm:** a band that moves in from the top and speeds up with difficulty. Each spice pushes it back 28 units. From level 8 it comes in waves (`levels-spec.md` 2.10): a cycle of 20 s, a lull at half speed, then a 4 s surge at 3×, about the same pace on average. 2 s before each surge the wind rises and the front churns higher and darkens (a short pulse within 200 units of it; with reduced motion it darkens without the churn); during the surge the wind roars and the stripes race. Spice pushes it back as usual. Each level starts its cycle with a lull.
 - **Spice:** 4 on the sand at a time, a new one shortly after each pickup, never right next to you, never inside the storm or on rock.
+- **Rich spice patches** (level 8 on, `levels-spec.md` 2.10): once a level, at a random time 10 to 40 s in, 3 to 5 pieces appear close together (within 36 units), at least half the shorter side of the screen from you, never within 120 units of the storm's front, on rock or within 60 units of a worm's head; of the places that fit, the one nearest where the first worm is heading, so taking it is a risk. Each piece is one spice: it counts toward the target and pushes the storm back, and is not replaced; the usual 4 spice keep coming. Pieces not taken within 15 s fade over the last 3 s and are gone; the storm takes any it reaches; a patch does not carry over. Drawn like spice but larger, hotter orange with a pale gold glow and a pale rim, with a sparkle as it appears (none with reduced motion).
 - **Levels** ([`levels-spec.md`](levels-spec.md)): a level ends when you collect its spice target: 8, 12, 16, then 20 for each level after. A vision card makes the break (the run's clock is stopped: nothing moves); it stays 8 s (+3 s when it names something new), and a tap or key goes on after 0.6 s. The next level starts with the storm back at its start, the worm resurfacing at an edge away from you, new spice and no noise; you stay where you are. Pause, the background and Back to book work during the card as at any other time. What each level adds:
 
   | Level | New |
@@ -79,7 +80,7 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Spice" via `scor
   | 5 on | A faster hunting worm |
   | 6 on | A flask of water, and sharper hearing |
   | 7 on | A second worm, and the noise device |
-  | 8 on | Storm waves (a lull, then a surge); rich spice patches to build (`levels-spec.md` 2.10) |
+  | 8 on | Storm waves (a lull, then a surge), and a rich spice patch once a level (`levels-spec.md` 2.10) |
 
 - **Night** (level 2, and from level 4 on): the sand darkens to a deep blue-grey over 1.5 s at the start of the level (at once with reduced motion), never mid-level. The player, the spice and the noise meter keep their colours; the dune lines, the HUD text and the joystick turn pale, and the noise meter's background brightens. The worm's body and sand ridge are drawn 55% fainter, but its rings turn pale and stay as clear as by day, and its sound is unchanged, so danger never depends on sight alone.
 - **Rocks** (every level, as a refuge): one to three patches of rock (radius 22 to 38) placed at the start of the level, never in the storm, under you, where the worm surfaces or under spice, with room for the worm to pass between them and the edges. The worm cannot go onto rock: it steers round any rock in its way (it sees one 70 units ahead) and slides along the edge if its turn is too wide. Standing on rock is safe from the worm: while it hunts you there it circles close by, and if you go quiet it gives up once it is as close as the rock lets it get. The storm still comes, so you cannot wait there. Drawn as grey stone with a dark edge, a lighter facet and cracks; at night darker stone with a pale edge.
@@ -121,6 +122,7 @@ All values are in `tuning.js` (world units and seconds; joystick values in scree
 | Two worms | `worm2At` 15 (seconds into the level), `worm2Slow` 0.9 (its speeds and speed-up as a share of the first's); sound `worm2Deep` 0.72 |
 | Noise device | `deviceR` 7 (drawn size; a worm swallows it within `wormR` + `deviceR`), `deviceBeat` 8 (seconds it beats), `deviceEvery` 0.5 (seconds between thumps); sound `beatGain` 0.2, `deviceGain` 0.14 |
 | Storm waves | `stormCycle` 20, `stormSurgeLast` 4, `stormSurge` 3, `stormLull` 0.5, `stormWarn` 2 (level 8 on; factors on `stormSpeed`, so every difficulty takes the same step); sound `gustGain` 0.22, `surgeGain` 0.26, `galeWind` 0.18, `surgeVibrate` 200 |
+| Rich patches | `patchAt` 10 to 40 s, `patchMin` 3, `patchMax` 5, `patchSpread` 36, `patchLast` 15, `patchFade` 3, `patchFront` 120, `patchWorm` 60, `richR` 8 (level 8 on); sound `patchGain` 0.1, `richGain` 0.13 |
 | Buttons | `btnR` 28 (screen pixels) |
 | Joystick | `joyR` 110 (Settings: Small 85, Normal 110, Large 140), `joyDead` 8, `joyCurve` 1.6 |
 | Difficulty (`D`) | Normal is the values above. **Easy:** `quietBelow` 0.45, `hearAt` 0.4, `wormRoam` 28, `wormHunt` 42, `wormHuntLoud` 30, `wormAccel` 25, `wormTurn` 1.8, `stormSpeed` 6, `stormPush` 32, `maxDiff` 1.4, `levelStep` 0.2 (level 1 runs 1 to 1.2×, level 2 1.2 to 1.4×). **Hard** (first guess): `wormHunt` 66, `wormHuntLoud` 56, `wormAccel` 50, `stormSpeed` 11, `maxDiff` 2.1, `levelStep` 0.2, `levelRamp` 0.25 |
@@ -145,6 +147,8 @@ All values are in `tuning.js` (world units and seconds; joystick values in scree
 | Levels 9 | Level 7: both worms hunt by noise; the second surfaces about 15 s in, far from you and the first, a little slower, its rumble deeper; the device draws both; two buttons on screen; no extra harder step; two PRs, the second worm first. | From level 7 a second worm surfaces 15 s into the level, at 0.9× the speed, with a deeper rumble and growl; card name draft "Two worms now" (task 7 part 1) | #39 |
 | — | "Before task 7 part 2 I need a way to start the game on a particular level, like a test mode, so I can play and validate easily." A Settings row, shown only with a testing switch, and no best score for such runs. | Playtest tools: a switch on the About page shows a Start at level setting (1 to 7); a run started above level 1 saves no best score and says so (section 11) | #40 |
 | Levels 10 | (task 7 part 2) | From level 7 a noise device lies on a rock, one per level: planted on the sand it beats for 8 s and both worms go for it instead of your noise; a worm that reaches it swallows it. Buttons on screen for the water (Pour) and the device (Plant) replace the tap to pour; E plants on a keyboard. Card name before level 7 "Two worms now, and a device among the rocks" (draft) | #42 |
+| Levels 11 | (task 8 part 1) | From level 8 the storm comes in waves: a 20 s cycle of a lull at half speed and a 4 s surge at 3×, with rising wind and a churning, darker front 2 s before each surge. Card name before level 8 "The storm comes in waves" and its How to play line (drafts) | #43 |
+| Levels 12 | (task 8 part 2) | From level 8 a rich spice patch once a level: 3 to 5 pieces far from you, ahead of the first worm, fading after 15 s; a shimmer as it appears and a richer chime per piece. Card name before level 8 "The storm comes in waves; rich spice glints far off" and the How to play line extended (drafts) | this PR |
 
 ## 8. Game-specific tests
 In `tests/dune.feature` (the shared shell is covered by `tests/features/13-games.feature` at the repo root). Level tests use the engine's test hook: one spice per level and a still worm unless noted, so they check the wiring, not the tuning.
@@ -180,9 +184,12 @@ In `tests/dune.feature` (the shared shell is covered by `tests/features/13-games
 - GM-60: starting at level 6 there is one worm, the card names "Two worms now", level 7 starts with one worm, and a second comes, away from you and from the first (it comes after 3 s and the worms stay still).
 - GM-64: in level 7 you pick up the device from a rock, step off and plant it with its button; while it beats both worms go for it and not for you (they always hear you), and a worm swallows it (slow test worms, a device that beats long).
 - GM-65: planted with E, the device draws both worms; when it runs out they hunt you by your noise again (still worms, a device that beats briefly).
-- GM-66: starting at level 7 the storm is steady, the card names "The storm comes in waves", and level 8 starts with the storm in a lull.
+- GM-66: starting at level 7 the storm is steady, the card names "The storm comes in waves; rich spice glints far off", and level 8 starts with the storm in a lull.
 - GM-67: in level 8 a warning comes before every surge and a lull after it, the storm moves faster in each surge than in the lulls, and the gathering and the surge play their sounds (a short cycle, a slow storm, a still worm). Only the order and that a surge is faster, never the tuned lengths or speeds.
 - GM-68: in level 8 a spice picked up during a surge still pushes the storm back (a surge that lasts, a slow storm, a still worm).
+- GM-69: level 7 has no rich patch; in level 8 one appears with 3 to 5 pieces, none on rock or in the storm, and plays its shimmer (the patch comes at once).
+- GM-70: in level 8 every piece of a rich patch picked up counts toward the level target and the score, plays the rich chime, and the patch is gone once emptied (the patch comes at once and lasts, no other spice, the storm stands still, a worm that never hears you).
+- GM-71: in level 8 a rich patch left alone is gone once it fades, and no other comes in that level (the patch comes at once and fades soon). Only that it goes, never the tuned times.
 - GM-61: in level 7 both worms hunt you by your noise and neither goes onto rock while you stand on one (the worms always hear you and never dive, the second comes at once, the storm stands still).
 
 **Manual**
@@ -204,6 +211,7 @@ Sound effects only, no music. Everything is made in code (`sounds.js`, on the en
 | Storm | Wind that swells and rises as the edge gets near (from 190 units), grit when it is very close | Light pulses while it is right on you |
 | Storm waves (level 8 on) | A surge gathering: the wind rises over 2 s, louder the closer the front, and the steady wind swells. The surge breaking: a roar of wind and sand; the wind stays up while it runs | Double pulse as it gathers, if you are within 200 units of the front |
 | Spice | A short bright chime | Tiny tick |
+| Rich spice patch (level 8 on) | As it appears: a rising shimmer, panned toward it. Each piece picked up: a richer chime, a chord with a bright top | None; a tick |
 | Noise device | Picking it up: a metallic clink. Planting: a dull thud. While it beats: a steady knock every 0.5 s, panned toward it, louder the closer you are. A worm swallows it: a deep growl over a crunch of metal. It runs out: two last, fainter knocks | Tiny tick; a tick; none; a double pulse |
 | Water | Picking up the flask: a short slosh and a clink. Pouring: a falling splash. The worm stuck in the puddle: a wavering growl and a long splash | Tiny tick; a tick; a stutter of short pulses |
 | Level cleared | The worm and the storm fall quiet under the vision card; a rising chime | Double tick |
@@ -219,8 +227,8 @@ Collected after the game passed the success test. The main spec limits still app
 | # | Idea | From | Status |
 |---|---|---|---|
 | 1 | **Spice visions.** At spice milestones a short vision: a dotted line shows where the worm will head next for a few seconds, with one line of story text. A reward for scoring that gives the run stages. | Claude (moment 2) | Partly done: the vision card between levels gives the story line. The worm-path vision is later |
-| 2 | **Spice that pays for risk.** Spice grows in value the longer it lies on the sand, or rare rich patches (3 to 5 together) appear far away or near the worm's path. Makes greed vs noise a decision on every pickup. | Claude | Rich patches to build in level 8 (author, 2026-12-01: fits the book, though spice blows are not on the plot page). Ripening spice not taken up |
-| 3 | **Something new for long runs.** A second worm, or a storm that comes in waves instead of a steady crawl. | Claude | Second worm done (level 7); storm waves to build (level 8, surge then lull) |
+| 2 | **Spice that pays for risk.** Spice grows in value the longer it lies on the sand, or rare rich patches (3 to 5 together) appear far away or near the worm's path. Makes greed vs noise a decision on every pickup. | Claude | Rich patches done (level 8; author, 2026-12-01: fits the book, though spice blows are not on the plot page). Ripening spice not taken up |
+| 3 | **Something new for long runs.** A second worm, or a storm that comes in waves instead of a steady crawl. | Claude | Done: second worm (level 7), storm waves (level 8) |
 | 4 | **Ride the worm.** When the worm surfaces next to you while you are silent, a quick tap mounts it. You steer it for a few seconds, sweeping up spice, then it dives and you are on foot again. The big twist: the hunter turns into a reward. A worm stuck in a water puddle could be the moment to climb on. | Claude (moment 5) | Later; the largest build and hardest to tune |
 | 5 | **Polish.** A warning before the worm surfaces; near-miss feedback (sound and vibration when it barely misses); a stats line on the game-over screen (time survived, peak noise, near misses). | Claude | Surfacing warning done (the ring); the rest later |
 | 6 | **Water.** A flask on the sand, poured as a puddle that traps the worm for a moment. A defensive tool, limited to one per level so it does not remove the danger. | Author | Done (level 6) |
@@ -235,15 +243,12 @@ Collected after the game passed the success test. The main spec limits still app
 Levels (#10) are the frame for the others: stages within one run rather than separate games from a menu, so a run still lasts 2 to 5 minutes and the score stays "spice collected". The vision card (#1) makes the break between levels and carries the story. The level plan, its design and its remaining tasks are in [`levels-spec.md`](levels-spec.md). Starting from a level you have reached (as a menu) was not taken up; starting at a chosen level exists only as a playtest setting (section 11).
 
 ### 10.3 Order
-Done: levels (#10), rocks (#11), night (#8), diving (#7), a faster worm in level 5, water (#6) and sharper hearing in level 6, the second worm (#3) and the noise device (#12) in level 7.
+Done: levels (#10), rocks (#11), night (#8), diving (#7), a faster worm in level 5, water (#6) and sharper hearing in level 6, the second worm (#3) and the noise device (#12) in level 7, storm waves (#3) and rich patches (#2) in level 8.
 
-Next:
-1. Level 8: storm waves (#3), then rich patches (#2), two PRs (decided in the task 8 Q&A, 2026-12-01).
-
-After that, in this order unless the author picks otherwise:
-2. Polish (#5): near-miss feedback and a stats line on the game-over screen.
-3. Visions at milestones showing where the worm heads next (#1).
-4. Ride the worm (#4): the largest build, last.
+Next, in this order unless the author picks otherwise:
+1. Polish (#5): near-miss feedback and a stats line on the game-over screen.
+2. Visions at milestones showing where the worm heads next (#1).
+3. Ride the worm (#4): the largest build, last.
 
 Not recommended: rhythm-based noise (#9).
 

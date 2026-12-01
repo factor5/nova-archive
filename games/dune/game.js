@@ -8,7 +8,8 @@
    worm that reaches the puddle is stuck there for a moment, surfaced and harmless. From level 7 a second worm, a little slower
    and deeper-voiced, surfaces some seconds into the level; both hunt by your noise. From level 7 a noise device also lies among
    the rocks: planted on the sand (its button), it beats for a few seconds and both worms go for it instead of your noise.
-   From level 8 the storm comes in waves: a slow lull, then a short surge, announced by rising wind and a churning, darker front.
+   From level 8 the storm comes in waves: a slow lull, then a short surge, announced by rising wind and a churning, darker front;
+   and once a level a rich patch of spice appears far away, ahead of the first worm, and fades if it is not taken.
    The score is the run's total spice.
    World units: the shorter side of the play area is always 360 units, so the game feels the same on any screen.
    Implements the engine contract (games/engine/README.md); imports nothing outside this package. */
@@ -28,7 +29,7 @@ const LINES=[
   'The desert people walk without rhythm. The sand carries no sound of them.'
 ];
 /* What the card names as coming next, by the level about to start (levels-spec.md 2.3 and section 3). */
-const NEXT=n=>n===2?'Night falls':n===3?'The worm dives':n===4?'Night, and the worm dives while it hunts':n===5?'The worm is faster now':n===6?'A flask of water; the worm listens closer':n===7?'Two worms now, and a device among the rocks':n===8?'The storm comes in waves':'';
+const NEXT=n=>n===2?'Night falls':n===3?'The worm dives':n===4?'Night, and the worm dives while it hunts':n===5?'The worm is faster now':n===6?'A flask of water; the worm listens closer':n===7?'Two worms now, and a device among the rocks':n===8?'The storm comes in waves; rich spice glints far off':'';
 /* Night (levels-spec.md 2.4): level 2 and from level 4 on. */
 const isNight=n=>n===2||n>=4;
 /* Rocks (levels-spec.md 2.5): every level (level 3 on until the diving task; the author: rocks are there to make it easier). */
@@ -46,6 +47,8 @@ const hasTwo=n=>n>=7;
 const hasDevice=n=>n>=7;
 /* Level 8 on (levels-spec.md 2.10): the storm comes in waves, a lull and then a surge, instead of a steady crawl. */
 const hasWaves=n=>n>=8;
+/* Level 8 on (levels-spec.md 2.10): one rich spice patch per level. */
+const hasPatch=n=>n>=8;
 
 export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameOver,settings={},test={}}){
   // settings (README.md, Settings): difficulty replaces some tuning values; joystick size and the silent ring are the player's choice.
@@ -86,6 +89,9 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
   // the noise device (levels-spec.md 2.9): on the ground among the rocks (null once picked up), whether you carry it, and the planted
   // device beating ({x,y,t,beat}: t is the time it still beats, beat the time to its next thump)
   let device=null,carriedDevice=false,beacon=null;
+  // rich spice patch (levels-spec.md 2.10): patchT, the time into the level when it is due (null once it has come, or in levels
+  // without one); patch, the one on the sand ({pieces:[{x,y}], t: time before untaken pieces are gone, age: time since it appeared})
+  let patchT=null,patch=null;
   const hearAt=()=>C.hearAt*(isSharper(level)?C.hearSharper:1);
   // a worm surfaces at a random point on the left, right or bottom edge (the storm holds the top), well away from you
   // and, for the second worm, from the first (far: try for that much room, else take the point with the most)
@@ -164,6 +170,35 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     if(rocks.length){const o=rocks[Math.floor(R()*rocks.length)],a=R()*6.28;device={x:o.x+Math.cos(a)*o.r*0.35,y:o.y+Math.sin(a)*o.r*0.35};return}
     device={x:rnd(30,W-30),y:rnd(Math.max(storm,0)+70,H-30)};
   }
+  /* The rich patch (levels-spec.md 2.10): 3 to 5 pieces close together, at least half the shorter side of the screen from you, never
+     in or near the storm, on rock or near a worm's head; among the places that fit, the one nearest where the first worm is heading,
+     so taking it is a risk. False if no place fits right now (it is tried again a second later). */
+  function placePatch(){
+    const n=C.patchMin+Math.floor(R()*(C.patchMax-C.patchMin+1)),sp=C.patchSpread,m=sp+C.richR+6,top=Math.max(storm,0)+C.patchFront+sp;
+    if(top>H-m)return false;
+    const w=worms[0],far=Math.hypot(w.tx-w.x,w.ty-w.y)>40;
+    const aim=far?{x:w.tx,y:w.ty}:{x:w.x+Math.cos(w.dir)*120,y:w.y+Math.sin(w.dir)*120};
+    let best=null;
+    for(let i=0;i<40;i++){
+      const c={x:rnd(m,W-m),y:rnd(top,H-m)};
+      if(Math.hypot(c.x-P.x,c.y-P.y)<Math.min(W,H)/2)continue;
+      if(worms.some(o=>Math.hypot(c.x-o.x,c.y-o.y)<C.patchWorm+sp))continue;
+      const pieces=[];
+      for(let j=0;j<60&&pieces.length<n;j++){
+        const a=R()*6.28,d=sp*Math.sqrt(R()),q={x:c.x+Math.cos(a)*d,y:c.y+Math.sin(a)*d};
+        if(rockAt(q.x,q.y,C.richR+4)||pieces.some(o=>Math.hypot(q.x-o.x,q.y-o.y)<C.richR*2.4))continue;
+        pieces.push(q);
+      }
+      if(pieces.length<n)continue;
+      const d=Math.hypot(c.x-aim.x,c.y-aim.y);
+      if(!best||d<best.d)best={d,c,pieces};
+    }
+    if(!best)return false;
+    patch={pieces:best.pieces,t:C.patchLast,age:0};snd.patch(best.c.x-P.x);
+    return true;
+  }
+  // at the start of a level: no patch yet, and when one is due
+  function schedulePatch(){patch=null;patchT=hasPatch(level)?rnd(C.patchAt[0],C.patchAt[1]):null}
   const canUse=()=>!card&&alive&&playing&&!rockAt(P.x,P.y);   // not on rock: the worm cannot come there anyway
   function pour(){
     if(!carried||!canUse())return;
@@ -183,6 +218,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
   for(let i=0;i<C.spiceCount;i++)placeSpice();
   placeFlask();
   placeDevice();
+  schedulePatch();
   fillTrail(worm);
 
   /* Levels (levels-spec.md 2.1 to 2.3). The card stops the run's clock: nothing moves until it goes, by time or by a tap or key. */
@@ -201,6 +237,8 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     carried=false;puddle=null;placeFlask();
     // nor an unused device
     carriedDevice=false;beacon=null;placeDevice();
+    // nor a patch
+    schedulePatch();
   }
   const goOn=()=>{if(card&&playing&&alive&&card.t>=C.cardSkipAfter)nextLevel('tap')};
 
@@ -246,7 +284,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     seenW=k.width();seenH=k.height();
     const W0=W,H0=H;measure();const sx=W/W0,sy=H/H0;
     const fit=(o,r)=>{o.x=clamp(o.x*sx,r,W-r);o.y=clamp(o.y*sy,r,H-r)};
-    fit(P,C.playerR);for(const s of spice)fit(s,20);if(flask)fit(flask,20);if(puddle)fit(puddle,0);if(beacon)fit(beacon,0);if(device){device.x*=sx;device.y*=sy}for(const o of rocks){o.x*=sx;o.y*=sy}
+    fit(P,C.playerR);for(const s of spice)fit(s,20);if(flask)fit(flask,20);if(puddle)fit(puddle,0);if(beacon)fit(beacon,0);if(device){device.x*=sx;device.y*=sy}if(patch)for(const q of patch.pieces)fit(q,10);for(const o of rocks){o.x*=sx;o.y*=sy}
     for(const w of worms){fit(w,0);for(const a of w.trail){a.x*=sx;a.y*=sy}w.tx*=sx;w.ty*=sy;w.rx*=sx;w.ry*=sy}
     storm=storm>0?storm*sy:storm;
   };
@@ -419,6 +457,22 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
         if(levelSpice>=targetOf(level)){clearLevel();return}
       }
     }
+    // the rich patch (levels-spec.md 2.10): appears when due; each piece is one spice, counts toward the target and pushes the storm
+    // back like any other, and is not replaced; untaken pieces fade and are gone after patchLast, and the storm takes any it reaches
+    if(patchT!==null&&tInLevel>=patchT){if(placePatch())patchT=null;else patchT=tInLevel+1}
+    if(patch){
+      patch.t-=dt;patch.age+=dt;
+      for(let i=patch.pieces.length-1;i>=0;i--){
+        const q=patch.pieces[i];
+        if(q.y<storm){patch.pieces.splice(i,1);continue}
+        if(Math.hypot(q.x-P.x,q.y-P.y)<C.pickup){
+          patch.pieces.splice(i,1);score++;levelSpice++;snd.richSpice();onScore(score);
+          storm=Math.max(C.stormStart,storm-C.stormPush);
+          if(levelSpice>=targetOf(level)){clearLevel();return}
+        }
+      }
+      if(patch.t<=0||!patch.pieces.length)patch=null;
+    }
     spawnT=spawnT.map(x=>x-dt);
     while(spawnT.length&&spawnT[0]<=0){spawnT.shift();placeSpice()}
     // each worm's rumble and growl, panned toward it; the second worm's are deeper (sounds.js)
@@ -428,7 +482,9 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
 
   /* Drawing. Danger is shown by shape and motion, not only colour (worm rings, striped storm, LOUD label). */
   const col={sand:k.rgb(216,181,124),dune:k.rgb(190,150,95),ink:k.rgb(43,28,16),player:k.rgb(250,244,230),
-    spice:k.rgb(214,96,28),spiceHi:k.rgb(255,196,120),worm:k.rgb(92,60,34),storm:k.rgb(120,84,52),stormLine:k.rgb(236,214,176),
+    spice:k.rgb(214,96,28),spiceHi:k.rgb(255,196,120),
+    // rich patch pieces: a brighter, hotter orange with a pale gold glow
+    rich:k.rgb(255,128,24),richHi:k.rgb(255,232,150),worm:k.rgb(92,60,34),storm:k.rgb(120,84,52),stormLine:k.rgb(236,214,176),
     meter:k.rgb(60,40,22),quiet:k.rgb(244,236,218),loud:k.rgb(40,24,12),card:k.rgb(52,30,16),cardText:k.rgb(246,232,204),
     cardHi:k.rgb(255,196,120),cardDim:k.rgb(206,180,140),
     // night: the sand darkens (drawn under everything else), dune lines and the worm's rings turn pale, the HUD text turns light
@@ -466,6 +522,24 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
       const p=1+0.15*Math.sin(t*5+s.x);
       k.drawCircle({pos:V(s.x,s.y),radius:C.spiceR*1.9*p,color:col.spiceHi,opacity:0.35});
       k.drawPolygon({pts:[V(s.x,s.y-C.spiceR*1.3),V(s.x+C.spiceR,s.y),V(s.x,s.y+C.spiceR*1.3),V(s.x-C.spiceR,s.y)],color:col.spice});
+    }
+    // the rich patch: pieces like spice but larger and brighter, each in a soft glow with a pale rim (clear on the night sand too);
+    // a sparkle as it appears (none with reduced motion); they fade over the last patchFade seconds
+    if(patch){
+      const op=Math.min(1,Math.max(0,patch.t)/C.patchFade),r=C.richR;
+      for(const q of patch.pieces){
+        const p=1+0.2*Math.sin(t*6+q.x);
+        k.drawCircle({pos:V(q.x,q.y),radius:r*2.6*p,color:col.richHi,opacity:0.3*op});
+        k.drawCircle({pos:V(q.x,q.y),radius:r*1.6,color:col.richHi,opacity:0.45*op});
+        k.drawPolygon({pts:[V(q.x,q.y-r*1.3),V(q.x+r,q.y),V(q.x,q.y+r*1.3),V(q.x-r,q.y)],color:col.rich,opacity:op,outline:{width:1.5,color:ringCol}});
+        k.drawCircle({pos:V(q.x-r*0.25,q.y-r*0.4),radius:r*0.22,color:col.player,opacity:0.9*op});
+        if(!reducedMotion&&patch.age<1){
+          const g=patch.age,len=r*(1.5+3*g);
+          for(let i=0;i<4;i++){const a=i*Math.PI/4*2+g*1.5;
+            k.drawLine({p1:V(q.x+Math.cos(a)*r*1.2,q.y+Math.sin(a)*r*1.2),p2:V(q.x+Math.cos(a)*len,q.y+Math.sin(a)*len),width:2,color:col.richHi,opacity:1-g})}
+          k.drawCircle({pos:V(q.x,q.y),radius:r*(1.5+4*g),fill:false,outline:{width:2,color:col.richHi},opacity:0.8*(1-g)});
+        }
+      }
     }
     // water: the puddle (a dark wet patch with a blue sheen that fades as it dries) and the flask on the sand (a small bottle with a glint)
     if(puddle){
@@ -631,7 +705,8 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     state:()=>({difficulty:settings.difficulty||'normal',joyR:C.joyR,ring,mark,x:P.x,y:P.y,noise,storm,stormStart:C.stormStart,score,alive,t,
       level,levelSpice,target:targetOf(level),card:!!card,cardNext:card?card.next:'',night:isNight(level),faster:isFaster(level),sharper:isSharper(level),hearAt:hearAt(),flask:flask?{x:flask.x,y:flask.y}:null,carried,device:device?{x:device.x,y:device.y}:null,carriedDevice,beacon:beacon?{x:beacon.x,y:beacon.y,t:beacon.t}:null,
       buttons:buttons(),view:{w:k.width(),h:k.height()},puddle:puddle?{x:puddle.x,y:puddle.y}:null,dark,rocks:rocks.map(o=>({x:o.x,y:o.y,r:o.r})),onRock:!!rockAt(P.x,P.y),cardEnd,worm:{x:worm.x,y:worm.y,start:{x:worm.sx,y:worm.sy},state:worm.state,dive:worm.dive,under:worm.dive!=='up',rise:worm.dive==='rise'?{x:worm.rx,y:worm.ry}:null,heard:worm.state==='hunt'?{x:worm.tx,y:worm.ty}:null,stuck:worm.stuck>0},
-      waves:hasWaves(level),wave:{phase:wavePhase(),left:wavePhase()==='surge'?C.stormCycle-wave:wavePhase()==='steady'?0:lullLast()-wave},two:hasTwo(level),worms:worms.map(w=>({x:w.x,y:w.y,start:{x:w.sx,y:w.sy},second:w.second,state:w.state,under:w.dive!=='up',stuck:w.stuck>0,heard:w.state==='hunt'?{x:w.tx,y:w.ty}:null})),spice:spice.map(s=>({x:s.x,y:s.y}))}),
+      waves:hasWaves(level),wave:{phase:wavePhase(),left:wavePhase()==='surge'?C.stormCycle-wave:wavePhase()==='steady'?0:lullLast()-wave},two:hasTwo(level),worms:worms.map(w=>({x:w.x,y:w.y,start:{x:w.sx,y:w.sy},second:w.second,state:w.state,under:w.dive!=='up',stuck:w.stuck>0,heard:w.state==='hunt'?{x:w.tx,y:w.ty}:null})),spice:spice.map(s=>({x:s.x,y:s.y})),
+      patch:patch?{pieces:patch.pieces.map(q=>({x:q.x,y:q.y})),left:patch.t}:null}),
     destroy(){
       snd.stop();document.removeEventListener('keydown',key);
       canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);

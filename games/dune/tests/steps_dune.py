@@ -692,3 +692,87 @@ def _pushed(env):
     i = next(i for i in range(1, len(rec)) if rec[i]['score'] > rec[i - 1]['score'])
     a, b = rec[i - 1], rec[i]
     assert a['phase'] == 'surge' and b['storm'] < a['storm'], (a, b)
+
+
+# Rich spice patches (levels-spec.md 2.10, level 8 on). Through the test hook the patch comes at once (instead of the tuned 10 to 40 s)
+# and the worms stand still and never hear you, so the checks are the patch rules (which levels, its pieces, where they lie, what a
+# piece counts for, that it goes), never the tuned sizes or times.
+PATCH_SOON = {'patchAt': [0.5, 0.5]}
+
+
+@step(r'I am playing "Spice Run" fast from level 7 with one spice per level and a rich patch that comes at once')
+def _playing_patch7(env):
+    start_playing(env, 'Spice Run', 3, opts={'level': 7, 'tuning': _still_storm_tuning(targets=[1], **PATCH_SOON)})
+
+
+@step(r'I am playing "Spice Run" fast from level 8 with a rich patch that comes at once and (?P<kind>no other spice|fades soon)')
+def _playing_patch8(env, kind):
+    # a still storm; with no other spice, the only spice to pick up is the patch's, and it lasts while you walk to it
+    more = {'spiceCount': 0, 'patchLast': 300} if kind == 'no other spice' else {'patchLast': 2, 'patchFade': 1}
+    start_playing(env, 'Spice Run', 3, opts={'level': 8, 'tuning': _still_storm_tuning(stormSpeed=0, **PATCH_SOON, **more)})
+
+
+@step(r'no rich patch appears in level 7')
+def _no_patch7(env):
+    t0 = state(env)['t']
+    # well past the time the patch would come in level 8
+    env.page.wait_for_function(f'__gameState().patch || __gameState().t > {t0 + 3} || !__gameState().alive', timeout=20000)
+    s = state(env)
+    assert s['alive'] and s['level'] == 7 and s['patch'] is None, s
+
+
+def _wait_patch(env):
+    env.page.wait_for_function('__gameState().patch || !__gameState().alive', timeout=20000)
+    env.patch_state = s = state(env)
+    assert s['alive'] and s['patch'], s
+    return s
+
+
+@step(r'the rich patch appears')
+def _patch_appears(env): _wait_patch(env)
+
+
+@step(r'a rich patch appears in level 8 with 3 to 5 pieces, none on rock or in the storm')
+def _patch8(env):
+    s = _wait_patch(env)
+    pieces = s['patch']['pieces']
+    assert s['level'] == 8 and 3 <= len(pieces) <= 5, s
+    for q in pieces:
+        assert q['y'] > s['storm'], (q, s['storm'])
+        for o in s['rocks']: assert not _on(q, o), (q, o)
+
+
+@step(r'the rich patch announced itself by sound')
+def _patch_sound(env):
+    assert 'spice-patch' in audio(env)['log'], audio(env)['log']
+
+
+@step(r'I pick up every piece of the rich patch')
+def _pick_patch(env):
+    near = lambda s: min(s['patch']['pieces'], key=lambda q: (q['x'] - s['x']) ** 2 + (q['y'] - s['y']) ** 2)
+    walk_to(env, lambda s: s['patch'] is None, near)
+    env.after_patch = state(env)
+
+
+@step(r'each piece counted toward the level target and the score, and the patch is gone')
+def _patch_counted(env):
+    n, s = len(env.patch_state['patch']['pieces']), env.after_patch
+    assert s['alive'] and s['patch'] is None, s
+    assert s['levelSpice'] == n and s['score'] == n, (n, s['levelSpice'], s['score'])
+
+
+@step(r'each piece played the rich spice chime')
+def _patch_chimes(env):
+    n = len(env.patch_state['patch']['pieces'])
+    assert audio(env)['log'].count('rich-spice') == n, audio(env)['log']
+
+
+@step(r'it is gone once it fades, and no other rich patch comes in this level')
+def _patch_fades(env):
+    env.page.wait_for_function('!__gameState().patch || !__gameState().alive', timeout=20000)
+    s = state(env)
+    assert s['alive'] and s['score'] == 0, s
+    t1 = s['t']
+    env.page.wait_for_function(f'__gameState().patch || __gameState().t > {t1 + 3} || !__gameState().alive', timeout=20000)
+    s = state(env)
+    assert s['alive'] and s['level'] == 8 and s['patch'] is None, s
