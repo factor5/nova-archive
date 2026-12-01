@@ -243,8 +243,8 @@ def _night(env, n, when):
 # A worm that always hears you hunts you the whole time and is slow enough that walking to a rock is not a race; one that never hears
 # you only roams. "Dives quickly" makes it dive soon and often (and "stays under" keeps it under), so a test sees dives without
 # waiting; the checks are the rock and diving rules, not tuning.
-@step(r'I am playing "Spice Run" fast from level (?P<n>\d+) with (?P<still>still worms that always hear me|a worm that (?P<ear>always|never) hears me)(?P<dives> and dives quickly)?(?P<stay> and stays under)?(?P<nodive> and never dives)?(?P<two> and a second worm that comes soon)?(?: and a device that beats (?P<beat>long|briefly))?')
-def _playing_rocks(env, n, still=None, ear=None, dives=None, stay=None, nodive=None, two=None, beat=None):
+@step(r'I am playing "Spice Run" fast from level (?P<n>\d+) with (?P<still>still worms that always hear me|a (?P<slow>slow )?worm that (?P<ear>always|never) hears me)(?P<dives> and dives quickly)?(?P<stay> and stays under)?(?P<nodive> and never dives)?(?P<two> and a second worm that comes soon)?(?: and a device that beats (?P<beat>long|briefly))?')
+def _playing_rocks(env, n, still=None, slow=None, ear=None, dives=None, stay=None, nodive=None, two=None, beat=None):
     tuning = {'stormSpeed': 0}
     if still.startswith('still'): ear, nodive = 'always', True
     tuning.update({'hearAt': -1, 'wormHunt': 25, 'wormHuntLoud': 0} if ear == 'always' else {'hearAt': 2})
@@ -255,6 +255,9 @@ def _playing_rocks(env, n, still=None, ear=None, dives=None, stay=None, nodive=N
     # being a race, as it is in level 1 (not a tuning check)
     if two: tuning.update({'worm2At': 0.5, 'wormHunt': 12})
     if still.startswith('still'): tuning.update({'wormRoam': 0, 'wormHunt': 0})
+    # slower still where a test checks something between picking up the flask and pouring it, so the worm cannot win that race
+    # (and the puddle lasts until it gets there)
+    if slow: tuning.update({'wormHunt': 10, 'puddleLast': 120})
     # the device (levels-spec.md 2.9): beating long enough for slow test worms to reach it, or briefly so a test sees it run out
     if beat: tuning['deviceBeat'] = 200 if beat == 'long' else 4
     # the device may lie on a rock toward the worms, so slower still: the walk there and back to a rock is not a race
