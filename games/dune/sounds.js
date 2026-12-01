@@ -3,12 +3,12 @@
    from level 7 the second worm has its own pair, deeper by worm2Deep, so the two are told apart by ear),
    the storm's wind and grit (grow as its edge gets near), and the start screen's wind and deep thrum.
    One-shots: footsteps, the worm hearing you, the worm diving and coming up, spice, water, the noise device (picked up, planted,
-   its thump, swallowed, running out), a level cleared, taken by the worm, lost in the storm. Levels: S in tuning.js.
+   its thump, swallowed, running out), the storm gathering and surging (level 8 on), a level cleared, taken by the worm, lost in the storm. Levels: S in tuning.js.
    Phone speakers play little below about 150 Hz, so the low sounds carry their weight in the harmonics above that. */
 import {S} from './tuning.js';
 
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
-const NONE={phase(){},tick(){},warn(){},dive(){},rise(){},surfaced(){},spice(){},water(){},pour(){},stuck(){},device(){},plant(){},beat(){},swallow(){},deviceEnds(){},cleared(){},caught(){},lost(){},stop(){}};
+const NONE={phase(){},tick(){},gust(){},surge(){},warn(){},dive(){},rise(){},surfaced(){},spice(){},water(){},pour(){},stuck(){},device(){},plant(){},beat(){},swallow(){},deviceEnds(){},cleared(){},caught(){},lost(){},stop(){}};
 
 export function sounds(a){
   if(!a)return NONE;
@@ -42,12 +42,13 @@ export function sounds(a){
     /* every update step while playing.
        worm, worm2: {dist, dx, hunt, under} for each worm (worm2 null until the second surfaces): distance and horizontal offset to it;
        hunt: it hears you; under: it is under the sand (quieter, duller). The second worm's pair plays deeper (worm2Deep, pitch and filter).
-       moved: distance walked this step; share: speed as a share of the maximum (0..1); stormGap: distance to the storm's edge */
-    tick({dt,worm,worm2,moved,share,stormGap}){
+       moved: distance walked this step; share: speed as a share of the maximum (0..1); stormGap: distance to the storm's edge;
+       gale: how hard a storm surge is gathering or running (0..1, level 8 on): the wind swells and brightens with it */
+    tick({dt,worm,worm2,moved,share,stormGap,gale=0}){
       wormVoice(rumble,growl,worm,1);
       wormVoice(rumble2,growl2,worm2,S.worm2Deep);
       const s=clamp(1-stormGap/S.stormHearRange,0,1);
-      wind.set({gain:S.windBase+S.windGain*Math.pow(s,1.3),freq:350+850*s,rate:0.2+0.7*s,depth:0.45},0.15);
+      wind.set({gain:S.windBase+S.windGain*Math.pow(s,1.3)+S.galeWind*gale*(0.4+0.6*s),freq:350+850*s+300*gale,rate:0.2+0.7*s+1.2*gale,depth:0.45},0.15);
       grit.set({gain:S.grit*Math.pow(Math.max(0,(s-0.6)/0.4),2)},0.15);
       // light pulses while the storm is right on you
       stormBuzzT-=dt;
@@ -145,6 +146,21 @@ export function sounds(a){
       a.play('device-ends',()=>{
         a.tone({type:'sawtooth',f:140,f1:70,dur:0.12,gain:S.beatGain*0.5,lp:500});
         a.tone({type:'sawtooth',f:120,f1:60,dur:0.12,gain:S.beatGain*0.25,lp:400,at:0.3});
+      });
+    },
+    gust(gap){   // a surge gathers: the wind rises over the warning, louder the closer the front; a short pulse when you are near it
+      const c=clamp(1-gap/400,0.3,1);
+      a.play('storm-gathers',()=>{
+        a.noise({filter:'bandpass',f:300,f1:1300,q:1.6,dur:2,gain:S.gustGain*c,attack:1.6});
+        a.noise({filter:'lowpass',f:250,f1:600,dur:2,gain:S.gustGain*0.5*c,attack:1.4});
+      });
+      if(gap<S.surgeVibrate)a.vibrate('storm-gathers',[30,80,30]);
+    },
+    surge(gap){   // it breaks: a roar of wind and sand, louder the closer the front
+      const c=clamp(1-gap/400,0.3,1);
+      a.play('storm-surges',()=>{
+        a.noise({filter:'bandpass',f:1300,f1:500,q:1,dur:1.2,gain:S.surgeGain*c,attack:0.05});
+        a.noise({filter:'highpass',f:3000,dur:0.8,gain:S.grit*c,attack:0.1});
       });
     },
     cleared(){   // a level's target reached: the worm and the storm fall quiet under the vision card, and a rising chime

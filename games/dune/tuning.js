@@ -41,6 +41,13 @@ export const C={
   deviceEvery:0.5,    // seconds between its thumps
   // buttons on screen for the water and the device (levels-spec.md 2.11), radius in screen pixels
   btnR:28,
+  // storm waves (levels-spec.md 2.10; level 8 on): instead of a steady crawl the storm runs a cycle of a lull, then a surge. Factors on
+  // stormSpeed, so every difficulty takes the same step; over a cycle the average pace stays about the same (16 s x 0.5 + 4 s x 3 = 20 s). First guesses
+  stormCycle:20,      // seconds from the start of one lull to the start of the next
+  stormSurgeLast:4,   // seconds of each surge, at the end of the cycle
+  stormSurge:3,       // storm speed during a surge, as a share of its usual speed
+  stormLull:0.5,      // storm speed during a lull (warning included)
+  stormWarn:2,        // seconds before a surge that the wind rises and the front churns and darkens
   // joystick, in screen pixels: full speed at joyR; nothing within joyDead; joyCurve > 1 gives more room for slow, quiet walking
   joyR:110, joyDead:8, joyCurve:1.6
 };
@@ -71,5 +78,8 @@ export const S={
   waterGain:0.14,                   // picking up the flask, pouring it, and the worm thrashing in the puddle
   worm2Deep:0.72,                   // the second worm's rumble and growl sit this much lower (pitch and filter), so the two are told apart by ear
   beatGain:0.2, deviceGain:0.14,    // the planted device's thump (louder the closer you are to it); picking it up, planting it, it running out
+  gustGain:0.22, surgeGain:0.26,    // storm waves: the wind gathering before a surge, and the roar as it breaks (louder the closer the front)
+  galeWind:0.18,                    // the steady wind swells by up to this much while a surge gathers and runs
+  surgeVibrate:200,                 // a short pulse when a surge starts to gather within this distance of the front
   introWind:0.07, introThrum:0.09
 };

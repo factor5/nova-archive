@@ -273,6 +273,30 @@ Feature: Spice Run (Dune)
     When I tap the game button "← Book"
     Then the game panel shows no best score
 
+  @GM-66
+  Scenario: The card before level 8 names the storm waves; level 7 has a steady storm and level 8 starts in a lull
+    Given I am playing "Spice Run" fast from level 7 with one spice per level
+    Then level 7 has a steady storm
+    When I collect spice until the level is cleared
+    Then the vision card names "The storm comes in waves"
+    When I tap the vision card until it goes
+    Then level 8 starts with the storm in a lull
+
+  @GM-67
+  Scenario: In level 8 a warning comes before every surge, and the storm moves faster in a surge than in a lull
+    Given I am playing "Spice Run" fast from level 8 with a short storm cycle and a still worm
+    When I watch the storm for two cycles
+    Then a warning came before every surge, and every surge was followed by a lull
+    And the storm moved faster in each surge than in the lulls
+    And the wind gathered and the surge broke, by sound
+
+  @GM-68
+  Scenario: In level 8 a spice picked up during a surge still pushes the storm back
+    Given I am playing "Spice Run" fast from level 8 with a long storm surge and a still worm
+    When I wait for the storm to surge
+    And I collect a spice while the storm surges
+    Then the storm was pushed back when I picked it up, during the surge
+
   @GM-63 @mobile
   Scenario: With the playtest tools on, the settings panel still fits a phone in portrait and landscape
     Given the playtest tools are switched on
@@ -298,6 +322,7 @@ Feature: Spice Run (Dune)
     And from level 5 the hunting worm feels faster, hard but still fair
     And from level 6 the flask is easy to spot by day and at night, a tap pours it without moving me, and a worm stuck in the puddle is clear to see and hear
     And from level 7 I can tell the two worms apart by ear (the second deeper), and two worms are hard but still fair
+    And from level 8 I notice every storm surge coming, by the wind and by the front, in time to step back, and the waves are hard but still fair
     And pause, going to the background and coming back work
     And "Back to book" is always reachable
     And it works offline after the first play
