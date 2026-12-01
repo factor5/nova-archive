@@ -6,7 +6,7 @@ The run is a series of levels. Each level ends when you collect its spice target
 - General rules for all games: [`../README.md`](../README.md) (content rules in section 5, settings in 4.8, tests in 9.1, PRs in 9.4).
 - Engine contract: [`../engine/README.md`](../engine/README.md).
 
-**Where things stand:** levels 1 to 6 are built, and level 7 has its second worm. Still to build: the noise device (level 7, task 7 part 2) and storm waves (level 8, task 8). Open questions are in section 5.
+**Where things stand:** levels 1 to 7 are built. Still to build: storm waves (level 8, task 8). Open questions are in section 5.
 
 ## 1. The levels
 | Level | Spice target | New in this level | Running total |
@@ -17,10 +17,10 @@ The run is a series of levels. Each level ends when you collect its spice target
 | 4 | 20 | Night, and the worm dives also while it hunts (2.5) | 56 |
 | 5 | 20 | The hunting worm is faster (2.6) | 76 |
 | 6 | 20 | A flask of water, and the worm hears you sooner (2.7) | 96 |
-| 7 | 20 | A second worm (2.8); the noise device (2.9, to build) | 116 |
+| 7 | 20 | A second worm (2.8) and the noise device (2.9) | 116 |
 | 8 and on | 20 each | Storm waves (2.10, to build) | |
 
-Rocks lie on the sand in every level. Night and diving while it hunts stay on from level 4, the faster worm from level 5, water and sharper hearing from level 6, the second worm from level 7.
+Rocks lie on the sand in every level. Night and diving while it hunts stay on from level 4, the faster worm from level 5, water and sharper hearing from level 6, the second worm and the device from level 7.
 
 Ground rules:
 - **A level ends when you collect its spice target.** Spice stays the score: the total spice of the run, shown in the top bar.
@@ -79,8 +79,8 @@ Each step stacks on the per-level difficulty (2.1) and stays on in every later l
 
 ### 2.7 Water and sharper hearing (level 6 on)
 Water is a tool against the worm; the author decided it fits the book.
-- **The flask:** one per level, placed at the start of the level on sand, far enough from rock that picking it up never leaves you on rock, away from you, the storm and the worm; the storm takes it if it reaches it first. Drawn as a small blue bottle with a pale glint, bright by day and at night. Walk over it to pick it up (the spice pickup range); you carry one at most, shown under the level at the top right with "Tap to pour". An unused flask or puddle is gone when the level ends.
-- **Pouring:** a quick tap without dragging (shorter than `pourTap`, 0.3 s, and within the joystick's dead zone, so it never moves you), or Space on a keyboard, pours a puddle of radius `puddleR` (24) where you stand. Not on rock: the tap then does nothing and you keep the flask. An untouched puddle dries up after `puddleLast` (12 s), fading over its last 3 s, or when the storm reaches it.
+- **The flask:** one per level, placed at the start of the level on sand, far enough from rock that picking it up never leaves you on rock, away from you, the storm and the worm; the storm takes it if it reaches it first. Drawn as a small blue bottle with a pale glint, bright by day and at night. Walk over it to pick it up (the spice pickup range); you carry one at most, shown as its button at the bottom right (2.11). An unused flask or puddle is gone when the level ends.
+- **Pouring:** its button (Pour, 2.11), or Space on a keyboard, pours a puddle of radius `puddleR` (24) where you stand (before task 7 part 2: a quick tap on the play area). Not on rock: the button then does nothing and you keep the flask. An untouched puddle dries up after `puddleLast` (12 s), fading over its last 3 s, or when the storm reaches it.
 - **The trap:** when a worm above the sand gets its head within `puddleR` + half its radius of the middle, it is stuck for `wormStuck` (3 s). It stays above the sand and does not move, hear, dive or take you; it thrashes (its head shakes, unless reduced motion is on) inside splashing rings, with a wavering growl, a long splash and a stutter of vibration. The line under the noise meter says "The worm is stuck in the water". The puddle is used up; the worm then roams on, having lost you. Under the sand it passes under a puddle without harm; if it comes up in one, it is caught.
 - Poured at your feet as the worm comes for you, the puddle catches it before it reaches you: a last-moment save, once per level. Later this could become the moment to climb on and ride it (`README.md` 10.1 idea 4).
 - **Sharper hearing:** the worm hears you at `hearSharper` (0.8) times the hearing level, on every difficulty; the mark on the noise meter moves with it.
@@ -92,21 +92,22 @@ Water is a tool against the worm; the author decided it fits the book.
 - **Told apart by ear:** its own rumble and growl, panned toward it, pitched and filtered `worm2Deep` (0.72) lower and pulsing slower. It is drawn like the first worm.
 - **The line under the noise meter:** stuck or searching if either worm is; "The worm is under the sand" only while both are.
 
-### 2.9 The noise device (level 7 on; to build)
+### 2.9 The noise device (level 7 on)
 The device fits the book (author's decision): the opposite of walking without rhythm, since rhythm is what calls the worm. Generic wording, no book term.
-- **Finding it:** one per level, found among the rocks; an unused device does not carry over.
-- **Planting it:** with its own button on screen (2.11). It beats for 8 s (tuning).
-- **While it beats** both worms head for it and ignore your noise, so you can run freely; touching a worm still ends the run. A worm that reaches it swallows it. If the 8 s run out first, both go back to hunting by your noise.
-- **Readable:** the device drawn with its own pulsing rings and a shrinking timer; a carried device shown in the HUD; the hunting mark moves to the device; its own rhythmic thump, and the worm's growl as it swallows it.
+- **Finding it:** one per level, lying on one of the rocks (on sand if a level has none, a fallback that does not happen today); walk over it to pick it up (the spice pickup range). You carry one at most; the storm takes it if it reaches it first. An unused device does not carry over.
+- **Planting it:** its own button (Plant, 2.11) or E on a keyboard plants it where you stand. Not on rock, like the water: the button then does nothing and you keep it. It beats for `deviceBeat` (8 s), a thump every `deviceEvery` (0.5 s).
+- **While it beats** both worms go for it and do not hear you; your noise does not speed them up either, so you can run freely. Touching a worm above the sand still ends the run, and a worm stuck in the puddle stays stuck until its time is up. They keep diving as usual. A surfaced worm whose head comes within `wormR` + `deviceR` swallows it.
+- **Afterwards:** when it is swallowed, runs out or the storm takes it, both worms roam on (having lost the beat) until they hear you again, so a loud player is hunted again at once.
+- **Readable:** the device drawn as a short iron stake with a pale steel cap and a glint; once planted, a ring goes out on every thump and a pale arc around it shrinks with the time left. A carried device shows as its button. The hunting mark (if shown) sits on the device. The line under the noise meter says "The worms go for the device". Its own knock through the sand, panned toward it and louder the closer you are; a clink when picked up, a thud when planted, a deep growl over a crunch of metal when swallowed, two last fainter knocks when it runs out.
 
 ### 2.10 Storm waves (level 8 on; to build)
 The storm comes in waves instead of a steady crawl. To settle in its Q&A: the rhythm of the waves, how a wave is telegraphed (sound, the storm front), and how spice pushing the storm back works with waves.
 
 ### 2.11 Screens and controls
-- **HUD:** "Level 2 · 5/12" in the canvas at the top right (the noise meter is at the top left); a carried flask below it.
+- **HUD:** "Level 2 · 5/12" in the canvas at the top right (the noise meter is at the top left).
 - **Game over:** "Reached level N" under the score, through the engine's optional detail line (`onGameOver(score, reason, {detail})`, see `../engine/README.md`). The tips stay keyed by reason.
-- **Water and device buttons** (from task 7 part 2): two buttons on screen replace the tap to pour, since both can be carried at once. Keyboard keys to pick in the build (Space pours water today; WASD moves).
-- **State** (`state()`, for tests): `level`, `levelSpice`, `target`, whether the card shows, `cardNext`, `night`, the rocks, `faster`, `flask`, `carried`, `puddle`, `sharper`, `hearAt`, `two` and `worms` (each with `x`, `y`, `start`, `second`, `state`, `under`, `stuck`, its `dive` phase and the `rise` point while the ring shows); `worm` is the first worm.
+- **Water and device buttons** (task 7 part 2): two round buttons drawn in the canvas at the bottom right replace the tap to pour, since both can be carried at once: Pour (the flask) and Plant (the device), right-aligned, the flask in the corner whenever you carry it, `btnR` 28 px. Each shows only while you carry its item, dimmed while you stand on rock. A touch on a button never starts the joystick, so a second thumb can press it while the first drags. Keyboard: Space pours, E plants (next to WASD).
+- **State** (`state()`, for tests): `level`, `levelSpice`, `target`, whether the card shows, `cardNext`, `night`, the rocks, `faster`, `flask`, `carried`, `puddle`, `sharper`, `hearAt`, `two`, `device` (on the ground), `carriedDevice`, `beacon` (the planted device and the time it still beats), `buttons` (each `id`, `x`, `y`, `r` in canvas pixels) with `view` (the canvas size), and `worms` (each with `x`, `y`, `start`, `second`, `state`, `under`, `stuck` and `heard`, where it is heading while it hunts); `worm` is the first worm, with its `dive` phase and the `rise` point while the ring shows.
 
 ## 3. Texts
 In our own words, from the approved plot moments (`README.md` section 2); no names. The author approves new text before it ships.
@@ -127,11 +128,11 @@ In our own words, from the approved plot moments (`README.md` section 2); no nam
 | 4 | "Night, and the worm dives while it hunts" |
 | 5 | "The worm is faster now" |
 | 6 | "A flask of water; the worm listens closer" |
-| 7 | "Two worms now" (draft, see section 5) |
+| 7 | "Two worms now, and a device among the rocks" (draft, see section 5) |
 
-**How to play** lines added by the levels: "The worm cannot go onto rock: on rock you are safe from it."; "From level 6, pick up the flask of water and tap (Space on a keyboard) to pour it: a worm that reaches the puddle is stuck there for a moment."; "Collect the spice target to clear a level; each level brings something new."
+**How to play** lines added by the levels: "The worm cannot go onto rock: on rock you are safe from it."; "From level 6, pick up the flask of water and tap its button (Space on a keyboard) to pour it: a worm that reaches the puddle is stuck there for a moment."; "From level 7, pick up the device among the rocks and tap its button (E on a keyboard) to plant it: for a few seconds both worms go for its beat instead of your noise." (draft); "Collect the spice target to clear a level; each level brings something new."
 
-**In-game lines:** "Tap to pour" (HUD); "The worm is under the sand" and "The worm is stuck in the water" (under the noise meter).
+**In-game lines:** "Pour" and "Plant" (the buttons, drafts); "The worm is under the sand", "The worm is stuck in the water" and "The worms go for the device" (draft) under the noise meter. "Tap to pour" is gone with the tap.
 
 ## 4. Tasks
 One PR each, from a new branch started from the latest `main`, each followed by a phone playtest from the author. Update `README.md` in the same PR (design sheet section 4, texts section 3, tuning section 6, playtest log section 7, tests section 8) and run `python3 tools/bump.py`.
@@ -147,11 +148,7 @@ One PR each, from a new branch started from the latest `main`, each followed by 
 | 6 | Level 6: water and sharper hearing | #38 |
 | 7, part 1 | Level 7: the second worm | #39 |
 | (tool) | Playtest tools: start the run at a chosen level | #40 |
-
-### Task 7 part 2: the noise device
-- Design 2.9, and the two on-screen buttons for water and the device (2.11); pick the keyboard keys.
-- Revise the card name before level 7 to name the device too, for the author's approval.
-- Tests (no tuning values): picking up the device, planting it, both worms heading for it while you are loud, the device gone once a worm reaches it, both worms back to hunting by your noise when it runs out.
+| 7, part 2 | Level 7: the noise device, and buttons for the water and the device | (this PR) |
 
 ### Task 8: storm waves (level 8 and on)
 - Design 2.10, after its Q&A. Also pick a harder step for level 8 from the ideas in 2.6, or none.
@@ -160,8 +157,9 @@ One PR each, from a new branch started from the latest `main`, each followed by 
 In this order unless the author picks otherwise (`README.md` 10.3), each with its own Q&A: rich patches (idea 2, needs the author's book-fit decision); polish (idea 5: near-miss feedback, a stats line on the game-over screen); visions at milestones showing where the worm heads next (idea 1); riding the worm (idea 4, the largest build).
 
 ## 5. Open questions for the author
-- The card name before level 7: "Two worms now" is in the game as a draft; task 7 part 2 may change it to name the device.
-- The How to play line and the HUD texts from task 6 (section 3) shipped without an explicit approval.
+- The card name before level 7: "Two worms now, and a device among the rocks" is in the game as a draft.
+- Texts from task 7 part 2 for approval: the How to play line for the device, the water line now saying "tap its button", the button labels "Pour" and "Plant", and "The worms go for the device" under the noise meter.
+- The How to play line and the stuck line from task 6 (section 3) shipped without an explicit approval.
 
 ## 6. Rules for every task
 - **Tests cover wiring and logic that could break silently, never tuning values** (targets, speeds, durations). The author checks feel on the phone (`../README.md` 9.1).

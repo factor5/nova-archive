@@ -2,12 +2,13 @@
    Continuous layers: the worm's rumble and growl (louder, brighter and faster-pulsing as it gets closer, panned toward it;
    from level 7 the second worm has its own pair, deeper by worm2Deep, so the two are told apart by ear),
    the storm's wind and grit (grow as its edge gets near), and the start screen's wind and deep thrum.
-   One-shots: footsteps, the worm hearing you, the worm diving and coming up, spice, a level cleared, taken by the worm, lost in the storm. Levels: S in tuning.js.
+   One-shots: footsteps, the worm hearing you, the worm diving and coming up, spice, water, the noise device (picked up, planted,
+   its thump, swallowed, running out), a level cleared, taken by the worm, lost in the storm. Levels: S in tuning.js.
    Phone speakers play little below about 150 Hz, so the low sounds carry their weight in the harmonics above that. */
 import {S} from './tuning.js';
 
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
-const NONE={phase(){},tick(){},warn(){},dive(){},rise(){},surfaced(){},spice(){},water(){},pour(){},stuck(){},cleared(){},caught(){},lost(){},stop(){}};
+const NONE={phase(){},tick(){},warn(){},dive(){},rise(){},surfaced(){},spice(){},water(){},pour(){},stuck(){},device(){},plant(){},beat(){},swallow(){},deviceEnds(){},cleared(){},caught(){},lost(){},stop(){}};
 
 export function sounds(a){
   if(!a)return NONE;
@@ -111,6 +112,40 @@ export function sounds(a){
         a.noise({filter:'bandpass',f:1400,f1:400,q:1,dur:1.6,gain:S.waterGain,attack:0.05});
       });
       a.vibrate('worm-stuck',[40,50,40,50,40]);
+    },
+    device(){   // the device picked up: a short metallic clink
+      a.play('device',()=>{
+        a.tone({type:'triangle',f:1320,dur:0.12,gain:S.deviceGain});a.tone({type:'triangle',f:1760,dur:0.18,gain:S.deviceGain*0.6,at:0.06});
+      });
+      a.vibrate('device',15);
+    },
+    plant(){   // planting it: a dull thud into the sand
+      a.play('plant',()=>{
+        a.noise({filter:'lowpass',f:700,f1:200,dur:0.2,gain:S.deviceGain*1.4,attack:0.005});
+        a.tone({type:'sawtooth',f:140,f1:80,dur:0.2,gain:S.deviceGain,lp:600});
+      });
+      a.vibrate('plant',25);
+    },
+    beat(dist,dx){   // its thump while it beats: a steady, rhythmic knock through the sand, panned toward it, louder the closer you are
+      const c=clamp(1-dist/400,0.25,1),pan=clamp(dx/150,-1,1)*0.7;
+      a.play('device-beat',()=>{
+        a.tone({type:'sawtooth',f:160,f1:70,dur:0.14,gain:S.beatGain*c,lp:700,lp1:250,pan});
+        a.noise({filter:'bandpass',f:400,q:1.5,dur:0.08,gain:S.beatGain*0.6*c,pan});
+      });
+    },
+    swallow(){   // a worm reaches it: a deep growl over a crunch of metal
+      a.play('device-swallowed',()=>{
+        a.tone({type:'sawtooth',f:110,f1:50,dur:0.9,gain:0.22,lp:800,lp1:200,attack:0.03});
+        a.noise({filter:'highpass',f:2200,dur:0.1,gain:0.2,at:0.1});
+        a.noise({filter:'lowpass',f:900,f1:200,dur:0.7,gain:0.2,attack:0.02});
+      });
+      a.vibrate('device-swallowed',[60,40,60]);
+    },
+    deviceEnds(){   // it runs out: two last, fainter knocks
+      a.play('device-ends',()=>{
+        a.tone({type:'sawtooth',f:140,f1:70,dur:0.12,gain:S.beatGain*0.5,lp:500});
+        a.tone({type:'sawtooth',f:120,f1:60,dur:0.12,gain:S.beatGain*0.25,lp:400,at:0.3});
+      });
     },
     cleared(){   // a level's target reached: the worm and the storm fall quiet under the vision card, and a rising chime
       silence(0.6);

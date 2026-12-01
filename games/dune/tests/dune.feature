@@ -210,16 +210,18 @@ Feature: Spice Run (Dune)
     When I walk to the flask
     Then I carry the water
     When I tap the play area
+    Then I still carry the water
+    When I tap the "water" button
     Then a puddle lies where I stand and I no longer carry the water
     When I stand still until the worm reaches the puddle
     Then the worm is stuck at the puddle, above the sand, and I am still alive
 
   @GM-60
-  Scenario: The card before level 7 names the second worm, and in level 7 a second worm surfaces a while in, away from me and from the first
+  Scenario: The card before level 7 names the second worm and the device, and in level 7 a second worm surfaces a while in, away from me and from the first
     Given I am playing "Spice Run" fast from level 6 with one spice per level and a second worm that comes soon
     Then level 6 keeps one worm
     When I collect spice until the level is cleared
-    Then the vision card names "Two worms now"
+    Then the vision card names "Two worms now, and a device among the rocks"
     When I tap the vision card until it goes
     Then level 7 starts with one worm
     When I wait for the second worm
@@ -231,6 +233,28 @@ Feature: Spice Run (Dune)
     When I walk onto a nearby rock and stay there while the worm hunts me
     Then both worms hunted me and never went onto a rock
     And I am still alive on the rock
+
+  @GM-64
+  Scenario: In level 7 I pick up the device among the rocks and plant it; both worms go for it instead of my noise, and one swallows it
+    Given I am playing "Spice Run" fast from level 7 with a worm that always hears me and never dives and a second worm that comes soon and a device that beats long
+    When I pick up the device among the rocks
+    Then I carry the device and the device button shows
+    When I step off the rock and tap the "device" button
+    Then the device beats where I stood and I no longer carry it
+    When I walk onto a nearby rock and stay there
+    Then while the device beat both worms went for it and not for me
+    When I wait for a worm to reach the device
+    Then the device is gone, swallowed by a worm, and I am still alive
+
+  @GM-65
+  Scenario: When the device runs out, both worms go back to hunting me by my noise
+    Given I am playing "Spice Run" fast from level 7 with still worms that always hear me and a second worm that comes soon and a device that beats briefly
+    When I pick up the device among the rocks
+    And I step off the rock and press "E"
+    Then the device beats where I stood and I no longer carry it
+    And both worms go for the device
+    When I wait for the device to run out
+    Then both worms hunt me by my noise again
 
   @GM-62
   Scenario: With the playtest tools on, a run can start at a later level, and such a test run saves no best score
