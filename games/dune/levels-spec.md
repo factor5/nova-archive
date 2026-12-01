@@ -148,7 +148,7 @@ One PR each, from a new branch started from the latest `main`, each followed by 
 | 6 | Level 6: water and sharper hearing | #38 |
 | 7, part 1 | Level 7: the second worm | #39 |
 | (tool) | Playtest tools: start the run at a chosen level | #40 |
-| 7, part 2 | Level 7: the noise device, and buttons for the water and the device | (this PR) |
+| 7, part 2 | Level 7: the noise device, and buttons for the water and the device | #42 |
 
 ### Task 8: storm waves (level 8 and on)
 - Design 2.10, after its Q&A. Also pick a harder step for level 8 from the ideas in 2.6, or none.
