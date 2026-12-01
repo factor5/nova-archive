@@ -78,7 +78,7 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Spice" via `scor
   | 5 on | A faster hunting worm |
   | 6 on | A flask of water, and sharper hearing |
   | 7 on | A second worm, and the noise device |
-  | 8 on | Storm waves (to build) |
+  | 8 on | Storm waves and rich spice patches (to build; `levels-spec.md` 2.10) |
 
 - **Night** (level 2, and from level 4 on): the sand darkens to a deep blue-grey over 1.5 s at the start of the level (at once with reduced motion), never mid-level. The player, the spice and the noise meter keep their colours; the dune lines, the HUD text and the joystick turn pale, and the noise meter's background brightens. The worm's body and sand ridge are drawn 55% fainter, but its rings turn pale and stay as clear as by day, and its sound is unchanged, so danger never depends on sight alone.
 - **Rocks** (every level, as a refuge): one to three patches of rock (radius 22 to 38) placed at the start of the level, never in the storm, under you, where the worm surfaces or under spice, with room for the worm to pass between them and the edges. The worm cannot go onto rock: it steers round any rock in its way (it sees one 70 units ahead) and slides along the edge if its turn is too wide. Standing on rock is safe from the worm: while it hunts you there it circles close by, and if you go quiet it gives up once it is as close as the rock lets it get. The storm still comes, so you cannot wait there. Drawn as grey stone with a dark edge, a lighter facet and cracks; at night darker stone with a pale edge.
@@ -213,8 +213,8 @@ Collected after the game passed the success test. The main spec limits still app
 | # | Idea | From | Status |
 |---|---|---|---|
 | 1 | **Spice visions.** At spice milestones a short vision: a dotted line shows where the worm will head next for a few seconds, with one line of story text. A reward for scoring that gives the run stages. | Claude (moment 2) | Partly done: the vision card between levels gives the story line. The worm-path vision is later |
-| 2 | **Spice that pays for risk.** Spice grows in value the longer it lies on the sand, or rare rich patches (3 to 5 together) appear far away or near the worm's path. Makes greed vs noise a decision on every pickup. | Claude | Later. Spice blows are not on the plot page, so the author decides whether it fits the book |
-| 3 | **Something new for long runs.** A second worm, or a storm that comes in waves instead of a steady crawl. | Claude | Second worm done (level 7); storm waves to build (level 8) |
+| 2 | **Spice that pays for risk.** Spice grows in value the longer it lies on the sand, or rare rich patches (3 to 5 together) appear far away or near the worm's path. Makes greed vs noise a decision on every pickup. | Claude | Rich patches to build in level 8 (author, 2026-12-01: fits the book, though spice blows are not on the plot page). Ripening spice not taken up |
+| 3 | **Something new for long runs.** A second worm, or a storm that comes in waves instead of a steady crawl. | Claude | Second worm done (level 7); storm waves to build (level 8, surge then lull) |
 | 4 | **Ride the worm.** When the worm surfaces next to you while you are silent, a quick tap mounts it. You steer it for a few seconds, sweeping up spice, then it dives and you are on foot again. The big twist: the hunter turns into a reward. A worm stuck in a water puddle could be the moment to climb on. | Claude (moment 5) | Later; the largest build and hardest to tune |
 | 5 | **Polish.** A warning before the worm surfaces; near-miss feedback (sound and vibration when it barely misses); a stats line on the game-over screen (time survived, peak noise, near misses). | Claude | Surfacing warning done (the ring); the rest later |
 | 6 | **Water.** A flask on the sand, poured as a puddle that traps the worm for a moment. A defensive tool, limited to one per level so it does not remove the danger. | Author | Done (level 6) |
@@ -232,13 +232,12 @@ Levels (#10) are the frame for the others: stages within one run rather than sep
 Done: levels (#10), rocks (#11), night (#8), diving (#7), a faster worm in level 5, water (#6) and sharper hearing in level 6, the second worm (#3) and the noise device (#12) in level 7.
 
 Next:
-1. Level 8: storm waves (#3).
+1. Level 8: storm waves (#3), then rich patches (#2), two PRs (decided in the task 8 Q&A, 2026-12-01).
 
 After that, in this order unless the author picks otherwise:
-2. Rich patches (#2): needs the author's book-fit decision.
-3. Polish (#5): near-miss feedback and a stats line on the game-over screen.
-4. Visions at milestones showing where the worm heads next (#1).
-5. Ride the worm (#4): the largest build, last.
+2. Polish (#5): near-miss feedback and a stats line on the game-over screen.
+3. Visions at milestones showing where the worm heads next (#1).
+4. Ride the worm (#4): the largest build, last.
 
 Not recommended: rhythm-based noise (#9).
 
