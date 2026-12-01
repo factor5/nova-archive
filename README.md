@@ -43,7 +43,8 @@ A static site, with no build step and no framework.
 
 ## Updating
 
-- **App changes:** edit the files under `css/` or `js/`, run `python3 tools/bump.py` (it raises the version in `sw.js`, the `?v=` URLs and the About page together), commit to `main`, and Pages redeploys in a few minutes. Installed copies refresh on the next open.
+- **App changes:** on a new branch from the latest `main`, edit the files under `css/` or `js/`, run `python3 tools/bump.py` (it raises the version in `sw.js`, the `?v=` URLs and the About page together), run `tools/check.sh`, and open a pull request. `main` is linear and merges by rebase only; once merged, Pages redeploys in a few minutes and installed copies refresh on the next open.
+- **Working with AI agents:** the rules are in [`CLAUDE.md`](CLAUDE.md) (also `AGENTS.md`), enforced by the hooks in `.claude/settings.json` and by CI.
 - **New theme:** add `css/theme-<name>.css` overriding the tokens in `theme-nova.css`, link it in `index.html`, and add it to `THEMES` in `js/config.js` (the theme picker, browser-bar colour and saved choice follow from that list).
 - **New award results:** see [`tools/README.md`](tools/README.md). Edit `tools/raw.txt`, run `python3 tools/parse.py`, then commit `raw.txt` and `data.json`.
 - **Book ids are stable.** Read marks, ratings, notes and lists are stored by id, so avoid renaming existing titles or authors in the data.
