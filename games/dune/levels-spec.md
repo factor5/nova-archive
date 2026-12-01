@@ -6,7 +6,7 @@ The run is a series of levels. Each level ends when you collect its spice target
 - General rules for all games: [`../README.md`](../README.md) (content rules in section 5, settings in 4.8, tests in 9.1, PRs in 9.4).
 - Engine contract: [`../engine/README.md`](../engine/README.md).
 
-**Where things stand:** levels 1 to 7 are built. Still to build: storm waves (level 8, task 8). Open questions are in section 5.
+**Where things stand:** levels 1 to 7 are built. Still to build: level 8, storm waves and rich spice patches (task 8, agreed in its Q&A on 2026-12-01). Open questions are in section 5.
 
 ## 1. The levels
 | Level | Spice target | New in this level | Running total |
@@ -18,9 +18,9 @@ The run is a series of levels. Each level ends when you collect its spice target
 | 5 | 20 | The hunting worm is faster (2.6) | 76 |
 | 6 | 20 | A flask of water, and the worm hears you sooner (2.7) | 96 |
 | 7 | 20 | A second worm (2.8) and the noise device (2.9) | 116 |
-| 8 and on | 20 each | Storm waves (2.10, to build) | |
+| 8 and on | 20 each | Storm waves and rich spice patches (2.10, to build) | |
 
-Rocks lie on the sand in every level. Night and diving while it hunts stay on from level 4, the faster worm from level 5, water and sharper hearing from level 6, the second worm and the device from level 7.
+Rocks lie on the sand in every level. Night and diving while it hunts stay on from level 4, the faster worm from level 5, water and sharper hearing from level 6, the second worm and the device from level 7, storm waves and rich patches from level 8.
 
 Ground rules:
 - **A level ends when you collect its spice target.** Spice stays the score: the total spice of the run, shown in the top bar.
@@ -70,6 +70,7 @@ Each step stacks on the per-level difficulty (2.1) and stays on in every later l
 - **Level 5: a faster worm.** While it hunts, its speed (including the part that grows with your noise) and its speed-up after hearing you are `wormFaster` (1.15) times what they were, above and under the sand. Roaming speed is unchanged, so the quiet stretches stay calm.
 - **Level 6: sharper hearing** (2.7).
 - **Level 7: no extra step**; the second worm is hard enough.
+- **Level 8: no extra step** (author, 2026-12-01); storm waves are enough, and the rich patches give something back.
 - **Ideas for later steps** (not decided):
   1. **Sharper turning:** the worm turns faster, so a late sidestep throws it off less often.
   2. **More dives:** shorter time above the sand between dives, so it comes up somewhere unexpected more often.
@@ -100,8 +101,22 @@ The device fits the book (author's decision): the opposite of walking without rh
 - **Afterwards:** when it is swallowed, runs out or the storm takes it, both worms roam on (having lost the beat) until they hear you again, so a loud player is hunted again at once.
 - **Readable:** the device drawn as a short iron stake with a pale steel cap and a glint; once planted, a ring goes out on every thump and a pale arc around it shrinks with the time left. A carried device shows as its button. The hunting mark (if shown) sits on the device. The line under the noise meter says "The worms go for the device". Its own knock through the sand, panned toward it and louder the closer you are; a clink when picked up, a thud when planted, a deep growl over a crunch of metal when swallowed, two last fainter knocks when it runs out.
 
-### 2.10 Storm waves (level 8 on; to build)
-The storm comes in waves instead of a steady crawl. To settle in its Q&A: the rhythm of the waves, how a wave is telegraphed (sound, the storm front), and how spice pushing the storm back works with waves.
+### 2.10 Storm waves and rich spice patches (level 8 on; to build)
+Decided by the author in the task 8 Q&A (2026-12-01). Rich patches fit the book (author's decision: spice blows are not on the plot page, like rocks, water and the device). Values marked as first guesses are tuning for the phone playtest.
+
+**Storm waves: surge, then lull.**
+- The storm no longer crawls at a steady pace. It moves in a cycle of `stormCycle` (20 s): a lull at `stormLull` (0.5) times its usual speed, then a surge of `stormSurgeLast` (4 s) at `stormSurge` (3) times. Over a cycle it keeps about the same average pace as before (16 s × 0.5 + 4 s × 3 = 20 s × 1), so the level gets harder through the rhythm, not through a faster storm. Both factors stack on the per-level difficulty (2.1), on every difficulty. First guesses.
+- The first surge of a level comes a full lull after the level starts, so a level never opens with one. The vision card stops the cycle with the run's clock; the next level starts it again from a lull.
+- **Warning:** `stormWarn` (2 s) before each surge the wind rises (its own gust, louder the closer you are to the front), and the storm's ragged front churns higher and darkens. A short vibration if you are within 200 units of the front. With reduced motion the front darkens without the churn. No text line: sound and the front are the warning, so danger never depends on one sense alone.
+- **During the surge** the wind roars and the stripes in the band move faster; the front stays darker until the surge ends.
+- **Spice push unchanged:** every spice pushes the storm back `stormPush` (28), in a lull or a surge, never above its start. Things the storm reaches are lost as today (spice, the flask, a puddle, the device, a patch).
+
+**Rich spice patches.**
+- **One patch per level** from level 8, appearing at a random time `patchAt` (10 to 40 s) into the level, if the level is still going. First guess.
+- **Where:** 3 to 5 pieces (`patchMin`/`patchMax`) close together (within `patchSpread`, 36 units), at least half the shorter side of the screen from you, preferring a spot ahead of the first worm (where it is heading), so taking it is a risk. Never in the storm (nor within 120 units of its front, so a patch does not appear only to be swallowed at once), on rock, or within reach of a worm's head.
+- **Each piece is one spice**, counts toward the level target and pushes the storm back like any other; picking up the last piece needed ends the level as usual. The usual 4 spice keep coming alongside; patch pieces are not replaced when taken.
+- **It fades:** pieces not taken within `patchLast` (15 s) fade over the last 3 s and are gone; the storm takes any it reaches. A patch does not carry over to the next level.
+- **Readable:** pieces drawn like spice but larger and brighter, with a soft glow and a sparkle when the patch appears (no sparkle with reduced motion). A rising shimmer sound panned toward it when it appears, and a richer chime for each piece picked up. Clear at night as by day.
 
 ### 2.11 Screens and controls
 - **HUD:** "Level 2 · 5/12" in the canvas at the top right (the noise meter is at the top left).
@@ -129,8 +144,9 @@ In our own words, from the approved plot moments (`README.md` section 2); no nam
 | 5 | "The worm is faster now" |
 | 6 | "A flask of water; the worm listens closer" |
 | 7 | "Two worms now, and a device among the rocks" (draft, see section 5) |
+| 8 | "The storm comes in waves; rich spice glints far off" (draft, see section 5) |
 
-**How to play** lines added by the levels: "The worm cannot go onto rock: on rock you are safe from it."; "From level 6, pick up the flask of water and tap its button (Space on a keyboard) to pour it: a worm that reaches the puddle is stuck there for a moment."; "From level 7, pick up the device among the rocks and tap its button (E on a keyboard) to plant it: for a few seconds both worms go for its beat instead of your noise." (draft); "Collect the spice target to clear a level; each level brings something new."
+**How to play** lines added by the levels: "The worm cannot go onto rock: on rock you are safe from it."; "From level 6, pick up the flask of water and tap its button (Space on a keyboard) to pour it: a worm that reaches the puddle is stuck there for a moment."; "From level 7, pick up the device among the rocks and tap its button (E on a keyboard) to plant it: for a few seconds both worms go for its beat instead of your noise." (draft); "From level 8 the storm comes in waves: listen for the wind rising before it surges. Rich patches of spice appear now and then, far away; take them before they fade." (draft); "Collect the spice target to clear a level; each level brings something new."
 
 **In-game lines:** "Pour" and "Plant" (the buttons, drafts); "The worm is under the sand", "The worm is stuck in the water" and "The worms go for the device" (draft) under the noise meter. "Tap to pour" is gone with the tap.
 
@@ -150,13 +166,16 @@ One PR each, from a new branch started from the latest `main`, each followed by 
 | (tool) | Playtest tools: start the run at a chosen level | #40 |
 | 7, part 2 | Level 7: the noise device, and buttons for the water and the device | #42 |
 
-### Task 8: storm waves (level 8 and on)
-- Design 2.10, after its Q&A. Also pick a harder step for level 8 from the ideas in 2.6, or none.
+### Task 8: level 8, storm waves and rich spice patches (agreed 2026-12-01; to build)
+- Design 2.10. No extra harder step (2.6). Two PRs, storm waves first, then rich patches, each with its own phone playtest.
+- **Part 1, storm waves:** the surge-and-lull cycle, its warning (wind and front), the card name and the How to play line. `state()` adds `waves`, the storm's `phase` (`lull`, `warn` or `surge`) and the time left in it. Tests (no tuning values): level 7 has a steady storm; level 8 starts in a lull, a warning comes before every surge, the storm moves faster in a surge than in a lull, and a spice picked up in a surge pushes it back as in a lull (a short test cycle, a worm that never hears you).
+- **Part 2, rich patches:** the patch, its look and sounds. `state()` adds `patch` (its pieces and the time left). Tests: level 7 has no patch; in level 8 one patch appears with 3 to 5 pieces, none on rock or in the storm, each piece picked up counts toward the target, and an untaken patch is gone after it fades (patch at once, short fade, the storm stands still, a worm that never hears you).
 
 ### Later (not in this plan)
-In this order unless the author picks otherwise (`README.md` 10.3), each with its own Q&A: rich patches (idea 2, needs the author's book-fit decision); polish (idea 5: near-miss feedback, a stats line on the game-over screen); visions at milestones showing where the worm heads next (idea 1); riding the worm (idea 4, the largest build).
+In this order unless the author picks otherwise (`README.md` 10.3), each with its own Q&A: polish (idea 5: near-miss feedback, a stats line on the game-over screen); visions at milestones showing where the worm heads next (idea 1); riding the worm (idea 4, the largest build).
 
 ## 5. Open questions for the author
+- Texts from the task 8 Q&A for approval (drafts, section 3): the card name before level 8, "The storm comes in waves; rich spice glints far off", and the How to play line for level 8.
 - The card name before level 7: "Two worms now, and a device among the rocks" is in the game as a draft.
 - Texts from task 7 part 2 for approval: the How to play line for the device, the water line now saying "tap its button", the button labels "Pour" and "Plant", and "The worms go for the device" under the noise meter.
 - The How to play line and the stuck line from task 6 (section 3) shipped without an explicit approval.
