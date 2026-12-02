@@ -274,6 +274,6 @@ Part of the Settings panel all games share (main spec 4.8). Normal is the approv
 | Joystick size | Small, Normal, Large | Normal | How far you drag for full speed: 85, 110 or 140 px. A larger joystick gives more room for slow, silent walking |
 | Silent ring | On, Off | On | Shows or hides the inner ring on the joystick that marks the silent range |
 | Hunting mark | Auto, On, Off | Auto | Shows or hides the mark where the hunting worm last heard you, and the dotted line from its head to it. Auto: on for Easy, off for Normal and Hard |
-| Start at level | 1 to 7 | 1 | Playtest setting, shown only with **Playtest tools in games** on (About page): the run starts at that level. A run started above level 1 saves no best score |
+| Start at level | 1 to 8 | 1 | Playtest setting, shown only with **Playtest tools in games** on (About page): the run starts at that level. A run started above level 1 saves no best score |
 
 Difficulty and options apply from the next run; best scores are kept per difficulty.
