@@ -53,7 +53,7 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Spice" via `scor
 - **HUD** (top right of the play area): "Level 2 · 5/12" (the level, its spice so far and its target).
 - **Buttons** (bottom right, while you carry the item): "Pour" under the flask, "Plant" under the device (drafts).
 - **Under the noise meter:** "noise"; "NOISE: LOUD, the worm hears you" while it hears you; "Worm searching where it heard you" while it still hunts after you went quiet; "The worm is under the sand" while it is under and neither hears you nor searches; "The worm is stuck in the water" (awaiting explicit approval); "The worms go for the device" while the device beats (draft).
-- **Game over:** "Reached level N" under the score. Agreed, not built (section 10.4): the run's time and near misses on the same line, "Reached level 5 · 3:12 · 4 near misses" (draft).
+- **Game over:** under the score, the level reached, the time played and the near misses: "Reached level 5 · 3:12 · 4 near misses" ("1 near miss" for one; section 10.4; the wording awaits the author's approval).
 - **Tips** (game-over screen, one per way of losing, since each needs different advice):
   - *Taken by the worm* (moment 4): "Tip: the desert people walk without rhythm. Slow, soft steps do not carry through the sand, so stay inside the inner ring when the worm is near."
   - *Lost in the storm*: "Tip: every spice you gather pushes the storm back. Creeping keeps you safe from the worm, but not from the storm."
@@ -123,6 +123,7 @@ All values are in `tuning.js` (world units and seconds; joystick values in scree
 | Noise device | `deviceR` 7 (drawn size; a worm swallows it within `wormR` + `deviceR`), `deviceBeat` 8 (seconds it beats), `deviceEvery` 0.5 (seconds between thumps); sound `beatGain` 0.2, `deviceGain` 0.14 |
 | Storm waves | `stormCycle` 20, `stormSurgeLast` 4, `stormSurge` 3, `stormLull` 0.5, `stormWarn` 2 (level 8 on; factors on `stormSpeed`, so every difficulty takes the same step); sound `gustGain` 0.22, `surgeGain` 0.26, `galeWind` 0.18, `surgeVibrate` 200 |
 | Rich patches | `patchAt` 10 to 40 s, `patchMin` 3, `patchMax` 5, `patchSpread` 36, `patchLast` 15, `patchFade` 3, `patchFront` 120, `patchWorm` 60, `richR` 8 (level 8 on); sound `patchGain` 0.1, `richGain` 0.13 |
+| Near misses | `nearMiss` 1.5 (times the catch distance `wormR` + `playerR`), `nearPast` 3 (units it moves away from its closest point before it counts), `nearRearm` 2 (times the range it goes back before another can count), `nearSpray` 0.5 s; sound `nearGain` 0.24 |
 | Buttons | `btnR` 28 (screen pixels) |
 | Joystick | `joyR` 110 (Settings: Small 85, Normal 110, Large 140), `joyDead` 8, `joyCurve` 1.6 |
 | Difficulty (`D`) | Normal is the values above. **Easy:** `quietBelow` 0.45, `hearAt` 0.4, `wormRoam` 28, `wormHunt` 42, `wormHuntLoud` 30, `wormAccel` 25, `wormTurn` 1.8, `stormSpeed` 6, `stormPush` 32, `maxDiff` 1.4, `levelStep` 0.2 (level 1 runs 1 to 1.2×, level 2 1.2 to 1.4×). **Hard** (first guess): `wormHunt` 66, `wormHuntLoud` 56, `wormAccel` 50, `stormSpeed` 11, `maxDiff` 2.1, `levelStep` 0.2, `levelRamp` 0.25 |
@@ -172,7 +173,7 @@ In `tests/dune.feature` (the shared shell is covered by `tests/features/13-games
 
 **Levels**
 - GM-49: reaching a level's spice target shows the vision card with the run's clock stopped; a tap on it starts level 2 with the storm back at its start.
-- GM-50: the game-over screen names the level reached.
+- GM-50: the game-over screen names the level reached, the time played and the near misses, as the game kept them.
 - GM-51: level 2 is played at night, level 3 by day. How night looks and reads is for the playtest.
 - GM-53: from level 1 rocks lie on the sand, away from the spice and from where the worm surfaced; walking onto a rock while the worm hunts you, it never goes onto a rock, comes round to yours, and you stay alive; the worm never dives in level 1 (the worm always hears you and would dive soon and often where diving is on, and the storm stands still).
 - GM-54: in level 3 a roaming worm dives and comes up behind the warning ring, away from you and never on rock.
@@ -191,6 +192,10 @@ In `tests/dune.feature` (the shared shell is covered by `tests/features/13-games
 - GM-70: in level 8 every piece of a rich patch picked up counts toward the level target and the score, plays the rich chime, and the patch is gone once emptied (the patch comes at once and lasts, no other spice, the storm stands still, a worm that never hears you).
 - GM-71: in level 8 a rich patch left alone is gone once it fades, and no other comes in that level (the patch comes at once and fades soon). Only that it goes, never the tuned times.
 - GM-61: in level 7 both worms hunt you by your noise and neither goes onto rock while you stand on one (the worms always hear you and never dive, the second comes at once, the storm stands still).
+
+**Polish** (section 10.4)
+- GM-72: standing still until a hunting worm is close, then running away from it counts one near miss and plays its sound and buzz (a slow worm that always hears you, a wide range so the test sees it inside; never the tuned range).
+- GM-73: a hunting worm that comes within range while you stand on rock counts no near miss.
 
 **Manual**
 - GM-14: the playtest checklist on the phone.
@@ -214,6 +219,7 @@ Sound effects only, no music. Everything is made in code (`sounds.js`, on the en
 | Rich spice patch (level 8 on) | As it appears: a rising shimmer, panned toward it. Each piece picked up: a richer chime, a chord with a bright top | None; a tick |
 | Noise device | Picking it up: a metallic clink. Planting: a dull thud. While it beats: a steady knock every 0.5 s, panned toward it, louder the closer you are. A worm swallows it: a deep growl over a crunch of metal. It runs out: two last, fainter knocks | Tiny tick; a tick; none; a double pulse |
 | Water | Picking up the flask: a short slosh and a clink. Pouring: a falling splash. The worm stuck in the puddle: a wavering growl and a long splash | Tiny tick; a tick; a stutter of short pulses |
+| Near miss | A sharp hiss of sand and a growl falling away, panned toward the worm, with a softer rush of sand on the other side | Short buzz |
 | Level cleared | The worm and the storm fall quiet under the vision card; a rising chime | Double tick |
 | Taken by the worm | Roar and crunch, then silence | Long buzz |
 | Lost in the storm | The wind howls up, then fades | Building pattern |
@@ -230,7 +236,7 @@ Collected after the game passed the success test. The main spec limits still app
 | 2 | **Spice that pays for risk.** Spice grows in value the longer it lies on the sand, or rare rich patches (3 to 5 together) appear far away or near the worm's path. Makes greed vs noise a decision on every pickup. | Claude | Rich patches done (level 8; author, 2026-12-01: fits the book, though spice blows are not on the plot page). Ripening spice not taken up |
 | 3 | **Something new for long runs.** A second worm, or a storm that comes in waves instead of a steady crawl. | Claude | Done: second worm (level 7), storm waves (level 8) |
 | 4 | **Ride the worm.** When the worm surfaces next to you while you are silent, a quick tap mounts it. You steer it for a few seconds, sweeping up spice, then it dives and you are on foot again. The big twist: the hunter turns into a reward. A worm stuck in a water puddle could be the moment to climb on. | Claude (moment 5) | Later; the largest build and hardest to tune |
-| 5 | **Polish.** A warning before the worm surfaces; near-miss feedback (sound and vibration when it barely misses); a stats line on the game-over screen (time survived, peak noise, near misses). | Claude | Surfacing warning done (the ring); near misses and the stats line agreed 2026-12-02 (section 10.4), not built yet. Peak noise left out |
+| 5 | **Polish.** A warning before the worm surfaces; near-miss feedback (sound and vibration when it barely misses); a stats line on the game-over screen (time survived, peak noise, near misses). | Claude | Done: the surfacing warning (the ring), near misses and the stats line (section 10.4). Peak noise left out |
 | 6 | **Water.** A flask on the sand, poured as a puddle that traps the worm for a moment. A defensive tool, limited to one per level so it does not remove the danger. | Author | Done (level 6) |
 | 7 | **The worm dives.** From time to time it goes under the sand, can change direction while hidden, then surfaces somewhere new, with a warning and only its sound and a small wave to give it away. | Author | Done (levels 3 and 4) |
 | 8 | **Night.** At night the worm is harder to see; you play by sound and by the noise meter. Its rings and sound stay clear, so danger never depends on sight alone. | Author | Done (level 2, and from level 4) |
@@ -243,20 +249,19 @@ Collected after the game passed the success test. The main spec limits still app
 Levels (#10) are the frame for the others: stages within one run rather than separate games from a menu, so a run still lasts 2 to 5 minutes and the score stays "spice collected". The vision card (#1) makes the break between levels and carries the story. The level plan, its design and its remaining tasks are in [`levels-spec.md`](levels-spec.md). Starting from a level you have reached (as a menu) was not taken up; starting at a chosen level exists only as a playtest setting (section 11).
 
 ### 10.3 Order
-Done: levels (#10), rocks (#11), night (#8), diving (#7), a faster worm in level 5, water (#6) and sharper hearing in level 6, the second worm (#3) and the noise device (#12) in level 7, storm waves (#3) and rich patches (#2) in level 8.
+Done: levels (#10), rocks (#11), night (#8), diving (#7), a faster worm in level 5, water (#6) and sharper hearing in level 6, the second worm (#3) and the noise device (#12) in level 7, storm waves (#3) and rich patches (#2) in level 8, polish (#5: near misses and the stats line).
 
 Next, in this order unless the author picks otherwise:
-1. Polish (#5): near-miss feedback and a stats line on the game-over screen.
-2. Visions at milestones showing where the worm heads next (#1).
-3. Ride the worm (#4): the largest build, last.
+1. Visions at milestones showing where the worm heads next (#1).
+2. Ride the worm (#4): the largest build, last.
 
-### 10.4 Polish: near misses and the stats line (agreed 2026-12-02; not built)
+### 10.4 Polish: near misses and the stats line (agreed 2026-12-02; built)
 Decisions from the author's Q&A for idea #5 (the surfacing warning is already done).
 - **What counts as a near miss:** a surfaced worm that is hunting (either worm, from level 7) passes with its head just outside catch range, about 1.5× the catch distance, and you are not caught. It counts once per pass: a new one needs the worm to move clearly away first. It does not count while you stand on rock (you are safe there anyway), nor for a roaming or diving worm, nor for the storm. The exact range is a `tuning.js` value, set in playtests.
 - **Feedback:** a sharp hiss of sand with a growl that sweeps past, panned toward the worm; a short vibration; a brief spray of sand at the worm's head (none with reduced motion). No text during play.
 - **Stats line on the game-over screen:** the run's time and its near misses join the level line under the score, for example "Reached level 5 · 3:12 · 4 near misses" (wording a draft until the author approves it, section 3). Time is minutes and seconds of play, without the vision cards or pauses. Peak noise was left out: every run reaches full noise, so it would nearly always read 100%.
 - **Shipping:** one PR for both, with one phone playtest round and a playtest log row.
-- **Tests (wiring only, no tuning values):** a close pass by a hunting worm raises the near-miss count in `state()`; the same pass while you stand on rock does not; the game-over screen shows the time and near-miss count.
+- **Tests (wiring only, no tuning values):** a close pass by a hunting worm raises the near-miss count in `state()`; the same pass while you stand on rock does not; the game-over screen shows the time and near-miss count. Built: `state()` has `nearMisses` and `nearRange`; tests GM-72, GM-73 and GM-50 (section 8). A near miss counts once the worm, inside the range, moves `nearPast` away from its closest point, so the sound comes just after the closest moment.
 
 Not recommended: rhythm-based noise (#9).
 

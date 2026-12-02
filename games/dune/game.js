@@ -10,7 +10,8 @@
    the rocks: planted on the sand (its button), it beats for a few seconds and both worms go for it instead of your noise.
    From level 8 the storm comes in waves: a slow lull, then a short surge, announced by rising wind and a churning, darker front;
    and once a level a rich patch of spice appears far away, ahead of the first worm, and fades if it is not taken.
-   The score is the run's total spice.
+   A hunting worm that passes just outside catch range while you are off rock is a near miss: a hiss, a buzz and a spray of sand.
+   The score is the run's total spice; the game-over line adds the level reached, the time played and the near misses.
    World units: the shorter side of the play area is always 360 units, so the game feels the same on any screen.
    Implements the engine contract (games/engine/README.md); imports nothing outside this package. */
 import {C as BASE,D,JOY} from './tuning.js';
@@ -92,6 +93,9 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
   // rich spice patch (levels-spec.md 2.10): patchT, the time into the level when it is due (null once it has come, or in levels
   // without one); patch, the one on the sand ({pieces:[{x,y}], t: time before untaken pieces are gone, age: time since it appeared})
   let patchT=null,patch=null;
+  // near misses (README.md 10.4): how many this run, and the sprays of sand they throw up ({x,y,dir,age})
+  let nearMisses=0;const sprays=[];
+  const nearRange=()=>(C.wormR+C.playerR)*C.nearMiss;
   const hearAt=()=>C.hearAt*(isSharper(level)?C.hearSharper:1);
   // a worm surfaces at a random point on the left, right or bottom edge (the storm holds the top), well away from you
   // and, for the second worm, from the first (far: try for that much room, else take the point with the most)
@@ -111,6 +115,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     // dive: 'up' (above the sand), 'sink' (going under), 'under', 'rise' (the ring warns where it comes up); diveT: time left in that phase
     return {x:best.x,y:best.y,sx:best.x,sy:best.y,dir:Math.atan2(ty-best.y,tx-best.x),state:'roam',tx,ty,trail:[],speed:C.wormRoam,orbit:0,
       dive:'up',diveT:rnd(C.diveEvery[0],C.diveEvery[1]),rx:0,ry:0,underAt:0,stuck:0,
+      nearArmed:true,nearBest:Infinity,   // near misses: whether this pass can still count one, and its closest distance so far
       second:!!second,slow:second?C.worm2Slow:1};
   }
   // worms[0] is there from the start of every level; worms[1], the second worm, surfaces in level 7 on (levels-spec.md 2.10)
@@ -229,6 +234,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
   }
   function nextLevel(how){
     cardEnd=how;card=null;level++;levelSpice=0;tInLevel=0;
+    sprays.length=0;
     // the storm back at its start, the worm resurfaces at an edge away from you, new spice; you stay where you are, in silence
     storm=C.stormStart;noise=0;resetWorm();placeRocks();
     wave=0;gale=0;   // the storm's cycle starts again from a lull
@@ -306,8 +312,23 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     return [x/l,y/l,k.isKeyDown('shift')?1:0.34];
   }
 
+  // the game-over line (README.md 3 and 10.4): the level reached, the time played (without vision cards and pauses) and the near misses
+  const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
   function end(reason){alive=false;if(reason==='Taken by the worm')snd.caught();else snd.lost();if(!reducedMotion)shake=0.35;
-    onGameOver(score,reason,{detail:'Reached level '+level})}
+    onGameOver(score,reason,{detail:'Reached level '+level+' · '+clock(t)+' · '+nearMisses+(nearMisses===1?' near miss':' near misses')})}
+
+  /* Near misses (README.md 10.4): a surfaced, hunting worm whose head comes within nearRange of you while you are off rock, and
+     then moves away again without taking you. One per pass: the worm must go back beyond nearRearm times the range first. */
+  function nearStep(w){
+    const d=Math.hypot(w.x-P.x,w.y-P.y),near=nearRange();
+    if(d>near*C.nearRearm){w.nearArmed=true;w.nearBest=Infinity;return}
+    if(!w.nearArmed||d>=near||w.dive!=='up'||w.stuck>0||w.state!=='hunt'||rockAt(P.x,P.y))return;
+    if(d<w.nearBest){w.nearBest=d;return}
+    if(d>w.nearBest+C.nearPast){
+      w.nearArmed=false;nearMisses++;snd.nearMiss(w.x-P.x);
+      if(!reducedMotion)sprays.push({x:w.x,y:w.y,dir:w.dir,age:0});
+    }
+  }
 
   /* Rocks in the worm's way (levels-spec.md 2.5). head: the way to where it is going, toT: how far that is, onT: the rock that place
      is on, if any. Near that rock it circles it (one way round, the shorter way first) until it hears you elsewhere or gives up;
@@ -420,6 +441,8 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     // the second worm (levels-spec.md 2.10) surfaces worm2At seconds into the level
     if(hasTwo(level)&&worms.length<2&&tInLevel>=C.worm2At)addWorm2();
     for(const w of worms)if(wormStep(w,dt,diff)){end('Taken by the worm');return}
+    for(const w of worms)nearStep(w);
+    for(let i=sprays.length-1;i>=0;i--)if((sprays[i].age+=dt)>=C.nearSpray)sprays.splice(i,1);
     // water (levels-spec.md 2.9): pick up the flask by walking over it
     if(flask&&flask.y<storm)flask=null;   // lost to the storm
     if(flask&&Math.hypot(flask.x-P.x,flask.y-P.y)<C.pickup){flask=null;carried=true;snd.water()}
@@ -623,6 +646,14 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
       const shakeX=worm.stuck>0&&!reducedMotion?Math.sin(t*40)*2:0;
       if(vis>0)k.drawCircle({pos:V(worm.x+shakeX,worm.y),radius:C.wormR,color:col.worm,outline:{width:2,color:col.ink},opacity:faint});
     }
+    // near misses: a brief spray of sand thrown out ahead and to the sides of the worm's head (none with reduced motion)
+    for(const sp of sprays){
+      const q=sp.age/C.nearSpray;
+      for(let i=0;i<10;i++){
+        const a=sp.dir+(i/9-0.5)*2.4,r=C.wormR*0.8+28*q*(0.6+0.4*((i*0.37)%1));
+        k.drawCircle({pos:V(sp.x+Math.cos(a)*r,sp.y+Math.sin(a)*r),radius:2.2*(1-q*0.5),color:ringCol,opacity:0.85*(1-q)});
+      }
+    }
     // player
     k.drawCircle({pos:V(P.x,P.y),radius:C.playerR+3,color:col.ink,opacity:0.25});
     k.drawCircle({pos:V(P.x,P.y),radius:C.playerR,color:col.player,outline:{width:2.5,color:col.ink}});
@@ -706,7 +737,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
       level,levelSpice,target:targetOf(level),card:!!card,cardNext:card?card.next:'',night:isNight(level),faster:isFaster(level),sharper:isSharper(level),hearAt:hearAt(),flask:flask?{x:flask.x,y:flask.y}:null,carried,device:device?{x:device.x,y:device.y}:null,carriedDevice,beacon:beacon?{x:beacon.x,y:beacon.y,t:beacon.t}:null,
       buttons:buttons(),view:{w:k.width(),h:k.height()},puddle:puddle?{x:puddle.x,y:puddle.y}:null,dark,rocks:rocks.map(o=>({x:o.x,y:o.y,r:o.r})),onRock:!!rockAt(P.x,P.y),cardEnd,worm:{x:worm.x,y:worm.y,start:{x:worm.sx,y:worm.sy},state:worm.state,dive:worm.dive,under:worm.dive!=='up',rise:worm.dive==='rise'?{x:worm.rx,y:worm.ry}:null,heard:worm.state==='hunt'?{x:worm.tx,y:worm.ty}:null,stuck:worm.stuck>0},
       waves:hasWaves(level),wave:{phase:wavePhase(),left:wavePhase()==='surge'?C.stormCycle-wave:wavePhase()==='steady'?0:lullLast()-wave},two:hasTwo(level),worms:worms.map(w=>({x:w.x,y:w.y,start:{x:w.sx,y:w.sy},second:w.second,state:w.state,under:w.dive!=='up',stuck:w.stuck>0,heard:w.state==='hunt'?{x:w.tx,y:w.ty}:null})),spice:spice.map(s=>({x:s.x,y:s.y})),
-      patch:patch?{pieces:patch.pieces.map(q=>({x:q.x,y:q.y})),left:patch.t}:null}),
+      patch:patch?{pieces:patch.pieces.map(q=>({x:q.x,y:q.y})),left:patch.t}:null,nearMisses,nearRange:nearRange()}),
     destroy(){
       snd.stop();document.removeEventListener('keydown',key);
       canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);

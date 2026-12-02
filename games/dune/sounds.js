@@ -3,12 +3,12 @@
    from level 7 the second worm has its own pair, deeper by worm2Deep, so the two are told apart by ear),
    the storm's wind and grit (grow as its edge gets near), and the start screen's wind and deep thrum.
    One-shots: footsteps, the worm hearing you, the worm diving and coming up, spice, water, the noise device (picked up, planted,
-   its thump, swallowed, running out), the storm gathering and surging and a rich spice patch appearing and its pieces (level 8 on), a level cleared, taken by the worm, lost in the storm. Levels: S in tuning.js.
+   its thump, swallowed, running out), a near miss, the storm gathering and surging and a rich spice patch appearing and its pieces (level 8 on), a level cleared, taken by the worm, lost in the storm. Levels: S in tuning.js.
    Phone speakers play little below about 150 Hz, so the low sounds carry their weight in the harmonics above that. */
 import {S} from './tuning.js';
 
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
-const NONE={phase(){},tick(){},gust(){},surge(){},warn(){},dive(){},rise(){},surfaced(){},spice(){},water(){},pour(){},stuck(){},device(){},plant(){},beat(){},swallow(){},deviceEnds(){},patch(){},richSpice(){},cleared(){},caught(){},lost(){},stop(){}};
+const NONE={phase(){},tick(){},gust(){},surge(){},warn(){},dive(){},rise(){},surfaced(){},spice(){},water(){},pour(){},stuck(){},device(){},plant(){},beat(){},swallow(){},deviceEnds(){},patch(){},richSpice(){},nearMiss(){},cleared(){},caught(){},lost(){},stop(){}};
 
 export function sounds(a){
   if(!a)return NONE;
@@ -177,6 +177,15 @@ export function sounds(a){
         a.tone({f:1568,dur:0.4,gain:S.richGain*0.55,at:0.08});a.tone({type:'triangle',f:2349,dur:0.3,gain:S.richGain*0.3,at:0.12});
       });
       a.vibrate('rich-spice',20);
+    },
+    nearMiss(dx){   // a hunting worm only just misses you: a sharp hiss of sand and a growl that sweeps past, panned toward it, and a short buzz
+      const pan=clamp(dx/150,-1,1)*0.7;
+      a.play('near-miss',()=>{
+        a.noise({filter:'bandpass',f:2600,f1:700,q:1.2,dur:0.45,gain:S.nearGain,attack:0.01,pan});
+        a.tone({type:'sawtooth',f:150,f1:60,dur:0.6,gain:S.nearGain*0.8,lp:1200,lp1:250,attack:0.02,pan});
+        a.noise({filter:'lowpass',f:700,f1:200,dur:0.4,gain:S.nearGain*0.5,at:0.12,pan:-pan*0.5});
+      });
+      a.vibrate('near-miss',60);
     },
     cleared(){   // a level's target reached: the worm and the storm fall quiet under the vision card, and a rising chime
       silence(0.6);

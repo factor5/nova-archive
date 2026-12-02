@@ -227,6 +227,19 @@ def _level2(env):
 def _by_tap(env): assert state(env)['cardEnd'] == 'tap', state(env)['cardEnd']
 
 
+@step(r'the game over screen says "(?P<t>[^"]+)", the time played and the near misses')
+def _over_stats(env, t):
+    """README.md 10.4: "Reached level N · m:ss · n near misses", the time and count as the game kept them."""
+    import re
+    el = env.page.locator('#gPanel .gdetail')
+    expect(el).to_have_text(re.compile('^' + re.escape(t) + r' · \d+:\d\d · \d+ near miss(es)?$'), timeout=T)
+    s = state(env)
+    secs = int(s['t'])
+    n = s['nearMisses']
+    want = '%s · %d:%02d · %d near %s' % (t, secs // 60, secs % 60, n, 'miss' if n == 1 else 'misses')
+    assert el.inner_text() == want, (el.inner_text(), want)
+
+
 @step(r'the game over screen says "(?P<t>[^"]+)"')
 def _over_says(env, t):
     expect(env.page.locator('#gPanel .gdetail')).to_have_text(t, timeout=T)
@@ -243,8 +256,8 @@ def _night(env, n, when):
 # A worm that always hears you hunts you the whole time and is slow enough that walking to a rock is not a race; one that never hears
 # you only roams. "Dives quickly" makes it dive soon and often (and "stays under" keeps it under), so a test sees dives without
 # waiting; the checks are the rock and diving rules, not tuning.
-@step(r'I am playing "Spice Run" fast from level (?P<n>\d+) with (?P<still>still worms that always hear me|a (?P<slow>slow )?worm that (?P<ear>always|never) hears me)(?P<dives> and dives quickly)?(?P<stay> and stays under)?(?P<nodive> and never dives)?(?P<two> and a second worm that comes soon)?(?: and a device that beats (?P<beat>long|briefly))?')
-def _playing_rocks(env, n, still=None, slow=None, ear=None, dives=None, stay=None, nodive=None, two=None, beat=None):
+@step(r'I am playing "Spice Run" fast from level (?P<n>\d+) with (?P<still>still worms that always hear me|a (?P<slow>slow )?worm that (?P<ear>always|never) hears me)(?P<dives> and dives quickly)?(?P<stay> and stays under)?(?P<nodive> and never dives)?(?P<two> and a second worm that comes soon)?(?: and a device that beats (?P<beat>long|briefly))?(?P<wide> and a wide near-miss range)?')
+def _playing_rocks(env, n, still=None, slow=None, ear=None, dives=None, stay=None, nodive=None, two=None, beat=None, wide=None):
     tuning = {'stormSpeed': 0}
     if still.startswith('still'): ear, nodive = 'always', True
     tuning.update({'hearAt': -1, 'wormHunt': 25, 'wormHuntLoud': 0} if ear == 'always' else {'hearAt': 2})
@@ -262,6 +275,8 @@ def _playing_rocks(env, n, still=None, slow=None, ear=None, dives=None, stay=Non
     if beat: tuning['deviceBeat'] = 200 if beat == 'long' else 4
     # the device may lie on a rock toward the worms, so slower still: the walk there and back to a rock is not a race
     if beat == 'long': tuning['wormHunt'] = 4
+    # near misses (README.md 10.4): a range wide enough that the test sees the worm inside it, not a check of its size
+    if wide: tuning['nearMiss'] = 5
     env.level = int(n)
     start_playing(env, 'Spice Run', 3, opts={'level': env.level, 'tuning': tuning})
     if two: env.page.wait_for_function('__gameState().worms.length > 1', timeout=10000)
@@ -776,3 +791,38 @@ def _patch_fades(env):
     env.page.wait_for_function(f'__gameState().patch || __gameState().t > {t1 + 3} || !__gameState().alive', timeout=20000)
     s = state(env)
     assert s['alive'] and s['level'] == 8 and s['patch'] is None, s
+
+
+# Near misses (README.md 10.4). The worm always hears you and hunts slowly, and the range is wide (setup, not a tuning check).
+def _dist(s, w):
+    return ((s['x'] - w['x']) ** 2 + (s['y'] - w['y']) ** 2) ** 0.5
+
+
+@step(r'I stand still until the hunting worm is close, then run away from it')
+def _escape(env):
+    env.page.wait_for_function(
+        's => { const g = __gameState(); return g.worm.state === "hunt" && Math.hypot(g.worm.x - g.x, g.worm.y - g.y) < g.nearRange * 0.8 }',
+        arg=None, timeout=20000)
+    s = state(env)
+    assert s['nearMisses'] == 0 and s['alive'], s
+    dx, dy = s['x'] - s['worm']['x'], s['y'] - s['worm']['y']
+    keys = ['Shift', 'ArrowRight' if dx > 0 else 'ArrowLeft'] + (['ArrowDown' if dy > 0 else 'ArrowUp'] if abs(dy) > abs(dx) / 2 else [])
+    for k in keys: env.page.keyboard.down(k)
+    try:
+        env.page.wait_for_function('__gameState().nearMisses > 0 || !__gameState().alive', timeout=10000)
+    finally:
+        for k in reversed(keys): env.page.keyboard.up(k)
+
+
+@step(r'one near miss was counted and I am still alive')
+def _one_near(env):
+    s = state(env)
+    assert s['alive'] and s['nearMisses'] == 1, s
+
+
+@step(r'the worm came within the near-miss range of me on the rock, and no near miss was counted there')
+def _none_on_rock(env):
+    on = [s for s in env.samples if s['onRock']]
+    assert on, 'never on the rock'
+    assert any(_dist(s, s['worm']) < s['nearRange'] for s in on), 'the worm never came within range'
+    assert len({s['nearMisses'] for s in on}) == 1, [s['nearMisses'] for s in on]

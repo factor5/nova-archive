@@ -143,10 +143,10 @@ Feature: Spice Run (Dune)
     And the vision card was ended by the tap
 
   @GM-50
-  Scenario: The game over screen names the level reached
+  Scenario: The game over screen names the level reached, the time played and the near misses
     Given I am playing "Spice Run" fast with one spice per level from the Dune book page
     When I wait for the run to end
-    Then the game over screen says "Reached level 2"
+    Then the game over screen says "Reached level 2", the time played and the near misses
 
   @GM-51
   Scenario: Level 2 is played at night, level 3 by day
@@ -320,6 +320,19 @@ Feature: Spice Run (Dune)
     When the rich patch appears
     Then it is gone once it fades, and no other rich patch comes in this level
 
+  @GM-72
+  Scenario: A hunting worm that only just misses me counts as a near miss, with its sound and buzz
+    Given I am playing "Spice Run" fast from level 1 with a worm that always hears me and never dives and a wide near-miss range
+    When I stand still until the hunting worm is close, then run away from it
+    Then one near miss was counted and I am still alive
+    And the sound log includes "near-miss, vibrate:near-miss"
+
+  @GM-73
+  Scenario: A hunting worm close to me while I stand on rock is no near miss
+    Given I am playing "Spice Run" fast from level 1 with a worm that always hears me and never dives and a wide near-miss range
+    When I walk onto a nearby rock and stay there while the worm hunts me
+    Then the worm came within the near-miss range of me on the rock, and no near miss was counted there
+
   @GM-63 @mobile
   Scenario: With the playtest tools on, the settings panel still fits a phone in portrait and landscape
     Given the playtest tools are switched on
@@ -347,6 +360,8 @@ Feature: Spice Run (Dune)
     And from level 7 I can tell the two worms apart by ear (the second deeper), and two worms are hard but still fair
     And from level 8 I notice every storm surge coming, by the wind and by the front, in time to step back, and the waves are hard but still fair
     And from level 8 I notice a rich spice patch when it appears, by sight and by its shimmer, by day and at night, and going for it feels like a risk worth weighing
+    And a near miss is noticeable by sound, buzz and the spray of sand, without being annoying, and it comes only when the worm really nearly had me
+    And the game-over line (level, time, near misses) is easy to read
     And pause, going to the background and coming back work
     And "Back to book" is always reachable
     And it works offline after the first play
