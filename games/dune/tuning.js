@@ -58,6 +58,10 @@ export const C={
   patchFront:120,     // never within this of the storm's front, so a patch does not appear only to be swallowed at once
   patchWorm:60,       // never within this of a worm's head
   richR:8,            // drawn size of a piece (spice is spiceR 6); picked up within pickup, like spice
+  // near misses (README.md 10.4): a hunting worm whose head passes within nearMiss times the catch distance (wormR + playerR), off rock,
+  // and then moves nearPast away from its closest point; it must go back beyond nearRearm times that range before another counts. First guesses
+  nearMiss:1.5, nearPast:3, nearRearm:2,
+  nearSpray:0.5,      // seconds the spray of sand at the worm's head lasts
   // joystick, in screen pixels: full speed at joyR; nothing within joyDead; joyCurve > 1 gives more room for slow, quiet walking
   joyR:110, joyDead:8, joyCurve:1.6
 };
@@ -92,5 +96,6 @@ export const S={
   galeWind:0.18,                    // the steady wind swells by up to this much while a surge gathers and runs
   surgeVibrate:200,                 // a short pulse when a surge starts to gather within this distance of the front
   patchGain:0.1, richGain:0.13,     // rich patches: the shimmer as one appears (panned toward it), the chime for each piece picked up
+  nearGain:0.24,                    // a near miss: the hiss of sand and the growl sweeping past
   introWind:0.07, introThrum:0.09
 };

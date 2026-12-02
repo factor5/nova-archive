@@ -174,9 +174,10 @@ One PR each, from a new branch started from the latest `main`, each followed by 
 - **Part 2, rich patches:** the patch, its look and sounds. Built: `state()` has `patch` (`pieces`, each `x`, `y`, and `left`, seconds before they are gone). Tests GM-69 to GM-71 (`README.md` section 8): level 7 has no patch; in level 8 one patch appears with 3 to 5 pieces, none on rock or in the storm, each piece picked up counts toward the target, and an untaken patch is gone after it fades (patch at once, short fade, the storm stands still, a worm that never hears you).
 
 ### Later (not in this plan)
-In this order unless the author picks otherwise (`README.md` 10.3), each with its own Q&A: polish (idea 5: near-miss feedback, a stats line on the game-over screen); visions at milestones showing where the worm heads next (idea 1); riding the worm (idea 4, the largest build).
+In this order unless the author picks otherwise (`README.md` 10.3), each with its own Q&A: visions at milestones showing where the worm heads next (idea 1); riding the worm (idea 4, the largest build).
 
 ## 5. Open questions for the author
+- The game-over line from the polish Q&A (`README.md` 10.4): "Reached level 5 · 3:12 · 4 near misses".
 - Texts from the task 8 Q&A for approval (drafts, section 3): the card name before level 8 ("The storm comes in waves; rich spice glints far off"), and the How to play line for level 8.
 - The card name before level 7: "Two worms now, and a device among the rocks" is in the game as a draft.
 - Texts from task 7 part 2 for approval: the How to play line for the device, the water line now saying "tap its button", the button labels "Pour" and "Plant", and "The worms go for the device" under the noise meter.
