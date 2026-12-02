@@ -97,6 +97,10 @@ export default [
      [
       7,
       "7"
+     ],
+     [
+      8,
+      "8"
      ]
     ],
     "default": 1
