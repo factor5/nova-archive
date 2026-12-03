@@ -2,7 +2,7 @@
 
 This document covers what applies to **all** book games: goals, scope, architecture, content rules, testing and process. Everything game-related lives in this `games/` folder, outside the app source: the engine in `engine/` (contract in [`engine/README.md`](engine/README.md)) and one self-contained package per game (section 6).
 
-Status: **pilot *Spice Run* (*Dune*) passed the success test** (2026-11-28: the author has played it many times and it is good); it is `released` and shows to everyone. **Game 2, *Long Tour* (*The Forever War*) passed the success test** (2026-11-29: the author played it and likes it as a first version; improvements follow as playtest rounds); it is `released`. **Game 3, *Icebreaker* (*Neuromancer*) passed the success test** (2026-11-29, after two playtest rounds); it is `released`. **All three games are released, and the author wants to go on with more games, one at a time** (2026-11-29): the cap of 3 is lifted (section 2). Decisions were settled in Q&As with the author on 2026-11-28 and 2026-11-29.
+Status: **pilot *Spice Run* (*Dune*) passed the success test** (2026-11-28: the author has played it many times and it is good); it is `released` and shows to everyone. **Game 2, *Long Tour* (*The Forever War*) passed the success test** (2026-11-29: the author played it and likes it as a first version; improvements follow as playtest rounds); it is `released`. **Game 3, *Icebreaker* (*Neuromancer*) passed the success test** (2026-11-29, after two playtest rounds); it is `released`. **All three games are released, and the author wants to go on with more games, one at a time** (2026-11-29): the cap of 3 is lifted (section 2). **Game 4, *Slippage* (*Doomsday Book*): spec agreed** in a Q&A with the author on 2026-12-03 (`doomsday-book/README.md`); the build follows. Decisions were settled in Q&As with the author on 2026-11-28 and 2026-11-29.
 
 ## 1. The idea (author's words, lightly edited)
 
@@ -178,6 +178,7 @@ Each game is a folder `games/<slug>/`:
 | Spice Run | *Dune* | released | [`dune/`](dune/README.md) |
 | Long Tour | *The Forever War* | released | [`forever-war/`](forever-war/README.md) |
 | Icebreaker | *Neuromancer* | released | [`neuromancer/`](neuromancer/README.md) |
+| Slippage | *Doomsday Book* | spec agreed (2026-12-03), not built yet | [`doomsday-book/`](doomsday-book/README.md) |
 
 ## 7. Data and sync
 - **Best score per game and difficulty, and each game's settings, in local storage only** (4.8). Nothing written to `users/<uid>`; the Firestore document and the data-integrity checks are unchanged.
@@ -233,6 +234,7 @@ Nothing beyond a game's core loop until the author has played it twice: no menus
 6. ~~Game 3, *Icebreaker* (*Neuromancer*): spec and plot moments (#21), rough playable build, *Long Tour* `released` (#22), playtest rounds 1 and 2 (#23, #24).~~ Passed (2026-11-29); `released`, the beta switch shows only while a game is in beta, the cap of 3 lifted (this PR).
 7. Settings panel for all games, with difficulty and two options for *Spice Run* (2026-11-29, 4.8).
 8. **Next:** *Spice Run* levels (`dune/README.md` section 10), then more games, one at a time, each with a spec Q&A, a rough playable build in beta, and playtests; same success test and stop rule as section 2. Once a game is approved, its status becomes `released`.
+9. Game 4, *Slippage* (*Doomsday Book*): spec agreed (2026-12-03); rough playable nursing phase next, then the drop-point map (`doomsday-book/README.md` section 10).
 
 GitHub Pages serves only `main`, so pull requests cannot be tried on the phone before merging; the beta switch is how unapproved games ship safely.
 
