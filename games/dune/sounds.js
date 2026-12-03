@@ -3,12 +3,13 @@
    from level 7 the second worm has its own pair, deeper by worm2Deep, so the two are told apart by ear),
    the storm's wind and grit (grow as its edge gets near), and the start screen's wind and deep thrum.
    One-shots: footsteps, the worm hearing you, the worm diving and coming up, spice, water, the noise device (picked up, planted,
-   its thump, swallowed, running out), a near miss, the storm gathering and surging and a rich spice patch appearing and its pieces (level 8 on), a level cleared, taken by the worm, lost in the storm. Levels: S in tuning.js.
+   its thump, swallowed, running out), a near miss, the storm gathering and surging and a rich spice patch appearing and its pieces (level 8 on), a vision beginning (level 9 on; while it
+   lasts a shimmering drone bends down with the slow motion and the worms and the wind dip), a level cleared, taken by the worm, lost in the storm. Levels: S in tuning.js.
    Phone speakers play little below about 150 Hz, so the low sounds carry their weight in the harmonics above that. */
 import {S} from './tuning.js';
 
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
-const NONE={phase(){},tick(){},gust(){},surge(){},warn(){},dive(){},rise(){},surfaced(){},spice(){},water(){},pour(){},stuck(){},device(){},plant(){},beat(){},swallow(){},deviceEnds(){},patch(){},richSpice(){},nearMiss(){},cleared(){},caught(){},lost(){},stop(){}};
+const NONE={phase(){},tick(){},gust(){},surge(){},warn(){},dive(){},rise(){},surfaced(){},spice(){},water(){},pour(){},stuck(){},device(){},plant(){},beat(){},swallow(){},deviceEnds(){},patch(){},richSpice(){},nearMiss(){},vision(){},cleared(){},caught(){},lost(){},stop(){}};
 
 export function sounds(a){
   if(!a)return NONE;
@@ -19,16 +20,18 @@ export function sounds(a){
   const wind=a.layer({source:'noise',filter:'bandpass',freq:420,q:0.8,rate:0.25,depth:0.45});
   const grit=a.layer({source:'noise',filter:'highpass',freq:3500,q:0.5,rate:7,depth:0.6});
   const thrum=a.layer({source:'sine',filter:'lowpass',freq:400,pitch:62,rate:0.3,depth:0.85});
-  const all=[rumble,growl,rumble2,growl2,wind,grit,thrum];
+  const drone=a.layer({source:'triangle',filter:'lowpass',freq:1200,pitch:S.visionPitch,rate:4,depth:0.35});
+  const all=[rumble,growl,rumble2,growl2,wind,grit,thrum,drone];
   const silence=tc=>{for(const l of all)l.set({gain:0},tc)};
   let walked=0,side=1,stormBuzzT=0;
   // one worm's rumble and growl: louder, brighter and faster-pulsing as it gets closer, panned toward it; deep lowers pitch and filter
-  function wormVoice(rum,gro,w,deep){
+  // dip: how much quieter it plays while a vision shows (1: not at all)
+  function wormVoice(rum,gro,w,deep,dip){
     if(!w){rum.set({gain:0});gro.set({gain:0});return}
     const {dist,dx,hunt,under}=w;
-    const c=clamp(1-dist/S.wormHearRange,0,1),c2=c*c,pan=clamp(dx/150,-1,1)*0.7,ug=under?S.underGain:1;
+    const c=clamp(1-dist/S.wormHearRange,0,1),c2=c*c,pan=clamp(dx/150,-1,1)*0.7,ug=(under?S.underGain:1)*dip;
     rum.set({gain:(S.wormBase+S.wormGain*c2*(hunt?1.35:1))*ug,freq:(140+260*c+(hunt?60:0))*(under?0.75:1)*deep,rate:(1.5+5*c+(hunt?2:0))*deep,depth:0.5+0.3*c,pan});
-    gro.set({gain:S.wormGrowl*c2*(hunt?1.3:0.6)*(under?S.underGrowl:1),freq:(150+650*c)*deep,pitch:(46+18*c+(hunt?8:0))*deep,pan});
+    gro.set({gain:S.wormGrowl*c2*(hunt?1.3:0.6)*(under?S.underGrowl:1)*dip,freq:(150+650*c)*deep,pitch:(46+18*c+(hunt?8:0))*deep,pan});
   }
 
   return {
@@ -43,13 +46,17 @@ export function sounds(a){
        worm, worm2: {dist, dx, hunt, under} for each worm (worm2 null until the second surfaces): distance and horizontal offset to it;
        hunt: it hears you; under: it is under the sand (quieter, duller). The second worm's pair plays deeper (worm2Deep, pitch and filter).
        moved: distance walked this step; share: speed as a share of the maximum (0..1); stormGap: distance to the storm's edge;
-       gale: how hard a storm surge is gathering or running (0..1, level 8 on): the wind swells and brightens with it */
-    tick({dt,worm,worm2,moved,share,stormGap,gale=0}){
-      wormVoice(rumble,growl,worm,1);
-      wormVoice(rumble2,growl2,worm2,S.worm2Deep);
+       gale: how hard a storm surge is gathering or running (0..1, level 8 on): the wind swells and brightens with it.
+       vision: how deep a vision is (0..1, level 9 on), scale: the speed of time it gives: the drone swells and bends down with it,
+       and the worms and the wind dip */
+    tick({dt,worm,worm2,moved,share,stormGap,gale=0,vision=0,scale=1}){
+      const dip=1-S.visionDip*vision;
+      wormVoice(rumble,growl,worm,1,dip);
+      wormVoice(rumble2,growl2,worm2,S.worm2Deep,dip);
+      drone.set({gain:S.visionGain*vision,pitch:S.visionPitch*(0.5+0.5*scale),rate:2+2*scale},0.12);
       const s=clamp(1-stormGap/S.stormHearRange,0,1);
-      wind.set({gain:S.windBase+S.windGain*Math.pow(s,1.3)+S.galeWind*gale*(0.4+0.6*s),freq:350+850*s+300*gale,rate:0.2+0.7*s+1.2*gale,depth:0.45},0.15);
-      grit.set({gain:S.grit*Math.pow(Math.max(0,(s-0.6)/0.4),2)},0.15);
+      wind.set({gain:(S.windBase+S.windGain*Math.pow(s,1.3)+S.galeWind*gale*(0.4+0.6*s))*dip,freq:350+850*s+300*gale,rate:0.2+0.7*s+1.2*gale,depth:0.45},0.15);
+      grit.set({gain:S.grit*Math.pow(Math.max(0,(s-0.6)/0.4),2)*dip},0.15);
       // light pulses while the storm is right on you
       stormBuzzT-=dt;
       if(s>0.85&&stormBuzzT<=0){stormBuzzT=1.2;a.vibrate('storm',[25,60,25])}
@@ -186,6 +193,13 @@ export function sounds(a){
         a.noise({filter:'lowpass',f:700,f1:200,dur:0.4,gain:S.nearGain*0.5,at:0.12,pan:-pan*0.5});
       });
       a.vibrate('near-miss',60);
+    },
+    vision(){   // a vision begins: a soft, slow swell of high tones over a falling hush of sand
+      a.play('vision',()=>{
+        a.tone({type:'triangle',f:587,f1:392,dur:1.2,gain:S.visionChime,attack:0.3});
+        a.tone({f:1175,f1:784,dur:1.1,gain:S.visionChime*0.5,at:0.1,attack:0.3});
+        a.noise({filter:'highpass',f:3000,f1:1200,dur:1,gain:S.visionChime*0.5,attack:0.2});
+      });
     },
     cleared(){   // a level's target reached: the worm and the storm fall quiet under the vision card, and a rising chime
       silence(0.6);
