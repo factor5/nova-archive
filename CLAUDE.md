@@ -30,7 +30,7 @@ Read before you change an area: `README.md` (app), `tools/README.md` (data), `te
 - Tool versions are pinned: `tests/requirements.txt`, `.python-version`, `.nvmrc`. Change them only in their own PR.
 
 ## Done means
-`tools/check.sh` passes (`tools/check.sh fast` for docs-only changes). It runs exactly what CI runs: facts, repo checks, fixed-wait ratchet, version bump and commit checks against `origin/main`, then the smoke and regression scenarios. Report failures as they are, with the output; never skip, disable or weaken a test or check to get green. Skill: `/ship`.
+`tools/check.sh` passes (`tools/check.sh fast` for docs-only changes). It runs exactly what CI runs on a pull request: facts, repo checks, fixed-wait ratchet, version bump and commit checks against `origin/main`, then the smoke and regression scenarios the change can affect (`tools/affected.py`; `tools/check.sh full` runs all, as CI does on `main`). Report failures as they are, with the output; never skip, disable or weaken a test or check to get green. Skill: `/ship`.
 
 ## Enforced by `.claude/settings.json`
 Hooks block force pushes, pushes to `main`, commits on `main`, merge commits and hand edits to generated files; the Stop hook will not let a session finish while `tools/check.sh fast` fails. If a hook blocks something the task really needs, ask the author; don't work around it.

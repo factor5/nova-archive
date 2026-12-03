@@ -119,7 +119,8 @@ the browser, mocks and local web server in `tests/conftest.py`.
 ```
 pip install -r tests/requirements.txt
 python -m playwright install chromium
-tools/check.sh                                              # everything CI runs, in CI's order
+tools/check.sh                                              # what CI runs on a pull request: fast checks, then the affected scenarios
+tools/check.sh full                                         # every scenario (what CI runs on main)
 tools/check.sh fast                                         # browser-free checks only
 python -m pytest tests -m "smoke and not manual" -n 4      # the CI "smoke" job
 python -m pytest tests -m "not smoke and not manual and not wip" -n 4   # the CI "regression" job
@@ -128,15 +129,36 @@ python -m pytest tests -k "LIB-01 or dune"                  # a single scenario 
 
 **Status.** Every feature file (01–12) has step definitions and passes. Only `@manual` scenarios (real device, real Firebase, human eye) and the two `@wip` ones (PW-05, PW-08) are skipped.
 
-Run one feature file with its number: `python -m pytest tests -m f09`.
+Run one feature file with its number: `python -m pytest tests -m f09`, one game with `-m game_dune` (slug, hyphens as underscores).
 That is intentional: they are the backlog. To automate one, add the missing steps to `steps/common.py`
 (reuse the existing ones where the wording matches) and, when it passes reliably, nothing else is needed:
 CI selects by tag: every scenario that is not `@manual` or `@wip` runs on every pull request, split into the two jobs above.
 
 CI (`.github/workflows/tests.yml`) runs on every pull request and every push to `main`:
-two parallel jobs. **smoke**: facts check, repository checks, then the smoke scenarios (the fast gate).
+two parallel jobs. On a pull request both run only the scenarios its changes can affect (next section); on `main` they run every scenario. **smoke**: facts check, repository checks, then the smoke scenarios (the fast gate).
 **regression**: all remaining scenarios. The branch ruleset requires **tests / smoke**; add **tests / regression**
 as a second required check to make the full suite a gate too.
+
+## Affected scenarios
+
+So that a change to one game does not run every game's scenarios, `tools/check.sh` asks `tools/affected.py` which scenarios
+the branch's changes (since the merge base with `origin/main`, plus uncommitted files) can reach, and runs only those.
+`python3 tools/affected.py --why` shows the choice file by file.
+
+| Changed | Runs |
+|---|---|
+| Docs (`*.md`), `tools/`, the browser-free checks, `.claude/`, `.github/` | no browser scenarios (the fast checks still run) |
+| `games/<slug>/…` | that game (`game_<slug>`) and the shell (`shell`, 13-games, which launches real games) |
+| `games/catalog.js` | the shell (the game whose `game.json` changed adds its own) |
+| `games/engine/`, `js/games.js`, `tests/steps/games.py` | the shell and every game (`f13`) |
+| `tests/features/NN-….feature` | that feature (`fNN`) |
+| other `tests/steps/`, `tests/fixtures/`, `tests/support/mocks/` | the app's features (`app`, 01-12) |
+| `index.html`, `sw.js` with only the version bump | nothing (every game PR bumps them) |
+| anything else: app code, CSS, data, `sw.js`, test wiring (`conftest.py`, `steps/common.py`), `tools/affected.py`, a new top-level file | everything |
+
+When in doubt it runs everything, and every push to `main` runs the full suite as the safety net. A new game needs no change here:
+its folder name gives its marker. If a scenario depends on files outside its area, add the path rule in `tools/affected.py`
+and a case in `tests/support/check_affected.py` (a fast check), in the same pull request.
 
 Later: Firestore rules tests with the Firebase emulator (`@SY-30`) and visual snapshots per theme.
 
@@ -153,7 +175,7 @@ Later: Firestore rules tests with the Firebase emulator (`@SY-30`) and visual sn
 `python3 tests/support/check_repo.py` implements the scenarios in `12-data-integrity.feature`
 (plus the version/precache consistency in `10-offline-and-updates.feature` PW-11).
 `python3 tests/support/gen_facts.py --check` confirms `tests/fixtures/facts.json` matches `data.json`.
-`check_waits.py` is the fixed-wait ratchet. `check_bump.py [BASE]` fails when a branch changes served files without a version bump,
+`check_waits.py` is the fixed-wait ratchet. `check_affected.py` pins the scenario selection rules of `tools/affected.py`. `check_bump.py [BASE]` fails when a branch changes served files without a version bump,
 and `check_commits.py [BASE]` rejects merge commits, leftover fixup/WIP commits and subjects outside the house style (BASE defaults to `origin/main`;
 the CI job **tests / conventions** runs both against the PR base).
 All exit non-zero on failure and need no browser; `tools/check.sh fast` runs them all, and they are the first CI step.

@@ -1,17 +1,23 @@
 #!/usr/bin/env bash
 # The one way to verify a change. CI, the agent Stop hook and people all run this.
-#   tools/check.sh          everything: fast checks, then smoke and regression scenarios
-#   tools/check.sh fast     browser-free checks only (seconds)
-#   tools/check.sh smoke    fast checks + smoke scenarios
-# BASE=<ref> compares the branch with another base (default origin/main).
+#   tools/check.sh             fast checks, then the smoke and regression scenarios this branch's changes can affect
+#   tools/check.sh full        the same with every scenario (what CI runs on main); FULL=1 does the same for any mode
+#   tools/check.sh fast        browser-free checks only (seconds)
+#   tools/check.sh smoke       fast checks + the affected smoke scenarios
+#   tools/check.sh regression  the affected regression scenarios only (the CI regression job)
+# BASE=<ref> compares the branch with another base (default origin/main). SELECT_BASE=<ref> sets only the base
+# tools/affected.py uses to pick scenarios (CI passes the pull request's base commit).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mode="${1:-all}"; base="${BASE:-origin/main}"
+[ "$mode" = full ] && { mode=all; FULL=1; }
 export PYTHONDONTWRITEBYTECODE=1
 step() { printf '\n== %s\n' "$1"; }
 
+if [ "$mode" != regression ]; then
 step 'Facts match the data';            python3 tests/support/gen_facts.py --check
 step 'Repository checks';               python3 tests/support/check_repo.py
+step 'Affected-scenario selection';     python3 tests/support/check_affected.py
 step 'No new fixed waits in tests';     python3 tests/support/check_waits.py
 if git rev-parse -q --verify "$base" >/dev/null; then
   step "Version bump against $base";    python3 tests/support/check_bump.py "$base"
@@ -19,8 +25,23 @@ if git rev-parse -q --verify "$base" >/dev/null; then
 else
   echo "warning: $base not found, skipping bump and commit checks (git fetch origin main)" >&2
 fi
+fi
 [ "$mode" = fast ] && exit 0
 
-step 'Smoke scenarios';                 python3 -m pytest tests -m "smoke and not manual" -n auto -p no:cacheprovider
+if [ -n "${FULL:-}" ]; then sel=ALL
+else
+  step "Scenarios affected by changes since ${SELECT_BASE:-$base}"
+  sel="$(python3 tools/affected.py "${SELECT_BASE:-$base}" --why)"
+  echo "selected: $sel   (tools/check.sh full runs every scenario)"
+fi
+# pytest exits 5 when the selection holds no scenario of that kind: nothing to run is a pass
+scenarios() {
+  [ "$sel" = NONE ] && { echo 'no browser scenarios affected'; return 0; }
+  local m="$1"; [ "$sel" = ALL ] || m="$1 and ($sel)"
+  python3 -m pytest tests -m "$m" -n auto -p no:cacheprovider || [ $? -eq 5 ]
+}
+if [ "$mode" != regression ]; then
+step 'Smoke scenarios';                 scenarios "smoke and not manual"
+fi
 [ "$mode" = smoke ] && exit 0
-step 'Regression scenarios';            python3 -m pytest tests -m "not smoke and not manual and not wip" -n auto -p no:cacheprovider
+step 'Regression scenarios';            scenarios "not smoke and not manual and not wip"
