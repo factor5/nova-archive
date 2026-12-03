@@ -966,7 +966,13 @@ def _noise_then_away(env):
     env.page.wait_for_function("__gameState().worms[0].state === 'hunt' || !__gameState().alive", timeout=10000)
     kb.up('Shift')   # walking on without Shift is silent
     env.page.wait_for_function('__gameState().noise <= __gameState().hearAt || !__gameState().alive', timeout=10000)
-    heard = state(env)['worms'][0]['heard']
+    s = state(env)
+    heard = s['worms'][0]['heard']
+    # then on, quietly, the way with the most room that does not lead toward the worm: on a loaded machine the loud run can carry
+    # you well across before the test lets go of Shift (CI on #48), so the first way may have no room left
+    kb.up(key)
+    key = _quiet_way(s)
+    kb.down(key)
     env.page.wait_for_function(
         f"(() => {{ const s = __gameState(); return Math.hypot(s.x - {heard['x']}, s.y - {heard['y']}) > 110 || !s.alive; }})()",
         timeout=10000)
@@ -975,6 +981,15 @@ def _noise_then_away(env):
     env.page.wait_for_function("__gameState().worms[0].state === 'roam' || !__gameState().alive", timeout=30000)
     env.hunt = env.page.evaluate('window.__huntRec')
     assert env.hunt[-1]['alive'], env.hunt[-1]
+
+
+def _quiet_way(s):
+    """The arrow key with the most room to the edge, among those that do not head toward the first worm."""
+    u = min(s['view']['w'], s['view']['h']) / 360
+    W, H, w = s['view']['w'] / u, s['view']['h'] / u, s['worms'][0]
+    ways = {'ArrowRight': (W - s['x'], 1, 0), 'ArrowLeft': (s['x'], -1, 0), 'ArrowDown': (H - s['y'], 0, 1), 'ArrowUp': (s['y'], 0, -1)}
+    ok = {k: v for k, v in ways.items() if (w['x'] - s['x']) * v[1] + (w['y'] - s['y']) * v[2] <= 0}
+    return max(ok or ways, key=lambda k: ways[k][0])
 
 
 def _after_quiet(rec):
