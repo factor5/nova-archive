@@ -356,6 +356,18 @@ Feature: Spice Run (Dune)
     When I collect a spice and watch the vision and a while after it
     Then game time ran slower in the middle of the vision than after it
 
+  @GM-77
+  Scenario: In level 8 a hunting worm that loses me gives up as soon as it reaches where it last heard me
+    Given I am playing "Spice Run" fast from level 8 with a worm that never dives and no other worm
+    When I make a noise until the worm hunts me, then walk quietly away from where it heard me
+    Then the worm went back to roaming as soon as it reached where it heard me
+
+  @GM-78
+  Scenario: In level 9 a hunting worm that loses me keeps searching where it last heard me, then roams
+    Given I am playing "Spice Run" fast from level 9 with a worm that never dives and no other worm
+    When I make a noise until the worm hunts me, then walk quietly away from where it heard me
+    Then the worm kept hunting round where it heard me after it got there, then roamed
+
   @GM-63 @mobile
   Scenario: With the playtest tools on, the settings panel still fits a phone in portrait and landscape
     Given the playtest tools are switched on
@@ -384,6 +396,7 @@ Feature: Spice Run (Dune)
     And from level 8 I notice every storm surge coming, by the wind and by the front, in time to step back, and the waves are hard but still fair
     And from level 8 I notice a rich spice patch when it appears, by sight and by its shimmer, by day and at night, and going for it feels like a risk worth weighing
     And from level 9 a vision is clear by sight and sound, by day and at night, its routes are easy to follow and help me pick a way, and the slow motion feels like a reward, not an interruption
+    And from level 9, when I go quiet, I can see and hear the worm searching where it last heard me, and slipping away still feels possible
     And a near miss is noticeable by sound, buzz and the spray of sand, without being annoying, and it comes only when the worm really nearly had me
     And the game-over line (level, time, near misses) is easy to read
     And pause, going to the background and coming back work

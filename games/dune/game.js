@@ -11,7 +11,7 @@
    From level 8 the storm comes in waves: a slow lull, then a short surge, announced by rising wind and a churning, darker front;
    and once a level a rich patch of spice appears far away, ahead of the first worm, and fades if it is not taken.
    From level 9 every fifth spice in a level brings a vision: time slows for a moment and a dotted line shows the route each worm
-   will take over the next few seconds.
+   will take over the next few seconds, and a hunting worm that loses you keeps searching where it last heard you for a while.
    A hunting worm that passes just outside catch range while you are off rock is a near miss: a hiss, a buzz and a spray of sand.
    The score is the run's total spice; the game-over line adds the level reached, the time played and the near misses.
    World units: the shorter side of the play area is always 360 units, so the game feels the same on any screen.
@@ -56,6 +56,8 @@ const hasWaves=n=>n>=8;
 const hasPatch=n=>n>=8;
 /* Level 9 on (levels-spec.md 2.12): visions every visionEvery spice in a level. */
 const hasVisions=n=>n>=9;
+/* Level 9 on (levels-spec.md 2.6): longer hunts, a worm that reaches where it heard you keeps searching there searchLonger seconds. */
+const huntsLonger=n=>n>=9;
 
 export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameOver,settings={},test={}}){
   // settings (README.md, Settings): difficulty replaces some tuning values; joystick size and the silent ring are the player's choice.
@@ -127,6 +129,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     // dive: 'up' (above the sand), 'sink' (going under), 'under', 'rise' (the ring warns where it comes up); diveT: time left in that phase
     return {x:best.x,y:best.y,sx:best.x,sy:best.y,dir:Math.atan2(ty-best.y,tx-best.x),state:'roam',tx,ty,trail:[],speed:C.wormRoam,orbit:0,
       dive:'up',diveT:rnd(C.diveEvery[0],C.diveEvery[1]),rx:0,ry:0,underAt:0,stuck:0,
+      search:0,   // longer hunts (level 9 on): seconds it still searches round where it heard you, 0 when it is not searching
       nearArmed:true,nearBest:Infinity,   // near misses: whether this pass can still count one, and its closest distance so far
       second:!!second,slow:second?C.worm2Slow:1};
   }
@@ -229,7 +232,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
   // the device is swallowed, runs out or is lost to the storm: the worms lose its beat and roam until they hear you again
   function beaconGone(){
     beacon=null;
-    for(const w of worms)if(!w.stuck){w.state='roam';roamTo(w)}
+    for(const w of worms)if(!w.stuck){w.state='roam';w.search=0;roamTo(w)}
   }
   placeRocks();
   for(let i=0;i<C.spiceCount;i++)placeSpice();
@@ -402,20 +405,27 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
   function wormStep(worm,dt,diff,env){
     const {noise,beacon,snd}=env;
     // stuck at a puddle (levels-spec.md 2.9) it neither hears nor moves; then it roams on, having lost you
-    if(worm.stuck>0){worm.stuck-=dt;if(worm.stuck<=0){worm.stuck=0;worm.state='roam';roamTo(worm,env.rnd)}}
+    if(worm.stuck>0){worm.stuck-=dt;worm.search=0;if(worm.stuck<=0){worm.stuck=0;worm.state='roam';roamTo(worm,env.rnd)}}
     // while the device beats (levels-spec.md 2.9) it goes for the device and does not hear you
-    else if(beacon){worm.state='hunt';worm.tx=beacon.x;worm.ty=beacon.y}
-    else if(noise>hearAt()){if(worm.state!=='hunt')snd.warn();worm.state='hunt';worm.tx=P.x;worm.ty=P.y}
+    else if(beacon){worm.state='hunt';worm.search=0;worm.tx=beacon.x;worm.ty=beacon.y}
+    else if(noise>hearAt()){if(worm.state!=='hunt')snd.warn();worm.state='hunt';worm.search=0;worm.tx=P.x;worm.ty=P.y}
     const toT=Math.hypot(worm.tx-worm.x,worm.ty-worm.y);
     // where it heard you may be on rock: then it counts as there once it is as close as the rock lets it get
     const onT=rockAt(worm.tx,worm.ty,keepOff);
     const reach=onT?onT.r+keepOff-Math.hypot(worm.tx-onT.x,worm.ty-onT.y)+16:12;
-    if(toT<reach&&!beacon&&(worm.state==='roam'||noise<=hearAt())){
-      if(worm.state==='hunt')worm.state='roam';
-      roamTo(worm,env.rnd);
+    // longer hunts (levels-spec.md 2.6, level 9 on): having reached where it heard you, it keeps searching there for searchLonger,
+    // still hunting (it hears you as usual: hearing you again sets search back to 0 above), then roams
+    if(worm.search>0){
+      worm.search-=dt;
+      if(worm.search<=0){worm.search=0;worm.state='roam';roamTo(worm,env.rnd)}
+    }else if(toT<reach&&!beacon&&(worm.state==='roam'||noise<=hearAt())){
+      if(worm.state==='hunt'&&huntsLonger(level))worm.search=C.searchLonger;
+      else{worm.state='roam';roamTo(worm,env.rnd)}
     }
     diveStep(worm,dt,env);
-    const head=steer(worm,Math.atan2(worm.ty-worm.y,worm.tx-worm.x),toT,onT);
+    // searching on the sand it circles close round the place, as round a small rock of radius searchR; on rock, round the rock (steer)
+    const round=worm.search>0&&!onT?{x:worm.tx,y:worm.ty,r:Math.max(1,C.searchR-keepOff-6)}:onT;
+    const head=steer(worm,Math.atan2(worm.ty-worm.y,worm.tx-worm.x),toT,round);
     const turn=C.wormTurn*Math.sqrt(diff)*dt;
     worm.dir+=clamp(ang(head-worm.dir),-turn,turn);
     const fast=isFaster(level)?C.wormFaster:1;
@@ -819,9 +829,9 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     state:()=>({difficulty:settings.difficulty||'normal',joyR:C.joyR,ring,mark,x:P.x,y:P.y,noise,storm,stormStart:C.stormStart,score,alive,t,
       level,levelSpice,target:targetOf(level),card:!!card,cardNext:card?card.next:'',night:isNight(level),faster:isFaster(level),sharper:isSharper(level),hearAt:hearAt(),flask:flask?{x:flask.x,y:flask.y}:null,carried,device:device?{x:device.x,y:device.y}:null,carriedDevice,beacon:beacon?{x:beacon.x,y:beacon.y,t:beacon.t}:null,
       buttons:buttons(),view:{w:k.width(),h:k.height()},puddle:puddle?{x:puddle.x,y:puddle.y}:null,dark,rocks:rocks.map(o=>({x:o.x,y:o.y,r:o.r})),onRock:!!rockAt(P.x,P.y),cardEnd,worm:{x:worm.x,y:worm.y,start:{x:worm.sx,y:worm.sy},state:worm.state,dive:worm.dive,under:worm.dive!=='up',rise:worm.dive==='rise'?{x:worm.rx,y:worm.ry}:null,heard:worm.state==='hunt'?{x:worm.tx,y:worm.ty}:null,stuck:worm.stuck>0},
-      waves:hasWaves(level),wave:{phase:wavePhase(),left:wavePhase()==='surge'?C.stormCycle-wave:wavePhase()==='steady'?0:lullLast()-wave},two:hasTwo(level),worms:worms.map(w=>({x:w.x,y:w.y,start:{x:w.sx,y:w.sy},second:w.second,state:w.state,under:w.dive!=='up',stuck:w.stuck>0,heard:w.state==='hunt'?{x:w.tx,y:w.ty}:null})),spice:spice.map(s=>({x:s.x,y:s.y})),
+      waves:hasWaves(level),wave:{phase:wavePhase(),left:wavePhase()==='surge'?C.stormCycle-wave:wavePhase()==='steady'?0:lullLast()-wave},two:hasTwo(level),worms:worms.map(w=>({x:w.x,y:w.y,start:{x:w.sx,y:w.sy},second:w.second,state:w.state,under:w.dive!=='up',stuck:w.stuck>0,heard:w.state==='hunt'?{x:w.tx,y:w.ty}:null,searchLeft:w.search})),spice:spice.map(s=>({x:s.x,y:s.y})),
       patch:patch?{pieces:patch.pieces.map(q=>({x:q.x,y:q.y})),left:patch.t}:null,nearMisses,nearRange:nearRange(),
-      visions:hasVisions(level),vision:vision?{left:C.visionLast-vision.t,scale:timeScale(),paths:vision.paths.map(p=>p.map(q=>({x:q.x,y:q.y})))}:null}),
+      visions:hasVisions(level),longer:huntsLonger(level),vision:vision?{left:C.visionLast-vision.t,scale:timeScale(),paths:vision.paths.map(p=>p.map(q=>({x:q.x,y:q.y})))}:null}),
     destroy(){
       snd.stop();document.removeEventListener('keydown',key);
       canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);
