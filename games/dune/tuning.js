@@ -72,6 +72,15 @@ export const C={
   // longer hunts (levels-spec.md 2.6; level 9 on): a hunting worm that reaches where it heard you keeps searching there. First guesses
   searchLonger:4,     // seconds it searches before it roams
   searchR:36,         // it circles about this far round the place (its turning sets how close it can really keep)
+  // riding the worm (levels-spec.md 2.13; level 10 on): a worm stuck in the water can be mounted, then steered for a while. First guesses
+  mountRange:45,      // its head within this of you to climb on (it is caught within puddleR + wormR/2 of the puddle's middle)
+  rideLast:10,        // seconds a ride lasts at most (author, task 10 Q&A)
+  rideWarn:2,         // its warning (a flicker and a growl) over the ride's last 2 s
+  rideSpeed:190,      // the ridden worm's speed with the joystick at full (you walk at most maxSpeed 140)
+  rideIdle:0.4,       // with the joystick let go it keeps going at this share of rideSpeed: a worm never stops
+  rideAccel:160,      // how fast it speeds up or slows down (units/s per second)
+  rideTurn:3.2,       // how fast it turns toward the joystick (radians/s)
+  rideSweep:22,       // its wide head sweeps up spice within this (on foot: pickup 15)
   // joystick, in screen pixels: full speed at joyR; nothing within joyDead; joyCurve > 1 gives more room for slow, quiet walking
   joyR:110, joyDead:8, joyCurve:1.6
 };
@@ -110,5 +119,6 @@ export const S={
   visionGain:0.12, visionPitch:196, // a vision: the shimmering drone (it bends down with the slow motion) and its pitch in Hz
   visionDip:0.55,                   // the worms' and the wind's sounds dip by this share at the vision's deepest
   visionChime:0.08,                 // the soft swell as a vision begins
+  rideGain:0.24,                    // climbing onto a worm, its warning before it dives, getting off (level 10 on)
   introWind:0.07, introThrum:0.09
 };

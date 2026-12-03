@@ -3,13 +3,13 @@
    from level 7 the second worm has its own pair, deeper by worm2Deep, so the two are told apart by ear),
    the storm's wind and grit (grow as its edge gets near), and the start screen's wind and deep thrum.
    One-shots: footsteps, the worm hearing you, the worm diving and coming up, spice, water, the noise device (picked up, planted,
-   its thump, swallowed, running out), a near miss, the storm gathering and surging and a rich spice patch appearing and its pieces (level 8 on), a vision beginning (level 9 on; while it
+   its thump, swallowed, running out), a near miss, the storm gathering and surging and a rich spice patch appearing and its pieces (level 8 on), climbing onto a worm, its warning before it dives and getting off (level 10 on), a vision beginning (level 9 on; while it
    lasts a shimmering drone bends down with the slow motion and the worms and the wind dip), a level cleared, taken by the worm, lost in the storm. Levels: S in tuning.js.
    Phone speakers play little below about 150 Hz, so the low sounds carry their weight in the harmonics above that. */
 import {S} from './tuning.js';
 
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
-const NONE={phase(){},tick(){},gust(){},surge(){},warn(){},dive(){},rise(){},surfaced(){},spice(){},water(){},pour(){},stuck(){},device(){},plant(){},beat(){},swallow(){},deviceEnds(){},patch(){},richSpice(){},nearMiss(){},vision(){},cleared(){},caught(){},lost(){},stop(){}};
+const NONE={phase(){},tick(){},gust(){},surge(){},warn(){},dive(){},rise(){},surfaced(){},spice(){},water(){},pour(){},stuck(){},device(){},plant(){},beat(){},swallow(){},deviceEnds(){},patch(){},richSpice(){},nearMiss(){},vision(){},mount(){},rideWarn(){},dismount(){},cleared(){},caught(){},lost(){},stop(){}};
 
 export function sounds(a){
   if(!a)return NONE;
@@ -200,6 +200,28 @@ export function sounds(a){
         a.tone({f:1175,f1:784,dur:1.1,gain:S.visionChime*0.5,at:0.1,attack:0.3});
         a.noise({filter:'highpass',f:3000,f1:1200,dur:1,gain:S.visionChime*0.5,attack:0.2});
       });
+    },
+    mount(){   // climbing onto a worm (level 10 on): it heaves free of the water with a rising roar and a burst of sand
+      a.play('ride',()=>{
+        a.tone({type:'sawtooth',f:60,f1:160,dur:0.8,gain:S.rideGain,lp:500,lp1:1400,attack:0.08});
+        a.noise({filter:'lowpass',f:500,f1:1600,dur:0.6,gain:S.rideGain,attack:0.05});
+        a.noise({filter:'bandpass',f:1400,f1:500,q:1.2,dur:0.5,gain:S.rideGain*0.6,at:0.3});
+      });
+      a.vibrate('ride',[60,40,120]);
+    },
+    rideWarn(){   // the ride is nearly over: two falling growls as the worm starts to sink
+      a.play('ride-warn',()=>{
+        a.tone({type:'sawtooth',f:150,f1:70,dur:0.5,gain:S.rideGain*0.8,lp:900,lp1:250,attack:0.03});
+        a.tone({type:'sawtooth',f:130,f1:55,dur:0.6,gain:S.rideGain*0.8,lp:800,lp1:200,attack:0.03,at:0.7});
+      });
+      a.vibrate('ride-warn',[30,60,30]);
+    },
+    dismount(){   // off the worm: a soft thump onto the sand under the hiss of it diving
+      a.play('ride-off',()=>{
+        a.noise({filter:'lowpass',f:600,f1:200,dur:0.2,gain:S.rideGain*0.8,attack:0.005});
+        a.noise({filter:'bandpass',f:900,f1:250,q:1,dur:0.7,gain:S.diveGain*1.3,attack:0.05,at:0.05});
+      });
+      a.vibrate('ride-off',30);
     },
     cleared(){   // a level's target reached: the worm and the storm fall quiet under the vision card, and a rising chime
       silence(0.6);

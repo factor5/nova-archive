@@ -368,6 +368,61 @@ Feature: Spice Run (Dune)
     When I make a noise until the worm hunts me, then walk quietly away from where it heard me
     Then the worm kept hunting round where it heard me after it got there, then roamed
 
+  @GM-79
+  Scenario: Level 9 has no riding; the card before level 10 names it
+    Given I am playing "Spice Run" fast from level 9 with one spice per level
+    Then level 9 has no riding
+    When I collect spice until the level is cleared
+    Then the vision card names "Climb onto the worm and ride"
+    When I tap the vision card until it goes
+    Then level 10 has riding
+
+  @GM-80
+  Scenario: In level 9 a worm stuck in the water offers no ride
+    Given I am playing "Spice Run" fast from level 9 with a slow worm that always hears me and stays stuck
+    When I walk to the flask
+    And I tap the "water" button
+    And I stand still until the worm reaches the puddle
+    Then the worm is stuck at the puddle, above the sand, and I am still alive
+    And no Ride button shows
+
+  @GM-81
+  Scenario: In level 10 I ride a worm stuck in the water, steer it to sweep up spice, and dismount
+    Given I am playing "Spice Run" fast from level 10 with a slow worm that always hears me and stays stuck, and long rides
+    When I walk to the flask
+    And I tap the "water" button
+    Then no Ride button shows
+    When I stand still until the worm reaches the puddle
+    Then a Ride button shows
+    When I tap the "ride" button
+    Then I ride the worm that was stuck, sitting on its head
+    And the sound log includes "ride, vibrate:ride"
+    When I steer the worm to the nearest spice
+    Then the spice counted while I still ride
+    When I tap the "dismount" button
+    Then I am on foot and the worm I rode is going under the sand
+
+  @GM-82
+  Scenario: In level 10 a ride ends by itself: a warning, then the worm dives and drops me, and the other worm never hunts me meanwhile
+    Given I am playing "Spice Run" fast from level 10 with a slow worm that always hears me and stays stuck, a second worm, and short rides
+    When I walk to the flask
+    And I tap the "water" button
+    And I stand still until a worm reaches the puddle
+    And I press R and wait for the ride to end
+    Then the other worm did not hunt me while I rode, and I am still alive
+    And I am on foot and the worm I rode is going under the sand
+    And the sound log includes "ride-warn, ride-off"
+
+  @GM-83
+  Scenario: In level 10 riding into the storm ends the run
+    Given I am playing "Spice Run" fast from level 10 with a slow worm that always hears me and stays stuck, long rides and the storm close
+    When I walk to the flask
+    And I tap the "water" button
+    And I stand still until the worm reaches the puddle
+    And I tap the "ride" button
+    And I steer the worm up into the storm
+    Then the game over screen is headed "Lost in the storm"
+
   @GM-63 @mobile
   Scenario: With the playtest tools on, the settings panel still fits a phone in portrait and landscape
     Given the playtest tools are switched on
@@ -397,6 +452,7 @@ Feature: Spice Run (Dune)
     And from level 8 I notice a rich spice patch when it appears, by sight and by its shimmer, by day and at night, and going for it feels like a risk worth weighing
     And from level 9 a vision is clear by sight and sound, by day and at night, its routes are easy to follow and help me pick a way, and the slow motion feels like a reward, not an interruption
     And from level 9, when I go quiet, I can see and hear the worm searching where it last heard me, and slipping away still feels possible
+    And from level 10 a worm stuck in the water clearly invites a ride, the Ride button is easy to reach, steering the worm feels in control, the warning before it dives is clear, and getting off leaves me a fair chance
     And a near miss is noticeable by sound, buzz and the spray of sand, without being annoying, and it comes only when the worm really nearly had me
     And the game-over line (level, time, near misses) is easy to read
     And pause, going to the background and coming back work
