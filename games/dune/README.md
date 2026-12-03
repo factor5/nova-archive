@@ -149,7 +149,7 @@ All values are in `tuning.js` (world units and seconds; joystick values in scree
 | — | "Before task 7 part 2 I need a way to start the game on a particular level, like a test mode, so I can play and validate easily." A Settings row, shown only with a testing switch, and no best score for such runs. | Playtest tools: a switch on the About page shows a Start at level setting (1 to 7); a run started above level 1 saves no best score and says so (section 11) | #40 |
 | Levels 10 | (task 7 part 2) | From level 7 a noise device lies on a rock, one per level: planted on the sand it beats for 8 s and both worms go for it instead of your noise; a worm that reaches it swallows it. Buttons on screen for the water (Pour) and the device (Plant) replace the tap to pour; E plants on a keyboard. Card name before level 7 "Two worms now, and a device among the rocks" (draft) | #42 |
 | Levels 11 | (task 8 part 1) | From level 8 the storm comes in waves: a 20 s cycle of a lull at half speed and a 4 s surge at 3×, with rising wind and a churning, darker front 2 s before each surge. Card name before level 8 "The storm comes in waves" and its How to play line (drafts) | #43 |
-| Levels 12 | (task 8 part 2) | From level 8 a rich spice patch once a level: 3 to 5 pieces far from you, ahead of the first worm, fading after 15 s; a shimmer as it appears and a richer chime per piece. Card name before level 8 "The storm comes in waves; rich spice glints far off" and the How to play line extended (drafts) | this PR |
+| Levels 12 | (task 8 part 2) | From level 8 a rich spice patch once a level: 3 to 5 pieces far from you, ahead of the first worm, fading after 15 s; a shimmer as it appears and a richer chime per piece. Card name before level 8 "The storm comes in waves; rich spice glints far off" and the How to play line extended (drafts) | #45 |
 
 ## 8. Game-specific tests
 In `tests/dune.feature` (the shared shell is covered by `tests/features/13-games.feature` at the repo root). Level tests use the engine's test hook: one spice per level and a still worm unless noted, so they check the wiring, not the tuning.
@@ -232,7 +232,7 @@ Collected after the game passed the success test. The main spec limits still app
 ### 10.1 Ideas
 | # | Idea | From | Status |
 |---|---|---|---|
-| 1 | **Spice visions.** At spice milestones a short vision: a dotted line shows where the worm will head next for a few seconds, with one line of story text. A reward for scoring that gives the run stages. | Claude (moment 2) | Partly done: the vision card between levels gives the story line. The worm-path vision is later |
+| 1 | **Spice visions.** At spice milestones a short vision: a dotted line shows where the worm will head next for a few seconds, with one line of story text. A reward for scoring that gives the run stages. | Claude (moment 2) | Partly done: the vision card between levels gives the story line. The worm-path vision is agreed for level 9 (author, 2026-12-03: every fifth spice, with slow motion, no story text; `levels-spec.md` 2.12) |
 | 2 | **Spice that pays for risk.** Spice grows in value the longer it lies on the sand, or rare rich patches (3 to 5 together) appear far away or near the worm's path. Makes greed vs noise a decision on every pickup. | Claude | Rich patches done (level 8; author, 2026-12-01: fits the book, though spice blows are not on the plot page). Ripening spice not taken up |
 | 3 | **Something new for long runs.** A second worm, or a storm that comes in waves instead of a steady crawl. | Claude | Done: second worm (level 7), storm waves (level 8) |
 | 4 | **Ride the worm.** When the worm surfaces next to you while you are silent, a quick tap mounts it. You steer it for a few seconds, sweeping up spice, then it dives and you are on foot again. The big twist: the hunter turns into a reward. A worm stuck in a water puddle could be the moment to climb on. | Claude (moment 5) | Later; the largest build and hardest to tune |
@@ -252,7 +252,7 @@ Levels (#10) are the frame for the others: stages within one run rather than sep
 Done: levels (#10), rocks (#11), night (#8), diving (#7), a faster worm in level 5, water (#6) and sharper hearing in level 6, the second worm (#3) and the noise device (#12) in level 7, storm waves (#3) and rich patches (#2) in level 8, polish (#5: near misses and the stats line).
 
 Next, in this order unless the author picks otherwise:
-1. Visions at milestones showing where the worm heads next (#1).
+1. Visions at milestones showing where the worm heads next (#1): agreed as level 9, with longer hunts as its harder step (`levels-spec.md` task 9).
 2. Ride the worm (#4): the largest build, last.
 
 ### 10.4 Polish: near misses and the stats line (agreed 2026-12-02; built)

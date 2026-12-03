@@ -6,7 +6,7 @@ The run is a series of levels. Each level ends when you collect its spice target
 - General rules for all games: [`../README.md`](../README.md) (content rules in section 5, settings in 4.8, tests in 9.1, PRs in 9.4).
 - Engine contract: [`../engine/README.md`](../engine/README.md).
 
-**Where things stand:** levels 1 to 8 are built (level 8: storm waves, task 8 part 1, and rich spice patches, task 8 part 2). Open questions are in section 5.
+**Where things stand:** levels 1 to 8 are built (level 8: storm waves, task 8 part 1, and rich spice patches, task 8 part 2). Level 9 (visions and longer hunts) is agreed and not yet built (task 9). Open questions are in section 5.
 
 ## 1. The levels
 | Level | Spice target | New in this level | Running total |
@@ -18,9 +18,10 @@ The run is a series of levels. Each level ends when you collect its spice target
 | 5 | 20 | The hunting worm is faster (2.6) | 76 |
 | 6 | 20 | A flask of water, and the worm hears you sooner (2.7) | 96 |
 | 7 | 20 | A second worm (2.8) and the noise device (2.9) | 116 |
-| 8 and on | 20 each | Storm waves and rich spice patches (2.10) | |
+| 8 | 20 | Storm waves and rich spice patches (2.10) | 136 |
+| 9 and on | 20 each | Visions every fifth spice (2.12), and the worm hunts longer (2.6) | |
 
-Rocks lie on the sand in every level. Night and diving while it hunts stay on from level 4, the faster worm from level 5, water and sharper hearing from level 6, the second worm and the device from level 7, storm waves and rich patches from level 8.
+Rocks lie on the sand in every level. Night and diving while it hunts stay on from level 4, the faster worm from level 5, water and sharper hearing from level 6, the second worm and the device from level 7, storm waves and rich patches from level 8, visions and longer hunts from level 9.
 
 Ground rules:
 - **A level ends when you collect its spice target.** Spice stays the score: the total spice of the run, shown in the top bar.
@@ -71,11 +72,12 @@ Each step stacks on the per-level difficulty (2.1) and stays on in every later l
 - **Level 6: sharper hearing** (2.7).
 - **Level 7: no extra step**; the second worm is hard enough.
 - **Level 8: no extra step** (author, 2026-12-01); storm waves are enough, and the rich patches give something back.
+- **Level 9: longer hunts** (author, 2026-12-03; idea 4 below). Today a hunting worm that reaches the place it last heard you and hears nothing goes back to roaming at once. From level 9 it keeps searching there for `searchLonger` (4 s, first guess) more: it circles close round that place, still counts as hunting (the hunting mark and "Worm searching where it heard you" stay), and hears you as usual; if it hears you again it hunts you as before. On rock it searches from as close as the rock lets it get. Both worms, above and under the sand.
 - **Ideas for later steps** (not decided):
   1. **Sharper turning:** the worm turns faster, so a late sidestep throws it off less often.
   2. **More dives:** shorter time above the sand between dives, so it comes up somewhere unexpected more often.
   3. **A faster storm:** less time to pick a route, and spice pushes it back a little less.
-  4. **Longer hunts:** after you go quiet it keeps searching around where it heard you for a while before giving up.
+  4. **Longer hunts:** taken for level 9 (above).
   5. **Scarcer spice:** fewer pieces on the sand at a time, or spread further apart.
 
 ### 2.7 Water and sharper hearing (level 6 on)
@@ -124,6 +126,14 @@ Decided by the author in the task 8 Q&A (2026-12-01). Rich patches fit the book 
 - **Water and device buttons** (task 7 part 2): two round buttons drawn in the canvas at the bottom right replace the tap to pour, since both can be carried at once: Pour (the flask) and Plant (the device), right-aligned, the flask in the corner whenever you carry it, `btnR` 28 px. Each shows only while you carry its item, dimmed while you stand on rock. A touch on a button never starts the joystick, so a second thumb can press it while the first drags. Keyboard: Space pours, E plants (next to WASD).
 - **State** (`state()`, for tests): `level`, `levelSpice`, `target`, whether the card shows, `cardNext`, `night`, the rocks, `faster`, `flask`, `carried`, `puddle`, `sharper`, `hearAt`, `two`, `device` (on the ground), `carriedDevice`, `beacon` (the planted device and the time it still beats), `buttons` (each `id`, `x`, `y`, `r` in canvas pixels) with `view` (the canvas size), `waves` and `wave` (the storm's `phase` and the seconds `left` in it, 2.10), `patch` (null, or its `pieces` and the seconds `left` before they are gone, 2.10), and `worms` (each with `x`, `y`, `start`, `second`, `state`, `under`, `stuck` and `heard`, where it is heading while it hunts); `worm` is the first worm, with its `dive` phase and the `rise` point while the ring shows.
 
+### 2.12 Visions (level 9 on)
+Decided by the author in the task 9 Q&A (2026-12-03); idea 1 in `README.md` 10.1. Values marked as first guesses are tuning for the phone playtest.
+- **When:** every fifth spice picked up in a level (the 5th, 10th and 15th of 20; patch pieces count) brings a vision, from level 9. The spice that clears the level brings the vision card instead. A vision that comes while one is still showing starts it again.
+- **What it shows:** for each worm on the map, above or under the sand, a dotted line along the route it will take over the next `visionAhead` (3 s, first guess). The game plays each worm forward from where it is as if it heard nothing new, so the line bends round rocks, follows a dive and heads for the device if one is beating; it is drawn once when the vision starts and fades out as the vision ends. Each worm's line in its own shade, so the two are told apart. No story text.
+- **Slow motion:** time eases down to `visionSlow` (0.5, first guess) of normal speed, holds, then eases back, over `visionLast` (3 s, first guess) in all. Everything slows the same: you, the worms, the storm and its cycle, spice, timers. The run's time on the game-over line counts play time as it passes on screen.
+- **Look and sound:** a soft amber haze at the edges of the screen while it lasts, pulsing gently (still under reduced motion). A low shimmering drone that bends with the slow motion while the other sounds dip. No vibration, no text.
+- **Readable:** the paths and the haze are clear at night as by day.
+
 ## 3. Texts
 In our own words, from the approved plot moments (`README.md` section 2); no names. The author approves new text before it ships.
 
@@ -145,8 +155,9 @@ In our own words, from the approved plot moments (`README.md` section 2); no nam
 | 6 | "A flask of water; the worm listens closer" |
 | 7 | "Two worms now, and a device among the rocks" (draft, see section 5) |
 | 8 | "The storm comes in waves; rich spice glints far off" (draft, see section 5) |
+| 9 | "The spice opens your eyes; the worm searches longer" (draft, see section 5) |
 
-**How to play** lines added by the levels: "The worm cannot go onto rock: on rock you are safe from it."; "From level 6, pick up the flask of water and tap its button (Space on a keyboard) to pour it: a worm that reaches the puddle is stuck there for a moment."; "From level 7, pick up the device among the rocks and tap its button (E on a keyboard) to plant it: for a few seconds both worms go for its beat instead of your noise." (draft); "From level 8 the storm comes in waves: listen for the wind rising before it surges. Rich patches of spice appear now and then, far away; take them before they fade." (draft); "Collect the spice target to clear a level; each level brings something new."
+**How to play** lines added by the levels: "The worm cannot go onto rock: on rock you are safe from it."; "From level 6, pick up the flask of water and tap its button (Space on a keyboard) to pour it: a worm that reaches the puddle is stuck there for a moment."; "From level 7, pick up the device among the rocks and tap its button (E on a keyboard) to plant it: for a few seconds both worms go for its beat instead of your noise." (draft); "From level 8 the storm comes in waves: listen for the wind rising before it surges. Rich patches of spice appear now and then, far away; take them before they fade." (draft); "From level 9, every fifth spice in a level brings a vision: time slows, and you see where each worm is heading." (draft); "Collect the spice target to clear a level; each level brings something new."
 
 **In-game lines:** "Pour" and "Plant" (the buttons, drafts); "The worm is under the sand", "The worm is stuck in the water" and "The worms go for the device" (draft) under the noise meter. "Tap to pour" is gone with the tap.
 
@@ -166,17 +177,23 @@ One PR each, from a new branch started from the latest `main`, each followed by 
 | (tool) | Playtest tools: start the run at a chosen level | #40 |
 | 7, part 2 | Level 7: the noise device, and buttons for the water and the device | #42 |
 | 8, part 1 | Level 8: storm waves | #43 |
-| 8, part 2 | Level 8: rich spice patches | this PR |
+| 8, part 2 | Level 8: rich spice patches | #45 |
 
 ### Task 8: level 8, storm waves and rich spice patches (agreed 2026-12-01; built)
 - Design 2.10. No extra harder step (2.6). Two PRs, storm waves first, then rich patches, each with its own phone playtest.
 - **Part 1, storm waves:** the surge-and-lull cycle, its warning (wind and front), the card name and the How to play line. Built: `state()` has `waves` and `wave` (`phase`: `steady` before level 8, then `lull`, `warn` or `surge`; `left`: seconds left in the lull and its warning, or in the surge). Tests GM-66 to GM-68 (`README.md` section 8).
 - **Part 2, rich patches:** the patch, its look and sounds. Built: `state()` has `patch` (`pieces`, each `x`, `y`, and `left`, seconds before they are gone). Tests GM-69 to GM-71 (`README.md` section 8): level 7 has no patch; in level 8 one patch appears with 3 to 5 pieces, none on rock or in the storm, each piece picked up counts toward the target, and an untaken patch is gone after it fades (patch at once, short fade, the storm stands still, a worm that never hears you).
 
+### Task 9: level 9, visions and longer hunts (agreed 2026-12-03)
+- Design 2.12 (visions) and 2.6 (longer hunts). Two PRs, visions first, then longer hunts, each with its own phone playtest.
+- **Part 1, visions:** the trigger, the predicted paths, the slow motion, the haze and drone, the card name and the How to play line. `state()` gains `vision` (null, or the seconds `left`, the current time `scale`, and `paths`, one per worm, each a list of points). Tests (wiring only): no vision in level 8; in level 9 the fifth spice starts a vision with a path for each worm; game time runs slower while it shows and back at full speed after it.
+- **Part 2, longer hunts:** the extra search. `state()` gains `searchLeft` on each worm. Tests: in level 8 a worm that reaches where it heard you roams at once; in level 9 it keeps hunting there, then roams.
+
 ### Later (not in this plan)
-In this order unless the author picks otherwise (`README.md` 10.3), each with its own Q&A: visions at milestones showing where the worm heads next (idea 1); riding the worm (idea 4, the largest build).
+Riding the worm (idea 4, the largest build), with its own Q&A (`README.md` 10.3).
 
 ## 5. Open questions for the author
+- Texts from the task 9 Q&A for approval (drafts, section 3): the card name before level 9 ("The spice opens your eyes; the worm searches longer") and the How to play line for level 9.
 - The game-over line from the polish Q&A (`README.md` 10.4): "Reached level 5 · 3:12 · 4 near misses".
 - Texts from the task 8 Q&A for approval (drafts, section 3): the card name before level 8 ("The storm comes in waves; rich spice glints far off"), and the How to play line for level 8.
 - The card name before level 7: "Two worms now, and a device among the rocks" is in the game as a draft.
