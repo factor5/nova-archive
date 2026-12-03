@@ -162,7 +162,7 @@ All values are in `tuning.js` (world units and seconds; joystick values in scree
 | Levels 13 | (task 9 part 1) | From level 9 every fifth spice in a level brings a 3 s vision: time eases to half speed and back, each worm's route over the next 3 s is drawn as a dotted line, an amber haze lies at the edges, and a shimmering drone plays while the worms and the wind dip. Card name before level 9 and a How to play line (drafts). Start at level offers level 9 | #47 |
 | Levels 14 | (task 9 part 2) | From level 9 a hunting worm that reaches where it heard you keeps searching there 4 s more, circling close round the place, before it roams | #48 |
 | Levels 15 | (task 10 part 1) | From level 10 a worm stuck in the water can be ridden: Ride button (R), 10 s ride steered with the joystick, sweeping up spice, warning over the last 2 s, Dismount; the storm still kills, the other worm roams. Card name before level 10 and a How to play line (drafts). Start at level offers level 10 | #50 |
-| Levels 16 | (task 10 part 2) | From level 10 a surfaced worm whose head is close to you can also be ridden once you are silent (your noise has died away); How to play line completed (draft) | this PR |
+| Levels 16 | (task 10 part 2) | From level 10 a surfaced worm whose head is close to you can also be ridden once you are silent (your noise has died away); How to play line completed (draft) | #51 |
 
 ## 8. Game-specific tests
 In `tests/dune.feature` (the shared shell is covered by `tests/features/13-games.feature` at the repo root). Level tests use the engine's test hook: one spice per level and a still worm unless noted, so they check the wiring, not the tuning.
@@ -262,7 +262,7 @@ Collected after the game passed the success test. The main spec limits still app
 | 1 | **Spice visions.** At spice milestones a short vision: a dotted line shows where the worm will head next for a few seconds, with one line of story text. A reward for scoring that gives the run stages. | Claude (moment 2) | Partly done: the vision card between levels gives the story line. The worm-path vision is agreed for level 9 (author, 2026-12-03: every fifth spice, with slow motion, no story text; `levels-spec.md` 2.12) |
 | 2 | **Spice that pays for risk.** Spice grows in value the longer it lies on the sand, or rare rich patches (3 to 5 together) appear far away or near the worm's path. Makes greed vs noise a decision on every pickup. | Claude | Rich patches done (level 8; author, 2026-12-01: fits the book, though spice blows are not on the plot page). Ripening spice not taken up |
 | 3 | **Something new for long runs.** A second worm, or a storm that comes in waves instead of a steady crawl. | Claude | Done: second worm (level 7), storm waves (level 8) |
-| 4 | **Ride the worm.** When the worm surfaces next to you while you are silent, a quick tap mounts it. You steer it for a few seconds, sweeping up spice, then it dives and you are on foot again. The big twist: the hunter turns into a reward. A worm stuck in a water puddle could be the moment to climb on. | Claude (moment 5) | Agreed for level 10 (author, 2026-12-03: mount a worm stuck in the water, or a surfaced worm close by while silent, with a Ride button; 10 s ride with Dismount; steer and sweep spice; the storm still kills; `levels-spec.md` 2.13), not built yet |
+| 4 | **Ride the worm.** When the worm surfaces next to you while you are silent, a quick tap mounts it. You steer it for a few seconds, sweeping up spice, then it dives and you are on foot again. The big twist: the hunter turns into a reward. A worm stuck in a water puddle could be the moment to climb on. | Claude (moment 5) | Agreed for level 10 (author, 2026-12-03: mount a worm stuck in the water, or a surfaced worm close by while silent, with a Ride button; 10 s ride with Dismount; steer and sweep spice; the storm still kills; `levels-spec.md` 2.13). Done (level 10) |
 | 5 | **Polish.** A warning before the worm surfaces; near-miss feedback (sound and vibration when it barely misses); a stats line on the game-over screen (time survived, peak noise, near misses). | Claude | Done: the surfacing warning (the ring), near misses and the stats line (section 10.4). Peak noise left out |
 | 6 | **Water.** A flask on the sand, poured as a puddle that traps the worm for a moment. A defensive tool, limited to one per level so it does not remove the danger. | Author | Done (level 6) |
 | 7 | **The worm dives.** From time to time it goes under the sand, can change direction while hidden, then surfaces somewhere new, with a warning and only its sound and a small wave to give it away. | Author | Done (levels 3 and 4) |
@@ -276,9 +276,9 @@ Collected after the game passed the success test. The main spec limits still app
 Levels (#10) are the frame for the others: stages within one run rather than separate games from a menu, so a run still lasts 2 to 5 minutes and the score stays "spice collected". The vision card (#1) makes the break between levels and carries the story. The level plan, its design and its remaining tasks are in [`levels-spec.md`](levels-spec.md). Starting from a level you have reached (as a menu) was not taken up; starting at a chosen level exists only as a playtest setting (section 11).
 
 ### 10.3 Order
-Done: levels (#10), rocks (#11), night (#8), diving (#7), a faster worm in level 5, water (#6) and sharper hearing in level 6, the second worm (#3) and the noise device (#12) in level 7, storm waves (#3) and rich patches (#2) in level 8, polish (#5: near misses and the stats line), visions (#1) and longer hunts in level 9.
+Done: levels (#10), rocks (#11), night (#8), diving (#7), a faster worm in level 5, water (#6) and sharper hearing in level 6, the second worm (#3) and the noise device (#12) in level 7, storm waves (#3) and rich patches (#2) in level 8, polish (#5: near misses and the stats line), visions (#1) and longer hunts in level 9, riding the worm (#4) in level 10.
 
-Next: ride the worm (#4) in level 10, in two PRs (`levels-spec.md` task 10).
+Next: not decided; each new level or feature starts with the author's Q&A. Open candidates: ripening spice (the other half of #2), and a harder step for a later level from `levels-spec.md` 2.6.
 
 ### 10.4 Polish: near misses and the stats line (agreed 2026-12-02; built)
 Decisions from the author's Q&A for idea #5 (the surfacing warning is already done).
@@ -299,6 +299,6 @@ Part of the Settings panel all games share (main spec 4.8). Normal is the approv
 | Joystick size | Small, Normal, Large | Normal | How far you drag for full speed: 85, 110 or 140 px. A larger joystick gives more room for slow, silent walking |
 | Silent ring | On, Off | On | Shows or hides the inner ring on the joystick that marks the silent range |
 | Hunting mark | Auto, On, Off | Auto | Shows or hides the mark where the hunting worm last heard you, and the dotted line from its head to it. Auto: on for Easy, off for Normal and Hard |
-| Start at level | 1 to 9 | 1 | Playtest setting, shown only with **Playtest tools in games** on (About page): the run starts at that level. A run started above level 1 saves no best score |
+| Start at level | 1 to 10 | 1 | Playtest setting, shown only with **Playtest tools in games** on (About page): the run starts at that level. A run started above level 1 saves no best score |
 
 Difficulty and options apply from the next run; best scores are kept per difficulty.
