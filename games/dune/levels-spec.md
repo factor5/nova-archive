@@ -6,7 +6,7 @@ The run is a series of levels. Each level ends when you collect its spice target
 - General rules for all games: [`../README.md`](../README.md) (content rules in section 5, settings in 4.8, tests in 9.1, PRs in 9.4).
 - Engine contract: [`../engine/README.md`](../engine/README.md).
 
-**Where things stand:** levels 1 to 9 are built (level 9: visions, task 9 part 1, and longer hunts, task 9 part 2). Level 10, riding the worm, is built (task 10, 2.13: part 1 from the puddle, part 2 while silent). Open questions are in section 5.
+**Where things stand:** levels 1 to 10 are built (level 10: riding the worm, task 10, 2.13: part 1 from the puddle, part 2 while silent). Nothing beyond level 10 is agreed yet. Open questions are in section 5.
 
 ## 1. The levels
 | Level | Spice target | New in this level | Running total |
@@ -195,19 +195,19 @@ One PR each, from a new branch started from the latest `main`, each followed by 
 | 9, part 1 | Level 9: visions | #47 |
 | 9, part 2 | Level 9: longer hunts | #48 |
 | 10, part 1 | Level 10: riding a worm stuck in the water | #50 |
-| 10, part 2 | Level 10: riding a surfaced worm while silent | this PR |
+| 10, part 2 | Level 10: riding a surfaced worm while silent | #51 |
 
 ### Task 8: level 8, storm waves and rich spice patches (agreed 2026-12-01; built)
 - Design 2.10. No extra harder step (2.6). Two PRs, storm waves first, then rich patches, each with its own phone playtest.
 - **Part 1, storm waves:** the surge-and-lull cycle, its warning (wind and front), the card name and the How to play line. Built: `state()` has `waves` and `wave` (`phase`: `steady` before level 8, then `lull`, `warn` or `surge`; `left`: seconds left in the lull and its warning, or in the surge). Tests GM-66 to GM-68 (`README.md` section 8).
 - **Part 2, rich patches:** the patch, its look and sounds. Built: `state()` has `patch` (`pieces`, each `x`, `y`, and `left`, seconds before they are gone). Tests GM-69 to GM-71 (`README.md` section 8): level 7 has no patch; in level 8 one patch appears with 3 to 5 pieces, none on rock or in the storm, each piece picked up counts toward the target, and an untaken patch is gone after it fades (patch at once, short fade, the storm stands still, a worm that never hears you).
 
-### Task 9: level 9, visions and longer hunts (agreed 2026-12-03)
+### Task 9: level 9, visions and longer hunts (agreed 2026-12-03; built)
 - Design 2.12 (visions) and 2.6 (longer hunts). Two PRs, visions first, then longer hunts, each with its own phone playtest.
 - **Part 1, visions** (built): the trigger, the predicted paths, the slow motion, the haze and drone, the card name and the How to play line. `state()` has `visions` (whether the level has them) and `vision` (null, or the seconds `left`, the current time `scale`, and `paths`, one per worm, each a list of points from its head). The worms draw from their own random stream, so a vision plays them forward from a copy of it and shows the route they really take if they hear nothing new. Tests GM-74 to GM-76 (`README.md` section 8): no vision in level 8; in level 9 a spice starts a vision; game time runs slower in the middle of a vision than after it; a vision shows a route for each worm from its head, which the worms then keep to.
 - **Part 2, longer hunts** (built): the extra search. `state()` has `longer` (whether the level has it) and `searchLeft` on each worm (seconds it still searches, 0 when it is not searching). Searching on the sand it circles the place as round a small rock of radius `searchR` (36, first guess), so its turning sets how close it really keeps. Tests GM-77 and GM-78 (`README.md` section 8): in level 8 a worm that reaches where it heard you roams at once; in level 9 it keeps hunting round that place, nearer it than you, then roams.
 
-### Task 10: level 10, riding the worm (agreed 2026-12-03)
+### Task 10: level 10, riding the worm (agreed 2026-12-03; built)
 - Design 2.13. No extra harder step (2.6). Two PRs, each with its own phone playtest.
 - **Part 1, riding from the puddle** (built): mounting a worm stuck in the water, the Ride and Dismount buttons, the 10 s ride with its warning, steering and sweeping spice, the storm still deadly and the other worm roaming, the card name and the How to play line (for now without the part 2 clause). Start at level offers level 10. `state()` has `rides` (whether the level has riding), `canRide` (a worm can be mounted now), `ride` (null, or the seconds `left` and the index of the `worm` you ride), and on each worm `ridden` and `dive`. Tests GM-79 to GM-83 (`README.md` section 8).
 - **Part 2, mounting while silent** (built): mounting a surfaced worm close by while you are silent, the full How to play line. Silent means your noise has died away to nothing (it falls slowly after you stop running), so you must be quiet a moment, not only slow; the climb-on range is the same `mountRange`. Test GM-84 (`README.md` section 8).
