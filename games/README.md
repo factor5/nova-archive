@@ -2,7 +2,7 @@
 
 This document covers what applies to **all** book games: goals, scope, architecture, content rules, testing and process. Everything game-related lives in this `games/` folder, outside the app source: the engine in `engine/` (contract in [`engine/README.md`](engine/README.md)) and one self-contained package per game (section 6).
 
-Status: **pilot *Spice Run* (*Dune*) passed the success test** (2026-11-28: the author has played it many times and it is good); it is `released` and shows to everyone. **Game 2, *Long Tour* (*The Forever War*) passed the success test** (2026-11-29: the author played it and likes it as a first version; improvements follow as playtest rounds); it is `released`. **Game 3, *Icebreaker* (*Neuromancer*) passed the success test** (2026-11-29, after two playtest rounds); it is `released`. **All three games are released, and the author wants to go on with more games, one at a time** (2026-11-29): the cap of 3 is lifted (section 2). **Game 4, *Slippage* (*Doomsday Book*): spec agreed** in a Q&A with the author on 2026-12-03 (`doomsday-book/README.md`); the build follows. Decisions were settled in Q&As with the author on 2026-11-28 and 2026-11-29.
+Status: **pilot *Spice Run* (*Dune*) passed the success test** (2026-11-28: the author has played it many times and it is good); it is `released` and shows to everyone. **Game 2, *Long Tour* (*The Forever War*) passed the success test** (2026-11-29: the author played it and likes it as a first version; improvements follow as playtest rounds); it is `released`. **Game 3, *Icebreaker* (*Neuromancer*) passed the success test** (2026-11-29, after two playtest rounds); it is `released`. **All three games are released, and the author wants to go on with more games, one at a time** (2026-11-29): the cap of 3 is lifted (section 2). **Game 4, *Slippage* (*Doomsday Book*): spec agreed** in a Q&A with the author on 2026-12-03 (`doomsday-book/README.md`); the rough playable nursing phase is in `beta`, the drop-point map follows after the author has played it. Decisions were settled in Q&As with the author on 2026-11-28 and 2026-11-29.
 
 ## 1. The idea (author's words, lightly edited)
 
@@ -178,7 +178,7 @@ Each game is a folder `games/<slug>/`:
 | Spice Run | *Dune* | released | [`dune/`](dune/README.md) |
 | Long Tour | *The Forever War* | released | [`forever-war/`](forever-war/README.md) |
 | Icebreaker | *Neuromancer* | released | [`neuromancer/`](neuromancer/README.md) |
-| Slippage | *Doomsday Book* | spec agreed (2026-12-03), not built yet | [`doomsday-book/`](doomsday-book/README.md) |
+| Slippage | *Doomsday Book* | beta (nursing phase; drop-point map next) | [`doomsday-book/`](doomsday-book/README.md) |
 
 ## 7. Data and sync
 - **Best score per game and difficulty, and each game's settings, in local storage only** (4.8). Nothing written to `users/<uid>`; the Firestore document and the data-integrity checks are unchanged.
@@ -194,7 +194,7 @@ Each game is a folder `games/<slug>/`:
 ## 9. Test plan and process
 
 ### 9.1 Automated (pytest-bdd + Playwright)
-- `tests/features/13-games.feature` covers the shared shell: beta switch, Play, frame stylesheet, start screen, pause, resume and restart, auto-pause, back by button and by browser, best score, phone layout, the sound button (mute, kept, M key), audio stopping on pause and in the background, the vibration switch and the Settings panel (GM-21, GM-44; a game's difficulty and options are tested with the game), the game icon on book cards, and a released game showing without the switch (GM-24). All games are released, so these scenarios serve a test copy of the catalog in which Icebreaker is beta, to drive the beta switch (step "Icebreaker is a beta game in a test catalog" in `tests/steps/games.py`). GM-43 (with Icebreaker's scenarios) checks, with the real catalog, that the About page offers the switch only while a game is in beta.
+- `tests/features/13-games.feature` covers the shared shell: beta switch, Play, frame stylesheet, start screen, pause, resume and restart, auto-pause, back by button and by browser, best score, phone layout, the sound button (mute, kept, M key), audio stopping on pause and in the background, the vibration switch and the Settings panel (GM-21, GM-44; a game's difficulty and options are tested with the game), the game icon on book cards, and a released game showing without the switch (GM-24). These scenarios serve a test copy of the catalog in which Icebreaker is beta, so they drive the beta switch whatever the real catalog holds (step "Icebreaker is a beta game in a test catalog" in `tests/steps/games.py`). GM-43 (with Icebreaker's scenarios) checks, with the real catalog, that the About page offers the switch only while a game is in beta.
 - Steps any game can use (moving with the keyboard, turning the phone, the play area filling a wide screen) live in `tests/steps/games.py`.
 - Each game keeps its own scenarios in `games/<slug>/tests/`; `tests/test_features.py` and `tests/conftest.py` pick them up, and `-m f13` runs all game tests.
 - Per game: a smoke check with a **fixed random seed** (loads, responds to input, a run can end) and tests for game logic that could break silently.
@@ -234,7 +234,7 @@ Nothing beyond a game's core loop until the author has played it twice: no menus
 6. ~~Game 3, *Icebreaker* (*Neuromancer*): spec and plot moments (#21), rough playable build, *Long Tour* `released` (#22), playtest rounds 1 and 2 (#23, #24).~~ Passed (2026-11-29); `released`, the beta switch shows only while a game is in beta, the cap of 3 lifted (this PR).
 7. Settings panel for all games, with difficulty and two options for *Spice Run* (2026-11-29, 4.8).
 8. **Next:** *Spice Run* levels (`dune/README.md` section 10), then more games, one at a time, each with a spec Q&A, a rough playable build in beta, and playtests; same success test and stop rule as section 2. Once a game is approved, its status becomes `released`.
-9. Game 4, *Slippage* (*Doomsday Book*): spec agreed (2026-12-03); rough playable nursing phase next, then the drop-point map (`doomsday-book/README.md` section 10).
+9. Game 4, *Slippage* (*Doomsday Book*): spec agreed (2026-12-03, #54); rough playable nursing phase in `beta` (this PR); the drop-point map after the author has played it (`doomsday-book/README.md` section 10).
 
 GitHub Pages serves only `main`, so pull requests cannot be tried on the phone before merging; the beta switch is how unapproved games ship safely.
 
