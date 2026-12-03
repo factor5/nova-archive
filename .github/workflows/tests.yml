@@ -34,6 +34,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2   # the merge commit and its first parent, the PR base, for tools/affected.py
       - uses: actions/setup-python@v5
         with:
           python-version-file: .python-version
@@ -46,12 +48,16 @@ jobs:
         run: |
           pip install -r tests/requirements.txt
           python -m playwright install --with-deps chromium
+      # Pull requests run the scenarios their changes can affect (tools/affected.py); pushes to main run every scenario.
       - name: Fast checks, then smoke scenarios in a real browser (the same script agents and people run)
         run: tools/check.sh smoke
+        env:
+          SELECT_BASE: HEAD^1
+          FULL: ${{ github.event_name == 'push' && '1' || '' }}
       - name: Hint for local reproduction
         if: failure()
         run: |
-          echo "Re-run locally: tools/check.sh smoke"
+          echo "Re-run locally: tools/check.sh smoke (or tools/check.sh full for every scenario)"
 
   # Everything that is not in the smoke set. Runs in parallel with "smoke", so a pull request takes as long as the slower of the two.
   regression:
@@ -59,6 +65,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2   # the merge commit and its first parent, the PR base, for tools/affected.py
       - uses: actions/setup-python@v5
         with:
           python-version-file: .python-version
@@ -71,9 +79,12 @@ jobs:
         run: |
           pip install -r tests/requirements.txt
           python -m playwright install --with-deps chromium
-      - name: All other scenarios in a real browser
-        run: python -m pytest tests -m "not smoke and not manual and not wip" -n auto
+      - name: All other scenarios in a real browser (affected ones on pull requests, all on main)
+        run: tools/check.sh regression
+        env:
+          SELECT_BASE: HEAD^1
+          FULL: ${{ github.event_name == 'push' && '1' || '' }}
       - name: Hint for local reproduction
         if: failure()
         run: |
-          echo "Re-run locally: python -m pytest tests -m 'not smoke and not manual and not wip' -x"
+          echo "Re-run locally: tools/check.sh regression (or FULL=1 tools/check.sh regression)"

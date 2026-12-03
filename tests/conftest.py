@@ -115,8 +115,14 @@ def env(browser, base_url, request):
     e.close()
 
 
+def pytest_configure(config):
+    for d in _GAME_TESTS:
+        config.addinivalue_line('markers', 'game_%s: scenarios of the game package %s' % (os.path.basename(os.path.dirname(d)).replace('-', '_'), os.path.basename(os.path.dirname(d))))
+
+
 def pytest_collection_modifyitems(items):
-    """Mark every scenario with its feature number (marker f01..f13) so one area can be run: -m f09."""
+    """Mark every scenario with its area, so tools/affected.py can select what a change reaches:
+    f01..f12 and app (the app's features), f13 and shell (tests/features/13-games), f13 and game_<slug> (one game package; -m f13 runs all games)."""
     for item in items:
         if item.get_closest_marker('wip'): item.add_marker(pytest.mark.skip(reason='wip: automation not possible yet (see tests/README.md)'))
         if item.get_closest_marker('manual'): item.add_marker(pytest.mark.skip(reason='manual scenario: needs a person, a device or real services'))
@@ -124,5 +130,10 @@ def pytest_collection_modifyitems(items):
         tpl = reg.get(getattr(item, 'function', None))
         if tpl is not None:
             m = re.match(r'(\d\d)-', os.path.basename(tpl.feature.filename))
-            if m: item.add_marker(getattr(pytest.mark, 'f' + m.group(1)))
-            elif os.sep + 'games' + os.sep in os.path.abspath(tpl.feature.filename): item.add_marker(pytest.mark.f13)   # game packages run with -m f13
+            if m:
+                item.add_marker(getattr(pytest.mark, 'f' + m.group(1)))
+                item.add_marker(pytest.mark.shell if m.group(1) == '13' else pytest.mark.app)
+            elif os.sep + 'games' + os.sep in os.path.abspath(tpl.feature.filename):
+                slug = os.path.basename(os.path.dirname(os.path.dirname(os.path.abspath(tpl.feature.filename))))
+                item.add_marker(pytest.mark.f13)                                       # game packages run with -m f13
+                item.add_marker(getattr(pytest.mark, 'game_' + slug.replace('-', '_')))
