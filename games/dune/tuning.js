@@ -72,8 +72,9 @@ export const C={
   // longer hunts (levels-spec.md 2.6; level 9 on): a hunting worm that reaches where it heard you keeps searching there. First guesses
   searchLonger:4,     // seconds it searches before it roams
   searchR:36,         // it circles about this far round the place (its turning sets how close it can really keep)
-  // riding the worm (levels-spec.md 2.13; level 10 on): a worm stuck in the water can be mounted, then steered for a while. First guesses
-  mountRange:45,      // its head within this of you to climb on (it is caught within puddleR + wormR/2 of the puddle's middle)
+  // riding the worm (levels-spec.md 2.13; level 10 on): a worm stuck in the water, or a surfaced worm while you are silent, can be mounted,
+  // then steered for a while. First guesses
+  mountRange:45,      // its head within this of you to climb on (stuck: it is caught within puddleR + wormR/2 of the puddle's middle; it takes you within wormR + playerR 22)
   rideLast:10,        // seconds a ride lasts at most (author, task 10 Q&A)
   rideWarn:2,         // its warning (a flicker and a growl) over the ride's last 2 s
   rideSpeed:190,      // the ridden worm's speed with the joystick at full (you walk at most maxSpeed 140)
