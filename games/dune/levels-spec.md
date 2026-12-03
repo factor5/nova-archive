@@ -6,7 +6,7 @@ The run is a series of levels. Each level ends when you collect its spice target
 - General rules for all games: [`../README.md`](../README.md) (content rules in section 5, settings in 4.8, tests in 9.1, PRs in 9.4).
 - Engine contract: [`../engine/README.md`](../engine/README.md).
 
-**Where things stand:** levels 1 to 9 are built (level 9: visions, task 9 part 1, and longer hunts, task 9 part 2). Open questions are in section 5.
+**Where things stand:** levels 1 to 9 are built (level 9: visions, task 9 part 1, and longer hunts, task 9 part 2). Level 10, riding the worm, is agreed (task 10, 2.13) and not built yet. Open questions are in section 5.
 
 ## 1. The levels
 | Level | Spice target | New in this level | Running total |
@@ -19,9 +19,10 @@ The run is a series of levels. Each level ends when you collect its spice target
 | 6 | 20 | A flask of water, and the worm hears you sooner (2.7) | 96 |
 | 7 | 20 | A second worm (2.8) and the noise device (2.9) | 116 |
 | 8 | 20 | Storm waves and rich spice patches (2.10) | 136 |
-| 9 and on | 20 each | Visions every fifth spice (2.12), and the worm hunts longer (2.6) | |
+| 9 | 20 | Visions every fifth spice (2.12), and the worm hunts longer (2.6) | 156 |
+| 10 and on | 20 each | Riding the worm (2.13) | |
 
-Rocks lie on the sand in every level. Night and diving while it hunts stay on from level 4, the faster worm from level 5, water and sharper hearing from level 6, the second worm and the device from level 7, storm waves and rich patches from level 8, visions and longer hunts from level 9.
+Rocks lie on the sand in every level. Night and diving while it hunts stay on from level 4, the faster worm from level 5, water and sharper hearing from level 6, the second worm and the device from level 7, storm waves and rich patches from level 8, visions and longer hunts from level 9, riding from level 10.
 
 Ground rules:
 - **A level ends when you collect its spice target.** Spice stays the score: the total spice of the run, shown in the top bar.
@@ -73,6 +74,7 @@ Each step stacks on the per-level difficulty (2.1) and stays on in every later l
 - **Level 7: no extra step**; the second worm is hard enough.
 - **Level 8: no extra step** (author, 2026-12-01); storm waves are enough, and the rich patches give something back.
 - **Level 9: longer hunts** (author, 2026-12-03; idea 4 below). Today a hunting worm that reaches the place it last heard you and hears nothing goes back to roaming at once. From level 9 it keeps searching there for `searchLonger` (4 s, first guess) more: it circles close round that place, still counts as hunting (the hunting mark and "Worm searching where it heard you" stay), and hears you as usual; if it hears you again it hunts you as before. On rock it searches from as close as the rock lets it get. Both worms, above and under the sand.
+- **Level 10: no extra step** (author, 2026-12-03); riding is new enough to learn.
 - **Ideas for later steps** (not decided):
   1. **Sharper turning:** the worm turns faster, so a late sidestep throws it off less often.
   2. **More dives:** shorter time above the sand between dives, so it comes up somewhere unexpected more often.
@@ -85,7 +87,7 @@ Water is a tool against the worm; the author decided it fits the book.
 - **The flask:** one per level, placed at the start of the level on sand, far enough from rock that picking it up never leaves you on rock, away from you, the storm and the worm; the storm takes it if it reaches it first. Drawn as a small blue bottle with a pale glint, bright by day and at night. Walk over it to pick it up (the spice pickup range); you carry one at most, shown as its button at the bottom right (2.11). An unused flask or puddle is gone when the level ends.
 - **Pouring:** its button (Pour, 2.11), or Space on a keyboard, pours a puddle of radius `puddleR` (24) where you stand (before task 7 part 2: a quick tap on the play area). Not on rock: the button then does nothing and you keep the flask. An untouched puddle dries up after `puddleLast` (12 s), fading over its last 3 s, or when the storm reaches it.
 - **The trap:** when a worm above the sand gets its head within `puddleR` + half its radius of the middle, it is stuck for `wormStuck` (3 s). It stays above the sand and does not move, hear, dive or take you; it thrashes (its head shakes, unless reduced motion is on) inside splashing rings, with a wavering growl, a long splash and a stutter of vibration. The line under the noise meter says "The worm is stuck in the water". The puddle is used up; the worm then roams on, having lost you. Under the sand it passes under a puddle without harm; if it comes up in one, it is caught.
-- Poured at your feet as the worm comes for you, the puddle catches it before it reaches you: a last-moment save, once per level. Later this could become the moment to climb on and ride it (`README.md` 10.1 idea 4).
+- Poured at your feet as the worm comes for you, the puddle catches it before it reaches you: a last-moment save, once per level. From level 10 it is also a moment to climb on and ride it (2.13).
 - **Sharper hearing:** the worm hears you at `hearSharper` (0.8) times the hearing level, on every difficulty; the mark on the noise meter moves with it.
 
 ### 2.8 Two worms (level 7 on)
@@ -134,6 +136,17 @@ Decided by the author in the task 9 Q&A (2026-12-03); idea 1 in `README.md` 10.1
 - **Look and sound:** a soft amber haze at the edges of the screen while it lasts, pulsing gently (still under reduced motion). A low shimmering drone that bends with the slow motion while the other sounds dip. No vibration, no text.
 - **Readable:** the paths and the haze are clear at night as by day.
 
+### 2.13 Riding the worm (level 10 on)
+Decided by the author in the task 10 Q&A (2026-12-03); idea 4 in `README.md` 10.1, from plot moment 5 (the desert people ride the great worms). Values marked as first guesses are tuning for the phone playtest; points marked *(to confirm)* were filled in by Claude after the Q&A and are open to the author.
+- **When you can climb on** (two ways, author's choice "both ways"):
+  1. **A worm stuck in a water puddle** (2.7): while it is held there and you are within `mountRange` of its head, you can climb on. The puddle is used up. *(Part 1.)*
+  2. **A surfaced worm close by while you are silent:** either worm, above the sand and not diving, its head within `mountRange` of you, while your noise is inside the silent ring. *(Part 2.)*
+- **Control:** a round **Ride** button joins Pour and Plant at the bottom right (2.11) while a worm can be mounted, R on a keyboard; the worm's head glows while the chance lasts. No tap on the worm itself and no mounting by walking into it, so the drag-anywhere joystick is never confused with a mount.
+- **The ride:** `rideLast` (10 s, author) at most. The joystick steers the worm, faster than you walk (`rideSpeed`, first guess), and the ridden worm cannot go onto rock (it slides along the edge) *(to confirm)*. Its wide head sweeps up any spice it passes over, at the normal value; that spice counts toward the target, so a ride can clear the level, and the vision card then ends the ride. Visions (2.12) still come and slow the ride too *(to confirm)*.
+- **What can still hurt you:** the storm: riding into it ends the run ("Lost in the storm"). The other worm cannot take you while you ride (author); it cannot hear you on a worm's back, so it roams, and the two worms pass through each other. No near misses count during a ride *(to confirm)*. The ridden worm ignores a beating device *(to confirm)*.
+- **How it ends:** after `rideLast`, with a warning over its last `rideWarn` (2 s, first guess) *(look and sound to confirm)*, the worm dives and drops you on the sand; a **Dismount** button (in Ride's place; R again on a keyboard) jumps off earlier, for example next to a rock or before the storm. Either way you land where you are, on foot, with noise at zero, and the worm dives and resurfaces away from you, roaming, having lost you *(to confirm)*.
+- **No extra harder step** in level 10 (2.6).
+
 ## 3. Texts
 In our own words, from the approved plot moments (`README.md` section 2); no names. The author approves new text before it ships.
 
@@ -156,10 +169,11 @@ In our own words, from the approved plot moments (`README.md` section 2); no nam
 | 7 | "Two worms now, and a device among the rocks" (draft, see section 5) |
 | 8 | "The storm comes in waves; rich spice glints far off" (draft, see section 5) |
 | 9 | "The spice opens your eyes; the worm searches longer" (draft, see section 5) |
+| 10 | "Climb onto the worm and ride" (draft, see section 5) |
 
-**How to play** lines added by the levels: "The worm cannot go onto rock: on rock you are safe from it."; "From level 6, pick up the flask of water and tap its button (Space on a keyboard) to pour it: a worm that reaches the puddle is stuck there for a moment."; "From level 7, pick up the device among the rocks and tap its button (E on a keyboard) to plant it: for a few seconds both worms go for its beat instead of your noise." (draft); "From level 8 the storm comes in waves: listen for the wind rising before it surges. Rich patches of spice appear now and then, far away; take them before they fade." (draft); "From level 9, every fifth spice in a level brings a vision: time slows, and you see where each worm is heading." (draft); "Collect the spice target to clear a level; each level brings something new."
+**How to play** lines added by the levels: "The worm cannot go onto rock: on rock you are safe from it."; "From level 6, pick up the flask of water and tap its button (Space on a keyboard) to pour it: a worm that reaches the puddle is stuck there for a moment."; "From level 7, pick up the device among the rocks and tap its button (E on a keyboard) to plant it: for a few seconds both worms go for its beat instead of your noise." (draft); "From level 8 the storm comes in waves: listen for the wind rising before it surges. Rich patches of spice appear now and then, far away; take them before they fade." (draft); "From level 9, every fifth spice in a level brings a vision: time slows, and you see where each worm is heading." (draft); "From level 10 you can ride a worm: tap Ride (R on a keyboard) next to a worm stuck in the water, or next to a surfaced worm while you are silent. Steer it to sweep up spice, but keep out of the storm." (draft); "Collect the spice target to clear a level; each level brings something new."
 
-**In-game lines:** "Pour" and "Plant" (the buttons, drafts); "The worm is under the sand", "The worm is stuck in the water" and "The worms go for the device" (draft) under the noise meter. "Tap to pour" is gone with the tap.
+**In-game lines:** "Pour", "Plant", "Ride" and "Dismount" (the buttons, drafts); "The worm is under the sand", "The worm is stuck in the water" and "The worms go for the device" (draft) under the noise meter. "Tap to pour" is gone with the tap.
 
 ## 4. Tasks
 One PR each, from a new branch started from the latest `main`, each followed by a phone playtest from the author. Update `README.md` in the same PR (design sheet section 4, texts section 3, tuning section 6, playtest log section 7, tests section 8) and run `python3 tools/bump.py`.
@@ -191,10 +205,17 @@ One PR each, from a new branch started from the latest `main`, each followed by 
 - **Part 1, visions** (built): the trigger, the predicted paths, the slow motion, the haze and drone, the card name and the How to play line. `state()` has `visions` (whether the level has them) and `vision` (null, or the seconds `left`, the current time `scale`, and `paths`, one per worm, each a list of points from its head). The worms draw from their own random stream, so a vision plays them forward from a copy of it and shows the route they really take if they hear nothing new. Tests GM-74 to GM-76 (`README.md` section 8): no vision in level 8; in level 9 a spice starts a vision; game time runs slower in the middle of a vision than after it; a vision shows a route for each worm from its head, which the worms then keep to.
 - **Part 2, longer hunts** (built): the extra search. `state()` has `longer` (whether the level has it) and `searchLeft` on each worm (seconds it still searches, 0 when it is not searching). Searching on the sand it circles the place as round a small rock of radius `searchR` (36, first guess), so its turning sets how close it really keeps. Tests GM-77 and GM-78 (`README.md` section 8): in level 8 a worm that reaches where it heard you roams at once; in level 9 it keeps hunting round that place, nearer it than you, then roams.
 
+### Task 10: level 10, riding the worm (agreed 2026-12-03)
+- Design 2.13. No extra harder step (2.6). Two PRs, each with its own phone playtest.
+- **Part 1, riding from the puddle:** mounting a worm stuck in the water, the Ride and Dismount buttons, the 10 s ride with its warning, steering and sweeping spice, the storm still deadly and the other worm roaming, the card name and the How to play line. Start at level offers level 10.
+- **Part 2, mounting while silent:** mounting a surfaced worm close by while you are silent.
+- **Tests** (wiring only, never the tuning, 6): no Ride in level 9; in level 10 the Ride button shows next to a stuck worm and mounts it; a ride ends by itself and by Dismount, leaving you on foot and the worm away from you; riding into the storm ends the run; the other worm does not take you while you ride; spice swept up during a ride counts. Part 2 adds: Ride shows next to a surfaced worm only while you are silent.
+
 ### Later (not in this plan)
-Riding the worm (idea 4, the largest build), with its own Q&A (`README.md` 10.3).
+Nothing agreed yet beyond task 10.
 
 ## 5. Open questions for the author
+- From the task 10 Q&A (2.13): the card name before level 10 ("Climb onto the worm and ride") and the How to play line for level 10 (drafts, section 3), the button labels "Ride" and "Dismount", and the points marked *(to confirm)* in 2.13.
 - Texts from the task 9 Q&A for approval (drafts, section 3): the card name before level 9 ("The spice opens your eyes; the worm searches longer") and the How to play line for level 9.
 - The game-over line from the polish Q&A (`README.md` 10.4): "Reached level 5 · 3:12 · 4 near misses".
 - Texts from the task 8 Q&A for approval (drafts, section 3): the card name before level 8 ("The storm comes in waves; rich spice glints far off"), and the How to play line for level 8.

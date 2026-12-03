@@ -28,7 +28,7 @@ Drafted from the Wikipedia plot section of *Dune* (novel) in our own words; no n
 | 2 | In the deep desert spice is concentrated enough to bring visions; it is the most valuable substance there is. | What you collect; the vision card between levels |
 | 3 | Giant sandworms make harvesting spice deadly. | The worm; game-over "Taken by the worm" |
 | 4 | Desert people walk without rhythm so the worm does not sense them. | The noise rule; the worm tip; a vision line |
-| 5 | The desert people take the fugitives in; in the end they ride giant sandworms into battle. | A vision line; riding the worm is a later idea (section 10, idea 4) |
+| 5 | The desert people take the fugitives in; in the end they ride giant sandworms into battle. | A vision line; riding the worm from level 10 (`levels-spec.md` 2.13) |
 
 ## 3. Text in the game
 In `game.json` (`intro`, `help`, `tips`; the score is labelled "Spice" via `scoreLabel`) and, for text drawn in the canvas, `game.js`. All approved by the author unless marked as a draft.
@@ -249,7 +249,7 @@ Collected after the game passed the success test. The main spec limits still app
 | 1 | **Spice visions.** At spice milestones a short vision: a dotted line shows where the worm will head next for a few seconds, with one line of story text. A reward for scoring that gives the run stages. | Claude (moment 2) | Partly done: the vision card between levels gives the story line. The worm-path vision is agreed for level 9 (author, 2026-12-03: every fifth spice, with slow motion, no story text; `levels-spec.md` 2.12) |
 | 2 | **Spice that pays for risk.** Spice grows in value the longer it lies on the sand, or rare rich patches (3 to 5 together) appear far away or near the worm's path. Makes greed vs noise a decision on every pickup. | Claude | Rich patches done (level 8; author, 2026-12-01: fits the book, though spice blows are not on the plot page). Ripening spice not taken up |
 | 3 | **Something new for long runs.** A second worm, or a storm that comes in waves instead of a steady crawl. | Claude | Done: second worm (level 7), storm waves (level 8) |
-| 4 | **Ride the worm.** When the worm surfaces next to you while you are silent, a quick tap mounts it. You steer it for a few seconds, sweeping up spice, then it dives and you are on foot again. The big twist: the hunter turns into a reward. A worm stuck in a water puddle could be the moment to climb on. | Claude (moment 5) | Later; the largest build and hardest to tune |
+| 4 | **Ride the worm.** When the worm surfaces next to you while you are silent, a quick tap mounts it. You steer it for a few seconds, sweeping up spice, then it dives and you are on foot again. The big twist: the hunter turns into a reward. A worm stuck in a water puddle could be the moment to climb on. | Claude (moment 5) | Agreed for level 10 (author, 2026-12-03: mount a worm stuck in the water, or a surfaced worm close by while silent, with a Ride button; 10 s ride with Dismount; steer and sweep spice; the storm still kills; `levels-spec.md` 2.13), not built yet |
 | 5 | **Polish.** A warning before the worm surfaces; near-miss feedback (sound and vibration when it barely misses); a stats line on the game-over screen (time survived, peak noise, near misses). | Claude | Done: the surfacing warning (the ring), near misses and the stats line (section 10.4). Peak noise left out |
 | 6 | **Water.** A flask on the sand, poured as a puddle that traps the worm for a moment. A defensive tool, limited to one per level so it does not remove the danger. | Author | Done (level 6) |
 | 7 | **The worm dives.** From time to time it goes under the sand, can change direction while hidden, then surfaces somewhere new, with a warning and only its sound and a small wave to give it away. | Author | Done (levels 3 and 4) |
@@ -265,7 +265,7 @@ Levels (#10) are the frame for the others: stages within one run rather than sep
 ### 10.3 Order
 Done: levels (#10), rocks (#11), night (#8), diving (#7), a faster worm in level 5, water (#6) and sharper hearing in level 6, the second worm (#3) and the noise device (#12) in level 7, storm waves (#3) and rich patches (#2) in level 8, polish (#5: near misses and the stats line), visions (#1) and longer hunts in level 9.
 
-Next unless the author picks otherwise: ride the worm (#4), the largest build.
+Next: ride the worm (#4) in level 10, in two PRs (`levels-spec.md` task 10).
 
 ### 10.4 Polish: near misses and the stats line (agreed 2026-12-02; built)
 Decisions from the author's Q&A for idea #5 (the surfacing warning is already done).
