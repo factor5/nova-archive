@@ -826,3 +826,82 @@ def _none_on_rock(env):
     assert on, 'never on the rock'
     assert any(_dist(s, s['worm']) < s['nearRange'] for s in on), 'the worm never came within range'
     assert len({s['nearMisses'] for s in on}) == 1, [s['nearMisses'] for s in on]
+
+
+# Visions (levels-spec.md 2.12, level 9 on). Through the test hook a vision comes at every spice (instead of the tuned fifth), the
+# worms never hear you and never dive, and the storm stands still, so the checks are the vision's wiring (which levels, a route per
+# worm that the worms then really take, slower game time while it shows), never its tuned length, depth or reach.
+VISION_REC = """() => { window.__visionRec = []; const tick = () => { const s = window.__gameState && window.__gameState();
+  if (s) window.__visionRec.push({real: performance.now(), t: s.t, level: s.level, alive: s.alive, card: s.card, vision: s.vision,
+    worms: s.worms.map(w => ({x: w.x, y: w.y}))});
+  if (window.__visionRec.length < 100000) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }"""
+
+
+@step(r'I am playing "Spice Run" fast from level 8 with a vision at every spice and two worms that roam but never hear me')
+def _playing_vision8(env):
+    tuning = {'wormRoam': 15, 'hearAt': 2, 'diveEvery': [1000, 1000], 'stormSpeed': 0, 'targets': [2], 'visionEvery': 1, 'worm2At': 0.5}
+    start_playing(env, 'Spice Run', 3, opts={'level': 8, 'tuning': tuning})
+    env.page.evaluate(VISION_REC)
+
+
+@step(r'I am playing "Spice Run" fast from level 9 with a long vision at every spice and still worms')
+def _playing_vision9(env):
+    # a long, deep vision, so its middle stands well apart from the time after it on a loaded test machine
+    tuning = _still_storm_tuning(stormSpeed=0, targets=[5], visionEvery=1, visionLast=9, visionSlow=0.3, visionEase=1)
+    start_playing(env, 'Spice Run', 3, opts={'level': 9, 'tuning': tuning})
+    env.page.evaluate(VISION_REC)
+
+
+@step(r'no vision came in level 8')
+def _no_vision8(env):
+    rec = [r for r in env.page.evaluate('window.__visionRec') if r['level'] == 8]
+    assert rec and all(r['alive'] for r in rec), rec[-1:]
+    assert not any(r['vision'] for r in rec), [r['vision'] for r in rec if r['vision']][:1]
+
+
+@step(r'I collect a spice and watch the vision(?P<after> and a while after it)?')
+def _collect_watch(env, after=None):
+    n = state(env)['score']
+    walk_to_spice(env, lambda s: s['score'] > n)
+    env.page.wait_for_function('__gameState().vision || !__gameState().alive', timeout=20000)
+    env.page.wait_for_function('!__gameState().vision || !__gameState().alive', timeout=30000)
+    if after:   # a while at full speed after it
+        t1 = state(env)['t']
+        env.page.wait_for_function(f'__gameState().t > {t1 + 2} || !__gameState().alive', timeout=20000)
+    rec = env.page.evaluate('window.__visionRec')
+    i = next(i for i, r in enumerate(rec) if r['vision'] and r['level'] == state(env)['level'])
+    env.vis = rec[i:]
+    assert all(r['alive'] for r in env.vis), [(r['t'], bool(r['vision']), r['alive']) for r in env.vis]
+
+
+@step(r'the vision showed a route for each worm, starting at its head')
+def _routes(env):
+    first = env.vis[0]
+    paths = first['vision']['paths']
+    assert len(paths) == len(first['worms']) == 2, (len(paths), first['worms'])
+    for p, w in zip(paths, first['worms']):
+        assert len(p) > 2, p
+        assert abs(p[0]['x'] - w['x']) < 3 and abs(p[0]['y'] - w['y']) < 3, (p[0], w)
+
+
+@step(r'each worm kept to the route its vision showed while the vision lasted')
+def _kept(env):
+    paths = env.vis[0]['vision']['paths']
+    during = [r for r in env.vis if r['vision']]
+    assert len(during) > 5, len(during)
+    for r in during:
+        for p, w in zip(paths, r['worms']):
+            d = min(((q['x'] - w['x']) ** 2 + (q['y'] - w['y']) ** 2) ** 0.5 for q in p)
+            assert d < 15, (w, d, r['t'])
+    # and the worms really moved along it
+    a, b = during[0]['worms'][0], during[-1]['worms'][0]
+    assert abs(a['x'] - b['x']) + abs(a['y'] - b['y']) > 5, (a, b)
+
+
+@step(r'game time ran slower in the middle of the vision than after it')
+def _slower(env):
+    def rate(rs): return (rs[-1]['t'] - rs[0]['t']) / (rs[-1]['real'] - rs[0]['real'])
+    deep = [r for r in env.vis if r['vision'] and r['vision']['scale'] < 0.35]
+    after = [r for r in env.vis if not r['vision']]
+    assert len(deep) > 5 and len(after) > 5, (len(deep), len(after))
+    assert rate(deep) < 0.6 * rate(after), (rate(deep), rate(after))

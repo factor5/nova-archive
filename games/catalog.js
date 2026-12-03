@@ -101,6 +101,10 @@ export default [
      [
       8,
       "8"
+     ],
+     [
+      9,
+      "9"
      ]
     ],
     "default": 1
@@ -115,6 +119,7 @@ export default [
    "From level 6, pick up the flask of water and tap its button (Space on a keyboard) to pour it: a worm that reaches the puddle is stuck there for a moment.",
    "From level 7, pick up the device among the rocks and tap its button (E on a keyboard) to plant it: for a few seconds both worms go for its beat instead of your noise.",
    "From level 8 the storm comes in waves: listen for the wind rising before it surges. Rich patches of spice appear now and then, far away; take them before they fade.",
+   "From level 9, every fifth spice in a level brings a vision: time slows, and you see where each worm is heading.",
    "Collect the spice target to clear a level; each level brings something new."
   ],
   "tips": {

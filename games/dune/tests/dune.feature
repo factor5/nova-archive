@@ -333,6 +333,25 @@ Feature: Spice Run (Dune)
     When I walk onto a nearby rock and stay there while the worm hunts me
     Then the worm came within the near-miss range of me on the rock, and no near miss was counted there
 
+  @GM-74
+  Scenario: Level 8 has no visions; in level 9 a spice brings a vision showing the route each worm will take, and they take it
+    Given I am playing "Spice Run" fast from level 8 with a vision at every spice and two worms that roam but never hear me
+    When I collect spice until the level is cleared
+    Then no vision came in level 8
+    And the vision card names "The spice opens your eyes; the worm searches longer"
+    When I tap the vision card until it goes
+    And I wait for the second worm
+    And I collect a spice and watch the vision
+    Then the vision showed a route for each worm, starting at its head
+    And each worm kept to the route its vision showed while the vision lasted
+    And the sound log includes "vision"
+
+  @GM-75
+  Scenario: In level 9 time runs slower while a vision shows, and at full speed again after it
+    Given I am playing "Spice Run" fast from level 9 with a long vision at every spice and still worms
+    When I collect a spice and watch the vision and a while after it
+    Then game time ran slower in the middle of the vision than after it
+
   @GM-63 @mobile
   Scenario: With the playtest tools on, the settings panel still fits a phone in portrait and landscape
     Given the playtest tools are switched on
@@ -360,6 +379,7 @@ Feature: Spice Run (Dune)
     And from level 7 I can tell the two worms apart by ear (the second deeper), and two worms are hard but still fair
     And from level 8 I notice every storm surge coming, by the wind and by the front, in time to step back, and the waves are hard but still fair
     And from level 8 I notice a rich spice patch when it appears, by sight and by its shimmer, by day and at night, and going for it feels like a risk worth weighing
+    And from level 9 a vision is clear by sight and sound, by day and at night, its routes are easy to follow and help me pick a way, and the slow motion feels like a reward, not an interruption
     And a near miss is noticeable by sound, buzz and the spray of sand, without being annoying, and it comes only when the worm really nearly had me
     And the game-over line (level, time, near misses) is easy to read
     And pause, going to the background and coming back work

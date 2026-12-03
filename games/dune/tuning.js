@@ -62,6 +62,13 @@ export const C={
   // and then moves nearPast away from its closest point; it must go back beyond nearRearm times that range before another counts. First guesses
   nearMiss:1.5, nearPast:3, nearRearm:2,
   nearSpray:0.5,      // seconds the spray of sand at the worm's head lasts
+  // visions (levels-spec.md 2.12; level 9 on): every visionEvery spice in a level, time slows and each worm's route ahead is shown. First guesses
+  visionEvery:5,      // a vision at every 5th spice picked up in a level (patch pieces count)
+  visionAhead:3,      // seconds of each worm's route the vision shows (game time, as if it heard nothing new)
+  visionLast:3,       // seconds a vision lasts, in real time
+  visionSlow:0.5,     // the speed of time at the vision's deepest
+  visionEase:0.6,     // seconds the slow motion takes to ease in, and to ease back out
+  visionDot:9,        // units between the dots of a route
   // joystick, in screen pixels: full speed at joyR; nothing within joyDead; joyCurve > 1 gives more room for slow, quiet walking
   joyR:110, joyDead:8, joyCurve:1.6
 };
@@ -97,5 +104,8 @@ export const S={
   surgeVibrate:200,                 // a short pulse when a surge starts to gather within this distance of the front
   patchGain:0.1, richGain:0.13,     // rich patches: the shimmer as one appears (panned toward it), the chime for each piece picked up
   nearGain:0.24,                    // a near miss: the hiss of sand and the growl sweeping past
+  visionGain:0.12, visionPitch:196, // a vision: the shimmering drone (it bends down with the slow motion) and its pitch in Hz
+  visionDip:0.55,                   // the worms' and the wind's sounds dip by this share at the vision's deepest
+  visionChime:0.08,                 // the soft swell as a vision begins
   introWind:0.07, introThrum:0.09
 };

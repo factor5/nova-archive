@@ -6,7 +6,7 @@ The run is a series of levels. Each level ends when you collect its spice target
 - General rules for all games: [`../README.md`](../README.md) (content rules in section 5, settings in 4.8, tests in 9.1, PRs in 9.4).
 - Engine contract: [`../engine/README.md`](../engine/README.md).
 
-**Where things stand:** levels 1 to 8 are built (level 8: storm waves, task 8 part 1, and rich spice patches, task 8 part 2). Level 9 (visions and longer hunts) is agreed and not yet built (task 9). Open questions are in section 5.
+**Where things stand:** levels 1 to 8 are built (level 8: storm waves, task 8 part 1, and rich spice patches, task 8 part 2). Level 9 is agreed (task 9): visions are built (part 1); longer hunts are not yet. Open questions are in section 5.
 
 ## 1. The levels
 | Level | Spice target | New in this level | Running total |
@@ -124,7 +124,7 @@ Decided by the author in the task 8 Q&A (2026-12-01). Rich patches fit the book 
 - **HUD:** "Level 2 · 5/12" in the canvas at the top right (the noise meter is at the top left).
 - **Game over:** "Reached level N" under the score, through the engine's optional detail line (`onGameOver(score, reason, {detail})`, see `../engine/README.md`). The tips stay keyed by reason.
 - **Water and device buttons** (task 7 part 2): two round buttons drawn in the canvas at the bottom right replace the tap to pour, since both can be carried at once: Pour (the flask) and Plant (the device), right-aligned, the flask in the corner whenever you carry it, `btnR` 28 px. Each shows only while you carry its item, dimmed while you stand on rock. A touch on a button never starts the joystick, so a second thumb can press it while the first drags. Keyboard: Space pours, E plants (next to WASD).
-- **State** (`state()`, for tests): `level`, `levelSpice`, `target`, whether the card shows, `cardNext`, `night`, the rocks, `faster`, `flask`, `carried`, `puddle`, `sharper`, `hearAt`, `two`, `device` (on the ground), `carriedDevice`, `beacon` (the planted device and the time it still beats), `buttons` (each `id`, `x`, `y`, `r` in canvas pixels) with `view` (the canvas size), `waves` and `wave` (the storm's `phase` and the seconds `left` in it, 2.10), `patch` (null, or its `pieces` and the seconds `left` before they are gone, 2.10), and `worms` (each with `x`, `y`, `start`, `second`, `state`, `under`, `stuck` and `heard`, where it is heading while it hunts); `worm` is the first worm, with its `dive` phase and the `rise` point while the ring shows.
+- **State** (`state()`, for tests): `level`, `levelSpice`, `target`, whether the card shows, `cardNext`, `night`, the rocks, `faster`, `flask`, `carried`, `puddle`, `sharper`, `hearAt`, `two`, `device` (on the ground), `carriedDevice`, `beacon` (the planted device and the time it still beats), `buttons` (each `id`, `x`, `y`, `r` in canvas pixels) with `view` (the canvas size), `waves` and `wave` (the storm's `phase` and the seconds `left` in it, 2.10), `patch` (null, or its `pieces` and the seconds `left` before they are gone, 2.10), `visions` and `vision` (2.12, task 9), and `worms` (each with `x`, `y`, `start`, `second`, `state`, `under`, `stuck` and `heard`, where it is heading while it hunts); `worm` is the first worm, with its `dive` phase and the `rise` point while the ring shows.
 
 ### 2.12 Visions (level 9 on)
 Decided by the author in the task 9 Q&A (2026-12-03); idea 1 in `README.md` 10.1. Values marked as first guesses are tuning for the phone playtest.
@@ -178,6 +178,7 @@ One PR each, from a new branch started from the latest `main`, each followed by 
 | 7, part 2 | Level 7: the noise device, and buttons for the water and the device | #42 |
 | 8, part 1 | Level 8: storm waves | #43 |
 | 8, part 2 | Level 8: rich spice patches | #45 |
+| 9, part 1 | Level 9: visions | this PR |
 
 ### Task 8: level 8, storm waves and rich spice patches (agreed 2026-12-01; built)
 - Design 2.10. No extra harder step (2.6). Two PRs, storm waves first, then rich patches, each with its own phone playtest.
@@ -186,7 +187,7 @@ One PR each, from a new branch started from the latest `main`, each followed by 
 
 ### Task 9: level 9, visions and longer hunts (agreed 2026-12-03)
 - Design 2.12 (visions) and 2.6 (longer hunts). Two PRs, visions first, then longer hunts, each with its own phone playtest.
-- **Part 1, visions:** the trigger, the predicted paths, the slow motion, the haze and drone, the card name and the How to play line. `state()` gains `vision` (null, or the seconds `left`, the current time `scale`, and `paths`, one per worm, each a list of points). Tests (wiring only): no vision in level 8; in level 9 the fifth spice starts a vision with a path for each worm; game time runs slower while it shows and back at full speed after it.
+- **Part 1, visions** (built): the trigger, the predicted paths, the slow motion, the haze and drone, the card name and the How to play line. `state()` has `visions` (whether the level has them) and `vision` (null, or the seconds `left`, the current time `scale`, and `paths`, one per worm, each a list of points from its head). The worms draw from their own random stream, so a vision plays them forward from a copy of it and shows the route they really take if they hear nothing new. Tests GM-74 and GM-75 (`README.md` section 8): no vision in level 8; in level 9 a spice starts a vision with a route for each worm from its head, which the worms then keep to; game time runs slower in the middle of a vision than after it.
 - **Part 2, longer hunts:** the extra search. `state()` gains `searchLeft` on each worm. Tests: in level 8 a worm that reaches where it heard you roams at once; in level 9 it keeps hunting there, then roams.
 
 ### Later (not in this plan)
