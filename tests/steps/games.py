@@ -1,6 +1,6 @@
 """Steps for 13-games.feature: the shared game shell (beta switch, Play, pause, back, best score, frame, layout).
 Game-specific steps live with each game, in games/<slug>/tests/.
-All games are released. The shell scenarios still need a beta game to drive the beta switch, so they serve a test copy of the
+The shell scenarios need a beta game to drive the beta switch whatever the real catalog holds, so they serve a test copy of the
 game catalog in which Icebreaker (Neuromancer) is beta (step 'Icebreaker is a beta game in a test catalog').
 
 The game reads window.__gameTest = {seed, speed, game} when it first loads: a fixed seed makes runs repeatable,
@@ -12,7 +12,7 @@ from playwright.sync_api import expect
 from steps.common import step, go_tab, go_book, card, T
 
 SEED = 7
-BOOK_OF = {'Spice Run': 'Dune', 'Long Tour': 'The Forever War', 'Icebreaker': 'Neuromancer'}
+BOOK_OF = {'Spice Run': 'Dune', 'Long Tour': 'The Forever War', 'Icebreaker': 'Neuromancer', 'Slippage': 'Doomsday Book'}
 GAME = '#gameRoot'
 
 

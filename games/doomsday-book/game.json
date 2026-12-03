@@ -1,0 +1,20 @@
+{
+  "slug": "doomsday-book",
+  "bookId": "doomsday-book--connie-willis",
+  "title": "Slippage",
+  "genre": "Tap-to-move nursing",
+  "blurb": "Slipped into the plague year, you can't catch it, but everyone around you can. Nurse the village until the net opens.",
+  "status": "beta",
+  "scoreLabel": "Saved",
+  "background": "#18202c",
+  "frame": true,
+  "intro": "You were meant to land decades earlier. The net slipped, Oxford shut it behind you, and the plague has just reached the village.",
+  "help": [
+    "Tap a house to go there (or click). While you stay, the fever inside goes down.",
+    "A fever left at its peak too long spreads to the house next door, and then the villager is lost.",
+    "Hold on until the net opens. Everyone still alive then is your score."
+  ],
+  "tips": {
+    "The whole village lost": "Tip: a red ring means the fever is at its peak and about to spread. Go there first, and stay until the fever breaks."
+  }
+}
