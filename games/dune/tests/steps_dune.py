@@ -837,9 +837,15 @@ VISION_REC = """() => { window.__visionRec = []; const tick = () => { const s = 
   if (window.__visionRec.length < 100000) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }"""
 
 
+# set here, so the check on where a route starts knows how far a worm can have moved since the vision began (the recorder may first
+# see the vision a frame or more after it started, several game steps on a slow machine)
+VISION_ROAM, VISION_LAST = 15, 3
+
+
 @step(r'I am playing "Spice Run" fast from level 8 with a vision at every spice and two worms that roam but never hear me')
 def _playing_vision8(env):
-    tuning = {'wormRoam': 15, 'hearAt': 2, 'diveEvery': [1000, 1000], 'stormSpeed': 0, 'targets': [2], 'visionEvery': 1, 'worm2At': 0.5}
+    tuning = {'wormRoam': VISION_ROAM, 'hearAt': 2, 'diveEvery': [1000, 1000], 'stormSpeed': 0, 'targets': [2], 'visionEvery': 1,
+              'worm2At': 0.5, 'visionLast': VISION_LAST}
     start_playing(env, 'Spice Run', 3, opts={'level': 8, 'tuning': tuning})
     env.page.evaluate(VISION_REC)
 
@@ -879,9 +885,14 @@ def _routes(env):
     first = env.vis[0]
     paths = first['vision']['paths']
     assert len(paths) == len(first['worms']) == 2, (len(paths), first['worms'])
+    # at most this far since the vision began: its time so far (real time, so game time is no more), at the top speed a roaming
+    # worm reaches (difficulty at most 2x), with a little room
+    since = VISION_LAST - first['vision']['left']
+    room = 3 + VISION_ROAM * 2 * since
     for p, w in zip(paths, first['worms']):
         assert len(p) > 2, p
-        assert abs(p[0]['x'] - w['x']) < 3 and abs(p[0]['y'] - w['y']) < 3, (p[0], w)
+        d = ((p[0]['x'] - w['x']) ** 2 + (p[0]['y'] - w['y']) ** 2) ** 0.5
+        assert d < room, (p[0], w, d, room)
 
 
 @step(r'each worm kept to the route its vision showed while the vision lasted')
