@@ -105,6 +105,10 @@ export default [
      [
       9,
       "9"
+     ],
+     [
+      10,
+      "10"
      ]
     ],
     "default": 1
@@ -120,6 +124,7 @@ export default [
    "From level 7, pick up the device among the rocks and tap its button (E on a keyboard) to plant it: for a few seconds both worms go for its beat instead of your noise.",
    "From level 8 the storm comes in waves: listen for the wind rising before it surges. Rich patches of spice appear now and then, far away; take them before they fade.",
    "From level 9, every fifth spice in a level brings a vision: time slows, and you see where each worm is heading.",
+   "From level 10 you can ride a worm: tap Ride (R on a keyboard) next to a worm stuck in the water. Steer it to sweep up spice, but keep out of the storm.",
    "Collect the spice target to clear a level; each level brings something new."
   ],
   "tips": {

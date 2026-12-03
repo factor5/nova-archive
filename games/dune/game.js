@@ -12,6 +12,8 @@
    and once a level a rich patch of spice appears far away, ahead of the first worm, and fades if it is not taken.
    From level 9 every fifth spice in a level brings a vision: time slows for a moment and a dotted line shows the route each worm
    will take over the next few seconds, and a hunting worm that loses you keeps searching where it last heard you for a while.
+   From level 10 you can ride a worm stuck in the water: its Ride button mounts it, the joystick steers it for a few seconds and its
+   head sweeps up spice; the storm still kills, the other worm cannot hear you; then it dives and drops you (or you dismount).
    A hunting worm that passes just outside catch range while you are off rock is a near miss: a hiss, a buzz and a spray of sand.
    The score is the run's total spice; the game-over line adds the level reached, the time played and the near misses.
    World units: the shorter side of the play area is always 360 units, so the game feels the same on any screen.
@@ -34,7 +36,7 @@ const LINES=[
   'The desert people walk without rhythm. The sand carries no sound of them.'
 ];
 /* What the card names as coming next, by the level about to start (levels-spec.md 2.3 and section 3). */
-const NEXT=n=>n===2?'Night falls':n===3?'The worm dives':n===4?'Night, and the worm dives while it hunts':n===5?'The worm is faster now':n===6?'A flask of water; the worm listens closer':n===7?'Two worms now, and a device among the rocks':n===8?'The storm comes in waves; rich spice glints far off':n===9?'The spice opens your eyes; the worm searches longer':'';
+const NEXT=n=>n===2?'Night falls':n===3?'The worm dives':n===4?'Night, and the worm dives while it hunts':n===5?'The worm is faster now':n===6?'A flask of water; the worm listens closer':n===7?'Two worms now, and a device among the rocks':n===8?'The storm comes in waves; rich spice glints far off':n===9?'The spice opens your eyes; the worm searches longer':n===10?'Climb onto the worm and ride':'';
 /* Night (levels-spec.md 2.4): level 2 and from level 4 on. */
 const isNight=n=>n===2||n>=4;
 /* Rocks (levels-spec.md 2.5): every level (level 3 on until the diving task; the author: rocks are there to make it easier). */
@@ -58,6 +60,8 @@ const hasPatch=n=>n>=8;
 const hasVisions=n=>n>=9;
 /* Level 9 on (levels-spec.md 2.6): longer hunts, a worm that reaches where it heard you keeps searching there searchLonger seconds. */
 const huntsLonger=n=>n>=9;
+/* Level 10 on (levels-spec.md 2.13): riding the worm. Part 1: a worm stuck in a water puddle can be mounted. */
+const hasRide=n=>n>=10;
 
 export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameOver,settings={},test={}}){
   // settings (README.md, Settings): difficulty replaces some tuning values; joystick size and the silent ring are the player's choice.
@@ -109,6 +113,8 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
   // vision (levels-spec.md 2.12, level 9 on): null, or {t: seconds it has shown, in real time, paths: one per worm, its head and
   // then dots every visionDot units along the route it will take}
   let vision=null;
+  // riding (levels-spec.md 2.13, level 10 on): null, or {w: the worm you ride, t: seconds left, warned: whether its warning has played}
+  let ride=null;
   const nearRange=()=>(C.wormR+C.playerR)*C.nearMiss;
   const hearAt=()=>C.hearAt*(isSharper(level)?C.hearSharper:1);
   // a worm surfaces at a random point on the left, right or bottom edge (the storm holds the top), well away from you
@@ -221,12 +227,12 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
   function schedulePatch(){patch=null;patchT=hasPatch(level)?rnd(C.patchAt[0],C.patchAt[1]):null}
   const canUse=()=>!card&&alive&&playing&&!rockAt(P.x,P.y);   // not on rock: the worm cannot come there anyway
   function pour(){
-    if(!carried||!canUse())return;
+    if(!carried||ride||!canUse())return;
     carried=false;puddle={x:P.x,y:P.y,t:C.puddleLast};snd.pour();
   }
   // planting the device: both worms go for it and ignore your noise while it beats
   function plant(){
-    if(!carriedDevice||!canUse())return;
+    if(!carriedDevice||ride||!canUse())return;
     carriedDevice=false;beacon={x:P.x,y:P.y,t:C.deviceBeat,beat:0};snd.plant();
   }
   // the device is swallowed, runs out or is lost to the storm: the worms lose its beat and roam until they hear you again
@@ -243,7 +249,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
 
   /* Levels (levels-spec.md 2.1 to 2.3). The card stops the run's clock: nothing moves until it goes, by time or by a tap or key. */
   function clearLevel(){
-    vision=null;
+    vision=null;ride=null;   // the card ends a ride; the next level brings the worms back afresh
     const next=NEXT(level+1);
     card={level,line:LINES[(level-1)%LINES.length],next,t:0,dur:C.cardSeconds+(next?C.cardPerNews:0)};
     joy.id=null;joy.dx=joy.dy=0;snd.cleared();
@@ -270,15 +276,17 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
   const pos=e=>{const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*k.width()/r.width,(e.clientY-r.top)*k.height()/r.height]};
   // the buttons, in screen pixels, right-aligned at the bottom: each shows only while you carry its item; the water, when you
   // carry it, is always the one in the corner
+  // riding (level 10 on): Ride shows to the left of them while a worm can be mounted; during a ride only Dismount shows, in the corner
   function buttons(){
     const r=C.btnR,y=k.height()-14-r,out=[];
-    for(const id of [carried&&'water',carriedDevice&&'device'].filter(Boolean))out.push({id,x:k.width()-14-r-out.length*(2*r+14),y,r});
+    const ids=ride?['dismount']:[carried&&'water',carriedDevice&&'device',mountable()&&'ride'].filter(Boolean);
+    for(const id of ids)out.push({id,x:k.width()-14-r-out.length*(2*r+14),y,r});
     return out;
   }
   const down=e=>{
     if(card){goOn();e.preventDefault();return}
     const [x,y]=pos(e),b=buttons().find(b=>Math.hypot(x-b.x,y-b.y)<b.r+6);
-    if(b){if(b.id==='water')pour();else plant();e.preventDefault();return}
+    if(b){if(b.id==='water')pour();else if(b.id==='device')plant();else if(b.id==='ride')mount();else dismount();e.preventDefault();return}
     if(joy.id!==null)return;joy.id=e.pointerId;joy.ox=x;joy.oy=y;joy.dx=joy.dy=0;try{canvas.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()};
   const move=e=>{
     if(e.pointerId!==joy.id)return;
@@ -290,12 +298,13 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
   canvas.addEventListener('pointerdown',down);canvas.addEventListener('pointermove',move);
   canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
   // any key goes on from the card, except the engine's own keys (pause, sound) and held keys repeating
-  // Space pours the water you carry, E plants the device
+  // Space pours the water you carry, E plants the device, R rides a worm or dismounts
   const key=e=>{
     if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
     if(!card){
-      if(e.key===' '&&playing&&alive){pour();e.preventDefault()}
-      else if((e.key==='e'||e.key==='E')&&playing&&alive)plant();
+      if(e.key===' '&&playing&&alive&&!ride){pour();e.preventDefault()}
+      else if((e.key==='e'||e.key==='E')&&playing&&alive&&!ride)plant();
+      else if((e.key==='r'||e.key==='R')&&playing&&alive){if(ride)dismount();else mount()}
       return}
     if(/^(Escape|p|P|m|M|Shift|Tab)$/.test(e.key))return;goOn()};
   document.addEventListener('keydown',key);
@@ -331,7 +340,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
 
   // the game-over line (README.md 3 and 10.4): the level reached, the time played (without vision cards and pauses) and the near misses
   const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
-  function end(reason){alive=false;vision=null;if(reason==='Taken by the worm')snd.caught();else snd.lost();if(!reducedMotion)shake=0.35;
+  function end(reason){alive=false;vision=null;ride=null;if(reason==='Taken by the worm')snd.caught();else snd.lost();if(!reducedMotion)shake=0.35;
     onGameOver(score,reason,{detail:'Reached level '+level+' · '+clock(t)+' · '+nearMisses+(nearMisses===1?' near miss':' near misses')})}
 
   /* Near misses (README.md 10.4): a surfaced, hunting worm whose head comes within nearRange of you while you are off rock, and
@@ -408,7 +417,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     if(worm.stuck>0){worm.stuck-=dt;worm.search=0;if(worm.stuck<=0){worm.stuck=0;worm.state='roam';roamTo(worm,env.rnd)}}
     // while the device beats (levels-spec.md 2.9) it goes for the device and does not hear you
     else if(beacon){worm.state='hunt';worm.search=0;worm.tx=beacon.x;worm.ty=beacon.y}
-    else if(noise>hearAt()){if(worm.state!=='hunt')snd.warn();worm.state='hunt';worm.search=0;worm.tx=P.x;worm.ty=P.y}
+    else if(!ride&&noise>hearAt()){if(worm.state!=='hunt')snd.warn();worm.state='hunt';worm.search=0;worm.tx=P.x;worm.ty=P.y}
     const toT=Math.hypot(worm.tx-worm.x,worm.ty-worm.y);
     // where it heard you may be on rock: then it counts as there once it is as close as the rock lets it get
     const onT=rockAt(worm.tx,worm.ty,keepOff);
@@ -435,19 +444,66 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     if(worm.dive==='rise'||worm.stuck>0)worm.speed=0;   // it holds still under the warning ring, and while stuck at a puddle
     worm.x=clamp(worm.x+Math.cos(worm.dir)*worm.speed*dt,0,W);
     worm.y=clamp(worm.y+Math.sin(worm.dir)*worm.speed*dt,0,H);
-    // the worm cannot go onto rock: if its turn was too wide, it slides along the edge
-    for(const o of rocks){
-      const dx=worm.x-o.x,dy=worm.y-o.y,dd=Math.hypot(dx,dy),z=o.r+keepOff;
-      if(dd<z){const a=dd?Math.atan2(dy,dx):worm.dir+Math.PI;worm.x=o.x+Math.cos(a)*z;worm.y=o.y+Math.sin(a)*z}
-    }
-    const last=worm.trail[0];
-    if(Math.hypot(worm.x-last.x,worm.y-last.y)>5){worm.trail.unshift({x:worm.x,y:worm.y});worm.trail.length=C.wormLen}
+    offRock(worm);
+    trailOn(worm);
     // a surfaced worm whose head reaches the puddle is stuck there, and the puddle is used up
     const pd=env.puddle;
     if(pd&&worm.dive==='up'&&!worm.stuck&&Math.hypot(worm.x-pd.x,worm.y-pd.y)<C.puddleR+C.wormR*0.5){worm.stuck=C.wormStuck;worm.speed=0;env.trap()}
     // a surfaced worm whose head reaches the beating device swallows it
     if(env.beacon&&worm.dive==='up'&&!worm.stuck&&Math.hypot(worm.x-env.beacon.x,worm.y-env.beacon.y)<C.wormR+C.deviceR)env.swallow();
-    return worm.dive==='up'&&!worm.stuck&&Math.hypot(worm.x-P.x,worm.y-P.y)<C.wormR+C.playerR&&!rockAt(P.x,P.y);
+    // while you ride a worm (level 10 on) the other cannot take you
+    return !ride&&worm.dive==='up'&&!worm.stuck&&Math.hypot(worm.x-P.x,worm.y-P.y)<C.wormR+C.playerR&&!rockAt(P.x,P.y);
+  }
+  // the worm cannot go onto rock: if its turn was too wide, it slides along the edge
+  function offRock(worm){
+    for(const o of rocks){
+      const dx=worm.x-o.x,dy=worm.y-o.y,dd=Math.hypot(dx,dy),z=o.r+keepOff;
+      if(dd<z){const a=dd?Math.atan2(dy,dx):worm.dir+Math.PI;worm.x=o.x+Math.cos(a)*z;worm.y=o.y+Math.sin(a)*z}
+    }
+  }
+  function trailOn(worm){
+    const last=worm.trail[0];
+    if(Math.hypot(worm.x-last.x,worm.y-last.y)>5){worm.trail.unshift({x:worm.x,y:worm.y});worm.trail.length=C.wormLen}
+  }
+
+  /* Riding the worm (levels-spec.md 2.13, level 10 on). Part 1: a worm stuck in a water puddle, its head within mountRange of you,
+     can be mounted with the Ride button (R). You sit on its head: the joystick steers it (rideSpeed, it never stops), it cannot go onto
+     rock, its head sweeps up spice within rideSweep. The other worm cannot hear you, so it roams. After rideLast (a warning over the last
+     rideWarn) or on Dismount it dives and drops you where you are, in silence, and heads away from you, roaming, having lost you. */
+  function mountable(){
+    if(!hasRide(level)||ride||card||!alive||!playing)return null;
+    return worms.find(w=>w.stuck>0&&w.dive==='up'&&Math.hypot(w.x-P.x,w.y-P.y)<C.mountRange)||null;
+  }
+  function mount(){
+    const w=mountable();if(!w)return;
+    ride={w,t:C.rideLast,warned:false};
+    w.stuck=0;w.state='roam';w.search=0;w.speed=C.rideSpeed*C.rideIdle;w.orbit=0;
+    P.x=clamp(w.x,C.playerR,W-C.playerR);P.y=clamp(w.y,C.playerR,H-C.playerR);noise=0;
+    // the other worm loses you (unless the device draws it)
+    for(const o of worms)if(o!==w&&!o.stuck&&!beacon&&o.state==='hunt'){o.state='roam';o.search=0;roamTo(o)}
+    snd.mount();
+  }
+  function dismount(){
+    if(!ride)return;
+    const w=ride.w;ride=null;noise=0;
+    w.dive='sink';w.diveT=C.diveSink;w.state='roam';w.search=0;
+    // it heads for the place, of a few, furthest from you
+    let best=null;
+    for(let i=0;i<8;i++){roamTo(w);const d=Math.hypot(w.tx-P.x,w.ty-P.y);if(!best||d>best.d)best={d,x:w.tx,y:w.ty}}
+    w.tx=best.x;w.ty=best.y;
+    snd.dismount();
+  }
+  function rideStep(dt){
+    const w=ride.w,[ix,iy,d]=input();
+    if(d>0){const turn=C.rideTurn*dt;w.dir+=clamp(ang(Math.atan2(iy,ix)-w.dir),-turn,turn)}
+    const want=C.rideSpeed*(C.rideIdle+(1-C.rideIdle)*d);
+    w.speed=want>w.speed?Math.min(want,w.speed+C.rideAccel*dt):Math.max(want,w.speed-C.rideAccel*dt);
+    w.x=clamp(w.x+Math.cos(w.dir)*w.speed*dt,C.playerR,W-C.playerR);
+    w.y=clamp(w.y+Math.sin(w.dir)*w.speed*dt,C.playerR,H-C.playerR);
+    offRock(w);trailOn(w);
+    P.x=clamp(w.x,C.playerR,W-C.playerR);P.y=clamp(w.y,C.playerR,H-C.playerR);
+    ride.t-=dt;
+    if(!ride.warned&&ride.t<=C.rideWarn){ride.warned=true;snd.rideWarn()}
   }
 
   // the worms' surroundings for a step of the game itself (wormStep)
@@ -471,6 +527,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
       swallow(){env.beacon=null;for(const c of clones)if(!c.stuck){c.state='roam';roamTo(c,env.rnd)}}};
     const paths=clones.map(c=>[{x:c.x,y:c.y,under:c.dive!=='up'}]),acc=clones.map(()=>-C.wormR),diff=diffNow(),step=1/60;
     for(let i=0;i<C.visionAhead/step;i++)clones.forEach((c,j)=>{
+      if(ride&&worms[j]===ride.w)return;   // the worm you ride goes where you steer it
       const x=c.x,y=c.y;wormStep(c,step,diff,env);
       acc[j]+=Math.hypot(c.x-x,c.y-y);
       if(acc[j]>=C.visionDot){acc[j]-=C.visionDot;paths[j].push({x:c.x,y:c.y,under:c.dive!=='up'})}
@@ -498,18 +555,23 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     const diff=diffNow();
     // player
     const [ix,iy,d]=input();
-    const sp=C.maxSpeed*d,px=P.x,py=P.y;
-    P.x=clamp(P.x+ix*sp*dt,C.playerR,W-C.playerR);
-    P.y=clamp(P.y+iy*sp*dt,C.playerR,H-C.playerR);
-    const moved=Math.hypot(P.x-px,P.y-py);
-    // noise follows speed; slow walking is silent
-    const target=Math.pow(clamp((d-C.quietBelow)/(1-C.quietBelow),0,1),1.2);
-    noise=target>noise?Math.min(target,noise+C.noiseUp*dt):Math.max(target,noise-C.noiseDown*dt);
+    const px=P.x,py=P.y;
+    // riding (level 10 on): the joystick steers the worm and you sit on its head, silent; no footsteps
+    if(ride){rideStep(dt);noise=0}
+    else{
+      const sp=C.maxSpeed*d;
+      P.x=clamp(P.x+ix*sp*dt,C.playerR,W-C.playerR);
+      P.y=clamp(P.y+iy*sp*dt,C.playerR,H-C.playerR);
+      // noise follows speed; slow walking is silent
+      const target=Math.pow(clamp((d-C.quietBelow)/(1-C.quietBelow),0,1),1.2);
+      noise=target>noise?Math.min(target,noise+C.noiseUp*dt):Math.max(target,noise-C.noiseDown*dt);
+    }
+    const moved=ride?0:Math.hypot(P.x-px,P.y-py);
     // the second worm (levels-spec.md 2.10) surfaces worm2At seconds into the level
     if(hasTwo(level)&&worms.length<2&&tInLevel>=C.worm2At)addWorm2();
     const env=playEnv();
-    for(const w of worms)if(wormStep(w,dt,diff,env)){end('Taken by the worm');return}
-    for(const w of worms)nearStep(w);
+    for(const w of worms)if((!ride||w!==ride.w)&&wormStep(w,dt,diff,env)){end('Taken by the worm');return}
+    if(!ride)for(const w of worms)nearStep(w);
     for(let i=sprays.length-1;i>=0;i--)if((sprays[i].age+=dt)>=C.nearSpray)sprays.splice(i,1);
     // water (levels-spec.md 2.9): pick up the flask by walking over it
     if(flask&&flask.y<storm)flask=null;   // lost to the storm
@@ -538,11 +600,14 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     stripes+=30*(surge>1?2.5:1)*dt;
     storm+=C.stormSpeed*diff*surge*dt;
     if(P.y-C.playerR<storm){end('Lost in the storm');return}
+    if(ride&&ride.t<=0)dismount();
+    // riding, the worm's wide head sweeps up spice within rideSweep; on foot you pick it up within pickup
+    const reach=ride?C.rideSweep:C.pickup;
     // spice
     for(let i=spice.length-1;i>=0;i--){
       const s=spice[i];
       if(s.y<storm){spice.splice(i,1);spawnT.push(C.respawn);continue}
-      if(Math.hypot(s.x-P.x,s.y-P.y)<C.pickup){
+      if(Math.hypot(s.x-P.x,s.y-P.y)<reach){
         spice.splice(i,1);spawnT.push(C.respawn);score++;levelSpice++;snd.spice();onScore(score);
         storm=Math.max(C.stormStart,storm-C.stormPush);
         if(levelSpice>=targetOf(level)){clearLevel();return}
@@ -557,7 +622,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
       for(let i=patch.pieces.length-1;i>=0;i--){
         const q=patch.pieces[i];
         if(q.y<storm){patch.pieces.splice(i,1);continue}
-        if(Math.hypot(q.x-P.x,q.y-P.y)<C.pickup){
+        if(Math.hypot(q.x-P.x,q.y-P.y)<reach){
           patch.pieces.splice(i,1);score++;levelSpice++;snd.richSpice();onScore(score);
           storm=Math.max(C.stormStart,storm-C.stormPush);
           if(levelSpice>=targetOf(level)){clearLevel();return}
@@ -660,6 +725,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
       drawDevice(beacon.x,beacon.y,reducedMotion?1:1+0.25*(1-ph));
     }
     // each worm in turn (the second, from level 7, is drawn like the first: the two are told apart by their sound)
+    const canRide=mountable();
     for(const worm of worms){
       // worm: a moving ridge of sand with rings around its head; rings grow while it hunts.
       // At night its body and ridge are fainter, but the rings (pale on the dark sand) and its sound still give it away
@@ -716,7 +782,14 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
         k.drawCircle({pos:V(worm.x,worm.y),radius:C.wormR+ph*26,fill:false,outline:{width:hunt?3:2,color:ringCol},opacity:(1-ph)*ringOp});
       }
       const shakeX=worm.stuck>0&&!reducedMotion?Math.sin(t*40)*2:0;
-      if(vis>0)k.drawCircle({pos:V(worm.x+shakeX,worm.y),radius:C.wormR,color:col.worm,outline:{width:2,color:col.ink},opacity:faint});
+      // a worm you can mount (level 10 on): a pale gold glow pulses round its head
+      if(canRide===worm){const ph=(t*2)%1;
+        k.drawCircle({pos:V(worm.x,worm.y),radius:C.wormR*1.7,color:col.cardHi,opacity:0.35+0.15*Math.sin(t*6)});
+        k.drawCircle({pos:V(worm.x,worm.y),radius:C.wormR+4+ph*14,fill:false,outline:{width:2.5,color:col.cardHi},opacity:0.9*(1-ph)})}
+      // the worm you ride: a gold rim, which flickers over the ride's last rideWarn before it dives
+      const ridden=ride&&ride.w===worm,warn=ridden&&ride.t<=C.rideWarn;
+      const rim=ridden?{width:3,color:col.cardHi}:{width:2,color:col.ink};
+      if(vis>0)k.drawCircle({pos:V(worm.x+shakeX,worm.y),radius:C.wormR,color:col.worm,outline:rim,opacity:faint*(warn&&Math.sin(t*(reducedMotion?8:20))<0?0.45:1)});
     }
     // near misses: a brief spray of sand thrown out ahead and to the sides of the worm's head (none with reduced motion)
     for(const sp of sprays){
@@ -772,18 +845,20 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     // under the meter: what the worm is doing (it hears you; it is still going to where it heard you; or nothing, it roams)
     // (with two worms: stuck or searching if either is, under the sand only while both are)
     const anyStuck=worms.some(w=>w.stuck>0),anyHunt=worms.some(w=>w.state==='hunt'),allUnder=worms.every(w=>w.dive!=='up');
-    k.drawText({text:anyStuck?'The worm is stuck in the water':beacon?'The worms go for the device':loud?'NOISE: LOUD, the worm hears you':anyHunt?'Worm searching where it heard you':allUnder?'The worm is under the sand':'noise',pos:V(mx,my+18),size:12,color:hud});
+    k.drawText({text:ride?(ride.t<=C.rideWarn?'The worm is about to dive':'Riding the worm'):anyStuck?'The worm is stuck in the water':beacon?'The worms go for the device':loud?'NOISE: LOUD, the worm hears you':anyHunt?'Worm searching where it heard you':allUnder?'The worm is under the sand':'noise',pos:V(mx,my+18),size:12,color:hud});
     // level and its spice (screen space, top right)
     k.drawText({text:'Level '+level+' · '+levelSpice+'/'+targetOf(level),pos:V(k.width()-12,my),size:14,color:hud,anchor:'topright'});
     // the buttons for what you carry (levels-spec.md 2.11): the flask (Pour) and the device (Plant); dimmed on rock, where they do nothing
     const onRock=!!rockAt(P.x,P.y);
+    // Ride and Dismount (level 10 on) show a worm's head with a gold rim
     for(const b of buttons()){
-      const op=onRock?0.45:1;
-      k.drawCircle({pos:V(b.x,b.y),radius:b.r,color:col.btn,opacity:0.55*op,outline:{width:2,color:col.hudNight}});
+      const item=b.id==='water'||b.id==='device',op=onRock&&item?0.45:1;
+      k.drawCircle({pos:V(b.x,b.y),radius:b.r,color:col.btn,opacity:0.55*op,outline:{width:2,color:item?col.hudNight:col.cardHi}});
       k.pushTransform();k.pushTranslate(V(b.x,b.y-6));k.pushScale(V(1.5,1.5));
-      if(b.id==='water')drawFlask(0,0,1);else drawDevice(0,0,1);
+      if(b.id==='water')drawFlask(0,0,1);else if(b.id==='device')drawDevice(0,0,1);
+      else k.drawCircle({pos:V(0,0),radius:6,color:col.worm,outline:{width:1.5,color:col.cardHi}});
       k.popTransform();
-      k.drawText({text:b.id==='water'?'Pour':'Plant',pos:V(b.x,b.y+b.r*0.62),size:11,color:col.hudNight,anchor:'center',opacity:op});
+      k.drawText({text:{water:'Pour',device:'Plant',ride:'Ride',dismount:'Dismount'}[b.id],pos:V(b.x,b.y+b.r*0.62),size:b.id==='dismount'?9:11,color:col.hudNight,anchor:'center',opacity:op});
     }
     // floating joystick
     if(joy.id!==null){
@@ -829,9 +904,9 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     state:()=>({difficulty:settings.difficulty||'normal',joyR:C.joyR,ring,mark,x:P.x,y:P.y,noise,storm,stormStart:C.stormStart,score,alive,t,
       level,levelSpice,target:targetOf(level),card:!!card,cardNext:card?card.next:'',night:isNight(level),faster:isFaster(level),sharper:isSharper(level),hearAt:hearAt(),flask:flask?{x:flask.x,y:flask.y}:null,carried,device:device?{x:device.x,y:device.y}:null,carriedDevice,beacon:beacon?{x:beacon.x,y:beacon.y,t:beacon.t}:null,
       buttons:buttons(),view:{w:k.width(),h:k.height()},puddle:puddle?{x:puddle.x,y:puddle.y}:null,dark,rocks:rocks.map(o=>({x:o.x,y:o.y,r:o.r})),onRock:!!rockAt(P.x,P.y),cardEnd,worm:{x:worm.x,y:worm.y,start:{x:worm.sx,y:worm.sy},state:worm.state,dive:worm.dive,under:worm.dive!=='up',rise:worm.dive==='rise'?{x:worm.rx,y:worm.ry}:null,heard:worm.state==='hunt'?{x:worm.tx,y:worm.ty}:null,stuck:worm.stuck>0},
-      waves:hasWaves(level),wave:{phase:wavePhase(),left:wavePhase()==='surge'?C.stormCycle-wave:wavePhase()==='steady'?0:lullLast()-wave},two:hasTwo(level),worms:worms.map(w=>({x:w.x,y:w.y,start:{x:w.sx,y:w.sy},second:w.second,state:w.state,under:w.dive!=='up',stuck:w.stuck>0,heard:w.state==='hunt'?{x:w.tx,y:w.ty}:null,searchLeft:w.search})),spice:spice.map(s=>({x:s.x,y:s.y})),
+      waves:hasWaves(level),wave:{phase:wavePhase(),left:wavePhase()==='surge'?C.stormCycle-wave:wavePhase()==='steady'?0:lullLast()-wave},two:hasTwo(level),worms:worms.map(w=>({x:w.x,y:w.y,start:{x:w.sx,y:w.sy},second:w.second,state:w.state,under:w.dive!=='up',stuck:w.stuck>0,heard:w.state==='hunt'?{x:w.tx,y:w.ty}:null,searchLeft:w.search,ridden:!!ride&&ride.w===w,dive:w.dive})),spice:spice.map(s=>({x:s.x,y:s.y})),
       patch:patch?{pieces:patch.pieces.map(q=>({x:q.x,y:q.y})),left:patch.t}:null,nearMisses,nearRange:nearRange(),
-      visions:hasVisions(level),longer:huntsLonger(level),vision:vision?{left:C.visionLast-vision.t,scale:timeScale(),paths:vision.paths.map(p=>p.map(q=>({x:q.x,y:q.y})))}:null}),
+      visions:hasVisions(level),longer:huntsLonger(level),rides:hasRide(level),canRide:!!mountable(),ride:ride?{left:ride.t,worm:worms.indexOf(ride.w)}:null,vision:vision?{left:C.visionLast-vision.t,scale:timeScale(),paths:vision.paths.map(p=>p.map(q=>({x:q.x,y:q.y})))}:null}),
     destroy(){
       snd.stop();document.removeEventListener('keydown',key);
       canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);
