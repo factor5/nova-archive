@@ -8,7 +8,7 @@ When you remove fixed waits, lower BASELINE to the new count in the same pull re
 """
 import glob, os, re, sys
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-BASELINE = 149
+BASELINE = 148
 files = glob.glob(os.path.join(R, 'tests', '**', '*.py'), recursive=True) + glob.glob(os.path.join(R, 'games', '*', 'tests', '*.py'))
 pat = re.compile(r'wait_for_timeout\(|time\.sleep\(')
 n = sum(len(pat.findall(open(f, encoding='utf-8').read())) for f in files if os.path.basename(f) != 'check_waits.py')

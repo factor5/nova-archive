@@ -334,17 +334,21 @@ Feature: Spice Run (Dune)
     Then the worm came within the near-miss range of me on the rock, and no near miss was counted there
 
   @GM-74
-  Scenario: Level 8 has no visions; in level 9 a spice brings a vision showing the route each worm will take, and they take it
-    Given I am playing "Spice Run" fast from level 8 with a vision at every spice and two worms that roam but never hear me
+  Scenario: Level 8 has no visions; in level 9 a spice brings a vision
+    Given I am playing "Spice Run" fast from level 8 with a vision at every spice and still worms
     When I collect spice until the level is cleared
     Then no vision came in level 8
     And the vision card names "The spice opens your eyes; the worm searches longer"
     When I tap the vision card until it goes
-    And I wait for the second worm
     And I collect a spice and watch the vision
+    Then the sound log includes "vision"
+
+  @GM-76
+  Scenario: In level 9 a vision shows the route each worm will take, and they take it
+    Given I am playing "Spice Run" fast from level 9 with two worms that roam but never hear me, and a spice I pick up at once
+    When I watch the vision that comes at once
     Then the vision showed a route for each worm, starting at its head
     And each worm kept to the route its vision showed while the vision lasted
-    And the sound log includes "vision"
 
   @GM-75
   Scenario: In level 9 time runs slower while a vision shows, and at full speed again after it
