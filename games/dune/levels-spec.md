@@ -6,7 +6,7 @@ The run is a series of levels. Each level ends when you collect its spice target
 - General rules for all games: [`../README.md`](../README.md) (content rules in section 5, settings in 4.8, tests in 9.1, PRs in 9.4).
 - Engine contract: [`../engine/README.md`](../engine/README.md).
 
-**Where things stand:** levels 1 to 9 are built (level 9: visions, task 9 part 1, and longer hunts, task 9 part 2). Level 10, riding the worm, is agreed (task 10, 2.13); part 1 (riding from the puddle) is built, part 2 is not. Open questions are in section 5.
+**Where things stand:** levels 1 to 9 are built (level 9: visions, task 9 part 1, and longer hunts, task 9 part 2). Level 10, riding the worm, is built (task 10, 2.13: part 1 from the puddle, part 2 while silent). Open questions are in section 5.
 
 ## 1. The levels
 | Level | Spice target | New in this level | Running total |
@@ -139,8 +139,8 @@ Decided by the author in the task 9 Q&A (2026-12-03); idea 1 in `README.md` 10.1
 ### 2.13 Riding the worm (level 10 on)
 Decided by the author in the task 10 Q&A (2026-12-03); idea 4 in `README.md` 10.1, from plot moment 5 (the desert people ride the great worms). Values marked as first guesses are tuning for the phone playtest; points marked *(to confirm)* were filled in by Claude after the Q&A and are open to the author.
 - **When you can climb on** (two ways, author's choice "both ways"):
-  1. **A worm stuck in a water puddle** (2.7): while it is held there and you are within `mountRange` of its head, you can climb on. The puddle is used up. *(Part 1.)*
-  2. **A surfaced worm close by while you are silent:** either worm, above the sand and not diving, its head within `mountRange` of you, while your noise is inside the silent ring. *(Part 2.)*
+  1. **A worm stuck in a water puddle** (2.7): while it is held there and you are within `mountRange` of its head, you can climb on. The puddle is used up. *(Part 1, built.)*
+  2. **A surfaced worm close by while you are silent:** either worm, above the sand and not diving, its head within `mountRange` of you, while you are silent: walking inside the silent ring or standing still, once the noise of any running has died away to nothing (the noise meter empty). *(Part 2, built.)*
 - **Control:** a round **Ride** button joins Pour and Plant at the bottom right (2.11) while a worm can be mounted, R on a keyboard; the worm's head glows while the chance lasts. No tap on the worm itself and no mounting by walking into it, so the drag-anywhere joystick is never confused with a mount.
 - **The ride:** `rideLast` (10 s, author) at most. The joystick steers the worm, faster than you walk (`rideSpeed`, first guess), and the ridden worm cannot go onto rock (it slides along the edge) *(to confirm)*. Its wide head sweeps up any spice it passes over, at the normal value; that spice counts toward the target, so a ride can clear the level, and the vision card then ends the ride. Visions (2.12) still come and slow the ride too *(to confirm)*.
 - **What can still hurt you:** the storm: riding into it ends the run ("Lost in the storm"). The other worm cannot take you while you ride (author); it cannot hear you on a worm's back, so it roams, and the two worms pass through each other. No near misses count during a ride *(to confirm)*. The ridden worm ignores a beating device *(to confirm)*.
@@ -194,7 +194,8 @@ One PR each, from a new branch started from the latest `main`, each followed by 
 | 8, part 2 | Level 8: rich spice patches | #45 |
 | 9, part 1 | Level 9: visions | #47 |
 | 9, part 2 | Level 9: longer hunts | #48 |
-| 10, part 1 | Level 10: riding a worm stuck in the water | this PR |
+| 10, part 1 | Level 10: riding a worm stuck in the water | #50 |
+| 10, part 2 | Level 10: riding a surfaced worm while silent | this PR |
 
 ### Task 8: level 8, storm waves and rich spice patches (agreed 2026-12-01; built)
 - Design 2.10. No extra harder step (2.6). Two PRs, storm waves first, then rich patches, each with its own phone playtest.
@@ -209,7 +210,7 @@ One PR each, from a new branch started from the latest `main`, each followed by 
 ### Task 10: level 10, riding the worm (agreed 2026-12-03)
 - Design 2.13. No extra harder step (2.6). Two PRs, each with its own phone playtest.
 - **Part 1, riding from the puddle** (built): mounting a worm stuck in the water, the Ride and Dismount buttons, the 10 s ride with its warning, steering and sweeping spice, the storm still deadly and the other worm roaming, the card name and the How to play line (for now without the part 2 clause). Start at level offers level 10. `state()` has `rides` (whether the level has riding), `canRide` (a worm can be mounted now), `ride` (null, or the seconds `left` and the index of the `worm` you ride), and on each worm `ridden` and `dive`. Tests GM-79 to GM-83 (`README.md` section 8).
-- **Part 2, mounting while silent:** mounting a surfaced worm close by while you are silent.
+- **Part 2, mounting while silent** (built): mounting a surfaced worm close by while you are silent, the full How to play line. Silent means your noise has died away to nothing (it falls slowly after you stop running), so you must be quiet a moment, not only slow; the climb-on range is the same `mountRange`. Test GM-84 (`README.md` section 8).
 - **Tests** (wiring only, never the tuning, 6): no Ride in level 9; in level 10 the Ride button shows next to a stuck worm and mounts it; a ride ends by itself and by Dismount, leaving you on foot and the worm away from you; riding into the storm ends the run; the other worm does not take you while you ride; spice swept up during a ride counts. Part 2 adds: Ride shows next to a surfaced worm only while you are silent.
 
 ### Later (not in this plan)

@@ -1140,3 +1140,55 @@ def _steer_up(env):
 @step(r'the game over screen is headed "(?P<t>[^"]+)"')
 def _over_head(env, t):
     expect(env.page.locator('#gPanel h2')).to_have_text(t, timeout=T)
+
+
+# Riding a surfaced worm while silent (levels-spec.md 2.13, part 2). The worm stays where it surfaced, never hears you or dives, no
+# second worm, patch or vision, the storm stands still; you move slowly (a test value, so short key taps stop you at a set distance),
+# but running is as loud as ever. The check is that being silent is what offers the ride, not the climb-on range.
+@step(r'I am playing "Spice Run" fast from level 10 with a still worm that never hears me')
+def _playing_still10(env):
+    tuning = {'stormSpeed': 0, 'hearAt': 2, 'wormRoam': 0, 'wormHunt': 0, 'diveEvery': [1000, 1000], 'worm2At': 10000,
+              'patchAt': [10000, 10000], 'visionEvery': 10000, 'maxSpeed': 40}
+    start_playing(env, 'Spice Run', 3, opts={'level': 10, 'tuning': tuning})
+
+
+def _head_gap(s):
+    w = s['worms'][0]
+    return ((w['x'] - s['x']) ** 2 + (w['y'] - s['y']) ** 2) ** 0.5
+
+
+@step(r'I run up to the worm and stop close to it')
+def _run_up(env):
+    kb = env.page.keyboard
+    kb.down('Shift')
+    # within the climb-on range of any sensible tuning, well outside the catch distance (wormR + playerR, 22)
+    walk_to(env, lambda s: _head_gap(s) < 36, lambda s: s['worms'][0])
+    kb.up('Shift')
+    s = state(env)
+    assert s['alive'] and 28 < _head_gap(s) < 36 and s['noise'] > 0, (_head_gap(s), s['noise'])
+
+
+@step(r'no Ride button shows while my noise dies away')
+def _no_ride_loud(env):
+    s = state(env)
+    assert s['noise'] > 0 and not s['canRide'] and 'ride' not in [b['id'] for b in s['buttons']], s
+
+
+@step(r'I stand still until I am silent')
+def _until_silent(env):
+    env.page.wait_for_function('__gameState().noise === 0 || !__gameState().alive', timeout=10000)
+    assert state(env)['alive'], state(env)
+
+
+@step(r'I press R')
+def _press_r(env):
+    env.page.keyboard.press('r')
+
+
+@step(r'I ride the worm, sitting on its head')
+def _riding_any(env):
+    env.page.wait_for_function('!!__gameState().ride || !__gameState().alive', timeout=10000)
+    s = state(env)
+    assert s['alive'] and s['ride'] and s['worms'][s['ride']['worm']]['ridden'], s
+    w = s['worms'][s['ride']['worm']]
+    assert (w['x'] - s['x']) ** 2 + (w['y'] - s['y']) ** 2 < 15 ** 2, (w, s['x'], s['y'])

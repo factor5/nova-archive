@@ -423,6 +423,16 @@ Feature: Spice Run (Dune)
     And I steer the worm up into the storm
     Then the game over screen is headed "Lost in the storm"
 
+  @GM-84
+  Scenario: In level 10 a surfaced worm close by offers a ride only once I am silent
+    Given I am playing "Spice Run" fast from level 10 with a still worm that never hears me
+    When I run up to the worm and stop close to it
+    Then no Ride button shows while my noise dies away
+    When I stand still until I am silent
+    Then a Ride button shows
+    When I press R
+    Then I ride the worm, sitting on its head
+
   @GM-63 @mobile
   Scenario: With the playtest tools on, the settings panel still fits a phone in portrait and landscape
     Given the playtest tools are switched on
@@ -452,7 +462,7 @@ Feature: Spice Run (Dune)
     And from level 8 I notice a rich spice patch when it appears, by sight and by its shimmer, by day and at night, and going for it feels like a risk worth weighing
     And from level 9 a vision is clear by sight and sound, by day and at night, its routes are easy to follow and help me pick a way, and the slow motion feels like a reward, not an interruption
     And from level 9, when I go quiet, I can see and hear the worm searching where it last heard me, and slipping away still feels possible
-    And from level 10 a worm stuck in the water clearly invites a ride, the Ride button is easy to reach, steering the worm feels in control, the warning before it dives is clear, and getting off leaves me a fair chance
+    And from level 10 a worm stuck in the water clearly invites a ride, the Ride button is easy to reach, steering the worm feels in control, the warning before it dives is clear, and getting off leaves me a fair chance; creeping up silently to a surfaced worm to climb on feels tense but possible
     And a near miss is noticeable by sound, buzz and the spray of sand, without being annoying, and it comes only when the worm really nearly had me
     And the game-over line (level, time, near misses) is easy to read
     And pause, going to the background and coming back work

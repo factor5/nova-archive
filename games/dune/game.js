@@ -12,7 +12,7 @@
    and once a level a rich patch of spice appears far away, ahead of the first worm, and fades if it is not taken.
    From level 9 every fifth spice in a level brings a vision: time slows for a moment and a dotted line shows the route each worm
    will take over the next few seconds, and a hunting worm that loses you keeps searching where it last heard you for a while.
-   From level 10 you can ride a worm stuck in the water: its Ride button mounts it, the joystick steers it for a few seconds and its
+   From level 10 you can ride a worm stuck in the water, or a surfaced worm close by while you are silent: its Ride button mounts it, the joystick steers it for a few seconds and its
    head sweeps up spice; the storm still kills, the other worm cannot hear you; then it dives and drops you (or you dismount).
    A hunting worm that passes just outside catch range while you are off rock is a near miss: a hiss, a buzz and a spray of sand.
    The score is the run's total spice; the game-over line adds the level reached, the time played and the near misses.
@@ -60,7 +60,7 @@ const hasPatch=n=>n>=8;
 const hasVisions=n=>n>=9;
 /* Level 9 on (levels-spec.md 2.6): longer hunts, a worm that reaches where it heard you keeps searching there searchLonger seconds. */
 const huntsLonger=n=>n>=9;
-/* Level 10 on (levels-spec.md 2.13): riding the worm. Part 1: a worm stuck in a water puddle can be mounted. */
+/* Level 10 on (levels-spec.md 2.13): riding the worm, a worm stuck in a water puddle or a surfaced worm close by while you are silent. */
 const hasRide=n=>n>=10;
 
 export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameOver,settings={},test={}}){
@@ -466,13 +466,14 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
     if(Math.hypot(worm.x-last.x,worm.y-last.y)>5){worm.trail.unshift({x:worm.x,y:worm.y});worm.trail.length=C.wormLen}
   }
 
-  /* Riding the worm (levels-spec.md 2.13, level 10 on). Part 1: a worm stuck in a water puddle, its head within mountRange of you,
-     can be mounted with the Ride button (R). You sit on its head: the joystick steers it (rideSpeed, it never stops), it cannot go onto
+  /* Riding the worm (levels-spec.md 2.13, level 10 on). A worm stuck in a water puddle, or a surfaced worm while you are silent (your
+     noise has died away to nothing), its head within mountRange of you, can be mounted with the Ride button (R). You sit on its head: the joystick steers it (rideSpeed, it never stops), it cannot go onto
      rock, its head sweeps up spice within rideSweep. The other worm cannot hear you, so it roams. After rideLast (a warning over the last
      rideWarn) or on Dismount it dives and drops you where you are, in silence, and heads away from you, roaming, having lost you. */
   function mountable(){
     if(!hasRide(level)||ride||card||!alive||!playing)return null;
-    return worms.find(w=>w.stuck>0&&w.dive==='up'&&Math.hypot(w.x-P.x,w.y-P.y)<C.mountRange)||null;
+    const silent=noise<=0;
+    return worms.find(w=>(w.stuck>0||silent)&&w.dive==='up'&&Math.hypot(w.x-P.x,w.y-P.y)<C.mountRange)||null;
   }
   function mount(){
     const w=mountable();if(!w)return;
