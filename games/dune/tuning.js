@@ -69,6 +69,9 @@ export const C={
   visionSlow:0.5,     // the speed of time at the vision's deepest
   visionEase:0.6,     // seconds the slow motion takes to ease in, and to ease back out
   visionDot:9,        // units between the dots of a route
+  // longer hunts (levels-spec.md 2.6; level 9 on): a hunting worm that reaches where it heard you keeps searching there. First guesses
+  searchLonger:4,     // seconds it searches before it roams
+  searchR:36,         // it circles about this far round the place (its turning sets how close it can really keep)
   // joystick, in screen pixels: full speed at joyR; nothing within joyDead; joyCurve > 1 gives more room for slow, quiet walking
   joyR:110, joyDead:8, joyCurve:1.6
 };

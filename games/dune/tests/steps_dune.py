@@ -936,3 +936,77 @@ def _slower(env):
     after = [r for r in env.vis if not r['vision']]
     assert len(deep) > 5 and len(after) > 5, (len(deep), len(after))
     assert rate(deep) < 0.6 * rate(after), (rate(deep), rate(after))
+
+
+# Longer hunts (levels-spec.md 2.6, level 9 on). The worm never dives and hunts at a steady pace (no loud part), no second worm, no
+# patch or vision, the storm stands still, the search is short, and rocks are small (a worm searching beside a large rock circles the
+# rock, wide enough to come nearer you than the place); the checks are what the worm does once it reaches where it heard
+# you (roam at once, or keep hunting there and then roam), never how long it searches or how close it circles.
+HUNT_REC = """() => { window.__huntRec = []; const tick = () => { const s = window.__gameState && window.__gameState();
+  if (s) { const w = s.worms[0]; window.__huntRec.push({t: s.t, alive: s.alive, x: s.x, y: s.y, noise: s.noise, hearAt: s.hearAt,
+    state: w.state, wx: w.x, wy: w.y, heard: w.heard, search: w.searchLeft}); }
+  if (window.__huntRec.length < 100000) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }"""
+
+
+@step(r'I am playing "Spice Run" fast from level (?P<n>8|9) with a worm that never dives and no other worm')
+def _playing_hunt(env, n):
+    tuning = _still_storm_tuning(stormSpeed=0, hearAt=0.3, wormHunt=30, wormRoam=10, worm2At=10000, patchAt=[10000, 10000],
+                                 visionEvery=10000, searchLonger=2, rockMin=10, rockMax=10)
+    start_playing(env, 'Spice Run', 3, opts={'level': int(n), 'tuning': tuning})
+    env.page.evaluate(HUNT_REC)
+
+
+@step(r'I make a noise until the worm hunts me, then walk quietly away from where it heard me')
+def _noise_then_away(env):
+    kb, s = env.page.keyboard, state(env)
+    w = s['worms'][0]
+    # away from the worm, along the longer way across
+    key = 'ArrowRight' if w['x'] < s['x'] else 'ArrowLeft'
+    kb.down('Shift'); kb.down(key)
+    env.page.wait_for_function("__gameState().worms[0].state === 'hunt' || !__gameState().alive", timeout=10000)
+    kb.up('Shift')   # walking on without Shift is silent
+    env.page.wait_for_function('__gameState().noise <= __gameState().hearAt || !__gameState().alive', timeout=10000)
+    heard = state(env)['worms'][0]['heard']
+    env.page.wait_for_function(
+        f"(() => {{ const s = __gameState(); return Math.hypot(s.x - {heard['x']}, s.y - {heard['y']}) > 110 || !s.alive; }})()",
+        timeout=10000)
+    kb.up(key)
+    # then stand still until the worm has given up the hunt
+    env.page.wait_for_function("__gameState().worms[0].state === 'roam' || !__gameState().alive", timeout=30000)
+    env.hunt = env.page.evaluate('window.__huntRec')
+    assert env.hunt[-1]['alive'], env.hunt[-1]
+
+
+def _after_quiet(rec):
+    """The samples from when the heard place stopped moving (you went quiet) to the end, with that place."""
+    i = max(i for i, r in enumerate(rec) if r['noise'] > r['hearAt'])
+    heard = next(r['heard'] for r in rec[i + 1:] if r['heard'])
+    return rec[i + 1:], heard
+
+
+def _d(r, p): return ((r['wx'] - p['x']) ** 2 + (r['wy'] - p['y']) ** 2) ** 0.5
+
+
+@step(r'the worm went back to roaming as soon as it reached where it heard me')
+def _gave_up(env):
+    rec, heard = _after_quiet(env.hunt)
+    hunting = [r for r in rec if r['state'] == 'hunt']
+    assert hunting and all(r['search'] == 0 for r in rec), [r['search'] for r in rec if r['search']][:1]
+    # it stopped hunting at its closest to the place (beside a rock, as close as the rock lets it get), within a frame's move
+    assert _d(hunting[-1], heard) <= min(_d(r, heard) for r in hunting) + 4, (_d(hunting[-1], heard), heard)
+    assert rec[-1]['state'] == 'roam', rec[-1]
+
+
+@step(r'the worm kept hunting round where it heard me after it got there, then roamed')
+def _searched(env):
+    rec, heard = _after_quiet(env.hunt)
+    i = next(i for i, r in enumerate(rec) if r['search'] > 0)
+    searching = [r for r in rec[i:] if r['search'] > 0]
+    assert len(searching) > 5, len(searching)
+    # the search started on arrival: at its closest to the place so far, within a frame's move
+    assert _d(rec[i], heard) <= min(_d(r, heard) for r in rec[:i + 1]) + 4, (_d(rec[i], heard), heard)
+    for r in searching:
+        assert r['state'] == 'hunt' and r['heard'] == heard, (r, heard)
+        # round the place, not after you
+        assert _d(r, heard) < _d(r, {'x': r['x'], 'y': r['y']}), (r, heard)
+    assert rec[-1]['state'] == 'roam' and rec[-1]['search'] == 0, rec[-1]
