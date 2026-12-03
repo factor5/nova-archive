@@ -163,7 +163,7 @@ In `tests/dune.feature` (the shared shell is covered by `tests/features/13-games
 - GM-09: the keyboard moves the player.
 - GM-10: dragging moves the player, and a long drag makes noise.
 - GM-11: a full run (fixed seed, 3× speed) collects spice, ends, and keeps the best score.
-- GM-16: changing direction after a long drag is immediate (the base follows the thumb).
+- GM-16: changing direction after a long drag is immediate (the base follows the thumb): the player comes back left (a wait for that, not a fixed time).
 - GM-18: turning the phone mid-run keeps the game going.
 - GM-22: a full run plays its key sounds (start, footsteps, spice, the ending, new best) and vibrates (spice, the ending, new best). Only that each moment fires; how it sounds is for the playtest.
 
@@ -196,8 +196,9 @@ In `tests/dune.feature` (the shared shell is covered by `tests/features/13-games
 - GM-69: level 7 has no rich patch; in level 8 one appears with 3 to 5 pieces, none on rock or in the storm, and plays its shimmer (the patch comes at once).
 - GM-70: in level 8 every piece of a rich patch picked up counts toward the level target and the score, plays the rich chime, and the patch is gone once emptied (the patch comes at once and lasts, no other spice, the storm stands still, a worm that never hears you).
 - GM-71: in level 8 a rich patch left alone is gone once it fades, and no other comes in that level (the patch comes at once and fades soon). Only that it goes, never the tuned times.
-- GM-74: starting at level 8 no vision comes (a vision at every spice through the test hook), the card names "The spice opens your eyes; the worm searches longer", and in level 9 a spice brings a vision with a route for each of the two worms, starting at its head; each worm keeps to its route while the vision lasts, and the vision plays its sound (worms that roam but never hear you and never dive, the storm stands still).
+- GM-74: starting at level 8 no vision comes (a vision at every spice through the test hook), the card names "The spice opens your eyes; the worm searches longer", and in level 9 a spice brings a vision with its sound (still worms, the storm stands still).
 - GM-75: in level 9 game time runs slower in the middle of a vision than after it (a long, deep vision through the test hook; only slower, never the tuned depth or length).
+- GM-76: in level 9 a vision shows a route for each of the two worms, starting at its head, and each worm keeps to its route while the vision lasts (you stand still and pick up the one spice at once, both worms are there from the start and roam slowly, never hearing you or diving, so nothing can end the run by chance).
 - GM-61: in level 7 both worms hunt you by your noise and neither goes onto rock while you stand on one (the worms always hear you and never dive, the second comes at once, the storm stands still).
 
 **Polish** (section 10.4)

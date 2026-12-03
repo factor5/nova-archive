@@ -1,5 +1,5 @@
 """Steps for games/dune/tests/dune.feature (Spice Run). Shared helpers and steps (moving, turning the phone) come from tests/steps/games.py."""
-from playwright.sync_api import expect
+from playwright.sync_api import expect, TimeoutError as PwTimeout
 from steps.common import step, T
 from steps.games import state, phase, start_playing, audio, GAME
 
@@ -74,7 +74,10 @@ def _drag_turn(env):
     env.page.wait_for_timeout(200)
     env.x0 = state(env)['x']
     env.page.mouse.move(x + 120 - 200, y, steps=4)
-    env.page.wait_for_timeout(500)
+    # wait for the game to move the player, not a fixed time: on a loaded machine half a second can be a single frame (CI on #47).
+    # A fixed base would keep the drag to the right, so the player would never come back left and the next step fails
+    try: env.page.wait_for_function(f'__gameState().x < {env.x0 - 10} || !__gameState().alive', timeout=8000)
+    except PwTimeout: pass
 
 
 @step(r'the player has moved left since the turn')
@@ -837,17 +840,30 @@ VISION_REC = """() => { window.__visionRec = []; const tick = () => { const s = 
   if (window.__visionRec.length < 100000) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }"""
 
 
-# set here, so the check on where a route starts knows how far a worm can have moved since the vision began (the recorder may first
-# see the vision a frame or more after it started, several game steps on a slow machine)
-VISION_ROAM, VISION_LAST = 15, 3
-
-
-@step(r'I am playing "Spice Run" fast from level 8 with a vision at every spice and two worms that roam but never hear me')
+@step(r'I am playing "Spice Run" fast from level 8 with a vision at every spice and still worms')
 def _playing_vision8(env):
-    tuning = {'wormRoam': VISION_ROAM, 'hearAt': 2, 'diveEvery': [1000, 1000], 'stormSpeed': 0, 'targets': [2], 'visionEvery': 1,
-              'worm2At': 0.5, 'visionLast': VISION_LAST}
-    start_playing(env, 'Spice Run', 3, opts={'level': 8, 'tuning': tuning})
+    start_playing(env, 'Spice Run', 3, opts={'level': 8, 'tuning': _still_storm_tuning(stormSpeed=0, targets=[2], visionEvery=1)})
     env.page.evaluate(VISION_REC)
+
+
+# The routes: the player stands still and picks up the one spice at once (from anywhere, none comes back), with both worms already
+# there, so a vision starts in the first moment and nothing can end the run by chance while the worms roam. Set here, so the check
+# on where a route starts knows how far a worm can have moved since the vision began (the recorder may first see the vision a frame
+# or more after it started, several game steps on a slow machine).
+VISION_ROAM, VISION_LAST = 10, 4   # slow enough that neither worm can reach you (it surfaces 140 away) before the vision ends
+
+
+@step(r'I am playing "Spice Run" fast from level 9 with two worms that roam but never hear me, and a spice I pick up at once')
+def _playing_routes(env):
+    tuning = {'wormRoam': VISION_ROAM, 'hearAt': 2, 'diveEvery': [1000, 1000], 'stormSpeed': 0, 'targets': [5], 'visionEvery': 1,
+              'worm2At': 0, 'spiceCount': 1, 'pickup': 10000, 'respawn': 10000, 'visionLast': VISION_LAST}
+    start_playing(env, 'Spice Run', 3, opts={'level': 9, 'tuning': tuning})
+    env.page.evaluate(VISION_REC)
+
+
+@step(r'I watch the vision that comes at once')
+def _watch_at_once(env):
+    _watch_vision(env)
 
 
 @step(r'I am playing "Spice Run" fast from level 9 with a long vision at every spice and still worms')
@@ -869,6 +885,10 @@ def _no_vision8(env):
 def _collect_watch(env, after=None):
     n = state(env)['score']
     walk_to_spice(env, lambda s: s['score'] > n)
+    _watch_vision(env, after)
+
+
+def _watch_vision(env, after=None):
     env.page.wait_for_function('__gameState().vision || !__gameState().alive', timeout=20000)
     env.page.wait_for_function('!__gameState().vision || !__gameState().alive', timeout=30000)
     if after:   # a while at full speed after it
