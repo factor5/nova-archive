@@ -6,7 +6,7 @@ The run is a series of levels. Each level ends when you collect its spice target
 - General rules for all games: [`../README.md`](../README.md) (content rules in section 5, settings in 4.8, tests in 9.1, PRs in 9.4).
 - Engine contract: [`../engine/README.md`](../engine/README.md).
 
-**Where things stand:** levels 1 to 9 are built (level 9: visions, task 9 part 1, and longer hunts, task 9 part 2). Level 10, riding the worm, is agreed (task 10, 2.13) and not built yet. Open questions are in section 5.
+**Where things stand:** levels 1 to 9 are built (level 9: visions, task 9 part 1, and longer hunts, task 9 part 2). Level 10, riding the worm, is agreed (task 10, 2.13); part 1 (riding from the puddle) is built, part 2 is not. Open questions are in section 5.
 
 ## 1. The levels
 | Level | Spice target | New in this level | Running total |
@@ -125,7 +125,7 @@ Decided by the author in the task 8 Q&A (2026-12-01). Rich patches fit the book 
 ### 2.11 Screens and controls
 - **HUD:** "Level 2 · 5/12" in the canvas at the top right (the noise meter is at the top left).
 - **Game over:** "Reached level N" under the score, through the engine's optional detail line (`onGameOver(score, reason, {detail})`, see `../engine/README.md`). The tips stay keyed by reason.
-- **Water and device buttons** (task 7 part 2): two round buttons drawn in the canvas at the bottom right replace the tap to pour, since both can be carried at once: Pour (the flask) and Plant (the device), right-aligned, the flask in the corner whenever you carry it, `btnR` 28 px. Each shows only while you carry its item, dimmed while you stand on rock. A touch on a button never starts the joystick, so a second thumb can press it while the first drags. Keyboard: Space pours, E plants (next to WASD).
+- **Water and device buttons** (task 7 part 2): two round buttons drawn in the canvas at the bottom right replace the tap to pour, since both can be carried at once: Pour (the flask) and Plant (the device), right-aligned, the flask in the corner whenever you carry it, `btnR` 28 px. From level 10 Ride shows left of them while a worm can be mounted; during a ride only Dismount shows, in the corner (2.13). Each shows only while you carry its item, dimmed while you stand on rock. A touch on a button never starts the joystick, so a second thumb can press it while the first drags. Keyboard: Space pours, E plants (next to WASD), R rides or dismounts.
 - **State** (`state()`, for tests): `level`, `levelSpice`, `target`, whether the card shows, `cardNext`, `night`, the rocks, `faster`, `flask`, `carried`, `puddle`, `sharper`, `hearAt`, `two`, `device` (on the ground), `carriedDevice`, `beacon` (the planted device and the time it still beats), `buttons` (each `id`, `x`, `y`, `r` in canvas pixels) with `view` (the canvas size), `waves` and `wave` (the storm's `phase` and the seconds `left` in it, 2.10), `patch` (null, or its `pieces` and the seconds `left` before they are gone, 2.10), `visions` and `vision` (2.12, task 9), `longer` (2.6), and `worms` (each with `x`, `y`, `start`, `second`, `state`, `under`, `stuck`, `heard`, where it is heading while it hunts, and `searchLeft`); `worm` is the first worm, with its `dive` phase and the `rise` point while the ring shows.
 
 ### 2.12 Visions (level 9 on)
@@ -193,7 +193,8 @@ One PR each, from a new branch started from the latest `main`, each followed by 
 | 8, part 1 | Level 8: storm waves | #43 |
 | 8, part 2 | Level 8: rich spice patches | #45 |
 | 9, part 1 | Level 9: visions | #47 |
-| 9, part 2 | Level 9: longer hunts | this PR |
+| 9, part 2 | Level 9: longer hunts | #48 |
+| 10, part 1 | Level 10: riding a worm stuck in the water | this PR |
 
 ### Task 8: level 8, storm waves and rich spice patches (agreed 2026-12-01; built)
 - Design 2.10. No extra harder step (2.6). Two PRs, storm waves first, then rich patches, each with its own phone playtest.
@@ -207,7 +208,7 @@ One PR each, from a new branch started from the latest `main`, each followed by 
 
 ### Task 10: level 10, riding the worm (agreed 2026-12-03)
 - Design 2.13. No extra harder step (2.6). Two PRs, each with its own phone playtest.
-- **Part 1, riding from the puddle:** mounting a worm stuck in the water, the Ride and Dismount buttons, the 10 s ride with its warning, steering and sweeping spice, the storm still deadly and the other worm roaming, the card name and the How to play line. Start at level offers level 10.
+- **Part 1, riding from the puddle** (built): mounting a worm stuck in the water, the Ride and Dismount buttons, the 10 s ride with its warning, steering and sweeping spice, the storm still deadly and the other worm roaming, the card name and the How to play line (for now without the part 2 clause). Start at level offers level 10. `state()` has `rides` (whether the level has riding), `canRide` (a worm can be mounted now), `ride` (null, or the seconds `left` and the index of the `worm` you ride), and on each worm `ridden` and `dive`. Tests GM-79 to GM-83 (`README.md` section 8).
 - **Part 2, mounting while silent:** mounting a surfaced worm close by while you are silent.
 - **Tests** (wiring only, never the tuning, 6): no Ride in level 9; in level 10 the Ride button shows next to a stuck worm and mounts it; a ride ends by itself and by Dismount, leaving you on foot and the worm away from you; riding into the storm ends the run; the other worm does not take you while you ride; spice swept up during a ride counts. Part 2 adds: Ride shows next to a surfaced worm only while you are silent.
 

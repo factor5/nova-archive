@@ -1025,3 +1025,118 @@ def _searched(env):
         # round the place, not after you
         assert _d(r, heard) < _d(r, {'x': r['x'], 'y': r['y']}), (r, heard)
     assert rec[-1]['state'] == 'roam' and rec[-1]['search'] == 0, rec[-1]
+
+
+# Riding the worm (levels-spec.md 2.13, level 10 on). The worm always hears you, hunts slowly, never dives on its own and stays stuck at
+# the puddle long (so the test can climb on before it frees itself); the storm stands still, and no patch or vision comes. A second worm,
+# where wanted, comes at once. Rides last long (so the steering is not a race) or briefly (so the test sees one end); "the storm close"
+# starts the storm lower, so steering up reaches it. The checks are the riding rules, never how fast or how long a ride is.
+@step(r'I am playing "Spice Run" fast from level (?P<n>9|10) with a slow worm that always hears me and stays stuck(?P<two>, a second worm)?(?:,? and (?P<rides>long|short) rides)?(?:,? long rides)?(?P<storm> and the storm close)?')
+def _playing_ride(env, n, two=None, rides=None, storm=None):
+    tuning = {'stormSpeed': 0, 'hearAt': -1, 'wormHunt': 10, 'wormHuntLoud': 0, 'puddleLast': 120, 'diveEvery': [1000, 1000],
+              'wormStuck': 120, 'worm2At': 0.5 if two else 10000, 'patchAt': [10000, 10000], 'visionEvery': 10000,
+              'rideLast': 3 if rides == 'short' else 120}
+    if storm: tuning['stormStart'] = 80
+    # a long ride is steered with short key taps toward a spice: slower and turning tighter, so the worm cannot circle it
+    if rides != 'short': tuning.update({'rideSpeed': 60, 'rideTurn': 8})
+    # the second worm comes far slower, so it cannot reach you before the first is stuck in the water
+    if two: tuning['worm2Slow'] = 0.3
+    start_playing(env, 'Spice Run', 3, opts={'level': int(n), 'tuning': tuning})
+    if two: env.page.wait_for_function('__gameState().worms.length > 1', timeout=10000)
+
+
+@step(r'level (?P<n>\d+) has (?P<no>no )?riding')
+def _rides(env, n, no=None):
+    s = state(env)
+    assert s['alive'] and not s['card'] and s['level'] == int(n), s
+    assert s['rides'] == (not no) and s['ride'] is None, s
+
+
+@step(r'(?P<no>no|a) Ride button shows')
+def _ride_btn(env, no):
+    s = state(env)
+    ids = [b['id'] for b in s['buttons']]
+    assert ('ride' in ids) == (no == 'a') and s['canRide'] == (no == 'a'), (ids, s['canRide'])
+
+
+@step(r'I stand still until a worm reaches the puddle')
+def _wait_any_stuck(env):
+    env.page.wait_for_function('__gameState().worms.some(w => w.stuck) || !__gameState().alive', timeout=30000)
+    assert state(env)['alive'], state(env)
+
+
+@step(r'I tap the "(?P<which>ride|dismount)" button')
+def _tap_ride(env, which):
+    tap_button(env, which)
+
+
+@step(r'I ride the worm that was stuck, sitting on its head')
+def _riding(env):
+    s = state(env)
+    assert s['alive'] and s['ride'], s
+    w = s['worms'][s['ride']['worm']]
+    assert w['ridden'] and not w['stuck'] and not w['under'], w
+    assert (w['x'] - s['x']) ** 2 + (w['y'] - s['y']) ** 2 < 15 ** 2, (w, s['x'], s['y'])
+    assert [b['id'] for b in s['buttons']] == ['dismount'], s['buttons']
+    env.rode = s['ride']['worm']
+
+
+@step(r'I steer the worm to the nearest spice')
+def _steer_spice(env):
+    env.score0 = state(env)['score']
+    near = lambda s: min(s['spice'], key=lambda p: (p['x'] - s['x']) ** 2 + (p['y'] - s['y']) ** 2)
+    walk_to(env, lambda s: s['score'] > env.score0 or not s['ride'], near)
+
+
+@step(r'the spice counted while I still ride')
+def _rode_spice(env):
+    s = state(env)
+    assert s['alive'] and s['ride'] and s['score'] > env.score0 and s['levelSpice'] > 0, s
+
+
+@step(r'I am on foot and the worm I rode is going under the sand')
+def _off(env):
+    s = state(env)
+    assert s['alive'] and s['ride'] is None and s['noise'] == 0, s
+    w = s['worms'][env.rode]
+    # (it may hunt again at once: the test worm hears even silence)
+    assert not w['ridden'] and w['dive'] in ('sink', 'under'), w
+    ids = [b['id'] for b in s['buttons']]
+    assert 'ride' not in ids and 'dismount' not in ids, ids
+
+
+RIDE_REC = """() => { window.__rideRec = []; const tick = () => { const s = window.__gameState && window.__gameState();
+  if (s) window.__rideRec.push({alive: s.alive, ride: s.ride, worms: s.worms.map(w => ({state: w.state, ridden: w.ridden}))});
+  if (window.__rideRec.length < 100000) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }"""
+
+
+@step(r'I press R and wait for the ride to end')
+def _ride_r(env):
+    env.page.evaluate(RIDE_REC)
+    env.page.keyboard.press('r')
+    env.page.wait_for_function('!!__gameState().ride || !__gameState().alive', timeout=10000)
+    env.rode = state(env)['ride']['worm']
+    env.page.wait_for_function('!__gameState().ride || !__gameState().alive', timeout=20000)
+    env.rec = env.page.evaluate('window.__rideRec')
+
+
+@step(r'the other worm did not hunt me while I rode, and I am still alive')
+def _other_roams(env):
+    riding = [r for r in env.rec if r['ride']]
+    assert len(riding) > 5, len(riding)
+    for r in riding:
+        assert r['alive'], r
+        others = [w for i, w in enumerate(r['worms']) if i != r['ride']['worm']]
+        assert others and all(w['state'] == 'roam' for w in others), r
+
+
+@step(r'I steer the worm up into the storm')
+def _steer_up(env):
+    env.page.keyboard.down('ArrowUp')
+    env.page.wait_for_selector(GAME + '[data-phase=over]', timeout=20000)
+    env.page.keyboard.up('ArrowUp')
+
+
+@step(r'the game over screen is headed "(?P<t>[^"]+)"')
+def _over_head(env, t):
+    expect(env.page.locator('#gPanel h2')).to_have_text(t, timeout=T)
