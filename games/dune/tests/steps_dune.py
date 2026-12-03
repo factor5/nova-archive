@@ -1143,12 +1143,12 @@ def _over_head(env, t):
 
 
 # Riding a surfaced worm while silent (levels-spec.md 2.13, part 2). The worm stays where it surfaced, never hears you or dives, no
-# second worm, patch or vision, the storm stands still; you move slowly (a test value, so short key taps stop you at a set distance),
-# but running is as loud as ever. The check is that being silent is what offers the ride, not the climb-on range.
+# second worm, patch or vision, the storm stands still; you move slowly (a test value, so short key taps stop you near a set distance
+# even when a loaded machine holds a key longer: CI on #52 overshot by 10 units at maxSpeed 40), but running is as loud as ever. The check is that being silent is what offers the ride, not the climb-on range.
 @step(r'I am playing "Spice Run" fast from level 10 with a still worm that never hears me')
 def _playing_still10(env):
     tuning = {'stormSpeed': 0, 'hearAt': 2, 'wormRoam': 0, 'wormHunt': 0, 'diveEvery': [1000, 1000], 'worm2At': 10000,
-              'patchAt': [10000, 10000], 'visionEvery': 10000, 'maxSpeed': 40}
+              'patchAt': [10000, 10000], 'visionEvery': 10000, 'maxSpeed': 15}
     start_playing(env, 'Spice Run', 3, opts={'level': 10, 'tuning': tuning})
 
 
@@ -1161,11 +1161,11 @@ def _head_gap(s):
 def _run_up(env):
     kb = env.page.keyboard
     kb.down('Shift')
-    # within the climb-on range of any sensible tuning, well outside the catch distance (wormR + playerR, 22)
-    walk_to(env, lambda s: _head_gap(s) < 36, lambda s: s['worms'][0])
+    # stop within the climb-on range of any sensible tuning, with room to overshoot before the catch distance (wormR + playerR, 22)
+    walk_to(env, lambda s: _head_gap(s) < 38, lambda s: s['worms'][0])
     kb.up('Shift')
     s = state(env)
-    assert s['alive'] and 28 < _head_gap(s) < 36 and s['noise'] > 0, (_head_gap(s), s['noise'])
+    assert s['alive'] and 22 < _head_gap(s) < 38 and s['noise'] > 0, (_head_gap(s), s['noise'])
 
 
 @step(r'no Ride button shows while my noise dies away')
