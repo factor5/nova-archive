@@ -1,6 +1,6 @@
 # Slippage (*Doomsday Book*)
 
-The fourth book game, the first after the cap of 3 was lifted (section 2 of [`../README.md`](../README.md)). This folder is its self-contained package; the engine contract is in [`../engine/README.md`](../engine/README.md). Decisions were settled in a Q&A with the author on 2026-12-03. The nursing phase is built (PR 1, in `beta`); the drop-point map follows (section 10).
+This folder is its self-contained package; the engine contract is in [`../engine/README.md`](../engine/README.md). Decisions were settled in a Q&A with the author on 2026-12-03. The nursing phase is built (PR 1, in `beta`); the drop-point map follows (section 10).
 
 ## 1. Overview
 | | |
