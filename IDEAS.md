@@ -13,7 +13,7 @@ A scratchpad for features to add later. Move items to "Done" when they ship.
 - Themes: Nova (dark), Paper (light), Terminal, Dune and Auto, with a theme picker (synced with your account)
 
 ## Games
-- **Book games**: small playable games based on winner books. *Dune* (Spice Run) released; *The Forever War* (Long Tour) released; *Neuromancer* (Icebreaker) released; *Doomsday Book* (Slippage) spec agreed. More games, one at a time; the beta switch shows only while a game is in beta. "Books with a game" in the Library's Show filter. A Settings panel in every game (sound, vibration, and difficulty and options where the game has them; Spice Run first). Everything in [`games/`](games/README.md): engine plus one package per game
+- **Book games**: small playable games based on winner books. *Dune* (Spice Run) released; *The Forever War* (Long Tour) released; *Neuromancer* (Icebreaker) released; *Doomsday Book* (Hold the Bleed) redesign agreed, rebuild next. More games, one at a time; the beta switch shows only while a game is in beta. "Books with a game" in the Library's Show filter. A Settings panel in every game (sound, vibration, and difficulty and options where the game has them; Spice Run first). Everything in [`games/`](games/README.md): engine plus one package per game
 
 ## Themes
 - Per-theme accent colours, or a user-picked accent
