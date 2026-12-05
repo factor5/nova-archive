@@ -12,7 +12,7 @@ from playwright.sync_api import expect
 from steps.common import step, go_tab, go_book, card, T
 
 SEED = 7
-BOOK_OF = {'Spice Run': 'Dune', 'Long Tour': 'The Forever War', 'Icebreaker': 'Neuromancer', 'Slippage': 'Doomsday Book'}
+BOOK_OF = {'Spice Run': 'Dune', 'Long Tour': 'The Forever War', 'Icebreaker': 'Neuromancer', 'Hold the Bleed': 'Doomsday Book'}
 GAME = '#gameRoot'
 
 
