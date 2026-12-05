@@ -1,25 +1,22 @@
-# Slippage (*Doomsday Book*)
+# Hold the Bleed (*Doomsday Book*)
 
-This folder is its self-contained package; the engine contract is in [`../engine/README.md`](../engine/README.md). Decisions were settled in a Q&A with the author on 2026-12-03. The nursing phase is built (PR 1, in `beta`); the drop-point map follows (section 10).
+This folder is its self-contained package; the engine contract is in [`../engine/README.md`](../engine/README.md). The first design (*Slippage*, a real-time nursing game) was settled on 2026-12-03 and built in `beta`. After playing it the author rejected it (2026-12-05: "much darker, grim and desperate"; the gameplay was "kind of meaningless, requires no thinking, reflexes, speed or whatever"). This README is the **redesign agreed in a Q&A with the author on 2026-12-05**. Until the rebuild PR lands, the code in this folder is still the old nursing game.
 
 ## 1. Overview
 | | |
 |---|---|
 | Book | *Doomsday Book*, Connie Willis (`doomsday-book--connie-willis`; Hugo 1993, Nebula 1992, Locus 1993) |
-| Game | Slippage, tap-to-move nursing game in a plague village, then a short map puzzle to the drop point |
-| Slug | `doomsday-book` |
-| Status | `beta`: rough playable nursing phase (PR 1); the drop-point map is next |
+| Game | Hold the Bleed: a turn-based containment puzzle with cards in a plague village |
+| Slug | `doomsday-book` (unchanged) |
+| Status | `beta`; the rebuild replaces the old nursing game in place |
 | Identity and text | `game.json` |
-| Logic and drawing | `game.js` |
-| Village logic (houses, fever, spread, losses) | `village.js` |
-| Tuning | `tuning.js` |
-| Sound and vibration | `sounds.js` (section 9) |
+| Tuning, including the deck | `tuning.js` |
 | Frame | `frame.css` (section 5) |
 | Tests | `tests/doomsday-book.feature`, `tests/steps_doomsday-book.py` (section 8) |
 
-**Why this game:** the heart of the book is a historian who cannot catch the plague nursing a village that can. One person, too many sick, and only choosing where to be: a tap-only time-management game, a kind not yet in the app (the earlier games are drag-to-move survival, a shooter and a tap puzzle). The run ends the way the book does, when the net opens again and she has to find her way back to the drop.
+**Why this game:** she is the only one in the village who understands how plague spreads, and it does not help. Every day she can see exactly where it will go next and has only a few terrible ways to stop it: board up a road, move a family, nail a sick house shut. The deaths fill her deck with grief until she can barely act. The grimness is in the choices, not in the pictures.
 
-**Title (author's choice):** *Slippage*, the net's own word for landing at the wrong time. She meant to arrive decades earlier and slipped into the plague year; the whole story turns on it.
+**Title (author's choice, 2026-12-05):** *Hold the Bleed*, replacing *Slippage*. The plague bleeds from house to house, and every day is spent trying to hold it.
 
 ## 2. Plot moments (approved by the author, 2026-12-03)
 Written in our own words; no names, generic terms ("the historian", "the mentor", "the technician", "the priest", "the net").
@@ -29,112 +26,125 @@ Written in our own words; no names, generic terms ("the historian", "the mentor"
 | # | Moment | Use in the game |
 |---|---|---|
 | 1 | A historian from future Oxford is sent back through the time net to a village in the 1320s. | Intro line |
-| 2 | The technician who set the coordinates falls ill with a new flu; Oxford is quarantined, the net is shut, and she is stranded. | Intro line; why the rescue window is days away |
-| 3 | She arrives ill in the plague year, 1348, loses the drop point, pretends to have lost her memory, and is taken in by the family at the manor. | The **drop-point map** (4.6): she has to find her way back |
-| 4 | She cannot catch the plague, and nurses the dying alongside the village priest. | The **nursing phase**, the core loop (4.2 to 4.5) |
-| 5 | Her mentor recovers, comes through the net with a boy, and finds her as the last one left alive. | The **rescue window** that ends the nursing phase |
+| 2 | The technician who set the coordinates falls ill with a new flu; Oxford is quarantined, the net is shut, and she is stranded. | Intro line; why the net opens only on the last day |
+| 3 | She arrives ill in the plague year, 1348, loses the drop point, pretends to have lost her memory, and is taken in by the family at the manor. | The drop-point phase, kept for later (4.8) |
+| 4 | She cannot catch the plague, and nurses the dying alongside the village priest. | The **containment days**, the core loop (4.1 to 4.6) |
+| 5 | Her mentor recovers, comes through the net with a boy, and finds her as the last one left alive. | The **net opening** that ends a run |
 
 ## 3. Text in the game
-Final wording is drafted in the build PR from the approved moments, in our own words, and goes in `game.json` (`intro`, `help`, `tips`). Draft:
+Final wording is drafted in the rebuild PR, in our own words, and goes in `game.json` (`intro`, `help`, `tips`). Draft:
 
-- **Blurb** (book page): "Slipped into the plague year, you can't catch it, but everyone around you can. Nurse the village until the net opens, then find your way back to the drop."
-- **Intro** (from moments 1 to 3): "You were meant to land decades earlier. The net slipped, Oxford shut it behind you, and the plague has just reached the village."
+- **Blurb:** "The plague moves from house to house and you can see where it goes next. Board up the roads, seal the sick in, bury the dead. Hold until the net opens."
+- **Intro:** "You can't catch it. Everyone else can. The net is shut, the ground is frozen, and the plague has reached the village."
 - **How to play:**
-  - "Tap a house to go there. While you stay, the fever inside goes down."
-  - "A fever left too long spreads to the house next door."
-  - "Hold on until the net opens. Everyone still alive then is your score."
-- **Score label:** "Saved".
-- **Tips** (game-over screen), one per way a run ends badly: a run where everyone was lost (nursing phase), and *Stranded* (missed the window, PR 2).
+  - "Each dawn the arrows show where the plague will spread at dusk."
+  - "Tap a card, then tap a house or a road. End the day when you are done."
+  - "Every death adds a grief card to your deck. Bury the dead to get one back."
+- **Score label:** "Alive".
+- **Tips**, one per way a run ends badly: *Broken* (a hand of only grief) and *The village is silent* (everyone lost).
 
 ## 4. Design sheet
 
 ### 4.1 Run shape
-1. **Nursing phase** (the core loop, PR 1): a fixed-length stretch of winter days, about 3 minutes, until the rescue window opens.
-2. **Drop-point phase** (PR 2): a short map puzzle to reach the drop before the window closes.
+- A fixed number of **days** (first guess: 10). On the last dusk **the net opens** and the run ends.
+- **Score: "Alive"**, the number of villagers still alive when the net opens. Most runs end with few.
+- A run ends early as **Broken** when her whole hand is grief cards, and as **The village is silent** when everyone is dead. Both end with a score of 0.
 
-Fixed length, so every run has a clear finish, as the book's rescue does (author's choice: "hold until the rescue").
+### 4.2 The village (fixed)
+- **One fixed village** for every run (author's choice: "let's try with a fixed one and see how it goes"), so it can be learned like a puzzle. Random villages are a later option only if the author asks.
+- A small grid of **houses joined by roads** (first guess: about 9 houses, the church and the manor among them), seen from above on one screen.
+- Each house shows how many people live in it. A house can be **well**, **sick**, **sealed**, **dead** (holding unburied dead) or **empty**.
+- The plague starts in one or two houses on day 1. The layout and the start are written in the code as data, so they can be changed after a playtest.
 
-### 4.2 Village and controls (nursing phase)
-- The village is **one screen of houses** (the manor, the church, cottages), seen from above, with the historian as a small figure.
-- **Tap a house** (or click): she walks there. While she stands at a house, the fever of the villager inside goes down. That is the whole control; no joystick, no menus, no remedy choice.
-- The game is about **choosing where to be**: one historian, too many sick.
+### 4.3 A day
+1. **Dawn:** she draws her hand. **Arrows** show exactly where the plague will spread at dusk. The spread is decided in advance and never random, so each day is a puzzle with full information.
+2. **Her turn:** tap a card, then tap its target (a house or a road). Play as many cards from the hand as she wants, then tap **End day**.
+3. **Dusk**, in this order:
+   1. Spread along each arrow that is still open.
+   2. Each sick house that was not tended loses one person.
+   3. One grief card goes into the deck for each death.
+   4. A bell tolls once for each death.
+4. Cards that were not played are discarded. When the draw pile runs out, the discards are shuffled into a new one.
 
-### 4.3 Sickness and spread
-- Each sick villager has a **fever** that rises over time and is shown on the house (a glow or bar, told apart by shape as well as colour).
-- The plague **starts in one house** (the traveller who brought it) and spreads **house to neighbour**: a fever left at its peak too long passes to the next house. Where she stands slows the spread, so the player can plan.
-- A fever that stays at the peak too long and is not tended means that villager is **lost**.
-- **As built (PR 1), first guesses for the playtest:** a fever at the peak passes to one well house next door, then again every few seconds while it stays at the peak; tending brings it below the peak at once, which stops both the spread and the loss. When a tended fever reaches 0 it **breaks** and the villager is well again, but can catch it again later from next door. The house where she stands never catches it. The plague starts in a house away from the green, where she starts. The layout (nine houses: the church, the manor and seven cottages, and which are next door) is in `village.js`.
+### 4.4 Spread (first guesses, tuned in playtests)
+- A **sick** house spreads to one road-connected well house each dusk.
+- A **dead** house (unburied dead) spreads too, along all its roads. That is why the dead have to be buried.
+- A **boarded** road stops all spread for the rest of the run.
+- A **sealed** house never spreads.
+- A house that catches it becomes sick. An empty house does not catch it.
+- A sick house whose people all die becomes a dead house.
 
-### 4.4 Losses (shown gently)
-Author's choice: losses are shown, gently, not grimly. A lost villager's **house candle goes out and a bell tolls**. Nothing gory; shapes drawn in code. A lost villager stays lost for the rest of the run.
+### 4.5 Cards
+Author's choices: a **hand of 4 from a starting deck of 10**. The mix is **configurable** in `tuning.js`; the first mix is the balanced one.
 
-### 4.5 Score and end of the nursing phase
-- **Score: "Saved"**, the number of villagers alive when the rescue window opens.
-- If everyone is lost before the window, the run ends early with a score of 0 (and its tip).
-- In PR 1 the run ends when the window opens, with the score. From PR 2 that moment starts the drop-point phase instead.
-- **As built (PR 1):** the canvas shows the days until the net opens (a bar and "Day 2 of 6") and "Alive 7 of 9". The top bar's score is set only when the run ends: the alive count starts at 9 and only falls, so reporting it during the run would sound the engine's "passed your best" cue at once.
+| Card | First count | Effect |
+|---|---|---|
+| Board up | 3 | Close one road for good. |
+| Tend | 2 | Sit with one sick house. No one there dies tonight. A house tended on enough nights recovers (first guess: 2). |
+| Move | 2 | Move a well family to an empty house. |
+| Bury | 2 | Clear a dead house so it stops spreading, and remove one grief card from the deck. |
+| Seal | 1 | Nail a sick house shut. It never spreads again and can never be tended; one person inside dies each night until none are left. Its dead stay sealed and do not spread. |
+| **Grief** | 0 at the start | Added once for each death. Does nothing; it only takes a slot in the hand. |
 
-### 4.6 Drop-point phase (PR 2)
-- A **small map** of tracks, the wood and landmarks out of the village. **Tap the turnings in the right order** to find the drop point: a tiny mapping puzzle (author's choice over a drag-to-walk or a lead-the-survivors walk).
-- A short timer: the window stays open only so long.
-- **Reaching the drop banks the score** (villagers saved). **Missing the window ends the run as "Stranded" with no score.** So the walk is a real risk, but nursing makes the score.
-- Exact map layout, size and timer are decided when PR 2 starts (a short follow-up Q&A if needed).
+Tend is a card (author's choice), not a free action.
+
+### 4.6 Deaths, shown bleak but not graphic
+Author's choice: **bleak, not graphic**. Shrouded bodies at the doorways, dead houses marked, boards nailed over sealed doors, a bell for each death, and a tally that only grows. No gore and no close-ups of the disease. No screen flashes with reduced motion.
 
 ### 4.7 World and art
 - Same world rule as the other games: the shorter side of the play area is always 360 units, and the village stays centred and scaled when the phone turns.
-- Shapes drawn in code: a snowy winter village, warm candlelit windows, fever shown on the houses.
-- No screen flashes with reduced motion.
+- Night and winter, frozen ground, dim light. Shapes drawn in code, no image files.
+- The cards are drawn in the game area, below the village in portrait and beside it in landscape (worked out in the build).
 
 ### 4.8 Left out on purpose (section 9.3 of the main spec)
-Until the author has played the core loop twice: no Oxford half of the story, no difficulty or options, no story screens, no remedies or supplies to carry.
+Until the author has played the core loop twice:
+- **The drop-point phase** (moment 3: when the net opens, find the way back to the drop) is **kept for later** (author's choice), as a possible PR after that.
+- No random villages, no difficulty settings, no story screens, no Oxford half, no priest's trust rule, and no extra cards (such as burning a house).
 
 ## 5. Decorative frame
-`frame.css`, loaded only when the game opens. CSS and inline SVG only. Author's choice: **two-era split**.
-- A medieval border (manuscript-style vines and corners) with a thin modern "net" line running through it, a nod to the time travel.
-- Panels in the same style. Clearly different from the app's themes and from the other three games' frames.
+`frame.css`, loaded only when the game opens. CSS and inline SVG only. Author's choice (2026-12-05): **rough timber and sackcloth**, replacing the two-era manuscript frame.
+- Splintered boards, rope and nails for the border, like the wall of a pest house. Panels look like coarse sackcloth.
+- Colours of soot, ash and old wood. No gilt and no sci-fi trace.
+- Clearly different from the app's themes and from the other three games' frames.
 
 ## 6. Tuning
-All values are in `tuning.js` (the village layout in `village.js`). First guesses, checked by the author's playtests, not by tests:
+All values are in `tuning.js`, including the starting deck. They are first guesses, checked by the author's playtests and not by tests:
 
 | Value | First guess |
 |---|---|
-| Run length | 180 s, shown as 6 days |
-| Houses | 9 (church, manor, 7 cottages) |
-| Fever rise | 0 to the peak in about 14 s |
-| Tending | the peak to broken in about 6 s |
-| A fever just caught from next door | 25% |
-| The first house at the start | 85% |
-| At the peak before it spreads | 4 s (then again every 4 s) |
-| At the peak before the villager is lost | 12 s |
-| Walking speed | 110 units/s (the village is 360 across) |
-| Tap reach around a house | 46 units |
+| Days until the net opens | 10 |
+| Hand | 4 cards |
+| Starting deck | 10: Board up 3, Tend 2, Move 2, Bury 2, Seal 1 |
+| Houses | about 9, fixed layout |
+| Deaths in an untended sick house | 1 a night |
+| Tended nights for a house to recover | 2 |
+| Grief per death | 1 card |
 
 ## 7. Playtest log
 | Round | Feedback | Change | PR |
 |---|---|---|---|
-| — | (spec) | Spec agreed in the author's Q&A (2026-12-03) | #54 |
-| — | (first build) | Rough playable nursing phase in `beta` | this PR |
+| — | (spec) | First spec (*Slippage*) agreed in the author's Q&A (2026-12-03) | #54 |
+| — | (first build) | Rough playable nursing phase in `beta` | — |
+| 1 | Not dark enough; the frame and tone are wrong; the gameplay needs no thinking, reflexes or speed (2026-12-05) | Redesigned in a Q&A: *Hold the Bleed*, a turn-based containment puzzle with grief cards; timber and sackcloth frame | this PR |
 
 ## 8. Game-specific tests
-Author's choice: **smoke plus logic**. In `tests/doomsday-book.feature`, steps in `tests/steps_doomsday-book.py`. No tests for tuning values; no fixed waits (game time and randomness driven by `window.__gameTest`).
-- Smoke with a fixed seed: the game loads, a tap on a house moves her there, tending lowers that house's fever, a run ends.
-- Logic that could break silently: the plague spreads only to neighbouring houses; a lost villager stays lost; the score is the number of villagers alive when the window opens; the best score is kept.
-- PR 2 adds: the right turnings reach the drop and bank the score; missing the window ends the run as "Stranded" with no score.
+Author's choice: **smoke plus logic**. In `tests/doomsday-book.feature`, steps in `tests/steps_doomsday-book.py`. No tests for tuning values; no fixed waits (the shuffle is driven by `window.__gameTest`).
+- The old nursing scenarios GM-85 to GM-91 are removed in the rebuild. Their ids are retired and never reused; new scenarios take the next free ids.
+- Smoke with a fixed seed: the game loads, playing a card on a target changes the board, End day runs the dusk, and a run ends at the net with the score kept as the best.
+- Logic that could break silently:
+  - Spread happens only along open roads, never across a boarded one and never out of a sealed house.
+  - The arrows shown at dawn are exactly the spread that happens at dusk if nothing is played.
+  - Each death adds exactly one grief card, and Bury removes one.
+  - The dead stay dead.
+  - The deck plus discards plus hand always holds every card.
+  - A hand of only grief ends the run as Broken.
 - Manual: the playtest checklist on the phone (`../README.md` 9.2).
-- As built (PR 1):
-  - GM-85 (smoke): with seed 7 and a shorter run, a tap on the first sick house walks her there and her tending breaks the fever; when the net opens, the run ends with "The net opens", the score is the number still alive, the key sounds played, and the best score is kept.
-  - GM-86: tapping a house walks her there and she stays.
-  - GM-87: 200 villages run in the page with `village.js`: every house's neighbours list it back; every spread went to a well house next door where she was not standing.
-  - GM-88: in the same 200 villages, no lost villager ever comes back.
-  - GM-89: with a deadly plague (test tuning) and no taps, everyone is lost and the run ends early with 0, "The whole village lost" and its tip; the spread and bell sounds played.
-  - GM-90: turning the phone mid-run keeps the game going with the whole village on the screen.
-  - GM-91 (manual): the playtest checklist on the phone.
 
 ## 9. Sound and vibration
-Sound effects only, made in code on the engine's audio service, designed in the build PR. Key moments: arriving at a house, a fever breaking, the plague reaching a new house, a villager lost (a soft tolling bell, with a vibration), the net opening.
+Sound effects only, made in code on the engine's audio service and designed in the build PR. They stay low and sparse: hammering when a road is boarded or a house sealed, a spade in frozen ground for Bury, the plague reaching a house, and a single bell for each death (with a vibration). The net opening is a thin, cold tone, not a triumph.
 
-## 10. Build plan (author's choice)
-1. This PR: spec (docs only).
-2. ~~PR 1: rough playable **nursing phase** in `beta` (the run ends when the window opens), with tests.~~ Built (this PR). The author plays it.
-3. PR 2: the **drop-point map** phase, after the author has played the nursing phase.
-4. Playtest rounds, then the success test (`../README.md` section 2).
+## 10. Build plan
+1. ~~First spec and rough nursing phase (*Slippage*)~~: built, played and rejected (2026-12-05).
+2. This PR: the redesign spec (docs only).
+3. Rebuild PR: replace the nursing game in place with the containment days, the new title, the new frame, sounds and tests, still in `beta`.
+4. Playtest rounds, then the success test (`../README.md` section 2). The drop-point phase can be considered only after the core loop has been played twice.
