@@ -1,45 +1,53 @@
-/* Slippage (Doomsday Book): decorative frame. Loaded by the game shell only when this game opens (meta.frame).
-   Two eras (README.md 5): a medieval manuscript border, vellum and oxblood with gilt vine corners, and a thin modern "net" line,
-   a cool blue rule, running through it. Clearly different from the app's themes and the other games' frames.
-   All ornaments are drawn here (CSS and inline SVG), no image files. */
+/* Hold the Bleed (Doomsday Book): decorative frame. Loaded by the game shell only when this game opens (meta.frame).
+   Rough timber and sackcloth (README.md 5): splintered boards with nails and a rope for the border, like the wall of a pest house;
+   panels of coarse sackcloth. Soot, ash and old wood; no gilt and no sci-fi trace. Clearly different from the app's themes and
+   the other games' frames. All ornaments are drawn here (CSS and inline SVG), no image files. */
 .game-doomsday-book{
-  --f-ink:#14100c; --f-vellum:#e9dcc0; --f-vellum2:#d6c49e; --f-ox:#6e1f1a; --f-gilt:#c9a24a; --f-net:#58c4ff; --f-text:#2a1e14; --f-mute:#6b5a44;
-  background:var(--f-ink) radial-gradient(120% 80% at 50% 0%,rgba(201,162,74,.14),transparent 60%);color:var(--f-vellum)}
+  --f-soot:#0c0d10; --f-wood:#4a3826; --f-wood2:#6b5236; --f-grain:#2e2318; --f-nail:#8d8a84; --f-sack:#a89474; --f-sack2:#8a7658;
+  --f-ash:#cfc7b6; --f-text:#221a12; --f-mute:#5a4a36; --f-blood:#7a1d18;
+  background:var(--f-soot);color:var(--f-ash)}
 
-/* top bar: oxblood band with a gilt rule and the net line under it; a serif title */
-.game-doomsday-book .gbar{position:relative;background:linear-gradient(180deg,#7d2620,var(--f-ox));margin-bottom:6px;
-  box-shadow:inset 0 -2px 0 var(--f-gilt)}
-.game-doomsday-book .gbar::after{content:"";position:absolute;left:8%;right:8%;bottom:-4px;height:1px;pointer-events:none;
-  background:linear-gradient(90deg,transparent,var(--f-net) 25%,var(--f-net) 75%,transparent);box-shadow:0 0 6px var(--f-net)}
-.game-doomsday-book .gtitle{font-family:'Palatino Linotype',Palatino,'Book Antiqua',Georgia,serif;font-variant:small-caps;letter-spacing:.08em;
-  color:var(--f-vellum);text-align:center}
-.game-doomsday-book .gbar .gbtn{background:transparent;color:var(--f-vellum);border-color:rgba(233,220,192,.6)}
-.game-doomsday-book .gscore{color:var(--f-vellum);font-family:Georgia,serif}
+/* top bar: one rough plank, its grain in thin dark lines */
+.game-doomsday-book .gbar{background:
+    repeating-linear-gradient(180deg,transparent 0 5px,rgba(0,0,0,.16) 5px 6px),
+    linear-gradient(180deg,var(--f-wood2),var(--f-wood));
+  margin-bottom:6px;box-shadow:inset 0 -2px 0 var(--f-grain),0 2px 0 rgba(0,0,0,.5)}
+.game-doomsday-book .gtitle{font-family:Georgia,'Times New Roman',serif;letter-spacing:.06em;color:var(--f-ash);text-align:center;
+  text-shadow:0 1px 0 #000}
+.game-doomsday-book .gbar .gbtn{background:rgba(0,0,0,.25);color:var(--f-ash);border-color:rgba(207,199,182,.45)}
+.game-doomsday-book .gscore{color:var(--f-ash);font-family:Georgia,serif}
 
-/* frame around the play area: a vellum border with a double oxblood rule; the net line runs through the middle of the border */
-.game-doomsday-book .gframe{margin:0 6px 6px;padding:9px;border-radius:3px;
-  background:linear-gradient(var(--f-vellum),var(--f-vellum2));
-  box-shadow:inset 0 0 0 2px var(--f-ox),inset 0 0 0 4px var(--f-vellum),inset 0 0 0 5px var(--f-ox)}
-.game-doomsday-book .gframe::before{content:"";position:absolute;inset:4px;pointer-events:none;z-index:1;border-radius:2px;
-  border:1px dashed rgba(88,196,255,.75)}
-.game-doomsday-book .gstage{box-shadow:0 0 0 1px var(--f-ox),0 0 0 2px var(--f-gilt)}
+/* frame around the play area: boards nailed edge to edge, with a rope run along the inside */
+.game-doomsday-book .gframe{margin:0 6px 6px;padding:10px;border-radius:2px;
+  background:
+    repeating-linear-gradient(90deg,transparent 0 37px,rgba(0,0,0,.45) 37px 39px),
+    repeating-linear-gradient(180deg,transparent 0 3px,rgba(0,0,0,.12) 3px 4px),
+    linear-gradient(180deg,var(--f-wood2),var(--f-wood));
+  box-shadow:inset 0 0 0 1px var(--f-grain),inset 0 0 12px rgba(0,0,0,.6)}
+.game-doomsday-book .gframe::before{content:"";position:absolute;inset:5px;pointer-events:none;z-index:1;border-radius:3px;
+  border:2px dashed rgba(168,148,116,.55)}
+.game-doomsday-book .gstage{box-shadow:0 0 0 2px var(--f-grain),0 0 0 3px rgba(0,0,0,.7)}
 
-/* corners: a gilt vine curl with a leaf and a berry, and a small blue node where the net line meets it */
+/* corners: a crossed brace of two splintered boards held by nails */
 .game-doomsday-book .gc{display:block;position:absolute;width:34px;height:34px;z-index:2;pointer-events:none;
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Cpath d='M4 30C4 14 14 4 30 4' fill='none' stroke='%23c9a24a' stroke-width='2.2'/%3E%3Cpath d='M9 30c0-6 3-10 9-12M30 9c-6 0-10 3-12 9' fill='none' stroke='%236e1f1a' stroke-width='1.4'/%3E%3Cpath d='M15 13c3-5 8-6 11-5c-1 4-6 7-11 5z' fill='%236e7f3a'/%3E%3Ccircle cx='9' cy='10' r='3' fill='%236e1f1a' stroke='%23c9a24a' stroke-width='1'/%3E%3Ccircle cx='4' cy='30' r='2' fill='%2358c4ff'/%3E%3Ccircle cx='30' cy='4' r='2' fill='%2358c4ff'/%3E%3C/svg%3E") center/contain no-repeat}
-.game-doomsday-book .gc.tl{left:-3px;top:-3px}
-.game-doomsday-book .gc.tr{right:-3px;top:-3px;transform:scaleX(-1)}
-.game-doomsday-book .gc.bl{left:-3px;bottom:-3px;transform:scaleY(-1)}
-.game-doomsday-book .gc.br{right:-3px;bottom:-3px;transform:scale(-1,-1)}
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Cpath d='M1 8h29l3 3-3 2H1z' fill='%236b5236' stroke='%232e2318'/%3E%3Cpath d='M8 1v29l3 3 2-3V1z' fill='%235a4430' stroke='%232e2318'/%3E%3Cpath d='M14 10l5 1M3 12l6-1M10 22l1 6' stroke='%232e2318' stroke-width='.8'/%3E%3Ccircle cx='10.5' cy='10.5' r='2' fill='%238d8a84' stroke='%23222' stroke-width='.6'/%3E%3Ccircle cx='25' cy='10.5' r='1.5' fill='%238d8a84'/%3E%3Ccircle cx='10.5' cy='25' r='1.5' fill='%238d8a84'/%3E%3C/svg%3E") center/contain no-repeat}
+.game-doomsday-book .gc.tl{left:-4px;top:-4px}
+.game-doomsday-book .gc.tr{right:-4px;top:-4px;transform:scaleX(-1)}
+.game-doomsday-book .gc.bl{left:-4px;bottom:-4px;transform:scaleY(-1)}
+.game-doomsday-book .gc.br{right:-4px;bottom:-4px;transform:scale(-1,-1)}
 
-/* panels: a vellum page with an oxblood border, a gilt rule and the net line */
-.game-doomsday-book .gpanel{z-index:3;background:linear-gradient(180deg,rgba(236,224,198,.98),rgba(214,196,158,.98));color:var(--f-text);
-  border:2px solid var(--f-ox);border-radius:4px;box-shadow:0 0 0 3px var(--f-gilt),0 0 0 4px var(--f-ink)}
-.game-doomsday-book .gpanel::before{content:"";display:block;height:1px;margin:-2px 10% 10px;background:var(--f-net);box-shadow:0 0 4px var(--f-net)}
-.game-doomsday-book .gpanel h2{font-family:'Palatino Linotype',Palatino,'Book Antiqua',Georgia,serif;font-variant:small-caps;letter-spacing:.04em;color:var(--f-ox)}
+/* panels: coarse sackcloth, its weave in two directions, stitched along the edge */
+.game-doomsday-book .gpanel{z-index:3;color:var(--f-text);border-radius:2px;
+  background:
+    repeating-linear-gradient(0deg,transparent 0 2px,rgba(60,44,26,.13) 2px 3px),
+    repeating-linear-gradient(90deg,transparent 0 2px,rgba(60,44,26,.13) 2px 3px),
+    linear-gradient(180deg,var(--f-sack),var(--f-sack2));
+  border:2px solid var(--f-grain);box-shadow:0 0 0 4px var(--f-wood),0 0 0 5px #000,0 8px 24px rgba(0,0,0,.6)}
+.game-doomsday-book .gpanel::before{content:"";display:block;margin:-4px 2px 10px;border-top:2px dashed rgba(34,26,18,.55)}
+.game-doomsday-book .gpanel h2{font-family:Georgia,'Times New Roman',serif;letter-spacing:.03em;color:var(--f-blood)}
 .game-doomsday-book .gpanel .gintro{color:var(--f-text);font-style:italic}
-.game-doomsday-book .gpanel .gtip{border-top:1px solid rgba(110,31,26,.35);padding-top:8px;opacity:1}
-.game-doomsday-book .gpanel .gbtn{background:var(--f-ox);color:var(--f-vellum);border-color:var(--f-gilt)}
+.game-doomsday-book .gpanel .gtip{border-top:1px dashed rgba(34,26,18,.5);padding-top:8px;opacity:1}
+.game-doomsday-book .gpanel .gbtn{background:var(--f-wood);color:var(--f-ash);border-color:var(--f-grain)}
 .game-doomsday-book .gpanel .gbtn.ghost{background:transparent;color:var(--f-text);border-color:var(--f-mute)}
 .game-doomsday-book .gpanel .gdetail,.game-doomsday-book .gpanel .gnote{color:var(--f-mute)}
-.game-doomsday-book .gbtn:focus-visible{outline-color:var(--f-net)}
+.game-doomsday-book .gbtn:focus-visible{outline-color:var(--f-ash)}

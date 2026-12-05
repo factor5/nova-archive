@@ -3,21 +3,22 @@ export default [
  {
   "slug": "doomsday-book",
   "bookId": "doomsday-book--connie-willis",
-  "title": "Slippage",
-  "genre": "Tap-to-move nursing",
-  "blurb": "Slipped into the plague year, you can't catch it, but everyone around you can. Nurse the village until the net opens.",
+  "title": "Hold the Bleed",
+  "genre": "Turn-based containment",
+  "blurb": "The plague moves from house to house and you can see where it goes next. Board up the roads, seal the sick in, bury the dead. Hold until the net opens.",
   "status": "beta",
-  "scoreLabel": "Saved",
-  "background": "#18202c",
+  "scoreLabel": "Alive",
+  "background": "#0c0d10",
   "frame": true,
-  "intro": "You were meant to land decades earlier. The net slipped, Oxford shut it behind you, and the plague has just reached the village.",
+  "intro": "You can't catch it. Everyone else can. The net is shut, the ground is frozen, and the plague has reached the village.",
   "help": [
-   "Tap a house to go there (or click). While you stay, the fever inside goes down.",
-   "A fever left at its peak too long spreads to the house next door, and then the villager is lost.",
-   "Hold on until the net opens. Everyone still alive then is your score."
+   "Each dawn the arrows show where the plague will spread at dusk.",
+   "Tap a card, then tap a house or a road. End the day when you are done.",
+   "Every death adds a grief card to your deck. Bury the dead to take one back."
   ],
   "tips": {
-   "The whole village lost": "Tip: a red ring means the fever is at its peak and about to spread. Go there first, and stay until the fever breaks."
+   "Broken": "Tip: grief clogs your hand. Bury the dead early: it stops their houses spreading and takes a grief card away.",
+   "The village is silent": "Tip: one card can save a street. Board up the road an arrow runs along before it reaches a full house."
   }
  },
  {
