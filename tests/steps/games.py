@@ -149,6 +149,15 @@ def _score0(env): expect(env.page.locator('#gScore')).to_have_text('0')
 def _closed(env): expect(env.page.locator(GAME)).to_have_count(0)
 
 
+@step(r"the game's text is drawn from a texture of the running game")
+def _font_tex(env):
+    """Every font KAPLAY has cached (_fonts) holds its glyphs in a texture of the running game's graphics context (_k.gfx.ggl),
+    not of a game that was closed: a texture of a closed game draws every glyph as a black block (GM-92)."""
+    env.page.evaluate("import('/games/engine/vendor/kaplay.mjs').then(m=>{window.__kaplayMod=m})")
+    env.page.wait_for_function("""(()=>{const m=window.__kaplayMod,f=Object.values(m._fonts);
+      return f.length>0&&f.every(x=>x.font.tex.ctx===m._k.gfx.ggl)})()""", timeout=T)
+
+
 @step(r'I go back in the browser')
 def _back(env): env.page.go_back(); env.page.wait_for_selector('.bpage', timeout=T)
 

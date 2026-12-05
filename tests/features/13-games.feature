@@ -172,3 +172,14 @@ Feature: Book games: the shared game shell
     Then the book page shows the game "Spice Run" with a Play button
     When I open the book page for "The Forever War"
     Then the book page shows the game "Long Tour" with a Play button
+
+  @GM-92
+  Scenario: Text in the game draws again after leaving a game and playing again
+    KAPLAY caches its font texture between games; drawn from the last game's dead texture, all canvas text showed as black blocks.
+    Given I am playing "Spice Run" from its book page
+    When I tap the game button "← Book"
+    Then the game screen is closed
+    When I tap Play
+    And I tap the game button "Start"
+    Then the game is running
+    And the game's text is drawn from a texture of the running game

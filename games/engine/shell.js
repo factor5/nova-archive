@@ -2,7 +2,7 @@
    the loop and the KAPLAY setup. The game draws in a canvas; everything else here is plain HTML so it stays accessible and testable.
    Knows nothing about the host app: the host passes the game's manifest (game.json) and a few callbacks.
    The contract for game packages is in games/engine/README.md. */
-import kaplay,{_k} from './vendor/kaplay.mjs';
+import kaplay,{_k,_fonts} from './vendor/kaplay.mjs';
 import {createAudio,uiSounds} from './audio.js';
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -66,6 +66,9 @@ export async function open(g,opts){
   document.documentElement.classList.add('game-open');
   const $=s=>root.querySelector(s);
   const canvas=$('#gCanvas'),panel=$('#gPanel');
+  // KAPLAY caches each font's glyph texture in module state, and that texture belongs to the last game's WebGL context: reused on
+  // a new canvas, every text draws as black blocks. Empty it here, not in close(): quit() still draws one last frame, refilling it.
+  for(const f in _fonts)delete _fonts[f];
   const k=kaplay({canvas,root:root.querySelector('.gstage'),global:false,debug:false,loadingScreen:false,burp:false,backgroundAudio:false,touchToMouse:false,
     maxFPS:60,pixelDensity:Math.min(2,window.devicePixelRatio||1),background:meta.background||'#000000',focus:false});
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;

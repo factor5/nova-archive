@@ -7,7 +7,7 @@ The layer every book game runs in: the full-screen game screen, the loop, sound 
 | `shell.js` | Opens and closes the game screen, runs the loop, shows the panels, handles pause and auto-pause |
 | `audio.js` | Sound and vibration service (Web Audio, no sound files), plus the sounds every game shares |
 | `shell.css` | Default look of the game screen (loaded by `shell.js` on first open) |
-| `vendor/kaplay.mjs` | KAPLAY 3001.0.19, MIT ([`vendor/kaplay.LICENSE.md`](vendor/kaplay.LICENSE.md)), unchanged except the source map line |
+| `vendor/kaplay.mjs` | KAPLAY 3001.0.19, MIT ([`vendor/kaplay.LICENSE.md`](vendor/kaplay.LICENSE.md)), unchanged except the source map line and one export: the font cache as `_fonts` (see Behaviour) |
 
 ## Host API
 ```js
@@ -102,5 +102,5 @@ Rules: CSS and inline SVG only; leave the play area at least the screen width mi
 - Phases: `start` → `play` ⇄ `paused` → `over` → `play` (Play again). Exposed as `#gameRoot[data-phase]`, with the score in `data-score`.
 - Auto-pause when the page is hidden or loses focus; Escape or P pauses; M turns sound on or off.
 - On narrow screens (480 px or less) the back button shows only its arrow, to leave room for the title.
-- KAPLAY runs with `global: false`, `maxFPS: 60`, pixel density at most 2, and the game stage as `root` (otherwise it restyles the host's `<html>` and `<body>`). After `quit()` the engine clears KAPLAY's module state (`_k.k = null`) so the next game starts clean.
+- KAPLAY runs with `global: false`, `maxFPS: 60`, pixel density at most 2, and the game stage as `root` (otherwise it restyles the host's `<html>` and `<body>`). After `quit()` the engine clears KAPLAY's module state (`_k.k = null`) so the next game starts clean, and before each `kaplay()` it empties KAPLAY's font cache (`_fonts`). That cache holds a glyph texture tied to the last canvas's WebGL context: left in place, every text in the next game drew as black blocks. It is emptied at start, not on close, because `quit()` draws one more frame and refills it.
 - Test hook: if `window.__gameTest = {seed, speed, game}` is set before the engine loads, it uses that seed, runs the game `speed` times faster, passes `game` (optional) to the game as `test`, and exposes `window.__gameState()` and `window.__gameAudio()` (`{log, state, sound, vibration}`: the names of the sounds played and `vibrate:<name>` for each vibration, and the audio context state).
