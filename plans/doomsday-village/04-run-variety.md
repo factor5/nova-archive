@@ -14,7 +14,9 @@ Already seeded by [The plague model](03-plague-model.md): each villager's hidden
 
 2026-12-12, the author accepted every recommendation in one round ("all yes").
 
-**Principle.** The rules and the map stay fixed and learnable; each **run** differs only in hidden state set by its seed. The rules can be mastered, a run cannot be memorized.
+**Principle.** Two parts come from [the author's source design](source-design.md): a fixed, learnable village map (section 6; procedural villages put off, section 12) and largely deterministic rules, with uncertainty from incomplete information and unknown individual circumstances (section 5). Decided here (the agent's proposal, accepted by the author): each **run** also differs in a hidden start set by its seed. The source names a fixed map as a memorization risk (section 1); the seeded start is this ticket's answer to it, so the rules can be mastered but a run cannot be memorized.
+
+2026-12-12, wording corrected at the author's request ("was this on the new concept? i think it was not"): the first version presented the whole principle as one decision. The author chose to keep the decision and ask about seeded individual circumstances in [Resources and cooperation](06-resources-and-cooperation.md).
 
 **Starting sickness.** On day 1, one **starting case** is Sick and shown on the first dawn report, and 1 or 2 more are Incubating, hidden, in other households. The seed picks them; the counts are tuning values. Day 1 gives a clue to act on while the unseen danger sits elsewhere.
 
