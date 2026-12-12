@@ -15,14 +15,19 @@ A fresh spec for the third Doomsday Book game, approved by the author: a turn-ba
   - **First build: the core loop plus about two dilemmas.** Endings, acts and the journal wait for the scope rule (9.3).
   - **Phone first**, portrait and landscape, touch only.
   - **No names from the novel**: villagers are invented people or roles (5).
-  - **Title later** (its own ticket).
+  - **Title: *The Weight of the Living*** (see [Title](14-title.md)).
+  - **Phaser 4 replaces KAPLAY for this game** (author, 2026-12-12); the other three games stay on KAPLAY for now. Recorded in [ADR 0001](../../docs/adr/0001-phaser-and-three-layers.md).
+  - **Three layers**: game presentation (Phaser: rendering, animation, input, cameras, audio), game domain and simulation (rules, entities, turns; no Phaser), game infrastructure (save and load, settings, persistence, platform services). In the author's words: "your game simulation can be tested independently of Phaser. You could even replace the rendering engine later without rewriting the game rules." The simulation lives in `games/doomsday-book/sim/`, the scenes in `games/doomsday-book/scenes/`, and a repo check keeps Phaser out of `sim/`.
+  - **Simulation tests run in Node** (`node --test`, no new dependencies), on rules and logic, never tuning values.
+  - **The engine size limit** (~250 KB, `games/README.md` 4.1) is raised for Phaser: it loads only when the game opens and the service worker caches it. The README text changes with the build.
 - You never judge fun or feel: anything that hangs on play is settled by the author's playtest on the phone.
 
 ## Decisions so far
 
 <!-- the index: one line per resolved ticket, enough to judge relevance, then open the link for the detail -->
 
-- [Engine fit](11-engine-fit.md): the engine fits canvas games with little text; a panel-heavy screen needs all-canvas lists, game DOM panels or an engine DOM layer, chosen in the phone-screen prototype
+- [Engine fit](11-engine-fit.md): the engine fits canvas games with little text; a panel-heavy screen needs all-canvas lists, game DOM panels or an engine DOM layer, chosen in the phone-screen prototype; superseded by the author's choice of Phaser 4
+- [Title](14-title.md): *The Weight of the Living*
 
 ## Not yet specified
 
@@ -35,4 +40,5 @@ A fresh spec for the third Doomsday Book game, approved by the author: a turn-ba
 
 <!-- work ruled beyond the destination; never graduates -->
 - Ending shapes (the survivors, the caretaker, the witness, …), the three-act campaign structure, and the journal / Book of the Dead: wait until the core loop has been played twice (9.3); return as a fresh effort.
+- Moving Dune, Forever War and Neuromancer to Phaser: a separate effort, if the author wants it after this game.
 - Procedural villages, dialogue trees, skill trees, multiple playable characters, crafting, complex random events (source 12, postponed by the author's own doc).

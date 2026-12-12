@@ -1,0 +1,24 @@
+# 1. Phaser 4 for the Doomsday Book game, in three layers
+
+Date: 2026-12-12. Status: accepted (the author, in the [Doomsday village redesign](../../plans/doomsday-village/map.md) map).
+
+## Context
+
+The game engine (`games/engine/`) wraps KAPLAY 3001.0.19 (69 KB gzipped). It suits small canvas games with a few labels, and every game so far is one. The redesigned Doomsday Book game, *The Weight of the Living*, is a turn-based management game with a village map, 24 villagers, a dawn report, an action budget and resources: far more text, lists and panels. [The engine-fit research](../../plans/doomsday-village/research/engine-fit.md) found KAPLAY's text and layout too thin for that. The author judged that part of the trouble came from design rather than engine choice, and asked for a layered structure.
+
+## Decision
+
+- The Doomsday Book game uses **Phaser 4** (MIT, vendored as a plain ES module like KAPLAY). Dune, Forever War and Neuromancer stay on KAPLAY; moving them is a separate decision.
+- The game is split into **three layers**:
+  - **Presentation** (Phaser): rendering, animation, input, cameras, audio.
+  - **Domain and simulation**: rules, entities, turns. Plain JS that imports nothing from Phaser, the page or the engine, roughly `GameState + GameAction -> new GameState + Events`.
+  - **Infrastructure**: save and load, settings, persistence, platform services (the engine shell and the host).
+- A repo check keeps Phaser out of the simulation, and the simulation's rules are tested in Node (`node --test`), independently of any browser.
+- The engine size limit (~250 KB) is raised for Phaser (1.56 MB minified, 411 KB gzipped for 4.3.0): it loads only when the game opens, and the service worker caches it.
+
+## Consequences
+
+- The simulation can be tested without a browser, and the renderer could be replaced later without rewriting the rules.
+- The engine hosts two renderers until or unless the other games move; the shell must start and tear down either cleanly.
+- The first open of the game downloads about 6 times more engine code than the other games.
+- How Phaser fits the shell is worked out in [Phaser inside the engine](../../plans/doomsday-village/15-phaser-in-the-engine.md) before the build.
