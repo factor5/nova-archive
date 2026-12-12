@@ -26,6 +26,7 @@ A fresh spec for the third Doomsday Book game, approved by the author: a turn-ba
 
 <!-- the index: one line per resolved ticket, enough to judge relevance, then open the link for the detail -->
 
+- [The village](01-the-village.md): 10 locations (7 working places, 3 cottage clusters) on a near/far road graph around the Well; 8 households of 24; named villagers Father Osric, Hugh, Joan, Walter, Edwin; one tie (Edwin's wife is Joan's sister); starting sickness left to run variety
 - [Engine fit](11-engine-fit.md): the engine fits canvas games with little text; a panel-heavy screen needs all-canvas lists, game DOM panels or an engine DOM layer, chosen in the phone-screen prototype; superseded by the author's choice of Phaser 4
 - [Title](14-title.md): *The Weight of the Living*
 - [Phaser inside the engine](15-phaser-in-the-engine.md): the engine owns one Phaser instance per a `renderer` field, restarts scenes on Play again, keeps its own sound and the 360-unit rule; no HTML elements; a custom build would be 225 KB gzipped against 409 KB
