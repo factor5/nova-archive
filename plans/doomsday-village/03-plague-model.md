@@ -1,7 +1,7 @@
 # The plague model
 
 Type: grilling
-Status: open
+Status: claimed (wayfinder-doomsday-village-03-plague-model)
 Blocked by: 01
 
 ## Question
