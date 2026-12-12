@@ -1,7 +1,7 @@
 # The village
 
 Type: grilling
-Status: open
+Status: claimed (wayfinder-doomsday-village-01-the-village)
 
 ## Question
 
