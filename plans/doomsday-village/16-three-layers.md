@@ -1,0 +1,9 @@
+# The three layers
+
+Type: grilling
+Status: open
+Blocked by: 15
+
+## Question
+
+What exactly goes in each layer, and what is the contract between them? Settle the simulation's shape (the source suggests `GameState + GameAction -> new GameState + Events`, with Village, Villager, Location, Resources, DailyBudget), how the scenes read state and send actions, how events drive animation and sound, what infrastructure the game needs from the engine and host (save and load of a run, settings, seeds for tests via `window.__gameTest`), and what the repo check enforces.
