@@ -136,7 +136,7 @@ All values are in `tuning.js`, including the starting deck. They are first guess
 | — | (spec) | First spec (*Slippage*) agreed in the author's Q&A (2026-12-03) | #54 |
 | — | (first build) | Rough playable nursing phase in `beta` | — |
 | 1 | Not dark enough; the frame and tone are wrong; the gameplay needs no thinking, reflexes or speed (2026-12-05) | Redesigned in a Q&A: *Hold the Bleed*, a turn-based containment puzzle with grief cards; timber and sackcloth frame | #59 |
-| — | (rebuild) | Rough playable containment days in `beta`, replacing the nursing game | this PR |
+| — | (rebuild) | Rough playable containment days in `beta`, replacing the nursing game | #60 |
 
 ## 8. Game-specific tests
 Author's choice: **smoke plus logic**. In `tests/doomsday-book.feature`, steps in `tests/steps_doomsday-book.py`. No tests for tuning values; no fixed waits (the shuffle is driven by `window.__gameTest`).
@@ -167,6 +167,6 @@ Sound effects only, made in code on the engine's audio service and designed in t
 
 ## 10. Build plan
 1. ~~First spec and rough nursing phase (*Slippage*)~~: built, played and rejected (2026-12-05).
-2. This PR: the redesign spec (docs only).
-3. ~~Rebuild PR: replace the nursing game in place with the containment days, the new title, the new frame, sounds and tests, still in `beta`.~~ Built (this PR). The author plays it.
+2. ~~Redesign spec (docs only)~~: done (#59).
+3. ~~Rebuild PR: replace the nursing game in place with the containment days, the new title, the new frame, sounds and tests, still in `beta`.~~ Built (#60). The author plays it.
 4. Playtest rounds, then the success test (`../README.md` section 2). The drop-point phase can be considered only after the core loop has been played twice.
