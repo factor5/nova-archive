@@ -1,6 +1,6 @@
 ---
 name: tdd
-description: Test-driven development. Use when the user wants to build features or fix bugs test-first, mentions "red-green-refactor", or wants integration tests.
+description: Test-driven development with nova-archive's Gherkin scenarios (pytest-bdd + Playwright). Use when building a feature or fixing a bug test-first, when the author mentions "red-green-refactor", or when /implement reaches a seam worth a test.
 ---
 
 # Test-Driven Development
@@ -19,7 +19,7 @@ See [tests.md](tests.md) for examples and [mocking.md](mocking.md) for mocking g
 
 A **seam** is the public boundary you test at: the interface where you observe behavior without reaching inside. Tests live at seams, never against internals.
 
-**Test only at pre-agreed seams.** Before writing any test, write down the seams under test and confirm them with the user. No test is written at an unconfirmed seam. You can't test everything, so agreeing the seams up front is how testing effort lands on the critical paths and complex logic instead of every edge case.
+**Test only at pre-agreed seams.** Before writing any test, write down the seams under test and confirm them with the author. No test is written at an unconfirmed seam. You can't test everything, so agreeing the seams up front is how testing effort lands on the critical paths and complex logic instead of every edge case.
 
 Ask: "What's the public interface, and which seams should we test?" Give each proposed seam a one-line note on what it catches and what it misses.
 
@@ -36,4 +36,17 @@ When the shape of that interface is itself in question (how deep the module is, 
 
 - **Red before green.** Write the failing test first, then only enough code to pass it. Don't anticipate future tests or add speculative features.
 - **One slice at a time.** One seam, one test, one minimal implementation per cycle.
-- **Refactoring is not part of the loop.** It belongs to the review stage (see the `code-review` skill), not the red → green implementation cycle.
+- **Refactoring is not part of the loop.** It belongs to the review stage (see the `review-two-axis` skill), not the red → green implementation cycle.
+
+## In this repo
+
+The overrides below win over anything above (CLAUDE.md "Tests", `tests/README.md`, `games/README.md` 9.1).
+
+- **A test is a Gherkin scenario.** App scenarios live in `tests/features/NN-<area>.feature` with steps in `tests/steps/`; a game's live in `games/<slug>/tests/<slug>.feature` with steps in `steps_<slug>.py`. Reuse existing step wording before adding a step. Each scenario gets a new `@AREA-NN` id: unique across all files, never reused, retired ids stay retired.
+- **The seams that exist:** the app through its test hooks (`data-testid` selectors, `tests/README.md` "Test hooks"); a game through `window.__gameState()` for what it shows and `window.__gameTest = {seed, speed}` for time and randomness. Don't reach into a game's internals past those.
+- **What earns a test:** wiring and logic that could break silently (the run ends, the score is kept, a control moves the player). **Never tuning values** (speeds, ranges, curves, durations): they change after every playtest and the author's playtests check them.
+- **No fixed waits.** Wait for a condition (`expect(...)`, `page.wait_for_function`, a game state), never `wait_for_timeout` or `time.sleep`; `check_waits.py` only lets their count go down.
+- **Boundaries are already mocked:** Firebase and Open Library by the files in `tests/support/mocks/`, the clock by the "browser clock" step, randomness by the seed. Don't add other mocks.
+- **The loop:** red is `python -m pytest tests -k "<ID>"` failing for the right reason; green is the same command passing; then the affected set with `tools/check.sh` at the end. A behaviour change updates its existing scenario in the same PR rather than adding a near-duplicate.
+
+The TypeScript examples in [tests.md](tests.md) and [mocking.md](mocking.md) show the principles; translate them into scenarios and Python steps here.

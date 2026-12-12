@@ -18,7 +18,7 @@ Read before you change an area: `README.md` (app), `tools/README.md` (data), `te
 - New theme, data update, new game: follow the steps in the README for that area.
 
 ## Games
-- No code before decisions: each game, level or feature starts with a spec Q&A with the author, committed as `docs: <game> … decisions from the author's Q&A`, then the build in its own PR. Skill: `/game-qa`.
+- No code before decisions: each game, level or feature starts with a spec Q&A with the author, committed as `docs: <game> … decisions from the author's Q&A`, then the build in its own PR. Skills: `/grill-me` (the Q&A), `/implement` (the build). Work too big for one session: `/wayfinder`, with its map in `plans/<effort>/`.
 - Playtest notes from the author become changes plus a row in the game's playtest log. Skill: `/playtest-notes`.
 - You cannot judge fun or touch feel; don't claim a change "feels better". The author playtests on the phone.
 - Scope rule: nothing beyond the core loop until the author has played it twice (`games/README.md` 9.3).
