@@ -4,6 +4,12 @@ The player-facing language of the Doomsday Book game: a stranded historian nursi
 
 ## Language
 
+### The run
+
+**Run**:
+One game from the first dawn to the end, in a village whose hidden start differs every time.
+_Avoid_: Game, level, playthrough, campaign
+
 ### The village
 
 **Location**:
@@ -73,6 +79,10 @@ _Avoid_: Risk, infection level, viral load
 **Exposure mark**:
 A clue on the **dawn report** that a **villager** met the plague, with where or how.
 _Avoid_: Exposed (as a state), flag, warning
+
+**Starting case**:
+A **villager** carrying the plague when a **run** begins.
+_Avoid_: Patient zero, index case
 
 **Dawn report**:
 What the historian learns at the start of each day: who is sick, who died, who recovered, and the exposure marks.
