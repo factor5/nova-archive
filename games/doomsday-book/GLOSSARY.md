@@ -43,3 +43,38 @@ _Avoid_: Job, occupation, class, profession
 **Grief**:
 The day a **named villager** does not work after someone in their **household** or close kin dies.
 _Avoid_: Mourning, sadness, morale
+
+### The plague
+
+**Healthy**:
+A **villager** with no sign of the plague, who may still be carrying it unseen.
+_Avoid_: Well, fine, uninfected
+
+**Incubating**:
+Carrying the plague without symptoms; hidden from the historian.
+_Avoid_: Infected, latent, carrier
+
+**Sick**:
+Showing symptoms of the plague, but still up and about.
+_Avoid_: Ill, infected, symptomatic
+
+**Critical**:
+So ill that the **villager** is bedridden and dies without tending.
+_Avoid_: Dying, severe
+
+**Recovered**:
+Survived the plague and cannot catch it again.
+_Avoid_: Cured, immune, survivor
+
+**Exposure**:
+The contact with the plague a **villager** has built up; enough of it and they fall ill.
+_Avoid_: Risk, infection level, viral load
+
+**Exposure mark**:
+A clue on the **dawn report** that a **villager** met the plague, with where or how.
+_Avoid_: Exposed (as a state), flag, warning
+
+**Dawn report**:
+What the historian learns at the start of each day: who is sick, who died, who recovered, and the exposure marks.
+_Avoid_: Status screen, summary, news
+
