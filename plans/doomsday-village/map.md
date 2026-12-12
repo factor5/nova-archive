@@ -22,6 +22,8 @@ A fresh spec for the third Doomsday Book game, approved by the author: a turn-ba
 
 <!-- the index: one line per resolved ticket, enough to judge relevance, then open the link for the detail -->
 
+- [Engine fit](11-engine-fit.md): the engine fits canvas games with little text; a panel-heavy screen needs all-canvas lists, game DOM panels or an engine DOM layer, chosen in the phone-screen prototype
+
 ## Not yet specified
 
 - **Balance simulation.** The source suggests automated runs to find dominant strategies. Whether, when and how (a throwaway script, never a test pinning tuning) becomes clear once the rules exist (after the plague, action, resource and resilience tickets).
