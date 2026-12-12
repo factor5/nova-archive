@@ -12,6 +12,7 @@ Nothing gets built until the author has decided (CLAUDE.md, "Games").
    - a game: `games/<slug>/README.md` (or `levels-spec.md` for levels);
    - something across all games: `games/README.md`;
    - the app, data or tests: the README for that area.
+   Any option the author turns down "for later" (not dropped) goes into the game's `POSTPONED.md` in the same commit, with where it came from, why it waits and its return trigger (`games/README.md`, "Postponed ideas").
 4. Commit the decisions on their own as `docs: <Game or area> <topic> decisions from the author's Q&A (<one-line summary>)`, run `tools/check.sh fast`, and push. The build follows in a separate commit or PR (`/implement`).
 
 If the plan turns out bigger than one session can hold, stop and suggest `/wayfinder` instead.
