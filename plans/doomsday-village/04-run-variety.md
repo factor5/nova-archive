@@ -1,7 +1,7 @@
 # What varies between runs
 
 Type: grilling
-Status: open
+Status: claimed (wayfinder-doomsday-village-04-run-variety)
 Blocked by: 01, 03
 
 ## Question
