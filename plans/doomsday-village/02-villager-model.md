@@ -1,7 +1,7 @@
 # The villager model
 
 Type: grilling
-Status: open
+Status: claimed (wayfinder-doomsday-village-02-villager-model)
 Blocked by: 01
 
 ## Question
