@@ -1,7 +1,7 @@
 # Time, actions and delegation
 
 Type: grilling
-Status: open
+Status: claimed (wayfinder-doomsday-village-05-time-and-actions)
 Blocked by: 01, 03
 
 ## Question
