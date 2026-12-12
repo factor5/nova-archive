@@ -1,22 +1,20 @@
 ---
-name: code-review
-description: "Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes: Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match what the originating issue/spec asked for?). Runs both reviews in parallel sub-agents and reports them side by side. Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to \"review since X\"."
+name: review-two-axis
+description: "Review the changes since a fixed point (default origin/main) along two axes: Standards (does the code follow CLAUDE.md and the area READMEs?) and Spec (does it match the decisions from the author's Q&A?). Runs both reviews in parallel sub-agents and reports them side by side. Use when the author wants a branch, a PR or work in progress reviewed against the rules and the spec, or asks to \"review since X\". For a plain bug hunt use the built-in /code-review."
 ---
 
-Two-axis review of the changes since a fixed point the user supplies:
+Two-axis review of the changes since a fixed point (the author names it, or `origin/main`):
 
 - **Standards**: does the code conform to this repo's documented coding standards?
-- **Spec**: does the code faithfully implement the originating issue / spec?
+- **Spec**: does the code faithfully implement the decisions the author made (the spec)?
 
 Both axes run as **parallel sub-agents** so they don't pollute each other's context, then this skill aggregates their findings. Start every sub-agent with a fresh context window.
-
-The issue tracker should have been provided to you. If not, tell the user to run `/setup-matt-pocock-skills`.
 
 ## Process
 
 ### 1. Pin the fixed point
 
-Whatever the user said is the fixed point (a commit SHA, branch name, tag, `main`, `HEAD~5`, etc.). If they didn't specify one, ask for it.
+Whatever the author said is the fixed point (a commit SHA, branch name, `HEAD~5`, etc.). If they didn't name one, use `origin/main` (run `git fetch origin main` first): every task branch starts there.
 
 The diff is `git diff --merge-base <fixed-point>` plus the untracked files (`git ls-files --others --exclude-standard`). List the commits with `git log <fixed-point>..HEAD --oneline`.
 
@@ -26,19 +24,20 @@ Before going further, confirm the fixed point resolves (`git rev-parse <fixed-po
 
 Look for the originating spec, in this order:
 
-1. Issue references in the commit messages (`#123`, `Closes #45`, GitLab `!67`, etc.), fetched via the workflow in the tracker doc.
-2. A path the user passed as an argument.
-3. A spec file under `docs/`, `specs/`, or `.scratch/` matching the branch name or feature.
-4. If nothing is found, ask the user where the spec is. If they say there isn't one, the **Spec** sub-agent will skip and report "no spec available".
+1. A path the author passed as an argument.
+2. The decisions commit the build follows: `git log --oneline origin/main -40 --grep "decisions from the author's Q&A"`, then the README section it wrote (`games/<slug>/README.md`, `levels-spec.md`, `games/README.md`, or the area README).
+3. Playtest notes, for a playtest change: the newest rows of the game's playtest log and the notes in the author's words.
+4. A wayfinder map under `plans/<effort>/` matching the branch or feature (its Destination and the resolved tickets).
+5. If nothing is found, ask the author where the spec is. If they say there isn't one, the **Spec** sub-agent will skip and report "no spec available".
 
 ### 3. Identify the standards sources
 
-Search the repo for every file that documents how code should be written. When `CODING_STANDARDS.md` or `CONTRIBUTING.md` exists, it must be on the list.
+Always on the list: `CLAUDE.md` and the README for each area the diff touches (`README.md` for the app, `tools/README.md`, `tests/README.md`, `games/README.md`, `games/<slug>/README.md`). Add `GLOSSARY.md` and `docs/adr/` if they exist. The house rules most often broken are: layering (app → `js/games.js` → `games/engine/` → one game package), no tests that pin tuning values, no fixed waits, unique never-reused scenario ids, a behaviour change updating its scenario in the same PR, one change per PR, the version bump, and hand edits to generated files (`data.json`, `games/catalog.js`).
 
 On top of whatever the repo documents, the Standards axis always carries the **smell baseline** below: a fixed set of Fowler code smells (_Refactoring_, ch.3) that applies even when a repo documents nothing. Two rules bind it:
 
 - **The repo overrides.** A documented repo standard always wins; where it endorses something the baseline would flag, suppress the smell.
-- **Always a judgement call.** Each smell is a labelled heuristic ("possible Feature Envy"), never a hard violation. Like any standard here, skip anything tooling already enforces.
+- **Always a judgement call.** Each smell is a labelled heuristic ("possible Feature Envy"), never a hard violation. Like any standard here, skip anything tooling already enforces (`tools/check.sh`: facts, repo checks, fixed-wait ratchet, bump and commit checks; run it rather than reviewing those by eye).
 
 Each smell reads *what it is* → *how to fix*; match it against the diff:
 
@@ -84,6 +83,10 @@ End with a one-line summary: total findings per axis, and the worst issue _withi
 A change can pass one axis and fail the other:
 
 - Code that follows every standard but implements the wrong thing → **Standards pass, Spec fail.**
-- Code that does exactly what the issue asked but breaks the project's conventions → **Spec pass, Standards fail.**
+- Code that does exactly what the spec asked but breaks the project's conventions → **Spec pass, Standards fail.**
 
 Reporting them separately stops one axis from masking the other.
+
+## What this review does not judge
+
+Fun and touch feel: the author decides those on the phone. Tuning values (speeds, ranges, curves) are only checked against what the spec or playtest notes asked for, never against your taste.

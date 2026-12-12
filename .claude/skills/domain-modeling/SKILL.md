@@ -1,6 +1,6 @@
 ---
 name: domain-modeling
-description: Build and sharpen a project's domain model. Use when discussing codebase terminology, writing or editing a GLOSSARY.md, or recording or editing an ADR.
+description: Build and sharpen nova-archive's domain model (books, awards, reading lists, games and their in-book terms). Use when discussing terminology, writing or editing a GLOSSARY.md, or recording or editing an ADR.
 ---
 
 # Domain Modeling
@@ -43,19 +43,19 @@ Create files lazily: only when you have something to write. If no `GLOSSARY.md` 
 
 ### Challenge against the glossary
 
-When the user uses a term that conflicts with the existing language in `GLOSSARY.md`, call it out immediately. "Your glossary defines 'cancellation' as X, but you seem to mean Y. Which is it?"
+When the author uses a term that conflicts with the existing language in `GLOSSARY.md`, call it out immediately. "Your glossary defines 'cancellation' as X, but you seem to mean Y. Which is it?"
 
 ### Sharpen fuzzy language
 
-When the user uses vague or overloaded terms, propose a precise canonical term. "You're saying 'account': do you mean the Customer or the User? Those are different things."
+When the author uses vague or overloaded terms, propose a precise canonical term. "You're saying 'account': do you mean the Customer or the User? Those are different things."
 
 ### Discuss concrete scenarios
 
-When domain relationships are being discussed, stress-test them with specific scenarios. Invent scenarios that probe edge cases and force the user to be precise about the boundaries between concepts.
+When domain relationships are being discussed, stress-test them with specific scenarios. Invent scenarios that probe edge cases and force the author to be precise about the boundaries between concepts.
 
 ### Cross-reference with code
 
-When the user states how something works, check whether the code agrees. If you find a contradiction, surface it: "Your code cancels entire Orders, but you just said partial cancellation is possible. Which is right?"
+When the author states how something works, check whether the code agrees. If you find a contradiction, surface it: "Your code cancels entire Orders, but you just said partial cancellation is possible. Which is right?"
 
 ### Update GLOSSARY.md inline
 
@@ -72,3 +72,10 @@ Only offer to create an ADR when all three are true:
 3. **The result of a real trade-off**: there were genuine alternatives and you picked one for specific reasons
 
 If any of the three is missing, skip the ADR. Use the format in [ADR-FORMAT.md](./ADR-FORMAT.md).
+
+## In this repo
+
+- **Contexts:** the app (books, awards, ratings, reading lists, themes, sync) is one context with a root `GLOSSARY.md`. Each game is its own context with `games/<slug>/GLOSSARY.md` (its player-facing terms, many taken from the book). Once the first game glossary exists, add a root `GLOSSARY-MAP.md` linking them. Create every file lazily.
+- **Book data is fixed vocabulary.** Book ids are title + first author and are never renamed (CLAUDE.md); a better name for a book or author is an alias in `tools/parse.py`, not a glossary change.
+- **Decisions mostly go in READMEs, not ADRs.** A game's or area's design decisions are recorded as current-state text with the date in its README or `levels-spec.md` (`/grill-me`). Offer an ADR (`docs/adr/`) only for app-wide architecture that passes all three tests below, such as the no-build-step rule or the layering.
+- Glossary, README and ADR changes are docs: they need no version bump; commit them as `docs: …`.

@@ -1,6 +1,6 @@
 ---
 name: codebase-design
-description: Shared vocabulary for designing deep modules. Use when the user wants to design or improve a module's interface, find deepening opportunities, decide where a seam goes, make code more testable or AI-navigable, or when another skill needs the deep-module vocabulary.
+description: Shared vocabulary for designing deep modules. Use when the author wants to design or improve a module's interface, find deepening opportunities, decide where a seam goes, make code more testable or AI-navigable, or when another skill needs the deep-module vocabulary.
 ---
 
 # Codebase Design
@@ -112,3 +112,9 @@ Good interfaces make testing natural:
 
 - **Deepening a cluster given its dependencies**, see [DEEPENING.md](DEEPENING.md): dependency categories, seam discipline, and replace-don't-layer testing.
 - **Exploring alternative interfaces**, see [DESIGN-IT-TWICE.md](DESIGN-IT-TWICE.md): spin up parallel sub-agents to design the interface several radically different ways, then compare on depth, locality, and seam placement.
+
+## In this repo
+
+- The layers are fixed (repo check DI-17): app → `js/games.js` (the only bridge) → `games/engine/` → one game package. A game imports only from its own folder and the engine. A deepening proposal that crosses those lines is out of bounds unless the author decides otherwise.
+- Plain ES modules, no build step, no framework: an "interface" is what a module exports plus its invariants. A game package's interface is its contract with the engine (`games/README.md` 4.3) and, for tests, `window.__gameState()`.
+- Keep tuning in each game's `tuning.js`, apart from logic, so playtest changes stay one-line edits.
