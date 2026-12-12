@@ -25,3 +25,21 @@ _Avoid_: Peasant, unit, NPC, person
 **Named villager**:
 A **villager** with a name and a role the village depends on, modelled individually.
 _Avoid_: Character, hero, key villager
+
+### Villagers
+
+**Adult**:
+A **villager** old enough to work.
+_Avoid_: Worker, grown-up
+
+**Child**:
+A **villager** too young to work.
+_Avoid_: Minor, kid
+
+**Role**:
+The work a **named villager** does for the whole village (farmer, baker, steward, priest, gravedigger); it stops while they are ill and is lost if they die.
+_Avoid_: Job, occupation, class, profession
+
+**Grief**:
+The day a **named villager** does not work after someone in their **household** or close kin dies.
+_Avoid_: Mourning, sadness, morale

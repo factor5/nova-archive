@@ -1,0 +1,32 @@
+# The Weight of the Living: postponed ideas
+
+Ideas the author put off rather than dropped. Each one waits for its **return trigger**. When a trigger comes, the agent lists the ideas waiting on it, and the author decides for each one: keep waiting, drop it, or start on it now. In the author's words (2026-12-12): "i need a clear and guaranteed way to return to them at some point", and "returning to them will be my choise". Nothing leaves this list without the author's answer, and nothing on it is built without one.
+
+Return triggers:
+
+- **Next playtest**: looked at after any playtest of the game.
+- **After playtest 2**: the scope rule moment (`games/README.md` 9.3), when the core loop has been played twice.
+- **When <ticket> is decided**: looked at when that decision is made.
+
+Any option turned down "for later" during a Q&A or a wayfinder ticket is added here in the same commit. A dropped idea moves to **Dropped** with the date and the author's reason; it is never deleted.
+
+## Waiting
+
+| Idea | From | Why it waits | Return trigger |
+|---|---|---|---|
+| A separate health number, or a "weakened" flag from hunger, beside the infection state | [The villager model](../../plans/doomsday-village/02-villager-model.md) | Health is the infection state in the first build, to keep it from being an accounting exercise | Next playtest |
+| Hunger tracked per villager instead of per household | [The villager model](../../plans/doomsday-village/02-villager-model.md) | Food goes out to households, so one level per home is enough for now | Next playtest |
+| Villager fatigue (for named villagers, or for everyone) | [The villager model](../../plans/doomsday-village/02-villager-model.md) | The "exhausted gravedigger" shows as burial falling behind | Next playtest |
+| Invented first names for the 19 villagers who are not named villagers | [The villager model](../../plans/doomsday-village/02-villager-model.md) | Shown as household counts for now; names fit with the journal | After playtest 2 |
+| Someone taking over a lost role: a healthy adult from the same household at reduced strength, or a replacement the historian appoints | [The villager model](../../plans/doomsday-village/02-villager-model.md) | A lost role stays lost until its holder recovers, the sharpest form of "the person and the role" | Next playtest |
+| Grief also lowering cooperation | [The villager model](../../plans/doomsday-village/02-villager-model.md) | Grief only costs the named villager a day's work for now | Next playtest |
+| Ending shapes (the survivors, the caretaker, the witness, …) | [Map: out of scope](../../plans/doomsday-village/map.md) | Scope rule: nothing beyond the core loop until it has been played twice | After playtest 2 |
+| The three-act campaign structure | [Map: out of scope](../../plans/doomsday-village/map.md) | Scope rule | After playtest 2 |
+| The journal / Book of the Dead: the historian records villagers' names and stories | [Map: out of scope](../../plans/doomsday-village/map.md) | Scope rule | After playtest 2 |
+| The source's full set of at least 8 moral dilemmas | [Source design](../../plans/doomsday-village/source-design.md) 12 | The first build has about two | After playtest 2 |
+| Procedural villages, dialogue trees, skill trees, multiple playable characters, crafting, complex random events | [Source design](../../plans/doomsday-village/source-design.md) 12 | Put off by the author's own design | After playtest 2 |
+
+## Dropped
+
+| Idea | Dropped on | Author's reason |
+|---|---|---|
