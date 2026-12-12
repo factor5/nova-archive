@@ -1,7 +1,7 @@
 # The three layers
 
 Type: grilling
-Status: open
+Status: claimed (wayfinder-doomsday-village-16-three-layers)
 Blocked by: 15
 
 ## Question
