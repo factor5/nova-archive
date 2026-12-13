@@ -114,6 +114,8 @@ Feature: The Weight of the Living (Doomsday Book)
     When I hold the phone upright
     Then the top bar shows the whole title and no score
     And the header strip is tall enough for the living and the best
+    When I tap the game button "Pause"
+    Then the top bar shows the whole title and no score
     When I turn the phone to landscape
     Then the top bar shows the score
 

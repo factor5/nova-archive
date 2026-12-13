@@ -269,7 +269,7 @@ Until the author has played the core loop twice (`../README.md` 9.3): no ending 
   - **Actions in the day:** the chosen place: its household with Examine, Deliver and Quarantine, then its people and their actions. Tapping a place looks at it; walking is its own button.
   - **Which tab is open:** dawn opens on Report; Start day opens Actions; tapping a place on the map, or a report line, opens Actions.
   - **The dilemma card**, when one is due, takes the whole panel in place of both tabs until it is answered; then the tabs appear.
-- **Top bar on an upright phone** (author, 2026-12-13, issue #90: the title was squeezed to "The Weight ..." beside the score and buttons): in portrait up to 600 px wide, while the header strip shows, the score ("Living 24 · Best 17") moves out of the engine's top bar onto a third line of the header strip, and the bar keeps back, the whole title, sound and pause. Landscape and wider screens keep the score in the bar; so does the reckoning, which has no header strip. The best shown is the best when the run started (the engine's `best` option).
+- **Top bar on an upright phone** (author, 2026-12-13, issue #90: the title was squeezed to "The Weight ..." beside the score and buttons): on a portrait phone the score ("Living 24 · Best 17") moves out of the engine's top bar onto a third line of the game's header strip, and the bar keeps back, the whole title, sound and pause. Landscape is unchanged. The author then chose (same day, after a review found the title still cut on the pause, start, reckoning and game-over screens) to hide the bar's score on every portrait screen: the reckoning and the game-over panel show the score themselves; the start panel shows no best score on a portrait phone. Build choices, not the author's: "phone" means up to 600 px wide; the best in the strip is the best when the run started (the engine's `best` option), like the bar's.
 - **Dusk is a screen of its own:** after End day the panel lists the evening's events in dusk order, the sky sinks to night, and "Sleep until dawn" starts the next day.
 - Primary source: the prototype on the branch `prototype/doomsday-phone-screen`, never merged; the build is written fresh.
 
@@ -388,7 +388,8 @@ Rules and logic that could break silently, never tuning values (`../README.md` 9
 6. Motion on, once: with motion allowed and the test hook's speed high, dawn reaches the next dawn (a transition that never ends would stall the day); plus a check that reduced motion skips the title cards.
 7. One scenario taps a place on the Phaser map through a test hook that gives that place's screen point; every other scenario uses the panel's data attributes.
 8. The panel's tabs: dawn opens on Report; a report line, Start day and a map tap open Actions; the report stays readable in the day; the dilemma card shows in place of the tabs (GM-110, GM-104).
-9. `@manual` The playtest on the phone (`../README.md` 9.2).
+9. An upright phone shows the whole title and no score in the top bar, also on the pause screen, and the header strip makes room for the score; landscape shows the score in the bar (GM-111, issue #90).
+10. `@manual` The playtest on the phone (`../README.md` 9.2).
 
 The engine's `layer` is tested inside a Doomsday scenario (pause hides the panel, resume shows it); it moves to the shell's feature once a second game uses the layer.
 

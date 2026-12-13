@@ -84,7 +84,7 @@ games/<slug>/            one package per game: code, text, tuning, frame, docs, 
 ### 4.3 Game package contract
 In short (details in [`engine/README.md`](engine/README.md)):
 - `game.json`: identity and text: `slug`, `bookId`, `title`, `genre`, `blurb`, `status`, `scoreLabel`, `background`, `frame`, `intro`, `help`, `tips`; optional `difficulty` and `settings` (4.8), and `renderer` (`"phaser"`, 4.1).
-- `game.js`: `export default function start(k, {seed, canvas, layer, reducedMotion, audio, settings, onScore, onGameOver}) -> {update(dt), draw(), destroy(), phase?(p), state?()}`. A Phaser game gets the engine's `Phaser.Game` in place of `k`, plus `Phaser` and `fit` (the 360-unit rule for a camera); `update` and `draw` are optional for it.
+- `game.js`: `export default function start(k, {seed, canvas, layer, reducedMotion, audio, settings, best, onScore, onGameOver}) -> {update(dt), draw(), destroy(), phase?(p), state?()}`. A Phaser game gets the engine's `Phaser.Game` in place of `k`, plus `Phaser` and `fit` (the 360-unit rule for a camera); `update` and `draw` are optional for it.
 - `layer`: an empty element over the canvas for the game's own HTML, shown only while playing ([`engine/README.md`](engine/README.md), The HTML layer).
 - The **engine owns the loop**: `update(dt)` only while playing (steps of at most 1/30 s), `draw()` every frame. Pause needs nothing from the game.
 - Resizing: KAPLAY resizes the canvas after the window's resize event, so a game checks the canvas size each frame and keeps its objects in place relative to the screen.
