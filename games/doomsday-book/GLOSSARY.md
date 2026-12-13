@@ -168,3 +168,17 @@ _Avoid_: Trust, morale, reputation, loyalty
 **Willingness**:
 How much **cooperation** a **household** needs before it will send a **helper**; hidden until it refuses.
 _Avoid_: Loyalty, obedience, mood
+
+### Dilemmas
+
+**Dilemma**:
+A hard choice put to the historian in words at dawn, when a shortage the village already suffers comes to a head; each comes at most once in a **run**.
+_Avoid_: Event, moral choice, quest, encounter
+
+**Sharing rule**:
+How a **granary** too short to feed everyone is divided among the **households**, chosen once in the dilemma of the last bread.
+_Avoid_: Rationing policy, food law, distribution
+
+**The steward's chest**:
+The lord's private store of **medicine**, kept by the steward at the Manor apart from the historian's own.
+_Avoid_: Manor stores, stash, reserve
