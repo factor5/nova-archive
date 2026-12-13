@@ -1,5 +1,5 @@
-/* Title cards over drifting mist ("Dawn · Day 3", "Dusk", "The net opens") and the reckoning (README 4.10, 5.2), as Phaser
-   scenes. Both use the scene's clock, so pause stops them and the test hook's speed runs them faster. With reduced motion there
+/* Title cards over drifting mist ("Dawn · Day 3", "Dusk", "The net opens"), shown over the map area, and the reckoning
+   (README 4.10, 5.2), as Phaser scenes. Both use the scene's clock, so pause stops them and the test hook's speed runs them faster. With reduced motion there
    are no title cards: the glue calls mid() and done() at once. */
 import * as S from '../sim/index.js';
 import * as W from './text.js';
@@ -16,7 +16,9 @@ export function cardScene(Phaser, view) {
     show(title, mid, done) {
       this.children.removeAll(true);
       this.tweens.killAll(); this.time.removeAllEvents();
-      const cam = view.fit(this.cameras.main);
+      // over the map area only: the HTML panel sits above the canvas and would hide a card centred on the whole stage (issue #87)
+      const box = view.boxes.map;
+      const cam = view.fit(this.cameras.main, box && box.width >= 2 && box.height >= 2 ? box : undefined);
       const w = cam.width / cam.zoom, h = cam.height / cam.zoom;
       const root = this.add.container(0, 0).setAlpha(0);
       const g = this.add.graphics();
@@ -27,6 +29,7 @@ export function cardScene(Phaser, view) {
       for (let i = 0; i < 6; i++) { mist.fillStyle(0xaabeb4, 0.07); mist.fillEllipse(w * (i / 5), h * 0.52, w * 0.5, h * 0.12); }
       const t = this.add.text(w / 2, h / 2, title, {fontFamily: SERIF, fontSize: '30px', fontStyle: 'bold', color: C.accentS,
         resolution: Math.max(1, cam.zoom)}).setOrigin(0.5);
+      if (t.width > w * 0.9) t.setFontSize(Math.floor(30 * w * 0.9 / t.width));   // a narrow map: shrink to fit
       t.setShadow(0, 0, 'rgba(207,148,66,.45)', 18, false, true);
       root.add([g, mist, t]);
       this.on = true;
