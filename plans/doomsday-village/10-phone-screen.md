@@ -23,3 +23,9 @@ Built 2026-12-13 in Phaser 4.3.0, all canvas, no HTML inside the game. Branch [`
 **Round 2** (2026-12-13). The author chose layout A ("ok for now, and it will allow more visuals later"), allowed scrolling for now, and approved the reckoning ("looks ok"). On HTML panels they asked to see them, and gave a reference picture for colours and tone: a plague village under a storm sky, bare black trees, fog, covered carts and warm candlelit windows. The prototype now has two versions of layout A in a new palette (storm green-grey, cold fog, black trees, amber only for lit windows, "you" and the main button):
 - **A, canvas panel**: as in round 1.
 - **H, HTML panel**: the same map in Phaser, with the lower panel and the order picker as HTML over the canvas (native scrolling and text wrapping).
+
+**Round 3** (2026-12-13). The author chose the HTML panel ("the new looks closer to my vision") and asked for the phases of each turn to follow the time of day (dawn, day, dusk) in the same misty, dark tone with amber, trying animated transitions. The prototype now has only layout A with the HTML panel:
+- **The sky follows the clock**: cold blue-grey dawn with thick mist and a low amber horizon; an overcast day that warms as hours are spent; an amber dusk; a near-black night where the lit windows glow brightest. Fog and clouds drift slowly, and window glows flicker a little.
+- **A dusk phase**: End day → a "Dusk" card; the panel lists the evening's order line by line (placeholder lines); the sky sinks to night; "Sleep until dawn" → a "Dawn" card and the next day's report.
+- **Transitions**: title cards (Day, Dusk, Dawn, The net opens) fade in over drifting mist; the sky blends between phases; "you" walks along the roads; the panel's edge picks up the horizon colour. All motion is skipped when the phone asks for reduced motion.
+- Look and sound decisions found here also feed [Look, frame and sound](13-look-and-sound.md).
