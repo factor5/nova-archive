@@ -19,3 +19,7 @@ Built 2026-12-13 in Phaser 4.3.0, all canvas, no HTML inside the game. Branch [`
 - **C, Clock and place**: an 8-hour bar on top that fills as time is spent; one place at a time with its people as tiles; a strip of place chips at the bottom; an action takes two taps, the first showing its hours on the bar. Dawn is a 3-step stepper (News, Orders, Pins).
 - **The reckoning**: one layout for all three (the five by name, cooperation, roles left, each household as dots for living, dead and fled), then a stand-in for the engine screen.
 - **Scrolling** is tried throughout: vertical lists in all three, a sideways chip strip in C.
+
+**Round 2** (2026-12-13). The author chose layout A ("ok for now, and it will allow more visuals later"), allowed scrolling for now, and approved the reckoning ("looks ok"). On HTML panels they asked to see them, and gave a reference picture for colours and tone: a plague village under a storm sky, bare black trees, fog, covered carts and warm candlelit windows. The prototype now has two versions of layout A in a new palette (storm green-grey, cold fog, black trees, amber only for lit windows, "you" and the main button):
+- **A, canvas panel**: as in round 1.
+- **H, HTML panel**: the same map in Phaser, with the lower panel and the order picker as HTML over the canvas (native scrolling and text wrapping).
