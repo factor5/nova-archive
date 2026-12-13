@@ -1,7 +1,7 @@
 # End of a run
 
 Type: grilling
-Status: open
+Status: claimed (wayfinder-doomsday-village-09-end-of-run)
 Blocked by: 07
 
 ## Question
