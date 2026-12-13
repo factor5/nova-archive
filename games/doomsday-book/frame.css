@@ -1,53 +1,115 @@
-/* Hold the Bleed (Doomsday Book): decorative frame. Loaded by the game shell only when this game opens (meta.frame).
-   Rough timber and sackcloth (README.md 5): splintered boards with nails and a rope for the border, like the wall of a pest house;
-   panels of coarse sackcloth. Soot, ash and old wood; no gilt and no sci-fi trace. Clearly different from the app's themes and
-   the other games' frames. All ornaments are drawn here (CSS and inline SVG), no image files. */
+/* The Weight of the Living (Doomsday Book): frame, panels and the HTML layer (README 5.1, 5.3). Loaded by the engine only when
+   this game opens. Dark, weathered timber with iron corner brackets and a thin amber line inside; the engine's start, pause,
+   game-over and Settings panels use the same dark slate as the game's own panel, whose styles also live here.
+   CSS and inline SVG only, no image files. Amber is only for light: "you", the main button and lit things. */
 .game-doomsday-book{
-  --f-soot:#0c0d10; --f-wood:#4a3826; --f-wood2:#6b5236; --f-grain:#2e2318; --f-nail:#8d8a84; --f-sack:#a89474; --f-sack2:#8a7658;
-  --f-ash:#cfc7b6; --f-text:#221a12; --f-mute:#5a4a36; --f-blood:#7a1d18;
-  background:var(--f-soot);color:var(--f-ash)}
+  --d-bg:#0a0e0c; --d-panel:#111815; --d-panel2:#18211d; --d-line:#2d3a34; --d-hi:#22302a;
+  --d-ink:#d4dcd3; --d-dim:#87958d; --d-faint:#56645d; --d-amber:#cf9442; --d-amberS:#e0a957; --d-warn:#d27b6c; --d-mark:#c4c068;
+  --d-wood:#2b241d; --d-wood2:#3a3027; --d-iron:#4c4f4e;
+  --d-sans:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; --d-serif:Georgia,"Times New Roman",serif;
+  background:var(--d-bg);color:var(--d-ink)}
 
-/* top bar: one rough plank, its grain in thin dark lines */
-.game-doomsday-book .gbar{background:
-    repeating-linear-gradient(180deg,transparent 0 5px,rgba(0,0,0,.16) 5px 6px),
-    linear-gradient(180deg,var(--f-wood2),var(--f-wood));
-  margin-bottom:6px;box-shadow:inset 0 -2px 0 var(--f-grain),0 2px 0 rgba(0,0,0,.5)}
-.game-doomsday-book .gtitle{font-family:Georgia,'Times New Roman',serif;letter-spacing:.06em;color:var(--f-ash);text-align:center;
-  text-shadow:0 1px 0 #000}
-.game-doomsday-book .gbar .gbtn{background:rgba(0,0,0,.25);color:var(--f-ash);border-color:rgba(207,199,182,.45)}
-.game-doomsday-book .gscore{color:var(--f-ash);font-family:Georgia,serif}
+/* top bar: a dark beam */
+.game-doomsday-book .gbar{background:repeating-linear-gradient(180deg,transparent 0 6px,rgba(0,0,0,.18) 6px 7px),linear-gradient(180deg,var(--d-wood2),var(--d-wood));
+  box-shadow:inset 0 -1px 0 #000,0 1px 0 rgba(207,148,66,.18)}
+.game-doomsday-book .gtitle{font-family:var(--d-serif);letter-spacing:.05em;color:var(--d-ink)}
+.game-doomsday-book .gscore{color:var(--d-ink);font-family:var(--d-serif)}
+.game-doomsday-book .gbar .gbtn{background:rgba(0,0,0,.3);color:var(--d-ink);border-color:var(--d-line)}
 
-/* frame around the play area: boards nailed edge to edge, with a rope run along the inside */
-.game-doomsday-book .gframe{margin:0 6px 6px;padding:10px;border-radius:2px;
-  background:
-    repeating-linear-gradient(90deg,transparent 0 37px,rgba(0,0,0,.45) 37px 39px),
-    repeating-linear-gradient(180deg,transparent 0 3px,rgba(0,0,0,.12) 3px 4px),
-    linear-gradient(180deg,var(--f-wood2),var(--f-wood));
-  box-shadow:inset 0 0 0 1px var(--f-grain),inset 0 0 12px rgba(0,0,0,.6)}
-.game-doomsday-book .gframe::before{content:"";position:absolute;inset:5px;pointer-events:none;z-index:1;border-radius:3px;
-  border:2px dashed rgba(168,148,116,.55)}
-.game-doomsday-book .gstage{box-shadow:0 0 0 2px var(--f-grain),0 0 0 3px rgba(0,0,0,.7)}
+/* the frame: weathered timber, a thin amber line inside */
+.game-doomsday-book .gframe{margin:0 4px 4px;padding:6px;border-radius:2px;
+  background:repeating-linear-gradient(90deg,transparent 0 41px,rgba(0,0,0,.4) 41px 43px),repeating-linear-gradient(180deg,transparent 0 3px,rgba(0,0,0,.14) 3px 4px),
+    linear-gradient(180deg,var(--d-wood2),var(--d-wood));
+  box-shadow:inset 0 0 0 1px #000,inset 0 0 14px rgba(0,0,0,.7)}
+.game-doomsday-book .gstage{box-shadow:0 0 0 1px rgba(207,148,66,.45),0 0 0 2px #000}
 
-/* corners: a crossed brace of two splintered boards held by nails */
-.game-doomsday-book .gc{display:block;position:absolute;width:34px;height:34px;z-index:2;pointer-events:none;
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Cpath d='M1 8h29l3 3-3 2H1z' fill='%236b5236' stroke='%232e2318'/%3E%3Cpath d='M8 1v29l3 3 2-3V1z' fill='%235a4430' stroke='%232e2318'/%3E%3Cpath d='M14 10l5 1M3 12l6-1M10 22l1 6' stroke='%232e2318' stroke-width='.8'/%3E%3Ccircle cx='10.5' cy='10.5' r='2' fill='%238d8a84' stroke='%23222' stroke-width='.6'/%3E%3Ccircle cx='25' cy='10.5' r='1.5' fill='%238d8a84'/%3E%3Ccircle cx='10.5' cy='25' r='1.5' fill='%238d8a84'/%3E%3C/svg%3E") center/contain no-repeat}
-.game-doomsday-book .gc.tl{left:-4px;top:-4px}
-.game-doomsday-book .gc.tr{right:-4px;top:-4px;transform:scaleX(-1)}
-.game-doomsday-book .gc.bl{left:-4px;bottom:-4px;transform:scaleY(-1)}
-.game-doomsday-book .gc.br{right:-4px;bottom:-4px;transform:scale(-1,-1)}
+/* corners: iron brackets with rivets */
+.game-doomsday-book .gc{display:block;position:absolute;width:26px;height:26px;z-index:2;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath d='M1 1h22l-3 5H6v14l-5 3z' fill='%234c4f4e' stroke='%23151716' stroke-width='1'/%3E%3Cpath d='M3 3h17' stroke='%236b6f6d' stroke-width='.8'/%3E%3Ccircle cx='5' cy='5' r='1.6' fill='%23202322'/%3E%3Ccircle cx='15' cy='3.6' r='1.1' fill='%23202322'/%3E%3Ccircle cx='3.6' cy='15' r='1.1' fill='%23202322'/%3E%3C/svg%3E") center/contain no-repeat}
+.game-doomsday-book .gc.tl{left:-1px;top:-1px}
+.game-doomsday-book .gc.tr{right:-1px;top:-1px;transform:scaleX(-1)}
+.game-doomsday-book .gc.bl{left:-1px;bottom:-1px;transform:scaleY(-1)}
+.game-doomsday-book .gc.br{right:-1px;bottom:-1px;transform:scale(-1,-1)}
 
-/* panels: coarse sackcloth, its weave in two directions, stitched along the edge */
-.game-doomsday-book .gpanel{z-index:3;color:var(--f-text);border-radius:2px;
-  background:
-    repeating-linear-gradient(0deg,transparent 0 2px,rgba(60,44,26,.13) 2px 3px),
-    repeating-linear-gradient(90deg,transparent 0 2px,rgba(60,44,26,.13) 2px 3px),
-    linear-gradient(180deg,var(--f-sack),var(--f-sack2));
-  border:2px solid var(--f-grain);box-shadow:0 0 0 4px var(--f-wood),0 0 0 5px #000,0 8px 24px rgba(0,0,0,.6)}
-.game-doomsday-book .gpanel::before{content:"";display:block;margin:-4px 2px 10px;border-top:2px dashed rgba(34,26,18,.55)}
-.game-doomsday-book .gpanel h2{font-family:Georgia,'Times New Roman',serif;letter-spacing:.03em;color:var(--f-blood)}
-.game-doomsday-book .gpanel .gintro{color:var(--f-text);font-style:italic}
-.game-doomsday-book .gpanel .gtip{border-top:1px dashed rgba(34,26,18,.5);padding-top:8px;opacity:1}
-.game-doomsday-book .gpanel .gbtn{background:var(--f-wood);color:var(--f-ash);border-color:var(--f-grain)}
-.game-doomsday-book .gpanel .gbtn.ghost{background:transparent;color:var(--f-text);border-color:var(--f-mute)}
-.game-doomsday-book .gpanel .gdetail,.game-doomsday-book .gpanel .gnote{color:var(--f-mute)}
-.game-doomsday-book .gbtn:focus-visible{outline-color:var(--f-ash)}
+/* the engine's panels: dark slate */
+.game-doomsday-book .gpanel{z-index:3;background:var(--d-panel);color:var(--d-ink);border:1px solid var(--d-line);border-radius:10px;
+  box-shadow:0 0 0 1px #000,0 10px 30px rgba(0,0,0,.7),inset 0 1px 0 rgba(207,148,66,.25)}
+.game-doomsday-book .gpanel h2{font-family:var(--d-serif);color:var(--d-amberS);letter-spacing:.02em}
+.game-doomsday-book .gpanel .gintro{color:var(--d-ink);font-style:italic}
+.game-doomsday-book .gpanel p,.game-doomsday-book .gpanel .gdetail,.game-doomsday-book .gpanel .gnote{color:var(--d-dim)}
+.game-doomsday-book .gpanel .gtip{border-top:1px solid var(--d-line);padding-top:8px}
+.game-doomsday-book .gpanel .gbtn{background:var(--d-amber);color:#140f08;border-color:var(--d-amber)}
+.game-doomsday-book .gpanel .gbtn.ghost{background:transparent;color:var(--d-ink);border-color:var(--d-line)}
+.game-doomsday-book .gbtn:focus-visible{outline-color:var(--d-amberS)}
+
+/* the HTML layer (README 6.3): a header strip and the map area are empty (taps pass through to the canvas); the panel takes
+   taps. Portrait: header, map, panel stacked; landscape: header across, map left, panel right. */
+.game-doomsday-book .dbl{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:44px minmax(220px,44%) minmax(0,1fr);
+  grid-template-areas:"hdr" "map" "panel";font:14px/1.35 var(--d-sans);color:var(--d-ink)}
+.game-doomsday-book .dbh{grid-area:hdr}
+.game-doomsday-book .dbm{grid-area:map}
+@media (orientation:landscape){
+  .game-doomsday-book .dbl{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:44px minmax(0,1fr);grid-template-areas:"hdr hdr" "map panel"}
+}
+.game-doomsday-book .dbl.reckon{grid-template-columns:minmax(0,1fr);grid-template-rows:0 minmax(0,1fr) auto;grid-template-areas:"hdr" "map" "panel"}
+.game-doomsday-book .dbp{grid-area:panel;pointer-events:auto;display:flex;flex-direction:column;min-height:0;background:var(--d-panel);
+  border-top:1px solid var(--d-line);box-shadow:0 -18px 30px -22px rgba(207,148,66,.35);touch-action:pan-y}
+@media (orientation:landscape){.game-doomsday-book .dbl:not(.reckon) .dbp{border-top:0;border-left:1px solid var(--d-line)}}
+.game-doomsday-book .dbp .scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:2px 12px 10px}
+.game-doomsday-book .dbp .dbbar{flex:none;display:flex;gap:6px;padding:8px 10px 10px}
+.game-doomsday-book .dbp .dbbar .dbb{flex:1;min-height:42px;font-size:15px}
+.game-doomsday-book .dbp .dbtoast{flex:none;background:#272216;color:var(--d-amberS);padding:6px 12px;font-size:13px}
+.game-doomsday-book .dbp h2{font:700 19px var(--d-serif);margin:0}
+.game-doomsday-book .dbp h3{font-size:15px;margin:0}
+.game-doomsday-book .dbp p{margin:6px 0}
+.game-doomsday-book .dbp .dbb{font:600 13px/1.15 var(--d-sans);color:var(--d-ink);background:var(--d-panel2);border:1px solid var(--d-line);border-radius:8px;
+  padding:6px 8px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;min-height:40px}
+.game-doomsday-book .dbp .dbb small{font-weight:400;font-size:11px;color:var(--d-dim)}
+.game-doomsday-book .dbp .dbb.primary{background:var(--d-amber);border-color:var(--d-amber);color:#140f08}
+.game-doomsday-book .dbp .dbb.primary small{color:#3b2a12}
+.game-doomsday-book .dbp .dbb.ghost{background:transparent}
+.game-doomsday-book .dbp .dbb.off{opacity:.42}
+.game-doomsday-book .dbp .dbb.on{border-color:var(--d-amber);color:var(--d-amberS)}
+.game-doomsday-book .dbp .dbb.pin{width:36px;min-height:34px;padding:0;font-size:15px;flex:none}
+.game-doomsday-book .dbp .dbb.wide{width:100%;margin:4px 0}
+.game-doomsday-book .dbp .dbb.strong{font-weight:700}
+.game-doomsday-book .dbp .ttl{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:10px 0 6px}
+.game-doomsday-book .dbp .dim{color:var(--d-dim)}
+.game-doomsday-book .dbp .faint{color:var(--d-faint)}
+.game-doomsday-book .dbp .acc{color:var(--d-amberS)}
+.game-doomsday-book .dbp .warn{color:var(--d-warn)}
+.game-doomsday-book .dbp .mark{color:var(--d-mark)}
+.game-doomsday-book .dbp .pinc{color:#8fb3c9}
+.game-doomsday-book .dbp .sm{font-size:12px}
+.game-doomsday-book .dbp .rep{display:flex;gap:9px;align-items:flex-start;padding:5px 4px;border-radius:6px;cursor:pointer}
+.game-doomsday-book .dbp .rep.sel{background:var(--d-hi)}
+.game-doomsday-book .dbp .rep i{flex:none;width:8px;height:8px;border-radius:50%;margin-top:6px;box-sizing:border-box}
+/* states in the panel: a symbol and a word, never colour alone (README 5.2) */
+.game-doomsday-book .k-dead{border:2px solid #5b6460}.game-doomsday-book .k-sick{background:#bf672f}.game-doomsday-book .k-crit{background:#b3312a}
+.game-doomsday-book .k-mark{border:2px solid var(--d-mark)}.game-doomsday-book .k-hunger{background:#9a7f4e}
+.game-doomsday-book .k-rec{border:2px solid #7da587}.game-doomsday-book .k-fled{border:2px dashed #8aa0b8}
+.game-doomsday-book .dbp .hh{font-size:13px;margin-bottom:2px}
+.game-doomsday-book .dbp .row3,.game-doomsday-book .dbp .row2{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 10px}
+.game-doomsday-book .dbp .row2{grid-template-columns:1fr 1fr}
+.game-doomsday-book .dbp .pv{display:flex;align-items:center;gap:10px;background:var(--d-panel2);border-radius:8px;padding:6px 6px 6px 10px;margin:0 0 5px}
+.game-doomsday-book .dbp .sd{flex:none;width:12px;height:12px;border-radius:50%;position:relative;box-sizing:border-box}
+.game-doomsday-book .s-healthy{border:1px solid #56645d}.game-doomsday-book .s-sick{background:#bf672f}.game-doomsday-book .s-critical{background:#b3312a}
+.game-doomsday-book .s-recovered{border:2px solid #7da587}.game-doomsday-book .s-dead{border:2px solid #5b6460}
+.game-doomsday-book .s-dead::after{content:'';position:absolute;left:3px;top:-2px;width:2px;height:12px;background:#5b6460;transform:rotate(45deg)}
+.game-doomsday-book .sd.mk::before{content:'';position:absolute;right:-5px;top:-5px;width:6px;height:6px;border-radius:50%;border:1.5px solid var(--d-mark)}
+.game-doomsday-book .dbp .who{flex:1;display:flex;flex-direction:column;min-width:0;font-size:13px}
+.game-doomsday-book .dbp .who b.un{font-weight:500}
+.game-doomsday-book .dbp .who span{font-size:12px}
+.game-doomsday-book .dbp .vacts{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.game-doomsday-book .dbp .vacts .dbb{min-width:64px}
+.game-doomsday-book .dbp .ord{display:flex;justify-content:space-between;align-items:center;gap:6px;background:var(--d-panel2);padding:4px 4px 4px 10px;border-radius:8px;margin-bottom:4px;font-size:13px}
+.game-doomsday-book .dbp .dilemma{background:#0c110f;border:1px solid var(--d-amber);border-radius:10px;padding:10px 12px;margin:8px 0 4px;box-shadow:inset 0 0 18px rgba(207,148,66,.08)}
+.game-doomsday-book .dbp .dilemma h2{color:var(--d-amberS);margin-bottom:4px}
+.game-doomsday-book .dbp .dl{display:flex;gap:10px;align-items:flex-start;padding:6px 2px}
+.game-doomsday-book .dbp .dl.anim{opacity:0;animation:db-rise .7s ease forwards}
+.game-doomsday-book .dbp .dl i{flex:none;width:7px;height:7px;border-radius:50%;margin-top:7px;background:var(--d-amber);box-shadow:0 0 8px rgba(207,148,66,.8)}
+@keyframes db-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.game-doomsday-book .dbp .dbmodal{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.65);z-index:5}
+.game-doomsday-book .dbp .dbmodal .dbcard{background:var(--d-panel);width:min(340px,calc(100% - 20px));max-height:calc(100% - 20px);overflow-y:auto;padding:14px;border-radius:10px;border:1px solid var(--d-line);box-sizing:border-box}
+.game-doomsday-book .dbp .dbmodal h2{margin-bottom:8px}
+@media (prefers-reduced-motion:reduce){.game-doomsday-book .dbp .dl.anim{animation:none;opacity:1}}

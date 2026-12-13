@@ -2,7 +2,7 @@
 
 This folder is the game's self-contained package. General rules and the process are in [`../README.md`](../README.md); the engine contract is in [`../engine/README.md`](../engine/README.md). The words the game uses are in [`GLOSSARY.md`](GLOSSARY.md), ideas put off for later in [`POSTPONED.md`](POSTPONED.md).
 
-This spec was agreed with the author in a Q&A from 2026-12-12 to 2026-12-13 (wayfinder effort [`plans/doomsday-village/`](../../plans/doomsday-village/map.md), which keeps the reasons behind each decision). It is written from scratch and is ready for `/implement`; the build PR replaces everything else in this folder.
+This spec was agreed with the author in a Q&A from 2026-12-12 to 2026-12-13 (wayfinder effort [`plans/doomsday-village/`](../../plans/doomsday-village/map.md), which keeps the reasons behind each decision). It was written from scratch; the core build (section 11, step 1) replaced everything else in this folder.
 
 ## 1. Overview
 | | |
@@ -10,7 +10,7 @@ This spec was agreed with the author in a Q&A from 2026-12-12 to 2026-12-13 (way
 | Book | *Doomsday Book*, Connie Willis (`doomsday-book--connie-willis`; Hugo 1993, Nebula 1992, Locus 1993) |
 | Game | The Weight of the Living: a turn-based survival strategy game in a plague village |
 | Slug | `doomsday-book` (unchanged) |
-| Status | spec agreed (2026-12-13); not built yet |
+| Status | `beta`: core build (build plan step 1, section 11); the author plays it next |
 | Renderer | Phaser 4 (`"renderer": "phaser"` in `game.json`; section 6) |
 | Identity and text for the engine | `game.json` |
 | Glue between the layers | `game.js` |
@@ -396,7 +396,16 @@ Effects only, made in code on the engine's audio service; the volume and timing 
 - **Vibration:** one short pulse for each death read out at dusk, and nothing else.
 
 ## 11. Build plan
-1. **Core build** (`/implement`, one PR): remove everything else in this folder and the old scenarios (their ids join the retired list in `../README.md` 9.1); add the engine's `renderer`, Phaser and `layer`; the `sim/` check and the DI-17 fix; `sim/`, `scenes/`, `game.js`, `game.json`, `frame.css`, `sounds.js` and the tests in section 9; status `beta`.
+1. ~~**Core build**~~ done (`/implement`, one PR): remove everything else in this folder and the old scenarios (their ids join the retired list in `../README.md` 9.1); add the engine's `renderer`, Phaser and `layer`; the `sim/` check and the DI-17 fix; `sim/`, `scenes/`, `game.js`, `game.json`, `frame.css`, `sounds.js` and the tests in section 9; status `beta`.
 2. **Balance script** (its own PR), run once; the report goes to the author.
 3. **Playtest rounds** on the author's phone, each recorded in section 8, with the ideas waiting on **Next playtest** in [`POSTPONED.md`](POSTPONED.md) put to the author.
 4. After two playtests, the scope rule lifts (`../README.md` 9.3) and the **After playtest 2** ideas come back to the author.
+
+### 11.1 Choices made in the core build (for the author to confirm or change)
+The spec left these open; the build picked the simplest reading, and each is one place in `sim/index.js` to change.
+- *Ask Hugh for the chest* needs Hugh alive; *Cancel Mass* does not need Osric alive.
+- Moving a patient to the Sick-house leaves the historian where she is.
+- Pins clear at dusk, with the orders.
+- A work order's helper is the first able adult of the household (no random pick); a household may send several helpers, up to its able hands.
+- Incubating villagers get marks too, so a mark never gives away who is incubating.
+- A household's hunger used by the plague and by recovery is the one after that dusk's meal.

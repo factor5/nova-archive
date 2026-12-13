@@ -1,236 +1,254 @@
-"""Steps for games/doomsday-book/tests/doomsday-book.feature (Hold the Bleed). Shared helpers and steps (turning the phone, the
-sound log, game-over screen, best score) come from tests/steps/games.py and the other games' steps.
-The board and the cards are drawn in the canvas; the game state gives every house's, road's and card's position in canvas
-pixels (state().ui.w is the canvas width in those pixels), so taps go to their centres. The logic scenarios load the game's own
-rules (games/doomsday-book/village.js) in the page and play many runs."""
+"""Steps for games/doomsday-book/tests/doomsday-book.feature (The Weight of the Living). Shared helpers and steps (turning the
+phone, the game buttons, the best score) come from tests/steps/games.py.
+The panel is HTML over the Phaser map: its buttons carry their action as data attributes (data-act="tend" data-villager="7";
+view-only buttons carry data-ui), so steps click those. window.__gameState() returns the simulation state with the view's
+phase ('dawn', 'day', 'dusk', 'reckoning') and ui (busy, sel, points: each place's screen point in page pixels).
+A later start is built by replaying the real simulation with tests/start-state.mjs and passed as __gameTest.game.state."""
+import json, os, subprocess
 from playwright.sync_api import expect
 from steps.common import step, T
-from steps.common import go_book
-from steps.games import state, start_playing, phase, hook, beta_on, BOOK_OF, GAME
+from steps.games import state, start_playing, phase, GAME
 
-MODS = "Promise.all([import(new URL('games/doomsday-book/village.js', location.href)), import(new URL('games/doomsday-book/tuning.js', location.href))])"
-NONE = {'board': 0, 'tend': 0, 'move': 0, 'bury': 0, 'seal': 0, 'grief': 0}
-TUNING = {   # test tuning only: which cards are in the deck, and how long a run is
-    'a short run of Board up cards': {'days': 3, 'deck': dict(NONE, board=4)},
-    'a deck of Move cards': {'deck': dict(NONE, move=4)},
-    'a deck of only grief': {'deck': dict(NONE, grief=4)},
-    'a deadly plague': {'days': 40, 'deathsPerNight': 9, 'deck': dict(NONE, board=60)},   # cards never played; grief cannot fill a hand
-}
+HERE = os.path.dirname(os.path.abspath(__file__))
+TITLE = 'The Weight of the Living'
+TUNING = json.loads(subprocess.run(['node', '--input-type=module', '-e',
+    "import T from './sim/tuning.js'; process.stdout.write(JSON.stringify(T))"], cwd=os.path.join(HERE, '..'),
+    capture_output=True, text=True, check=True).stdout)
+HALF = lambda h: round(h * 2)
 
 
-def tap(env, x, y):
-    """Tap at (x, y) in canvas pixels."""
-    b = env.page.locator('#gCanvas').bounding_box()
-    sx = b['width'] / state(env)['ui']['w']
-    env.page.mouse.click(b['x'] + x * sx, b['y'] + y * sx)
+def start_state(seed, days, *changes):
+    out = subprocess.run(['node', os.path.join(HERE, 'start-state.mjs'), str(seed), str(days), *changes],
+                         capture_output=True, text=True, check=True).stdout
+    return json.loads(out)
 
 
-def tap_card(env, kind):
+def view(env, cond, timeout=T):
+    """Wait until the view is in a condition (JS over s = __gameState()) and no animation is playing."""
+    env.page.wait_for_function("(s=>s&&!s.ui.busy&&(%s))(__gameState())" % cond, timeout=timeout)
+    return state(env)
+
+
+def act(env, sel):
+    env.page.click('#gLayer ' + sel)
+
+
+def sick_villager(s): return next(v for v in s['people'] if v['state'] == 'sick')
+
+
+@step(r'I am playing "The Weight of the Living"(?P<fast> very fast)? with seed (?P<seed>\d+) from the Doomsday Book book page(?:, starting on day (?P<day>\d+)(?P<med> after medicine ran out)?)?')
+def _playing(env, fast, seed, day=None, med=None):
+    opts = {}
+    if day:
+        opts['state'] = start_state(seed, int(day) - 1, *(['medicine=0'] if med else []))
+    start_playing(env, TITLE, 8 if fast else 1, int(seed), opts)
+    env.start = view(env, "s.phase==='dawn'", timeout=T * 3)
+
+
+@step(r'motion is allowed')
+def _motion(env): env.page.emulate_media(reduced_motion='no-preference')
+
+
+@step(r'the dawn report names the sick villager')
+def _report(env):
+    v = sick_villager(env.start)
+    rep = env.page.locator('#gLayer .rep[data-place="%s"]' % v['home'])
+    expect(rep.first).to_contain_text('fell sick')
+
+
+@step(r'I give a work order to carry food from a willing household')
+def _order(env):
+    act(env, '[data-ui=pick][data-kind=carry]')
+    act(env, '.dbmodal [data-ui=pickTarget][data-target=east]')
     s = state(env)
-    slot = next(j for j, c in enumerate(s['hand']) if c['kind'] == kind)
-    c = s['ui']['cards'][slot]
-    tap(env, c['x'], c['y'])
-    env.page.wait_for_function("__gameState().sel===%d" % slot, timeout=T)
+    frm = next(h for h in s['households'] if s['households'][h]['willingness'] <= s['coop']
+               and env.page.locator('#gLayer .dbmodal [data-act=order][data-from=%s]:not(.off)' % h).count())
+    env.order_from = frm
+    act(env, '.dbmodal [data-act=order][data-from=%s]' % frm)
+    view(env, "s.orders.length===1&&!s.ui.picker")
 
 
-def end_day(env):
+@step(r'the order is listed in the dawn panel')
+def _listed(env):
+    expect(env.page.locator('#gLayer .ord')).to_have_count(1)
+    o = state(env)['orders'][0]
+    assert o['from'] == env.order_from and o['kind'] == 'carry', o
+
+
+@step(r'I start the day')
+def _start_day(env):
+    act(env, '[data-act=startDay]')
+    env.day = view(env, "s.phase==='day'")
+
+
+@step(r"I walk to the sick villager's home(?P<ex> and examine it)?")
+def _walk(env, ex=None):
+    v = sick_villager(state(env))
+    env.sick = v
+    tap_place(env, v['home'])
+    act(env, '[data-act=walk][data-to="%s"]' % v['home'])
+    env.walked = view(env, "s.at===%s" % json.dumps(v['home']))
+    if ex:
+        act(env, '[data-act=examine][data-household="%s"]' % v['home'])
+        view(env, "s.hours<%d" % env.walked['hours'])
+
+
+def tap_place(env, pid):
+    """Taps a place on the Phaser map at its screen point from the test hook, and waits for the panel to show it."""
+    pt = state(env)['ui']['points'][pid]
+    env.page.mouse.click(pt['x'], pt['y'])
+    view(env, "s.ui.sel===%s" % json.dumps(pid))
+
+
+@step(r'the hours left went down by the walk and the examination')
+def _hours_spent(env):
+    s, before = state(env), env.day
+    walk = before['hours'] - env.walked['hours']
+    assert walk > 0, walk
+    assert s['hours'] == before['hours'] - walk - HALF(TUNING['cost']['examine']), (s['hours'], before['hours'], walk)
+
+
+@step(r'I tend the sick villager')
+def _tend(env):
+    act(env, '[data-act=tend][data-villager="%d"]' % env.sick['id'])
+    view(env, "s.people[%d].tended" % env.sick['id'])
+
+
+@step(r"the hours and the medicine went down by Tend's cost")
+def _tend_cost(env):
     s = state(env)
-    e = s['ui']['end']
-    tap(env, e['x'], e['y'])
-    env.page.wait_for_function("(s=>s.ended||(s.mode==='day'&&s.day>%d))(__gameState())" % s['day'], timeout=T * 3)
+    assert s['hours'] == env.walked['hours'] - HALF(TUNING['cost']['tend']), (s['hours'], env.walked['hours'])
+    assert s['medicine'] == env.walked['medicine'] - 1
 
 
-@step(r'I am playing "Hold the Bleed"(?: (?P<fast>very fast))? with seed (?P<seed>\d+) and (?P<kind>a short run of Board up cards|a deck of Move cards|a deck of only grief|a deadly plague) from the Doomsday Book book page')
-def _playing(env, fast, seed, kind):
-    if kind == 'a deck of only grief':   # the run ends at the first dawn, so it never stays in the play phase
-        hook(env, 1, int(seed), {'tuning': TUNING[kind]})
-        beta_on(env)
-        go_book(env, BOOK_OF['Hold the Bleed'])
-        env.page.click('#playBtn')
-        phase(env, 'start')
-        env.page.click('#gPanel button:text-is("Start")')
-        return
-    start_playing(env, 'Hold the Bleed', 8 if fast else 1, int(seed), {'tuning': TUNING[kind]})
-
-
-@step(r'I play a Board up card on the road the first arrow runs along')
-def _board(env):
-    s = state(env)
-    env.road = s['arrows'][0]['road']
-    tap_card(env, 'board')
-    r = state(env)['roads'][env.road]
-    tap(env, r['x'], r['y'])
-    env.page.wait_for_function("__gameState().boarded[%d]" % env.road, timeout=T)
-
-
-@step(r'that road is boarded and no arrow runs along it')
-def _boarded(env):
-    s = state(env)
-    assert s['boarded'][env.road] and all(a['road'] != env.road for a in s['arrows']), s['arrows']
-    assert len(s['hand']) == 3 and s['sel'] == -1, s['hand']
+@step(r'the sick villager is marked tended today')
+def _tended(env):
+    expect(env.page.locator('#gLayer [data-villager-row="%d"]' % env.sick['id'])).to_contain_text('tended today')
 
 
 @step(r'I end the day')
-def _end(env): end_day(env)
+def _end_day(env):
+    act(env, '[data-act=endDay]')
+    view(env, "s.phase==='dusk'", timeout=T * 3)
 
 
-@step(r'the plague spread at dusk and day 2 begins')
+@step(r"the dusk screen lists the evening's events")
+def _dusk(env):
+    s = state(env)
+    assert s['ui']['dusk']['lines'], s['ui']['dusk']
+    expect(env.page.locator('#gLayer .dl').first).to_be_visible()
+    expect(env.page.locator('#gLayer [data-ui=sleep]')).to_be_visible()
+
+
+@step(r'the dusk screen shows at once, with no title card')
+def _dusk_now(env):
+    s = state(env)
+    assert s['phase'] == 'dusk' and not s['ui']['busy'], (s['phase'], s['ui']['busy'])
+
+
+@step(r'I sleep until dawn')
+def _sleep(env):
+    act(env, '[data-ui=sleep]')
+    view(env, "s.phase==='dawn'||s.phase==='reckoning'", timeout=T * 3)
+
+
+@step(r'day 2 dawns with a full day of hours at the Sick-house')
 def _day2(env):
     s = state(env)
-    assert s['day'] == 2 and s['mode'] == 'day' and len(s['hand']) == 4, s
-    assert any(e['type'] == 'spread' for e in s['history'][0]['ev']), s['history']
+    assert s['day'] == 2 and s['phase'] == 'dawn' and s['at'] == 'sick' and s['hours'] == HALF(TUNING['hours']), (s['day'], s['at'], s['hours'])
+    expect(env.page.locator('#gLayer [data-act=startDay]')).to_be_visible()
 
 
-@step(r'I end every day (?:until the net opens|without playing a card)')
-def _end_all(env):
-    for _ in range(60):
-        if state(env)['ended']:
-            break
-        end_day(env)
-    env.page.wait_for_selector(GAME + '[data-phase=over]', timeout=T)
-    env.final = int(env.page.locator('#gFinal').inner_text())
-
-
-@step(r'the run ends with the heading "(?P<h>[^"]+)"')
-def _heading(env, h):
-    phase(env, 'over')
-    expect(env.page.locator('#gPanel h2')).to_contain_text(h)
-
-
-@step(r'the score is the number of villagers still alive')
-def _score(env):
-    s = state(env)
-    alive = sum(h['n'] for h in s['houses'] if h['state'] in ('well', 'sick', 'sealed'))
-    assert s['over'] == 'net' and s['day'] == s['days'] and env.final == alive == s['alive'] and alive >= 1, (env.final, s['over'], alive)
-    expect(env.page.locator('#gScore')).to_have_text(str(alive))
-
-
-@step(r'I tap a Move card, then a well family, then an empty house')
-def _move(env):
-    tap_card(env, 'move')
-    s = state(env)
-    env.src = next(i for i, h in enumerate(s['houses']) if h['state'] == 'well' and h['n'] > 0)
-    env.dst = next(i for i, h in enumerate(s['houses']) if h['state'] == 'empty')
-    env.n = s['houses'][env.src]['n']
-    tap(env, s['houses'][env.src]['x'], s['houses'][env.src]['y'])
-    env.page.wait_for_function("__gameState().moveFrom===%d" % env.src, timeout=T)
-    tap(env, s['houses'][env.dst]['x'], s['houses'][env.dst]['y'])
-    env.page.wait_for_function("__gameState().houses[%d].state==='empty'" % env.src, timeout=T)
-
-
-@step(r'the family lives in the house that was empty, and its old house is empty')
-def _moved(env):
-    h = state(env)['houses']
-    assert h[env.dst]['state'] == 'well' and h[env.dst]['n'] == env.n and h[env.src]['n'] == 0, (h[env.src], h[env.dst])
-
-
-@step(r'the Move card has left the hand')
-def _hand(env):
-    s = state(env)
-    assert len(s['hand']) == 3 and s['sel'] == -1 and s['moveFrom'] == -1 and s['discard'] == 1, s['hand']
-
-
-@step(r'I play (?P<count>\d+) runs with random cards on random targets')
-def _runs(env, count):
-    """Each run is played to its end with the game's own rules. Each day a random number of cards from the hand are played on
-    random targets (some cannot go there and are refused); every dusk and every play is checked as it happens."""
-    env.report = env.page.evaluate("""async count => { const [V, T] = await %s, C = T.C;
-      const r = {runs: 0, notArrows: 0, badSpread: 0, multi: 0, badSource: 0, noSpread: 0, griefWrong: 0, buryWrong: 0, buries: 0,
-        cardsWrong: 0, revived: 0, noDeaths: 0, aliveWrong: 0};
-      const total = V.HOUSES.reduce((s, h) => s + h.n, 0);
-      for (let s = 1; s <= count; s++) {
-        const run = V.newRun(s, C), R = V.rng(s * 7919), kept = V.allCards(run).filter(c => c.kind !== 'grief').map(c => c.id);
-        const start = V.allCards(run).length; let spread = 0, lastAlive = V.alive(run); r.runs++;
-        const check = () => { const now = V.allCards(run).map(c => c.id);   // every card once; the action cards never lost
-          if (new Set(now).size !== now.length || now.length !== start + run.griefAdded - run.griefRemoved || kept.some(id => !now.includes(id))) r.cardsWrong++; };
-        while (!run.over) {
-          for (let k = R() * 6 | 0; k > 0 && run.hand.length; k--) {
-            const slot = R() * run.hand.length | 0, kind = run.hand[slot].kind, n = V.HOUSES.length;
-            const t = kind === 'board' ? {road: R() * V.ROADS.length | 0} : kind === 'move' ? {from: R() * n | 0, to: R() * n | 0} : {house: R() * n | 0};
-            const griefBefore = V.allCards(run).filter(c => c.kind === 'grief').length;
-            const ev = V.play(run, slot, t);
-            if (ev && kind === 'bury') { r.buries++;
-              const after = V.allCards(run).filter(c => c.kind === 'grief').length;
-              if (after !== Math.max(0, griefBefore - 1)) r.buryWrong++; }
-            check();
-          }
-          const shown = JSON.stringify(V.arrows(run)), before = run.h.map(p => ({...p})), boarded = run.boarded.slice();
-          const griefBefore = run.griefAdded;
-          const ev = V.dusk(run), sp = ev.filter(e => e.type === 'spread');
-          if (JSON.stringify(sp.map(({type, ...a}) => a)) !== shown) r.notArrows++;
-          const from = {};
-          for (const e of sp) { spread++;
-            const [a, b] = V.ROADS[e.road];
-            if (boarded[e.road] || !((a === e.from && b === e.to) || (a === e.to && b === e.from)) || before[e.to].state !== 'well' || before[e.to].n < 1) r.badSpread++;
-            const st = before[e.from].state; if (st !== 'sick' && st !== 'dead') r.badSource++;
-            if (st === 'sick') { from[e.from] = (from[e.from] || 0) + 1; if (from[e.from] > 1) r.multi++; } }
-          const deaths = ev.filter(e => e.type === 'death').length;
-          if (run.griefAdded - griefBefore !== deaths * C.griefPerDeath) r.griefWrong++;
-          check();
-          const a = V.alive(run); if (a > lastAlive || a !== total - run.deaths) r.revived++; lastAlive = a;
-          if (!run.over) V.dawn(run);
-          check();
-        }
-        if (!spread) r.noSpread++;
-        if (!run.deaths) r.noDeaths++;
-      } return r; }""" % MODS, int(count))
-    assert env.report['runs'] == int(count), env.report
-
-
-@step(r'every dusk spread exactly along the arrows shown before it')
-def _arrows(env): assert env.report['notArrows'] == 0, env.report
-
-
-@step(r'every spread went along an open road to a well house with people in it')
-def _open(env): assert env.report['badSpread'] == 0, env.report
-
-
-@step(r'a sick house spread to at most one house, and a sealed, well or empty house to none')
-def _sources(env): assert env.report['multi'] == 0 and env.report['badSource'] == 0, env.report
-
-
-@step(r'the plague spread in most runs')
-def _spread_most(env): assert env.report['noSpread'] < env.report['runs'] / 2, env.report   # a Seal on day 1 can stop it at once
-
-
-@step(r'every dusk added one grief card for each death')
-def _grief(env): assert env.report['griefWrong'] == 0, env.report
-
-
-@step(r'every Bury took one grief card away while there was one')
-def _bury(env): assert env.report['buryWrong'] == 0 and env.report['buries'] > 0, env.report
-
-
-@step(r'the cards in the draw pile, hand and discards are always the starting deck plus the grief added, less the grief taken')
-def _cards(env): assert env.report['cardsWrong'] == 0, env.report
-
-
-@step(r'no one who died came back')
-def _dead(env): assert env.report['revived'] == 0, env.report
-
-
-@step(r'people died in every run')
-def _deaths(env): assert env.report['noDeaths'] == 0, env.report
-
-
-@step(r'the final score is 0')
-def _zero(env): expect(env.page.locator('#gFinal')).to_have_text('0')
-
-
-@step(r'the run ended before the net opened, with no one left alive')
-def _early(env):
-    s = state(env)
-    assert s['over'] == 'silent' and s['alive'] == 0 and s['day'] < s['days'] and s['deaths'] == s['total'], s
-
-
-@step(r'the run goes on with the whole village and the cards on the screen')
-def _on_screen(env):
+@step(r'the reckoning shows')
+def _reckoning(env):
+    s = view(env, "s.phase==='reckoning'")
+    assert s['end']['reason'] == 'net', s['end']
+    expect(env.page.locator('#gLayer [data-ui=continue]')).to_be_visible()
     phase(env, 'play')
+
+
+@step(r'I continue past the reckoning')
+def _continue(env):
+    env.living = state(env)['ui']['living']
+    act(env, '[data-ui=continue]')
+    phase(env, 'over')
+
+
+@step(r'the run ends with the heading "(?P<h>[^"]+)" and the living as the score')
+def _over(env, h):
+    expect(env.page.locator('#gPanel h2')).to_have_text(h)
+    expect(env.page.locator(GAME + ' .gscore')).to_contain_text('Living')
+    env.final = int(env.page.locator('#gFinal').inner_text())
+    assert env.final == env.living and env.final >= 1, (env.final, env.living)
+    expect(env.page.locator('#gPanel .gdetail')).to_contain_text('households whole')
+
+
+@step(r'the dawn panel shows the card "(?P<t>[^"]+)" and the day cannot start yet')
+def _card(env, t):
+    expect(env.page.locator('#gLayer .dilemma h2')).to_have_text(t)
+    assert state(env)['cards'] == ['chest']
+    # a button the rules refuse is marked aria-disabled but stays tappable, so the tap shows the reason
+    env.page.click('#gLayer [data-act=startDay]', force=True)
+    view(env, "s.ui.msg.length>0")
+    assert state(env)['phase'] == 'dawn'
+
+
+@step(r'I choose "(?P<label>[^"]+)" on the card')
+def _choose(env, label):
+    env.page.click('#gLayer .dilemma button:has-text("%s")' % label)
+    view(env, "s.cards.length===0")
+
+
+@step(r"the medicine is the chest's doses and the day can start")
+def _chest(env):
     s = state(env)
-    u = s['ui']
-    assert not s['ended'] and u['w'] > u['h'], u
-    assert u['ox'] >= 0 and u['oy'] >= 0 and u['ox'] + 360 * u['s'] <= u['w'] + 1 and u['oy'] + 360 * u['s'] <= u['h'] + 1, u
-    for c in u['cards'] + [u['end']]:
-        assert c['x'] - c['w'] / 2 >= 0 and c['x'] + c['w'] / 2 <= u['w'] + 1 and c['y'] + c['h'] / 2 <= u['h'] + 1, c
-        # no card over the village
-        assert c['x'] - c['w'] / 2 >= u['ox'] + 360 * u['s'] or c['y'] - c['h'] / 2 >= u['oy'] + 360 * u['s'], (c, u)
+    assert s['medicine'] == TUNING['chest'], s['medicine']
+    expect(env.page.locator('#gLayer .dilemma')).to_have_count(0)
+    _start_day(env)
+
+
+def boxes(env):
+    return env.page.evaluate("""['.dbm','.dbp'].map(s=>{const r=document.querySelector('#gLayer '+s).getBoundingClientRect();
+      return {x:r.x,y:r.y,w:r.width,h:r.height}})""")
+
+
+@step(r'the panel is below the map')
+def _below(env):
+    m, p = boxes(env)
+    assert p['y'] >= m['y'] + m['h'] - 1 and p['w'] > 200 and m['h'] > 150, (m, p)
+
+
+@step(r'the panel is beside the map')
+def _beside(env):
+    env.page.wait_for_function("(()=>{const m=document.querySelector('#gLayer .dbm').getBoundingClientRect(),p=document.querySelector('#gLayer .dbp').getBoundingClientRect();return p.x>=m.x+m.width-1})()", timeout=T)
+    m, p = boxes(env)
+    assert p['x'] >= m['x'] + m['w'] - 1 and m['h'] > 150 and p['h'] > 150, (m, p)
+
+
+@step(r'the run is where it was')
+def _same(env):
+    s = state(env)
+    assert s['day'] == env.walked['day'] and s['hours'] == env.walked['hours'] and s['at'] == env.walked['at'] and s['phase'] == 'day', s
+    expect(env.page.locator('#gLayer [data-act=endDay]')).to_be_visible()
+
+
+@step(r"the game's panel is hidden")
+def _panel_hidden(env):
+    phase(env, 'paused')
+    expect(env.page.locator('#gLayer')).to_be_hidden()
+
+
+@step(r"the game's panel shows again")
+def _panel_back(env):
+    phase(env, 'play')
+    expect(env.page.locator('#gLayer .dbp')).to_be_visible()
+
+
+@step(r'I tap the (?P<place>Farm) on the map')
+def _tap_map(env, place): tap_place(env, {'Farm': 'farm'}[place])
+
+
+@step(r'the panel shows the (?P<place>Farm) with a button to walk there')
+def _shows(env, place):
+    expect(env.page.locator('#gLayer .dbp h2')).to_have_text(place)
+    expect(env.page.locator('#gLayer [data-act=walk][data-to=farm]')).to_be_visible()
