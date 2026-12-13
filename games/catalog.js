@@ -3,22 +3,23 @@ export default [
  {
   "slug": "doomsday-book",
   "bookId": "doomsday-book--connie-willis",
-  "title": "Hold the Bleed",
-  "genre": "Turn-based containment",
-  "blurb": "The plague moves from house to house and you can see where it goes next. Board up the roads, seal the sick in, bury the dead. Hold until the net opens.",
+  "title": "The Weight of the Living",
+  "genre": "Turn-based survival strategy",
+  "blurb": "A plague village, eight winter days, and a stranger who cannot fall ill. Spend your hours, food and medicine on the people you can save before the net opens.",
   "status": "beta",
-  "scoreLabel": "Alive",
-  "background": "#0c0d10",
+  "renderer": "phaser",
+  "scoreLabel": "Living",
+  "background": "#0a0e0c",
   "frame": true,
-  "intro": "You can't catch it. Everyone else can. The net is shut, the ground is frozen, and the plague has reached the village.",
+  "intro": "You came from a far future to study this village, and the way home closed behind you. Now the plague is here. You cannot catch it; they can. The net opens in eight days.",
   "help": [
-   "Each dawn the arrows show where the plague will spread at dusk.",
-   "Tap a card, then tap a house or a road. End the day when you are done.",
-   "Every death adds a grief card to your deck. Bury the dead to take one back."
+   "Each dawn brings news of the sick and the dead. Give the day's work orders, then start the day.",
+   "Tap a place to walk there, then tend, examine, quarantine, feed or bury. Spent hours never come back.",
+   "At dusk the plague moves on. Keep the dead buried and the village willing, or households will flee."
   ],
   "tips": {
-   "Broken": "Tip: grief clogs your hand. Bury the dead early: it stops their houses spreading and takes a grief card away.",
-   "The village is silent": "Tip: one card can save a street. Board up the road an arrow runs along before it reaches a full house."
+   "The net opens": "Tip: the sick pass it to everyone at home. Move them to the Sick-house early.",
+   "The village is empty": "Tip: every body left past dusk costs the village's goodwill, and a village with none left runs. Keep the dead buried."
   }
  },
  {
