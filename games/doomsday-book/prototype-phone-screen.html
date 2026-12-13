@@ -177,11 +177,11 @@ function hhSummary(id) {
 }
 // ---- light: the sky follows the time of day (all tuning-free placeholders)
 const KEYS = {
-  night:   {top:0x070a0c, bot:0x020303, hz:0x1a1208, hzA:.05, fog:0x7f9a92, fogA:.035, cl:0x020403, clA:.55, win:1.0, moon:.02},
-  dawn:    {top:0x2c3842, bot:0x0b0e0f, hz:0xd58c48, hzA:.24, fog:0xbccec7, fogA:.09,  cl:0x121920, clA:.42, win:.55, moon:.012},
-  morning: {top:0x3d4d46, bot:0x080b09, hz:0xd2dccb, hzA:.05, fog:0xa2baad, fogA:.055, cl:0x0b100e, clA:.38, win:.22, moon:.03},
-  evening: {top:0x3a3b32, bot:0x080908, hz:0xcf9450, hzA:.18, fog:0xa6ad99, fogA:.045, cl:0x0d0f0c, clA:.40, win:.40, moon:.018},
-  dusk:    {top:0x2e2822, bot:0x060504, hz:0xcf6a2a, hzA:.34, fog:0xaa8e70, fogA:.055, cl:0x0c0a08, clA:.46, win:.85, moon:0},
+  night:   {top:0x070a0c, bot:0x020303, hz:0x1a1208, hzA:.05, fog:0x7f9a92, fogA:.035, cl:0x020403, clA:.55, win:1.0, moon:.02, fire:1},
+  dawn:    {top:0x2c3842, bot:0x0b0e0f, hz:0xd58c48, hzA:.24, fog:0xbccec7, fogA:.09,  cl:0x121920, clA:.42, win:.55, moon:.012, fire:.18},
+  morning: {top:0x5d6c6d, bot:0x161c1b, hz:0xdfe6dc, hzA:.07, fog:0xc8d4d1, fogA:.075, cl:0x2b3335, clA:.34, win:.18, moon:.05, fire:0},
+  evening: {top:0x55554c, bot:0x131411, hz:0xd29550, hzA:.2,  fog:0xbcbcaa, fogA:.06,  cl:0x282722, clA:.36, win:.38, moon:.025, fire:0},
+  dusk:    {top:0x2e2822, bot:0x060504, hz:0xcf6a2a, hzA:.34, fog:0xaa8e70, fogA:.055, cl:0x0c0a08, clA:.46, win:.85, moon:0, fire:1},
 };
 const RM = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
 const lerpC = (a, b, t) => { let o = 0; for (const sh of [16, 8, 0]) o |= Math.round(((a >> sh) & 255) + ((((b >> sh) & 255) - ((a >> sh) & 255)) * t)) << sh; return o; };
@@ -195,6 +195,7 @@ function skyTarget() {
   if (G.phase === 'reckoning') return KEYS.night;
   return mixK(KEYS.morning, KEYS.evening, Math.min(1, (8 - G.hours) / 8));
 }
+const perchPhase = () => G.phase === 'dawn' ? 0 : G.phase === 'day' ? 1 : G.phase === 'dusk' ? (UI.night ? 3 : 2) : 3;
 function setSky(k, dur) { if (JSON.stringify(k) === JSON.stringify(SKY.to)) return; SKY.from = skyNow(); SKY.to = k; SKY.t0 = performance.now(); SKY.dur = RM ? 1 : dur; }
 function pathTo(a, b) {
   const d = {}, prev = {}; for (const l of LOCS) d[l.id] = Infinity; d[a] = 0; const q = new Set(LOCS.map(l => l.id));
@@ -511,15 +512,68 @@ function ordersModal(s) {
 
 // ================================================================ VARIANT A: map and sheet
 function mapSky(s, r) {
-  s.sky = {g: s.Gr(), r};
+  s.sky = {g: s.Gr(), r, perch: []};
   let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const g = s.Gr();
   const tree = (x, y, len, ang, w, d) => { if (!d || len < 2) return; const x2 = x + Math.cos(ang) * len, y2 = y + Math.sin(ang) * len;
-    g.lineStyle(w, 0x040605, .96); g.lineBetween(x, y, x2, y2);
+    g.lineStyle(w, 0x040605, .96); g.lineBetween(x, y, x2, y2); if ((d === 4 || d === 3) && y2 > r.y + 20 && x2 > r.x + 12 && x2 < r.x + r.w - 12) s.sky.perch.push({x: x2, y: y2});
     const n = 2 + (rnd() < .45 ? 1 : 0); for (let k = 0; k < n; k++) tree(x2, y2, len * (.6 + rnd() * .16), ang + (rnd() - .5) * 1.35, Math.max(.6, w * .6), d - 1); };
   tree(r.x + 2, r.y + r.h, r.h * .27, -Math.PI / 2 - .25, 6, 7);
   tree(r.x + r.w - 4, r.y + r.h, r.h * .24, -Math.PI / 2 + .22, 5.5, 7);
   const v = s.Gr(); v.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0, 0, .45, .45); v.fillRect(r.x, r.y + r.h * .7, r.w, r.h * .3);
+  s.sky.fg = s.Gr();
+}
+// crows, the pyre and torches: drawn every frame above the trees, below roads and places
+const PYRE = {x: .9, y: .55}, TORCHES = [{x: .43, y: .38}, {x: .61, y: .47}, {x: .4, y: .6}, {x: .8, y: .73}];
+function drawFg(s, k, T) {
+  const {fg: g, r} = s.sky; g.clear();
+  const P = l => ({x: r.x + 30 + (r.w - 60) * l.x, y: r.y + 18 + (r.h - 48) * l.y});
+  const INK = 0x040505;
+  const flame = (x, y, h, i, a) => {
+    const fl = .82 + .14 * Math.sin(T * 11 + i * 1.7) + .08 * Math.sin(T * 23 + i * 3.1);
+    g.fillStyle(0xcf7a2a, .09 * a); g.fillCircle(x, y - h * .5, h * 2.6); g.fillStyle(0xe09040, .13 * a); g.fillCircle(x, y - h * .5, h * 1.3);
+    g.fillStyle(0xe0702a, .92 * a); g.fillEllipse(x + Math.sin(T * 7 + i) * h * .06, y - h * fl * .5, h * .55, h * fl);
+    g.fillStyle(0xffd27a, .95 * a); g.fillEllipse(x, y - h * fl * .36, h * .26, h * fl * .55);
+  };
+  const a = k.fire;
+  // torches: poles always stand, flames only when lit
+  TORCHES.forEach((t, i) => { const p = P(t); g.lineStyle(1.6, 0x1c1712, 1); g.lineBetween(p.x, p.y + 9, p.x, p.y);
+    if (a > .03) flame(p.x, p.y, 6.5, i, a); });
+  // the pyre: logs, a pile, flames and sparks
+  if (a > .03) {
+    const p = P(PYRE);
+    g.fillStyle(0xcf7a2a, .1 * a); g.fillEllipse(p.x, p.y, 90, 34);
+    g.lineStyle(3, 0x1a120c, a); g.lineBetween(p.x - 14, p.y + 3, p.x + 12, p.y - 5); g.lineBetween(p.x - 12, p.y - 5, p.x + 14, p.y + 3);
+    g.lineBetween(p.x - 16, p.y, p.x + 16, p.y); g.fillStyle(0x140e0a, a); g.fillEllipse(p.x, p.y - 2, 26, 7);
+    [[-7, 11], [0, 16], [7, 12], [-2, 9], [4, 8]].forEach(([dx, h], i) => flame(p.x + dx, p.y - 2, h * (a < .5 ? a * 1.6 : 1), i + 5, Math.min(1, a * 1.2)));
+    for (let i = 0; i < 16; i++) { const q = (T * .45 + i * .37) % 1;
+      g.fillStyle(0xffc070, (1 - q) * a * .9); g.fillCircle(p.x + Math.sin(i * 3 + T * 2) * 7 * q + (i % 5 - 2) * 3, p.y - 10 - q * 46, .9); }
+  }
+  // perched crows: one or two in a tree, a different branch each phase
+  const per = s.sky.perch; if (per.length) {
+    const ph = perchPhase(), n = [1, 2, 1, 2][ph];
+    for (let j = 0; j < n; j++) { const b = per[(ph * 7 + j * 13 + 3) % per.length], f = (ph + j) % 2 ? 1 : -1;
+      const look = Math.sin(T * .7 + j * 2) > .6 ? -f * 1.2 : 0, x = b.x, y = b.y;
+      const c = 1.35, X = dx => x + dx * c, Y = dy => y + dy * c;
+      g.fillStyle(INK, 1); g.fillEllipse(X(0), Y(-4), 10 * c, 6 * c); g.fillCircle(X(4.2 * f + look), Y(-8), 2.7 * c);
+      g.fillTriangle(X(6.6 * f + look), Y(-8.6), X(10 * f + look), Y(-7.7), X(6.6 * f + look), Y(-7));
+      g.fillTriangle(X(-4 * f), Y(-5.5), X(-10 * f), Y(-.5), X(-3 * f), Y(-2.5));
+      g.lineStyle(1.2, INK, 1); g.lineBetween(X(-1), Y(-1.5), X(-1), Y(1)); g.lineBetween(X(1.2), Y(-1.5), X(1.2), Y(1)); }
+  }
+  // a flock crosses now and then
+  const period = 13, kk = Math.floor(T / period), into = T - kk * period, dur = 8.5;
+  if (into < dur && kk > 0) {
+    let seed = kk * 7919 + 17; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const dir = kk % 2 ? 1 : -1, n = 3 + Math.floor(rnd() * 4), baseY = r.y + r.h * (.08 + rnd() * .22), prog = into / dur;
+    for (let i = 0; i < n; i++) {
+      const dx = (rnd() - .5) * 70, dy = (rnd() - .5) * 26, sc = .8 + rnd() * .5, ph = T * (9 + rnd() * 3) + i;
+      const x = dir > 0 ? r.x - 60 + prog * (r.w + 120) + dx : r.x + r.w + 60 - prog * (r.w + 120) + dx, y = baseY + dy + Math.sin(T * 1.3 + i) * 3;
+      const wy = -4 * sc * Math.sin(ph);
+      g.lineStyle(1.6 * sc, 0x050606, 1); g.beginPath(); g.moveTo(x - 7 * sc, y + wy); g.lineTo(x - 3 * sc, y - wy * .3 - sc); g.lineTo(x, y);
+      g.lineTo(x + 3 * sc, y - wy * .3 - sc); g.lineTo(x + 7 * sc, y + wy); g.strokePath();
+      g.fillStyle(0x050606, 1); g.fillEllipse(x, y + .5 * sc, 4.5 * sc, 2.2 * sc);
+    }
+  }
 }
 function drawSky(s, now) {
   const {g, r} = s.sky, k = skyNow(), T = RM ? 0 : now / 1000;
@@ -533,6 +587,7 @@ function drawSky(s, now) {
     g.fillStyle(k.cl, k.clA); g.fillEllipse(x, r.y + rnd() * r.h * .28, w, r.h * (.07 + rnd() * .08)); }
   for (let i = 0; i < 8; i++) { const w = r.w * (.5 + rnd() * .6), x = wrap(r.x + rnd() * r.w - T * (5 + i * 1.7), w), y = r.y + r.h * (.38 + rnd() * .58);
     g.fillStyle(k.fog, k.fogA * (.75 + .25 * Math.sin(T * .4 + i))); g.fillEllipse(x, y, w, r.h * .09); }
+  drawFg(s, k, T);
   for (const [o, base] of s.glows || []) o.setAlpha(base * k.win * (RM ? 1 : (.92 + .08 * Math.sin(T * 2.3 + base * 40))));
 }
 function drawMap(s, r, o = {}) {
