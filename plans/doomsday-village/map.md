@@ -44,6 +44,7 @@ A fresh spec for the third Doomsday Book game, approved by the author: a turn-ba
 - [Plot moments and in-game text](12-plot-and-text.md): genre "Turn-based survival strategy"; five plot moments (the run starts at the plague's arrival); player text says "you"; intro, three how-to-play lines, blurb; end reasons "The net opens" and "The village is empty", one tip each; dusk and title-card words; no other story text
 - [Look, frame and sound](13-look-and-sound.md): prototype colours with amber only for light; timber-and-iron frame, slate panels; serif headings, sans-serif lists; map shows signs per place (sickness mark, lit window, quarantine rope, Sick-house lantern), not figures; states as symbol plus word; shrouded bodies, then grave mounds; dilemma card in the dawn panel; wind, fire, crows, footsteps, a bell per death; vibration only for deaths
 - [The historian's own limits](17-historians-limits.md): no personal cost in the first build; always 8 hours a day; outside the economy (no rations, hunger or household); long days, witnessed grief and her eating postponed
+- [The HTML panel layer](18-html-panel-layer.md): an engine-owned `layer` between the canvas and the engine panel, shown only in play; the game's CSS lays out map area and panel, Phaser fits the map area; `scenes/panel.js` with words from `text.js`; no check changes; buttons carry their action as data attributes for tests
 
 ## Not yet specified
 
