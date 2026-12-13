@@ -83,6 +83,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
 - `update(dt)` and `draw()` are optional: if present they are called as for KAPLAY (`update` only while playing, from Phaser's step; `draw` after each render). Scenes may use their own `update` instead; it stops while paused.
 - The test hook's `speed` also multiplies every scene's timer and tween clock.
 - Close destroys the `Phaser.Game` once and gives back its WebGL context.
+- Taps: the engine re-measures where the canvas sits on the page on every resize, page scroll and start of play, so Phaser maps a tap to the right point (measured while the book page was still scrolling into view, taps landed hundreds of pixels off).
 
 ### The HTML layer
 `layer` is an empty `div` (`#gLayer`, `.glayer`) in the play area, over the canvas and under the engine's panel. Any game may fill it, for example with a panel of lists and buttons that need the phone's own scrolling and text wrapping.

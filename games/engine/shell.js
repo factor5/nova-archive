@@ -253,7 +253,11 @@ function phaserView(Phaser,canvas,stage,meta){
     scale:{mode:Phaser.Scale.NONE},audio:{noAudio:true},input:{keyboard:false},banner:false,autoFocus:false,fps:{limit:60},
     seed:[String((Math.random()*2**31)|0)]});   // Phaser's own generator, for looks only; game rules use the engine's seed
   // Phaser has no pixel-ratio support: the canvas keeps its CSS size (shell.css) and its pixel size follows the stage times dpr.
-  const fitAll=()=>{const [nw,nh]=size();if(nw!==pg.scale.width||nh!==pg.scale.height)pg.scale.resize(nw,nh)};
+  // Phaser keeps the canvas's page position (scroll included) for mapping taps; measured while the book page was still scrolling
+  // into view, it put taps hundreds of pixels off. Measure again on every resize, page scroll, and whenever play starts.
+  const bounds=()=>{if(pg.scale&&pg.scale.canvas)pg.scale.updateBounds()};
+  window.addEventListener('scroll',bounds,{passive:true,capture:true});
+  const fitAll=()=>{const [nw,nh]=size();if(nw!==pg.scale.width||nh!==pg.scale.height)pg.scale.resize(nw,nh);bounds()};
   const ro=new ResizeObserver(fitAll);ro.observe(stage);
   /* fit(camera, box): the 360-unit world rule for one camera. box is a rectangle in CSS pixels relative to the stage (default: the
      whole stage), for example the map area of the game's HTML layer; the camera shows it with its shorter side 360 world units. */
@@ -277,10 +281,10 @@ function phaserView(Phaser,canvas,stage,meta){
   pg.events.on('step',(time,delta)=>{syncScenes();if(step)step(delta/1000)});
   pg.events.on('postrender',()=>{if(draw)draw()});
   return {ctx:pg,extra:{Phaser,fit},
-    running(on){run=on;if(pg.isBooted)syncScenes()},
+    running(on){run=on;if(pg.isBooted){syncScenes();if(on)bounds()}},
     loop(s,d){step=s;draw=d},
     close(){
-      ro.disconnect();
+      ro.disconnect();window.removeEventListener('scroll',bounds,{capture:true});
       const gl=pg.renderer&&pg.renderer.gl;
       // destroy() runs on Phaser's next frame; then give the WebGL context back now rather than at garbage collection
       pg.events.once('destroy',()=>setTimeout(()=>{try{const x=gl&&gl.getExtension('WEBGL_lose_context');if(x)x.loseContext()}catch(e){}},0));
