@@ -29,3 +29,8 @@ Built 2026-12-13 in Phaser 4.3.0, all canvas, no HTML inside the game. Branch [`
 - **A dusk phase**: End day → a "Dusk" card; the panel lists the evening's order line by line (placeholder lines); the sky sinks to night; "Sleep until dawn" → a "Dawn" card and the next day's report.
 - **Transitions**: title cards (Day, Dusk, Dawn, The net opens) fade in over drifting mist; the sky blends between phases; "you" walks along the roads; the panel's edge picks up the horizon colour. All motion is skipped when the phone asks for reduced motion.
 - Look and sound decisions found here also feed [Look, frame and sound](13-look-and-sound.md).
+
+**Round 4** (2026-12-13). With a second reference picture (a dark, thatched village at dusk with torches along the road, candles at carved posts, the dead lying in the open and crows over the trees), the author asked for a lighter day, a pyre and a few torches at dusk, and crows: flocks flying across now and then, and one or two in a tree that change with each phase. The prototype now has:
+- **A lighter day**: a pale storm grey-blue sky with lighter clouds and thicker light fog; it still warms toward evening.
+- **Fire**: a pyre on the open ground east of the Well, with flames, a ground glow and rising sparks, and four torches along the roads. Their poles stand all day; they are lit from dusk through the night and smoulder faintly at dawn.
+- **Crows**: a flock of 3 to 6 crosses the sky every 13 seconds, flapping, alternating direction; one or two crows sit in the bare trees, on a different branch and in different numbers at dawn, day, dusk and night, and now and then turn their heads.
