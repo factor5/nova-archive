@@ -1,7 +1,7 @@
 # Village resilience
 
 Type: grilling
-Status: open
+Status: claimed (wayfinder-doomsday-village-07-village-resilience)
 Blocked by: 02, 05, 06
 
 ## Question
