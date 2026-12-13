@@ -263,8 +263,12 @@ Until the author has played the core loop twice (`../README.md` 9.3): no ending 
 
 ### 5.1 The phone screen (prototyped, 2026-12-13)
 - **Map and panel:** the village map on top in portrait, on the left in landscape; the panel below it, or on the right. The map, the header, the title cards and the reckoning are Phaser; the **panel** and the work-order picker are HTML over the canvas (section 6.3), for the phone's own scrolling and wrapping text. Lists may scroll.
-- **At dawn** the panel holds the dilemma card if one is due (above the report), the dawn report (tapping a line finds its place on the map), the work orders and the pins. Pins are made from a place picked on the map.
-- **In the day** it shows the chosen place: its household, its people and their actions. Tapping a place looks at it; walking is its own button.
+- **Two tabs, Report and Actions, at dawn and in the day** (author, 2026-12-13, issue #88: the household's actions sat below a long list and needed scrolling every time). A fixed tab bar at the top of the panel, above the scrolling list; the fixed button bar stays at the bottom. The bar always shows the same two tabs.
+  - **Report:** this morning's dawn report, still readable through the day. Tapping a line finds its place on the map and switches to Actions.
+  - **Actions at dawn:** the chosen place's Pin buttons, the work orders and the pins. Pins are made from a place picked on the map or a report line.
+  - **Actions in the day:** the chosen place: its household with Examine, Deliver and Quarantine, then its people and their actions. Tapping a place looks at it; walking is its own button.
+  - **Which tab is open:** dawn opens on Report; Start day opens Actions; tapping a place on the map, or a report line, opens Actions.
+  - **The dilemma card**, when one is due, takes the whole panel in place of both tabs until it is answered; then the tabs appear.
 - **Dusk is a screen of its own:** after End day the panel lists the evening's events in dusk order, the sky sinks to night, and "Sleep until dawn" starts the next day.
 - Primary source: the prototype on the branch `prototype/doomsday-phone-screen`, never merged; the build is written fresh.
 
@@ -279,11 +283,16 @@ Set by the prototype and two reference pictures from the author (a storm-dark pl
 - **Villagers on the map:** no figures except "you". Each place shows signs: a sickness mark on the door while anyone there is Sick or Critical; a lit window while anyone there is alive; a rope and stake across the door under quarantine (the window still lit); a lantern at the Sick-house while anyone lies there.
 - **Infection states in the panel:** a symbol and a word, never colour alone. Healthy: nothing. Exposure mark: small open ring. Sick: amber-brown dot. Critical: deep red dot. Recovered: pale ring. Dead: small cross. Incubating is hidden and has no symbol.
 - **Deaths, restrained:** a body is a shrouded shape where the villager died until buried, then a grave mound in the churchyard. No wounds or symptoms drawn.
-- **Dilemma card:** a darker slate card with an amber edge in the dawn panel, its options as buttons.
+- **Dilemma card:** a darker slate card with an amber edge, filling the dawn panel until answered (5.1), its options as buttons.
 - **Lettering:** system fonts only. A Georgia-style serif for headings, title cards and the score; the phone's sans-serif for the panel's lists and buttons.
 
 ### 5.3 Decorative frame
 `frame.css`, loaded only when the game opens; CSS and inline SVG only, written fresh. Dark, weathered timber with iron corner brackets and a thin amber line inside. The engine's start, pause, game-over and Settings panels use the same dark slate as the HTML panel, whose styles also live here.
+
+The HTML panel carries the frame's look (author, 2026-12-13, issue #88):
+- **Tab bar and button bar:** timber beams like the top bar. The open tab is lit: serif lettering and a thin amber underline; the other is dim.
+- **The panel:** small iron corner brackets with rivets, like the frame's, and a thin amber line inside its edge.
+- **The dilemma card and the work-order picker:** the same iron corners and thin amber line.
 
 ## 6. Architecture
 Phaser 4 replaces KAPLAY for this game only (author, 2026-12-12; [ADR 0001](../../docs/adr/0001-phaser-and-three-layers.md)); the other games stay on KAPLAY.
