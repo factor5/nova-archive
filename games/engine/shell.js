@@ -247,10 +247,15 @@ function kaplayView(lib,canvas,stage,meta){
    Play again keeps the instance (recreating it leaks WebGL contexts) and the game restarts its scenes. Phaser draws no sound
    (noAudio: the engine's audio service keeps all sound) and reads no keys (touch only; the engine owns Escape, P and M). */
 function phaserView(Phaser,canvas,stage,meta){
+  const speed=TEST&&TEST.speed||1;
   const size=()=>[Math.max(1,Math.round(stage.clientWidth*dpr())),Math.max(1,Math.round(stage.clientHeight*dpr()))];
   const [w,h]=size();
   const pg=new Phaser.Game({type:Phaser.WEBGL,canvas,parent:null,width:w,height:h,backgroundColor:meta.background||'#000000',
-    scale:{mode:Phaser.Scale.NONE},audio:{noAudio:true},input:{keyboard:false},banner:false,autoFocus:false,fps:{limit:60},
+    scale:{mode:Phaser.Scale.NONE},audio:{noAudio:true},input:{keyboard:false},banner:false,autoFocus:false,
+    // Phaser counts at most one 60 fps tick per frame for its first panicMax frames after it starts or resumes. Under the test hook
+    // a slow CI runner then needed seconds of real time for a short title card (issue #94), so a sped-up test lets each frame count
+    // its real time (Phaser still caps one frame at 200 ms). Normal play keeps Phaser's default.
+    fps:{limit:60,...(speed!==1?{panicMax:0}:{})},
     seed:[String((Math.random()*2**31)|0)]});   // Phaser's own generator, for looks only; game rules use the engine's seed
   // Phaser has no pixel-ratio support: the canvas keeps its CSS size (shell.css) and its pixel size follows the stage times dpr.
   // Phaser keeps the canvas's page position (scroll included) for mapping taps; measured while the book page was still scrolling
@@ -267,7 +272,6 @@ function phaserView(Phaser,canvas,stage,meta){
     cam.setViewport(x,y,bw,bh).setOrigin(0,0).setZoom(Math.min(bw,bh)/360).setScroll(0,0);
     return cam;
   };
-  const speed=TEST&&TEST.speed||1;
   let run=false;const held=new Set();   // the scenes the engine paused (a game may pause its own scenes; those stay paused)
   const syncScenes=()=>{
     for(const s of pg.scene.getScenes(false)){

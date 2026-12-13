@@ -81,7 +81,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
 - **Play again and Restart** call your `destroy()`, then `start()` again on the same `Phaser.Game`. `destroy()` removes or stops your scenes (`game.scene.remove(key)`) and anything you added to `layer`, so `start()` can add them afresh.
 - **Pause:** outside `play` the engine pauses your active scenes (their update, timers and tweens stop; they still draw) and resumes them on `play`. A scene you paused yourself stays paused.
 - `update(dt)` and `draw()` are optional: if present they are called as for KAPLAY (`update` only while playing, from Phaser's step; `draw` after each render). Scenes may use their own `update` instead; it stops while paused.
-- The test hook's `speed` also multiplies every scene's timer and tween clock.
+- The test hook's `speed` also multiplies every scene's timer and tween clock. With a speed other than 1, Phaser's start-up frame cap (`fps.panicMax`) is off, so each frame counts its real time, up to 200 ms, even in the first frames; on a slow CI runner a short title card otherwise took many seconds (issue #94).
 - Close destroys the `Phaser.Game` once and gives back its WebGL context.
 - Taps: the engine re-measures where the canvas sits on the page on every resize, page scroll and start of play, so Phaser maps a tap to the right point (measured while the book page was still scrolling into view, taps landed hundreds of pixels off).
 

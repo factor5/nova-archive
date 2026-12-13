@@ -160,10 +160,12 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
       const points = {};
       const map = scenes['db-map'];
       for (const p of S.PLACES) points[p.id] = map && map.pointOf ? map.pointOf(p.id) : null;
-      // the title card scene's Phaser state, so a test that times out can say whether the card got stuck (issue #94)
+      // the title card scene's Phaser state, so a test that times out can say whether the card got stuck or the frames were slow
+      // (issue #94): from/to are the loop frames the card started and finished on, frame and fps the loop's now
       const cs = scenes['db-card'];
+      const loop = cs && cs.sys ? cs.sys.game.loop : null;
       const card = cs && cs.sys ? {status: cs.sys.settings.status, active: cs.sys.isActive(), paused: cs.sys.isPaused(),
-        on: !!cs.on} : null;
+        on: !!cs.on, from: cs.from ?? null, to: cs.to ?? null, frame: loop.frame, fps: Math.round(loop.actualFps)} : null;
       return {...s, phase: ui.phase, simPhase: s.phase, ui: {busy: ui.busy, tab: ui.tab, sel: ui.sel, picker: ui.picker, msg: ui.msg,
         dusk: ui.dusk, points, living: S.living(s), card}};
     },

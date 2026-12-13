@@ -32,13 +32,13 @@ export function cardScene(Phaser, view) {
       if (t.width > w * 0.9) t.setFontSize(Math.floor(30 * w * 0.9 / t.width));   // a narrow map: shrink to fit
       t.setShadow(0, 0, 'rgba(207,148,66,.45)', 18, false, true);
       root.add([g, mist, t]);
-      this.on = true;
+      this.on = true; this.from = this.game.loop.frame; this.to = null;   // the frames it ran, for test failure messages
       this.tweens.add({targets: mist, x: w * 0.12, duration: IN + HOLD + OUT, ease: 'Linear'});
       this.tweens.add({targets: t, scale: {from: 1.08, to: 1}, duration: IN + HOLD});
       this.tweens.add({targets: root, alpha: 1, duration: IN, ease: 'Sine.easeOut', onComplete: () => {
         mid();
         this.time.delayedCall(HOLD, () => this.tweens.add({targets: root, alpha: 0, duration: OUT, ease: 'Sine.easeIn', onComplete: () => {
-          this.children.removeAll(true); this.on = false; done();
+          this.children.removeAll(true); this.on = false; this.to = this.game.loop.frame; done();
         }}));
       }});
     }
