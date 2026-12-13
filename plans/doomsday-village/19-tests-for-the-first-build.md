@@ -1,7 +1,7 @@
 # Tests for the first build
 
 Type: grilling
-Status: open
+Status: claimed (wayfinder-doomsday-village-19-tests-for-the-first-build)
 Blocked by: 18
 
 ## Question
