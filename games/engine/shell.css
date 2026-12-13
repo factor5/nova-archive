@@ -18,6 +18,10 @@ html.game-open{overflow:hidden}
 .gc{display:none}   /* corner ornaments: a game's css/games/<slug>.css styles them */
 .gintro{font-style:italic}.gtip{font-size:14px;opacity:.9}
 #gCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;-webkit-user-select:none;user-select:none}
+/* the game's HTML layer (README.md, The HTML layer): over the canvas, under the engine's panel, shown only in play. It lets taps
+   through to the canvas; a game sets pointer-events:auto on its own panels inside it. */
+.glayer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.glayer[hidden]{display:none}
 .gpanel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,calc(100% - 32px));max-height:calc(100% - 24px);overflow:auto;box-sizing:border-box;
   background:rgba(43,28,16,.94);border:2px solid #f2c97f;border-radius:14px;padding:18px;text-align:center}
 .gpanel[hidden]{display:none}

@@ -1,6 +1,6 @@
 # Game engine
 
-The layer every book game runs in: the full-screen game screen, the loop, sound and vibration, and KAPLAY. It knows nothing about Nova Archive or any particular game. The host (in this app, `js/games.js`) passes a game's manifest and a few callbacks; the game package supplies the rest through the contract below.
+The layer every book game runs in: the full-screen game screen, the loop, sound and vibration, and the renderer: KAPLAY, or Phaser 4 for a game that asks for it. It knows nothing about Nova Archive or any particular game. The host (in this app, `js/games.js`) passes a game's manifest and a few callbacks; the game package supplies the rest through the contract below.
 
 | File | What |
 |---|---|
@@ -8,6 +8,9 @@ The layer every book game runs in: the full-screen game screen, the loop, sound 
 | `audio.js` | Sound and vibration service (Web Audio, no sound files), plus the sounds every game shares |
 | `shell.css` | Default look of the game screen (loaded by `shell.js` on first open) |
 | `vendor/kaplay.mjs` | KAPLAY 3001.0.19, MIT ([`vendor/kaplay.LICENSE.md`](vendor/kaplay.LICENSE.md)), unchanged except the source map line and one export: the font cache as `_fonts` (see Behaviour) |
+| `vendor/phaser-4.3.0.mjs` | Phaser 4.3.0, MIT ([`vendor/phaser.LICENSE.md`](vendor/phaser.LICENSE.md)): the npm package's `dist/phaser.esm.min.js`, unchanged (sha256 `5d4b22d4…85bc98b3`). 4.3.0 is the first version that removes its window listeners on destroy. An upgrade is its own PR |
+
+Only the renderer a game uses is loaded, when it opens.
 
 ## Host API
 ```js
@@ -32,6 +35,7 @@ A game lives in `games/<slug>/` (the slug is the folder name).
 | `bookId` | yes | The book the game belongs to (host data) |
 | `title`, `genre`, `blurb` | yes | Shown by the host and on the game screen |
 | `status` | yes | `beta` or `released` (host decides what to show) |
+| `renderer` | no | `"phaser"` for Phaser 4 (see Phaser); KAPLAY if missing |
 | `scoreLabel` | no | Label for the score ("Score" if missing) |
 | `background` | no | Canvas background colour |
 | `frame` | no | `true` to load `frame.css` |
@@ -43,11 +47,12 @@ A game lives in `games/<slug>/` (the slug is the folder name).
 
 ### `game.js`
 ```js
-export default function start(k, {seed, canvas, reducedMotion, audio, settings, onScore, onGameOver, test}) {
+export default function start(k, {seed, canvas, layer, reducedMotion, audio, settings, onScore, onGameOver, test}) {
   return {update(dt) {}, draw() {}, destroy() {}, phase(p) {}, state() {}};
 }
 ```
-- `k`: the KAPLAY context on the engine's canvas: drawing, `dt`, keys.
+- `k`: the KAPLAY context on the engine's canvas: drawing, `dt`, keys. A Phaser game gets the engine's `Phaser.Game` instead (see Phaser).
+- `layer`: an empty element over the canvas for the game's own HTML (see The HTML layer).
 - `seed`: use it for all randomness, so tests can repeat a run.
 - `onScore(n)`: report the running score. `onGameOver(score, reason, {detail})`: end the run; `reason` is shown as the heading and picks the tip; `detail` (optional) is one line shown under the score, for example "Reached level 3".
 - `update(dt)`: called only while playing, in steps of at most 1/30 s. Use `dt` for all movement (screens may run at 144 Hz).
@@ -60,6 +65,31 @@ export default function start(k, {seed, canvas, reducedMotion, audio, settings, 
 - `test`: test-only options from the test hook (`window.__gameTest.game`, below); `{}` in normal use. A game may read its own keys from it, for example Spice Run's `tuning` (overrides for `tuning.js`: one spice per level and a worm that stays still) and `level` (the level the run starts at), so a test reaches a later level without playing it out.
 - Resizing: check `k.width()` and `k.height()` each frame. KAPLAY resizes the canvas after the window's resize event.
 - Imports: only from your own package.
+
+### Phaser
+A game with `"renderer": "phaser"` in `game.json` runs on Phaser 4 instead of KAPLAY:
+
+```js
+export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMotion, audio, settings, onScore, onGameOver, test}) {
+  game.scene.add('main', MainScene, true);
+  return {destroy() {}, phase(p) {}, state() {}};   // update(dt) and draw() are optional
+}
+```
+- `game`: the one `Phaser.Game` of this game screen, made by the engine on its canvas. Add your scenes to it. Never make or destroy a `Phaser.Game` yourself, and never import Phaser: the game gets it as `Phaser` (DI-17).
+- The engine's config: WebGL on the engine's canvas, `scale.mode` `NONE` (the engine sizes the canvas to the stage times the pixel ratio, at most 2, and resizes it on rotation), `audio.noAudio` (play sound with `audio`, never Phaser's sound), no keyboard (touch only; the engine keeps Escape, P and M), 60 fps at most. Phaser's own random generator is not the run's seed: use `seed` for anything the rules depend on.
+- `fit(camera, box)`: the 360-unit world rule. It shows `box` (a rectangle in CSS pixels relative to the stage, such as the map area of your HTML layer; the whole stage if left out) through `camera`, with the box's shorter side 360 world units. Call it again whenever the box or the canvas size changes (the scale manager's `resize` event, or a `ResizeObserver` on the box). Text needs `resolution` set to the pixel ratio to stay sharp.
+- **Play again and Restart** call your `destroy()`, then `start()` again on the same `Phaser.Game`. `destroy()` removes or stops your scenes (`game.scene.remove(key)`) and anything you added to `layer`, so `start()` can add them afresh.
+- **Pause:** outside `play` the engine pauses your active scenes (their update, timers and tweens stop; they still draw) and resumes them on `play`. A scene you paused yourself stays paused.
+- `update(dt)` and `draw()` are optional: if present they are called as for KAPLAY (`update` only while playing, from Phaser's step; `draw` after each render). Scenes may use their own `update` instead; it stops while paused.
+- The test hook's `speed` also multiplies every scene's timer and tween clock.
+- Close destroys the `Phaser.Game` once and gives back its WebGL context.
+
+### The HTML layer
+`layer` is an empty `div` (`#gLayer`, `.glayer`) in the play area, over the canvas and under the engine's panel. Any game may fill it, for example with a panel of lists and buttons that need the phone's own scrolling and text wrapping.
+- It shows only in `play`: on the start, pause, settings and game-over screens it is hidden (`display: none`) and inert, and it never paints over the engine's panel. Measure boxes inside it with a `ResizeObserver`, not when `start()` runs: it is hidden then.
+- It lets taps through to the canvas (`pointer-events: none`); set `pointer-events: auto` on your own panels. Style it in your `frame.css`, scoped with `.game-<slug>`.
+- Never use `data-g` inside it: the engine acts on any click on a `data-g` element. Give buttons their own data attributes, which tests can click.
+- The engine empties nothing in it: your `destroy()` removes what you added. The element itself goes when the game screen closes.
 
 ### Sound and vibration (`audio`)
 Sound effects are made in code with the Web Audio API; there are no sound files.
@@ -87,6 +117,7 @@ Scope every rule with `.game-<slug>`. Hooks:
 | `.gframe` | Frame around the play area (padding, border pattern) |
 | `.gc.tl`, `.gc.tr`, `.gc.bl`, `.gc.br` | Corner ornaments (hidden unless styled) |
 | `.gstage` | The play area |
+| `.glayer` | The game's HTML layer over the canvas (see The HTML layer) |
 | `.gpanel`, `.gintro`, `.gtip`, `.gacts` | Start, settings, pause and game-over panels |
 | `.gdetail` | The game-over detail line under the score (`onGameOver`'s `detail`) |
 | `.gsets`, `.gset`, `.gsetl`, `.gseg`, `.gnote` | Settings rows, their labels, the button row (the chosen button is `.gbtn`, the others `.gbtn.ghost`), the pause screen's note |
@@ -102,5 +133,6 @@ Rules: CSS and inline SVG only; leave the play area at least the screen width mi
 - Phases: `start` → `play` ⇄ `paused` → `over` → `play` (Play again). Exposed as `#gameRoot[data-phase]`, with the score in `data-score`.
 - Auto-pause when the page is hidden or loses focus; Escape or P pauses; M turns sound on or off.
 - On narrow screens (480 px or less) the back button shows only its arrow, to leave room for the title.
+- Phaser: see Phaser above. Destroy takes effect on Phaser's next frame, so a game closed while the tab is hidden is cleaned up when it is shown again.
 - KAPLAY runs with `global: false`, `maxFPS: 60`, pixel density at most 2, and the game stage as `root` (otherwise it restyles the host's `<html>` and `<body>`). After `quit()` the engine clears KAPLAY's module state (`_k.k = null`) so the next game starts clean, and before each `kaplay()` it empties KAPLAY's font cache (`_fonts`). That cache holds a glyph texture tied to the last canvas's WebGL context: left in place, every text in the next game drew as black blocks. It is emptied at start, not on close, because `quit()` draws one more frame and refills it.
 - Test hook: if `window.__gameTest = {seed, speed, game}` is set before the engine loads, it uses that seed, runs the game `speed` times faster, passes `game` (optional) to the game as `test`, and exposes `window.__gameState()` and `window.__gameAudio()` (`{log, state, sound, vibration}`: the names of the sounds played and `vibrate:<name>` for each vibration, and the audio context state).
