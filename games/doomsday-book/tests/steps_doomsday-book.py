@@ -11,12 +11,16 @@ from steps.games import state, start_playing, phase, GAME
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TITLE = 'The Weight of the Living'
-TUNING = json.loads(subprocess.run(['node', '--input-type=module', '-e',
-    "import T from './sim/tuning.js'; process.stdout.write(JSON.stringify(T))"], cwd=os.path.join(HERE, '..'),
-    capture_output=True, text=True, check=True).stdout)
-PLACE_NAMES = json.loads(subprocess.run(['node', '--input-type=module', '-e',
-    "import {PLACE} from './scenes/text.js'; process.stdout.write(JSON.stringify(PLACE))"], cwd=os.path.join(HERE, '..'),
-    capture_output=True, text=True, check=True).stdout)
+
+
+def js_export(module, name):
+    """A plain-data export of one of the game's modules, read with Node (never copied into the tests)."""
+    return json.loads(subprocess.run(['node', '--input-type=module', '-e',
+        "import * as M from './%s'; process.stdout.write(JSON.stringify(M[%s]))" % (module, json.dumps(name))],
+        cwd=os.path.join(HERE, '..'), capture_output=True, text=True, check=True).stdout)
+
+
+TUNING = js_export('sim/tuning.js', 'default')
 HALF = lambda h: round(h * 2)
 
 
@@ -215,9 +219,14 @@ def _choose(env, label):
     view(env, "s.cards.length===0")
 
 
+def open_tab(env, tab):
+    """The panel's open tab, as the view state and as the lit tab button."""
+    assert state(env)['ui']['tab'] == tab
+    expect(env.page.locator('#gLayer .dbtab.open[data-tab=%s]' % tab)).to_have_attribute('aria-selected', 'true')
+
+
 @step(r'the tabs appear with Report open')
-def _tabs_back(env):
-    expect(env.page.locator('#gLayer .dbtab.open[data-tab=report]')).to_be_visible()
+def _tabs_back(env): open_tab(env, 'report')
 
 
 @step(r'I open the (?P<tab>Report|Actions) tab')
@@ -228,8 +237,7 @@ def _open_tab(env, tab):
 
 @step(r'the Report tab is open with the dawn report and no work orders')
 def _report_open(env):
-    assert state(env)['ui']['tab'] == 'report'
-    expect(env.page.locator('#gLayer .dbtab.open[data-tab=report]')).to_have_attribute('aria-selected', 'true')
+    open_tab(env, 'report')
     expect(env.page.locator('#gLayer .rep').first).to_be_visible()
     expect(env.page.locator('#gLayer [data-ui=pick]')).to_have_count(0)
 
@@ -243,7 +251,7 @@ def _tap_line(env):
 
 @step(r"the Actions tab is open with the Pin button for the sick villager's home")
 def _pin_shown(env):
-    assert state(env)['ui']['tab'] == 'actions'
+    open_tab(env, 'actions')
     home = env.sick['home']
     expect(env.page.locator('#gLayer [data-act=pin][data-pin-kind=household][data-pin-id="%s"]' % home)).to_be_visible()
     expect(env.page.locator('#gLayer .rep')).to_have_count(0)
@@ -251,9 +259,8 @@ def _pin_shown(env):
 
 @step(r'the Actions tab is open')
 def _actions_open(env):
-    assert state(env)['ui']['tab'] == 'actions'
-    expect(env.page.locator('#gLayer .dbtab.open[data-tab=actions]')).to_be_visible()
-    expect(env.page.locator('#gLayer .dbp h2')).to_have_text(PLACE_NAMES[state(env)['at']])
+    open_tab(env, 'actions')
+    expect(env.page.locator('#gLayer .rep')).to_have_count(0)
 
 
 @step(r"the medicine is the chest's doses and the day can start")
@@ -303,6 +310,12 @@ def _panel_back(env):
 
 @step(r'I tap the (?P<place>Farm) on the map')
 def _tap_map(env, place): tap_place(env, {'Farm': 'farm'}[place])
+
+
+@step(r'the Actions tab is open on the (?P<place>Farm)')
+def _actions_on(env, place):
+    open_tab(env, 'actions')
+    _shows(env, place)
 
 
 @step(r'the panel shows the (?P<place>Farm) with a button to walk there')

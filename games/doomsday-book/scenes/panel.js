@@ -48,7 +48,7 @@ const pinned = (s, kind, id) => s.pins.some(p => p.kind === kind && p.id === id)
 
 export function createPanel(root, {onAction, onUi}) {
   const scrollOf = {};
-  let key = '';
+  let key = '', morning = null;   // this morning's report lines, kept through the day (README 5.1)
   const click = e => {
     if (e.target.classList.contains('dbmodal')) { onUi('closePicker', {}); return; }   // a tap beside the picker closes it
     const b = e.target.closest('button[data-act], button[data-ui], .rep[data-ui]');
@@ -62,20 +62,20 @@ export function createPanel(root, {onAction, onUi}) {
     const sc = root.querySelector('.scroll');
     if (sc) scrollOf[key] = sc.scrollTop;
     const wife = S.edwinsWife(s.people);
-    const ctx = {s, ui, wifeId: wife ? wife.id : -1};
-    // the dilemma card takes the whole panel in place of both tabs until it is answered (README 5.1)
-    const carded = ui.phase === 'dawn' && s.cards.length > 0;
-    const tabbed = (ui.phase === 'dawn' || ui.phase === 'day') && !carded;
-    key = ui.phase + (carded ? ':card' : tabbed ? ':' + ui.tab : '') + (ui.phase === 'day' && ui.tab === 'actions' ? ':' + (ui.sel || s.at) : '');
-    let body = '', bar = '', top = '';
-    if (tabbed) top = tabs(ui.tab);
-    if (carded) body = card(ctx, s.cards[0]);
-    else if (tabbed && ui.tab === 'report') body = report(ctx);
-    if (ui.phase === 'dawn') {
-      if (tabbed && ui.tab === 'actions') body = planning(ctx);
-      bar = btn(W.ACTION.startDay, {act: {type: 'startDay'}, cls: 'primary', s});
-    } else if (ui.phase === 'day') {
-      if (ui.tab === 'actions') body = place(ctx, ui.sel || s.at);
+    if (ui.phase === 'dawn' || !morning || morning.day !== s.day) morning = {day: s.day, lines: morningLines(s)};
+    const ctx = {s, ui, wifeId: wife ? wife.id : -1, morning: morning.lines};
+    // the view the panel shows: the dilemma card takes the whole panel in place of both tabs until it is answered (README 5.1)
+    const view = ui.phase === 'dawn' && s.cards.length ? 'card'
+      : ui.phase === 'dawn' || ui.phase === 'day' ? (ui.tab === 'report' ? 'report' : ui.phase === 'dawn' ? 'planning' : 'place') : ui.phase;
+    key = view + (view === 'place' ? ':' + (ui.sel || s.at) : '');
+    const top = view === 'report' || view === 'planning' || view === 'place' ? tabs(ui.tab) : '';
+    let body = '', bar = '';
+    if (view === 'card') body = card(ctx, s.cards[0]);
+    else if (view === 'report') body = report(ctx);
+    else if (view === 'planning') body = planning(ctx);
+    else if (view === 'place') body = place(ctx, ui.sel || s.at);
+    if (ui.phase === 'dawn') bar = btn(W.ACTION.startDay, {act: {type: 'startDay'}, cls: 'primary', s});
+    else if (ui.phase === 'day') {
       bar = btn(W.UI.ordersBtn(s.orders.length, S.maxOrders(s)), {ui: 'orders'}) + btn(W.ACTION.endDay, {act: {type: 'endDay'}, cls: 'strong', s});
     } else if (ui.phase === 'dusk') {
       body = `<div class="ttl"><h2>${esc(W.UI.duskSub)}</h2><span class="dim sm">${esc(W.UI.day(ui.dusk.day))}</span></div>` +
@@ -112,10 +112,9 @@ function tabs(open) {
     `<button type="button" role="tab" class="dbtab${t === open ? ' open' : ''}" aria-selected="${t === open}" data-ui="tab" data-tab="${t}">${esc(W.UI.tab[t])}</button>`).join('') + '</div>';
 }
 
-/* Report: this morning's dawn report, readable all day; a line picks its place and opens Actions. */
-function report(ctx) {
-  const {s, ui} = ctx;
-  let h = `<div class="ttl"><h2>${esc(W.UI.report)}</h2><span class="dim sm">${esc(W.UI.reportHint)}</span></div>`;
+/* The dawn report's lines, worked out from the state at dawn and kept as plain values through the day:
+   [kind, {place, villager}, words]. */
+function morningLines(s) {
   const lines = [];
   const n = s.news, P = s.people;
   for (const id of n.died) lines.push(['dead', P[id], W.UI.died(W.lead(P[id]))]);
@@ -135,10 +134,15 @@ function report(ctx) {
     const lvl = s.households[hh].hunger;
     if (lvl && !s.households[hh].fled) lines.push(['hunger', {home: hh}, W.UI.hungerLine(hh, lvl)]);
   }
-  if (!lines.length) h += `<p class="dim">${esc(W.UI.noNews)}</p>`;
-  const placeOfLine = v => (v.inSick ? 'sick' : v.home);
-  for (const [k, v, t] of pinFirst(lines, ([, v]) => pinnedAt(s, placeOfLine(v)) || (v.id != null && pinned(s, 'villager', v.id)))) {
-    const at = placeOfLine(v);
+  return lines.map(([k, v, t]) => [k, {place: v.inSick ? 'sick' : v.home, villager: v.id}, t]);
+}
+
+/* Report: this morning's dawn report, readable all day; a line picks its place and opens Actions. */
+function report(ctx) {
+  const {s, ui, morning} = ctx;
+  let h = `<div class="ttl"><h2>${esc(W.UI.report)}</h2><span class="dim sm">${esc(W.UI.reportHint)}</span></div>`;
+  if (!morning.length) h += `<p class="dim">${esc(W.UI.noNews)}</p>`;
+  for (const [k, {place: at}, t] of pinFirst(morning, ([, o]) => pinnedAt(s, o.place) || (o.villager != null && pinned(s, 'villager', o.villager)))) {
     h += `<div class="rep${ui.sel === at ? ' sel' : ''}" data-ui="select" data-place="${esc(at)}"><i class="k-${k}"></i><span>${esc(t)}</span></div>`;
   }
   if (S.massAhead(s)) h += `<p class="dim sm">${esc(W.UI.massDay)}</p>`;

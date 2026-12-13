@@ -103,14 +103,14 @@
 .game-doomsday-book .dbp .vacts{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .game-doomsday-book .dbp .vacts .dbb{min-width:64px}
 .game-doomsday-book .dbp .ord{display:flex;justify-content:space-between;align-items:center;gap:6px;background:var(--d-panel2);padding:4px 4px 4px 10px;border-radius:8px;margin-bottom:4px;font-size:13px}
-.game-doomsday-book .dbp .dilemma{background:#0c110f;border:1px solid var(--d-amber);border-radius:10px;padding:10px 12px;margin:8px 0 4px;box-shadow:inset 0 0 18px rgba(207,148,66,.08)}
+.game-doomsday-book .dbp .dilemma{background:var(--d-corners),#0c110f;border:1px solid var(--d-amber);border-radius:10px;padding:14px 16px;margin:10px 0 4px;box-shadow:inset 0 0 18px rgba(207,148,66,.08);outline:var(--d-edge);outline-offset:-5px}
 .game-doomsday-book .dbp .dilemma h2{color:var(--d-amberS);margin-bottom:4px}
 .game-doomsday-book .dbp .dl{display:flex;gap:10px;align-items:flex-start;padding:6px 2px}
 .game-doomsday-book .dbp .dl.anim{opacity:0;animation:db-rise .7s ease forwards}
 .game-doomsday-book .dbp .dl i{flex:none;width:7px;height:7px;border-radius:50%;margin-top:7px;background:var(--d-amber);box-shadow:0 0 8px rgba(207,148,66,.8)}
 @keyframes db-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .game-doomsday-book .dbp .dbmodal{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.65);z-index:5}
-.game-doomsday-book .dbp .dbmodal .dbcard{background:var(--d-panel);width:min(340px,calc(100% - 20px));max-height:calc(100% - 20px);overflow-y:auto;padding:14px;border-radius:10px;border:1px solid var(--d-line);box-sizing:border-box}
+.game-doomsday-book .dbp .dbmodal .dbcard{background:var(--d-corners),var(--d-panel);width:min(340px,calc(100% - 20px));max-height:calc(100% - 20px);overflow-y:auto;padding:14px 16px;border-radius:10px;border:1px solid var(--d-line);box-sizing:border-box;outline:var(--d-edge);outline-offset:-5px}
 .game-doomsday-book .dbp .dbmodal h2{margin-bottom:8px}
 @media (prefers-reduced-motion:reduce){.game-doomsday-book .dbp .dl.anim{animation:none;opacity:1}}
 
@@ -118,15 +118,12 @@
    corner brackets with rivets and a thin amber line inside the edge on the panel, the dilemma card and the order picker. */
 .game-doomsday-book{--d-ctl:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath d='M1 1h22l-3 5H6v14l-5 3z' fill='%234c4f4e' stroke='%23151716' stroke-width='1'/%3E%3Cpath d='M3 3h17' stroke='%236b6f6d' stroke-width='.8'/%3E%3Ccircle cx='5' cy='5' r='1.6' fill='%23202322'/%3E%3Ccircle cx='15' cy='3.6' r='1.1' fill='%23202322'/%3E%3Ccircle cx='3.6' cy='15' r='1.1' fill='%23202322'/%3E%3C/svg%3E");--d-ctr:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cg transform='matrix(-1 0 0 1 26 0)'%3E%3Cpath d='M1 1h22l-3 5H6v14l-5 3z' fill='%234c4f4e' stroke='%23151716' stroke-width='1'/%3E%3Cpath d='M3 3h17' stroke='%236b6f6d' stroke-width='.8'/%3E%3Ccircle cx='5' cy='5' r='1.6' fill='%23202322'/%3E%3Ccircle cx='15' cy='3.6' r='1.1' fill='%23202322'/%3E%3Ccircle cx='3.6' cy='15' r='1.1' fill='%23202322'/%3E%3C/g%3E%3C/svg%3E");--d-cbl:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cg transform='matrix(1 0 0 -1 0 26)'%3E%3Cpath d='M1 1h22l-3 5H6v14l-5 3z' fill='%234c4f4e' stroke='%23151716' stroke-width='1'/%3E%3Cpath d='M3 3h17' stroke='%236b6f6d' stroke-width='.8'/%3E%3Ccircle cx='5' cy='5' r='1.6' fill='%23202322'/%3E%3Ccircle cx='15' cy='3.6' r='1.1' fill='%23202322'/%3E%3Ccircle cx='3.6' cy='15' r='1.1' fill='%23202322'/%3E%3C/g%3E%3C/svg%3E");--d-cbr:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cg transform='matrix(-1 0 0 -1 26 26)'%3E%3Cpath d='M1 1h22l-3 5H6v14l-5 3z' fill='%234c4f4e' stroke='%23151716' stroke-width='1'/%3E%3Cpath d='M3 3h17' stroke='%236b6f6d' stroke-width='.8'/%3E%3Ccircle cx='5' cy='5' r='1.6' fill='%23202322'/%3E%3Ccircle cx='15' cy='3.6' r='1.1' fill='%23202322'/%3E%3Ccircle cx='3.6' cy='15' r='1.1' fill='%23202322'/%3E%3C/g%3E%3C/svg%3E");
   --d-beam:repeating-linear-gradient(180deg,transparent 0 6px,rgba(0,0,0,.18) 6px 7px),linear-gradient(180deg,var(--d-wood2),var(--d-wood));
-  --d-corners:var(--d-ctl) left top/16px 16px no-repeat,var(--d-ctr) right top/16px 16px no-repeat,var(--d-cbl) left bottom/16px 16px no-repeat,var(--d-cbr) right bottom/16px 16px no-repeat;}
+  --d-corners:var(--d-ctl) left top/16px 16px no-repeat,var(--d-ctr) right top/16px 16px no-repeat,var(--d-cbl) left bottom/16px 16px no-repeat,var(--d-cbr) right bottom/16px 16px no-repeat;
+  --d-edge:1px solid rgba(207,148,66,.32)}
 .game-doomsday-book .dbp .dbtabs{flex:none;display:flex;background:var(--d-beam);box-shadow:inset 0 -1px 0 #000,0 1px 0 rgba(207,148,66,.18)}
 .game-doomsday-book .dbp .dbtab{flex:1;min-height:40px;background:transparent;border:0;color:var(--d-faint);font:600 14px var(--d-sans);letter-spacing:.03em;cursor:pointer}
 .game-doomsday-book .dbp .dbtab.open{color:var(--d-amberS);font:700 16px var(--d-serif);box-shadow:inset 0 -2px 0 var(--d-amber)}
 .game-doomsday-book .dbp .dbtab:focus-visible{outline:2px solid var(--d-amberS);outline-offset:-3px}
 .game-doomsday-book .dbp .dbbar{background:var(--d-beam);box-shadow:inset 0 1px 0 #000,0 -1px 0 rgba(207,148,66,.18)}
 /* the panel's corners and line: an overlay in the panel's grid area, so the picker still covers the whole layer */
-.game-doomsday-book .dbk{grid-area:panel;position:relative;z-index:2;pointer-events:none;background:var(--d-corners);outline:1px solid rgba(207,148,66,.32);outline-offset:-4px}
-.game-doomsday-book .dbl.reckon .dbk{display:none}
-.game-doomsday-book .dbp .dilemma,.game-doomsday-book .dbp .dbmodal .dbcard{background:var(--d-corners),#0c110f;outline:1px solid rgba(207,148,66,.32);outline-offset:-5px;padding:14px 16px}
-.game-doomsday-book .dbp .dbmodal .dbcard{background:var(--d-corners),var(--d-panel)}
-.game-doomsday-book .dbp .dilemma{margin-top:10px}
+.game-doomsday-book .dbk{grid-area:panel;position:relative;z-index:2;pointer-events:none;background:var(--d-corners);outline:var(--d-edge);outline-offset:-4px}
