@@ -137,11 +137,14 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
     phase(p) {
       snd.run(p === 'play');
       if (p === 'play') {
-        requestAnimationFrame(measure);
-        if (!ui.opened) {   // the first dawn's title card
-          ui.opened = true;
-          if (ui.phase === 'dawn') card(W.CARDS_TITLE.dawn(s.day), () => { snd.phase('dawn'); if (s.cards.length) snd.drone(); });
-        }
+        // the engine shows the HTML layer just after this call, so the map box is measured on the next frame
+        const first = !ui.opened && ui.phase === 'dawn';   // the first dawn's title card, once the map box is known
+        ui.opened = true;
+        if (first && !reducedMotion) ui.busy = true;        // no taps in the frame before the card starts
+        requestAnimationFrame(() => {
+          measure();
+          if (first) card(W.CARDS_TITLE.dawn(s.day), () => { snd.phase('dawn'); if (s.cards.length) snd.drone(); });
+        });
       }
     },
     destroy() {

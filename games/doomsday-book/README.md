@@ -348,6 +348,7 @@ All values live in `sim/tuning.js`, with comments. They are first guesses, check
 ## 8. Playtest log
 | Round | Feedback | Change | PR |
 |---|---|---|---|
+| Issue #87 | The day transition's big text is mostly covered by the panel. | Title cards cover the map area only, with the text centred there and shrunk if the map is narrow; the panel stays visible. | |
 
 ## 9. Game-specific tests
 Rules and logic that could break silently, never tuning values (`../README.md` 9.1); no fixed waits.
