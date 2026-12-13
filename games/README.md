@@ -209,6 +209,7 @@ Each game is a folder `games/<slug>/`:
 - **What gets an automated test:** the shell and wiring, and logic that could break silently. **Tuning values** (speeds, ranges, curves) get no tests: they change on purpose after playtests, and the author's playtests check them.
 - Scenario ids are unique across all feature files (repo check DI-16). Retired, never reused: GM-15, GM-17, GM-85 to GM-91 (*Slippage*), GM-93 to GM-100 (*Hold the Bleed*).
 - Existing smoke scenarios keep gating merges via CI.
+- Decided 2026-12-13, not built yet: games stop sharing test state. Each game gets its own test module and steps, the shell scenarios move onto test-only games, and CI gets one job per game behind one gate (`tests/README.md`, "Separation between games").
 
 ### 9.2 Manual playtest (author, on the phone)
 Checklist for each playtest build:
