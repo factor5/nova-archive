@@ -77,18 +77,18 @@ The map and the rules are the same in every run.
 
 **Households (8, 24 villagers):**
 
-| Household home | Villagers |
-|---|---|
-| Manor | 4 |
-| Farm | 4 |
-| Bakery | 3 |
-| Gravedigger's house | 2 |
-| Church (the priest) | 1 |
-| East Row | 4 |
-| West Row | 3 |
-| Brook End | 3 |
+| Household home | Villagers | Adults + children (first guess) |
+|---|---|---|
+| Manor | 4 | 2 + 2 |
+| Farm | 4 | 2 + 2 |
+| Bakery | 3 | 2 + 1 |
+| Gravedigger's house | 2 | 2 + 0 (Edwin and his wife) |
+| Church (the priest) | 1 | 1 + 0 |
+| East Row | 4 | 2 + 2 |
+| West Row | 3 | 2 + 1 |
+| Brook End | 3 | 2 + 1 |
 
-Nobody lives at the Well or the Sick-house. The adults and children in each household are a fixed first guess in tuning, not seeded.
+Nobody lives at the Well or the Sick-house. In all, 15 adults and 9 children. The split is a fixed first guess in tuning, not seeded (author, 2026-12-13): every household but the Church has two adults, so it can send a helper or a Well-goer while a named villager works.
 
 **Named villagers (5):** **Father Osric** (priest, Church), **Hugh** (steward, Manor), **Joan** (baker, Bakery), **Walter** (farmer, Farm), **Edwin** (gravedigger, Gravedigger's house). One tie crosses households: Edwin's wife is Joan's sister.
 
@@ -115,7 +115,7 @@ Every villager has an **infection state** (4.3), a **household**, and is an **ad
 ### 4.3 The plague
 **Infection states (6):** **Healthy**, **Incubating**, **Sick**, **Critical**, **Recovered** (immune), **Dead**. "Exposed" is not a state but what the historian knows, shown as an **exposure mark**. The word is "healthy", never "well" (a location).
 
-**Exposure, no dice.** Each dusk, a villager who shared a route that day with an Incubating, Sick or Critical villager gains 1 **exposure** per such person (doubled while their household is Hungry or Starving, 4.7). When exposure reaches the villager's hidden **threshold** (1 to 3, set by the seed) they become Incubating. Exposure clears after a few days with no contact, so isolation pays off.
+**Exposure, no dice.** Each dusk, a villager who shared a route that day with an Incubating, Sick or Critical villager gains 1 **exposure** per such person (doubled while their household is Hungry or Starving, 4.7). When exposure reaches the villager's hidden **threshold** (1 to 3, set by the seed) they become Incubating. Exposure, and its mark, clear after 2 dusks with no contact (tuning), so isolation pays off.
 
 **Routes of spread (5):**
 1. **Household**: Sick and Critical villagers expose everyone at home; Incubating villagers expose their household too (the hidden route).
@@ -126,14 +126,14 @@ Every villager has an **infection state** (4.3), a **household**, and is an **ad
 
 In 1348 nobody knows to stay home: Sick villagers keep working and fetching water, Critical villagers are bedridden, and only quarantine keeps a household in. The historian is immune and carries nothing.
 
-**Course of the illness.** Incubating and Sick last a fixed number of days each (tuning). Then care decides, by rule:
+**Course of the illness.** Incubating lasts 2 days, then the villager falls Sick (tuning). Care decides the rest by rule, at each dusk (author, 2026-12-13):
 
 | State | Tended that day | Untended |
 |---|---|---|
-| Sick | recovers | turns Critical |
-| Critical | back to Sick | dies at dusk |
+| Sick | recovers at that dusk, on whichever day of the illness | after 2 untended dusks, turns Critical |
+| Critical | back to Sick (its 2 untended dusks start again) | dies at dusk |
 
-A tended Sick villager in a Starving household does not recover. Children and adults follow the same course.
+So a Sick villager is a window of 2 days to tend, and a Critical one costs two days of tending. A tended Sick villager in a Starving household does not recover but stays Sick: tending holds them, and their untended dusks do not count up. Children and adults follow the same course.
 
 **The dawn report** shows who is Sick or Critical, deaths, recoveries, and exposure marks with their cause ("was at the Well with a sick man", "nursed her brother", "attended Mass"). A mark stays until that villager's exposure clears. Hidden: who is Incubating, and every threshold. **Examine** reveals incubation only on a villager's last day before symptoms.
 
@@ -166,7 +166,7 @@ Nothing else is seeded. Anything that ever needs chance draws from the run's see
 
 **Quarantine** lasts until lifted, which is free and done from anywhere. A quarantined household goes nowhere: no Well, no work, no Mass, no fleeing, and a named villager's role there stops. Its people eat only what is delivered or carried to them.
 
-**Work orders:** 2 a day while Hugh works, 1 otherwise. Given in dawn planning or at any time in the day, from anywhere, at no hours, and changed or cancelled freely until End day. Each sends one **helper** from a household the player picks to do one task, carried out at dusk; the helper is exposed at that place. Two kinds: **Bury** (one body) and **Carry food** (one day of rations from the granary to a household). A helper is any adult who is not Sick or Critical, not in a quarantined or Starving household, and not a named villager; children never help. The screen counts them as **able hands**. A household **refuses** while cooperation is below its hidden willingness: the player learns this at once, when giving the order ("West Row won't send anyone"), can pick another household, and that household's willingness is then known. An accepted order stands even if cooperation falls later that day.
+**Work orders:** 2 a day while Hugh works, 1 otherwise. Given in dawn planning or at any time in the day, from anywhere, at no hours, and changed or cancelled freely until End day. Each sends one **helper** from a household the player picks to do one task, carried out at dusk; the helper is exposed at the task's own place: the body's household for Bury, the receiving household for Carry food (author, 2026-12-13). Two kinds: **Bury** (one body) and **Carry food** (one day of rations from the granary to a household). A helper is any adult who is not Sick or Critical, not in a quarantined or Starving household, and not a named villager; children never help. The screen counts them as **able hands**. A household **refuses** while cooperation is below its hidden willingness: the player learns this at once, when giving the order ("West Row won't send anyone"), can pick another household, and that household's willingness is then known. An accepted order stands even if cooperation falls later that day.
 
 **Mass:** one service, on day 7, attended by every household not quarantined. The historian can ask Father Osric to cancel it: 1 hour at the Church, −3 cooperation.
 
@@ -329,10 +329,11 @@ All values live in `sim/tuning.js`, with comments. They are first guesses, check
 | Mass | day 7 |
 | Exposure per contact | 1 (2 while Hungry or Starving) |
 | Threshold per villager | 1 to 3 |
-| Days without contact for exposure to clear | set in the build |
-| Days Incubating, days Sick | set in the build |
+| Days without contact for exposure to clear | 2 |
+| Days Incubating | 2 |
+| Untended dusks before Sick turns Critical | 2 |
 | Starting cases | 1 Sick (shown), 1 or 2 Incubating (hidden) |
-| Adults and children per household | set in the build |
+| Adults and children per household | Manor 2+2, Farm 2+2, Bakery 2+1, Gravedigger's house 2+0, Church 1+0, East Row 2+2, West Row 2+1, Brook End 2+1 (15 adults, 9 children) |
 | Granary at the start | 72 rations (3 days) |
 | Farm grain a dusk while Walter works | 18 rations (a full village eats 24) |
 | Rations without Joan | half |
