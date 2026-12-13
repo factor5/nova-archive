@@ -96,7 +96,7 @@ Feature: The Weight of the Living (Doomsday Book)
     Then the panel shows the Farm with a button to walk there
 
   @GM-110
-  Scenario: The panel's tabs: dawn opens on Report, a report line and Start day open Actions, the report stays readable
+  Scenario: The panel's tabs: dawn opens on Report; a report line, Start day and a map tap open Actions
     Given I am playing "The Weight of the Living" with seed 7 from the Doomsday Book book page
     Then the Report tab is open with the dawn report and no work orders
     When I tap the sick villager's line in the report
@@ -105,6 +105,8 @@ Feature: The Weight of the Living (Doomsday Book)
     Then the Actions tab is open
     When I open the Report tab
     Then the dawn report names the sick villager
+    When I tap the Farm on the map
+    Then the Actions tab is open on the Farm
 
   @GM-109 @manual
   Scenario: Playtest on the phone (Motorola Edge 30)
