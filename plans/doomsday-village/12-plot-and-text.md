@@ -1,7 +1,7 @@
 # Plot moments and in-game text
 
 Type: grilling
-Status: open
+Status: claimed (wayfinder-doomsday-village-12-plot-and-text)
 
 ## Question
 
