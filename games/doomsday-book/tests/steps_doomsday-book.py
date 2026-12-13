@@ -4,7 +4,7 @@ The panel is HTML over the Phaser map: its buttons carry their action as data at
 view-only buttons carry data-ui), so steps click those. window.__gameState() returns the simulation state with the view's
 phase ('dawn', 'day', 'dusk', 'reckoning') and ui (busy, sel, points: each place's screen point in page pixels; card: the title card scene's Phaser status, for failure messages).
 A later start is built by replaying the real simulation with tests/start-state.mjs and passed as __gameTest.game.state."""
-import json, os, subprocess
+import json, os, subprocess, time
 from playwright.sync_api import expect, TimeoutError as PlaywrightTimeout
 from steps.common import step, T
 from steps.games import state, start_playing, phase, GAME
@@ -23,9 +23,10 @@ def start_state(seed, days, *changes):
     return json.loads(out)
 
 
-def view(env, cond, timeout=T):
-    """Wait until the view is in a condition (JS over s = __gameState()) and no animation is playing."""
-    env.page.wait_for_function("(s=>s&&!s.ui.busy&&(%s))(__gameState())" % cond, timeout=timeout)
+def view(env, cond, timeout=T, polling='raf'):
+    """Wait until the view is in a condition (JS over s = __gameState()) and no animation is playing.
+    polling: 'raf' checks on each animation frame (Playwright's default), a number checks every that many ms."""
+    env.page.wait_for_function("(s=>s&&!s.ui.busy&&(%s))(__gameState())" % cond, timeout=timeout, polling=polling)
     return state(env)
 
 
@@ -43,14 +44,17 @@ def _playing(env, fast, seed, day=None, last=None, med=None):
     if day:
         opts['state'] = start_state(seed, int(day) - 1, *(['medicine=0'] if med else []))
     start_playing(env, TITLE, 8 if fast else 1, int(seed), opts)
+    # Checked on a timer, not on animation frames: in CI this wait timed out although the view was ready when it gave up
+    # (issue #94), so frame-based checks may stall there. If it still times out, the message says how long it waited.
+    t0 = time.monotonic()
     try:
-        env.start = view(env, "s.phase==='dawn'", timeout=T * 3)
+        env.start = view(env, "s.phase==='dawn'", timeout=T * 3, polling=100)
     except PlaywrightTimeout:
-        # this wait times out now and then in CI only (issue #94): say what got stuck
+        waited = time.monotonic() - t0
         s = state(env) or {}
         ui = s.get('ui') or {}
-        raise AssertionError('the first dawn was not ready: phase=%r simPhase=%r busy=%r card=%r console errors=%r' % (
-            s.get('phase'), s.get('simPhase'), ui.get('busy'), ui.get('card'), env.console_errors)) from None
+        raise AssertionError('the first dawn was not ready after %.1f s: phase=%r simPhase=%r busy=%r card=%r console errors=%r' % (
+            waited, s.get('phase'), s.get('simPhase'), ui.get('busy'), ui.get('card'), env.console_errors)) from None
 
 
 @step(r'motion is allowed')
