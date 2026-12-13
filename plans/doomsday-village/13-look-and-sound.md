@@ -1,7 +1,7 @@
 # Look, frame and sound
 
 Type: grilling
-Status: open
+Status: claimed (wayfinder-doomsday-village-13-look-and-sound)
 Blocked by: 10
 
 ## Question
