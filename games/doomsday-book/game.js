@@ -159,8 +159,12 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
       const points = {};
       const map = scenes['db-map'];
       for (const p of S.PLACES) points[p.id] = map && map.pointOf ? map.pointOf(p.id) : null;
+      // the title card scene's Phaser state, so a test that times out can say whether the card got stuck (issue #94)
+      const cs = scenes['db-card'];
+      const card = cs && cs.sys ? {status: cs.sys.settings.status, active: cs.sys.isActive(), paused: cs.sys.isPaused(),
+        on: !!cs.on} : null;
       return {...s, phase: ui.phase, simPhase: s.phase, ui: {busy: ui.busy, sel: ui.sel, picker: ui.picker, msg: ui.msg,
-        dusk: ui.dusk, points, living: S.living(s)}};
+        dusk: ui.dusk, points, living: S.living(s), card}};
     },
   };
 }
