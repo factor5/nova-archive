@@ -17,7 +17,8 @@ Feature: The Weight of the Living (Doomsday Book)
   Scenario: A day from dawn planning to the next dawn, through the panel
     Given I am playing "The Weight of the Living" with seed 7 from the Doomsday Book book page
     Then the dawn report names the sick villager
-    When I give a work order to carry food from a willing household
+    When I open the Actions tab
+    And I give a work order to carry food from a willing household
     Then the order is listed in the dawn panel
     When I start the day
     And I walk to the sick villager's home and examine it
@@ -51,9 +52,10 @@ Feature: The Weight of the Living (Doomsday Book)
   @GM-104
   Scenario: A dilemma card shows in the dawn panel and the answer reaches the simulation
     Given I am playing "The Weight of the Living" with seed 7 from the Doomsday Book book page, starting on day 2 after medicine ran out
-    Then the dawn panel shows the card "The steward's chest" and the day cannot start yet
+    Then the dawn panel shows the card "The steward's chest" in place of the tabs, and the day cannot start yet
     When I choose "Take it" on the card
-    Then the medicine is the chest's doses and the day can start
+    Then the tabs appear with Report open
+    And the medicine is the chest's doses and the day can start
 
   @GM-105 @mobile
   Scenario: Turning the phone keeps the run; the panel is below the map in portrait and beside it in landscape
@@ -92,6 +94,17 @@ Feature: The Weight of the Living (Doomsday Book)
     When I start the day
     And I tap the Farm on the map
     Then the panel shows the Farm with a button to walk there
+
+  @GM-110
+  Scenario: The panel's tabs: dawn opens on Report, a report line and Start day open Actions, the report stays readable
+    Given I am playing "The Weight of the Living" with seed 7 from the Doomsday Book book page
+    Then the Report tab is open with the dawn report and no work orders
+    When I tap the sick villager's line in the report
+    Then the Actions tab is open with the Pin button for the sick villager's home
+    When I start the day
+    Then the Actions tab is open
+    When I open the Report tab
+    Then the dawn report names the sick villager
 
   @GM-109 @manual
   Scenario: Playtest on the phone (Motorola Edge 30)

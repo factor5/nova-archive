@@ -14,6 +14,9 @@ TITLE = 'The Weight of the Living'
 TUNING = json.loads(subprocess.run(['node', '--input-type=module', '-e',
     "import T from './sim/tuning.js'; process.stdout.write(JSON.stringify(T))"], cwd=os.path.join(HERE, '..'),
     capture_output=True, text=True, check=True).stdout)
+PLACE_NAMES = json.loads(subprocess.run(['node', '--input-type=module', '-e',
+    "import {PLACE} from './scenes/text.js'; process.stdout.write(JSON.stringify(PLACE))"], cwd=os.path.join(HERE, '..'),
+    capture_output=True, text=True, check=True).stdout)
 HALF = lambda h: round(h * 2)
 
 
@@ -195,9 +198,10 @@ def _over(env, h):
     expect(env.page.locator('#gPanel .gdetail')).to_contain_text('households whole')
 
 
-@step(r'the dawn panel shows the card "(?P<t>[^"]+)" and the day cannot start yet')
+@step(r'the dawn panel shows the card "(?P<t>[^"]+)" in place of the tabs, and the day cannot start yet')
 def _card(env, t):
     expect(env.page.locator('#gLayer .dilemma h2')).to_have_text(t)
+    expect(env.page.locator('#gLayer .dbtabs')).to_have_count(0)
     assert state(env)['cards'] == ['chest']
     # a button the rules refuse is marked aria-disabled but stays tappable, so the tap shows the reason
     env.page.click('#gLayer [data-act=startDay]', force=True)
@@ -209,6 +213,47 @@ def _card(env, t):
 def _choose(env, label):
     env.page.click('#gLayer .dilemma button:has-text("%s")' % label)
     view(env, "s.cards.length===0")
+
+
+@step(r'the tabs appear with Report open')
+def _tabs_back(env):
+    expect(env.page.locator('#gLayer .dbtab.open[data-tab=report]')).to_be_visible()
+
+
+@step(r'I open the (?P<tab>Report|Actions) tab')
+def _open_tab(env, tab):
+    act(env, '.dbtab[data-tab=%s]' % tab.lower())
+    view(env, "s.ui.tab===%s" % json.dumps(tab.lower()))
+
+
+@step(r'the Report tab is open with the dawn report and no work orders')
+def _report_open(env):
+    assert state(env)['ui']['tab'] == 'report'
+    expect(env.page.locator('#gLayer .dbtab.open[data-tab=report]')).to_have_attribute('aria-selected', 'true')
+    expect(env.page.locator('#gLayer .rep').first).to_be_visible()
+    expect(env.page.locator('#gLayer [data-ui=pick]')).to_have_count(0)
+
+
+@step(r"I tap the sick villager's line in the report")
+def _tap_line(env):
+    env.sick = sick_villager(state(env))
+    act(env, '.rep[data-place="%s"]' % env.sick['home'])
+    view(env, "s.ui.sel===%s" % json.dumps(env.sick['home']))
+
+
+@step(r"the Actions tab is open with the Pin button for the sick villager's home")
+def _pin_shown(env):
+    assert state(env)['ui']['tab'] == 'actions'
+    home = env.sick['home']
+    expect(env.page.locator('#gLayer [data-act=pin][data-pin-kind=household][data-pin-id="%s"]' % home)).to_be_visible()
+    expect(env.page.locator('#gLayer .rep')).to_have_count(0)
+
+
+@step(r'the Actions tab is open')
+def _actions_open(env):
+    assert state(env)['ui']['tab'] == 'actions'
+    expect(env.page.locator('#gLayer .dbtab.open[data-tab=actions]')).to_be_visible()
+    expect(env.page.locator('#gLayer .dbp h2')).to_have_text(PLACE_NAMES[state(env)['at']])
 
 
 @step(r"the medicine is the chest's doses and the day can start")

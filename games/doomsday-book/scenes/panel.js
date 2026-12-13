@@ -1,5 +1,5 @@
-/* The HTML panel over the Phaser map (README 5.1, 6.3): the dawn report and planning, the chosen place in the day, the dusk lines
-   and the order picker. It never works out a rule: it asks the simulation's query helpers and sends actions.
+/* The HTML panel over the Phaser map (README 5.1, 6.3): at dawn and in the day, two tabs (Report: this morning's report;
+   Actions: planning at dawn, the chosen place in the day) or the dilemma card in their place; the dusk lines; the order picker. It never works out a rule: it asks the simulation's query helpers and sends actions.
    Every button carries its action as data attributes (data-act="tend" data-villager="7"), which the tests click; buttons that
    only change the view carry data-ui. It never uses data-g, which the engine reserves. Every word comes from text.js. */
 import * as S from '../sim/index.js';
@@ -61,13 +61,21 @@ export function createPanel(root, {onAction, onUi}) {
   function render(s, ui) {
     const sc = root.querySelector('.scroll');
     if (sc) scrollOf[key] = sc.scrollTop;
-    key = ui.phase + (ui.phase === 'day' ? ':' + (ui.sel || s.at) : '');
     const wife = S.edwinsWife(s.people);
     const ctx = {s, ui, wifeId: wife ? wife.id : -1};
-    let body = '', bar = '';
-    if (ui.phase === 'dawn') { body = dawn(ctx); bar = btn(W.ACTION.startDay, {act: {type: 'startDay'}, cls: 'primary', s}); }
-    else if (ui.phase === 'day') {
-      body = place(ctx, ui.sel || s.at);
+    // the dilemma card takes the whole panel in place of both tabs until it is answered (README 5.1)
+    const carded = ui.phase === 'dawn' && s.cards.length > 0;
+    const tabbed = (ui.phase === 'dawn' || ui.phase === 'day') && !carded;
+    key = ui.phase + (carded ? ':card' : tabbed ? ':' + ui.tab : '') + (ui.phase === 'day' && ui.tab === 'actions' ? ':' + (ui.sel || s.at) : '');
+    let body = '', bar = '', top = '';
+    if (tabbed) top = tabs(ui.tab);
+    if (carded) body = card(ctx, s.cards[0]);
+    else if (tabbed && ui.tab === 'report') body = report(ctx);
+    if (ui.phase === 'dawn') {
+      if (tabbed && ui.tab === 'actions') body = planning(ctx);
+      bar = btn(W.ACTION.startDay, {act: {type: 'startDay'}, cls: 'primary', s});
+    } else if (ui.phase === 'day') {
+      if (ui.tab === 'actions') body = place(ctx, ui.sel || s.at);
       bar = btn(W.UI.ordersBtn(s.orders.length, S.maxOrders(s)), {ui: 'orders'}) + btn(W.ACTION.endDay, {act: {type: 'endDay'}, cls: 'strong', s});
     } else if (ui.phase === 'dusk') {
       body = `<div class="ttl"><h2>${esc(W.UI.duskSub)}</h2><span class="dim sm">${esc(W.UI.day(ui.dusk.day))}</span></div>` +
@@ -75,7 +83,7 @@ export function createPanel(root, {onAction, onUi}) {
       bar = btn(W.UI.sleep, {ui: 'sleep', cls: 'primary'});
     } else if (ui.phase === 'reckoning') bar = btn(W.UI.continue, {ui: 'continue', cls: 'primary'});
     root.className = 'dbp phase-' + ui.phase;
-    root.innerHTML = (body ? `<div class="scroll">${body}</div>` : '') + (ui.msg ? `<div class="dbtoast" role="status">${esc(ui.msg)}</div>` : '') +
+    root.innerHTML = top + (body ? `<div class="scroll">${body}</div>` : '') + (ui.msg ? `<div class="dbtoast" role="status">${esc(ui.msg)}</div>` : '') +
       `<div class="dbbar">${bar}</div>` + (ui.picker ? `<div class="dbmodal"><div class="dbcard">${picker(ctx)}</div></div>` : '');
     const now = root.querySelector('.scroll');
     if (now) now.scrollTop = scrollOf[key] || 0;
@@ -98,11 +106,16 @@ function summary(s, h) {
 const pinFirst = (list, isPinned) => [...list.filter(isPinned), ...list.filter(x => !isPinned(x))];
 const pinnedAt = (s, place) => pinned(s, 'household', place) || s.pins.some(p => p.kind === 'villager' && S.placeOf(s.people[p.id]) === place);
 
-function dawn(ctx) {
+/* The fixed tab bar at the top of the panel, always the same two tabs (README 5.1). */
+function tabs(open) {
+  return `<div class="dbtabs" role="tablist">` + ['report', 'actions'].map(t =>
+    `<button type="button" role="tab" class="dbtab${t === open ? ' open' : ''}" aria-selected="${t === open}" data-ui="tab" data-tab="${t}">${esc(W.UI.tab[t])}</button>`).join('') + '</div>';
+}
+
+/* Report: this morning's dawn report, readable all day; a line picks its place and opens Actions. */
+function report(ctx) {
   const {s, ui} = ctx;
-  let h = '';
-  if (s.cards.length) h += card(ctx, s.cards[0]);
-  h += `<div class="ttl"><h2>${esc(W.UI.report)}</h2><span class="dim sm">${esc(W.UI.reportHint)}</span></div>`;
+  let h = `<div class="ttl"><h2>${esc(W.UI.report)}</h2><span class="dim sm">${esc(W.UI.reportHint)}</span></div>`;
   const lines = [];
   const n = s.news, P = s.people;
   for (const id of n.died) lines.push(['dead', P[id], W.UI.died(W.lead(P[id]))]);
@@ -129,7 +142,13 @@ function dawn(ctx) {
     h += `<div class="rep${ui.sel === at ? ' sel' : ''}" data-ui="select" data-place="${esc(at)}"><i class="k-${k}"></i><span>${esc(t)}</span></div>`;
   }
   if (S.massAhead(s)) h += `<p class="dim sm">${esc(W.UI.massDay)}</p>`;
-  h += orders(ctx) + pins(ctx);
+  return h;
+}
+
+/* Actions at dawn: the chosen place's Pin buttons, the work orders and the pins. */
+function planning(ctx) {
+  const {s, ui} = ctx;
+  let h = '';
   const sel = ui.sel;
   if (sel && s.households[sel]) {
     const has = pinned(s, 'household', sel);
@@ -139,7 +158,7 @@ function dawn(ctx) {
       h += btn(p ? W.UI.unpinName(name(ctx, v)) : W.UI.pinName(name(ctx, v)), {act: {type: p ? 'unpin' : 'pin', target: {kind: 'villager', id: v.id}}, cls: 'wide' + (p ? ' on' : ''), s});
     }
   } else h += `<p class="dim">${esc(W.UI.pinHint)}</p>`;
-  return h;
+  return h + orders(ctx) + pins(ctx);
 }
 
 function card(ctx, which) {

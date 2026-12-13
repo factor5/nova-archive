@@ -44,7 +44,7 @@ export const END = {net: 'The net opens', empty: 'The village is empty'};
 export const UI = {
   living: 'Living', day: n => `Day ${n} of ${T.days}`, hoursLeft: 'left today', food: 'Food', medicine: 'Medicine',
   coop: 'Cooperation', hands: 'Able hands', dawnSub: 'Dawn: plan the day', duskSub: 'Dusk', at: p => `At the ${PLACE[p]}`,
-  report: 'The dawn report', reportHint: 'tap a line to find it', noNews: 'A quiet night.', sickList: 'The sick',
+  tab: {report: 'Report', actions: 'Actions'}, report: 'The dawn report', reportHint: 'tap a line to find it', noNews: 'A quiet night.', sickList: 'The sick',
   marks: 'Exposure marks', orders: 'Work orders', ordersHint: 'free · change until End day', pins: 'Pins',
   pinsNone: 'none yet: a pin is only a reminder', pinHint: 'Tap a place on the map to pin its household or its named villager.',
   pinPlace: p => `Pin ${PLACE[p]}`, unpinPlace: p => `Unpin ${PLACE[p]}`, pinName: n => `Pin ${n}`, unpinName: n => `Unpin ${n}`,
