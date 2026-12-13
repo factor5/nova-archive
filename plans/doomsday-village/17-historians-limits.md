@@ -1,7 +1,7 @@
 # The historian's own limits
 
 Type: grilling
-Status: open
+Status: claimed (wayfinder-doomsday-village-17-historians-limits)
 Blocked by: 06
 
 ## Question
