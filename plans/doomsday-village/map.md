@@ -46,6 +46,7 @@ A fresh spec for the third Doomsday Book game, approved by the author: a turn-ba
 - [The historian's own limits](17-historians-limits.md): no personal cost in the first build; always 8 hours a day; outside the economy (no rations, hunger or household); long days, witnessed grief and her eating postponed
 - [The HTML panel layer](18-html-panel-layer.md): an engine-owned `layer` between the canvas and the engine panel, shown only in play; the game's CSS lays out map area and panel, Phaser fits the map area; `scenes/panel.js` with words from `text.js`; no check changes; buttons carry their action as data attributes for tests
 - [Tests for the first build](19-tests-for-the-first-build.md): Node tests per rule area plus seed invariants, numbers only from `tuning.js`, every word in `text.js`; seven browser scenarios from GM-101 (one with motion on, one map tap) plus a manual playtest; start states built by replaying the real sim; GM-93–100 retired
+- [Balance simulation](20-balance-simulation.md): yes, its own PR after the core build, run before the first playtest; five simple strategies times dilemma answers; a text report only (scores, end reasons, flights, worst seeds, two warning signs); `games/doomsday-book/tools/balance.mjs`, outside check.sh and the served game; never edits tuning
 
 ## Not yet specified
 
