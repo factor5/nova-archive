@@ -1,7 +1,7 @@
 # The HTML panel layer
 
 Type: grilling
-Status: open
+Status: claimed (wayfinder-doomsday-village-18-html-panel-layer)
 Blocked by: 10
 
 ## Question
