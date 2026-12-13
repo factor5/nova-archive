@@ -2,10 +2,10 @@
 phone, the game buttons, the best score) come from tests/steps/games.py.
 The panel is HTML over the Phaser map: its buttons carry their action as data attributes (data-act="tend" data-villager="7";
 view-only buttons carry data-ui), so steps click those. window.__gameState() returns the simulation state with the view's
-phase ('dawn', 'day', 'dusk', 'reckoning') and ui (busy, sel, points: each place's screen point in page pixels).
+phase ('dawn', 'day', 'dusk', 'reckoning') and ui (busy, sel, points: each place's screen point in page pixels; card: the title card scene's Phaser status, for failure messages).
 A later start is built by replaying the real simulation with tests/start-state.mjs and passed as __gameTest.game.state."""
 import json, os, subprocess
-from playwright.sync_api import expect
+from playwright.sync_api import expect, TimeoutError as PlaywrightTimeout
 from steps.common import step, T
 from steps.games import state, start_playing, phase, GAME
 
@@ -43,7 +43,14 @@ def _playing(env, fast, seed, day=None, last=None, med=None):
     if day:
         opts['state'] = start_state(seed, int(day) - 1, *(['medicine=0'] if med else []))
     start_playing(env, TITLE, 8 if fast else 1, int(seed), opts)
-    env.start = view(env, "s.phase==='dawn'", timeout=T * 3)
+    try:
+        env.start = view(env, "s.phase==='dawn'", timeout=T * 3)
+    except PlaywrightTimeout:
+        # this wait times out now and then in CI only (issue #94): say what got stuck
+        s = state(env) or {}
+        ui = s.get('ui') or {}
+        raise AssertionError('the first dawn was not ready: phase=%r simPhase=%r busy=%r card=%r console errors=%r' % (
+            s.get('phase'), s.get('simPhase'), ui.get('busy'), ui.get('card'), env.console_errors)) from None
 
 
 @step(r'motion is allowed')
