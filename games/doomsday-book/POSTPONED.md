@@ -34,6 +34,8 @@ Any option turned down "for later" during a Q&A or a wayfinder ticket is added h
 | The journal / Book of the Dead: the historian records villagers' names and stories | [Map: out of scope](../../plans/doomsday-village/map.md) | Scope rule | After playtest 2 |
 | The source's full set of at least 8 moral dilemmas | [Source design](../../plans/doomsday-village/source-design.md) 12 | The first build has about two | After playtest 2 |
 | Procedural villages, dialogue trees, skill trees, multiple playable characters, crafting, complex random events | [Source design](../../plans/doomsday-village/source-design.md) 12 | Put off by the author's own design | After playtest 2 |
+| More story text: dates, milestone lines, a comparison with the novel's ending | [Plot moments and in-game text](../../plans/doomsday-village/12-plot-and-text.md) | `games/README.md` 5.3: more story text only if the game sticks | After playtest 2 |
+| The Oxford half of the story | [Plot moments and in-game text](../../plans/doomsday-village/12-plot-and-text.md) | The game uses only the village half; the source design also deferred it | After playtest 2 |
 
 ## Dropped
 

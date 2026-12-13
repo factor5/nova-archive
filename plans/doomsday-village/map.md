@@ -41,6 +41,7 @@ A fresh spec for the third Doomsday Book game, approved by the author: a turn-ba
 - [Phaser inside the engine](15-phaser-in-the-engine.md): the engine owns one Phaser instance per a `renderer` field, restarts scenes on Play again, keeps its own sound and the 360-unit rule; no HTML elements; a custom build would be 225 KB gzipped against 409 KB
 - [The three layers](16-three-layers.md): pure `step(state, action) → {state, events}` on plain seeded data in `sim/`; Phaser scenes only draw state, play events and send actions; `game.js` glues; engine creates Phaser and passes it to `start`; official build; Node tests in check.sh
 - [The phone screen](10-phone-screen.md): layout A (map on top, panel below; side by side in landscape); the panel and order picker are HTML over the Phaser map; lists may scroll; the reckoning as prototyped; a misty, dark, amber look where the sky follows dawn, day, dusk and night, with fire, crows and title-card transitions; dusk is a screen of its own
+- [Plot moments and in-game text](12-plot-and-text.md): genre "Turn-based survival strategy"; five plot moments (the run starts at the plague's arrival); player text says "you"; intro, three how-to-play lines, blurb; end reasons "The net opens" and "The village is empty", one tip each; dusk and title-card words; no other story text
 
 ## Not yet specified
 
