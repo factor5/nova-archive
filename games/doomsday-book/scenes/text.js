@@ -42,7 +42,7 @@ export const REASON = {
 export const END = {net: 'The net opens', empty: 'The village is empty'};
 
 export const UI = {
-  living: 'Living', day: n => `Day ${n} of ${T.days}`, hoursLeft: 'left today', food: 'Food', medicine: 'Medicine',
+  living: 'Living', best: 'Best', day: n => `Day ${n} of ${T.days}`, hoursLeft: 'left today', food: 'Food', medicine: 'Medicine',
   coop: 'Cooperation', hands: 'Able hands', dawnSub: 'Dawn: plan the day', duskSub: 'Dusk', at: p => `At the ${PLACE[p]}`,
   tab: {report: 'Report', actions: 'Actions'}, report: 'The dawn report', reportHint: 'tap a line to find it', noNews: 'A quiet night.', sickList: 'The sick',
   marks: 'Exposure marks', orders: 'Work orders', ordersHint: 'free · change until End day', pins: 'Pins',

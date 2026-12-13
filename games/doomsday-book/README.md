@@ -269,6 +269,7 @@ Until the author has played the core loop twice (`../README.md` 9.3): no ending 
   - **Actions in the day:** the chosen place: its household with Examine, Deliver and Quarantine, then its people and their actions. Tapping a place looks at it; walking is its own button.
   - **Which tab is open:** dawn opens on Report; Start day opens Actions; tapping a place on the map, or a report line, opens Actions.
   - **The dilemma card**, when one is due, takes the whole panel in place of both tabs until it is answered; then the tabs appear.
+- **Top bar on an upright phone** (author, 2026-12-13, issue #90: the title was squeezed to "The Weight ..." beside the score and buttons): in portrait up to 600 px wide, while the header strip shows, the score ("Living 24 · Best 17") moves out of the engine's top bar onto a third line of the header strip, and the bar keeps back, the whole title, sound and pause. Landscape and wider screens keep the score in the bar; so does the reckoning, which has no header strip. The best shown is the best when the run started (the engine's `best` option).
 - **Dusk is a screen of its own:** after End day the panel lists the evening's events in dusk order, the sky sinks to night, and "Sleep until dawn" starts the next day.
 - Primary source: the prototype on the branch `prototype/doomsday-phone-screen`, never merged; the build is written fresh.
 

@@ -259,7 +259,8 @@ export function mapScene(Phaser, view) {
   };
 }
 
-/* The header: day, phase, hours left, food, medicine, cooperation and able hands. Works in CSS pixels. */
+/* The header: day, phase, hours left, food, medicine, cooperation and able hands, and on a portrait phone, where frame.css makes
+   the strip taller and hides the top bar's score (issue #90), a third line with the living and the best. Works in CSS pixels. */
 export function headerScene(Phaser, view) {
   return class HeaderScene extends Phaser.Scene {
     constructor() { super('db-hdr'); }
@@ -284,6 +285,7 @@ export function headerScene(Phaser, view) {
       T(10, 5, W.UI.day(day), 15, C.ink, {serif: true, bold: true});
       const sub = ui.phase === 'dawn' ? W.UI.dawnSub : ui.phase === 'day' ? W.UI.at(s.at) : ui.phase === 'dusk' ? W.UI.duskSub : W.END[s.end ? s.end.reason : 'net'];
       T(10, 25, sub, 11, C.dim);
+      if (b.height >= 56) T(10, 43, `${W.UI.living} ${S.living(s)}  ·  ${W.UI.best} ${view.best}`, 11, C.ink);
       let right = w - 10;
       if (ui.phase === 'day' || ui.phase === 'dawn') {
         T(right, 3, W.fmtH(s.hours), 20, C.accentS, {serif: true, bold: true, ox: 1});
