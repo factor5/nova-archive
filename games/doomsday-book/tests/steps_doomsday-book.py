@@ -322,3 +322,23 @@ def _actions_on(env, place):
 def _shows(env, place):
     expect(env.page.locator('#gLayer .dbp h2')).to_have_text(place)
     expect(env.page.locator('#gLayer [data-act=walk][data-to=farm]')).to_be_visible()
+
+
+@step(r'I hold the phone upright')
+def _upright(env): env.page.set_viewport_size({'width': 360, 'height': 740})
+
+
+@step(r'the top bar shows the whole title and no score')
+def _title_whole(env):
+    expect(env.page.locator(GAME + ' .gscore')).to_be_hidden(timeout=T)
+    view(env, "(t => t.scrollWidth <= t.clientWidth)(document.querySelector('#gameRoot .gtitle'))", polling=100)
+
+
+@step(r'the header strip is tall enough for the living and the best')
+def _strip_tall(env):
+    # the third line is drawn on the canvas by scenes/map.js when the strip's box is at least 56 px tall (issue #90)
+    view(env, "document.querySelector('#gameRoot .dbh').getBoundingClientRect().height >= 56", polling=100)
+
+
+@step(r'the top bar shows the score')
+def _score_shown(env): expect(env.page.locator(GAME + ' .gscore')).to_be_visible(timeout=T)

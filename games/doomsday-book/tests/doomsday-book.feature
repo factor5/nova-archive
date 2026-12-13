@@ -108,6 +108,15 @@ Feature: The Weight of the Living (Doomsday Book)
     When I tap the Farm on the map
     Then the Actions tab is open on the Farm
 
+  @GM-111
+  Scenario: On an upright phone the top bar keeps the whole title and the header strip takes the score
+    Given I am playing "The Weight of the Living" with seed 7 from the Doomsday Book book page
+    When I hold the phone upright
+    Then the top bar shows the whole title and no score
+    And the header strip is tall enough for the living and the best
+    When I turn the phone to landscape
+    Then the top bar shows the score
+
   @GM-109 @manual
   Scenario: Playtest on the phone (Motorola Edge 30)
     Given the game is installed as a beta on the author's phone

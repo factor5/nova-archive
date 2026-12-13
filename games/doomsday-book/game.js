@@ -10,7 +10,7 @@ import {sounds} from './sounds.js';
 
 const KEYS = ['db-map', 'db-reckon', 'db-hdr', 'db-card'];
 
-export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMotion, audio, onScore, onGameOver, test = {}}) {
+export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMotion, audio, best = 0, onScore, onGameOver, test = {}}) {
   let s = test.state ? JSON.parse(JSON.stringify(test.state)) : S.newRun(seed);
   const ui = {phase: s.phase === 'day' ? 'day' : 'dawn', tab: s.phase === 'day' ? 'actions' : 'report', sel: null, picker: null, msg: '', dusk: null, busy: false,
     motion: !reducedMotion, opened: false};
@@ -25,7 +25,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
   const [hdrEl, mapEl, panelEl] = root.children;
 
   const view = {
-    version: 0, boxes: {}, reducedMotion, canvas, dpr,
+    version: 0, boxes: {}, reducedMotion, canvas, dpr, best,
     get: () => ({s, ui}),
     fit: (cam, box) => fit(cam, box),
     onPlace: id => { if (ui.busy || ui.phase === 'dusk' || ui.phase === 'reckoning') return; ui.sel = id; ui.tab = 'actions'; ui.msg = ''; redraw(); },

@@ -47,13 +47,14 @@ A game lives in `games/<slug>/` (the slug is the folder name).
 
 ### `game.js`
 ```js
-export default function start(k, {seed, canvas, layer, reducedMotion, audio, settings, onScore, onGameOver, test}) {
+export default function start(k, {seed, canvas, layer, reducedMotion, audio, settings, best, onScore, onGameOver, test}) {
   return {update(dt) {}, draw() {}, destroy() {}, phase(p) {}, state() {}};
 }
 ```
 - `k`: the KAPLAY context on the engine's canvas: drawing, `dt`, keys. A Phaser game gets the engine's `Phaser.Game` instead (see Phaser).
 - `layer`: an empty element over the canvas for the game's own HTML (see The HTML layer).
 - `seed`: use it for all randomness, so tests can repeat a run.
+- `best`: the best score for this run's difficulty when the run started (`0` if none), for a game that shows it in its own HUD; the engine's top bar shows it too.
 - `onScore(n)`: report the running score. `onGameOver(score, reason, {detail})`: end the run; `reason` is shown as the heading and picks the tip; `detail` (optional) is one line shown under the score, for example "Reached level 3".
 - `update(dt)`: called only while playing, in steps of at most 1/30 s. Use `dt` for all movement (screens may run at 144 Hz).
 - `draw()`: called every frame, also while paused.
@@ -70,7 +71,7 @@ export default function start(k, {seed, canvas, layer, reducedMotion, audio, set
 A game with `"renderer": "phaser"` in `game.json` runs on Phaser 4 instead of KAPLAY:
 
 ```js
-export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMotion, audio, settings, onScore, onGameOver, test}) {
+export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMotion, audio, settings, best, onScore, onGameOver, test}) {
   game.scene.add('main', MainScene, true);
   return {destroy() {}, phase(p) {}, state() {}};   // update(dt) and draw() are optional
 }

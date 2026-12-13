@@ -100,7 +100,7 @@ export async function open(g,opts){
     score=0;$('#gScore').textContent='0';
     runCfg=Object.assign({},cfg);bestNow=bestFor(runCfg.difficulty);$('#gBest').textContent=bestNow;
     seedN=seed();bestAtStart=bestNow;bestCued=false;
-    game=mod.default(view.ctx,{...view.extra,seed:seedN,canvas,layer,reducedMotion,audio,settings:Object.assign({},runCfg),
+    game=mod.default(view.ctx,{...view.extra,seed:seedN,canvas,layer,reducedMotion,audio,settings:Object.assign({},runCfg),best:bestAtStart,
       onScore:n=>{score=n;$('#gScore').textContent=n;if(!bestCued&&!testRun()&&bestAtStart>0&&n>bestAtStart){bestCued=true;ui.best()}},
       onGameOver:(n,reason,more)=>{score=n;over(reason,more&&more.detail)},test:TEST&&TEST.game||{}});
   }

@@ -51,6 +51,12 @@
 @media (orientation:landscape){
   .game-doomsday-book .dbl{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:44px minmax(0,1fr);grid-template-areas:"hdr hdr" "map panel"}
 }
+/* portrait phone (issue #90): the top bar is too narrow for the title and the score, so while the header strip shows, the strip
+   grows a third line with the living and the best (scenes/map.js) and the bar keeps the title, sound and pause */
+@media (orientation:portrait) and (max-width:600px){
+  .game-doomsday-book .dbl{grid-template-rows:60px minmax(220px,44%) minmax(0,1fr)}
+  .game-doomsday-book:has(.glayer:not([hidden]) .dbl:not(.reckon)) .gscore{display:none}
+}
 .game-doomsday-book .dbl.reckon{grid-template-columns:minmax(0,1fr);grid-template-rows:0 minmax(0,1fr) auto;grid-template-areas:"hdr" "map" "panel"}
 .game-doomsday-book .dbp{grid-area:panel;pointer-events:auto;display:flex;flex-direction:column;min-height:0;background:var(--d-panel);
   border-top:1px solid var(--d-line);box-shadow:0 -18px 30px -22px rgba(207,148,66,.35);touch-action:pan-y}
