@@ -46,6 +46,10 @@ _Avoid_: Minor, kid
 The work a **named villager** does for the whole village (farmer, baker, steward, priest, gravedigger); it stops while they are ill and is lost if they die.
 _Avoid_: Job, occupation, class, profession
 
+**Fled**:
+A **villager** whose **household** has left the village for good; neither saved nor dead.
+_Avoid_: Deserted, escaped, lost, gone
+
 **Grief**:
 The day a **named villager** does not work after someone in their **household** or close kin dies.
 _Avoid_: Mourning, sadness, morale
@@ -83,6 +87,18 @@ _Avoid_: Exposed (as a state), flag, warning
 **Starting case**:
 A **villager** carrying the plague when a **run** begins.
 _Avoid_: Patient zero, index case
+
+**Body**:
+A dead **villager** not yet buried, lying where they died.
+_Avoid_: Corpse, remains
+
+**Burial**:
+Putting a **body** in the ground, by the gravedigger, the historian or a **helper**.
+_Avoid_: Clearing, disposal
+
+**Neglect**:
+A **body** left unburied past a **dusk**; the village sees it and cooperates less.
+_Avoid_: Fear, rot, squalor
 
 **Dawn report**:
 What the historian learns at the start of each day: who is sick, who died, who recovered, and the exposure marks.
