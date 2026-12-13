@@ -1,7 +1,7 @@
 # Save and resume
 
 Type: grilling
-Status: open
+Status: claimed (wayfinder-doomsday-village-21-save-and-resume)
 
 ## Question
 
