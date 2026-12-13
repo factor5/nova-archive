@@ -12,7 +12,7 @@ const KEYS = ['db-map', 'db-reckon', 'db-hdr', 'db-card'];
 
 export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMotion, audio, onScore, onGameOver, test = {}}) {
   let s = test.state ? JSON.parse(JSON.stringify(test.state)) : S.newRun(seed);
-  const ui = {phase: s.phase === 'day' ? 'day' : 'dawn', sel: null, picker: null, msg: '', dusk: null, busy: false,
+  const ui = {phase: s.phase === 'day' ? 'day' : 'dawn', tab: s.phase === 'day' ? 'actions' : 'report', sel: null, picker: null, msg: '', dusk: null, busy: false,
     motion: !reducedMotion, opened: false};
   const snd = sounds(audio, S.tuning.sound);
   const dpr = () => Math.min(2, window.devicePixelRatio || 1);
@@ -20,7 +20,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
   // the HTML layer: an empty header and map area over the canvas, and the panel (README 6.3)
   const root = document.createElement('div');
   root.className = 'dbl';
-  root.innerHTML = '<div class="dbh"></div><div class="dbm"></div><div class="dbp"></div>';
+  root.innerHTML = '<div class="dbh"></div><div class="dbm"></div><div class="dbp"></div><div class="dbk" aria-hidden="true"></div>';   // dbk: the panel's iron corners (README 5.3)
   layer.appendChild(root);
   const [hdrEl, mapEl, panelEl] = root.children;
 
@@ -28,7 +28,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
     version: 0, boxes: {}, reducedMotion, canvas, dpr,
     get: () => ({s, ui}),
     fit: (cam, box) => fit(cam, box),
-    onPlace: id => { if (ui.busy || ui.phase === 'dusk' || ui.phase === 'reckoning') return; ui.sel = id; ui.msg = ''; redraw(); },
+    onPlace: id => { if (ui.busy || ui.phase === 'dusk' || ui.phase === 'reckoning') return; ui.sel = id; ui.tab = 'actions'; ui.msg = ''; redraw(); },
   };
   const box = el => {
     const r = el.getBoundingClientRect(), l = layer.getBoundingClientRect();
@@ -77,7 +77,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
     if (a.type === 'endDay') { toDusk(r.events); return; }
     const e = r.events[0];
     ui.msg = e && e.type !== 'started' ? W.EVENT[e.type](e, s) : '';
-    if (a.type === 'startDay') { ui.phase = 'day'; ui.sel = null; }
+    if (a.type === 'startDay') { ui.phase = 'day'; ui.tab = 'actions'; ui.sel = null; }   // Start day opens Actions (README 5.1)
     if (e && (e.type === 'ordered' || e.type === 'orderCancelled')) ui.picker = ui.picker && ui.picker.list ? ui.picker : null;
     if (e && (e.type === 'answered' || e.type === 'chestGiven') && s.cards.length) snd.drone();
     snd.event(e);
@@ -103,7 +103,8 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
 
   function onUi(cmd, d) {
     if (ui.busy) return;
-    if (cmd === 'select') { ui.sel = d.place; ui.msg = ''; }
+    if (cmd === 'select') { ui.sel = d.place; ui.tab = 'actions'; ui.msg = ''; }   // a report line opens Actions on its place
+    else if (cmd === 'tab') ui.tab = d.tab === 'actions' ? 'actions' : 'report';
     else if (cmd === 'orders') ui.picker = {list: true};
     else if (cmd === 'pick') ui.picker = {kind: d.kind};
     else if (cmd === 'pickTarget') ui.picker = {...ui.picker, target: ui.picker.kind === 'bury' ? +d.target : d.target};
@@ -120,7 +121,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
       return;
     }
     card(W.CARDS_TITLE.dawn(s.day), () => {
-      Object.assign(ui, {phase: 'dawn', msg: '', sel: null});
+      Object.assign(ui, {phase: 'dawn', tab: 'report', msg: '', sel: null});   // dawn opens on Report
       snd.phase('dawn');
       if (s.cards.length) snd.drone();
     });
@@ -163,7 +164,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
       const cs = scenes['db-card'];
       const card = cs && cs.sys ? {status: cs.sys.settings.status, active: cs.sys.isActive(), paused: cs.sys.isPaused(),
         on: !!cs.on} : null;
-      return {...s, phase: ui.phase, simPhase: s.phase, ui: {busy: ui.busy, sel: ui.sel, picker: ui.picker, msg: ui.msg,
+      return {...s, phase: ui.phase, simPhase: s.phase, ui: {busy: ui.busy, tab: ui.tab, sel: ui.sel, picker: ui.picker, msg: ui.msg,
         dusk: ui.dusk, points, living: S.living(s), card}};
     },
   };

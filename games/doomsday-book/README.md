@@ -358,6 +358,7 @@ All values live in `sim/tuning.js`, with comments. They are first guesses, check
 | Round | Feedback | Change | PR |
 |---|---|---|---|
 | Issue #87 | The day transition's big text is mostly covered by the panel. | Title cards cover the map area only, with the text centred there and shrunk if the map is narrow; the panel stays visible. | |
+| Issue #88 | The household's Examine / Deliver / Quarantine row sat below a long list and needed scrolling every time. | Report and Actions tabs at dawn and in the day (5.1); timber tab and button bars, iron corners and an amber line on the panel, the dilemma card and the picker (5.3). | |
 
 ## 9. Game-specific tests
 Rules and logic that could break silently, never tuning values (`../README.md` 9.1); no fixed waits.
@@ -385,7 +386,8 @@ Rules and logic that could break silently, never tuning values (`../README.md` 9
 5. `@mobile` Turning the phone keeps the run, with the panel below the map in portrait and beside it in landscape.
 6. Motion on, once: with motion allowed and the test hook's speed high, dawn reaches the next dawn (a transition that never ends would stall the day); plus a check that reduced motion skips the title cards.
 7. One scenario taps a place on the Phaser map through a test hook that gives that place's screen point; every other scenario uses the panel's data attributes.
-8. `@manual` The playtest on the phone (`../README.md` 9.2).
+8. The panel's tabs: dawn opens on Report, a report line and Start day open Actions, the report stays readable in the day; the dilemma card shows in place of the tabs (GM-110, GM-104).
+9. `@manual` The playtest on the phone (`../README.md` 9.2).
 
 The engine's `layer` is tested inside a Doomsday scenario (pause hides the panel, resume shows it); it moves to the shell's feature once a second game uses the layer.
 
