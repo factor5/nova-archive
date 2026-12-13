@@ -36,6 +36,9 @@ Any option turned down "for later" during a Q&A or a wayfinder ticket is added h
 | Procedural villages, dialogue trees, skill trees, multiple playable characters, crafting, complex random events | [Source design](../../plans/doomsday-village/source-design.md) 12 | Put off by the author's own design | After playtest 2 |
 | More story text: dates, milestone lines, a comparison with the novel's ending | [Plot moments and in-game text](../../plans/doomsday-village/12-plot-and-text.md) | `games/README.md` 5.3: more story text only if the game sticks | After playtest 2 |
 | The Oxford half of the story | [Plot moments and in-game text](../../plans/doomsday-village/12-plot-and-text.md) | The game uses only the village half; the source design also deferred it | After playtest 2 |
+| Long days: a day where the historian spends every hour cuts tomorrow's hours | [The historian's own limits](../../plans/doomsday-village/17-historians-limits.md) | Her hours stay at 8 every day until the core loop has been played twice; an extra rule on top of "hours left at dusk are lost" | Next playtest |
+| Grief she witnessed: a death where she was that day, or of a patient she tended, costs her an hour the next morning | [The historian's own limits](../../plans/doomsday-village/17-historians-limits.md) | Her hours stay fixed; villager grief already carries deaths into the next day | Next playtest |
+| The historian eating from the granary (a ration a day, less for the village) | [The historian's own limits](../../plans/doomsday-village/17-historians-limits.md) | She stays outside the village's economy: no rations, no hunger, no household | Next playtest |
 
 ## Dropped
 
