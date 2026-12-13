@@ -1,7 +1,7 @@
 # The two dilemmas
 
 Type: grilling
-Status: open
+Status: claimed (wayfinder-doomsday-village-08-two-dilemmas)
 Blocked by: 06, 07
 
 ## Question
