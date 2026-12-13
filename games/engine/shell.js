@@ -1,8 +1,9 @@
 /* Game engine: the full-screen layer around every game (top bar, frame, start, pause, game over, best score, auto-pause),
    the loop and the KAPLAY setup. The game draws in a canvas; everything else here is plain HTML so it stays accessible and testable.
    Knows nothing about the host app: the host passes the game's manifest (game.json) and a few callbacks.
-   The contract for game packages is in games/engine/README.md. */
-import kaplay,{_k,_fonts} from './vendor/kaplay.mjs';
+   The contract for game packages is in games/engine/README.md.
+   Two renderers: KAPLAY (the default) or Phaser 4 for a game whose game.json has "renderer": "phaser". Only the one the game
+   uses is loaded. */
 import {createAudio,uiSounds} from './audio.js';
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -45,7 +46,8 @@ function cleanSettings(defs,saved){
    prefs are the player's sound and vibration for all games (default: both on); settings are this game's difficulty and options.
    The host stores both. Best scores are kept per difficulty. */
 export async function open(g,opts){
-  const mod=await import(pkg(g,'game.js'));
+  const phaser=g.renderer==='phaser';
+  const [mod,lib]=await Promise.all([import(pkg(g,'game.js')),import(phaser?'./vendor/phaser-4.3.0.mjs':'./vendor/kaplay.mjs')]);
   const meta=g;
   const label=esc(g.scoreLabel||'Score');
   const root=document.createElement('div');
@@ -58,19 +60,15 @@ export async function open(g,opts){
       <button type="button" class="gbtn gicon" data-g="sound"></button>
       <button type="button" class="gbtn" data-g="pause" aria-label="Pause">❚❚</button>
     </div>
-    <div class="gframe"><div class="gstage"><canvas id="gCanvas" tabindex="0" aria-label="${esc(g.title)} play area"></canvas><div class="gpanel" id="gPanel"></div></div>
+    <div class="gframe"><div class="gstage"><canvas id="gCanvas" tabindex="0" aria-label="${esc(g.title)} play area"></canvas><div class="glayer" id="gLayer" hidden inert></div><div class="gpanel" id="gPanel"></div></div>
       <i class="gc tl" aria-hidden="true"></i><i class="gc tr" aria-hidden="true"></i><i class="gc bl" aria-hidden="true"></i><i class="gc br" aria-hidden="true"></i></div>`;
   if(!shellCss||!shellCss.isConnected)shellCss=await sheet(new URL('./shell.css',import.meta.url).href,'engine');
   const css=meta.frame?await sheet(pkg(g,'frame.css'),g.slug):null;
   document.body.appendChild(root);
   document.documentElement.classList.add('game-open');
   const $=s=>root.querySelector(s);
-  const canvas=$('#gCanvas'),panel=$('#gPanel');
-  // KAPLAY caches each font's glyph texture in module state, and that texture belongs to the last game's WebGL context: reused on
-  // a new canvas, every text draws as black blocks. Empty it here, not in close(): quit() still draws one last frame, refilling it.
-  for(const f in _fonts)delete _fonts[f];
-  const k=kaplay({canvas,root:root.querySelector('.gstage'),global:false,debug:false,loadingScreen:false,burp:false,backgroundAudio:false,touchToMouse:false,
-    maxFPS:60,pixelDensity:Math.min(2,window.devicePixelRatio||1),background:meta.background||'#000000',focus:false});
+  const canvas=$('#gCanvas'),panel=$('#gPanel'),layer=$('#gLayer'),stage=$('.gstage');
+  const view=phaser?phaserView(lib,canvas,stage,meta):kaplayView(lib,canvas,stage,meta);
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const prefs=Object.assign({sound:true,vibrate:true},opts.prefs||{});
   const audio=createAudio(prefs),ui=uiSounds(audio);
@@ -100,7 +98,7 @@ export async function open(g,opts){
     score=0;$('#gScore').textContent='0';
     runCfg=Object.assign({},cfg);bestNow=bestFor(runCfg.difficulty);$('#gBest').textContent=bestNow;
     seedN=seed();bestAtStart=bestNow;bestCued=false;
-    game=mod.default(k,{seed:seedN,canvas,reducedMotion,audio,settings:Object.assign({},runCfg),
+    game=mod.default(view.ctx,{...view.extra,seed:seedN,canvas,layer,reducedMotion,audio,settings:Object.assign({},runCfg),
       onScore:n=>{score=n;$('#gScore').textContent=n;if(!bestCued&&!testRun()&&bestAtStart>0&&n>bestAtStart){bestCued=true;ui.best()}},
       onGameOver:(n,reason,more)=>{score=n;over(reason,more&&more.detail)},test:TEST&&TEST.game||{}});
   }
@@ -110,6 +108,8 @@ export async function open(g,opts){
     if(game&&game.phase)try{game.phase(p)}catch(e){}
     $('[data-g=pause]').hidden=p!=='play';
     panel.hidden=p==='play';
+    layer.hidden=layer.inert=p!=='play';   // the game's HTML layer shows only in play, never over the engine's panel
+    view.running(p==='play');
     if(p==='play')canvas.focus({preventScroll:true});
     else{const f=panel.querySelector('button');if(f)f.focus({preventScroll:true})}
   }
@@ -195,13 +195,12 @@ export async function open(g,opts){
   document.addEventListener('visibilitychange',onHide);
   window.addEventListener('blur',onBlur);
 
-  k.onUpdate(()=>{
-    if(phase!=='play'||!game)return;
-    let t=Math.min(k.dt(),0.1)*(TEST&&TEST.speed||1);
+  view.loop(dt=>{
+    if(phase!=='play'||!game||!game.update)return;
+    let t=Math.min(dt,0.1)*(TEST&&TEST.speed||1);
     while(t>1e-6&&phase==='play'){const s=Math.min(t,1/30);game.update(s);t-=s}
     root.dataset.score=score;
-  });
-  k.onDraw(()=>{if(game)game.draw()});
+  },()=>{if(game&&game.draw)game.draw()});
   if(TEST){
     window.__gameState=()=>game&&game.state?game.state():null;
     window.__gameAudio=()=>({log:audio.log(),state:audio.ctx?audio.ctx.state:'none',sound:audio.sound,vibration:audio.vibration});
@@ -217,11 +216,73 @@ export async function open(g,opts){
     clearTimeout(quietT);
     try{if(game)game.destroy()}catch(e){}
     audio.close();
-    try{k.quit()}catch(e){}
-    _k.k=null;   // KAPLAY keeps its last instance in module state; clear it so the next Play starts clean (no re-init warning)
+    view.close();
     root.remove();
     if(css)css.remove();
     document.documentElement.classList.remove('game-open');
     if(TEST){delete window.__gameState;delete window.__gameAudio}
   }};
+}
+
+/* The renderer behind the canvas. Each view gives the game its first argument (ctx) and extra start options, runs the engine's
+   loop (step(dt) while there is time to spend, draw() every frame), pauses the game's own clocks outside play, and closes. */
+function kaplayView(lib,canvas,stage,meta){
+  const kaplay=lib.default,{_k,_fonts}=lib;
+  // KAPLAY caches each font's glyph texture in module state, and that texture belongs to the last game's WebGL context: reused on
+  // a new canvas, every text draws as black blocks. Empty it here, not in close(): quit() still draws one last frame, refilling it.
+  for(const f in _fonts)delete _fonts[f];
+  const k=kaplay({canvas,root:stage,global:false,debug:false,loadingScreen:false,burp:false,backgroundAudio:false,touchToMouse:false,
+    maxFPS:60,pixelDensity:Math.min(2,window.devicePixelRatio||1),background:meta.background||'#000000',focus:false});
+  return {ctx:k,extra:{},running(){},
+    loop(step,draw){k.onUpdate(()=>step(k.dt()));k.onDraw(draw)},
+    close(){
+      try{k.quit()}catch(e){}
+      _k.k=null;   // KAPLAY keeps its last instance in module state; clear it so the next Play starts clean (no re-init warning)
+    }};
+}
+
+/* One Phaser.Game per open game screen, on the engine's canvas (games/engine/README.md, Phaser). The game adds its scenes to it;
+   Play again keeps the instance (recreating it leaks WebGL contexts) and the game restarts its scenes. Phaser draws no sound
+   (noAudio: the engine's audio service keeps all sound) and reads no keys (touch only; the engine owns Escape, P and M). */
+function phaserView(Phaser,canvas,stage,meta){
+  const dpr=()=>Math.min(2,window.devicePixelRatio||1);   // pixel density at most 2, as for KAPLAY (games/README.md 4.5)
+  const size=()=>[Math.max(1,Math.round(stage.clientWidth*dpr())),Math.max(1,Math.round(stage.clientHeight*dpr()))];
+  const [w,h]=size();
+  const pg=new Phaser.Game({type:Phaser.WEBGL,canvas,parent:null,width:w,height:h,backgroundColor:meta.background||'#000000',
+    scale:{mode:Phaser.Scale.NONE},audio:{noAudio:true},input:{keyboard:false},banner:false,autoFocus:false,fps:{limit:60},
+    seed:[String((Math.random()*2**31)|0)]});   // Phaser's own generator, for looks only; game rules use the engine's seed
+  // Phaser has no pixel-ratio support: the canvas keeps its CSS size (shell.css) and its pixel size follows the stage times dpr.
+  const fitAll=()=>{const [nw,nh]=size();if(nw!==pg.scale.width||nh!==pg.scale.height)pg.scale.resize(nw,nh)};
+  const ro=new ResizeObserver(fitAll);ro.observe(stage);
+  /* fit(camera, box): the 360-unit world rule for one camera. box is a rectangle in CSS pixels relative to the stage (default: the
+     whole stage), for example the map area of the game's HTML layer; the camera shows it with its shorter side 360 world units. */
+  const fit=(cam,box)=>{
+    const r=stage.getBoundingClientRect(),b=box||{x:0,y:0,width:r.width,height:r.height},d=dpr();
+    const x=Math.round(b.x*d),y=Math.round(b.y*d),bw=Math.max(1,Math.round(b.width*d)),bh=Math.max(1,Math.round(b.height*d));
+    cam.setViewport(x,y,bw,bh).setOrigin(0,0).setZoom(Math.min(bw,bh)/360).setScroll(0,0);
+    return cam;
+  };
+  const speed=TEST&&TEST.speed||1;
+  let run=false;const held=new Set();   // the scenes the engine paused (a game may pause its own scenes; those stay paused)
+  const hold=()=>{
+    for(const s of pg.scene.getScenes(false)){
+      const sys=s.sys;
+      if(speed!==1){if(s.time)s.time.timeScale=speed;if(s.tweens)s.tweens.timeScale=speed}
+      if(!run&&sys.isActive()){sys.pause();held.add(s)}
+      else if(run&&held.has(s)){if(sys.isPaused())sys.resume();held.delete(s)}
+    }
+  };
+  let step=null,draw=null;
+  pg.events.on('step',(time,delta)=>{hold();if(step)step(delta/1000)});
+  pg.events.on('postrender',()=>{if(draw)draw()});
+  return {ctx:pg,extra:{Phaser,fit},
+    running(on){run=on;if(pg.isBooted)hold()},
+    loop(s,d){step=s;draw=d},
+    close(){
+      ro.disconnect();
+      const gl=pg.renderer&&pg.renderer.gl;
+      // destroy() runs on Phaser's next frame; then give the WebGL context back now rather than at garbage collection
+      pg.events.once('destroy',()=>setTimeout(()=>{try{const x=gl&&gl.getExtension('WEBGL_lose_context');if(x)x.loseContext()}catch(e){}},0));
+      try{pg.destroy(false)}catch(e){}
+    }};
 }
