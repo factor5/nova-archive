@@ -45,11 +45,9 @@ A fresh spec for the third Doomsday Book game, approved by the author: a turn-ba
 - [Look, frame and sound](13-look-and-sound.md): prototype colours with amber only for light; timber-and-iron frame, slate panels; serif headings, sans-serif lists; map shows signs per place (sickness mark, lit window, quarantine rope, Sick-house lantern), not figures; states as symbol plus word; shrouded bodies, then grave mounds; dilemma card in the dawn panel; wind, fire, crows, footsteps, a bell per death; vibration only for deaths
 - [The historian's own limits](17-historians-limits.md): no personal cost in the first build; always 8 hours a day; outside the economy (no rations, hunger or household); long days, witnessed grief and her eating postponed
 - [The HTML panel layer](18-html-panel-layer.md): an engine-owned `layer` between the canvas and the engine panel, shown only in play; the game's CSS lays out map area and panel, Phaser fits the map area; `scenes/panel.js` with words from `text.js`; no check changes; buttons carry their action as data attributes for tests
+- [Tests for the first build](19-tests-for-the-first-build.md): Node tests per rule area plus seed invariants, numbers only from `tuning.js`, every word in `text.js`; seven browser scenarios from GM-101 (one with motion on, one map tap) plus a manual playtest; start states built by replaying the real sim; GM-93–100 retired
 
 ## Not yet specified
-
-- **Balance simulation.** The source suggests automated runs to find dominant strategies. Whether, when and how (a throwaway script, never a test pinning tuning; it also looks for unfair seeded starts, per [What varies between runs](04-run-variety.md)) becomes clear once the rules exist (after the plague, action, resource and resilience tickets).
-- **Save and resume.** An 8-day run may be longer than one sitting; whether a run must survive closing the game depends on how long a day turns out to be.
 
 ## Out of scope
 
