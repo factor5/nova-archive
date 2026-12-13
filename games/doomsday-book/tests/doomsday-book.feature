@@ -38,7 +38,7 @@ Feature: The Weight of the Living (Doomsday Book)
 
   @GM-103 @smoke
   Scenario: On the last day, End day leads to the reckoning, then the engine screen with the living as the score
-    Given I am playing "The Weight of the Living" with seed 7 from the Doomsday Book book page, starting on day 8
+    Given I am playing "The Weight of the Living" with seed 7 from the Doomsday Book book page, starting on the last day
     When I start the day
     And I end the day
     And I sleep until dawn

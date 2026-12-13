@@ -58,7 +58,32 @@ export const UI = {
   marked: m => `marked: ${MARK[m]}`, tendedToday: 'tended today', unburied: 'dead, unburied', buried: 'buried', inSick: 'in the Sick-house',
   massDay: `Mass is held on day ${T.massDay}.`, bodies: n => `${n} unburied`, grave: 'the churchyard',
   near: 'near ½ h', far: 'far 1 h', you: 'you',
+  // the dawn report's lines
+  died: l => `${l} died.`, fledLine: p => `${PLACE[p]} fled the village.`, fell: l => `${l} fell sick.`, critical: l => `${l} is critical.`,
+  recovered: l => `${l} recovered.`, ill: (l, st, inSick) => `${l} is ${st}${inSick ? ', in the Sick-house' : ''}.`,
+  markLine: (l, m) => `${l} ${MARK[m]}.`, bodiesAt: (p, n) => `${PLACE[p]}: ${n} unburied.`, hungerLine: (p, lvl) => `${PLACE[p]} is ${HUNGER[lvl]}.`,
+  // orders and costs
+  carryTo: p => `Carry food: ${PLACE[p]}`, helperFrom: p => `helper from ${PLACE[p]}`,
+  costMedicine: n => `${n} medicine`, costRations: n => `${n} rations`, costCoop: d => `cooperation ${d > 0 ? '+' : ''}${d}`,
 };
+
+// a mark's cause in a household count ("1 marked: Well")
+export const MARK_SHORT = {home: 'home', body: 'a body', well: 'Well', helped: 'helping', helper: 'a helper', mass: 'Mass', nursed: 'nursing'};
+
+/* A household as counts (README 4.1): "2 healthy (1 marked: Well), 1 sick, 1 dead". t is the simulation's tally; marks are the
+   shown marks of its healthy members. Incubating counts as healthy: it is hidden. */
+export function householdLine(t, marks) {
+  const parts = [];
+  const healthy = t.healthy + t.incubating;
+  if (healthy) {
+    const by = {};
+    for (const m of marks) by[m] = (by[m] || 0) + 1;
+    const mk = Object.entries(by).map(([m, n]) => `${n} marked: ${MARK_SHORT[m]}`).join(', ');
+    parts.push(`${healthy} healthy${mk ? ` (${mk})` : ''}`);
+  }
+  for (const st of ['recovered', 'sick', 'critical', 'dead', 'fled']) if (t[st]) parts.push(`${t[st]} ${STATE[st]}`);
+  return parts.join(', ') || 'nobody';
+}
 
 /* hours (in half-hours) as "1½ h" */
 export function fmtH(half) {

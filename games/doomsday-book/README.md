@@ -408,4 +408,6 @@ The spec left these open; the build picked the simplest reading, and each is one
 - Pins clear at dusk, with the orders.
 - A work order's helper is the first able adult of the household (no random pick); a household may send several helpers, up to its able hands.
 - Incubating villagers get marks too, so a mark never gives away who is incubating.
-- A household's hunger used by the plague and by recovery is the one after that dusk's meal.
+- A household whose named villager has died no longer counts as having one: it can flee (4.8 "has no named villager").
+- With Osric dead, Mass on day 7 is still held, and can still be cancelled; say if a dead priest should mean no Mass.
+- The reckoning's "roles the village still has" counts each named villager still alive, even if Sick or quarantined at the end.

@@ -47,6 +47,18 @@ test('a quarantined household goes nowhere: no Well, no work, and its role stops
   }
 });
 
+test('a named villager at work is never the one sent to the Well', () => {
+  let wellMarks = 0;
+  for (const seed of SEEDS) {
+    const s = oneSick(seed);
+    const working = S.NAMED.map(n => n.id).filter(id => S.roleWorks(s, id)).map(id => S.named(s, id).id);
+    const after = endDay(s).state;
+    wellMarks += after.people.filter(v => v.mark === 'well').length;
+    for (const id of working) assert.notEqual(after.people[id].mark, 'well', `seed ${seed}`);
+  }
+  assert.ok(wellMarks > 0, 'the Well route was exercised');
+});
+
 test('Sick turns Critical after the untended dusks, and Critical untended dies', () => {
   let s = oneSick(SEEDS[1]);
   const v = sickOf(s);

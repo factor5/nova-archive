@@ -8,10 +8,10 @@
 
    Events and state carry ids and numbers, never words: the words are in scenes/text.js. */
 import T from './tuning.js';
-import {HOUSEHOLDS, NAMED, roster, kinPairs, walkCost, walkPath} from './village.js';
+import {HOUSEHOLDS, NAMED, roster, kinPairs, edwinsWife, walkCost, walkPath} from './village.js';
 import {stream} from './rng.js';
 
-export {PLACES, ROADS, HOUSEHOLDS, NAMED, walkCost, walkPath} from './village.js';
+export {PLACES, ROADS, HOUSEHOLDS, NAMED, walkCost, walkPath, edwinsWife} from './village.js';
 export {T as tuning};
 
 export const ACTION_TYPES = ['startDay', 'answer', 'pin', 'unpin', 'order', 'cancelOrder', 'walk', 'examine', 'tend', 'move',
@@ -72,6 +72,14 @@ export const living = s => s.people.filter(alive).length;
 export const score = living;
 export const placeOf = v => (v.inSick ? 'sick' : v.home);
 export const members = (s, h) => s.people.filter(v => v.home === h);
+/* How many of a household are in each state, plus its living. */
+export function tally(s, h) {
+  const out = {living: 0, healthy: 0, incubating: 0, sick: 0, critical: 0, recovered: 0, dead: 0, fled: 0};
+  for (const v of members(s, h)) { out[v.state]++; if (alive(v)) out.living++; }
+  return out;
+}
+/* Mass on day massDay is still to come (it can be cancelled until then). */
+export const massAhead = s => s.day <= T.massDay && !s.massCancelled;
 export const named = (s, id) => s.people.find(v => v.named === id);
 export const body = v => v.state === 'dead' && !v.buried;
 
@@ -349,11 +357,11 @@ function dusk(s, ev) {
   if (s.people.some(v => body(v) && v.diedDay < s.day)) why.push(['neglect', T.coop.neglect]);
   for (const [reason, d, household] of why) { changeCoop(s, d); ev.push({type: 'coop', reason, delta: d, household: household || null}); }
 
-  // 6. fleeing: at low cooperation the least willing household with no named villager and no quarantine leaves
+  // 6. fleeing: at low cooperation the least willing household with no living named villager and no quarantine leaves
   const fled = [];
   if (s.coop <= T.fleeAt) {
-    const can = HOUSEHOLDS.filter(h => !s.households[h].fled && !s.households[h].quarantined && !NAMED.some(n => n.home === h) &&
-      members(s, h).some(alive));
+    const can = HOUSEHOLDS.filter(h => !s.households[h].fled && !s.households[h].quarantined &&
+      !members(s, h).some(v => v.named && alive(v)) && members(s, h).some(alive));
     can.sort((a, b) => s.households[b].willingness - s.households[a].willingness || HOUSEHOLDS.indexOf(a) - HOUSEHOLDS.indexOf(b));
     if (can.length) {
       const h = can[0], who = members(s, h).filter(alive);
@@ -437,7 +445,8 @@ function plague(s, r, visits, ev) {
   const well = [];
   for (const h of HOUSEHOLDS) {
     if (!out(h) || s.households[h].fled) continue;
-    const can = members(s, h).filter(v => at(v) && v.adult && v.state !== 'critical');
+    // a named villager whose role works is at work, not at the Well (README 4.1)
+    const can = members(s, h).filter(v => at(v) && v.adult && v.state !== 'critical' && !(v.named && roleWorks(s, v.named)));
     if (can.length) well.push(r.pick(can));
   }
   for (const a of well) for (const b of well) if (carries(b)) touch(a, b, 'well');

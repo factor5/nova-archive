@@ -62,7 +62,7 @@ export function createPanel(root, {onAction, onUi}) {
     const sc = root.querySelector('.scroll');
     if (sc) scrollOf[key] = sc.scrollTop;
     key = ui.phase + (ui.phase === 'day' ? ':' + (ui.sel || s.at) : '');
-    const wife = S.members(s, 'grave').filter(v => v.adult)[1];
+    const wife = S.edwinsWife(s.people);
     const ctx = {s, ui, wifeId: wife ? wife.id : -1};
     let body = '', bar = '';
     if (ui.phase === 'dawn') { body = dawn(ctx); bar = btn(W.ACTION.startDay, {act: {type: 'startDay'}, cls: 'primary', s}); }
@@ -91,16 +91,12 @@ function name(ctx, v) {
 }
 
 function summary(s, h) {
-  const m = S.members(s, h), c = st => m.filter(v => v.state === st).length;
-  const parts = [`${m.filter(S.alive).length} living`];
-  if (c('sick')) parts.push(`${c('sick')} sick`);
-  if (c('critical')) parts.push(`${c('critical')} critical`);
-  if (c('dead')) parts.push(`${c('dead')} dead`);
-  if (c('fled')) parts.push(`${c('fled')} fled`);
-  const mk = m.filter(shownMark).length;
-  if (mk) parts.push(`${mk} marked`);
-  return parts.join(' · ');
+  return W.householdLine(S.tally(s, h), S.members(s, h).filter(shownMark).map(v => v.mark));
 }
+
+/* Pinned things head every list (README 4.5): a stable sort with pinned first. */
+const pinFirst = (list, isPinned) => [...list.filter(isPinned), ...list.filter(x => !isPinned(x))];
+const pinnedAt = (s, place) => pinned(s, 'household', place) || s.pins.some(p => p.kind === 'villager' && S.placeOf(s.people[p.id]) === place);
 
 function dawn(ctx) {
   const {s, ui} = ctx;
@@ -109,37 +105,38 @@ function dawn(ctx) {
   h += `<div class="ttl"><h2>${esc(W.UI.report)}</h2><span class="dim sm">${esc(W.UI.reportHint)}</span></div>`;
   const lines = [];
   const n = s.news, P = s.people;
-  for (const id of n.died) lines.push(['dead', P[id], `${W.lead(P[id])} died.`]);
-  for (const hh of n.fled) lines.push(['fled', {home: hh}, `${W.PLACE[hh]} fled the village.`]);
-  for (const id of n.fell) lines.push(['sick', P[id], `${W.lead(P[id])} fell sick.`]);
-  for (const id of n.critical) lines.push(['crit', P[id], `${W.lead(P[id])} is critical.`]);
-  for (const id of n.recovered) lines.push(['rec', P[id], `${W.lead(P[id])} recovered.`]);
+  for (const id of n.died) lines.push(['dead', P[id], W.UI.died(W.lead(P[id]))]);
+  for (const hh of n.fled) lines.push(['fled', {home: hh}, W.UI.fledLine(hh)]);
+  for (const id of n.fell) lines.push(['sick', P[id], W.UI.fell(W.lead(P[id]))]);
+  for (const id of n.critical) lines.push(['crit', P[id], W.UI.critical(W.lead(P[id]))]);
+  for (const id of n.recovered) lines.push(['rec', P[id], W.UI.recovered(W.lead(P[id]))]);
   for (const v of P.filter(v => S.ill(v) && !n.fell.includes(v.id) && !n.critical.includes(v.id))) {
-    lines.push([v.state === 'critical' ? 'crit' : 'sick', v, `${W.lead(v)} is ${W.STATE[v.state]}${v.inSick ? ', in the Sick-house' : ''}.`]);
+    lines.push([v.state === 'critical' ? 'crit' : 'sick', v, W.UI.ill(W.lead(v), W.STATE[v.state], v.inSick)]);
   }
-  for (const v of P.filter(shownMark)) lines.push(['mark', v, `${W.lead(v)} ${W.MARK[v.mark]}.`]);
+  for (const v of P.filter(shownMark)) lines.push(['mark', v, W.UI.markLine(W.lead(v), v.mark)]);
   const bodies = P.filter(S.body);
   for (const hh of [...new Set(bodies.map(S.placeOf))]) {
-    lines.push(['dead', {home: hh}, `${W.PLACE[hh]}: ${W.UI.bodies(bodies.filter(b => S.placeOf(b) === hh).length)}.`]);
+    lines.push(['dead', {home: hh}, W.UI.bodiesAt(hh, bodies.filter(b => S.placeOf(b) === hh).length)]);
   }
   for (const hh of S.HOUSEHOLDS) {
     const lvl = s.households[hh].hunger;
-    if (lvl && !s.households[hh].fled) lines.push(['hunger', {home: hh}, `${W.PLACE[hh]} is ${W.HUNGER[lvl]}.`]);
+    if (lvl && !s.households[hh].fled) lines.push(['hunger', {home: hh}, W.UI.hungerLine(hh, lvl)]);
   }
   if (!lines.length) h += `<p class="dim">${esc(W.UI.noNews)}</p>`;
-  for (const [k, v, t] of lines) {
-    const at = v.inSick ? 'sick' : v.home;
+  const placeOfLine = v => (v.inSick ? 'sick' : v.home);
+  for (const [k, v, t] of pinFirst(lines, ([, v]) => pinnedAt(s, placeOfLine(v)) || (v.id != null && pinned(s, 'villager', v.id)))) {
+    const at = placeOfLine(v);
     h += `<div class="rep${ui.sel === at ? ' sel' : ''}" data-ui="select" data-place="${esc(at)}"><i class="k-${k}"></i><span>${esc(t)}</span></div>`;
   }
-  if (s.day <= S.tuning.massDay && !s.massCancelled) h += `<p class="dim sm">${esc(W.UI.massDay)}</p>`;
+  if (S.massAhead(s)) h += `<p class="dim sm">${esc(W.UI.massDay)}</p>`;
   h += orders(ctx) + pins(ctx);
   const sel = ui.sel;
   if (sel && s.households[sel]) {
     const has = pinned(s, 'household', sel);
     h += btn(has ? W.UI.unpinPlace(sel) : W.UI.pinPlace(sel), {act: {type: has ? 'unpin' : 'pin', target: {kind: 'household', id: sel}}, cls: 'wide' + (has ? ' on' : ''), s});
-    for (const v of S.members(s, sel).filter(v => v.named && S.alive(v))) {
+    for (const v of S.members(s, sel).filter(S.alive)) {   // any villager can be pinned (README 4.5)
       const p = pinned(s, 'villager', v.id);
-      h += btn(p ? W.UI.unpinName(W.NAME[v.named]) : W.UI.pinName(W.NAME[v.named]), {act: {type: p ? 'unpin' : 'pin', target: {kind: 'villager', id: v.id}}, cls: 'wide' + (p ? ' on' : ''), s});
+      h += btn(p ? W.UI.unpinName(name(ctx, v)) : W.UI.pinName(name(ctx, v)), {act: {type: p ? 'unpin' : 'pin', target: {kind: 'villager', id: v.id}}, cls: 'wide' + (p ? ' on' : ''), s});
     }
   } else h += `<p class="dim">${esc(W.UI.pinHint)}</p>`;
   return h;
@@ -160,8 +157,8 @@ function orders(ctx) {
   const {s} = ctx, full = s.orders.length >= S.maxOrders(s);
   let h = `<div class="ttl"><h3>${esc(W.UI.orders)} ${s.orders.length}/${S.maxOrders(s)}</h3><span class="dim sm">${esc(W.UI.ordersHint)}</span></div>`;
   s.orders.forEach((o, i) => {
-    const what = o.kind === 'bury' ? `${W.ACTION.bury}: ${W.who(s.people[o.target])}` : `Carry food: ${W.PLACE[o.target]}`;
-    h += `<div class="ord"><span>${esc(what)} · helper from ${esc(W.PLACE[o.from])}</span>${btn('✕', {act: {type: 'cancelOrder', index: i}, cls: 'pin', s})}</div>`;
+    const what = o.kind === 'bury' ? `${W.ACTION.bury}: ${W.who(s.people[o.target])}` : W.UI.carryTo(o.target);
+    h += `<div class="ord"><span>${esc(what)} · ${esc(W.UI.helperFrom(o.from))}</span>${btn('✕', {act: {type: 'cancelOrder', index: i}, cls: 'pin', s})}</div>`;
   });
   return h + `<div class="row2">${btn(W.UI.orderBury, {ui: 'pick', data: {kind: 'bury'}, off: full})}${btn(W.UI.orderCarry, {ui: 'pick', data: {kind: 'carry'}, off: full})}</div>`;
 }
@@ -177,8 +174,8 @@ function place(ctx, loc) {
   let h = `<div class="ttl"><h2>${esc(W.PLACE[loc])}</h2><span class="${here ? 'acc' : 'dim'} sm">${esc(here ? W.UI.here : W.UI.away(c))}</span></div>`;
   if (!here) h += btn(W.UI.walkHere(c), {act: {type: 'walk', to: loc}, cls: 'primary wide', s});
   const sub = a => { const k = S.cost(s, a); const bits = [k.hours ? W.fmtH(k.hours) : W.UI.free];
-    if (k.medicine) bits.push(`${k.medicine} medicine`); if (k.rations) bits.push(`${k.rations} rations`);
-    if (k.coop) bits.push(`cooperation ${k.coop > 0 ? '+' : ''}${k.coop}`); return bits.join(' · '); };
+    if (k.medicine) bits.push(W.UI.costMedicine(k.medicine)); if (k.rations) bits.push(W.UI.costRations(k.rations));
+    if (k.coop) bits.push(W.UI.costCoop(k.coop)); return bits.join(' · '); };
   const act = a => btn(W.ACTION[a.type], {act: a, sub: sub(a), s});
   if (hh) {
     const pin = pinned(s, 'household', loc) ? ' ★' : '';
@@ -190,10 +187,10 @@ function place(ctx, loc) {
     }
   } else if (loc === 'well') h += `<p class="dim">${esc(W.UI.nobodyWell)}</p>`;
   else if (loc === 'sick') h += `<p class="dim">${esc(W.UI.sickHouse)}</p>`;
-  if (loc === 'church' && s.day <= S.tuning.massDay && !s.massCancelled) {
+  if (loc === 'church' && S.massAhead(s)) {
     h += `<p class="dim sm">${esc(W.UI.massDay)}</p>` + btn(W.ACTION.cancelMass, {act: {type: 'cancelMass'}, sub: sub({type: 'cancelMass'}), cls: 'wide', s});
   }
-  const people = s.people.filter(v => S.placeOf(v) === loc && v.state !== 'fled' && !(v.state === 'dead' && v.buried));
+  const people = pinFirst(s.people.filter(v => S.placeOf(v) === loc && v.state !== 'fled' && !(v.state === 'dead' && v.buried)), v => pinned(s, 'villager', v.id));
   if (loc === 'sick' && !people.length) h += `<p class="faint">${esc(W.UI.noPatients)}</p>`;
   for (const v of people) {
     const acts = [];
@@ -221,14 +218,14 @@ function picker(ctx) {
       h += bodies.length ? bodies.map(v => btn(`${W.Who(v)} · ${W.PLACE[S.placeOf(v)]}`, {ui: 'pickTarget', data: {target: v.id}, cls: 'wide'})).join('') : `<p class="dim">${esc(W.UI.nothing)}</p>`;
     } else {
       h = `<h2>${esc(W.UI.pickCarry)}</h2>`;
-      h += S.HOUSEHOLDS.filter(x => !s.households[x].fled && S.members(s, x).some(S.alive)).map(x => {
+      h += pinFirst(S.HOUSEHOLDS.filter(x => !s.households[x].fled && S.members(s, x).some(S.alive)), x => pinnedAt(s, x)).map(x => {
         const hh = s.households[x];
         return btn(`${W.PLACE[x]} · ${W.HUNGER[hh.hunger]}${hh.quarantined ? ' · ' + W.UI.quarantined : ''}`, {ui: 'pickTarget', data: {target: x}, cls: 'wide'});
       }).join('');
     }
   } else {
     h = `<h2>${esc(W.UI.pickFrom)}</h2>`;
-    for (const x of S.HOUSEHOLDS) {
+    for (const x of pinFirst(S.HOUSEHOLDS, x => pinnedAt(s, x))) {
       const hh = s.households[x];
       if (hh.fled) continue;
       const a = {type: 'order', kind: p.kind, target: p.target, from: x};

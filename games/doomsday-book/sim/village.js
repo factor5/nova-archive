@@ -50,9 +50,10 @@ export function roster() {
 
 /* Close kin across households (README 4.1): Edwin's wife (the Gravedigger's house's second adult) is Joan's sister.
    Pairs of villager ids; kin nurse each other (route 4) and a death grieves the other's named villager. */
+export const edwinsWife = people => people.filter(v => v.home === 'grave' && v.adult)[1];
 export function kinPairs(people) {
   const joan = people.find(v => v.named === 'joan');
-  const wife = people.filter(v => v.home === 'grave' && v.adult)[1];
+  const wife = edwinsWife(people);
   return joan && wife ? [[joan.id, wife.id]] : [];
 }
 

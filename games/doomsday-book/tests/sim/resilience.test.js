@@ -59,6 +59,17 @@ test('at low cooperation the least willing household with no named villager and 
   assert.equal(state.households.west.fled, true);
 });
 
+test('a household whose named villager has died can flee', () => {
+  const s = quiet(SEEDS[5], c => {
+    c.coop = T.fleeAt;
+    for (const h of S.HOUSEHOLDS) c.households[h].willingness = T.willingness[1];
+    Object.assign(c.people.find(v => v.named === 'walter'), {state: 'dead', diedDay: c.day - 1, buried: true});
+    c.people.find(v => v.named === 'osric').griefDay = 0;
+  });
+  const fled = S.step(s, {type: 'endDay'}).events.filter(e => e.type === 'fled');
+  assert.deepEqual(fled.map(e => e.household), ['farm'], 'the Farm, first in order among the least willing');
+});
+
 test('nobody flees while cooperation is above the line', () => {
   const s = quiet(SEEDS[4], c => { c.coop = T.fleeAt + 2; c.people.find(v => v.named === 'osric').griefDay = 0; });
   assert.equal(S.step(s, {type: 'endDay'}).events.filter(e => e.type === 'fled').length, 0);

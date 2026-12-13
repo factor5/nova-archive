@@ -52,7 +52,6 @@ export function sounds(a, L) {
     },
     swell() { a.play('swell', () => a.noise({filter: 'bandpass', f: 400, f1: 900, q: 0.8, dur: 1.4, gain: L.swell, attack: 0.5})); },
     drone() { a.play('drone', () => { a.tone({type: 'sawtooth', f: 220, dur: 2.2, gain: L.drone, lp: 500, attack: 0.4}); a.tone({type: 'sawtooth', f: 330, dur: 2.2, gain: L.drone * 0.5, lp: 600, attack: 0.6}); }); },
-    net() { a.play('net', () => { a.tone({type: 'sine', f: 880, f1: 1320, dur: 1.6, gain: L.net, attack: 0.3}); a.tone({type: 'sine', f: 1760, dur: 1.2, gain: L.net * 0.3, attack: 0.5, at: 0.2}); }); },
     stop() { clearInterval(timer); if (wind) { wind.stop(); fire.stop(); } wind = fire = null; },
   };
 }
