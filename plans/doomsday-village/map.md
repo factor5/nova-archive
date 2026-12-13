@@ -40,12 +40,12 @@ A fresh spec for the third Doomsday Book game, approved by the author: a turn-ba
 - [Title](14-title.md): *The Weight of the Living*
 - [Phaser inside the engine](15-phaser-in-the-engine.md): the engine owns one Phaser instance per a `renderer` field, restarts scenes on Play again, keeps its own sound and the 360-unit rule; no HTML elements; a custom build would be 225 KB gzipped against 409 KB
 - [The three layers](16-three-layers.md): pure `step(state, action) → {state, events}` on plain seeded data in `sim/`; Phaser scenes only draw state, play events and send actions; `game.js` glues; engine creates Phaser and passes it to `start`; official build; Node tests in check.sh
+- [The phone screen](10-phone-screen.md): layout A (map on top, panel below; side by side in landscape); the panel and order picker are HTML over the Phaser map; lists may scroll; the reckoning as prototyped; a misty, dark, amber look where the sky follows dawn, day, dusk and night, with fire, crows and title-card transitions; dusk is a screen of its own
 
 ## Not yet specified
 
 - **Balance simulation.** The source suggests automated runs to find dominant strategies. Whether, when and how (a throwaway script, never a test pinning tuning; it also looks for unfair seeded starts, per [What varies between runs](04-run-variety.md)) becomes clear once the rules exist (after the plague, action, resource and resilience tickets).
 - **Save and resume.** An 8-day run may be longer than one sitting; whether a run must survive closing the game depends on how long a day turns out to be.
-- **Tests for the new game.** Which wiring and logic scenarios the build needs (9.1), once the state model and screen are known.
 
 ## Out of scope
 
