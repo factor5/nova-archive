@@ -1,172 +1,401 @@
-# Hold the Bleed (*Doomsday Book*)
+# The Weight of the Living (*Doomsday Book*)
 
-This folder is its self-contained package; the engine contract is in [`../engine/README.md`](../engine/README.md). The first design (*Slippage*, a real-time nursing game) was settled on 2026-12-03 and built in `beta`. After playing it the author rejected it (2026-12-05: "much darker, grim and desperate"; the gameplay was "kind of meaningless, requires no thinking, reflexes, speed or whatever"). This README is the **redesign agreed in a Q&A with the author on 2026-12-05**, now built as a rough playable version in `beta` (the rebuild replaced the nursing game in place).
+This folder is the game's self-contained package. General rules and the process are in [`../README.md`](../README.md); the engine contract is in [`../engine/README.md`](../engine/README.md). The words the game uses are in [`GLOSSARY.md`](GLOSSARY.md), ideas put off for later in [`POSTPONED.md`](POSTPONED.md).
+
+This spec was agreed with the author in a Q&A from 2026-12-12 to 2026-12-13 (wayfinder effort [`plans/doomsday-village/`](../../plans/doomsday-village/map.md), which keeps the reasons behind each decision). It is written from scratch and is ready for `/implement`; the build PR replaces everything else in this folder.
 
 ## 1. Overview
 | | |
 |---|---|
 | Book | *Doomsday Book*, Connie Willis (`doomsday-book--connie-willis`; Hugo 1993, Nebula 1992, Locus 1993) |
-| Game | Hold the Bleed: a turn-based containment puzzle with cards in a plague village |
+| Game | The Weight of the Living: a turn-based survival strategy game in a plague village |
 | Slug | `doomsday-book` (unchanged) |
-| Status | `beta`: rough playable containment days (rebuild PR); the author plays it next |
-| Identity and text | `game.json` |
-| Logic and drawing | `game.js` |
-| The village and the rules of a day (spread, cards, deaths, grief) | `village.js` |
-| Tuning, including the deck | `tuning.js` |
-| Sound and vibration | `sounds.js` (section 9) |
-| Frame | `frame.css` (section 5) |
-| Tests | `tests/doomsday-book.feature`, `tests/steps_doomsday-book.py` (section 8) |
+| Status | spec agreed (2026-12-13); not built yet |
+| Renderer | Phaser 4 (`"renderer": "phaser"` in `game.json`; section 6) |
+| Identity and text for the engine | `game.json` |
+| Glue between the layers | `game.js` |
+| Rules and simulation (no Phaser) | `sim/`, tuning in `sim/tuning.js` |
+| Drawing, panel, words | `scenes/`, the HTML panel in `scenes/panel.js`, every player-facing word in `scenes/text.js` |
+| Sound and vibration | `sounds.js` (section 10) |
+| Frame and panel styles | `frame.css` (section 5) |
+| Tests | `tests/sim/*.test.js` (Node), `tests/doomsday-book.feature`, `tests/steps_doomsday-book.py` (section 9) |
+| Balance script | `tools/balance.mjs` (section 9.4), never served |
 
-**Why this game:** she is the only one in the village who understands how plague spreads, and it does not help. Every day she can see exactly where it will go next and has only a few terrible ways to stop it: board up a road, move a family, nail a sick house shut. The deaths fill her deck with grief until she can barely act. The grimness is in the choices, not in the pictures.
+**Why this game:** a stranded historian who cannot catch the plague spends scarce hours, food, medicine, hands and goodwill on a village that can, deciding who to save and who to let go. There is never enough, and no perfect outcome.
 
-**Title (author's choice, 2026-12-05):** *Hold the Bleed*, replacing *Slippage*. The plague bleeds from house to house, and every day is spent trying to hold it.
+**Scale (author, 2026-12-12):** 8 days, 24 villagers, 10 locations, 5 named villagers. A run may take longer than the usual 2 to 5 minutes: "just recommendation and not mandatory rule, so stick to this plan and lets see how it goes".
 
-## 2. Plot moments (approved by the author, 2026-12-03)
-Written in our own words; no names, generic terms ("the historian", "the mentor", "the technician", "the priest", "the net").
+**Phone first:** portrait and landscape, touch only.
 
-**Source quality:** the Wikipedia plot section was read as a reference only (about 600 to 700 words; it covers the whole arc to the ending, with no real-world context). The author approved these moments as written.
+### 1.1 Pillars
+- **"The player can change their plans at any moment, but cannot get back the time already spent."** (the author, 2026-12-13): "That gives you flexibility, meaningful decisions and a natural source of tension without burdening the mobile interface with a complicated planning system." Every action and screen is checked against it: are plans still changeable, and is spent time final?
+- From the author's [source design](../../plans/doomsday-village/source-design.md) (section 4): **scarcity** (never enough time, food, medicine or manpower), **consequences** (decisions carry over and cascade), **moral conflict** (saving one can put another at risk), **strategic planning** (preparation prevents some disasters, never all) and **inevitability** (the village gets worse even when played well).
+- **Morality comes out of the systems**, not a morality score: every hard choice is one the rules create anyway.
+- **Learnable rules, unreadable people.** No dice: the rules are fixed and can be mastered, but each run's hidden start and each villager's hidden thresholds are set by a fresh seed, so a run cannot be memorised.
 
-| # | Moment | Use in the game |
+## 2. Plot moments (approved by the author, 2026-12-13)
+Written from scratch in our own words, with no names from the novel (`../README.md` 5). Source: the plot section of the novel's Wikipedia article, read as a reference only; it is complete and covers both timelines to the end. The game uses only the village half.
+
+| # | Moment | In the game |
 |---|---|---|
-| 1 | A historian from future Oxford is sent back through the time net to a village in the 1320s. | Intro line |
-| 2 | The technician who set the coordinates falls ill with a new flu; Oxford is quarantined, the net is shut, and she is stranded. | Intro line; why the net opens only on the last day |
-| 3 | She arrives ill in the plague year, 1348, loses the drop point, pretends to have lost her memory, and is taken in by the family at the manor. | The drop-point phase, kept for later (4.8) |
-| 4 | She cannot catch the plague, and nurses the dying alongside the village priest. | The **containment days**, the core loop (4.1 to 4.6) |
-| 5 | Her mentor recovers, comes through the net with a boy, and finds her as the last one left alive. | The **net opening** that ends a run |
+| 1 | A young historian from a future Oxford is sent back to study the Middle Ages. A mistake in the settings lands her decades late, in the plague year. | Background (intro) |
+| 2 | She wakes ill in a manor village, not knowing where the way home lies, and over the winter feasts slowly finds a place among its people. | Background |
+| 3 | The way home is shut from the other side, and the day set for her return passes. | Background (intro) |
+| 4 | A traveller brings the plague. Her own time's medicine protects her, and she nurses the sick beside the village priest. | Where a run starts |
+| 5 | Nearly everyone she has come to know dies, and one flees. In the end, help from her own time comes for her. | The outcome the player may change; the net opening ends the run |
+
+The villagers are invented people and roles.
 
 ## 3. Text in the game
-Final wording is drafted in the rebuild PR, in our own words, and goes in `game.json` (`intro`, `help`, `tips`). Draft:
+Drafts, corrected at the first playtest. Player text speaks to "you"; the spec and the glossary say "the historian". Engine text goes in `game.json`; every word the game draws or shows in its panel is in `scenes/text.js`.
 
-- **Blurb:** "The plague moves from house to house and you can see where it goes next. Board up the roads, seal the sick in, bury the dead. Hold until the net opens."
-- **Intro:** "You can't catch it. Everyone else can. The net is shut, the ground is frozen, and the plague has reached the village."
-- **How to play:**
-  - "Each dawn the arrows show where the plague will spread at dusk."
-  - "Tap a card, then tap a house or a road. End the day when you are done."
-  - "Every death adds a grief card to your deck. Bury the dead to get one back."
-- **Score label:** "Alive".
-- **Tips**, one per way a run ends badly: *Broken* (a hand of only grief) and *The village is silent* (everyone lost).
+- **Title:** *The Weight of the Living* (the author's, 2026-12-12).
+- **Genre:** "Turn-based survival strategy".
+- **Blurb:** "A plague village, eight winter days, and a stranger who cannot fall ill. Spend your hours, food and medicine on the people you can save before the net opens."
+- **Intro:** "You came from a far future to study this village, and the way home closed behind you. Now the plague is here. You cannot catch it; they can. The net opens in eight days."
+- **How to play** (no tuning numbers, so they don't go stale):
+  1. "Each dawn brings news of the sick and the dead. Give the day's work orders, then start the day."
+  2. "Tap a place to walk there, then tend, examine, quarantine, feed or bury. Spent hours never come back."
+  3. "At dusk the plague moves on. Keep the dead buried and the village willing, or households will flee."
+- **Score label:** "Living".
+- **End reasons** (the game-over heading) and their tips, each stating a rule rather than a number:
+  - **The net opens**: "Tip: the sick pass it to everyone at home. Move them to the Sick-house early."
+  - **The village is empty**: "Tip: every body left past dusk costs the village's goodwill, and a village with none left runs. Keep the dead buried."
+- **Title cards:** "Dawn · Day 3", "Dusk", "The net opens".
+- **Dusk screen:** heading "Dusk"; each event one short line in the past tense, in dusk order, naming the household or named villager, with numbers where there are any ("A helper from Brook End buried a body." "Joan baked: rations went to the granary." "Brook End: one fell sick."); the button reads "Sleep until dawn". The build writes the full set of lines from the rules.
+- **Dilemma cards** (section 4.9) are written in the build in the same voice.
+- **Nothing else:** no dates, milestone lines, Oxford scenes or comparison with the novel's ending (`../README.md` 5.3).
 
 ## 4. Design sheet
 
-### 4.1 Run shape
-- A fixed number of **days** (first guess: 10). On the last dusk **the net opens** and the run ends.
-- **Score: "Alive"**, the number of villagers still alive when the net opens. Most runs end with few.
-- A run ends early as **Broken** when her whole hand is grief cards, and as **The village is silent** when everyone is dead. Both end with a score of 0.
+### 4.1 The village (fixed)
+The map and the rules are the same in every run.
 
-### 4.2 The village (fixed)
-- **One fixed village** for every run (author's choice: "let's try with a fixed one and see how it goes"), so it can be learned like a puzzle. Random villages are a later option only if the author asks.
-- A small grid of **houses joined by roads** (first guess: about 9 houses, the church and the manor among them), seen from above on one screen.
-- Each house shows how many people live in it. A house can be **well**, **sick**, **sealed**, **dead** (holding unburied dead) or **empty**.
-- The plague starts in one or two houses on day 1. The layout and the start are written in the code as data, so they can be changed after a playtest.
-- **As built (rebuild PR):** nine houses on a 3 x 3 grid joined by 12 roads (the church top middle, the manor bottom left, one empty cottage bottom middle), 22 people in all; the plague starts in the middle house (4 people). Layout and start are in `village.js`.
-- **Why the middle house:** a simple scripted player (in a throwaway simulation of 300 runs, not a test) kept nearly everyone alive when the plague started in a corner, and almost no one when it started in two houses. Starting in the middle, about 6 runs in 10 reached the net and the rest ended Broken; over all runs it averaged about 9 of 22 alive. A first guess for the playtest, not a measure of fun.
+**Locations (10):** seven working places and three cottage clusters: **Church**, **Manor** (holds the granary), **Sick-house** (a barn the historian takes over; not an "infirmary"), **Well**, **Bakery**, **Gravedigger's house**, **Farm**, **East Row**, **West Row**, **Brook End**.
 
-### 4.3 A day
-1. **Dawn:** she draws her hand. **Arrows** show exactly where the plague will spread at dusk. The spread is decided in advance and never random, so each day is a puzzle with full information.
-2. **Her turn:** tap a card, then tap its target (a house or a road). Play as many cards from the hand as she wants, then tap **End day**.
-3. **Dusk**, in this order:
-   1. Spread along each arrow that is still open.
-   2. Each sick house that was not tended loses one person.
-   3. One grief card goes into the deck for each death.
-   4. A bell tolls once for each death.
-4. Cards that were not played are discarded. When the draw pile runs out, the discards are shuffled into a new one.
-- **As built:** a tapped card rises and the places it can go get a pale ring; tapping the card again puts it back. A grief card shakes and knocks. During dusk the board darkens, the arrows that fired fade, and the bells toll one at a time; then the next hand is drawn. The HUD shows the day, the deck and its grief, the number alive, and a tally of the dead in fives. A hint line says what the chosen card needs.
+**Roads:** a small graph; each road is *near* or *far*. The Well stands on the green at the centre, with the Church, Bakery and Sick-house around it. The Manor, the Gravedigger's house and the three cottage clusters are near; the Farm is far.
 
-### 4.4 Spread (first guesses, tuned in playtests)
-- A **sick** house spreads to one road-connected well house each dusk.
-- A **dead** house (unburied dead) spreads too, along all its roads. That is why the dead have to be buried.
-- A **boarded** road stops all spread for the rest of the run.
-- A **sealed** house never spreads.
-- A house that catches it becomes sick. An empty house does not catch it.
-- A sick house whose people all die becomes a dead house.
-- **As built:** a sick house goes to the well house with the most people (ties: the first in the village's list). The arrows are worked out again after every card, so boarding up a road can send an arrow somewhere else. All spread at a dusk is decided from the board as it was at dusk, so a house that catches it does not pass it on the same night, and does not lose anyone that night.
+**Households (8, 24 villagers):**
 
-### 4.5 Cards
-Author's choices: a **hand of 4 from a starting deck of 10**. The mix is **configurable** in `tuning.js`; the first mix is the balanced one.
+| Household home | Villagers |
+|---|---|
+| Manor | 4 |
+| Farm | 4 |
+| Bakery | 3 |
+| Gravedigger's house | 2 |
+| Church (the priest) | 1 |
+| East Row | 4 |
+| West Row | 3 |
+| Brook End | 3 |
 
-| Card | First count | Effect |
+Nobody lives at the Well or the Sick-house. The adults and children in each household are a fixed first guess in tuning, not seeded.
+
+**Named villagers (5):** **Father Osric** (priest, Church), **Hugh** (steward, Manor), **Joan** (baker, Bakery), **Walter** (farmer, Farm), **Edwin** (gravedigger, Gravedigger's house). One tie crosses households: Edwin's wife is Joan's sister.
+
+### 4.2 Villagers
+Every villager has an **infection state** (4.3), a **household**, and is an **adult** or a **child**. Nothing else:
+- Health is the infection state: no hit points, no "weakened" flag.
+- **Hunger belongs to the household** (4.7), not the villager.
+- No villager fatigue: an overworked gravedigger shows as burial falling behind.
+
+**The other 19** are tracked one by one in the simulation (state, adult or child, household) with no name or role; the screen shows them as household counts ("East Row: 2 healthy (1 marked: Well), 1 sick, 1 dead"). Households must not become mere population counters.
+
+**Named villagers** follow the same infection rules, plus a name, a role and a few lines of text. A **role** stops while its holder shows symptoms (Sick or Critical) or their household is quarantined, and returns when they recover or the quarantine is lifted. **No one takes over a lost role.**
+
+| Named villager | While working | When the role stops |
 |---|---|---|
-| Board up | 3 | Close one road for good. |
-| Tend | 2 | Sit with one sick house. No one there dies tonight. A house tended on enough nights recovers (first guess: 2). |
-| Move | 2 | Move a well family to an empty house. |
-| Bury | 2 | Clear a dead house so it stops spreading, and remove one grief card from the deck. |
-| Seal | 1 | Nail a sick house shut. It never spreads again and can never be tended; one person inside dies each night until none are left. Its dead stay sealed and do not spread. |
-| **Grief** | 0 at the start | Added once for each death. Does nothing; it only takes a slot in the hand. |
+| Walter (farmer) | the Farm adds grain to the granary each dusk | no new food |
+| Joan (baker) | households get full rations | every household gets half rations |
+| Hugh (steward) | runs the granary and organises helpers: 2 work orders a day | 1 work order a day |
+| Father Osric (priest) | holds the village together | cooperation −1 each dusk |
+| Edwin (gravedigger) | buries 2 bodies each dusk | no burials unless the historian or a helper buries |
 
-Tend is a card (author's choice), not a free action.
+**Grief:** when someone in a named villager's household or close kin dies (Joan's sister is Edwin's wife), that named villager does not work the next day. So one death reaches two households.
 
-**As built:** a house can be tended once a day; the tended nights need not be in a row, and a recovered family can catch it again. Move takes two taps (the family, then an empty house) and the empty house can be anywhere. New grief cards are shuffled into the draw pile, so they can come up the next day. Bury takes its grief card from the hand first (so she sees it go), then the discards, then the draw pile. The deck in `tuning.js` can also start with grief cards (`grief`, 0 in play; tests use it).
+### 4.3 The plague
+**Infection states (6):** **Healthy**, **Incubating**, **Sick**, **Critical**, **Recovered** (immune), **Dead**. "Exposed" is not a state but what the historian knows, shown as an **exposure mark**. The word is "healthy", never "well" (a location).
 
-### 4.6 Deaths, shown bleak but not graphic
-Author's choice: **bleak, not graphic**. Shrouded bodies at the doorways, dead houses marked, boards nailed over sealed doors, a bell for each death, and a tally that only grows. No gore and no close-ups of the disease. No screen flashes with reduced motion.
+**Exposure, no dice.** Each dusk, a villager who shared a route that day with an Incubating, Sick or Critical villager gains 1 **exposure** per such person (doubled while their household is Hungry or Starving, 4.7). When exposure reaches the villager's hidden **threshold** (1 to 3, set by the seed) they become Incubating. Exposure clears after a few days with no contact, so isolation pays off.
 
-### 4.7 World and art
-- Same world rule as the other games: the shorter side of the play area is always 360 units, and the village stays centred and scaled when the phone turns.
-- Night and winter, frozen ground, dim light. Shapes drawn in code, no image files.
-- The cards are drawn in the game area, below the village in portrait and beside it in landscape (worked out in the build).
-- **As built:** dark timber houses on frozen ground. A sick house has a red cross painted on its door and pale figures, a sealed one boards nailed across its front, a house of the dead shrouds laid out in front of it (up to three), an empty one a dark door: told apart by shape as well as colour. A tended house has a candle at the door and pips over its roof for the nights tended. Boarded roads have a barricade of crossed planks. Cards look like sackcloth with a drawn icon; grief cards are black. In landscape the HUD and hint move to the left of the village when there is room.
+**Routes of spread (5):**
+1. **Household**: Sick and Critical villagers expose everyone at home; Incubating villagers expose their household too (the hidden route).
+2. **Crowded places**: everyone at the same location that day exposes each other. Each household sends one adult to the Well every day, chosen by the seed; a working place holds its household plus any helpers sent there by work orders. No other daily movement.
+3. **Gatherings**: Mass exposes everyone who attends.
+4. **Caregiving**: a villager nursing sick kin in another household is exposed.
+5. **Unburied dead** expose their household.
 
-### 4.8 Left out on purpose (section 9.3 of the main spec)
-Until the author has played the core loop twice:
-- **The drop-point phase** (moment 3: when the net opens, find the way back to the drop) is **kept for later** (author's choice), as a possible PR after that.
-- No random villages, no difficulty settings, no story screens, no Oxford half, no priest's trust rule, and no extra cards (such as burning a house).
+In 1348 nobody knows to stay home: Sick villagers keep working and fetching water, Critical villagers are bedridden, and only quarantine keeps a household in. The historian is immune and carries nothing.
 
-## 5. Decorative frame
-`frame.css`, loaded only when the game opens. CSS and inline SVG only. Author's choice (2026-12-05): **rough timber and sackcloth**, replacing the two-era manuscript frame.
-- Splintered boards, rope and nails for the border, like the wall of a pest house. Panels look like coarse sackcloth.
-- Colours of soot, ash and old wood. No gilt and no sci-fi trace.
-- Clearly different from the app's themes and from the other three games' frames.
+**Course of the illness.** Incubating and Sick last a fixed number of days each (tuning). Then care decides, by rule:
 
-## 6. Tuning
-All values are in `tuning.js`, including the starting deck. They are first guesses, checked by the author's playtests and not by tests:
+| State | Tended that day | Untended |
+|---|---|---|
+| Sick | recovers | turns Critical |
+| Critical | back to Sick | dies at dusk |
+
+A tended Sick villager in a Starving household does not recover. Children and adults follow the same course.
+
+**The dawn report** shows who is Sick or Critical, deaths, recoveries, and exposure marks with their cause ("was at the Well with a sick man", "nursed her brother", "attended Mass"). A mark stays until that villager's exposure clears. Hidden: who is Incubating, and every threshold. **Examine** reveals incubation only on a villager's last day before symptoms.
+
+### 4.4 What varies between runs
+Every Play and Play again draws a fresh random seed, never shown; tests fix it with `window.__gameTest`. The seed sets each villager's threshold, who goes to the Well each day, each household's hidden willingness (4.7) and the **starting cases**:
+- On day 1 one villager is Sick and shown on the first dawn report, and 1 or 2 more are Incubating, hidden.
+- Every starting case is in a different household. The visible Sick one is never a named villager; a named villager may be one of the hidden Incubating ones.
+- No filter rejects unfair starts; the balance script (9.4) looks for them.
+
+Nothing else is seeded. Anything that ever needs chance draws from the run's seed.
+
+### 4.5 A day
+**Dawn report → dilemma card, if one is due (4.9) → dawn planning → the day → dusk.**
+
+- **Dawn planning:** give the day's work orders and **pin** up to 3 households or villagers as today's priorities. A pin is only a reminder: it heads the lists and is marked on the map; no rule reads it. Then "Start the day".
+- **The day:** one action at a time, each resolving at once (Examine's answer shows straight away), until the hours run out or the player taps **End day**.
+- **Hours:** 8 a day, counted in half-hours. An action cannot start without the hours to finish it. Hours left at dusk are lost.
+- **Travel:** the historian starts each day at the Sick-house. Tapping a place and walking takes the shortest way: a near road costs ½ hour, a far road 1 hour. There is no Visit action: going there is the visit.
+
+**Actions (6):** each is done where its target is.
+
+| Action | Hours | Other cost | Does |
+|---|---|---|---|
+| Examine a household | 1 | none | catches anyone on their last incubating day |
+| Tend one patient | 2 | 1 medicine | that patient counts as tended at dusk |
+| Move a Sick or Critical villager to the Sick-house | 1 | none | they leave the household route and stay until they recover or die; she tends them there without walking |
+| Bury one body | 2 | none | removes an unburied body |
+| Deliver food to a household | 1 | one day of that household's rations from the granary | the household is fed tonight; +1 cooperation if it was Hungry or Starving |
+| Quarantine a household | 1 | −2 cooperation, once | see below |
+
+**Quarantine** lasts until lifted, which is free and done from anywhere. A quarantined household goes nowhere: no Well, no work, no Mass, no fleeing, and a named villager's role there stops. Its people eat only what is delivered or carried to them.
+
+**Work orders:** 2 a day while Hugh works, 1 otherwise. Given in dawn planning or at any time in the day, from anywhere, at no hours, and changed or cancelled freely until End day. Each sends one **helper** from a household the player picks to do one task, carried out at dusk; the helper is exposed at that place. Two kinds: **Bury** (one body) and **Carry food** (one day of rations from the granary to a household). A helper is any adult who is not Sick or Critical, not in a quarantined or Starving household, and not a named villager; children never help. The screen counts them as **able hands**. A household **refuses** while cooperation is below its hidden willingness: the player learns this at once, when giving the order ("West Row won't send anyone"), can pick another household, and that household's willingness is then known. An accepted order stands even if cooperation falls later that day.
+
+**Mass:** one service, on day 7, attended by every household not quarantined. The historian can ask Father Osric to cancel it: 1 hour at the Church, −3 cooperation.
+
+### 4.6 Dusk
+The panel lists the evening's events in this order, and the simulation runs them in this order:
+1. **Work orders** are carried out.
+2. **Roles:** Edwin buries 2 bodies, oldest first; the Farm adds grain.
+3. **Food:** every household not quarantined fetches its rations through the Bakery (half rations without Joan; a short granary is shared by the sharing rule, 4.9); hunger levels move.
+4. **The plague:** exposure, then the course of illness using today's tending, then deaths.
+5. **Cooperation** changes, including neglect.
+6. **Fleeing.**
+7. The run ends here if the village is empty or day 8 is over (4.10); otherwise the **dawn report**.
+
+A body buried today exposes no one tonight; a household flees on the cooperation the dusk ends with.
+
+### 4.7 Resources and cooperation
+Three stocks: **food**, **medicine** and **cooperation**. **Manpower is not a stock**: it is the able hands, and it shrinks as people fall ill.
+
+**Food** is one village stock, the **granary** at the Manor, counted in **rations**: one ration feeds one villager for one day, so a household eats one per living member. The Farm adds grain each dusk while Walter works. Households fetch their rations at dusk with no action needed. Deliver food and Carry food each move one day of that household's rations out of the granary, which matters mainly for quarantined homes; the historian delivers at the household, with no trip to the Manor.
+
+**Hunger:** each household is **Fed**, **Hungry** or **Starving**. A dusk with short or no rations drops it one level; a dusk with full rations raises it one level.
+
+| Level | Effect |
+|---|---|
+| Fed | none |
+| Hungry | each contact adds double exposure |
+| Starving | as Hungry; its adults cannot be helpers, and tending its Sick does not make them recover |
+
+Nobody dies of hunger alone in 8 days: hunger works through the plague.
+
+**Medicine:** one stock; one Tend uses 1. No refill except the steward's chest (4.9).
+
+**Cooperation:** one village-wide score, 0 to 10, shown. No trust per villager.
+
+| Lowers | Amount |
+|---|---|
+| Quarantining a household (when it starts) | −2 |
+| Cancelling Mass | −3 |
+| Taking the steward's chest | −3 |
+| Each dusk Father Osric cannot work | −1 |
+| A household falling to Starving | −1 |
+| Neglect: a dusk with any body unburied since an earlier dusk (once per dusk, however many bodies) | −1 |
+
+| Raises | Amount |
+|---|---|
+| The historian delivers food herself to a Hungry or Starving household | +1 |
+| A patient she tended recovers | +1 |
+
+Only help people can see, given in person, wins trust back. Quarantine stays possible at any level.
+
+**Willingness:** the seed gives each household a hidden bar from 2 to 6. Cooperation below it means refusal (work orders, Hugh and the chest).
+
+### 4.8 How the village falls apart
+There is no resilience number: the village's ability to carry on is the visible state of its parts (rations, able hands, unburied bodies, cooperation). The loop is wired by the rules above: lost roles, half rations, no grain, hunger doubling exposure, refusals. Two more rules:
+
+- **Bodies** lie where the villager died, at home or in the Sick-house, until buried. One in the Sick-house exposes no household but still needs burying and still counts as neglect. A body left past a dusk costs cooperation (4.7).
+- **Fleeing:** at dusk, while cooperation is 1 or less, one household flees: the least willing one (highest willingness) that is not quarantined and has no named villager. All its members leave: they no longer eat, work or take part in the plague. **Fled** is a fate of its own, neither living nor dead.
+
+A collapse works only through refusals and fleeing. There is no fear stat.
+
+### 4.9 The two dilemmas
+A **dilemma** is a card at dawn, after the dawn report and before dawn planning: the situation in a few lines and 2 or 3 options, each stating its effect plainly with numbers where there are any. The player must choose to go on; choosing costs no hours. Each comes **at most once per run**, and only when its condition is met, so a run may have neither.
+
+**The last bread**: the first dawn on which the granary cannot give every household what it would fetch that night. The answer sets the **sharing rule** for every short granary for the rest of the run; the hunger rules carry the price.
+
+| Option | A short granary goes |
+|---|---|
+| Equal shares | the same fraction to every household |
+| Sick first | in full to households with a Sick or Critical villager; the rest share what is left |
+| Workers first | in full to the households of the five named villagers; the rest share what is left |
+
+**The steward's chest**: Hugh keeps the lord's private store at the Manor, 4 doses. It comes the first dawn after medicine reaches 0.
+- **Ask Hugh**: he gives it if cooperation is at or above the Manor's willingness; his answer shows at once. If he refuses, the card offers the other two options.
+- **Take it**: the 4 doses always, −3 cooperation.
+- **Leave it**: nothing changes.
+
+Nothing else needs a card: cancelling Mass is an action, a sick gravedigger emerges from the rules, and quarantine against consent is priced by cooperation.
+
+### 4.10 End of a run
+- **The net opens** after day 8: day 8 is played in full and its dusk runs, then the net opens in place of the 9th dawn report.
+- **The village is empty**: the run ends early, at that dusk, only when every villager is dead or fled. Low cooperation and the plague burning out never end a run. The historian cannot leave early.
+- **Score: the living.** Every villager still in the village at the end counts, Sick and Critical included: 0 to 24, `scoreLabel` "Living". No combined score.
+- **Fled** villagers never count and get a line of their own ("Fled: 3, the Brook End household").
+- A household is **whole** when none of its members died and it has not fled; whole households are shown, not scored.
+- **The reckoning**, a Phaser scene before the engine's game-over screen: the living as a large number, each named villager's fate by name, cooperation as a bar, the roles the village still has, and each household as dots for living, dead and fled. A plain record, with no ending shape or verdict. Then the engine screen shows the reason, the score and one detail line ("9 dead · 3 fled · 4 of 8 households whole").
+
+### 4.11 The historian
+Always 8 hours a day: long days and the deaths she sees cost her nothing in the first build. She is outside the village's economy (no rations, no hunger, no household), immune, carries nothing, and cannot leave early. Her only limits are her hours, the roads she walks and the supplies she spends.
+
+### 4.12 Left out on purpose
+Until the author has played the core loop twice (`../README.md` 9.3): no ending shapes, no three-act campaign, no journal or Book of the Dead, no saving. A run does not survive closing the game; Back to book and Restart end it at once, as in the other games. Every idea put off is in [`POSTPONED.md`](POSTPONED.md) with its return trigger.
+
+## 5. Screen, look and frame
+
+### 5.1 The phone screen (prototyped, 2026-12-13)
+- **Map and panel:** the village map on top in portrait, on the left in landscape; the panel below it, or on the right. The map, the header, the title cards and the reckoning are Phaser; the **panel** and the work-order picker are HTML over the canvas (section 6.3), for the phone's own scrolling and wrapping text. Lists may scroll.
+- **At dawn** the panel holds the dilemma card if one is due (above the report), the dawn report (tapping a line finds its place on the map), the work orders and the pins. Pins are made from a place picked on the map.
+- **In the day** it shows the chosen place: its household, its people and their actions. Tapping a place looks at it; walking is its own button.
+- **Dusk is a screen of its own:** after End day the panel lists the evening's events in dusk order, the sky sinks to night, and "Sleep until dawn" starts the next day.
+- Primary source: the prototype on the branch `prototype/doomsday-phone-screen`, never merged; the build is written fresh.
+
+### 5.2 The look
+Set by the prototype and two reference pictures from the author (a storm-dark plague village with candlelit windows; a thatched village at dusk with torches and crows). Misty and dark, with amber light. Shapes drawn in code, no image files.
+
+- **Colours:** storm green-grey, cold fog, black trees. **Amber only for light**: lit windows, fire, "you" and the main button.
+- **The sky follows the turn:** a cold, misty dawn with a low amber horizon; a pale storm-grey day that warms as hours are spent; an amber dusk; a near-black night where lit windows glow brightest. Fog and clouds drift; window glows flicker.
+- **Fire:** a pyre on the open ground east of the Well, and torches along the roads, lit from dusk through the night and smouldering at dawn.
+- **Crows:** a flock crosses the sky now and then; one or two sit in the bare trees, changing with each phase.
+- **Transitions:** title cards over drifting mist, the sky blending between phases, "you" walking along the roads. All motion stops when the phone asks for reduced motion.
+- **Villagers on the map:** no figures except "you". Each place shows signs: a sickness mark on the door while anyone there is Sick or Critical; a lit window while anyone there is alive; a rope and stake across the door under quarantine (the window still lit); a lantern at the Sick-house while anyone lies there.
+- **Infection states in the panel:** a symbol and a word, never colour alone. Healthy: nothing. Exposure mark: small open ring. Sick: amber-brown dot. Critical: deep red dot. Recovered: pale ring. Dead: small cross. Incubating is hidden and has no symbol.
+- **Deaths, restrained:** a body is a shrouded shape where the villager died until buried, then a grave mound in the churchyard. No wounds or symptoms drawn.
+- **Dilemma card:** a darker slate card with an amber edge in the dawn panel, its options as buttons.
+- **Lettering:** system fonts only. A Georgia-style serif for headings, title cards and the score; the phone's sans-serif for the panel's lists and buttons.
+
+### 5.3 Decorative frame
+`frame.css`, loaded only when the game opens; CSS and inline SVG only, written fresh. Dark, weathered timber with iron corner brackets and a thin amber line inside. The engine's start, pause, game-over and Settings panels use the same dark slate as the HTML panel, whose styles also live here.
+
+## 6. Architecture
+Phaser 4 replaces KAPLAY for this game only (author, 2026-12-12; [ADR 0001](../../docs/adr/0001-phaser-and-three-layers.md)); the other games stay on KAPLAY.
+
+### 6.1 Three layers
+In the author's words: "your game simulation can be tested independently of Phaser. You could even replace the rendering engine later without rewriting the game rules."
+
+- **Domain and simulation (`sim/`):** one pure function `step(state, action) → {state, events}`, plus `newRun(seed, settings) → state`. State is plain data (no classes or functions) and every step returns a new state. Randomness comes from the simulation's own seeded generator, its position kept in the state; the same seed and actions always give the same run. Pure query helpers (`canDo(state, action)`, `cost(state, action)`) let scenes preview without repeating a rule. A disallowed action makes `step` throw. Events and state carry ids and numbers (`{type: "died", villager: 7}`), never words. Tuning numbers live in `sim/tuning.js`. The simulation has no clock.
+- **Presentation (`scenes/`):** scenes never work out rules. They draw the current state, play a step's events in order (animation, sound, vibration) and turn taps into actions. Taps on the map and the panel are ignored while events play. All player-facing text is in `scenes/text.js`.
+- **Glue (`game.js`):** the only file that knows all three layers. It holds the current state, sends actions to `step`, hands events to the scenes, and reports score and game over to the engine.
+- **Infrastructure:** only what the engine gives every game: settings, sound and vibration preferences, best score, the test hook. No saving (4.12).
+
+### 6.2 Phaser inside the engine
+- A game opts in with `"renderer": "phaser"` in `game.json`. The engine owns the one Phaser instance: it sizes the canvas to CSS size times device pixel ratio (scale mode `NONE`), sets camera zoom to fit the 360-unit world, runs Phaser with `noAudio: true` (the engine's `audio.js` keeps all sound and preferences), and calls `start(game, {Phaser, layer, seed, settings, audio, onScore, onGameOver, test, …})`. The game adds its own scenes.
+- **Play again** restarts the scenes with a fresh simulation state on the same Phaser instance; closing the game destroys Phaser once (recreating it leaks WebGL contexts).
+- **Pause** stops all scenes from updating; resume restarts them. The test hook's `speed` multiplies Phaser's clock. Neither touches the simulation.
+- The official build, vendored as `games/engine/vendor/phaser-4.3.0.mjs` (4.3.0 is the first to remove its window listeners on destroy); an upgrade is its own PR. A custom build (225 KB against 409 KB gzipped) is revisited once the screens settle.
+- The engine size limit (`../README.md` 4.1) is raised for Phaser: it loads only when the game opens and the service worker caches it. `sw.js` needs no change.
+- No Phaser `DOMElement`s.
+
+### 6.3 The HTML panel layer
+- The engine adds one empty element to the stage, between the canvas and its own panel, passes it to `start` as `layer`, and removes it on close. Any game may fill it; the game never touches the shell's other elements.
+- The layer is shown only in play: hidden, unfocusable and untappable on start, pause, settings and game over, and it never paints over the engine's panel.
+- The game's CSS splits the layer into an empty map area (taps pass through to the canvas) and the panel: stacked in portrait, side by side in landscape. On every resize Phaser's camera fits the 360-unit world into the map area's box.
+- `scenes/panel.js` redraws the panel from the state after each step, keeping its scroll position; every word comes from `scenes/text.js`, escaped; a tap sends its action through the same callback as the Phaser scenes. It never uses `data-g`, which the engine reserves. Every button carries its action as data attributes (`data-act="tend" data-villager="7"`).
+
+### 6.4 Checks
+- A repo check on `sim/`: imports only from `sim/`; no `window`, `document`, `Math.random` or `Date.now`.
+- The layering check DI-17 is fixed to catch double-quoted imports too.
+- The engine README and `../README.md` gain `renderer`, `layer` and the raised size limit with the build.
+
+## 7. Tuning
+All values live in `sim/tuning.js`, with comments. They are first guesses, checked by the author's playtests and the balance script, never by tests.
 
 | Value | First guess |
 |---|---|
-| Days until the net opens | 10 |
-| Hand | 4 cards |
-| Starting deck | 10: Board up 3, Tend 2, Move 2, Bury 2, Seal 1 |
-| Houses | about 9, fixed layout |
-| Deaths in an untended sick house | 1 a night |
-| Tended nights for a house to recover | 2 |
-| Grief per death | 1 card |
+| Days until the net opens | 8 |
+| Hours a day | 8, in half-hours |
+| Near road, far road | ½ hour, 1 hour |
+| Examine, Tend, Move, Bury, Deliver food, Quarantine, cancel Mass | 1, 2, 1, 2, 1, 1, 1 hours |
+| Pins | up to 3 |
+| Work orders a day | 2 with Hugh, 1 without |
+| Mass | day 7 |
+| Exposure per contact | 1 (2 while Hungry or Starving) |
+| Threshold per villager | 1 to 3 |
+| Days without contact for exposure to clear | set in the build |
+| Days Incubating, days Sick | set in the build |
+| Starting cases | 1 Sick (shown), 1 or 2 Incubating (hidden) |
+| Adults and children per household | set in the build |
+| Granary at the start | 72 rations (3 days) |
+| Farm grain a dusk while Walter works | 18 rations (a full village eats 24) |
+| Rations without Joan | half |
+| Medicine at the start | 10; 1 per Tend |
+| The steward's chest | 4 doses |
+| Cooperation | starts at 6, 0 to 10 |
+| Cooperation changes | quarantine −2, cancel Mass −3, take the chest −3, Osric not working −1 a dusk, a household falling to Starving −1, neglect −1 a dusk, food delivered in person to a Hungry or Starving household +1, a tended patient recovers +1 |
+| Willingness per household | 2 to 6 |
+| Edwin's burials a dusk | 2 |
+| Fleeing | at cooperation 1 or less, one household a dusk |
 
-## 7. Playtest log
+## 8. Playtest log
 | Round | Feedback | Change | PR |
 |---|---|---|---|
-| — | (spec) | First spec (*Slippage*) agreed in the author's Q&A (2026-12-03) | #54 |
-| — | (first build) | Rough playable nursing phase in `beta` | — |
-| 1 | Not dark enough; the frame and tone are wrong; the gameplay needs no thinking, reflexes or speed (2026-12-05) | Redesigned in a Q&A: *Hold the Bleed*, a turn-based containment puzzle with grief cards; timber and sackcloth frame | #59 |
-| — | (rebuild) | Rough playable containment days in `beta`, replacing the nursing game | this PR |
 
-## 8. Game-specific tests
-Author's choice: **smoke plus logic**. In `tests/doomsday-book.feature`, steps in `tests/steps_doomsday-book.py`. No tests for tuning values; no fixed waits (the shuffle is driven by `window.__gameTest`).
-- The old nursing scenarios GM-85 to GM-91 are removed in the rebuild. Their ids are retired and never reused; new scenarios take the next free ids.
-- Smoke with a fixed seed: the game loads, playing a card on a target changes the board, End day runs the dusk, and a run ends at the net with the score kept as the best.
-- Logic that could break silently:
-  - Spread happens only along open roads, never across a boarded one and never out of a sealed house.
-  - The arrows shown at dawn are exactly the spread that happens at dusk if nothing is played.
-  - Each death adds exactly one grief card, and Bury removes one.
-  - The dead stay dead.
-  - The deck plus discards plus hand always holds every card.
-  - A hand of only grief ends the run as Broken.
-- Manual: the playtest checklist on the phone (`../README.md` 9.2).
-- As built (rebuild PR); test tuning sets the deck (one kind of card) and the run length, never checked values:
-  - GM-93 (smoke): with seed 7, a short run and a deck of Board up cards, boarding up the road the first arrow runs along closes it and no arrow uses it; End day spreads the plague and starts day 2; ending every day opens the net with "The net opens", the score is the number alive, the key sounds played, and the best score is kept.
-  - GM-94: Move takes two taps, the family and then an empty house; the family moves and the card leaves the hand.
-  - GM-95: 200 runs in the page with `village.js` and random plays: every dusk spread exactly along the arrows shown before it, only along open roads to well houses with people; a sick house spread to at most one house, sealed, well and empty houses to none; the plague spread in most runs (a Seal on day 1 can stop it at once).
-  - GM-96: in the same runs, every death added one grief card, every Bury took one away while there was one, the cards are always the starting deck plus the grief added less the grief taken, no one came back from the dead, and people died in every run.
-  - GM-97: a deck of only grief ends the run at the first dawn as "Broken" with 0 and its tip.
-  - GM-98: with a deadly plague and no cards played, everyone dies and the run ends early as "The village is silent" with 0 and its tip; the spread and bell sounds played.
-  - GM-99: turning the phone mid-run keeps the game going with the whole village and the cards on the screen.
-  - GM-100 (manual): the playtest checklist on the phone.
+## 9. Game-specific tests
+Rules and logic that could break silently, never tuning values (`../README.md` 9.1); no fixed waits.
 
-## 9. Sound and vibration
-Sound effects only, made in code on the engine's audio service and designed in the build PR. They stay low and sparse: hammering when a road is boarded or a house sealed, a spade in frozen ground for Bury, the plague reaching a house, and a single bell for each death (with a vibration). The net opening is a thin, cold tone, not a triumph.
+### 9.1 Simulation tests (Node)
+`tests/sim/*.test.js`, one file per rule area, run with `node --test` (Node from `.nvmrc`, no new dependencies). `tools/check.sh` (fast and full) and CI run them whenever anything under `games/doomsday-book/` changes.
+- Actions and time: no action starts without the hours to finish it; spent hours stay spent; a disallowed action makes `step` throw, and `canDo` agrees with `step`.
+- Plague: a villager in the Sick-house leaves the household route; quarantine stops the household's role, the Well and work.
+- Resources: a refusal is known at once; half rations without Joan.
+- Resilience: an unburied body costs cooperation per dusk; the least willing household flees at low cooperation.
+- Dilemmas: each card at most once, and only on its condition.
+- Dusk: the order in 4.6.
+- End of a run: the net opens after day 8's dusk; the run ends early only when the village is empty; the score counts Sick and Critical, never the fled.
+- Run start: one visible Sick and 1 or 2 hidden Incubating, each in a different household.
+- **Invariants over about 50 fixed seeds**, played by a simple scripted player and checked after every step: villagers always add up to 24; the dead stay dead; `step` never changes the state it was given; the state round-trips through JSON unchanged; the same seed and actions give the same run.
+- **No numbers in tests:** a test reads what it needs from `sim/tuning.js` ("Tend's cost minus half an hour") and never states a tuning number.
+- **Every word exists:** `scenes/text.js` has wording for every action type, event type and end reason the simulation exports.
 
-**As built:** also a soft cloth touch when a card is picked up, a dull knock when a card cannot go where it was tapped, a candle for Tend and footsteps for Move. Hammering and the bell vibrate briefly.
+### 9.2 Browser scenarios
+`tests/doomsday-book.feature`, new ids from GM-101:
+1. `@smoke` Fixed seed: dawn planning, Start the day, one panel action, End day, dusk, the next dawn.
+2. A panel tap reaches the simulation: Tend lowers hours and medicine and marks the patient tended.
+3. `@smoke` Start on day 8, End day: the reckoning, then the engine screen with the score as "Living"; the best score is kept.
+4. A dilemma card shows in the dawn panel and the chosen answer reaches the simulation.
+5. `@mobile` Turning the phone keeps the run, with the panel below the map in portrait and beside it in landscape.
+6. Motion on, once: with motion allowed and the test hook's speed high, dawn reaches the next dawn (a transition that never ends would stall the day); plus a check that reduced motion skips the title cards.
+7. One scenario taps a place on the Phaser map through a test hook that gives that place's screen point; every other scenario uses the panel's data attributes.
+8. `@manual` The playtest on the phone (`../README.md` 9.2).
 
-## 10. Build plan
-1. ~~First spec and rough nursing phase (*Slippage*)~~: built, played and rejected (2026-12-05).
-2. This PR: the redesign spec (docs only).
-3. ~~Rebuild PR: replace the nursing game in place with the containment days, the new title, the new frame, sounds and tests, still in `beta`.~~ Built (this PR). The author plays it.
-4. Playtest rounds, then the success test (`../README.md` section 2). The drop-point phase can be considered only after the core loop has been played twice.
+The engine's `layer` is tested inside a Doomsday scenario (pause hides the panel, resume shows it); it moves to the shell's feature once a second game uses the layer.
+
+### 9.3 Test hooks
+- `window.__gameState()` returns the simulation state as is, plus the phase.
+- `window.__gameTest = {seed, speed, game: {state}}`: `game.state` starts a run from a given state. A starting state is built before the page loads by replaying the real simulation (a seed, then End day seven times), then given small named changes ("medicine is 0"); never a hand-written JSON state.
+
+### 9.4 Balance script
+`tools/balance.mjs`, run as `node games/doomsday-book/tools/balance.mjs [seeds]`, in its own PR right after the core build and run once before the first playtest. It imports only `sim/`, is not in `check.sh`, CI or the served files, and stays in the repo for later playtests. It is never a test and never changes `tuning.js`.
+- **Five players:** do nothing (End day every day); random allowed actions; tend first (the sickest, until medicine runs out); quarantine first (any household that shows sickness); examine then act. Each also played with every dilemma answer.
+- **Report:** a plain text table, no pass or fail. Per strategy over N seeds: the living (lowest, median, highest), how often each end reason happened, households fled, and the 5 worst seeds as candidate unfair starts. Two warnings are flagged: "do nothing" scoring near the best strategy, and one strategy beating every other on most seeds.
+- The report goes into the PR or the playtest log row, not a file. Any tuning change it suggests is listed for the author to choose.
+
+## 10. Sound and vibration
+Effects only, made in code on the engine's audio service; the volume and timing of each is tuning.
+- **Continuous:** wind all the time, stronger at night; fire crackling from dusk; a crow's caw now and then.
+- **Short:** soft footsteps in snow while walking; a muffled thud for each action done; a low knock when someone refuses; one bell toll for each death read out at dusk; a soft swell under each title card; a low drone under a dilemma card.
+- **Vibration:** one short pulse for each death read out at dusk, and nothing else.
+
+## 11. Build plan
+1. **Core build** (`/implement`, one PR): remove everything else in this folder and the old scenarios (their ids join the retired list in `../README.md` 9.1); add the engine's `renderer`, Phaser and `layer`; the `sim/` check and the DI-17 fix; `sim/`, `scenes/`, `game.js`, `game.json`, `frame.css`, `sounds.js` and the tests in section 9; status `beta`.
+2. **Balance script** (its own PR), run once; the report goes to the author.
+3. **Playtest rounds** on the author's phone, each recorded in section 8, with the ideas waiting on **Next playtest** in [`POSTPONED.md`](POSTPONED.md) put to the author.
+4. After two playtests, the scope rule lifts (`../README.md` 9.3) and the **After playtest 2** ideas come back to the author.
