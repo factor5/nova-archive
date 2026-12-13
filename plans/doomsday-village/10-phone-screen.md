@@ -1,7 +1,7 @@
 # The phone screen
 
 Type: prototype
-Status: open
+Status: claimed (wayfinder-doomsday-village-10-phone-screen)
 Blocked by: 01, 05, 15, 16
 
 ## Question
