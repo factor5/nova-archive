@@ -19,6 +19,8 @@ let shellCss=null;
 /* Speaker icons for the sound button (inline SVG, inherits the button colour). */
 const SPK='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>';
 const ICON={on:SPK+'<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>',off:SPK+'<path d="M17 9l5 6M22 9l-5 6"/></svg>'};
+/* Canvas pixels per CSS pixel: the screen's, at most 2 to spare the battery (games/README.md 4.5). */
+const dpr=()=>Math.min(2,window.devicePixelRatio||1);
 const pkg=(g,file)=>new URL('../'+g.slug+'/'+file,import.meta.url).href;   // games/<slug>/<file>, wherever the host page lives
 
 const DIFF=[['easy','Easy'],['normal','Normal'],['hard','Hard']];
@@ -232,7 +234,7 @@ function kaplayView(lib,canvas,stage,meta){
   // a new canvas, every text draws as black blocks. Empty it here, not in close(): quit() still draws one last frame, refilling it.
   for(const f in _fonts)delete _fonts[f];
   const k=kaplay({canvas,root:stage,global:false,debug:false,loadingScreen:false,burp:false,backgroundAudio:false,touchToMouse:false,
-    maxFPS:60,pixelDensity:Math.min(2,window.devicePixelRatio||1),background:meta.background||'#000000',focus:false});
+    maxFPS:60,pixelDensity:dpr(),background:meta.background||'#000000',focus:false});
   return {ctx:k,extra:{},running(){},
     loop(step,draw){k.onUpdate(()=>step(k.dt()));k.onDraw(draw)},
     close(){
@@ -245,7 +247,6 @@ function kaplayView(lib,canvas,stage,meta){
    Play again keeps the instance (recreating it leaks WebGL contexts) and the game restarts its scenes. Phaser draws no sound
    (noAudio: the engine's audio service keeps all sound) and reads no keys (touch only; the engine owns Escape, P and M). */
 function phaserView(Phaser,canvas,stage,meta){
-  const dpr=()=>Math.min(2,window.devicePixelRatio||1);   // pixel density at most 2, as for KAPLAY (games/README.md 4.5)
   const size=()=>[Math.max(1,Math.round(stage.clientWidth*dpr())),Math.max(1,Math.round(stage.clientHeight*dpr()))];
   const [w,h]=size();
   const pg=new Phaser.Game({type:Phaser.WEBGL,canvas,parent:null,width:w,height:h,backgroundColor:meta.background||'#000000',
@@ -264,7 +265,7 @@ function phaserView(Phaser,canvas,stage,meta){
   };
   const speed=TEST&&TEST.speed||1;
   let run=false;const held=new Set();   // the scenes the engine paused (a game may pause its own scenes; those stay paused)
-  const hold=()=>{
+  const syncScenes=()=>{
     for(const s of pg.scene.getScenes(false)){
       const sys=s.sys;
       if(speed!==1){if(s.time)s.time.timeScale=speed;if(s.tweens)s.tweens.timeScale=speed}
@@ -273,10 +274,10 @@ function phaserView(Phaser,canvas,stage,meta){
     }
   };
   let step=null,draw=null;
-  pg.events.on('step',(time,delta)=>{hold();if(step)step(delta/1000)});
+  pg.events.on('step',(time,delta)=>{syncScenes();if(step)step(delta/1000)});
   pg.events.on('postrender',()=>{if(draw)draw()});
   return {ctx:pg,extra:{Phaser,fit},
-    running(on){run=on;if(pg.isBooted)hold()},
+    running(on){run=on;if(pg.isBooted)syncScenes()},
     loop(s,d){step=s;draw=d},
     close(){
       ro.disconnect();
