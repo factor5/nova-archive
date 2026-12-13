@@ -116,9 +116,8 @@ export function reckonScene(Phaser, view) {
 export function reckoning(s) {
   const P = s.people;
   const homes = S.HOUSEHOLDS.map(id => {
-    const m = S.members(s, id), c = st => m.filter(v => v.state === st).length;
-    const dead = c('dead'), fled = c('fled');
-    return {id, living: m.filter(S.alive).length, dead, fled, whole: !dead && !fled};
+    const {living, dead, fled} = S.tally(s, id);
+    return {id, living, dead, fled, whole: !dead && !fled};
   });
   const roles = S.NAMED.filter(n => S.alive(S.named(s, n.id))).map(n => n.role);   // a living holder keeps the role
   return {

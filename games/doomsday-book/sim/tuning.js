@@ -44,6 +44,6 @@ export default {
   // sound levels (0 to 1) and timing for sounds.js (README 10); the rules never read these
   sound: {
     wind: 0.05, windNight: 0.09, fire: 0.05, crow: 0.06, crowEvery: 9,   // crowEvery: seconds between caws, on average
-    step: 0.05, thud: 0.09, knock: 0.1, bell: 0.16, swell: 0.05, drone: 0.05, net: 0.07, vibrate: 140,
+    step: 0.05, thud: 0.09, knock: 0.1, bell: 0.16, swell: 0.05, drone: 0.05, vibrate: 140,
   },
 };

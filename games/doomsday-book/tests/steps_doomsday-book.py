@@ -36,9 +36,10 @@ def act(env, sel):
 def sick_villager(s): return next(v for v in s['people'] if v['state'] == 'sick')
 
 
-@step(r'I am playing "The Weight of the Living"(?P<fast> very fast)? with seed (?P<seed>\d+) from the Doomsday Book book page(?:, starting on day (?P<day>\d+)(?P<med> after medicine ran out)?)?')
-def _playing(env, fast, seed, day=None, med=None):
+@step(r'I am playing "The Weight of the Living"(?P<fast> very fast)? with seed (?P<seed>\d+) from the Doomsday Book book page(?:, starting on (?:day (?P<day>\d+)|(?P<last>the last day))(?P<med> after medicine ran out)?)?')
+def _playing(env, fast, seed, day=None, last=None, med=None):
     opts = {}
+    if last: day = TUNING['days']   # the run's length is tuning: never written in the scenario
     if day:
         opts['state'] = start_state(seed, int(day) - 1, *(['medicine=0'] if med else []))
     start_playing(env, TITLE, 8 if fast else 1, int(seed), opts)

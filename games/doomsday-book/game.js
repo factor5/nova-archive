@@ -115,7 +115,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
 
   function sleep() {
     if (s.end) {
-      card(W.CARDS_TITLE[s.end.reason], () => { Object.assign(ui, {phase: 'reckoning', msg: ''}); snd.phase('night'); if (s.end.reason === 'net') snd.net(); });
+      card(W.CARDS_TITLE[s.end.reason], () => { Object.assign(ui, {phase: 'reckoning', msg: ''}); snd.phase('night'); });
       return;
     }
     card(W.CARDS_TITLE.dawn(s.day), () => {
