@@ -122,3 +122,33 @@ _Avoid_: Lockdown, isolation, sealing
 **Mass**:
 The church service; the one gathering in a **run**, unless the priest is asked to cancel it.
 _Avoid_: Service, gathering, sermon
+
+### Resources
+
+**Granary**:
+The village's one store of food, kept at the Manor.
+_Avoid_: Stores, larder, food bank
+
+**Ration**:
+Food for one **villager** for one day.
+_Avoid_: Food point, meal, unit
+
+**Hunger**:
+How short of food a **household** is: fed, hungry or starving.
+_Avoid_: Starvation meter, food level, satiety
+
+**Medicine**:
+The historian's scarce supplies for tending the sick.
+_Avoid_: Supplies, potions, healing
+
+**Able hands**:
+The **adults** free to be sent as **helpers** today.
+_Avoid_: Manpower, workforce, labour points
+
+**Cooperation**:
+The whole village's willingness to do what the historian asks.
+_Avoid_: Trust, morale, reputation, loyalty
+
+**Willingness**:
+How much **cooperation** a **household** needs before it will send a **helper**; hidden until it refuses.
+_Avoid_: Loyalty, obedience, mood
