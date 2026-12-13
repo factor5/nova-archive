@@ -14,17 +14,52 @@
   Everything is Phaser canvas: no HTML inside the game. The switcher bar is not part of the design.
 -->
 <style>
-  html,body{margin:0;height:100%;background:#15120f;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+  html,body{margin:0;height:100%;background:#0a0e0c;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
   #c{position:absolute;left:0;top:0;right:0;bottom:46px;width:100%;height:calc(100% - 46px);display:block}
   #sw{position:fixed;left:0;right:0;bottom:0;height:46px;display:flex;align-items:center;justify-content:center;gap:6px;
       background:#f4f1ea;color:#111;font:600 13px system-ui,sans-serif;box-shadow:0 -2px 10px rgba(0,0,0,.5);padding:0 6px;box-sizing:border-box}
   #sw button{font:600 13px system-ui,sans-serif;border:1px solid #999;background:#fff;border-radius:16px;padding:6px 10px;color:#111}
   #sw button.on{background:#111;color:#fff;border-color:#111}
   #sw .lab{min-width:96px;text-align:center;font-size:12px;line-height:1.1}
+  #hp{position:absolute;display:none;flex-direction:column;box-sizing:border-box;background:#111815;color:#d4dcd3;
+      font:14px/1.35 -apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;border-top:1px solid #2d3a34;touch-action:pan-y;z-index:2}
+  #hp .grip{width:36px;height:3px;background:#2d3a34;margin:6px auto 2px;border-radius:2px;flex:none}
+  #hp .scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:2px 12px 10px}
+  #hp .bar{flex:none;display:flex;gap:6px;padding:8px 10px 10px}
+  #hp .bar .b{flex:1;min-height:42px;font-size:15px}
+  #hp .b,#hm .b{font-family:inherit;font-weight:600;font-size:13px;line-height:1.15;color:#d4dcd3;background:#18211d;border:1px solid #2d3a34;border-radius:8px;
+      padding:6px 8px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer}
+  .b small{font-weight:400;font-size:11px;color:#87958d}
+  #hp .b.primary,#hm .b.primary{background:#cf9442;border-color:#cf9442;color:#140f08}#hp .b.primary small{color:#3b2a12}
+  .b.ghost{background:transparent!important}.b.off{opacity:.4}.b.on{border-color:#cf9442!important;color:#e0a957!important}
+  .b.pin{width:34px;height:34px;padding:0!important;font-size:16px!important;flex:none}
+  .b.wide{width:100%;margin:4px 0;min-height:38px}.b.strong{font-weight:700!important}
+  #hp h2,#hm h2{font:700 19px Georgia,"Times New Roman",serif;margin:0}#hp h3{font-size:15px;margin:0}
+  .ttl{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:10px 0 6px}
+  .dim{color:#87958d}.faint{color:#56645d}.acc{color:#e0a957}.warn{color:#d27b6c}.mark{color:#c4c068}.pinc{color:#8fb3c9}.sm{font-size:12px}
+  #hp p,#hm p{margin:6px 0}
+  .rep{display:flex;gap:9px;align-items:flex-start;padding:5px 4px;border-radius:6px;cursor:pointer}.rep.sel{background:#22302a}
+  .rep i{flex:none;width:8px;height:8px;border-radius:50%;margin-top:6px}
+  .k-dead{background:#5b6460}.k-sick{background:#bf672f}.k-crit{background:#b3312a}.k-mark{background:#c4c068}.k-hunger{background:#9a7f4e}
+  .hh{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;font-size:13px}
+  .row3,.row2{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 10px}.row2{grid-template-columns:1fr 1fr}
+  .pv{display:flex;align-items:center;gap:10px;background:#18211d;border-radius:8px;padding:6px 6px 6px 10px;margin:0 0 5px}
+  .sd{flex:none;width:12px;height:12px;border-radius:50%;position:relative;box-sizing:border-box}
+  .s-healthy{background:#c3ccc2}.s-sick{background:#bf672f}.s-critical{background:#b3312a}.s-recovered{background:#7da587}.s-dead{border:2px solid #5b6460}
+  .sd.mk::after{content:'';position:absolute;right:-4px;top:-4px;width:6px;height:6px;border-radius:50%;background:#c4c068}
+  .who{flex:1;display:flex;flex-direction:column;min-width:0;font-size:13px}.who b.un{font-weight:500}.who span{font-size:12px}
+  .acts{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}.acts .b{min-width:62px}
+  .ord{display:flex;justify-content:space-between;align-items:center;gap:6px;background:#18211d;padding:4px 4px 4px 10px;border-radius:8px;margin-bottom:4px;font-size:13px}
+  .toast{flex:none;background:#272216;color:#e0a957;padding:6px 12px;font-size:13px}
+  #hm{position:absolute;left:0;top:0;right:0;bottom:46px;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.65);z-index:5;
+      font:14px/1.35 -apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:#d4dcd3;touch-action:pan-y}
+  #hm .card{background:#111815;width:min(340px,calc(100% - 20px));max-height:calc(100% - 20px);overflow-y:auto;padding:14px;border-radius:10px;border:1px solid #2d3a34;box-sizing:border-box}
+  #hm h2{margin-bottom:8px}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="hp"></div><div id="hm"></div>
 <div id="sw">
   <button id="prev">&#9664;</button><span class="lab" id="lab"></span><button id="next">&#9654;</button>
   <span style="width:6px"></span>
@@ -169,11 +204,11 @@ function endDay() {
 }
 
 // ---------------------------------------------------------------- look
-const C = {bg:0x15120f, panel:0x211b15, panel2:0x2c241c, line:0x4a3f33, hi:0x3a3025,
-  ink:'#ecdfc6', dim:'#a39680', faint:'#6f6557', accent:0xe0a84a, accentS:'#e8b55a',
-  healthy:0xcfc3aa, sick:0xdb7a3c, crit:0xd23c2e, dead:0x77726b, rec:0x86b06f, mark:0xd9c25a, pin:0x72a7d8, quar:0xc0503e};
+const C = {bg:0x0a0e0c, panel:0x111815, panel2:0x18211d, line:0x2d3a34, hi:0x22302a,
+  ink:'#d4dcd3', dim:'#87958d', faint:'#56645d', accent:0xcf9442, accentS:'#e0a957',
+  healthy:0xc3ccc2, sick:0xbf672f, crit:0xb3312a, dead:0x5b6460, rec:0x7da587, mark:0xc4c068, pin:0x8fb3c9, quar:0xa8473a};
 const SCOL = {healthy:C.healthy, sick:C.sick, critical:C.crit, dead:C.dead, recovered:C.rec};
-const KCOL = {dead:C.dead, sick:C.sick, crit:C.crit, mark:C.mark, hunger:0xb08a50};
+const KCOL = {dead:C.dead, sick:C.sick, crit:C.crit, mark:C.mark, hunger:0x9a7f4e};
 const KIND_COL = {walk:0x5d544a, ex:0x8a7a4a, df:0x9b7b3b, qu:0xa04a3a, te:0xc8743a, mv:0x7d6a9a, bu:0x6b6560};
 const SANS = '-apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 const SERIF = 'Georgia, "Times New Roman", serif';
@@ -181,7 +216,7 @@ const SERIF = 'Georgia, "Times New Roman", serif';
 const UI = {variant: 'A', sel: null, open: {}, off: {}, tile: null, armed: null, step: 0, overlay: false};
 try { const q = new URLSearchParams(location.search); if (q.get('variant')) UI.variant = q.get('variant').toUpperCase();
   if (q.get('phase')) G.phase = q.get('phase'); } catch (e) {}
-const VNAME = {A: 'Map and sheet', B: 'Ledger', C: 'Clock and place'};
+const VNAME = {A: 'Map, canvas panel', H: 'Map, HTML panel', B: 'Ledger', C: 'Clock and place'};
 
 // ---------------------------------------------------------------- scene and widgets
 class Main extends Phaser.Scene {
@@ -211,12 +246,13 @@ class Main extends Phaser.Scene {
   rebuild() {
     for (const a of this.areas || []) this.cameras.remove(a.cam);
     this.children.list.slice().forEach(o => o.destroy());
+    ACTS = []; HP.style.display = 'none'; HM.style.display = 'none';
     const W = this.scale.width, H = this.scale.height;
     this.Z = Math.min(W, H) / 360; this.vw = W / this.Z; this.vh = H / this.Z; this.land = this.vw > this.vh * 1.1;
     const cam = this.cameras.main; cam.setOrigin(0, 0); cam.setZoom(this.Z); cam.setScroll(0, 0); cam.setBackgroundColor(C.bg);
     this.mainL = {objs: [], ox: 0}; this.cur = this.mainL; this.areas = [];
     if (G.phase === 'reckoning') reckoning(this); else VARIANTS[UI.variant](this);
-    if (G.modal) ordersModalWrap(this);
+    if (G.modal) { if (UI.variant === 'H' && G.phase !== 'reckoning') hModal(); else ordersModalWrap(this); }
     if (UI.overlay) engineScreen(this);
     const all = [...this.mainL.objs, ...this.areas.flatMap(a => a.objs)];
     cam.ignore(this.areas.flatMap(a => a.objs));
@@ -254,13 +290,13 @@ class Main extends Phaser.Scene {
   }
   B(x, y, w, h, label, fn, o = {}) {
     const g = this.Gr(); const off = !!o.off;
-    const fill = o.kind === 'primary' ? C.accent : o.kind === 'ghost' ? C.bg : o.kind === 'danger' ? 0x5a2a22 : C.panel2;
+    const fill = o.kind === 'primary' ? C.accent : o.kind === 'ghost' ? C.bg : o.kind === 'danger' ? 0x4a221d : C.panel2;
     g.fillStyle(fill, off ? .35 : (o.kind === 'ghost' ? 0 : 1)); g.fillRoundedRect(x, y, w, h, Math.min(8, h / 2));
     g.lineStyle(1, o.kind === 'primary' ? C.accent : o.on ? C.accent : C.line, off ? .5 : 1); g.strokeRoundedRect(x, y, w, h, Math.min(8, h / 2));
-    const col = o.kind === 'primary' ? '#1a140c' : off ? C.faint : (o.on ? C.accentS : C.ink);
+    const col = o.kind === 'primary' ? '#140f08' : off ? C.faint : (o.on ? C.accentS : C.ink);
     const size = o.size || 12;
     if (o.sub) { this.T(x + w / 2, y + h / 2 - 1, label, size, col, {ox: .5, oy: 1, bold: true});
-      this.T(x + w / 2, y + h / 2 + 1, o.sub, size - 2, off ? C.faint : (o.kind === 'primary' ? '#3a2a10' : C.dim), {ox: .5, oy: 0}); }
+      this.T(x + w / 2, y + h / 2 + 1, o.sub, size - 2, off ? C.faint : (o.kind === 'primary' ? '#3b2a12' : C.dim), {ox: .5, oy: 0}); }
     else this.T(x + w / 2, y + h / 2, label, size, col, {ox: .5, oy: .5, bold: o.kind === 'primary' || o.bold});
     this.tap(x, y, w, h, off && !o.tapOff ? () => { G.msg = o.why || G.msg; } : fn);
     return y + h;
@@ -282,7 +318,7 @@ function header(s, x, y, w, o = {}) {
 }
 function toast(s, x, y, w) {
   if (!G.msg) return y;
-  s.R(x, y, w, 24, 0x3a2c1c); s.T(x + 10, y + 12, G.msg, 11, C.accentS, {oy: .5, wrap: w - 20});
+  s.R(x, y, w, 24, 0x272216); s.T(x + 10, y + 12, G.msg, 11, C.accentS, {oy: .5, wrap: w - 20});
   return y + 24;
 }
 function stateDot(s, x, y, v, r = 6) {
@@ -309,7 +345,7 @@ function placeContent(s, x, y, w, loc, o = {}) {
   if (H) {
     const pk = pinKey('h', loc);
     s.T(x, y, `${L[loc].n} household · ${hhSummary(loc)}`, 11, C.dim, {wrap: w - 30});
-    s.T(x, y + 15, `${H.hunger}${H.quar ? ' · QUARANTINED' : ''} · willingness ${H.known ? H.will : '?'}`, 11, H.quar ? '#e07a6a' : C.dim);
+    s.T(x, y + 15, `${H.hunger}${H.quar ? ' · QUARANTINED' : ''} · willingness ${H.known ? H.will : '?'}`, 11, H.quar ? '#d27b6c' : C.dim);
     s.B(x + w - 26, y, 26, 26, pinned(pk) ? '★' : '☆', () => togglePin(pk), {on: pinned(pk), size: 14});
     y += 34;
     const as = actions(loc, true), bw = (w - (as.length - 1) * 6) / as.length;
@@ -325,7 +361,7 @@ function placeContent(s, x, y, w, loc, o = {}) {
     stateDot(s, x + 12, y + rowH / 2, v);
     const pk = pinKey('v', v.id);
     s.T(x + 26, y + 5, vLabel(v) + (v.name && pinned(pk) ? ' ★' : '') + (loc === 'sick' ? ` · ${hhName(v.hh)}` : ''), 12, C.ink, {bold: !!v.name});
-    s.T(x + 26, y + 21, stateWord(v) + (v.mark && v.state === 'healthy' ? ` · marked: ${v.mark}` : ''), 10, v.mark && v.state === 'healthy' ? '#d9c25a' : C.dim);
+    s.T(x + 26, y + 21, stateWord(v) + (v.mark && v.state === 'healthy' ? ` · marked: ${v.mark}` : ''), 10, v.mark && v.state === 'healthy' ? '#c4c068' : C.dim);
     let bx = x + w - 4;
     for (const a of as.slice().reverse()) { const bw = a.label.length > 6 ? 118 : 62; bx -= bw; act(a, bx, y + 3, bw); bx -= 4; }
     if (v.name && !as.length) s.B(x + w - 30, y + 6, 26, 26, pinned(pk) ? '★' : '☆', () => togglePin(pk), {on: pinned(pk), size: 13});
@@ -350,7 +386,7 @@ function orderLines(s, x, y, w) {
 function pinLine(s, x, y, w) {
   const names = G.pins.map(k => k[0] === 'h' ? hhName(k.slice(2)) : G.P[+k.slice(2)].name);
   s.T(x, y, `Pins ${G.pins.length}/3`, 13, C.ink, {bold: true});
-  s.T(x + 60, y + 1, names.length ? names.join(' · ') : 'none yet: a pin is only a reminder', 11, names.length ? '#9cc4ec' : C.dim, {wrap: w - 60});
+  s.T(x + 60, y + 1, names.length ? names.join(' · ') : 'none yet: a pin is only a reminder', 11, names.length ? '#8fb3c9' : C.dim, {wrap: w - 60});
   return y + 22;
 }
 function reportLine(s, x, y, w, r, onTap) {
@@ -361,10 +397,7 @@ function reportLine(s, x, y, w, r, onTap) {
   return y + h;
 }
 // ---------------------------------------------------------------- order picker (shared modal)
-function ordersModal(s) {
-  const m = G.modal;
-  s.R(0, 0, s.vw, s.vh, 0x000000, .65); s.tap(0, 0, s.vw, s.vh, () => { G.modal = null; });
-  const w = Math.min(340, s.vw - 20), x = (s.vw - w) / 2;
+function modalModel(m) {
   let opts = [], title = '';
   if (m.step === 1) {
     if (m.kind === 'bury') { title = 'Bury which body?'; opts = G.P.filter(v => v.state === 'dead' && !v.buried && !G.orders.some(o => o.target === 'v' + v.id))
@@ -379,6 +412,13 @@ function ordersModal(s) {
         go() { if (G.coop < h.will) { h.known = true; G.msg = `${hhName(h.id)} won't send anyone (willingness ${h.will}, cooperation ${G.coop}).`; return; }
           G.orders.push({kind: m.kind, target: m.target, what: m.what, from: h.id}); G.msg = 'Order given.'; G.modal = null; }}; });
   }
+  return {title, opts};
+}
+function ordersModal(s) {
+  const m = G.modal;
+  s.R(0, 0, s.vw, s.vh, 0x000000, .65); s.tap(0, 0, s.vw, s.vh, () => { G.modal = null; });
+  const w = Math.min(340, s.vw - 20), x = (s.vw - w) / 2;
+  const {title, opts} = modalModel(m);
   const rowH = 30, h = 52 + opts.length * (rowH + 4) + (G.msg && m.step === 2 ? 28 : 0) + 40, y = Math.max(8, (s.vh - h) / 2);
   s.R(x, y, w, h, C.panel); s.tap(x, y, w, h, () => {});
   s.T(x + 12, y + 12, title, 15, C.ink, {serif: true, bold: true});
@@ -390,21 +430,36 @@ function ordersModal(s) {
 }
 
 // ================================================================ VARIANT A: map and sheet
+function mapSky(s, r) {
+  const g = s.Gr();
+  g.fillGradientStyle(0x3b4b44, 0x3b4b44, 0x080b09, 0x080b09, 1); g.fillRect(r.x, r.y, r.w, r.h);
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 7; i >= 1; i--) { g.fillStyle(0xbcd6c6, .03); g.fillEllipse(r.x + r.w * .62, r.y + r.h * .12, r.w * .2 * i, r.h * .06 * i); }
+  for (let i = 0; i < 10; i++) { g.fillStyle(0x0b100e, .38); g.fillEllipse(r.x + rnd() * r.w, r.y + rnd() * r.h * .28, r.w * (.3 + rnd() * .45), r.h * (.07 + rnd() * .08)); }
+  for (let i = 0; i < 7; i++) { g.fillStyle(0x9fb7aa, .04); g.fillEllipse(r.x + rnd() * r.w, r.y + r.h * (.4 + rnd() * .55), r.w * (.5 + rnd() * .6), r.h * .09); }
+  const tree = (x, y, len, ang, w, d) => { if (!d || len < 2) return; const x2 = x + Math.cos(ang) * len, y2 = y + Math.sin(ang) * len;
+    g.lineStyle(w, 0x040605, .96); g.lineBetween(x, y, x2, y2);
+    const n = 2 + (rnd() < .45 ? 1 : 0); for (let k = 0; k < n; k++) tree(x2, y2, len * (.6 + rnd() * .16), ang + (rnd() - .5) * 1.35, Math.max(.6, w * .6), d - 1); };
+  tree(r.x + 2, r.y + r.h, r.h * .27, -Math.PI / 2 - .25, 6, 7);
+  tree(r.x + r.w - 4, r.y + r.h, r.h * .24, -Math.PI / 2 + .22, 5.5, 7);
+  const v = s.Gr(); v.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0, 0, .45, .45); v.fillRect(r.x, r.y + r.h * .7, r.w, r.h * .3);
+}
 function drawMap(s, r, o = {}) {
-  s.R(r.x, r.y, r.w, r.h, 0x1b1712);
+  mapSky(s, r);
   const pad = 30, P = l => ({x: r.x + pad + (r.w - 2 * pad) * l.x, y: r.y + 18 + (r.h - 48) * l.y});
   const g = s.Gr();
   for (const [a, b, c] of ROADS) { const p = P(L[a]), q = P(L[b]);
-    if (c > .5) { g.lineStyle(2, 0x5a4e40, 1); const n = 14; for (let i = 0; i < n; i += 2) g.lineBetween(p.x + (q.x - p.x) * i / n, p.y + (q.y - p.y) * i / n, p.x + (q.x - p.x) * (i + 1) / n, p.y + (q.y - p.y) * (i + 1) / n); }
-    else { g.lineStyle(3, 0x4a4034, 1); g.lineBetween(p.x, p.y, q.x, q.y); } }
+    if (c > .5) { g.lineStyle(2, 0x5f7068, .9); const n = 14; for (let i = 0; i < n; i += 2) g.lineBetween(p.x + (q.x - p.x) * i / n, p.y + (q.y - p.y) * i / n, p.x + (q.x - p.x) * (i + 1) / n, p.y + (q.y - p.y) * (i + 1) / n); }
+    else { g.lineStyle(3, 0x46554e, .9); g.lineBetween(p.x, p.y, q.x, q.y); } }
   const focus = UI.sel || G.at;
   for (const l of LOCS) {
     const p = P(l), H = G.H[l.id], ps = people(l.id);
     const sick = ps.filter(v => v.state === 'sick' || v.state === 'critical').length, dead = ps.filter(v => v.state === 'dead').length;
     const news = G.phase === 'dawn' && REPORT.some(x => x.loc === l.id);
     if (l.id === focus) s.dot(p.x, p.y, 21, C.accent, {ring: true, lw: 2});
-    s.dot(p.x, p.y, 15, l.id === 'sick' ? 0x3a2a2a : l.id === 'well' ? 0x26303a : C.panel2);
-    s.dot(p.x, p.y, 15, H && H.quar ? C.quar : C.line, {ring: true, lw: H && H.quar ? 3 : 1.5});
+    if (H && living(l.id).length) { s.dot(p.x, p.y, 24, C.accent).setAlpha(.07); s.dot(p.x, p.y, 19, C.accent).setAlpha(.12); }
+    s.dot(p.x, p.y, 15, l.id === 'sick' ? 0x24171a : l.id === 'well' ? 0x15201e : 0x0f1512);
+    s.dot(p.x, p.y, 15, H && H.quar ? C.quar : 0x60786c, {ring: true, lw: H && H.quar ? 3 : 1.5});
     if (H) s.T(p.x, p.y, String(living(l.id).length), 12, C.ink, {ox: .5, oy: .5, bold: true});
     else s.T(p.x, p.y, l.id === 'well' ? '◯' : '+', 12, C.dim, {ox: .5, oy: .5});
     s.T(p.x, p.y + 18, l.n, 10, l.id === focus ? C.accentS : C.dim, {ox: .5});
@@ -412,8 +467,8 @@ function drawMap(s, r, o = {}) {
     if (sick) { s.dot(bx, p.y - 12, 7, C.sick); s.T(bx, p.y - 12, String(sick), 9, '#1a0f08', {ox: .5, oy: .5, bold: true}); bx += 12; }
     if (dead) { s.dot(bx, p.y - 12, 7, C.dead); s.T(bx, p.y - 12, '†', 10, '#eee', {ox: .5, oy: .5}); bx += 12; }
     if (news) s.dot(p.x - 13, p.y - 12, 4, C.mark);
-    if (H && pinned(pinKey('h', l.id))) s.T(p.x - 14, p.y + 3, '★', 12, '#9cc4ec', {ox: .5, oy: .5});
-    if (G.at === l.id) { s.dot(p.x - 15, p.y + 12, 6, C.accent); s.T(p.x - 15, p.y + 12, 'H', 8, '#1a140c', {ox: .5, oy: .5, bold: true}); }
+    if (H && pinned(pinKey('h', l.id))) s.T(p.x - 14, p.y + 3, '★', 12, '#8fb3c9', {ox: .5, oy: .5});
+    if (G.at === l.id) { s.dot(p.x - 15, p.y + 12, 6, C.accent); s.T(p.x - 15, p.y + 12, 'H', 8, '#140f08', {ox: .5, oy: .5, bold: true}); }
     s.tap(p.x - 26, p.y - 22, 52, 50, () => { UI.sel = l.id; });
   }
   s.T(r.x + 8, r.y + r.h - 16, '— near ½ h   - - far 1 h   ● sick   H you', 9, C.faint);
@@ -453,6 +508,79 @@ function variantA(s) {
   });
 }
 
+// ================================================================ VARIANT H: layout A, HTML panel
+const HP = document.getElementById('hp'), HM = document.getElementById('hm');
+let ACTS = [];
+const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const hb = (label, fn, o = {}) => { const off = !!o.off; ACTS.push(off ? () => { G.msg = o.why || G.msg; } : fn);
+  return `<button class="b ${o.kind || ''} ${off ? 'off' : ''} ${o.on ? 'on' : ''} ${o.cls || ''}" data-a="${ACTS.length - 1}">${esc(label)}${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</button>`; };
+function hPlace(loc) {
+  const here = G.at === loc, c = cost(G.at, loc), H = G.H[loc]; let h = '';
+  h += `<div class="ttl"><h2>${esc(L[loc].n)}</h2><span class="${here ? 'acc' : 'dim'} sm">${here ? 'you are here' : fmtH(c) + ' away'}</span></div>`;
+  if (!here && G.phase === 'day') h += hb(`Walk here · ${fmtH(c)}`, () => walk(loc), {kind: 'primary', off: c > G.hours, why: 'Not enough hours', cls: 'wide'});
+  const act = a => { const why = G.phase !== 'day' ? 'Start the day first' : canRun(a, false);
+    return hb(a.label, () => run(a, false), {sub: (a.h ? fmtH(a.h) : 'free') + (a.sub ? ' · ' + a.sub : ''), off: !!why, why}); };
+  if (H) { const pk = pinKey('h', loc);
+    h += `<div class="hh"><div><div class="dim">${esc(L[loc].n)} household · ${esc(hhSummary(loc))}</div><div class="${H.quar ? 'warn' : 'dim'}">${H.hunger}${H.quar ? ' · QUARANTINED' : ''} · willingness ${H.known ? H.will : '?'}</div></div>${hb(pinned(pk) ? '★' : '☆', () => togglePin(pk), {on: pinned(pk), cls: 'pin'})}</div>`;
+    h += `<div class="row3">${actions(loc, true).map(act).join('')}</div>`; }
+  else if (loc === 'well') h += '<p class="dim">Nobody lives here. Each household sends one adult for water every day.</p>';
+  else if (loc === 'sick') h += '<p class="dim">Patients carried here stop exposing their families. Tend them without walking.</p>';
+  const ps = people(loc); if (loc === 'sick' && !ps.length) h += '<p class="faint">No patients.</p>';
+  for (const v of ps) { const pk = pinKey('v', v.id), mk = v.mark && v.state === 'healthy', as = actions(v.id, false);
+    h += `<div class="pv"><i class="sd s-${v.state}${mk ? ' mk' : ''}"></i><div class="who"><b class="${v.name ? '' : 'un'}">${esc(vLabel(v))}${v.name && pinned(pk) ? ' ★' : ''}${loc === 'sick' ? ' · ' + esc(hhName(v.hh)) : ''}</b><span class="${mk ? 'mark' : 'dim'}">${esc(stateWord(v))}${mk ? ' · marked: ' + esc(v.mark) : ''}</span></div><div class="acts">${as.map(act).join('')}${v.name && !as.length ? hb(pinned(pk) ? '★' : '☆', () => togglePin(pk), {on: pinned(pk), cls: 'pin'}) : ''}</div></div>`; }
+  return h;
+}
+function hOrders() {
+  let h = `<div class="ttl"><h3>Work orders ${G.orders.length}/${maxOrders()}</h3><span class="dim sm">free · change until End day</span></div>`;
+  G.orders.forEach((o, i) => { h += `<div class="ord"><span>${o.kind === 'bury' ? 'Bury' : 'Carry food'}: ${esc(o.what)} · helper from ${esc(hhName(o.from))}</span>${hb('✕', () => G.orders.splice(i, 1), {cls: 'pin'})}</div>`; });
+  const full = G.orders.length >= maxOrders();
+  return h + `<div class="row2">${hb('+ Bury', () => { G.modal = {kind: 'bury', step: 1}; }, {off: full, why: 'No more orders today'})}${hb('+ Carry food', () => { G.modal = {kind: 'carry', step: 1}; }, {off: full, why: 'No more orders today'})}</div>`;
+}
+function hPins() {
+  const names = G.pins.map(k => k[0] === 'h' ? hhName(k.slice(2)) : G.P[+k.slice(2)].name);
+  return `<div class="ttl"><h3>Pins ${G.pins.length}/3</h3></div><p class="${names.length ? 'pinc' : 'dim'}">${names.length ? esc(names.join(' · ')) : 'none yet: a pin is only a reminder'}</p>`;
+}
+function htmlPanel(s, sh) {
+  const k = s.Z / dpr(), old = HP.querySelector('.scroll');
+  if (old && HP.dataset.key) UI.off[HP.dataset.key] = old.scrollTop;
+  const key = 'H-' + G.phase + (G.phase === 'day' ? (UI.sel || G.at) : '');
+  let body = '';
+  if (G.phase === 'dawn') {
+    body += '<div class="ttl"><h2>The dawn report</h2><span class="dim sm">tap a line to find it</span></div>';
+    for (const r of REPORT) { ACTS.push(() => { UI.sel = r.loc; }); body += `<div class="rep${UI.sel === r.loc ? ' sel' : ''}" data-a="${ACTS.length - 1}"><i class="k-${r.k}"></i><span>${esc(r.t)}</span></div>`; }
+    body += hOrders() + hPins();
+    const sel = UI.sel;
+    if (sel && G.H[sel]) { const pk = pinKey('h', sel); body += hb((pinned(pk) ? 'Unpin ' : 'Pin ') + L[sel].n, () => togglePin(pk), {on: pinned(pk), cls: 'wide'});
+      for (const v of G.P.filter(v => v.hh === sel && v.name)) { const q = pinKey('v', v.id); body += hb((pinned(q) ? 'Unpin ' : 'Pin ') + v.name, () => togglePin(q), {on: pinned(q), cls: 'wide'}); } }
+    else body += '<p class="dim">Tap a place on the map to pin its household or its named villager.</p>';
+  } else body += hPlace(UI.sel || G.at);
+  const bar = G.phase === 'dawn' ? hb('Start the day', () => { G.phase = 'day'; UI.sel = null; }, {kind: 'primary'})
+    : hb(`Orders ${G.orders.length}/${maxOrders()}`, () => { G.modal = {list: true, step: 0}; }) + hb('End day', endDay, {cls: 'strong'});
+  HP.innerHTML = `<div class="grip"></div><div class="scroll">${body}</div>${G.msg ? `<div class="toast">${esc(G.msg)}</div>` : ''}<div class="bar">${bar}</div>`;
+  Object.assign(HP.style, {display: 'flex', left: sh.x * k + 'px', top: sh.y * k + 'px', width: sh.w * k + 'px', height: sh.h * k + 'px'});
+  HP.dataset.key = key; HP.querySelector('.scroll').scrollTop = UI.off[key] || 0;
+}
+function hModal() {
+  const m = G.modal; let h;
+  if (m.list) h = hOrders() + hb('Close', () => { G.modal = null; }, {kind: 'ghost', cls: 'wide'});
+  else { const {title, opts} = modalModel(m);
+    h = `<h2>${esc(title)}</h2>` + (G.msg && m.step === 2 ? `<p class="acc">${esc(G.msg)}</p>` : '') +
+      (opts.length ? opts.map(o => hb(o.label, o.go, {off: o.off, why: o.why, cls: 'wide'})).join('') : '<p class="dim">Nothing to choose.</p>') +
+      hb('Cancel', () => { G.modal = null; }, {kind: 'ghost', cls: 'wide'}); }
+  HM.innerHTML = `<div class="card">${h}</div>`; HM.style.display = 'flex';
+}
+function variantH(s) {
+  let y = header(s, 0, 0, s.vw), mapR, sh;
+  if (s.land) { const mw = Math.min(s.vw * .5, 420); mapR = {x: 0, y, w: mw, h: s.vh - y}; sh = {x: mw, y, w: s.vw - mw, h: s.vh - y}; }
+  else { const mh = Math.max(250, Math.min(330, (s.vh - y) * .46)); mapR = {x: 0, y, w: s.vw, h: mh}; sh = {x: 0, y: y + mh, w: s.vw, h: s.vh - y - mh}; }
+  drawMap(s, mapR);
+  s.R(sh.x, sh.y, sh.w, sh.h, C.panel);
+  htmlPanel(s, sh);
+}
+const fire = e => { const b = e.target.closest('[data-a]'); if (!b) return; const f = ACTS[+b.dataset.a]; if (f) { f(); window.__scene().redo(); } };
+HP.addEventListener('click', fire);
+HM.addEventListener('click', e => { if (e.target === HM) { G.modal = null; window.__scene().redo(); return; } fire(e); });
+
 // ================================================================ VARIANT B: ledger
 function variantB(s) {
   let y = header(s, 0, 0, s.vw);
@@ -478,7 +606,7 @@ function variantB(s) {
       yy += 8;
       s.T(x + 10, yy, L[id].n, 15, C.ink, {serif: true, bold: true});
       s.T(x + 10, yy + 20, H ? hhSummary(id) + (H.quar ? ' · QUARANTINED' : '') + (H.hunger !== 'Fed' ? ' · ' + H.hunger : '') :
-        id === 'sick' ? `${people('sick').length} patient(s)` : 'water, gossip, exposure', 11, H && H.quar ? '#e07a6a' : C.dim, {wrap: w - 110});
+        id === 'sick' ? `${people('sick').length} patient(s)` : 'water, gossip, exposure', 11, H && H.quar ? '#d27b6c' : C.dim, {wrap: w - 110});
       s.T(x + w - 44, yy + 2, id === G.at ? 'here' : fmtH(c), 11, id === G.at ? C.accentS : C.dim, {ox: 1});
       // little people strip
       let px = x + w - 44; const ps = people(id).slice(0, 5);
@@ -535,7 +663,7 @@ function chips(s, x, y, w) {
       s.B(xx, 7, cw, 44, l.n, () => { UI.sel = l.id; UI.tile = null; UI.armed = null; UI.armedCost = 0; },
         {sub: here ? 'here' : fmtH(cost(G.at, l.id)), on: sel, size: 11});
       if (sick) s.dot(xx + cw - 6, 9, 5, C.sick); if (dead) s.dot(xx + cw - 17, 9, 5, C.dead);
-      if (G.H[l.id] && pinned(pinKey('h', l.id))) s.T(xx + 4, 9, '★', 10, '#9cc4ec');
+      if (G.H[l.id] && pinned(pinKey('h', l.id))) s.T(xx + 4, 9, '★', 10, '#8fb3c9');
       xx += cw + 6;
     }
     return xx + 4;
@@ -560,7 +688,7 @@ function variantC(s) {
     let yy = 10; const x = 12, w = cardR.w - 24, H = G.H[loc];
     s.T(x, yy, L[loc].n, 20, C.ink, {serif: true, bold: true});
     s.T(x + w, yy + 5, here ? 'you are here' : `${fmtH(cost(G.at, loc))} away`, 11, here ? C.accentS : C.dim, {ox: 1}); yy += 30;
-    if (H) { s.T(x, yy, `${hhSummary(loc)} · ${H.hunger}${H.quar ? ' · QUARANTINED' : ''} · willingness ${H.known ? H.will : '?'}`, 11, H.quar ? '#e07a6a' : C.dim, {wrap: w - 34});
+    if (H) { s.T(x, yy, `${hhSummary(loc)} · ${H.hunger}${H.quar ? ' · QUARANTINED' : ''} · willingness ${H.known ? H.will : '?'}`, 11, H.quar ? '#d27b6c' : C.dim, {wrap: w - 34});
       const pk = pinKey('h', loc); s.B(x + w - 28, yy - 4, 28, 26, pinned(pk) ? '★' : '☆', () => togglePin(pk), {on: pinned(pk), size: 14}); yy += 30; }
     const ps = people(loc);
     if (!ps.length) { s.T(x, yy, loc === 'well' ? 'Nobody lives here. Each household sends one adult for water every day.' : 'No patients.', 12, C.dim, {wrap: w}); yy += 40; }
@@ -571,8 +699,8 @@ function variantC(s) {
       g.lineStyle(sel ? 2 : 1, sel ? C.accent : C.line, 1); g.strokeRoundedRect(tx, ty, tw, th, 8);
       stateDot(s, tx + tw / 2, ty + 22, v, 13);
       s.T(tx + tw / 2, ty + 42, v.name || (v.adult ? 'Adult' : 'Child'), 12, C.ink, {ox: .5, bold: !!v.name});
-      s.T(tx + tw / 2, ty + 58, v.state === 'healthy' && v.mark ? `marked: ${v.mark}` : stateWord(v), 9, v.mark && v.state === 'healthy' ? '#d9c25a' : C.dim, {ox: .5, align: 'center', wrap: tw - 8});
-      if (v.name && pinned(pinKey('v', v.id))) s.T(tx + 6, ty + 4, '★', 11, '#9cc4ec');
+      s.T(tx + tw / 2, ty + 58, v.state === 'healthy' && v.mark ? `marked: ${v.mark}` : stateWord(v), 9, v.mark && v.state === 'healthy' ? '#c4c068' : C.dim, {ox: .5, align: 'center', wrap: tw - 8});
+      if (v.name && pinned(pinKey('v', v.id))) s.T(tx + 6, ty + 4, '★', 11, '#8fb3c9');
       s.tap(tx, ty, tw, th, () => { UI.tile = sel ? null : v.id; UI.armed = null; UI.armedCost = 0; });
     });
     yy += Math.ceil(ps.length / cols) * (th + 8);
@@ -706,7 +834,7 @@ function engineScreen(s) {
   s.B(cx - 80, y + 120, 160, 40, 'Play again', () => { UI.overlay = false; G = freshState(); UI.sel = null; UI.open = {}; UI.off = {}; }, {kind: 'primary'});
 }
 
-const VARIANTS = {A: variantA, B: variantB, C: variantC};
+const VARIANTS = {A: variantA, H: variantH, B: variantB, C: variantC};
 // route the modal through the list wrapper
 function ordersModalRouter(s) { return ordersModalWrap(s); }
 
@@ -714,17 +842,17 @@ function ordersModalRouter(s) { return ordersModalWrap(s); }
 const canvas = document.getElementById('c');
 const dpr = () => Math.min(3, window.devicePixelRatio || 1);
 const game = new Phaser.Game({type: Phaser.WEBGL, canvas, parent: null, width: Math.round(canvas.clientWidth * dpr()), height: Math.round(canvas.clientHeight * dpr()),
-  backgroundColor: '#15120f', scale: {mode: Phaser.Scale.NONE}, audio: {noAudio: true}, banner: false, autoFocus: false, input: {keyboard: false}, scene: [Main]});
+  backgroundColor: '#0a0e0c', scale: {mode: Phaser.Scale.NONE}, audio: {noAudio: true}, banner: false, autoFocus: false, input: {keyboard: false}, scene: [Main]});
 window.__scene = () => game.scene.getScene('main');
 new ResizeObserver(() => { const w = Math.round(canvas.clientWidth * dpr()), h = Math.round(canvas.clientHeight * dpr());
   if (w && h && (w !== game.scale.width || h !== game.scale.height)) { game.scale.resize(w, h); const sc = window.__scene(); if (sc) sc.needs = true; } }).observe(canvas);
-const order = ['A', 'B', 'C'];
+const order = ['A', 'H']; if (!order.includes(UI.variant)) UI.variant = 'A';
 function syncBar() {
   document.getElementById('lab').innerHTML = `<b>${UI.variant}</b> ${VNAME[UI.variant]}`;
   document.querySelectorAll('[data-ph]').forEach(b => b.classList.toggle('on', b.dataset.ph === G.phase));
   try { const q = new URLSearchParams(location.search); q.set('variant', UI.variant); history.replaceState(null, '', '?' + q); } catch (e) {}
 }
-function setVariant(d) { UI.variant = order[(order.indexOf(UI.variant) + d + 3) % 3]; UI.armed = null; UI.armedCost = 0; G.modal = null; window.__scene().redo(); }
+function setVariant(d) { UI.variant = order[(order.indexOf(UI.variant) + d + order.length) % order.length]; UI.armed = null; UI.armedCost = 0; G.modal = null; window.__scene().redo(); }
 document.getElementById('prev').onclick = () => setVariant(-1);
 document.getElementById('next').onclick = () => setVariant(1);
 document.querySelectorAll('[data-ph]').forEach(b => b.onclick = () => { G.phase = b.dataset.ph; G.modal = null; UI.overlay = false; if (G.phase === 'dawn') UI.step = 0; window.__scene().redo(); });
