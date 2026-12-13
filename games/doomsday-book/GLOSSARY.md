@@ -88,3 +88,37 @@ _Avoid_: Patient zero, index case
 What the historian learns at the start of each day: who is sick, who died, who recovered, and the exposure marks.
 _Avoid_: Status screen, summary, news
 
+
+### The day
+
+**Hour**:
+The historian's working time; each day has a fixed number, spent on walking and actions and never got back.
+_Avoid_: Action point, energy, stamina, AP
+
+**Dawn planning**:
+The moment after the **dawn report** when the historian gives the day's **work orders** and sets her **pins**.
+_Avoid_: Morning phase, planning screen, setup
+
+**Pin**:
+A household or **villager** the historian marks as one of today's priorities; a reminder only.
+_Avoid_: Priority, target, bookmark, flag
+
+**Dusk**:
+The end of the day, when **work orders** are carried out, **roles** do their work and the plague moves on.
+_Avoid_: Night, end turn, resolution
+
+**Work order**:
+A task the historian gives a **helper**, carried out at **dusk**; a few each day.
+_Avoid_: Command, job, assignment, task card
+
+**Helper**:
+A healthy **adult** sent to carry out a **work order**.
+_Avoid_: Worker, volunteer, minion, unit
+
+**Quarantine**:
+A **household** shut in its home until the historian lifts it: no water trips, no work, food only by delivery.
+_Avoid_: Lockdown, isolation, sealing
+
+**Mass**:
+The church service; the one gathering in a **run**, unless the priest is asked to cancel it.
+_Avoid_: Service, gathering, sermon
