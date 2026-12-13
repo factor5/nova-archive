@@ -10,6 +10,22 @@ The player-facing language of the Doomsday Book game: a stranded historian nursi
 One game from the first dawn to the end, in a village whose hidden start differs every time.
 _Avoid_: Game, level, playthrough, campaign
 
+**The net**:
+The way home for the historian; it opens after the last **dusk** and ends the **run**.
+_Avoid_: Portal, time machine, rescue, extraction
+
+**Living**:
+A **villager** still in the village when the **run** ends, sick or well; their number is the score.
+_Avoid_: Survivors, saved, alive count
+
+**Whole household**:
+A **household** with no member dead and still in the village when the **run** ends.
+_Avoid_: Intact family, kept together, complete household
+
+**Reckoning**:
+The record shown when the **run** ends: each **named villager**'s fate and what became of each **household**.
+_Avoid_: Ending, epilogue, results, summary
+
 ### The village
 
 **Location**:
