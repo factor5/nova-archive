@@ -1,7 +1,7 @@
 # Resources and cooperation
 
 Type: grilling
-Status: open
+Status: claimed (wayfinder-doomsday-village-06-resources-and-cooperation)
 Blocked by: 02, 05
 
 ## Question
