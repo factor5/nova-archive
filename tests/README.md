@@ -173,9 +173,11 @@ Later: Firestore rules tests with the Firebase emulator (`@SY-30`) and visual sn
 ## Browser-free checks
 
 `python3 tests/support/check_repo.py` implements the scenarios in `12-data-integrity.feature`
-(plus the version/precache consistency in `10-offline-and-updates.feature` PW-11).
+(plus the version/precache consistency in `10-offline-and-updates.feature` PW-11) and the repo rules for games: DI-17 (layering, `games/README.md` 4.0), DI-18 (the catalog and each package's files) and DI-19 (a game's `sim/` stays plain JavaScript).
 `python3 tests/support/gen_facts.py --check` confirms `tests/fixtures/facts.json` matches `data.json`.
 `check_waits.py` is the fixed-wait ratchet. `check_affected.py` pins the scenario selection rules of `tools/affected.py`. `check_bump.py [BASE]` fails when a branch changes served files without a version bump,
 and `check_commits.py [BASE]` rejects merge commits, leftover fixup/WIP commits and subjects outside the house style (BASE defaults to `origin/main`;
 the CI job **tests / conventions** runs both against the PR base).
 All exit non-zero on failure and need no browser; `tools/check.sh fast` runs them all, and they are the first CI step.
+
+**Simulation tests in Node.** A game that splits its rules into `games/<slug>/sim/` tests them in `games/<slug>/tests/sim/*.test.js` with Node's own runner (`node --test`, Node from `.nvmrc`, no dependencies). `tools/check.sh` (every mode but `regression`) runs them for each game changed since the base, and for every game with `full`. Rules and logic only, never tuning values.

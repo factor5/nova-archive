@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Browser-free checks for 12-data-integrity.feature (DI-01..16). Exit 1 on any failure."""
+"""Browser-free checks for 12-data-integrity.feature (DI-01..16) and the repo rules DI-17..19. Exit 1 on any failure."""
 import glob, json, os, re, subprocess, sys, tempfile
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 P = lambda *a: os.path.join(R, *a)
@@ -49,7 +49,15 @@ for ref in re.findall(r'(?:href|src)="([^"#:]+?)(?:\?[^"]*)?"', html):
 mf = json.load(open(P('manifest.webmanifest')))
 for i in mf.get('icons', []): ok(os.path.exists(P(i['src'])), 'DI-12 icon %s' % i['src'])
 GAME_JS = [f for f in glob.glob(P('games','**','*.js'), recursive=True) + glob.glob(P('games','**','*.mjs'), recursive=True)]
-def imports(src): return re.findall(r"from\s+'(\.[^']+)'", src) + re.findall(r"import\('(\.[^']+)'\)", src)
+# Relative import specifiers in either quote style, spaced or minified: from './x', from"./x", import('./x'), import ("./x").
+# A dynamic import with a computed specifier (import(a ? './x' : './y')) is read for each quoted path inside it.
+IMP = re.compile(r"""(?:\bfrom\s*|\bimport\s*)(['"])(\.[^'"]+)\1""")
+DYN = re.compile(r'\bimport\s*\(([^)]*)\)')
+def imports(src):
+    found = [m.group(2) for m in IMP.finditer(src)]
+    for m in DYN.finditer(src):
+        found += [x[1] for x in re.findall(r"""(['"])(\.[^'"]+)\1""", m.group(1))]
+    return found
 for f in glob.glob(P('js','*.js')) + GAME_JS:
     src = open(f).read()
     for imp in imports(src):
@@ -69,6 +77,17 @@ for f in GAME_JS:
         ok(inside(tgt, games_dir), 'DI-17 games/ must not import from the app: %s in %s' % (imp, f))
         if pkg not in ('engine', 'catalog.js'):
             ok(inside(tgt, os.path.join(games_dir, pkg)), 'DI-17 a game imports only from its own package: %s in %s' % (imp, f))
+# DI-19 a game's simulation (games/<slug>/sim/) is plain JavaScript: it imports only from its own sim/ folder (any quote style,
+# bare names included) and uses no page, renderer, wall clock or unseeded randomness (games/README.md 4.0).
+for sim in glob.glob(P('games','*','sim')):
+    for f in glob.glob(os.path.join(sim, '**', '*.js'), recursive=True) + glob.glob(os.path.join(sim, '**', '*.mjs'), recursive=True):
+        src = open(f).read(); name = os.path.relpath(f, R)
+        code = re.sub(r'/\*.*?\*/|//[^\n]*', '', src, flags=re.S)   # comments may name what the rule forbids
+        for spec in re.findall(r"""(?:\bfrom\s*|\bimport\s*\(?\s*)(['"])([^'"]+)\1""", code):
+            tgt = os.path.normpath(os.path.join(os.path.dirname(f), spec[1]))
+            ok(spec[1].startswith('.') and (tgt == sim or inside(tgt, sim)), 'DI-19 sim/ imports only from sim/: %s in %s' % (spec[1], name))
+        for word in ('window', 'document', 'Phaser', 'Math.random', 'Date.now'):
+            ok(not re.search(r'(?<![\w.$])' + re.escape(word) + r'(?![\w$])', code), 'DI-19 sim/ must not use %s: %s' % (word, name))
 # DI-18 the catalog is current and every game package has its files
 sys.dont_write_bytecode = True
 sys.path.insert(0, P('tools'))

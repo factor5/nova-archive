@@ -19,6 +19,14 @@ step 'Facts match the data';            python3 tests/support/gen_facts.py --che
 step 'Repository checks';               python3 tests/support/check_repo.py
 step 'Affected-scenario selection';     python3 tests/support/check_affected.py
 step 'No new fixed waits in tests';     python3 tests/support/check_waits.py
+# Simulation tests in Node (games/<slug>/tests/sim/*.test.js): for each game changed since the base, or every game with FULL=1.
+for t in games/*/tests/sim; do
+  [ -d "$t" ] || continue; g="${t%/tests/sim}"
+  if [ -n "${FULL:-}" ] || ! git rev-parse -q --verify "$base" >/dev/null \
+     || [ -n "$( { git diff --name-only "$base"...HEAD; git status --porcelain --untracked-files=all | cut -c4-; } | grep "^$g/" )" ]; then
+    step "Simulation tests: $g";        node --test "$t"/*.test.js
+  fi
+done
 if git rev-parse -q --verify "$base" >/dev/null; then
   step "Version bump against $base";    python3 tests/support/check_bump.py "$base"
   step "Commits since $base";           python3 tests/support/check_commits.py "$base"
