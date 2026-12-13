@@ -1,7 +1,7 @@
 # Balance simulation
 
 Type: grilling
-Status: open
+Status: claimed (wayfinder-doomsday-village-20-balance-simulation)
 
 ## Question
 
