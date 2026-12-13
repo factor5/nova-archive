@@ -60,7 +60,8 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
   /* A title card, or with reduced motion none: mid() and done() run at once. */
   function card(title, mid, done = () => {}) {
     const sc = scenes['db-card'];
-    if (reducedMotion || !sc || !sc.show) { mid(); redraw(); done(); return; }
+    // no card: unlock taps too, since the first dawn locks them before the card scene may have booted
+    if (reducedMotion || !sc || !sc.show) { ui.busy = false; mid(); redraw(); done(); return; }
     ui.busy = true;
     snd.swell();
     sc.show(title, () => { mid(); redraw(); }, () => { ui.busy = false; done(); redraw(); });
