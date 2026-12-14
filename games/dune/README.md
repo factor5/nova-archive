@@ -15,7 +15,7 @@ The pilot book game. This folder is its self-contained package. General rules an
 | Settings | Difficulty, joystick size, silent ring, hunting mark, start at level (section 11) |
 | Sound and vibration | `sounds.js` (section 9) |
 | Frame | `frame.css` |
-| Tests | `tests/dune.feature`, `tests/steps_dune.py` (section 8) |
+| Tests | `tests/dune.feature`, `tests/steps.js` (Playwright Test, project `game-dune`) (section 8) |
 
 ## 2. Plot moments (approved by the author)
 Drafted from the Wikipedia plot section of *Dune* (novel) in our own words; no names, generic terms for places and peoples ("the desert planet", "the desert people").

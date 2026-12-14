@@ -173,7 +173,7 @@ Each game is a folder `games/<slug>/`:
 | `frame.css` | Decorative frame (if `frame` is set) |
 | `README.md` | The game's spec: plot moments, text, design, frame, tuning, difficulty and settings, playtest log, tests |
 | `POSTPONED.md` | Postponed ideas, each with where it came from, why it waits and its return trigger (see below) |
-| `tests/<slug>.feature`, `tests/steps.js` | Game-specific scenarios and steps (`tests/steps_<slug>.py` for a game still on pytest-bdd) |
+| `tests/<slug>.feature`, `tests/steps.js` | Game-specific scenarios and steps (Playwright Test, project `game-<slug>`) |
 | `assets/` | Files the game needs, if any |
 
 **Postponed ideas** (author, 2026-12-12): an idea the author puts off rather than drops is never lost. It goes into the game's `POSTPONED.md` in the same commit as the decision, with where it came from, why it waits and its return trigger: *Next playtest*, *After playtest 2* (the scope rule, 9.3) or *When <decision> is made*. At each playtest `/playtest-notes` lists the ideas whose trigger has come and the author decides for each: keep waiting, drop it, or start on it now. Returning is the author's choice; a dropped idea moves to the file's **Dropped** table with the reason and is never deleted.
@@ -200,10 +200,10 @@ Each game is a folder `games/<slug>/`:
 
 ## 9. Test plan and process
 
-### 9.1 Automated (Playwright Test, pytest-bdd while the games move)
+### 9.1 Automated (Playwright Test)
 - `tests/features/13-games.feature` covers the shared shell: beta switch, Play, frame stylesheet, start screen, pause, resume and restart, auto-pause, back by button and by browser, best score, phone layout, the sound button (mute, kept, M key), audio stopping on pause and in the background, the vibration switch and the Settings panel (GM-21, GM-44; a game's difficulty and options are tested with the game), the game icon on book cards, and a released game showing without the switch (GM-24). These scenarios serve a test copy of the catalog in which Icebreaker is beta, so they drive the beta switch whatever the real catalog holds (step "Icebreaker is a beta game in a test catalog" in `tests/steps/games.js`). GM-43 (with Icebreaker's scenarios) checks, with the real catalog, that the About page offers the switch only while a game is in beta.
-- Steps any game can use (moving with the keyboard, turning the phone, the play area filling a wide screen, the game over screen, the best score, the sound log) live in `tests/steps/games.js`, and also in `tests/steps/games.py` while a game still runs on pytest-bdd ([the plan](../plans/playwright-test-migration/map.md)). A game on Playwright Test has its own project, `game-<slug>`, which loads `tests/fixtures.js`, `tests/steps/common.js`, `tests/steps/games.js` and the game's `tests/steps.js` only; moved so far: *Long Tour*, *Icebreaker*, *The Weight of the Living*.
-- Each game keeps its own scenarios in `games/<slug>/tests/`; `tests/test_features.py` and `tests/conftest.py` pick them up, `-m game_<slug>` runs one game's and `-m f13` all game tests. A change inside one game's folder runs only that game's scenarios and the shell's (`tools/affected.py`, `tests/README.md` "Affected scenarios").
+- Steps any game can use (moving with the keyboard, turning the phone, the play area filling a wide screen, the game over screen, the best score, the sound log) live in `tests/steps/games.js`. Each game has its own Playwright Test project, `game-<slug>`, which loads `tests/fixtures.js`, `tests/steps/common.js`, `tests/steps/games.js` and the game's `tests/steps.js` only.
+- Each game keeps its own scenarios in `games/<slug>/tests/`; `playwright.config.js` lists them in the game's project, and `npx playwright test --project game-<slug>` runs one game's. A change inside one game's folder runs only that game's scenarios and the shell's (`tools/affected.py`, `tests/README.md` "Affected scenarios").
 - Per game: a smoke check with a **fixed random seed** (loads, responds to input, a run can end) and tests for game logic that could break silently.
 - **No fixed waits:** steps wait for a game state (`window.__gameState()`) and set speed and seed with `window.__gameTest`, so a test is not a race against the worm on a slow machine (repo check `check_waits.py`).
 - **What gets an automated test:** the shell and wiring, and logic that could break silently. **Tuning values** (speeds, ranges, curves) get no tests: they change on purpose after playtests, and the author's playtests check them.
@@ -265,5 +265,5 @@ GitHub Pages serves only `main`, so pull requests cannot be tried on the phone b
 ## 13. Constraints from the existing app
 - Static site on GitHub Pages, ES modules, no build step (`js/`, `css/`, `tools/bump.py` keeps the version consistent).
 - Installable Android PWA with a service worker (network first for same-origin files, cache fallback).
-- Tests: pytest-bdd with Playwright (`tests/`), smoke scenarios gate merges via CI.
+- Tests: Gherkin scenarios on Playwright Test (`tests/`), smoke scenarios gate merges via CI.
 - `tools/bump.py` precaches the top-level `css/*.css` and `js/*.js` plus `games/catalog.js`; the engine and game packages stay out of the precache (4.7). Keep the bridge and the catalog small, since every install downloads them.

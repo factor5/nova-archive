@@ -1,0 +1,1058 @@
+// Steps for games/dune/tests/dune.feature (Spice Run), in the game-dune project only.
+// Shared helpers and steps (playing, moving, turning the phone, the settings, the best score, the sound log) come from
+// tests/steps/games.js. window.__gameState() returns the run: the player (x, y, noise, onRock, carried...), worms (and
+// worm, the first), the storm, spice, the level and its card, the buttons drawn in the canvas, and the test view size.
+// Through window.__gameTest.game (opts below) a scenario sets the start level and changes tuning values for the test
+// (a still storm, a worm that always hears you...), so the checks are the game's rules, never its tuned numbers
+// (games/README.md 9.1). No fixed waits: steps wait for drawn frames or for the game state.
+import { expect } from '@playwright/test';
+import { Given } from '../../../tests/fixtures.js';
+import { T } from '../../../tests/steps/common.js';
+import { GAME, state, audio, phase, frames, startPlaying } from '../../../tests/steps/games.js';
+
+const RUN = 60_000; // ms: a whole run at test speed
+/** Fails with the given details when cond is false. */
+const ok = (cond, ...info) => expect(cond, JSON.stringify(info)).toBe(true);
+const play = (env, opts, speed = 3) => startPlaying(env, 'Spice Run', speed, undefined, opts);
+const dist = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+/** p lies on rock o (within pad more than its radius). */
+const on = (p, o, pad = 0) => dist(p, o) < o.r + pad;
+const same = (p, q) => !!p && Math.abs(p.x - q.x) < 1 && Math.abs(p.y - q.y) < 1;
+const nearest = (s, list) => list.reduce((a, b) => (dist(b, s) < dist(a, s) ? b : a));
+// the worm and the player touch at this distance (wormR + playerR in tuning.js); not a tuning check, only "it was on top of you"
+const TOUCH = 22;
+
+/** Walk with the arrow keys toward target(state) until done(state) or the run ends. tap: short key taps with the keys up
+ *  between them, so the player moves only while a tap lasts (on a loaded machine a check can take long, and with keys held
+ *  the player would run on meanwhile and could pass right over a rock); otherwise the keys stay held. near: how close is there. */
+async function walk(env, done, target, { tap = false, near = 4 } = {}) {
+  const kb = env.page.keyboard, held = new Set();
+  const hold = async keys => {
+    for (const k of [...held]) if (!keys.has(k)) { await kb.up(k); held.delete(k); }
+    for (const k of keys) if (!held.has(k)) { await kb.down(k); held.add(k); }
+  };
+  for (let i = 0; i < 600; i++) {
+    const s = await state(env);
+    if (!s.alive || done(s)) break;
+    const p = target(s), dx = p.x - s.x, dy = p.y - s.y, keys = new Set();
+    if (Math.abs(dx) > near) keys.add(dx > 0 ? 'ArrowRight' : 'ArrowLeft');
+    if (Math.abs(dy) > near) keys.add(dy > 0 ? 'ArrowDown' : 'ArrowUp');
+    await hold(keys);
+    await frames(env, 1); // a tap lasts one drawn frame, the shortest the game is sure to see
+    if (tap) await hold(new Set());
+  }
+  await hold(new Set());
+}
+const tapWalk = (env, done, target) => walk(env, done, target, { tap: true, near: 3 });
+/** Walk silently to the nearest spice until done(state). */
+const walkToSpice = (env, done) => walk(env, done, s => nearest(s, s.spice));
+
+/** Wait until cond holds or the run ends: cond is JS over s = __gameState() and a = arg (JSON), checked in the page. */
+const until = (env, cond, arg = null, timeout = T) => env.page.waitForFunction(
+  `((s, a) => !s.alive || (${cond}))(window.__gameState(), ${JSON.stringify(arg)})`, null, { timeout });
+
+/** About 6 s of play at 3x speed, sampled every few frames. */
+async function sample(env, n = 120) {
+  env.samples = [];
+  for (let i = 0; i < n; i++) { env.samples.push(await state(env)); await frames(env, 3); }
+}
+
+/** Tap a button drawn in the canvas: state() gives it in canvas pixels, mapped here to the page. */
+async function tapButton(env, which) {
+  const s = await state(env), b = s.buttons.find(x => x.id === which);
+  ok(!!b, which, s.buttons);
+  const c = await env.page.locator('#gCanvas').boundingBox(), f = c.width / s.view.w;
+  await env.page.mouse.click(c.x + b.x * f, c.y + b.y * f);
+  await frames(env, 6);
+}
+
+async function dragFromMiddle(env, dx, at = 0.5) {
+  const b = await env.page.locator('#gCanvas').boundingBox();
+  const cx = b.x + b.width * at, cy = b.y + b.height * 0.6, m = env.page.mouse;
+  await m.move(cx, cy); await m.down(); await m.move(cx + dx, cy, { steps: 6 });
+  return [cx + dx, cy];
+}
+
+// ---------------------------------------------------------------- moving and noise
+Given(/^I drag far to the left on the play area and hold$/, async ({ env }) => {
+  env.x0 = (await state(env)).x;
+  await dragFromMiddle(env, -120, 0.6);
+  await frames(env, 30);
+});
+
+Given(/^the noise meter is above the worm's hearing level$/, async ({ env }) => {
+  const n = (await state(env)).noise;
+  await env.page.mouse.up();
+  ok(n > 0.3, n);
+});
+
+Given(/^I drag far to the right, then move my thumb back a little to the left and hold$/, async ({ env }) => {
+  // start at 20% of the width, push 260 px right (past the 110 px edge, so the base follows),
+  // then come back 200 px: a clear left drag if the base followed (a fixed base would still be 60 px to the left of the thumb)
+  const [x, y] = await dragFromMiddle(env, 140, 0.2);
+  await env.page.mouse.move(x + 120, y, { steps: 6 });
+  await frames(env, 12);
+  env.x0 = (await state(env)).x;
+  await env.page.mouse.move(x + 120 - 200, y, { steps: 4 });
+  // wait for the game to move the player: on a loaded machine half a second can be a single frame (CI on #47).
+  // A fixed base would keep the drag to the right, so the player would never come back left and the next step fails
+  await until(env, 's.x < a', env.x0 - 10, 8000).catch(e => { if (e.name !== 'TimeoutError') throw e; });
+});
+
+Given(/^the player has moved left since the turn$/, async ({ env }) => {
+  const x = (await state(env)).x;
+  await env.page.mouse.up();
+  ok(x < env.x0 - 10, env.x0, x);
+});
+
+// ---------------------------------------------------------------- a run
+Given(/^I wait for the run to end$/, async ({ env, $testInfo }) => {
+  $testInfo.slow(); // the rest of the run at test speed
+  // walk to the nearest spice once (so the score is above 0), then stand still until the storm or the worm ends the run
+  await walkToSpice(env, s => s.score >= 1);
+  await expect(env.page.locator(GAME)).toHaveAttribute('data-phase', 'over', { timeout: RUN });
+  env.final = Number(await env.page.locator('#gFinal').innerText());
+});
+
+Given(/^the game is still running with the player on the screen$/, async ({ env }) => {
+  await phase(env, 'play');
+  const s = await state(env), c = await env.page.locator('#gCanvas').boundingBox();
+  ok(s.alive && s.y > s.storm, s);
+  // world units: the shorter side is 360, so the world is 360 high and wider than tall
+  ok(s.x >= 0 && s.x <= 360 * c.width / c.height + 1 && s.y >= 0 && s.y <= 361, s, c);
+});
+
+Given(/^the game over screen says "([^"]+)", the time played and the near misses$/, async ({ env }, t) => {
+  // README.md 10.4: "Reached level N · m:ss · n near misses", the time and count as the game kept them
+  const el = env.page.locator('#gPanel .gdetail');
+  const esc = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  await expect(el).toHaveText(new RegExp(`^${esc} · \\d+:\\d\\d · \\d+ near miss(es)?$`), { timeout: T });
+  const s = await state(env), secs = Math.floor(s.t), n = s.nearMisses;
+  const want = `${t} · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} · ${n} near ${n === 1 ? 'miss' : 'misses'}`;
+  expect(await el.innerText()).toBe(want);
+});
+
+Given(/^the game over screen says "([^"]+)"$/, async ({ env }, t) => {
+  await expect(env.page.locator('#gPanel .gdetail')).toHaveText(t, { timeout: T });
+});
+
+Given(/^the game over screen is headed "([^"]+)"$/, async ({ env }, t) => {
+  await expect(env.page.locator('#gPanel h2')).toHaveText(t, { timeout: T });
+});
+
+// ---------------------------------------------------------------- settings that reach the game
+Given(/^the game has the silent ring (on|off)$/, async ({ env }, v) => {
+  await phase(env, 'play');
+  const s = await state(env);
+  ok(s.ring === (v === 'on'), s);
+  env.joy0 ??= s.joyR;
+});
+
+Given(/^the game shows the hunting mark "(on|off)"$/, async ({ env }, v) => {
+  await phase(env, 'play');
+  const s = await state(env);
+  ok(s.mark === (v === 'on'), s);
+});
+
+Given(/^the joystick is larger than before$/, async ({ env }) => {
+  const r = (await state(env)).joyR;
+  ok(r > env.joy0, r, env.joy0);
+});
+
+// Start at level (a playtest setting): the run starts at the chosen level
+Given(/^the run is under way in level (\d+)$/, async ({ env }, n) => {
+  await phase(env, 'play');
+  const s = await state(env);
+  ok(s.alive && !s.card && s.level === Number(n) && s.levelSpice === 0, s);
+});
+
+// ---------------------------------------------------------------- levels (levels-spec.md)
+// These tests check the level wiring, so through the test hook they set one spice per level (no level target, a tuning
+// value, is assumed) and a worm that stays where it surfaces (so it cannot end the run by chance while the test waits).
+const ONE_SPICE = () => ({ wormRoam: 0, wormHunt: 0, wormHuntLoud: 0, targets: [1] });
+
+Given(/^I am playing "Spice Run" fast with one spice per level( and a long vision card)? from the Dune book page$/, async ({ env }, long) => {
+  const tuning = ONE_SPICE();
+  // a long card for tapping: at 3x speed its 8 s last under 3 s, which a loaded test machine can miss before the tap lands
+  if (long) tuning.cardSeconds = 60;
+  await play(env, { tuning });
+});
+
+// Harder levels (levels-spec.md 2.8): the level-5 switch, not how much faster the worm is (a tuning value).
+// Two worms (levels-spec.md 2.10): "a second worm that comes soon" brings it in 3 s into the level instead of waiting the
+// tuned time (at 3x speed about 1 s), so the test checks that it comes and where, not when.
+Given(/^I am playing "Spice Run" fast from level (\d+) with one spice per level( and a second worm that comes soon)?$/, async ({ env }, n, two) => {
+  const tuning = ONE_SPICE();
+  if (two) tuning.worm2At = 3;
+  await play(env, { level: Number(n), tuning });
+});
+
+Given(/^level (\d+) keeps one worm$/, async ({ env }, n) => {
+  // longer than the second worm takes to come in level 7 here (3 s of game time)
+  const t0 = (await state(env)).t;
+  await until(env, 's.t > a', t0 + 6);
+  const s = await state(env);
+  ok(s.alive && !s.card && s.level === Number(n) && !s.two, s);
+  expect(s.worms.length, JSON.stringify(s.worms)).toBe(1);
+});
+
+Given(/^level 7 starts with one worm$/, async ({ env }) => {
+  const s = env.afterCard;
+  ok(s.alive && !s.card && s.level === 7 && s.two, s);
+  expect(s.worms.length, JSON.stringify(s.worms)).toBe(1);
+});
+
+Given(/^I wait for the second worm$/, async ({ env }) => { await until(env, 's.worms.length > 1', null, 20_000); });
+
+Given(/^a second worm surfaced away from me and from the first worm$/, async ({ env }) => {
+  const s = await state(env);
+  ok(s.alive && s.worms.length === 2 && s.worms[1].second && !s.worms[0].second, s);
+  const w1 = s.worms[0], w2 = s.worms[1].start;
+  // not a tuning check: only that it did not come up on top of you or of the first worm
+  ok(dist(w2, s) > 3 * TOUCH && dist(w2, w1) > 3 * TOUCH, w2, s.x, s.y, w1);
+  for (const o of s.rocks) ok(!on(w2, o), w2, o);
+});
+
+Given(/^level (\d+) has no water and the usual hearing$/, async ({ env }, n) => {
+  const s = await state(env);
+  ok(s.alive && !s.card && s.level === Number(n), s);
+  ok(s.flask === null && !s.carried && !s.sharper, s);
+});
+
+Given(/^level (\d+) has a flask of water on the sand and the sharper hearing$/, async ({ env }, n) => {
+  const s = await state(env);
+  ok(s.alive && !s.card && s.level === Number(n), s);
+  ok(s.flask !== null && s.sharper, s);
+  for (const o of s.rocks) ok(!on(s.flask, o), s.flask, o);
+});
+
+Given(/^level (\d+) has the (usual|faster) worm$/, async ({ env }, n, which) => {
+  const s = await state(env);
+  ok(s.alive && !s.card && s.level === Number(n), s);
+  ok(s.faster === (which === 'faster'), s);
+});
+
+Given(/^level (\d+) is played (at night|by day)$/, async ({ env }, n, when) => {
+  const s = await state(env);
+  ok(s.alive && !s.card && s.level === Number(n), s);
+  ok(s.night === (when === 'at night'), s);
+});
+
+Given(/^the vision card names "([^"]+)"$/, async ({ env }, t) => {
+  const s = await state(env);
+  ok(s.card && s.cardNext === t, s);
+});
+
+Given(/^I wait for the storm to move in$/, async ({ env }) => {
+  // far enough in that "back at its start" is a clear jump, well short of the player
+  await until(env, 's.storm > s.stormStart + 80', null, 20_000);
+  const s = await state(env);
+  ok(s.alive, s);
+});
+
+Given(/^I collect spice until the level is cleared$/, async ({ env }) => {
+  await walkToSpice(env, s => s.card);
+  const s = await state(env);
+  ok(!!s.card, s);
+});
+
+Given(/^the vision card shows and the run's clock is stopped$/, async ({ env }) => {
+  const a = await state(env);
+  await frames(env, 18);
+  const b = await state(env);
+  ok(a.card && b.card && b.alive, b);
+  ok(b.level === 1 && b.levelSpice === b.target, b);
+  ok(a.t === b.t && a.storm === b.storm && JSON.stringify(a.worm) === JSON.stringify(b.worm), a, b);
+  env.cardStorm = b.storm;
+});
+
+Given(/^I tap the vision card until it goes$/, async ({ env }) => {
+  const b = await env.page.locator('#gCanvas').boundingBox();
+  for (let i = 0; i < 100 && (await state(env)).card; i++) {
+    await env.page.mouse.click(b.x + b.width / 2, b.y + b.height * 0.8);
+    await frames(env, 6);
+  }
+  env.afterCard = await state(env);
+});
+
+Given(/^level 2 is under way with the storm back at its start$/, async ({ env }) => {
+  const s = env.afterCard;
+  ok(!s.card && s.alive && s.level === 2 && s.levelSpice === 0, s);
+  ok(s.storm < s.stormStart + 20 && s.stormStart + 20 < env.cardStorm, s.storm, s.stormStart, env.cardStorm);
+  await phase(env, 'play');
+});
+
+Given(/^the vision card was ended by the tap$/, async ({ env }) => {
+  expect((await state(env)).cardEnd).toBe('tap');
+});
+
+// ---------------------------------------------------------------- rocks and diving (levels-spec.md 2.5 and 2.7)
+// Through the test hook the run starts at the given level and the storm stands still. A worm that always hears you hunts
+// you the whole time and is slow enough that walking to a rock is not a race; one that never hears you only roams.
+// "Dives quickly" makes it dive soon and often (and "stays under" keeps it under), so a test sees dives without waiting;
+// the checks are the rock and diving rules, not tuning.
+Given(/^I am playing "Spice Run" fast from level (\d+) with (still worms that always hear me|a (?:slow )?worm that (?:always|never) hears me)( and dives quickly)?( and stays under)?( and never dives)?( and a second worm that comes soon)?(?: and a device that beats (long|briefly))?( and a wide near-miss range)?$/,
+  async ({ env }, n, who, dives, stay, nodive, two, beat, wide) => {
+    const still = who.startsWith('still'), slow = who.includes('slow');
+    const ear = still || who.includes('always') ? 'always' : 'never';
+    if (still) nodive = true;
+    const tuning = { stormSpeed: 0, ...(ear === 'always' ? { hearAt: -1, wormHunt: 25, wormHuntLoud: 0 } : { hearAt: 2 }) };
+    if (nodive) tuning.diveEvery = [1000, 1000];
+    // the warning ring lasts 3 s here, so the test's checks (coarse on a loaded machine) always see it before the worm comes up
+    if (dives) Object.assign(tuning, { diveEvery: [0.3, 0.3], diveFor: stay ? [100, 100] : [1, 1], surfaceWarn: 3 });
+    // level 7 runs at the difficulty cap with the faster worm (about 2x level 1), so a slower hunt keeps the walk to the rock
+    // from being a race, as it is in level 1 (not a tuning check)
+    if (two) Object.assign(tuning, { worm2At: 0.5, wormHunt: 12 });
+    if (still) Object.assign(tuning, { wormRoam: 0, wormHunt: 0 });
+    // slower still where a test checks something between picking up the flask and pouring it, so the worm cannot win that
+    // race (and the puddle lasts until it gets there)
+    if (slow) Object.assign(tuning, { wormHunt: 10, puddleLast: 120 });
+    // the device (levels-spec.md 2.9): beating long enough for slow test worms to reach it, or briefly so a test sees it run out
+    if (beat) tuning.deviceBeat = beat === 'long' ? 200 : 4;
+    // the device may lie on a rock toward the worms, so slower still: the walk there and back to a rock is not a race
+    if (beat === 'long') tuning.wormHunt = 4;
+    // near misses (README.md 10.4): a range wide enough that the test sees the worm inside it, not a check of its size
+    if (wide) tuning.nearMiss = 5;
+    env.level = Number(n);
+    await play(env, { level: env.level, tuning });
+    if (two) await env.page.waitForFunction(() => window.__gameState().worms.length > 1, null, { timeout: 10_000 });
+  });
+
+Given(/^rocks lie on the sand, away from the spice and from where the worm surfaced$/, async ({ env }) => {
+  const s = await state(env);
+  ok(s.level === env.level && s.rocks.length >= 1 && s.rocks.length <= 3, s);
+  for (const o of s.rocks) {
+    ok(!on(s.worm.start, o), s.worm.start, o);
+    ok(!on(s, o), s.x, s.y, o);
+    for (const p of s.spice) ok(!on(p, o), p, o);
+  }
+});
+
+Given(/^I walk onto (?:the nearest|a nearby) rock and stay there(?: while the worm (?:hunts me|roams))?$/, async ({ env }) => {
+  let s = await state(env);
+  // the rock you reach with the most room before the nearer worm (the nearest one may lie toward a worm that already hunts you)
+  const room = o => Math.min(...s.worms.map(w => dist(w, o))) - dist(s, o);
+  const rock = s.rocks.reduce((a, b) => (room(b) > room(a) ? b : a));
+  env.samples = [];
+  await tapWalk(env, x => { env.samples.push(x); return x.onRock; }, () => rock);
+  s = await state(env);
+  ok(s.onRock, `not on the rock: alive ${s.alive}, at (${s.x | 0}, ${s.y | 0}), rock at (${rock.x | 0}, ${rock.y | 0}) r ${rock.r | 0}, worm at (${s.worm.x | 0}, ${s.worm.y | 0})`);
+  const before = env.samples;
+  await sample(env); // the worm gets there and goes round
+  env.samples = before.concat(env.samples);
+  env.rock = rock;
+});
+
+Given(/^the worm never went onto a rock and came round to the rock I am on$/, async ({ env }) => {
+  for (const s of env.samples) for (const o of s.rocks) ok(!on(s.worm, o), s.worm, o);
+  ok(env.samples.every(s => s.worm.state === 'hunt'), 'the worm stopped hunting');
+  // not a tuning check: only that it got close enough to have had to go round the rock
+  const near = Math.min(...env.samples.map(s => dist(s.worm, env.rock) - env.rock.r));
+  ok(near < 40, near);
+});
+
+Given(/^I am still alive on the rock$/, async ({ env }) => {
+  const s = await state(env);
+  ok(s.alive && s.onRock && s.level === env.level, s);
+});
+
+Given(/^I stand still for a while$/, async ({ env }) => { await sample(env); });
+
+Given(/^the worm never dived$/, async ({ env }) => {
+  ok(env.samples.length > 0 && !env.samples.some(s => s.worm.under), 'the worm dived');
+});
+
+Given(/^the worm dived while it roamed and came up behind a warning ring, away from me and never on a rock$/, async ({ env }) => {
+  const ss = env.samples;
+  ok(ss.some(s => s.worm.under && s.worm.state === 'roam'), 'the worm never dived');
+  let ups = 0;
+  for (let i = 1; i < ss.length; i++) {
+    const a = ss[i - 1], b = ss[i];
+    if (!(a.worm.under && !b.worm.under)) continue;
+    ups++;
+    ok(!!a.worm.rise, 'it came up without the ring', a.worm);
+    const r = a.worm.rise;
+    for (const o of b.rocks) ok(!on(r, o), r, o);
+    ok(dist(r, b) > TOUCH, r, b.x, b.y);
+  }
+  ok(ups >= 1, 'the worm never came up');
+  ok(ss[ss.length - 1].alive, ss[ss.length - 1]);
+});
+
+Given(/^the worm dived while it hunted me, passed under me, and I am still alive$/, async ({ env }) => {
+  const under = env.samples.filter(s => s.worm.under && s.worm.state === 'hunt');
+  ok(under.length > 0, 'the worm never dived while it hunted');
+  const near = Math.min(...under.map(s => dist(s.worm, s)));
+  ok(near < TOUCH, near);
+  ok(env.samples.every(s => s.alive), 'taken while the worm was under the sand');
+});
+
+Given(/^both worms hunted me and never went onto a rock$/, async ({ env }) => {
+  const ss = env.samples.filter(s => s.worms.length === 2);
+  ok(ss.length > 0, 'the second worm never came');
+  for (const s of ss) for (const w of s.worms) for (const o of s.rocks) ok(!on(w, o), w, o);
+  const last = ss[ss.length - 1];
+  ok(last.worms.every(w => w.state === 'hunt'), last.worms);
+});
+
+// ---------------------------------------------------------------- water (levels-spec.md 2.9)
+// The worm always hears you, never dives and the storm stands still, so the checks are the water rules.
+Given(/^I walk to the flask$/, async ({ env }) => { await walk(env, s => s.carried || !s.flask, s => s.flask); });
+
+Given(/^I carry the water$/, async ({ env }) => {
+  const s = await state(env);
+  ok(s.alive && s.carried && s.flask === null, s);
+});
+
+Given(/^I still carry the water$/, async ({ env }) => {
+  const s = await state(env);
+  ok(s.alive && s.carried && s.puddle === null, s);
+});
+
+Given(/^I tap the "(water|device|ride|dismount)" button$/, async ({ env }, which) => { await tapButton(env, which); });
+
+Given(/^I tap the play area$/, async ({ env }) => {
+  const b = await env.page.locator('#gCanvas').boundingBox();
+  await env.page.mouse.click(b.x + b.width * 0.5, b.y + b.height * 0.7);
+  await frames(env, 6);
+});
+
+Given(/^a puddle lies where I stand and I no longer carry the water$/, async ({ env }) => {
+  const s = await state(env);
+  ok(s.alive && !s.carried && !s.onRock, s);
+  // on a loaded machine the hunting worm may already have reached the puddle (and used it up) by the time this runs
+  if (s.worm.stuck) return;
+  ok(!!s.puddle, s);
+  ok(dist(s.puddle, s) < 2, s.puddle, s.x, s.y);
+});
+
+Given(/^I stand still until the worm reaches the puddle$/, async ({ env }) => { await until(env, 's.worm.stuck', null, 30_000); });
+
+Given(/^the worm is stuck at the puddle, above the sand, and I am still alive$/, async ({ env }) => {
+  const s = await state(env);
+  ok(s.alive && s.worm.stuck && !s.worm.under && s.puddle === null, s);
+});
+
+// ---------------------------------------------------------------- the noise device (levels-spec.md 2.9)
+// The worms always hear you and never dive, the storm stands still, and the device beats long (so slow test worms reach
+// it) or briefly (so the test sees it run out): the checks are the device rules, not tuning.
+Given(/^I pick up the device among the rocks$/, async ({ env }) => {
+  const s = await state(env);
+  env.deviceRock = s.device && s.rocks.find(o => on(s.device, o));
+  ok(!!env.deviceRock, s);
+  await tapWalk(env, x => x.carriedDevice || !x.device, x => x.device);
+});
+
+Given(/^I carry the device and the device button shows$/, async ({ env }) => {
+  const s = await state(env);
+  ok(s.alive && s.carriedDevice && s.device === null, s);
+  expect(s.buttons.map(b => b.id)).toEqual(['device']);
+});
+
+/** Step off the rock the device lay on, straight out from its middle on the side away from the nearer worm. (You pick the
+ *  device up from up to `pickup` away, so you may still stand beside that rock, not on it.) */
+async function offRock(env) {
+  let s = await state(env);
+  const rock = env.deviceRock;
+  const near = nearest(s, s.worms);
+  const ax = rock.x - near.x, ay = rock.y - near.y, n = Math.hypot(ax, ay) || 1;
+  const v = s.view, u = Math.min(v.w, v.h) / 360, ww = v.w / u, wh = v.h / u; // the world in units
+  const out = { x: rock.x + ax / n * (rock.r + 20), y: rock.y + ay / n * (rock.r + 20) };
+  out.x = Math.min(Math.max(out.x, 15), ww - 15); out.y = Math.min(Math.max(out.y, 15), wh - 15);
+  await tapWalk(env, x => !x.onRock && !x.rocks.some(o => on(x, o, 12)), () => out);
+  s = await state(env);
+  ok(s.alive && !s.onRock, s);
+  env.at = { x: s.x, y: s.y };
+}
+
+Given(/^I step off the rock and tap the "device" button$/, async ({ env }) => { await offRock(env); await tapButton(env, 'device'); });
+
+Given(/^I step off the rock and press "E"$/, async ({ env }) => {
+  await offRock(env);
+  await env.page.keyboard.press('e');
+  await frames(env, 6);
+});
+
+Given(/^the device beats where I stood and I no longer carry it$/, async ({ env }) => {
+  const s = await state(env);
+  ok(s.alive && !s.carriedDevice && !!s.beacon, s);
+  ok(dist(s.beacon, env.at) < 3, s.beacon, env.at);
+  env.beacon = s.beacon;
+});
+
+Given(/^both worms go for the device$/, async ({ env }) => {
+  await env.page.waitForFunction(() => { const s = window.__gameState(); return s.beacon && s.worms.every(w => w.heard); }, null, { timeout: 5000 });
+  for (const w of (await state(env)).worms) ok(same(w.heard, env.beacon), w, env.beacon);
+});
+
+Given(/^while the device beat both worms went for it and not for me$/, async ({ env }) => {
+  const ss = env.samples.filter(s => s.beacon && s.worms.length === 2);
+  ok(ss.length > 0, 'no samples while the device beat');
+  for (const s of ss) for (const w of s.worms) {
+    if (w.stuck) continue;
+    ok(w.state === 'hunt' && same(w.heard, s.beacon), w, s.beacon, s.x, s.y);
+  }
+});
+
+Given(/^I wait for a worm to reach the device$/, async ({ env, $testInfo }) => {
+  $testInfo.slow(); // slow test worms walk a long way
+  await until(env, '!s.beacon', null, 40_000);
+});
+
+Given(/^the device is gone, swallowed by a worm, and I am still alive$/, async ({ env }) => {
+  const s = await state(env);
+  ok(s.alive && s.beacon === null && !s.carriedDevice, s);
+  // swallowed, not run out (it beats far longer than this test) or lost to the storm (which stands still); the worm that
+  // swallowed it roams on at once, so where the worms are by the time this runs says nothing
+  const log = (await audio(env)).log;
+  ok(log.includes('device-swallowed') && !log.includes('device-ends'), log);
+});
+
+Given(/^I wait for the device to run out$/, async ({ env }) => {
+  await until(env, '!s.beacon', null, 20_000);
+  await frames(env, 12); // the worms turn back to your noise
+});
+
+Given(/^both worms hunt me by my noise again$/, async ({ env }) => {
+  const s = await state(env);
+  ok(s.alive && s.beacon === null, s);
+  ok((await audio(env)).log.includes('device-ends'), 'no sound for the device running out');
+  for (const w of s.worms) ok(w.state === 'hunt' && same(w.heard, s), w, s.x, s.y);
+});
+
+// ---------------------------------------------------------------- storm waves (levels-spec.md 2.10, level 8 on)
+// The tests check the order of the phases, that a surge is faster than a lull and that spice still pushes the storm back
+// in a surge; never the tuned lengths or speeds. A short cycle and a slow storm keep two cycles short and the storm far
+// from the player; the worm stands still and never hears you.
+const stillStorm = more => ({ wormRoam: 0, wormHunt: 0, wormHuntLoud: 0, hearAt: 2, diveEvery: [1000, 1000], ...more });
+
+/** Records the state on every frame in the page, so a step can read the whole stretch afterwards. */
+const recordWaves = env => env.page.evaluate(() => {
+  window.__waveRec = [];
+  const tick = () => {
+    const s = window.__gameState && window.__gameState();
+    if (s) window.__waveRec.push({ t: s.t, storm: s.storm, score: s.score, phase: s.wave.phase, alive: s.alive });
+    if (window.__waveRec.length < 100000) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+});
+
+Given(/^level 7 has a steady storm$/, async ({ env }) => {
+  const s = await state(env);
+  ok(s.alive && !s.card && s.level === 7 && !s.waves && s.wave.phase === 'steady', s);
+});
+
+Given(/^level 8 starts with the storm in a lull$/, async ({ env }) => {
+  const s = env.afterCard;
+  ok(s.alive && !s.card && s.level === 8 && s.waves && s.wave.phase === 'lull', s);
+});
+
+Given(/^I am playing "Spice Run" fast from level 8 with a (short storm cycle|long storm surge) and a still worm$/, async ({ env }, kind) => {
+  const tuning = kind.startsWith('short')
+    ? stillStorm({ stormSpeed: 3, stormCycle: 6, stormSurgeLast: 2, stormWarn: 1 })
+    // nearly all surge, and a storm slow enough that walking to a spice during it is not a race
+    : stillStorm({ stormSpeed: 2, stormCycle: 200, stormSurgeLast: 197, stormWarn: 1 });
+  await play(env, { level: 8, tuning });
+  await recordWaves(env);
+});
+
+Given(/^I watch the storm for two cycles$/, async ({ env }) => {
+  const t0 = (await state(env)).t;
+  await until(env, 's.t > a', t0 + 13, 30_000);
+  env.rec = await env.page.evaluate(() => window.__waveRec);
+  ok(env.rec[env.rec.length - 1].alive, env.rec[env.rec.length - 1]);
+});
+
+/** The recording as runs of one phase: [[phase, first sample, last sample]]. */
+function runsOf(rec) {
+  const out = [];
+  for (const r of rec) {
+    if (out.length && out[out.length - 1][0] === r.phase) out[out.length - 1][2] = r;
+    else out.push([r.phase, r, r]);
+  }
+  return out;
+}
+
+Given(/^a warning came before every surge, and every surge was followed by a lull$/, async ({ env }) => {
+  const names = runsOf(env.rec).map(r => r[0]);
+  ok(names.filter(n => n === 'surge').length >= 2, names);
+  names.forEach((n, i) => {
+    if (n === 'surge' && i > 0) ok(names[i - 1] === 'warn', names);
+    if (n === 'surge' && i + 1 < names.length) ok(names[i + 1] === 'lull', names);
+    if (n === 'warn' && i + 1 < names.length) ok(names[i + 1] === 'surge', names);
+  });
+});
+
+Given(/^the storm moved faster in each surge than in the lulls$/, async ({ env }) => {
+  const rate = ([, a, b]) => (b.t > a.t ? (b.storm - a.storm) / (b.t - a.t) : null);
+  const runs = runsOf(env.rec).filter(r => r[2].t - r[1].t > 0.3);
+  const lulls = runs.filter(r => r[0] === 'lull').map(rate), surges = runs.filter(r => r[0] === 'surge').map(rate);
+  ok(lulls.length > 0 && surges.length > 0, runs.map(r => r[0]));
+  ok(Math.min(...surges) > Math.max(...lulls), surges, lulls);
+});
+
+Given(/^the wind gathered and the surge broke, by sound$/, async ({ env }) => {
+  const log = (await audio(env)).log;
+  for (const n of ['storm-gathers', 'storm-surges']) ok(log.includes(n), n, log);
+});
+
+Given(/^I wait for the storm to surge$/, async ({ env }) => {
+  // and well in from its start, so the push back is not hidden by the storm's start, which it never goes above
+  await until(env, "s.wave.phase === 'surge' && s.storm > s.stormStart + 30", null, 20_000);
+  const s = await state(env);
+  ok(s.alive, s);
+});
+
+Given(/^I collect a spice while the storm surges$/, async ({ env }) => {
+  const n = (await state(env)).score;
+  await walkToSpice(env, s => s.score > n);
+  env.rec = await env.page.evaluate(() => window.__waveRec);
+  const s = await state(env);
+  ok(s.score > n, s);
+});
+
+Given(/^the storm was pushed back when I picked it up, during the surge$/, async ({ env }) => {
+  const rec = env.rec, i = rec.findIndex((r, k) => k > 0 && r.score > rec[k - 1].score);
+  ok(i > 0, 'no pick-up in the recording');
+  const a = rec[i - 1], b = rec[i];
+  ok(a.phase === 'surge' && b.storm < a.storm, a, b);
+});
+
+// ---------------------------------------------------------------- rich spice patches (levels-spec.md 2.10, level 8 on)
+// Through the test hook the patch comes at once (instead of the tuned 10 to 40 s) and the worms stand still and never
+// hear you, so the checks are the patch rules (which levels, its pieces, where they lie, what a piece counts for, that it
+// goes), never the tuned sizes or times.
+const PATCH_SOON = { patchAt: [0.5, 0.5] };
+
+Given(/^I am playing "Spice Run" fast from level 7 with one spice per level and a rich patch that comes at once$/, async ({ env }) => {
+  await play(env, { level: 7, tuning: stillStorm({ targets: [1], ...PATCH_SOON }) });
+});
+
+Given(/^I am playing "Spice Run" fast from level 8 with a rich patch that comes at once and (no other spice|fades soon)$/, async ({ env }, kind) => {
+  // a still storm; with no other spice, the only spice to pick up is the patch's, and it lasts while you walk to it
+  const more = kind === 'no other spice' ? { spiceCount: 0, patchLast: 300 } : { patchLast: 2, patchFade: 1 };
+  await play(env, { level: 8, tuning: stillStorm({ stormSpeed: 0, ...PATCH_SOON, ...more }) });
+});
+
+Given(/^no rich patch appears in level 7$/, async ({ env }) => {
+  const t0 = (await state(env)).t;
+  // well past the time the patch would come in level 8
+  await until(env, 's.patch || s.t > a', t0 + 3, 20_000);
+  const s = await state(env);
+  ok(s.alive && s.level === 7 && s.patch === null, s);
+});
+
+async function waitPatch(env) {
+  await until(env, 's.patch', null, 20_000);
+  const s = env.patchState = await state(env);
+  ok(s.alive && !!s.patch, s);
+  return s;
+}
+
+Given(/^the rich patch appears$/, async ({ env }) => { await waitPatch(env); });
+
+Given(/^a rich patch appears in level 8 with 3 to 5 pieces, none on rock or in the storm$/, async ({ env }) => {
+  const s = await waitPatch(env), pieces = s.patch.pieces;
+  ok(s.level === 8 && pieces.length >= 3 && pieces.length <= 5, s);
+  for (const q of pieces) {
+    ok(q.y > s.storm, q, s.storm);
+    for (const o of s.rocks) ok(!on(q, o), q, o);
+  }
+});
+
+Given(/^the rich patch announced itself by sound$/, async ({ env }) => {
+  const log = (await audio(env)).log;
+  ok(log.includes('spice-patch'), log);
+});
+
+Given(/^I pick up every piece of the rich patch$/, async ({ env }) => {
+  await tapWalk(env, s => s.patch === null, s => nearest(s, s.patch.pieces));
+  env.afterPatch = await state(env);
+});
+
+Given(/^each piece counted toward the level target and the score, and the patch is gone$/, async ({ env }) => {
+  const n = env.patchState.patch.pieces.length, s = env.afterPatch;
+  ok(s.alive && s.patch === null, s);
+  ok(s.levelSpice === n && s.score === n, n, s.levelSpice, s.score);
+});
+
+Given(/^each piece played the rich spice chime$/, async ({ env }) => {
+  const n = env.patchState.patch.pieces.length, log = (await audio(env)).log;
+  expect(log.filter(x => x === 'rich-spice').length, JSON.stringify(log)).toBe(n);
+});
+
+Given(/^it is gone once it fades, and no other rich patch comes in this level$/, async ({ env }) => {
+  await until(env, '!s.patch', null, 20_000);
+  let s = await state(env);
+  ok(s.alive && s.score === 0, s);
+  await until(env, 's.patch || s.t > a', s.t + 3, 20_000);
+  s = await state(env);
+  ok(s.alive && s.level === 8 && s.patch === null, s);
+});
+
+// ---------------------------------------------------------------- near misses (README.md 10.4)
+// The worm always hears you and hunts slowly, and the range is wide (setup, not a tuning check).
+Given(/^I stand still until the hunting worm is close, then run away from it$/, async ({ env }) => {
+  await env.page.waitForFunction(() => {
+    const g = window.__gameState();
+    return g.worm.state === 'hunt' && Math.hypot(g.worm.x - g.x, g.worm.y - g.y) < g.nearRange * 0.8;
+  }, null, { timeout: 20_000 });
+  const s = await state(env);
+  ok(s.nearMisses === 0 && s.alive, s);
+  const dx = s.x - s.worm.x, dy = s.y - s.worm.y;
+  const keys = ['Shift', dx > 0 ? 'ArrowRight' : 'ArrowLeft', ...(Math.abs(dy) > Math.abs(dx) / 2 ? [dy > 0 ? 'ArrowDown' : 'ArrowUp'] : [])];
+  for (const k of keys) await env.page.keyboard.down(k);
+  try { await until(env, 's.nearMisses > 0', null, 10_000); }
+  finally { for (const k of keys.reverse()) await env.page.keyboard.up(k); }
+});
+
+Given(/^one near miss was counted and I am still alive$/, async ({ env }) => {
+  const s = await state(env);
+  ok(s.alive && s.nearMisses === 1, s);
+});
+
+Given(/^the worm came within the near-miss range of me on the rock, and no near miss was counted there$/, async ({ env }) => {
+  const onRock = env.samples.filter(s => s.onRock);
+  ok(onRock.length > 0, 'never on the rock');
+  ok(onRock.some(s => dist(s, s.worm) < s.nearRange), 'the worm never came within range');
+  ok(new Set(onRock.map(s => s.nearMisses)).size === 1, onRock.map(s => s.nearMisses));
+});
+
+// ---------------------------------------------------------------- visions (levels-spec.md 2.12, level 9 on)
+// Through the test hook a vision comes at every spice (instead of the tuned fifth), the worms never hear you and never
+// dive, and the storm stands still, so the checks are the vision's wiring (which levels, a route per worm that the worms
+// then really take, slower game time while it shows), never its tuned length, depth or reach.
+const recordVisions = env => env.page.evaluate(() => {
+  window.__visionRec = [];
+  const tick = () => {
+    const s = window.__gameState && window.__gameState();
+    if (s) window.__visionRec.push({ real: performance.now(), t: s.t, level: s.level, alive: s.alive, card: s.card, vision: s.vision,
+      worms: s.worms.map(w => ({ x: w.x, y: w.y })) });
+    if (window.__visionRec.length < 100000) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+});
+
+Given(/^I am playing "Spice Run" fast from level 8 with a vision at every spice and still worms$/, async ({ env }) => {
+  await play(env, { level: 8, tuning: stillStorm({ stormSpeed: 0, targets: [2], visionEvery: 1 }) });
+  await recordVisions(env);
+});
+
+// The routes: the player stands still and picks up the one spice at once (from anywhere, none comes back), with both worms
+// already there, so a vision starts in the first moment and nothing can end the run by chance while the worms roam. Set
+// here, so the check on where a route starts knows how far a worm can have moved since the vision began (the recorder may
+// first see the vision a frame or more after it started, several game steps on a slow machine).
+const VISION_ROAM = 10, VISION_LAST = 4; // slow enough that neither worm can reach you (it surfaces 140 away) before the vision ends
+
+Given(/^I am playing "Spice Run" fast from level 9 with two worms that roam but never hear me, and a spice I pick up at once$/, async ({ env }) => {
+  const tuning = { wormRoam: VISION_ROAM, hearAt: 2, diveEvery: [1000, 1000], stormSpeed: 0, targets: [5], visionEvery: 1,
+    worm2At: 0, spiceCount: 1, pickup: 10000, respawn: 10000, visionLast: VISION_LAST };
+  await play(env, { level: 9, tuning });
+  await recordVisions(env);
+});
+
+Given(/^I am playing "Spice Run" fast from level 9 with a long vision at every spice and still worms$/, async ({ env }) => {
+  // a long, deep vision, so its middle stands well apart from the time after it on a loaded test machine
+  const tuning = stillStorm({ stormSpeed: 0, targets: [5], visionEvery: 1, visionLast: 9, visionSlow: 0.3, visionEase: 1 });
+  await play(env, { level: 9, tuning });
+  await recordVisions(env);
+});
+
+async function watchVision(env, after = false) {
+  await until(env, 's.vision', null, 20_000);
+  await until(env, '!s.vision', null, 30_000);
+  if (after) { // a while at full speed after it
+    const t1 = (await state(env)).t;
+    await until(env, 's.t > a', t1 + 2, 20_000);
+  }
+  const rec = await env.page.evaluate(() => window.__visionRec), level = (await state(env)).level;
+  const i = rec.findIndex(r => r.vision && r.level === level);
+  ok(i >= 0, 'no vision in the recording');
+  env.vis = rec.slice(i);
+  ok(env.vis.every(r => r.alive), env.vis.map(r => [r.t, !!r.vision, r.alive]));
+}
+
+Given(/^I watch the vision that comes at once$/, async ({ env }) => { await watchVision(env); });
+
+Given(/^no vision came in level 8$/, async ({ env }) => {
+  const rec = (await env.page.evaluate(() => window.__visionRec)).filter(r => r.level === 8);
+  ok(rec.length > 0 && rec.every(r => r.alive), rec.slice(-1));
+  ok(!rec.some(r => r.vision), rec.filter(r => r.vision).slice(0, 1));
+});
+
+Given(/^I collect a spice and watch the vision( and a while after it)?$/, async ({ env }, after) => {
+  const n = (await state(env)).score;
+  await walkToSpice(env, s => s.score > n);
+  await watchVision(env, !!after);
+});
+
+Given(/^the vision showed a route for each worm, starting at its head$/, async ({ env }) => {
+  const first = env.vis[0], paths = first.vision.paths;
+  ok(paths.length === first.worms.length && paths.length === 2, paths.length, first.worms);
+  // at most this far since the vision began: its time so far (real time, so game time is no more), at the top speed a
+  // roaming worm reaches (difficulty at most 2x), with a little room
+  const since = VISION_LAST - first.vision.left, room = 3 + VISION_ROAM * 2 * since;
+  paths.forEach((p, k) => {
+    const w = first.worms[k];
+    ok(p.length > 2, p);
+    const d = dist(p[0], w);
+    ok(d < room, p[0], w, d, room);
+  });
+});
+
+Given(/^each worm kept to the route its vision showed while the vision lasted$/, async ({ env }) => {
+  const paths = env.vis[0].vision.paths, during = env.vis.filter(r => r.vision);
+  ok(during.length > 5, during.length);
+  for (const r of during) paths.forEach((p, k) => {
+    const w = r.worms[k], d = Math.min(...p.map(q => dist(q, w)));
+    ok(d < 15, w, d, r.t);
+  });
+  // and the worms really moved along it
+  const a = during[0].worms[0], b = during[during.length - 1].worms[0];
+  ok(Math.abs(a.x - b.x) + Math.abs(a.y - b.y) > 5, a, b);
+});
+
+Given(/^game time ran slower in the middle of the vision than after it$/, async ({ env }) => {
+  const rate = rs => (rs[rs.length - 1].t - rs[0].t) / (rs[rs.length - 1].real - rs[0].real);
+  const deep = env.vis.filter(r => r.vision && r.vision.scale < 0.35), after = env.vis.filter(r => !r.vision);
+  ok(deep.length > 5 && after.length > 5, deep.length, after.length);
+  ok(rate(deep) < 0.6 * rate(after), rate(deep), rate(after));
+});
+
+// ---------------------------------------------------------------- longer hunts (levels-spec.md 2.6, level 9 on)
+// The worm never dives and hunts at a steady pace (no loud part), no second worm, no patch or vision, the storm stands
+// still, the search is short, and rocks are small (a worm searching beside a large rock circles the rock, wide enough to
+// come nearer you than the place); the checks are what the worm does once it reaches where it heard you (roam at once,
+// or keep hunting there and then roam), never how long it searches or how close it circles.
+const recordHunt = env => env.page.evaluate(() => {
+  window.__huntRec = [];
+  const tick = () => {
+    const s = window.__gameState && window.__gameState();
+    if (s) { const w = s.worms[0]; window.__huntRec.push({ t: s.t, alive: s.alive, x: s.x, y: s.y, noise: s.noise, hearAt: s.hearAt,
+      state: w.state, wx: w.x, wy: w.y, heard: w.heard, search: w.searchLeft }); }
+    if (window.__huntRec.length < 100000) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+});
+
+Given(/^I am playing "Spice Run" fast from level (8|9) with a worm that never dives and no other worm$/, async ({ env }, n) => {
+  const tuning = stillStorm({ stormSpeed: 0, hearAt: 0.3, wormHunt: 30, wormRoam: 10, worm2At: 10000, patchAt: [10000, 10000],
+    visionEvery: 10000, searchLonger: 2, rockMin: 10, rockMax: 10 });
+  await play(env, { level: Number(n), tuning });
+  await recordHunt(env);
+});
+
+/** The arrow key with the most room to the edge, among those that do not head toward the first worm. */
+function quietWay(s) {
+  const u = Math.min(s.view.w, s.view.h) / 360, W = s.view.w / u, H = s.view.h / u, w = s.worms[0];
+  const ways = { ArrowRight: [W - s.x, 1, 0], ArrowLeft: [s.x, -1, 0], ArrowDown: [H - s.y, 0, 1], ArrowUp: [s.y, 0, -1] };
+  let keys = Object.keys(ways).filter(k => (w.x - s.x) * ways[k][1] + (w.y - s.y) * ways[k][2] <= 0);
+  if (!keys.length) keys = Object.keys(ways);
+  return keys.reduce((a, b) => (ways[b][0] > ways[a][0] ? b : a));
+}
+
+Given(/^I make a noise until the worm hunts me, then walk quietly away from where it heard me$/, async ({ env }) => {
+  const kb = env.page.keyboard;
+  let s = await state(env);
+  // away from the worm, along the longer way across
+  let key = s.worms[0].x < s.x ? 'ArrowRight' : 'ArrowLeft';
+  await kb.down('Shift'); await kb.down(key);
+  await until(env, "s.worms[0].state === 'hunt'", null, 10_000);
+  await kb.up('Shift'); // walking on without Shift is silent
+  await until(env, 's.noise <= s.hearAt', null, 10_000);
+  s = await state(env);
+  const heard = s.worms[0].heard;
+  // then on, quietly, the way with the most room that does not lead toward the worm: on a loaded machine the loud run can
+  // carry you well across before the test lets go of Shift (CI on #48), so the first way may have no room left
+  await kb.up(key);
+  key = quietWay(s);
+  await kb.down(key);
+  await until(env, 'Math.hypot(s.x - a.x, s.y - a.y) > 110', heard, 10_000);
+  await kb.up(key);
+  // then stand still until the worm has given up the hunt
+  await until(env, "s.worms[0].state === 'roam'", null, 30_000);
+  env.hunt = await env.page.evaluate(() => window.__huntRec);
+  ok(env.hunt[env.hunt.length - 1].alive, env.hunt[env.hunt.length - 1]);
+});
+
+/** The samples from when the heard place stopped moving (you went quiet) to the end, with that place. */
+function afterQuiet(rec) {
+  let i = -1;
+  rec.forEach((r, k) => { if (r.noise > r.hearAt) i = k; });
+  const rest = rec.slice(i + 1), heard = rest.find(r => r.heard)?.heard;
+  ok(i >= 0 && !!heard, 'no quiet stretch with a heard place in the recording');
+  return [rest, heard];
+}
+const wormTo = (r, p) => Math.hypot(r.wx - p.x, r.wy - p.y);
+
+Given(/^the worm went back to roaming as soon as it reached where it heard me$/, async ({ env }) => {
+  const [rec, heard] = afterQuiet(env.hunt);
+  const hunting = rec.filter(r => r.state === 'hunt');
+  ok(hunting.length > 0 && rec.every(r => r.search === 0), rec.filter(r => r.search).map(r => r.search).slice(0, 1));
+  // it stopped hunting at its closest to the place (beside a rock, as close as the rock lets it get), within a frame's move
+  const last = wormTo(hunting[hunting.length - 1], heard);
+  ok(last <= Math.min(...hunting.map(r => wormTo(r, heard))) + 4, last, heard);
+  ok(rec[rec.length - 1].state === 'roam', rec[rec.length - 1]);
+});
+
+Given(/^the worm kept hunting round where it heard me after it got there, then roamed$/, async ({ env }) => {
+  const [rec, heard] = afterQuiet(env.hunt);
+  const i = rec.findIndex(r => r.search > 0);
+  ok(i >= 0, 'the worm never searched');
+  const searching = rec.slice(i).filter(r => r.search > 0);
+  ok(searching.length > 5, searching.length);
+  // the search started on arrival: at its closest to the place so far, within a frame's move
+  ok(wormTo(rec[i], heard) <= Math.min(...rec.slice(0, i + 1).map(r => wormTo(r, heard))) + 4, wormTo(rec[i], heard), heard);
+  for (const r of searching) {
+    ok(r.state === 'hunt' && JSON.stringify(r.heard) === JSON.stringify(heard), r, heard);
+    // round the place, not after you
+    ok(wormTo(r, heard) < wormTo(r, r), r, heard);
+  }
+  const end = rec[rec.length - 1];
+  ok(end.state === 'roam' && end.search === 0, end);
+});
+
+// ---------------------------------------------------------------- riding the worm (levels-spec.md 2.13, level 10 on)
+// The worm always hears you, hunts slowly, never dives on its own and stays stuck at the puddle long (so the test can climb
+// on before it frees itself); the storm stands still, and no patch or vision comes. A second worm, where wanted, comes at
+// once. Rides last long (so the steering is not a race) or briefly (so the test sees one end); "the storm close" starts
+// the storm lower, so steering up reaches it. The checks are the riding rules, never how fast or how long a ride is.
+Given(/^I am playing "Spice Run" fast from level (9|10) with a slow worm that always hears me and stays stuck(, a second worm)?(?:,? and (long|short) rides)?(?:,? long rides)?( and the storm close)?$/,
+  async ({ env }, n, two, rides, storm) => {
+    const tuning = { stormSpeed: 0, hearAt: -1, wormHunt: 10, wormHuntLoud: 0, puddleLast: 120, diveEvery: [1000, 1000],
+      wormStuck: 120, worm2At: two ? 0.5 : 10000, patchAt: [10000, 10000], visionEvery: 10000, rideLast: rides === 'short' ? 3 : 120 };
+    if (storm) tuning.stormStart = 80;
+    // a long ride is steered with short key taps toward a spice: slower and turning tighter, so the worm cannot circle it
+    if (rides !== 'short') Object.assign(tuning, { rideSpeed: 60, rideTurn: 8 });
+    // the second worm comes far slower, so it cannot reach you before the first is stuck in the water
+    if (two) tuning.worm2Slow = 0.3;
+    await play(env, { level: Number(n), tuning });
+    if (two) await env.page.waitForFunction(() => window.__gameState().worms.length > 1, null, { timeout: 10_000 });
+  });
+
+Given(/^level (\d+) has (no )?riding$/, async ({ env }, n, no) => {
+  const s = await state(env);
+  ok(s.alive && !s.card && s.level === Number(n), s);
+  ok(s.rides === !no && s.ride === null, s);
+});
+
+Given(/^(no|a) Ride button shows$/, async ({ env }, no) => {
+  const s = await state(env), ids = s.buttons.map(b => b.id);
+  ok(ids.includes('ride') === (no === 'a') && s.canRide === (no === 'a'), ids, s.canRide);
+});
+
+Given(/^I stand still until a worm reaches the puddle$/, async ({ env }) => {
+  await until(env, 's.worms.some(w => w.stuck)', null, 30_000);
+  const s = await state(env);
+  ok(s.alive, s);
+});
+
+/** The worm you ride carries you on its head, and only the dismount button shows. */
+function ridingOnHead(s) {
+  ok(s.alive && !!s.ride, s);
+  const w = s.worms[s.ride.worm];
+  ok(w.ridden && dist(w, s) < 15, w, s.x, s.y);
+  return w;
+}
+
+Given(/^I ride the worm that was stuck, sitting on its head$/, async ({ env }) => {
+  const s = await state(env), w = ridingOnHead(s);
+  ok(!w.stuck && !w.under, w);
+  expect(s.buttons.map(b => b.id)).toEqual(['dismount']);
+  env.rode = s.ride.worm;
+});
+
+Given(/^I steer the worm to the nearest spice$/, async ({ env }) => {
+  env.score0 = (await state(env)).score;
+  await tapWalk(env, s => s.score > env.score0 || !s.ride, s => nearest(s, s.spice));
+});
+
+Given(/^the spice counted while I still ride$/, async ({ env }) => {
+  const s = await state(env);
+  ok(s.alive && !!s.ride && s.score > env.score0 && s.levelSpice > 0, s);
+});
+
+Given(/^I am on foot and the worm I rode is going under the sand$/, async ({ env }) => {
+  const s = await state(env);
+  ok(s.alive && s.ride === null && s.noise === 0, s);
+  const w = s.worms[env.rode];
+  // (it may hunt again at once: the test worm hears even silence)
+  ok(!w.ridden && (w.dive === 'sink' || w.dive === 'under'), w);
+  const ids = s.buttons.map(b => b.id);
+  ok(!ids.includes('ride') && !ids.includes('dismount'), ids);
+});
+
+Given(/^I press R and wait for the ride to end$/, async ({ env }) => {
+  await env.page.evaluate(() => {
+    window.__rideRec = [];
+    const tick = () => {
+      const s = window.__gameState && window.__gameState();
+      if (s) window.__rideRec.push({ alive: s.alive, ride: s.ride, worms: s.worms.map(w => ({ state: w.state, ridden: w.ridden })) });
+      if (window.__rideRec.length < 100000) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  await env.page.keyboard.press('r');
+  await until(env, '!!s.ride', null, 10_000);
+  await until(env, '!s.ride', null, 20_000);
+  env.rec = await env.page.evaluate(() => window.__rideRec);
+  // the worm ridden, from the recording: a short ride can be over before a separate read of the state
+  const first = env.rec.find(r => r.ride);
+  ok(!!first, 'no ride in the recording', env.rec.slice(-1));
+  env.rode = first.ride.worm;
+});
+
+Given(/^the other worm did not hunt me while I rode, and I am still alive$/, async ({ env }) => {
+  const riding = env.rec.filter(r => r.ride);
+  ok(riding.length > 5, riding.length);
+  for (const r of riding) {
+    const others = r.worms.filter((w, i) => i !== r.ride.worm);
+    ok(r.alive && others.length > 0 && others.every(w => w.state === 'roam'), r);
+  }
+});
+
+Given(/^I steer the worm up into the storm$/, async ({ env }) => {
+  await env.page.keyboard.down('ArrowUp');
+  await expect(env.page.locator(GAME)).toHaveAttribute('data-phase', 'over', { timeout: 20_000 });
+  await env.page.keyboard.up('ArrowUp');
+});
+
+// Riding a surfaced worm while silent (levels-spec.md 2.13, part 2). The worm stays where it surfaced, never hears you or
+// dives, no second worm, patch or vision, the storm stands still; you move slowly (a test value, so short key taps stop
+// you near a set distance even when a loaded machine holds a key longer: CI on #52 overshot by 10 units at maxSpeed 40),
+// but running is as loud as ever. The check is that being silent is what offers the ride, not the climb-on range.
+Given(/^I am playing "Spice Run" fast from level 10 with a still worm that never hears me$/, async ({ env }) => {
+  const tuning = { stormSpeed: 0, hearAt: 2, wormRoam: 0, wormHunt: 0, diveEvery: [1000, 1000], worm2At: 10000,
+    patchAt: [10000, 10000], visionEvery: 10000, maxSpeed: 15 };
+  await play(env, { level: 10, tuning });
+});
+
+const headGap = s => dist(s.worms[0], s);
+
+Given(/^I run up to the worm and stop close to it$/, async ({ env }) => {
+  const kb = env.page.keyboard;
+  await kb.down('Shift');
+  // stop within the climb-on range of any sensible tuning, with room to overshoot before the catch distance (wormR + playerR, 22)
+  await tapWalk(env, s => headGap(s) < 38, s => s.worms[0]);
+  await kb.up('Shift');
+  const s = await state(env);
+  ok(s.alive && headGap(s) > 22 && headGap(s) < 38 && s.noise > 0, headGap(s), s.noise);
+});
+
+Given(/^no Ride button shows while my noise dies away$/, async ({ env }) => {
+  const s = await state(env);
+  ok(s.noise > 0 && !s.canRide && !s.buttons.some(b => b.id === 'ride'), s);
+});
+
+Given(/^I stand still until I am silent$/, async ({ env }) => {
+  await until(env, 's.noise === 0', null, 10_000);
+  const s = await state(env);
+  ok(s.alive, s);
+});
+
+Given(/^I press R$/, async ({ env }) => { await env.page.keyboard.press('r'); });
+
+Given(/^I ride the worm, sitting on its head$/, async ({ env }) => {
+  await until(env, '!!s.ride', null, 10_000);
+  ridingOnHead(await state(env));
+});
