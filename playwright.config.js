@@ -22,11 +22,13 @@ const PORTED = {
   ],
   shell: ['tests/features/13-games.feature'],
   'game-forever-war': ['games/forever-war/tests/forever-war.feature'],
+  'game-neuromancer': ['games/neuromancer/tests/neuromancer.feature'],
 };
 const STEPS = {
   app: ['tests/fixtures.js', 'tests/steps/*.js', '!tests/steps/games.js'],
   shell: ['tests/fixtures.js', 'tests/steps/common.js', 'tests/steps/games.js'],
   'game-forever-war': ['tests/fixtures.js', 'tests/steps/common.js', 'tests/steps/games.js', 'games/forever-war/tests/steps.js'],
+  'game-neuromancer': ['tests/fixtures.js', 'tests/steps/common.js', 'tests/steps/games.js', 'games/neuromancer/tests/steps.js'],
 };
 
 const PORT = Number(process.env.NOVA_TEST_PORT || 4173);

@@ -45,13 +45,6 @@ def beta_on(env):
     if env.page.locator('#gamesToggle').count(): env.page.check('#gamesToggle')
 
 
-@step(r'the About page offers the beta switch only if a game is in beta')
-def _switch_if_beta(env):
-    go_tab(env, 'about')
-    want = any(g['status'] == 'beta' for g in catalog())
-    expect(env.page.locator('#gamesToggle')).to_have_count(1 if want else 0)
-
-
 def start_playing(env, game, speed, seed=SEED, opts=None):
     hook(env, speed, seed, opts)
     beta_on(env)
@@ -60,12 +53,6 @@ def start_playing(env, game, speed, seed=SEED, opts=None):
     phase(env, 'start')
     env.page.click('#gPanel button:text-is("Start")')
     phase(env, 'play')
-
-
-@step(r'the book page shows the game "(?P<t>[^"]+)" with a Play button')
-def _game_panel(env, t):
-    expect(env.page.locator('#bookGame')).to_contain_text(t)
-    expect(env.page.locator('#playBtn')).to_be_visible()
 
 
 @step(r'I tap Play')

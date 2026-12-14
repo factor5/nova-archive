@@ -15,7 +15,7 @@ The third book game, and the last under the first cap of 3 (section 2 of [`../RE
 | Tuning | `tuning.js` |
 | Sound and vibration | `sounds.js` (section 9) |
 | Frame | `frame.css` |
-| Tests | `tests/neuromancer.feature`, `tests/steps_neuromancer.py` (section 8) |
+| Tests | `tests/neuromancer.feature`, `tests/steps.js` (Playwright Test, project `game-neuromancer`) (section 8) |
 
 **Why a puzzle:** both earlier games are real-time, drag-to-move action games. A tap-only puzzle with a clock tests a different kind of fun, keeps the tension, and fits the book's hacking theme.
 
@@ -136,7 +136,7 @@ Those first values sat at the short end of the 2 to 5 minute target, and the fir
 | — | "It's good now" (2026-11-29) | Passed the success test; status `released` | this PR |
 
 ## 8. Game-specific tests
-In `tests/neuromancer.feature`, steps in `tests/steps_neuromancer.py`. The shared shell is covered by `tests/features/13-games.feature`, which drives this game as its beta example. No tests for tuning values.
+In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, project `game-neuromancer`). The shared shell is covered by `tests/features/13-games.feature`, which drives this game as its beta example. No tests for tuning values.
 - GM-33: solving a grid (seed 7, scripted taps at the cells' centres) cracks the core, raises the score, adds time and starts grid 2; then the clock runs out, "Out of time: the poison" with its tip, and the best score is kept.
 - GM-34: tapping a tile turns it a quarter turn clockwise.
 - GM-35: on grid 3, a locked tile does not turn on a tap; press and hold unlocks it and spends one icebreaker.
