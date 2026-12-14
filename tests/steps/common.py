@@ -132,83 +132,12 @@ def _reload(env):
 
 
 # ---------------------------------------------------------------- library assertions
-@step(r'the result count reads "(?P<t>[^"]+)"')
-def _count(env, t):
-    expect(env.page.locator('#count')).to_contain_text(t, timeout=T)
-
-
-@step(r'the "(?P<f>[^"]+)" filter is "(?P<v>[^"]+)"')
-def _filter_is(env, f, v):
-    got = env.page.eval_on_selector(FILTERS[f], 'e=>e.selectedOptions[0].textContent.trim()')
-    assert got == v, '%s filter is %r, expected %r' % (f, got, v)
-
-
-@step(r'no award filter is selected')
-def _no_award(env): expect(env.page.locator('#awardPills .pill.on')).to_have_count(0)
-
-
-@step(r'the header counter reads "Read (?P<a>\d+) / (?P<b>\d+)"')
-def _hud(env, a, b):
-    expect(env.page.locator('#hudRead')).to_have_text(a, timeout=T)
-    expect(env.page.locator('#hudTotal')).to_have_text(b)
-
-
-@step(r'no "Now reading" row is shown')
-def _no_now(env): expect(env.page.locator('#nowReading')).to_be_hidden()
-
-
-@step(r'the first card is "(?P<t>[^"]+)"')
-def _first(env, t): expect(env.page.locator('#results .card h3 a:not(.gico)').nth(0)).to_have_text(t)
-
-
-@step(r'the second card is "(?P<t>[^"]+)"')
-def _second(env, t): expect(env.page.locator('#results .card h3 a:not(.gico)').nth(1)).to_have_text(t)
-
-
-@step(r'the card for "(?P<t>[^"]+)" shows the author "(?P<a>[^"]+)"')
-def _card_author(env, t, a): expect(card(env, t).locator('.author')).to_have_text(a)
-
-
-@step(r'it shows the badges (?P<bs>.+)')
-def _badges(env, bs):
-    want = split_titles(bs)
-    got = [x.strip() for x in env.last_card.locator('.badges .b.w').all_inner_texts()]
-    for w in want: assert w in got, (w, got)
-
-
-@step(r'it shows the non-winning badges (?P<bs>.+) in a dimmer style')
-def _dim(env, bs):
-    got = [x.strip() for x in env.last_card.locator('.badges .b.dim').all_inner_texts()]
-    for w in split_titles(bs): assert w in got, (w, got)
-
-
-@step(r'it has "Wikipedia" and "Goodreads" links for the book and "Wikipedia" and "ISFDB" links for the author')
-def _links(env):
-    rows = env.last_card.locator('.links .lr')
-    assert rows.nth(0).locator('a').all_inner_texts() == ['Wikipedia ↗', 'Goodreads ↗']
-    assert rows.nth(1).locator('a').all_inner_texts() == ['Wikipedia ↗', 'ISFDB ↗']
-
-
-@step(r'all of those links open in a new tab')
-def _newtab(env):
-    for a in env.last_card.locator('.links a').all():
-        assert a.get_attribute('target') == '_blank' and 'noopener' in a.get_attribute('rel')
-
-
-@step(r'I type "(?P<t>[^"]*)" in the search box')
 def _search(env, t):
     env.page.fill('#q', t); env.page.wait_for_timeout(300)
 
 
 @step(r'I search for "(?P<t>[^"]*)"')
 def _search2(env, t): _search(env, t)
-
-
-@step(r'the cards are (?P<ts>.+?)(?: in some order)?')
-def _cards_are(env, ts):
-    got = env.page.eval_on_selector_all('#results .card h3 a:not(.gico)', 'e=>e.map(x=>x.textContent)')
-    want = split_titles(ts)
-    assert sorted(got) == sorted(want) if 'some order' in ts or True else got == want, (got, want)
 
 
 @step(r'a "(?P<t>[^"]+)" message is shown')
@@ -231,28 +160,8 @@ def _choose(env, v, f):
     env.page.select_option(FILTERS[f], label=v); env.page.wait_for_timeout(150)
 
 
-@step(r'I select the "(?P<a>[^"]+)" award filter')
 def _award(env, a):
     env.page.click('#awardPills .pill:has-text("%s")' % a); env.page.wait_for_timeout(150)
-
-
-@step(r'every badge on the visible cards that matches the filter is a winner badge')
-def _only_winner(env):
-    assert env.page.locator('#results .card').count() > 0
-    assert env.page.locator('#results .card:not(.win)').count() == 0
-
-
-@step(r'I tap the author "(?P<a>[^"]+)" on a card')
-def _author_tap(env, a):
-    env.page.fill('#q', a.split()[-1]); env.page.wait_for_timeout(300)
-    env.page.locator('#results .card .author', has_text=a).first.click()
-    env.page.fill('#q', ''); env.page.wait_for_timeout(300)
-
-
-@step(r'an "(?P<t>Author: [^"]+)" chip with a "Clear author" button is shown')
-def _author_chip(env, t):
-    expect(env.page.locator('#authorRow .chip')).to_contain_text(t)
-    expect(env.page.locator('[data-act="clearauthor"]')).to_be_visible()
 
 
 @step(r'the page is scrolled to the top')
@@ -268,10 +177,6 @@ def _tap_on(env, b, t):
         env.page.fill('#q', ''); env.page.wait_for_timeout(200)  # leave the filters as we found them
 
 
-@step(r'I tapped "(?P<b>[^"]+)" on "(?P<t>[^"]+)"')
-def _tapped_on(env, b, t): _tap_on(env, b, t)
-
-
 @step(r'I started reading "(?P<t>[^"]+)"')
 def _started(env, t): _tap_on(env, '▶ Start', t)
 
@@ -280,164 +185,19 @@ def _started(env, t): _tap_on(env, '▶ Start', t)
 def _marked(env, t): _tap_on(env, 'Mark read', t)
 
 
-@step(r'"(?P<t>[^"]+)" shows a "✓ Read" button and a check mark next to its title')
-def _is_read(env, t):
-    c = card(env, t)
-    expect(btn(c, '✓ Read')).to_be_visible()
-    expect(c).to_have_class(re.compile('is-read'))
-
-
-@step(r'"(?P<t>[^"]+)" shows a "Mark read" button again')
-def _mark_again(env, t): expect(btn(card(env, t), 'Mark read')).to_be_visible()
-
-
-@step(r'"(?P<t>[^"]+)" shows a "✓ Read" button')
-def _read_btn(env, t): expect(btn(card(env, t), '✓ Read')).to_be_visible()
-
-
-@step(r'the saved data lists "(?P<id>[^"]+)" as read')
-def _saved_read(env, id): assert id in saved(env)['read']
-
-
 @step(r'the toast "(?P<t>[^"]+)" is shown')
 def _toast(env, t): expect(toast_text(env)).to_have_text(t, timeout=T)
-
-
-@step(r'"(?P<t>[^"]+)" shows "✓ Finish" and "Stop" buttons and no "Mark read" button')
-def _reading_btns(env, t):
-    c = card(env, t)
-    expect(btn(c, '✓ Finish')).to_be_visible(); expect(btn(c, 'Stop')).to_be_visible()
-    expect(btn(c, 'Mark read')).to_have_count(0)
-
-
-@step(r'a "Now reading" row appears above the tabs with one card "(?P<t>[^"]+)"')
-def _now_row(env, t):
-    expect(env.page.locator('#nowReading')).to_be_visible()
-    expect(env.page.locator('#nowReading .ncard')).to_have_count(1)
-    expect(env.page.locator('#nowReading .nt')).to_have_text(t)
-
-
-@step(r'that card shows the author "(?P<a>[^"]+)" and "Day 1"')
-def _now_card(env, a):
-    expect(env.page.locator('#nowReading .na')).to_contain_text(a)
-    expect(env.page.locator('#nowReading .nd')).to_have_text('Day 1')
-
-
-@step(r'the saved data has "(?P<id>[^"]+)" under reading')
-def _saved_reading(env, id): assert id in saved(env)['reading']
 
 
 @step(r'"(?P<t>[^"]+)" is still read')
 def _still_read(env, t): expect(btn(card(env, t), '✓ Read')).to_be_visible()
 
 
-@step(r'"(?P<t>[^"]+)" is marked read')
-def _marked_read(env, t): assert bid(t) in saved(env)['read']
-
-
-@step(r'a dialog titled "(?P<t>[^"]+)" opens with five stars, a notes box and a "Save" button')
-def _review_dlg(env, t):
-    d = dialog(env)
-    expect(d.locator('h3')).to_contain_text(t)
-    expect(d.locator('.st')).to_have_count(5)
-    expect(d.locator('#noteTxt')).to_be_visible()
-    expect(btn(d, 'Save')).to_be_visible()
-
-
-@step(r'a dialog titled "(?P<t>[^"]+)" opens with five stars and a notes box')
-def _review_dlg2(env, t):
-    d = dialog(env)
-    expect(d.locator('h3')).to_contain_text(t)
-    expect(d.locator('.st')).to_have_count(5); expect(d.locator('#noteTxt')).to_be_visible()
-
-
-@step(r'the saved data has a finish date of today for "(?P<id>[^"]+)"')
-def _fin_today(env, id):
-    f = saved(env)['meta'][id]['f']
-    import datetime
-    assert str(f)[:10] == datetime.date.today().isoformat() or f, f
-
-
 @step(r'the dialog closes')
 def _dlg_closed(env): expect(dialog(env)).to_have_count(0, timeout=T)
 
 
-@step(r'the "Now reading" row header reads "(?P<t>[^"]+)"')
-def _now_head(env, t): expect(env.page.locator('#nowReading')).to_contain_text(t)
-
-
-@step(r'the cards in the row are (?P<ts>.+)')
-def _row_cards(env, ts):
-    got = env.page.eval_on_selector_all('#nowReading .nt', 'e=>e.map(x=>x.textContent)')
-    assert got == split_titles(ts), got
-
-
-@step(r'I tap the "(?P<t>[^"]+)" card in the "Now reading" row')
-def _tap_now(env, t): env.page.locator('#nowReading .ncard', has_text=t).click(); env.page.wait_for_timeout(150)
-
-
-@step(r'a dialog shows the full card for "(?P<t>[^"]+)"')
-def _full_card(env, t): expect(dialog(env).locator('h3, .bhead h2').first).to_contain_text(t)
-
-
-@step(r'the preview has (?P<bs>.+)')
-def _has_buttons(env, bs):
-    d = dialog(env)
-    for b in split_titles(bs):
-        expect(d.get_by_role('button', name=b, exact=True).or_(d.get_by_role('link', name=b, exact=True)).first).to_be_visible()
-
-
-@step(r'I tap "(?P<b>[^"]+)" in the preview')
-def _tap_preview(env, b): btn(dialog(env), b).click(); env.page.wait_for_timeout(150)
-
-
-@step(r'the preview now shows "Mark read" and "▶ Start"')
-def _preview_now(env):
-    d = dialog(env)
-    expect(btn(d, 'Mark read')).to_be_visible(); expect(btn(d, '▶ Start')).to_be_visible()
-
-
-@step(r'the "Now reading" row is gone')
-def _row_gone(env): expect(env.page.locator('#nowReading')).to_be_hidden()
-
-
 # ---------------------------------------------------------------- ratings and notes
-@step(r'the card for "(?P<t>[^"]+)" shows no stars')
-def _no_stars(env, t): expect(card(env, t).locator('.rate')).to_have_count(0)
-
-
-@step(r'the card for "(?P<t>[^"]+)" shows five empty stars and an "✎ Add note" button')
-def _five_stars(env, t):
-    c = card(env, t)
-    expect(c.locator('.st')).to_have_count(5); expect(c.locator('.st.on')).to_have_count(0)
-    expect(btn(c, '✎ Add note')).to_be_visible()
-
-
-@step(r'I tap star (?P<n>\d) on "(?P<t>[^"]+)"')
-def _star_on(env, n, t): card(env, t).locator('.st').nth(int(n) - 1).click(); env.page.wait_for_timeout(100)
-
-
-@step(r'(?P<n>\d) stars are filled on "(?P<t>[^"]+)"')
-def _stars_filled(env, n, t): expect(card(env, t).locator('.st.on')).to_have_count(int(n))
-
-
-@step(r'the saved data has rating (?P<n>\d) for "(?P<id>[^"]+)"')
-def _saved_rating(env, n, id): assert saved(env)['meta'][id]['r'] == int(n)
-
-
-@step(r'I type "(?P<t>[^"]*)" and tap "Save"')
-def _type_save(env, t):
-    env.page.fill('#noteTxt', t); btn(dialog(env), 'Save').click(); env.page.wait_for_timeout(150)
-
-
-@step(r'the button on the card now reads "(?P<b>[^"]+)"')
-def _note_btn(env, b): expect(btn(card(env, env.last_title), b)).to_be_visible()
-
-
-@step(r'the saved data has the note "(?P<n>[^"]+)" for "(?P<id>[^"]+)"')
-def _saved_note(env, n, id): assert saved(env)['meta'][id]['n'] == n
-
-
 # ---------------------------------------------------------------- lists
 @step(r'a "Mission board empty" message is shown')
 def _empty_board(env): expect(env.page.get_by_text('Mission board empty')).to_be_visible()

@@ -5,18 +5,25 @@ import { expect } from '@playwright/test';
 import { Given } from '../fixtures.js';
 
 export const T = 6000; // ms
+export const FILTERS = { 'Show': '#result', 'Status': '#read', 'Source': '#source', 'Decade': '#decade', 'Group by': '#group', 'Sort': '#sort' };
+const TABS = { 'Library': 'library', 'My Lists': 'lists', 'About': 'about' };
 const BOOK = { // ids of the books used in scenarios
   'Dune': 'dune--frank-herbert', 'Hyperion': 'hyperion--dan-simmons', 'Neuromancer': 'neuromancer--william-gibson',
   'Ancillary Justice': 'ancillary-justice--ann-leckie',
 };
-let IDS = null;
+let DATA = null, IDS = null;
+
+/** The books of data.json, read once. */
+export function books() {
+  return DATA ||= JSON.parse(readFileSync(new URL('../../data.json', import.meta.url), 'utf8'));
+}
 
 /** Book id for a title: the few named ones, else the unique book with that title in data.json. */
 export function bid(title) {
   if (BOOK[title]) return BOOK[title];
   if (!IDS) {
     IDS = {};
-    for (const b of JSON.parse(readFileSync(new URL('../../data.json', import.meta.url), 'utf8'))) (IDS[b.title] ||= []).push(b.id);
+    for (const b of books()) (IDS[b.title] ||= []).push(b.id);
   }
   const ids = IDS[title];
   return ids && ids.length === 1 ? ids[0] : title;
@@ -71,8 +78,62 @@ export async function card(env, title) {
   return loc.first();
 }
 
+/** The item of a book on an open reading list. */
+export const li = (env, title) => env.page.locator('#app .item', { has: env.page.locator('.t a', { hasText: exactTitle(title) }) }).first();
+
+/** The element holding a book's buttons: a list item if the lists page shows it, else its card. */
+export async function scope(env, title) {
+  return await env.page.locator('#app .item').count() ? li(env, title) : card(env, title);
+}
+
 export const btn = (root, label) => root.getByRole('button', { name: label, exact: true }).first();
 export const dialog = env => env.page.locator('#ovRoot .modal');
+export const quoted = s => [...s.matchAll(/"([^"]+)"/g)].map(m => m[1]);
+const cardTitles = env => env.page.locator('#results .card h3 a:not(.gico)');
+
+/** Tap a button of a book (on its card, or its list item); clears a search that card() typed to find it. */
+export async function tapOn(env, label, title) {
+  env.searched = false;
+  await btn(await scope(env, title), label).click();
+  if (env.searched && await env.page.locator('#q').count()) await env.page.fill('#q', '');
+}
+
+/** Write state straight into the saved data (fast and deterministic), then reload. Titles or ids as keys. */
+export async function seed(env, { read = [], reading = {}, meta = {} } = {}) {
+  const ids = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [bid(k), v]));
+  await env.page.evaluate(([read, reading, meta]) => {
+    const cur = JSON.parse(localStorage.getItem('nova-archive-v1') || '{}');
+    cur.v ??= 2; cur.updatedAt = Date.now();
+    cur.read = [...new Set([...(cur.read || []), ...read])].sort();
+    cur.reading = { ...cur.reading, ...reading };
+    cur.meta ||= {};
+    for (const [k, v] of Object.entries(meta)) cur.meta[k] = { ...cur.meta[k], ...v };
+    cur.lists ??= []; cur.custom ??= [];
+    localStorage.setItem('nova-archive-v1', JSON.stringify(cur));
+  }, [read.map(bid), ids(reading), ids(meta)]);
+  await reload(env);
+}
+
+export async function choose(env, value, filter) { await env.page.selectOption(FILTERS[filter], { label: value }); }
+
+export async function award(env, name) { await env.page.click(`#awardPills .pill:has-text("${name}")`); }
+
+export async function filterIs(env, filter, value) {
+  const got = await env.page.$eval(FILTERS[filter], e => e.selectedOptions[0].textContent.trim());
+  expect(got, `${filter} filter`).toBe(value);
+}
+
+/** Tap "Show more" until every card or group is rendered. */
+export async function expandAll(env) {
+  const more = env.page.locator('[data-act="more"]');
+  for (let i = 0; i < 40 && await more.count(); i++) {
+    const before = await more.textContent();
+    await more.click();
+    await expect.poll(async () => await more.count() ? more.textContent() : null).not.toBe(before);
+  }
+}
+
+const sideways = env => env.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 export async function makeList(env, name) {
   if (!await env.page.locator('#newListName').count()) await goTab(env, 'lists');
@@ -89,3 +150,63 @@ Given(/^a fresh browser profile$/, async ({ env }) => { await env.newPage(); });
 Given(/^the app is open on the Library tab$|^the app is open$/, async ({ env }) => { await openHash(env, '#library'); });
 
 Given(/^I reload the page$|^I reload$/, async ({ env }) => { await reload(env); });
+
+Given(/^I am on the "([^"]+)" tab$|^I open the "([^"]+)" tab$|^I tap the "([^"]+)" tab$/, async ({ env }, a, b, c) => {
+  await goTab(env, TABS[a ?? b ?? c]);
+});
+
+Given(/^I press Escape$/, async ({ env }) => { await env.page.keyboard.press('Escape'); });
+
+Given(/^I open the book page for "([^"]+)"$/, async ({ env }, title) => { await goBook(env, title); });
+
+// ---------------------------------------------------------------- library
+Given(/^the result count reads "([^"]+)"$/, async ({ env }, text) => {
+  await expect(env.page.locator('#count')).toContainText(text);
+});
+
+Given(/^the header counter reads "Read (\d+) \/ (\d+)"$/, async ({ env }, read, total) => {
+  await expect(env.page.locator('#hudRead')).toHaveText(String(read));
+  await expect(env.page.locator('#hudTotal')).toHaveText(String(total));
+});
+
+Given(/^the cards are (.+?)( in some order)?$/, async ({ env }, titles, anyOrder) => {
+  const want = quoted(titles);
+  if (anyOrder) await expect.poll(async () => (await cardTitles(env).allTextContents()).sort()).toEqual([...want].sort());
+  else await expect(cardTitles(env)).toHaveText(want);
+});
+
+Given(/^I choose "([^"]+)" in the "([^"]+)" filter$/, async ({ env }, value, filter) => { await choose(env, value, filter); });
+
+Given(/^I group by "([^"]+)"$/, async ({ env }, value) => { await choose(env, value, 'Group by'); await expandAll(env); });
+
+Given(/^a "([^"]+)" message is shown$/, async ({ env }, text) => { await expect(env.page.getByText(text).first()).toBeVisible(); });
+
+Given(/^the page is scrolled to the top$/, async ({ env }) => {
+  await expect.poll(() => env.page.evaluate(() => window.scrollY)).toBeLessThan(5);
+});
+
+Given(/^nothing overflows the screen horizontally$/, async ({ env }) => { expect(await sideways(env)).toBeLessThanOrEqual(0); });
+
+/** Tap a button (or, failing that, a text) by its label, in the open dialog if there is one. */
+Given(/^I tap "([^"]+)"$/, async ({ env }, label) => {
+  const root = await dialog(env).count() ? dialog(env) : env.page;
+  let target = root.getByRole('button', { name: label, exact: true });
+  if (!await target.count()) target = root.getByRole('button', { name: label });
+  if (!await target.count()) target = root.getByText(label, { exact: true });
+  await target.first().click();
+});
+
+Given(/^the toast "([^"]+)" is shown$/, async ({ env }, text) => { await expect(env.page.locator('#toastRoot .toast')).toHaveText(text); });
+
+// ---------------------------------------------------------------- reading status
+Given(/^I tap "((?![↑↓✕]")[^"]+)" on "([^"]+)"$|^I tapped "([^"]+)" on "([^"]+)"$/, async ({ env }, a, b, c, d) => {
+  await tapOn(env, a ?? c, b ?? d);
+});
+
+Given(/^I started reading "([^"]+)"$/, async ({ env }, title) => { await tapOn(env, '▶ Start', title); });
+
+Given(/^the "Now reading" row shows "([^"]+)"$/, async ({ env }, title) => {
+  await expect(env.page.locator('#nowReading .nt')).toHaveText(title);
+});
+
+Given(/^the dialog closes$/, async ({ env }) => { await expect(dialog(env)).toHaveCount(0); });

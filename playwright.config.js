@@ -6,7 +6,12 @@ import { defineConfig } from '@playwright/test';
 import { defineBddConfig } from 'playwright-bdd';
 
 const PORTED = {
-  app: ['tests/features/08-themes.feature'],
+  app: [
+    'tests/features/01-library-browsing.feature',
+    'tests/features/02-reading-status.feature',
+    'tests/features/03-ratings-and-notes.feature',
+    'tests/features/08-themes.feature',
+  ],
 };
 const STEPS = {
   app: ['tests/fixtures.js', 'tests/steps/*.js', '!tests/steps/games.js'],
