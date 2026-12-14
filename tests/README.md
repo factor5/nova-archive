@@ -29,7 +29,7 @@ tests/
     13-games.feature        the shared game shell (each game's own scenarios: games/<slug>/tests/)
   fixtures/facts.json       numbers and example books taken from data.json (generated)
   fixtures.js               Playwright Test: the per-scenario browser context, mocks and viewport (`env`)
-  steps/                    step code: *.py for pytest-bdd, *.js for Playwright Test (see "Automated runner")
+  steps/                    step code for Playwright Test (see "Automated runner")
   support/
     gen_facts.py            regenerates / verifies fixtures/facts.json
     serve.mjs               the Playwright Test web server (no-store caching, no dependencies)
@@ -52,7 +52,7 @@ The scenarios are written so that two runs give the same result.
 - **Viewport.** Scenarios tagged `@mobile` use 390 x 844 (a phone). Scenarios tagged `@desktop` use 1280 x 800. Untagged scenarios must pass in both.
 - **Reduced motion.** Run with `prefers-reduced-motion: reduce` so animations and smooth scrolling do not make assertions flaky.
 - **No fixed waits in new steps.** `page.wait_for_timeout`, `page.waitForTimeout` and `time.sleep` pass on a fast machine and fail on a slow one (GM-59, GM-61). Wait for a condition instead (`expect(...)`, `page.wait_for_function`, `window.__gameState()`), and drive game time and randomness with `window.__gameTest`. On Playwright Test, a step that must let the app's own timers run takes over the page clock (`page.clock.install()`, then `page.clock.runFor(ms)`), as RL-44 does. A game listed in `CLOCKED` in `tests/steps/games.js` (*Spice Run* so far) runs wholly on a page clock the test owns: `startPlaying` installs it and stops it at a fixed page time before Play, and from then on game time moves only when a step advances it (`tick`, `frames`, `waitGame`, `phase`). A step that steers the player then presses keys, advances the game a set time and reads the state, the same on every machine, instead of racing the running game. `support/check_waits.py` fails if the count of fixed waits grows; lower its `BASELINE` when you remove some.
-- **Pinned tools.** `requirements.txt` and `package.json` (with `package-lock.json`) pin exact versions, and `.python-version` / `.nvmrc` set the Python and Node that CI uses.
+- **Pinned tools.** `package.json` (with `package-lock.json`) pins exact versions, and `.python-version` / `.nvmrc` set the Python (for the browser-free checks, standard library only) and Node that CI uses.
 
 ## Tags
 
@@ -118,35 +118,28 @@ Automation implements these once; features reuse them. Steps are written in plai
 
 ## Automated runner
 
-**Two runners for now.** The scenarios are moving from pytest-bdd to Playwright Test ([the plan](../plans/playwright-test-migration/map.md)). Each feature file runs on exactly one of them: the files listed in `PORTED` in `playwright.config.js` run on Playwright Test, and `tests/test_features.py` leaves them out of pytest; every other file runs on pytest-bdd. `tools/check.sh` runs both. Moved so far: every app feature, `01` to `12`, the shell, `13-games`, *Long Tour* (`games/forever-war`), *Icebreaker* (`games/neuromancer`), *The Weight of the Living* (`games/doomsday-book`) and *Spice Run* (`games/dune`): every feature file. pytest-bdd runs no scenario any more; its wiring goes in the next step of the plan.
+Every scenario runs on Playwright Test; the move from pytest-bdd ([the plan](../plans/playwright-test-migration/map.md)) removed the Python runner on 2026-12-14. Each feature file is listed once, under its project, in `FEATURES` in `playwright.config.js`; `check_affected.py` fails when one is missing, so a new feature file (or a new game's) must be added there.
 
-**Playwright Test** (`@playwright/test` 1.63.0 with `playwright-bdd` 9.2.1, pinned in `package.json`). The same Gherkin files; one Playwright project per area (`app`, `shell`, `game-forever-war`, `game-neuromancer`, `game-doomsday-book` and `game-dune`), each loading only its own features and steps. `tests/fixtures.js` gives every scenario a fresh browser context with the mocks, and the viewport from `@mobile`; shared app steps are in `tests/steps/*.js` (`common.js` holds the helpers), each feature's own in `tests/steps/<area>.js`. The `shell` project loads only `common.js` and `games.js` (the shared game steps, and the helpers each game's steps import); a `game-<slug>` project loads those and the game's own `games/<slug>/tests/steps.js`. A step that plays a whole run calls `$testInfo.slow()`, which triples the 60-second scenario timeout. A ported step is deleted from the Python files in the same pull request, unless an unported feature still uses it. Step patterns are anchored regular expressions, and each step line must match exactly one of them (playwright-bdd refuses ambiguous steps); a `(\d+)` group arrives as a number, every other group as a string. `@manual` and `@wip` scenarios are left out; there are no retries, and a failure keeps its trace and screenshot in `test-results/`.
+**Playwright Test** (`@playwright/test` 1.63.0 with `playwright-bdd` 9.2.1, pinned in `package.json`). The same Gherkin files; one Playwright project per area (`app`, `shell`, `game-forever-war`, `game-neuromancer`, `game-doomsday-book` and `game-dune`), each loading only its own features and steps. `tests/fixtures.js` gives every scenario a fresh browser context with the mocks, and the viewport from `@mobile`; shared app steps are in `tests/steps/*.js` (`common.js` holds the helpers), each feature's own in `tests/steps/<area>.js`. The `shell` project loads only `common.js` and `games.js` (the shared game steps, and the helpers each game's steps import); a `game-<slug>` project loads those and the game's own `games/<slug>/tests/steps.js`. A step that plays a whole run calls `$testInfo.slow()`, which triples the 60-second scenario timeout. Step patterns are anchored regular expressions, and each step line must match exactly one of them (playwright-bdd refuses ambiguous steps); a `(\d+)` group arrives as a number, every other group as a string. `@manual` and `@wip` scenarios are left out; there are no retries, and a failure keeps its trace and screenshot in `test-results/`.
 
 ```
 npm ci                                                      # once; agent sessions already have the browser in /opt/pw-browsers
 npx playwright install chromium                             # elsewhere, the browser build the pin expects
-npx bddgen && npx playwright test                           # every ported scenario (bddgen turns the features into tests)
+npx bddgen && npx playwright test                           # every scenario (bddgen turns the features into tests)
 npx bddgen && npx playwright test --grep @TH-05             # one scenario by id; --grep @smoke for the smoke set
 npx playwright show-trace test-results/<test>/trace.zip     # look at a failure step by step
 ```
 
-**pytest-bdd** and Playwright for Python (Chromium). No feature file runs on it any more. What is left until it is removed: `tests/steps/common.py`,
-the browser, mocks and local web server in `tests/conftest.py`.
-
 ```
-pip install -r tests/requirements.txt
-python -m playwright install chromium
 tools/check.sh                                              # what CI runs on a pull request: fast checks, then the affected scenarios
 tools/check.sh full                                         # every scenario (what CI runs on main)
 tools/check.sh fast                                         # browser-free checks only
-python -m pytest tests -m "smoke and not manual" -n 4      # the CI "smoke" job
-python -m pytest tests -m "not smoke and not manual and not wip" -n 4   # the CI "regression" job
-python -m pytest tests -k "LIB-01 or dune"                  # a single scenario or topic
+tools/check.sh smoke                                        # the CI "smoke" job; tools/check.sh regression is the other one
 ```
 
 **Status.** Every feature file has step definitions and passes (01–13 and every game, all on Playwright Test). Only `@manual` scenarios (real device, real Firebase, human eye) and the two `@wip` ones (PW-05, PW-08) are skipped.
 
-Run one feature file with its number: `python -m pytest tests -m f13`, one game with `-m game_dune` (slug, hyphens as underscores).
+Run one area with its project, `npx bddgen && npx playwright test --project game-dune`, or one feature file by path: `npx playwright test --project app tests/features/08-themes.feature`.
 That is intentional: they are the backlog. To automate one, add the missing steps to `tests/steps/*.js` (a game's own: `games/<slug>/tests/steps.js`)
 (reuse the existing ones where the wording matches) and, when it passes reliably, nothing else is needed:
 CI selects by tag: every scenario that is not `@manual` or `@wip` runs on every pull request, split into the two jobs above.
@@ -160,8 +153,10 @@ as a second required check to make the full suite a gate too.
 
 So that a change to one game does not run every game's scenarios, `tools/check.sh` asks `tools/affected.py` which scenarios
 the branch's changes (since the merge base with `origin/main`, plus uncommitted files) can reach, and runs only those.
-`python3 tools/affected.py --why` shows the choice file by file. With `--playwright` it prints the same choice as Playwright Test
-runs: one line per project, followed by feature files when only those changed (a change to `08-themes.feature` runs that file only).
+It prints the choice as Playwright Test runs: one line per project, followed by feature files when only those changed (a change
+to `08-themes.feature` runs that file only); `python3 tools/affected.py --why` also shows the choice file by file. The table names
+the scopes it uses: `fNN` one app feature, `app` all of 01-12, `shell` 13-games, `game_<slug>` one game (project `game-<slug>`),
+`f13` the shell and every game.
 
 | Changed | Runs |
 |---|---|
@@ -170,12 +165,12 @@ runs: one line per project, followed by feature files when only those changed (a
 | `games/catalog.js` | the shell (the game whose `game.json` changed adds its own) |
 | `games/engine/`, `js/games.js`, `tests/steps/games.js` | the shell and every game (`f13`) |
 | `tests/features/NN-….feature` | that feature (`fNN`) |
-| other `tests/steps/`, `tests/fixtures/`, `tests/support/mocks/` | the app's features (`app`, 01-12) |
+| other `tests/steps/` (not `common.js`), `tests/fixtures/`, `tests/support/mocks/` | the app's features (`app`, 01-12) |
 | `index.html`, `sw.js` with only the version bump | nothing (every game PR bumps them) |
-| anything else: app code, CSS, data, `sw.js`, test wiring (`conftest.py`, `steps/common.py`, `fixtures.js`, `support/serve.mjs`, `playwright.config.js`, `package.json`, `package-lock.json`), `tools/affected.py`, a new top-level file | everything |
+| anything else: app code, CSS, data, `sw.js`, test wiring (`steps/common.js`, which every project loads, `fixtures.js`, `support/serve.mjs`, `playwright.config.js`, `package.json`, `package-lock.json`), `tools/affected.py`, a new top-level file | everything |
 
 When in doubt it runs everything, and every push to `main` runs the full suite as the safety net. A new game needs no change here:
-its folder name gives its marker. If a scenario depends on files outside its area, add the path rule in `tools/affected.py`
+its folder name gives its scope (its feature file still goes in `FEATURES`, see above). If a scenario depends on files outside its area, add the path rule in `tools/affected.py`
 and a case in `tests/support/check_affected.py` (a fast check), in the same pull request.
 
 Later: Firestore rules tests with the Firebase emulator (`@SY-30`) and visual snapshots per theme.
@@ -185,11 +180,11 @@ Later: Firestore rules tests with the Firebase emulator (`@SY-30`) and visual sn
 Goal, in the author's words: "tests for one game not interfere another. changes on common parts should still run all affected tests."
 Decided in the author's Q&A on 2026-12-13. **Build plan replaced on 2026-12-14:** the browser tests move to Playwright Test first ([the plan](../plans/playwright-test-migration/map.md)), which builds these goals in its own PRs; the three PRs below will not be built as written. Until then the sections above describe what runs today.
 
-**What interferes today.** (1) The shell scenarios (13-games) play real games (Icebreaker, Spice Run for GM-92), and every game's PR runs them, so a broken Icebreaker fails a Dune PR. (2) Every game's `steps_<slug>.py` loads into one pytest session, visible to every scenario, so one game's step could silently replace another's. (3) CI has one smoke and one regression job, so one red game turns the whole job red. A browser crash leaking to later scenarios on the same worker is known but not addressed.
+**What interferes today.** (1) The shell scenarios (13-games) play real games (Icebreaker, Spice Run for GM-92), and every game's PR runs them, so a broken Icebreaker fails a Dune PR. (2) Every game's steps loaded into one pytest session, visible to every scenario, so one game's step could silently replace another's (solved by the move: each Playwright project loads only its own steps). (3) CI has one smoke and one regression job, so one red game turns the whole job red. A browser crash leaking to later scenarios on the same worker is known but not addressed.
 
 **Decisions.**
-- **Common parts stay as they are** (table above): `games/engine/`, `js/games.js` and `tests/steps/games.py` run the shell and every game; app code, CSS, data, `conftest.py` and `steps/common.py` run everything; `main` runs everything.
-- **Step isolation.** Each game gets its own test module and `conftest.py` in `games/<slug>/tests/`, so its steps reach only its own scenarios. Shared game steps stay in `tests/steps/games.py`; shared fixtures (browser, server, `env`) stay in `tests/conftest.py`.
+- **Common parts stay as they are** (table above): `games/engine/`, `js/games.js` and `tests/steps/games.js` run the shell and every game; app code, CSS, data, `fixtures.js` and `steps/common.js` run everything; `main` runs everything.
+- **Step isolation.** A game's steps reach only its own scenarios. Built by the move to Playwright Test: one project per game, loading `tests/fixtures.js`, the shared `tests/steps/common.js` and `games.js`, and the game's own `games/<slug>/tests/steps.js`.
 - **Test games for the shell.** The shell scenarios stop playing real games. They play test games: tiny fake games that exist only for tests, in `tests/fixtures/games/`, never listed in the shipped catalog. While a shell scenario runs, the tests serve a catalog that lists only the test games, each on a book that has no real game, named once in the shell steps (the scenarios no longer name Icebreaker or Spice Run).
   - Two of them: one on KAPLAY and one on Phaser, so the shell is checked on both renderers (GM-92 moves to the KAPLAY one); one `beta` and one `released` (GM-23, GM-24).
   - Contents, no more than the shell scenarios need: some text on screen, a tap adds a point, a run can be ended on command, one sound, one vibration, one setting. They grow only when a new shell scenario needs something.

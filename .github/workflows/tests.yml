@@ -39,16 +39,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version-file: .python-version
-          cache: pip
-          cache-dependency-path: tests/requirements.txt
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: npm
       - name: Install test tools
         run: |
-          pip install -r tests/requirements.txt
-          python -m playwright install --with-deps chromium
           npm ci
           npx playwright install --with-deps chromium
       # Pull requests run the scenarios their changes can affect (tools/affected.py); pushes to main run every scenario.
@@ -84,16 +80,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version-file: .python-version
-          cache: pip
-          cache-dependency-path: tests/requirements.txt
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: npm
       - name: Install test tools
         run: |
-          pip install -r tests/requirements.txt
-          python -m playwright install --with-deps chromium
           npm ci
           npx playwright install --with-deps chromium
       - name: All other scenarios in a real browser (affected ones on pull requests, all on main)
