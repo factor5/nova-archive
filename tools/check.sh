@@ -52,18 +52,22 @@ if [ "$pwsel" != NONE ]; then
 fi
 # pytest exits 5 when the selection holds no scenario of that kind, Playwright fails on an empty run unless told not to:
 # nothing to run is a pass. @manual and @wip never reach Playwright (playwright.config.js leaves them out).
+# Both runners always run, so a failure in one does not hide the other's results; the step fails at the end if either did.
 scenarios() {
-  local m="$1" pwgrep="$2" proj files
+  local m="$1" pwgrep="$2" proj files failed='' rc
   if [ "$sel" = NONE ]; then echo 'pytest: no browser scenarios affected'
   else
     [ "$sel" = ALL ] || m="$1 and ($sel)"
-    python3 -m pytest tests -m "$m" -n auto -p no:cacheprovider || [ $? -eq 5 ]
+    python3 -m pytest tests -m "$m" -n auto -p no:cacheprovider || { rc=$?; [ "$rc" -eq 5 ] || failed='pytest'; }
   fi
-  [ "$pwsel" = NONE ] && { echo 'Playwright Test: no scenarios affected'; return 0; }
-  while read -r proj files; do
-    # shellcheck disable=SC2086  # files is a list of feature files (filters), split on purpose
-    npx playwright test --project "$proj" "$pwgrep" @smoke --pass-with-no-tests $files
-  done <<< "$pwsel"
+  if [ "$pwsel" = NONE ]; then echo 'Playwright Test: no scenarios affected'
+  else
+    while read -r proj files; do
+      # shellcheck disable=SC2086  # files is a list of feature files (filters), split on purpose
+      npx playwright test --project "$proj" "$pwgrep" @smoke --pass-with-no-tests $files || failed="${failed:+$failed, }Playwright Test ($proj)"
+    done <<< "$pwsel"
+  fi
+  [ -z "$failed" ] || { printf '\ncheck.sh: scenarios failed in %s\n' "$failed" >&2; return 1; }
 }
 if [ "$mode" != regression ]; then
 step 'Smoke scenarios';                 scenarios "smoke and not manual" --grep
