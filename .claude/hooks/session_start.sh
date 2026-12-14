@@ -5,6 +5,9 @@ cd "${CLAUDE_PROJECT_DIR:-$(dirname "$0")/../..}" || exit 0
 if [ "${CLAUDE_CODE_REMOTE:-}" = true ]; then
   python3 -m pip install -q --disable-pip-version-check -r tests/requirements.txt >/dev/null 2>&1 \
     || echo 'warning: could not install tests/requirements.txt; run it by hand before testing.'
+  # Playwright Test (package.json); the browser is already in /opt/pw-browsers
+  npm ci --silent --no-audit --no-fund >/dev/null 2>&1 \
+    || echo 'warning: npm ci failed; run it by hand before testing.'
 fi
 git fetch -q origin main 2>/dev/null || echo 'warning: git fetch origin main failed; origin/main may be stale.'
 branch="$(git branch --show-current)"

@@ -857,34 +857,6 @@ def _no_panel(env): expect(env.page.locator('#bookInfo')).to_be_hidden()
 def _ol_flag(env): assert env.page.evaluate("localStorage.getItem('nova-ol-off')")
 
 
-# ---------------------------------------------------------------- themes
-@step(r'the theme setting is "Auto"')
-def _theme_auto(env): assert not env.page.evaluate("localStorage.getItem('nova-theme')")
-
-
-@step(r'the page follows the device\'s colour scheme')
-def _follows(env): assert env.page.evaluate("document.documentElement.dataset.theme") in ('dark', 'paper')
-
-
-@step(r'I choose "(?P<l>[^"]+)" in the theme picker')
-def _pick_theme(env, l):
-    env.page.click('#themeBtn'); env.page.wait_for_timeout(100)
-    dialog(env).locator('[data-act]', has_text=l).first.click(); env.page.wait_for_timeout(150)
-    if dialog(env).count(): env.page.keyboard.press('Escape')
-
-
-@step(r'html\[data-theme\] is "(?P<id>[^"]+)"')
-def _theme_is(env, id): assert env.page.evaluate("document.documentElement.dataset.theme") == id
-
-
-@step(r'the browser theme colour is "(?P<c>#[0-9a-f]{6})"')
-def _meta(env, c): assert env.page.get_attribute('meta[name="theme-color"]', 'content').lower() == c
-
-
-@step(r'the saved data has theme "(?P<id>[^"]+)"')
-def _saved_theme(env, id): assert saved(env)['theme'] == id
-
-
 # ---------------------------------------------------------------- sync
 @step(r'I am signed out')
 def _signed_out(env): pass

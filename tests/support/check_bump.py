@@ -18,7 +18,7 @@ if mb.returncode:
 mb = mb.stdout.strip()
 changed = set(git('diff', '--name-only', mb).stdout.split()) | set(git('ls-files', '--others', '--exclude-standard').stdout.split())
 
-NO_BUMP = re.compile(r'(^|/)[^/]*\.md$|^(tests|tools|\.github|\.claude|import)/|^games/[^/]+/tests/|^\.[^/]+$|^LICENSE$')
+NO_BUMP = re.compile(r'(^|/)[^/]*\.md$|^(tests|tools|\.github|\.claude|import)/|^games/[^/]+/tests/|^\.[^/]+$|^LICENSE$|^package(-lock)?\.json$|^playwright\.config\.js$')
 served = sorted(f for f in changed if not NO_BUMP.search(f))
 # sw.js alone changing its VERSION is the bump itself, not a change that needs one
 VER = re.compile(r"VERSION = 'nova-v(\d+)'")

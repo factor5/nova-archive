@@ -28,10 +28,15 @@ tests/
     12-data-integrity.feature
     13-games.feature        the shared game shell (each game's own scenarios: games/<slug>/tests/)
   fixtures/facts.json       numbers and example books taken from data.json (generated)
+  fixtures.js               Playwright Test: the per-scenario browser context, mocks and viewport (`env`)
+  steps/                    step code: *.py for pytest-bdd, *.js for Playwright Test (see "Automated runner")
   support/
     gen_facts.py            regenerates / verifies fixtures/facts.json
+    serve.mjs               the Playwright Test web server (no-store caching, no dependencies)
     mocks/                  test doubles for Firebase and Open Library
 ```
+
+`playwright.config.js`, `package.json` and `package-lock.json` sit at the repository root; `node_modules/` and the generated `.features-gen/` are ignored by git.
 
 ## Determinism rules
 
@@ -46,8 +51,8 @@ The scenarios are written so that two runs give the same result.
 - **The data is real and fixed.** Scenarios use `data.json` as shipped. The numbers in the scenarios (for example 361 Hugo books) come from `fixtures/facts.json`. When the award data changes, regenerate the facts, then fix the scenarios. CI runs `python3 tests/support/gen_facts.py --check` so a data change cannot slip through without updating the tests.
 - **Viewport.** Scenarios tagged `@mobile` use 390 x 844 (a phone). Scenarios tagged `@desktop` use 1280 x 800. Untagged scenarios must pass in both.
 - **Reduced motion.** Run with `prefers-reduced-motion: reduce` so animations and smooth scrolling do not make assertions flaky.
-- **No fixed waits in new steps.** `page.wait_for_timeout` and `time.sleep` pass on a fast machine and fail on a slow one (GM-59, GM-61). Wait for a condition instead (`expect(...)`, `page.wait_for_function`, `window.__gameState()`), and drive game time and randomness with `window.__gameTest`. `support/check_waits.py` fails if the count of fixed waits grows; lower its `BASELINE` when you remove some.
-- **Pinned tools.** `requirements.txt` pins exact versions, and `.python-version` / `.nvmrc` set the Python and Node that CI uses.
+- **No fixed waits in new steps.** `page.wait_for_timeout`, `page.waitForTimeout` and `time.sleep` pass on a fast machine and fail on a slow one (GM-59, GM-61). Wait for a condition instead (`expect(...)`, `page.wait_for_function`, `window.__gameState()`), and drive game time and randomness with `window.__gameTest`. `support/check_waits.py` fails if the count of fixed waits grows; lower its `BASELINE` when you remove some.
+- **Pinned tools.** `requirements.txt` and `package.json` (with `package-lock.json`) pin exact versions, and `.python-version` / `.nvmrc` set the Python and Node that CI uses.
 
 ## Tags
 
@@ -113,7 +118,19 @@ Automation implements these once; features reuse them. Steps are written in plai
 
 ## Automated runner
 
-The scenarios run with `pytest-bdd` and Playwright (Chromium). The step code is in `tests/steps/common.py`,
+**Two runners for now.** The scenarios are moving from pytest-bdd to Playwright Test ([the plan](../plans/playwright-test-migration/map.md)). Each feature file runs on exactly one of them: the files listed in `PORTED` in `playwright.config.js` run on Playwright Test, and `tests/test_features.py` leaves them out of pytest; every other file runs on pytest-bdd. `tools/check.sh` runs both. Moved so far: `08-themes.feature`.
+
+**Playwright Test** (`@playwright/test` 1.63.0 with `playwright-bdd` 9.2.1, pinned in `package.json`). The same Gherkin files; one Playwright project per area (`app` now; `shell` and `game-<slug>` as they move), each loading only its own features and steps. `tests/fixtures.js` gives every scenario a fresh browser context with the mocks, and the viewport from `@mobile`; shared app steps are in `tests/steps/*.js` (`common.js` holds the helpers), each feature's own in `tests/steps/<area>.js`. A ported step is deleted from the Python files in the same pull request, unless an unported feature still uses it. `@manual` and `@wip` scenarios are left out; there are no retries, and a failure keeps its trace and screenshot in `test-results/`.
+
+```
+npm ci                                                      # once; agent sessions already have the browser in /opt/pw-browsers
+npx playwright install chromium                             # elsewhere, the browser build the pin expects
+npx bddgen && npx playwright test                           # every ported scenario (bddgen turns the features into tests)
+npx bddgen && npx playwright test --grep @TH-05             # one scenario by id; --grep @smoke for the smoke set
+npx playwright show-trace test-results/<test>/trace.zip     # look at a failure step by step
+```
+
+**pytest-bdd** and Playwright for Python (Chromium). The step code is in `tests/steps/common.py`,
 the browser, mocks and local web server in `tests/conftest.py`.
 
 ```
@@ -143,18 +160,19 @@ as a second required check to make the full suite a gate too.
 
 So that a change to one game does not run every game's scenarios, `tools/check.sh` asks `tools/affected.py` which scenarios
 the branch's changes (since the merge base with `origin/main`, plus uncommitted files) can reach, and runs only those.
-`python3 tools/affected.py --why` shows the choice file by file.
+`python3 tools/affected.py --why` shows the choice file by file. With `--playwright` it prints the same choice as Playwright Test
+runs: one line per project, followed by feature files when only those changed (a change to `08-themes.feature` runs that file only).
 
 | Changed | Runs |
 |---|---|
 | Docs (`*.md`), `tools/`, the browser-free checks, `.claude/`, `.github/` | no browser scenarios (the fast checks still run) |
 | `games/<slug>/…` | that game (`game_<slug>`) and the shell (`shell`, 13-games, which launches real games) |
 | `games/catalog.js` | the shell (the game whose `game.json` changed adds its own) |
-| `games/engine/`, `js/games.js`, `tests/steps/games.py` | the shell and every game (`f13`) |
+| `games/engine/`, `js/games.js`, `tests/steps/games.py`, `tests/steps/games.js` | the shell and every game (`f13`) |
 | `tests/features/NN-….feature` | that feature (`fNN`) |
 | other `tests/steps/`, `tests/fixtures/`, `tests/support/mocks/` | the app's features (`app`, 01-12) |
 | `index.html`, `sw.js` with only the version bump | nothing (every game PR bumps them) |
-| anything else: app code, CSS, data, `sw.js`, test wiring (`conftest.py`, `steps/common.py`), `tools/affected.py`, a new top-level file | everything |
+| anything else: app code, CSS, data, `sw.js`, test wiring (`conftest.py`, `steps/common.py`, `fixtures.js`, `support/serve.mjs`, `playwright.config.js`, `package.json`, `package-lock.json`), `tools/affected.py`, a new top-level file | everything |
 
 When in doubt it runs everything, and every push to `main` runs the full suite as the safety net. A new game needs no change here:
 its folder name gives its marker. If a scenario depends on files outside its area, add the path rule in `tools/affected.py`
@@ -198,7 +216,7 @@ Decided in the author's Q&A on 2026-12-13. **Build plan replaced on 2026-12-14:*
 `python3 tests/support/check_repo.py` implements the scenarios in `12-data-integrity.feature`
 (plus the version/precache consistency in `10-offline-and-updates.feature` PW-11) and the repo rules for games: DI-17 (layering, `games/README.md` 4.0), DI-18 (the catalog and each package's files) and DI-19 (a game's `sim/` stays plain JavaScript).
 `python3 tests/support/gen_facts.py --check` confirms `tests/fixtures/facts.json` matches `data.json`.
-`check_waits.py` is the fixed-wait ratchet. `check_affected.py` pins the scenario selection rules of `tools/affected.py`. `check_bump.py [BASE]` fails when a branch changes served files without a version bump,
+`check_waits.py` is the fixed-wait ratchet (both languages). `check_affected.py` pins the scenario selection rules of `tools/affected.py`. `check_bump.py [BASE]` fails when a branch changes served files without a version bump,
 and `check_commits.py [BASE]` rejects merge commits, leftover fixup/WIP commits and subjects outside the house style (BASE defaults to `origin/main`;
 the CI job **tests / conventions** runs both against the PR base).
 All exit non-zero on failure and need no browser; `tools/check.sh fast` runs them all, and they are the first CI step.

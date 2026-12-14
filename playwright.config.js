@@ -1,0 +1,47 @@
+// Playwright Test with playwright-bdd: the Gherkin scenarios run here, one project per area (tests/README.md).
+// During the move from pytest-bdd (plans/playwright-test-migration/map.md) a feature file runs on exactly one runner:
+// the files listed in PORTED run here, and tests/test_features.py leaves them out of pytest. Keep the paths as plain
+// quoted strings: tools/affected.py and tests/test_features.py read them from this file.
+import { defineConfig } from '@playwright/test';
+import { defineBddConfig } from 'playwright-bdd';
+
+const PORTED = {
+  app: ['tests/features/08-themes.feature'],
+};
+const STEPS = {
+  app: ['tests/fixtures.js', 'tests/steps/*.js', '!tests/steps/games.js'],
+};
+
+const PORT = Number(process.env.NOVA_TEST_PORT || 4173);
+const CI = !!process.env.CI;
+
+export default defineConfig({
+  projects: Object.keys(PORTED).map(name => ({
+    name,
+    testDir: defineBddConfig({
+      outputDir: `.features-gen/${name}`,
+      features: PORTED[name],
+      steps: STEPS[name],
+      tags: 'not @manual and not @wip',
+    }),
+  })),
+  fullyParallel: true,
+  forbidOnly: CI,
+  retries: 0,
+  timeout: 60_000,
+  expect: { timeout: 6_000 },
+  reporter: CI ? [['list'], ['html', { open: 'never' }]] : [['list']],
+  use: {
+    baseURL: `http://127.0.0.1:${PORT}/`,
+    actionTimeout: 8_000,
+    navigationTimeout: 8_000,
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+  },
+  webServer: {
+    command: `node tests/support/serve.mjs ${PORT}`,
+    url: `http://127.0.0.1:${PORT}/index.html`,
+    reuseExistingServer: !CI,
+    stdout: 'ignore',
+  },
+});

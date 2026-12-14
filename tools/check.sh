@@ -7,6 +7,8 @@
 #   tools/check.sh regression  the affected regression scenarios only (the CI regression job)
 # BASE=<ref> compares the branch with another base (default origin/main). SELECT_BASE=<ref> sets only the base
 # tools/affected.py uses to pick scenarios (CI passes the pull request's base commit).
+# Scenarios run on two runners while they move to Playwright Test (plans/playwright-test-migration/map.md): pytest-bdd,
+# and Playwright Test for the feature files listed in playwright.config.js (needs npm ci once).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mode="${1:-all}"; base="${BASE:-origin/main}"
@@ -36,20 +38,35 @@ fi
 fi
 [ "$mode" = fast ] && exit 0
 
-if [ -n "${FULL:-}" ]; then sel=ALL
+if [ -n "${FULL:-}" ]; then sel=ALL; pwsel="$(python3 tools/affected.py --playwright --all)"
 else
   step "Scenarios affected by changes since ${SELECT_BASE:-$base}"
   sel="$(python3 tools/affected.py "${SELECT_BASE:-$base}" --why)"
+  pwsel="$(python3 tools/affected.py "${SELECT_BASE:-$base}" --playwright)"
   echo "selected: $sel   (tools/check.sh full runs every scenario)"
+  echo "Playwright Test: $(echo "$pwsel" | paste -sd ';' -)"
 fi
-# pytest exits 5 when the selection holds no scenario of that kind: nothing to run is a pass
+if [ "$pwsel" != NONE ]; then
+  [ -d node_modules/playwright-bdd ] || { echo 'check.sh: Playwright Test is not installed; run: npm ci' >&2; exit 1; }
+  npx bddgen >/dev/null
+fi
+# pytest exits 5 when the selection holds no scenario of that kind, Playwright fails on an empty run unless told not to:
+# nothing to run is a pass. @manual and @wip never reach Playwright (playwright.config.js leaves them out).
 scenarios() {
-  [ "$sel" = NONE ] && { echo 'no browser scenarios affected'; return 0; }
-  local m="$1"; [ "$sel" = ALL ] || m="$1 and ($sel)"
-  python3 -m pytest tests -m "$m" -n auto -p no:cacheprovider || [ $? -eq 5 ]
+  local m="$1" pwgrep="$2" proj files
+  if [ "$sel" = NONE ]; then echo 'pytest: no browser scenarios affected'
+  else
+    [ "$sel" = ALL ] || m="$1 and ($sel)"
+    python3 -m pytest tests -m "$m" -n auto -p no:cacheprovider || [ $? -eq 5 ]
+  fi
+  [ "$pwsel" = NONE ] && { echo 'Playwright Test: no scenarios affected'; return 0; }
+  while read -r proj files; do
+    # shellcheck disable=SC2086  # files is a list of feature files (filters), split on purpose
+    npx playwright test --project "$proj" "$pwgrep" @smoke --pass-with-no-tests $files
+  done <<< "$pwsel"
 }
 if [ "$mode" != regression ]; then
-step 'Smoke scenarios';                 scenarios "smoke and not manual"
+step 'Smoke scenarios';                 scenarios "smoke and not manual" --grep
 fi
 [ "$mode" = smoke ] && exit 0
-step 'Regression scenarios';            scenarios "not smoke and not manual and not wip"
+step 'Regression scenarios';            scenarios "not smoke and not manual and not wip" --grep-invert
