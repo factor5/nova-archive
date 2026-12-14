@@ -14,7 +14,7 @@ The second book game. This folder is its self-contained package. General rules a
 | Tuning | `tuning.js` (`C` for the game, `S` for sound levels) |
 | Sound and vibration | `sounds.js` (section 9) |
 | Frame | `frame.css` |
-| Tests | `tests/forever-war.feature`, `tests/steps_forever_war.py` (section 8) |
+| Tests | `tests/forever-war.feature`, `tests/steps.js` (Playwright Test, project `game-forever-war`) (section 8) |
 
 ## 2. Plot moments (approved by the author, 2026-11-28)
 Drafted from the Wikipedia plot section of *The Forever War* in our own words; no names, generic terms ("the enemy", "home").

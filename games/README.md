@@ -55,7 +55,7 @@ games/catalog.js         generated list of games (from each game.json), precache
 games/engine/            engine: game layer, loop, KAPLAY or Phaser; knows nothing about the app or any game
 games/<slug>/            one package per game: code, text, tuning, frame, docs, tests, assets
 ```
-- **Rules:** the app imports from `games/` only through the bridge; nothing in `games/` imports from the app; a game imports only from its own package and gets everything else through the engine's contract. `tests/support/check_repo.py` (DI-17) fails CI if any rule breaks.
+- **Rules:** the app imports from `games/` only through the bridge; nothing in `games/` imports from the app; a game imports only from its own package and gets everything else through the engine's contract. A game's test steps (`games/<slug>/tests/`) are not served and may also import the shared test setup in `tests/`. `tests/support/check_repo.py` (DI-17) fails CI if any rule breaks.
 - **A game's simulation** (`games/<slug>/sim/`, where a game splits its rules from its drawing, as *Doomsday Book* does) imports only from its own `sim/` folder and uses no `window`, `document`, `globalThis`, `Phaser`, `Math.random` or `Date.now` (repo check DI-19). Its tests run in Node (`games/<slug>/tests/sim/*.test.js`, `node --test`, no dependencies); `tools/check.sh` runs them when that game changes.
 - The engine has no Nova Archive names in it: the host passes the game's manifest and a few callbacks (`games/engine/README.md`).
 
@@ -173,7 +173,7 @@ Each game is a folder `games/<slug>/`:
 | `frame.css` | Decorative frame (if `frame` is set) |
 | `README.md` | The game's spec: plot moments, text, design, frame, tuning, difficulty and settings, playtest log, tests |
 | `POSTPONED.md` | Postponed ideas, each with where it came from, why it waits and its return trigger (see below) |
-| `tests/<slug>.feature`, `tests/steps_<slug>.py` | Game-specific scenarios and steps |
+| `tests/<slug>.feature`, `tests/steps.js` | Game-specific scenarios and steps (`tests/steps_<slug>.py` for a game still on pytest-bdd) |
 | `assets/` | Files the game needs, if any |
 
 **Postponed ideas** (author, 2026-12-12): an idea the author puts off rather than drops is never lost. It goes into the game's `POSTPONED.md` in the same commit as the decision, with where it came from, why it waits and its return trigger: *Next playtest*, *After playtest 2* (the scope rule, 9.3) or *When <decision> is made*. At each playtest `/playtest-notes` lists the ideas whose trigger has come and the author decides for each: keep waiting, drop it, or start on it now. Returning is the author's choice; a dropped idea moves to the file's **Dropped** table with the reason and is never deleted.
@@ -200,9 +200,9 @@ Each game is a folder `games/<slug>/`:
 
 ## 9. Test plan and process
 
-### 9.1 Automated (pytest-bdd + Playwright)
+### 9.1 Automated (Playwright Test, pytest-bdd while the games move)
 - `tests/features/13-games.feature` covers the shared shell: beta switch, Play, frame stylesheet, start screen, pause, resume and restart, auto-pause, back by button and by browser, best score, phone layout, the sound button (mute, kept, M key), audio stopping on pause and in the background, the vibration switch and the Settings panel (GM-21, GM-44; a game's difficulty and options are tested with the game), the game icon on book cards, and a released game showing without the switch (GM-24). These scenarios serve a test copy of the catalog in which Icebreaker is beta, so they drive the beta switch whatever the real catalog holds (step "Icebreaker is a beta game in a test catalog" in `tests/steps/games.js`). GM-43 (with Icebreaker's scenarios) checks, with the real catalog, that the About page offers the switch only while a game is in beta.
-- Steps any game can use (moving with the keyboard, turning the phone, the play area filling a wide screen) live in `tests/steps/games.py` while the games run on pytest-bdd, and move to `tests/steps/games.js` with the first game that runs on Playwright Test ([the plan](../plans/playwright-test-migration/map.md)).
+- Steps any game can use (moving with the keyboard, turning the phone, the play area filling a wide screen, the game over screen, the best score, the sound log) live in `tests/steps/games.js`, and also in `tests/steps/games.py` while a game still runs on pytest-bdd ([the plan](../plans/playwright-test-migration/map.md)). A game on Playwright Test has its own project, `game-<slug>`, which loads `tests/fixtures.js`, `tests/steps/common.js`, `tests/steps/games.js` and the game's `tests/steps.js` only; moved so far: *Long Tour*.
 - Each game keeps its own scenarios in `games/<slug>/tests/`; `tests/test_features.py` and `tests/conftest.py` pick them up, `-m game_<slug>` runs one game's and `-m f13` all game tests. A change inside one game's folder runs only that game's scenarios and the shell's (`tools/affected.py`, `tests/README.md` "Affected scenarios").
 - Per game: a smoke check with a **fixed random seed** (loads, responds to input, a run can end) and tests for game logic that could break silently.
 - **No fixed waits:** steps wait for a game state (`window.__gameState()`) and set speed and seed with `window.__gameTest`, so a test is not a race against the worm on a slow machine (repo check `check_waits.py`).

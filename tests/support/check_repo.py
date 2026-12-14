@@ -70,10 +70,13 @@ for f in glob.glob(P('js','*.js')):
     for imp in imports(open(f).read()):
         tgt = os.path.normpath(os.path.join(os.path.dirname(f), imp))
         ok(not inside(tgt, games_dir) or os.path.basename(f) == 'games.js', 'DI-17 only js/games.js may import from games/: %s in %s' % (imp, f))
+# A game's own test steps (games/<slug>/tests/) are not served code: they may also import the shared test setup in tests/.
 for f in GAME_JS:
     pkg = os.path.relpath(f, games_dir).split(os.sep)[0]
+    test_code = inside(f, os.path.join(games_dir, pkg, 'tests'))
     for imp in imports(open(f).read()):
         tgt = os.path.normpath(os.path.join(os.path.dirname(f), imp))
+        if test_code and inside(tgt, P('tests')): continue
         ok(inside(tgt, games_dir), 'DI-17 games/ must not import from the app: %s in %s' % (imp, f))
         if pkg not in ('engine', 'catalog.js'):
             ok(inside(tgt, os.path.join(games_dir, pkg)), 'DI-17 a game imports only from its own package: %s in %s' % (imp, f))
