@@ -15,7 +15,10 @@ const PORTED = {
     'tests/features/06-my-books.feature',
     'tests/features/07-open-library.feature',
     'tests/features/08-themes.feature',
+    'tests/features/09-persistence-and-sync.feature',
+    'tests/features/10-offline-and-updates.feature',
     'tests/features/11-navigation-and-accessibility.feature',
+    'tests/features/12-data-integrity.feature',
   ],
 };
 const STEPS = {

@@ -21,7 +21,7 @@ CASES = [
     (['tests/steps/games.py'], (), 'f13'),
     (['tests/features/05-book-page.feature'], (), 'f05'),
     (['tests/features/13-games.feature'], (), 'shell'),
-    (['tests/steps/sync.py', 'tests/features/05-book-page.feature'], (), 'app or f05'),
+    (['tests/steps/sync.js', 'tests/features/05-book-page.feature'], (), 'app or f05'),
     (['js/app.js'], (), ALL), (['css/app.css'], (), ALL), (['data.json'], (), ALL), (['sw.js'], (), ALL),
     (['tests/conftest.py'], (), ALL), (['tests/steps/common.py'], (), ALL), (['tools/affected.py'], (), ALL),
     (['package.json'], (), ALL), (['package-lock.json'], (), ALL), (['playwright.config.js'], (), ALL),

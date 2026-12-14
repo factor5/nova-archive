@@ -153,6 +153,20 @@ export async function makeSignedIn(env) {
   await expect(env.page.locator('#syncTxt')).toHaveText('Cloud synced', { timeout: T });
 }
 
+/** The fake cloud (tests/support/mocks/firebase-firestore.js): every document by path. */
+export const fakeCloud = async env => JSON.parse(await env.page.evaluate(() => localStorage.getItem('fake-fs')) || '{}');
+
+/** Wait until the fake cloud document of `uid` passes `check` (cloud writes are debounced, 700 ms). */
+export async function expectCloud(env, check, message, uid = 'u1') {
+  await expect.poll(async () => check((await fakeCloud(env))[`users/${uid}`] || {}), { message, timeout: T }).toBeTruthy();
+}
+
+/** Tap the sign-in button and wait for the first sync. */
+export async function signInUi(env) {
+  await env.page.click('#authBtn');
+  await expect(env.page.locator('#syncTxt')).toHaveText('Cloud synced', { timeout: T });
+}
+
 export async function goBook(env, title) { await openHash(env, '#book/' + bid(title)); }
 
 // ---------------------------------------------------------------- setup
