@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Ratchet on fixed sleeps in the test steps: the count may go down, never up.
 
-Counts both runners while the scenarios move to Playwright Test: page.wait_for_timeout and time.sleep in Python,
-page.waitForTimeout in JavaScript. A fixed wait passes on a fast machine and fails on a slow one,
-which is how GM-59 and GM-61 became flaky. New steps wait for a condition instead (expect(...),
-page.wait_for_function, window.__gameState()), and game tests drive time with window.__gameTest.
+Counts page.waitForTimeout in the Playwright Test steps (and wait_for_timeout or time.sleep, should Python steps
+ever come back). A fixed wait passes on a fast machine and fails on a slow one, which is how GM-59 and GM-61 became
+flaky. New steps wait for a condition instead (expect(...), page.waitForFunction, window.__gameState()), and game
+tests drive time with window.__gameTest or the page clock.
 When you remove fixed waits, lower BASELINE to the new count in the same pull request.
 """
 import glob, os, re, sys
