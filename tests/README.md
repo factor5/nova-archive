@@ -165,7 +165,7 @@ Later: Firestore rules tests with the Firebase emulator (`@SY-30`) and visual sn
 ## Separation between games (decided 2026-12-13, not built yet)
 
 Goal, in the author's words: "tests for one game not interfere another. changes on common parts should still run all affected tests."
-Decided in the author's Q&A on 2026-12-13. Until the three PRs below merge, the sections above describe what runs today.
+Decided in the author's Q&A on 2026-12-13. **Build plan replaced on 2026-12-14:** the browser tests move to Playwright Test first ([the plan](../plans/playwright-test-migration/map.md)), which builds these goals in its own PRs; the three PRs below will not be built as written. Until then the sections above describe what runs today.
 
 **What interferes today.** (1) The shell scenarios (13-games) play real games (Icebreaker, Spice Run for GM-92), and every game's PR runs them, so a broken Icebreaker fails a Dune PR. (2) Every game's `steps_<slug>.py` loads into one pytest session, visible to every scenario, so one game's step could silently replace another's. (3) CI has one smoke and one regression job, so one red game turns the whole job red. A browser crash leaking to later scenarios on the same worker is known but not addressed.
 
