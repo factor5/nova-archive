@@ -1,5 +1,4 @@
 // Shared app steps and helpers (the README step glossary). Steps are plain language; Gherkin keywords never matter.
-// Ported from tests/steps/common.py one feature file at a time: a step lives here once a ported feature uses it.
 import { readFileSync } from 'node:fs';
 import { expect } from '@playwright/test';
 import { Given } from '../fixtures.js';

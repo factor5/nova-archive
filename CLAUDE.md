@@ -27,7 +27,7 @@ Read before you change an area: `README.md` (app), `tools/README.md` (data), `te
 - Behaviour changes update the scenario in the same PR. Scenario ids are unique and never reused.
 - **No tests that pin tuning values** (speeds, ranges, curves, durations): they change after every playtest. Test wiring and logic that could break silently (`games/README.md` 9.1).
 - **No fixed waits.** Wait for a condition (`expect(...)`, `page.wait_for_function`, `window.__gameState()`), and drive game time and randomness with `window.__gameTest = {seed, speed}`. `check_waits.py` lets the count of `wait_for_timeout`/`time.sleep` only go down.
-- Tool versions are pinned: `tests/requirements.txt`, `.python-version`, `.nvmrc`. Change them only in their own PR.
+- Tool versions are pinned: `package.json` (with `package-lock.json`), `.python-version`, `.nvmrc`. Change them only in their own PR.
 
 ## Done means
 `tools/check.sh` passes (`tools/check.sh fast` for docs-only changes). It runs exactly what CI runs on a pull request: facts, repo checks, fixed-wait ratchet, version bump and commit checks against `origin/main`, then the smoke and regression scenarios the change can affect (`tools/affected.py`; `tools/check.sh full` runs all, as CI does on `main`). Report failures as they are, with the output; never skip, disable or weaken a test or check to get green. Skill: `/ship`.

@@ -1,11 +1,10 @@
 // Playwright Test with playwright-bdd: the Gherkin scenarios run here, one project per area (tests/README.md).
-// During the move from pytest-bdd (plans/playwright-test-migration/map.md) a feature file runs on exactly one runner:
-// the files listed in PORTED run here, and tests/test_features.py leaves them out of pytest. Keep the paths as plain
-// quoted strings: tools/affected.py and tests/test_features.py read them from this file.
+// FEATURES lists every feature file under its project; tests/support/check_affected.py fails if one is missing.
+// Keep the paths as plain quoted strings: tools/affected.py reads them from this file.
 import { defineConfig } from '@playwright/test';
 import { defineBddConfig } from 'playwright-bdd';
 
-const PORTED = {
+const FEATURES = {
   app: [
     'tests/features/01-library-browsing.feature',
     'tests/features/02-reading-status.feature',
@@ -39,11 +38,11 @@ const PORT = Number(process.env.NOVA_TEST_PORT || 4173);
 const CI = !!process.env.CI;
 
 export default defineConfig({
-  projects: Object.keys(PORTED).map(name => ({
+  projects: Object.keys(FEATURES).map(name => ({
     name,
     testDir: defineBddConfig({
       outputDir: `.features-gen/${name}`,
-      features: PORTED[name],
+      features: FEATURES[name],
       steps: STEPS[name],
       tags: 'not @manual and not @wip',
     }),

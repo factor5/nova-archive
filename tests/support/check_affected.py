@@ -3,65 +3,63 @@
 
 A wrong rule would quietly skip scenarios, so every kind of path is pinned here. Exit code 1 on any failure.
 """
-import glob, os, sys
+import glob, os, re, sys
 sys.dont_write_bytecode = True
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
-from affected import select, normalize, scopes, playwright_runs, playwright_features, format_runs, ALL
+from affected import normalize, scopes, playwright_runs, playwright_features, format_runs
 
+# A made-up FEATURES list, so the rules are pinned whatever the real config holds: two app files, the shell, two games.
+FEATURES = {'app': ['tests/features/05-book-page.feature', 'tests/features/08-themes.feature'], 'shell': ['tests/features/13-games.feature'],
+            'game-dune': ['games/dune/tests/dune.feature'], 'game-doomsday-book': ['games/doomsday-book/tests/doomsday-book.feature']}
+EVERY = 'app\ngame-doomsday-book\ngame-dune\nshell'
+GAMES = 'game-doomsday-book\ngame-dune\nshell'
 CASES = [
-    # (changed paths, files changed only by the version bump, expected selection)
-    (['README.md', 'games/dune/README.md', 'tools/parse.py', 'tests/support/check_repo.py', '.claude/hooks/x.sh'], (), 'NONE'),
-    (['games/dune/game.js', 'games/dune/tests/steps.js'], (), 'game_dune or shell'),
-    (['games/doomsday-book/game.js', 'games/catalog.js'], (), 'game_doomsday_book or shell'),
-    (['games/dune/game.js', 'index.html', 'sw.js'], ('index.html', 'sw.js'), 'game_dune or shell'),   # a game PR with its version bump
-    (['games/dune/game.js', 'index.html'], (), ALL),                                                 # index.html really changed
-    (['games/engine/shell.js'], (), 'f13'),
-    (['js/games.js', 'games/dune/game.js'], (), 'f13'),
-    (['tests/features/05-book-page.feature'], (), 'f05'),
+    # (changed paths, files changed only by the version bump, expected runs: one line per project, "project [feature files]")
+    (['README.md', 'games/dune/README.md', 'tools/parse.py', 'tests/support/check_repo.py', '.claude/hooks/x.sh', '.python-version'], (), 'NONE'),
+    (['games/dune/game.js', 'games/dune/tests/steps.js'], (), 'game-dune\nshell'),
+    (['games/doomsday-book/game.js', 'games/catalog.js'], (), 'game-doomsday-book\nshell'),
+    (['games/dune/game.js', 'index.html', 'sw.js'], ('index.html', 'sw.js'), 'game-dune\nshell'),   # a game PR with its version bump
+    (['games/dune/game.js', 'index.html'], (), EVERY),                                                 # index.html really changed
+    (['games/neuromancer/game.js'], (), 'shell'),                                                      # a game with no project here
+    (['games/catalog.js'], (), 'shell'),
+    (['games/engine/shell.js'], (), GAMES), (['js/games.js', 'games/dune/game.js'], (), GAMES), (['tests/steps/games.js'], (), GAMES),
+    (['tests/features/08-themes.feature'], (), 'app tests/features/08-themes.feature'),
     (['tests/features/13-games.feature'], (), 'shell'),
-    (['tests/steps/sync.js', 'tests/features/05-book-page.feature'], (), 'app or f05'),
-    (['js/app.js'], (), ALL), (['css/app.css'], (), ALL), (['data.json'], (), ALL), (['sw.js'], (), ALL),
-    (['tests/conftest.py'], (), ALL), (['tests/steps/common.py'], (), ALL), (['tools/affected.py'], (), ALL),
-    (['package.json'], (), ALL), (['package-lock.json'], (), ALL), (['playwright.config.js'], (), ALL),
-    (['tests/fixtures.js'], (), ALL), (['tests/support/serve.mjs'], (), ALL),
-    (['tests/steps/themes.js'], (), 'app'), (['tests/steps/games.js'], (), 'f13'),
-    (['some/new/thing.txt'], (), ALL),                                                               # unknown: run everything
+    (['tests/features/01-library-browsing.feature'], (), 'NONE'),                                       # not in this made-up list
+    (['tests/steps/sync.js', 'tests/features/05-book-page.feature'], (), 'app'),
+    (['tests/steps/themes.js'], (), 'app'), (['tests/fixtures/facts.json'], (), 'app'), (['tests/support/mocks/openlibrary.json'], (), 'app'),
+    (['js/app.js'], (), EVERY), (['css/app.css'], (), EVERY), (['data.json'], (), EVERY), (['sw.js'], (), EVERY),
+    (['tests/steps/common.js'], (), EVERY),                                                            # every project loads it
+    (['tools/affected.py'], (), EVERY), (['package.json'], (), EVERY), (['package-lock.json'], (), EVERY), (['.nvmrc'], (), EVERY),
+    (['playwright.config.js'], (), EVERY), (['tests/fixtures.js'], (), EVERY), (['tests/support/serve.mjs'], (), EVERY),
+    (['some/new/thing.txt'], (), EVERY),                                                               # unknown: run everything
     ([], (), 'NONE'),
-]
-
-# The same changes as Playwright Test runs (one line per project, "project [feature files]"), with a made-up PORTED list
-# so the rules are pinned whatever has moved so far.
-PORTED = {'app': ['tests/features/08-themes.feature', 'tests/features/05-book-page.feature'], 'shell': ['tests/features/13-games.feature'],
-          'game-dune': ['games/dune/tests/dune.feature'], 'game-doomsday-book': ['games/doomsday-book/tests/doomsday-book.feature']}
-PW_CASES = [
-    (['README.md', 'tools/parse.py'], 'NONE'),
-    (['tests/features/08-themes.feature'], 'app tests/features/08-themes.feature'),
-    (['tests/features/01-library-browsing.feature'], 'NONE'),                        # not moved yet: pytest runs it
-    (['tests/steps/themes.js', 'tests/features/05-book-page.feature'], 'app'),
-    (['games/dune/game.js'], 'game-dune\nshell'),
-    (['games/neuromancer/game.js'], 'shell'),                                        # a game not moved yet
-    (['games/engine/shell.js'], 'game-doomsday-book\ngame-dune\nshell'),
-    (['js/app.js'], 'app\ngame-doomsday-book\ngame-dune\nshell'),
 ]
 
 fails = []
 for paths, vo, want in CASES:
-    got = select(paths, vo)
+    got = format_runs(playwright_runs(scopes(paths, vo), FEATURES))
     if got != want: fails.append('%s -> %r, expected %r' % (paths, got, want))
-for paths, want in PW_CASES:
-    got = format_runs(playwright_runs(scopes(paths), PORTED))
-    if got != want: fails.append('playwright %s -> %r, expected %r' % (paths, got, want))
 
-# PORTED is read from playwright.config.js: every listed file exists, and the parser reads the shape the config uses
+# FEATURES is read from playwright.config.js: every listed file exists, and every feature file in the repository is listed
+# exactly once, under the right project (a file left out would never run)
 real = playwright_features()
-if not real.get('app'): fails.append('playwright.config.js: no PORTED app features found')
+listed = [f for fs in real.values() for f in fs]
 for proj, files in real.items():
     for f in files:
         if not os.path.exists(os.path.join(ROOT, f)): fails.append('playwright.config.js: %s lists a missing file %s' % (proj, f))
-cfg = "const PORTED = {\n  app: ['tests/features/08-themes.feature'],\n  'game-dune': ['games/dune/tests/dune.feature'],\n};"
+on_disk = sorted(os.path.relpath(f, ROOT).replace(os.sep, '/') for f in
+                 glob.glob(os.path.join(ROOT, 'tests', 'features', '*.feature')) + glob.glob(os.path.join(ROOT, 'games', '*', 'tests', '*.feature')))
+for f in on_disk:
+    if listed.count(f) != 1: fails.append('playwright.config.js: %s is listed %d times in FEATURES, expected once' % (f, listed.count(f)))
+    m = re.match(r'games/([^/]+)/', f)
+    want = 'game-' + m.group(1) if m else ('shell' if f.endswith('/13-games.feature') else 'app')
+    if f in real.get(want, []) or listed.count(f) != 1: continue
+    fails.append('playwright.config.js: %s belongs in the project %s' % (f, want))
+cfg = "const FEATURES = {\n  app: ['tests/features/08-themes.feature'],\n  'game-dune': ['games/dune/tests/dune.feature'],\n};"
 if playwright_features(cfg) != {'app': ['tests/features/08-themes.feature'], 'game-dune': ['games/dune/tests/dune.feature']}:
-    fails.append('playwright_features does not read a PORTED block: %r' % playwright_features(cfg))
+    fails.append('playwright_features does not read a FEATURES block: %r' % playwright_features(cfg))
 
 # a bump alone must compare equal, a real change must not
 html = '<link href="css/app.css?v=41"><meta name="app-version" content="41"><script src="js/app.js?v=41"></script>'
@@ -71,12 +69,6 @@ sw = "const VERSION = 'nova-v41';\nconst SHELL = ['./'];"
 if normalize('sw.js', sw) != normalize('sw.js', sw.replace('41', '42')): fails.append('sw.js: a version bump alone is seen as a change')
 if normalize('sw.js', sw) == normalize('sw.js', sw.replace("'./'", "'./', 'x.js'")): fails.append('sw.js: a precache change is hidden')
 
-# every game package selects its own marker, the one tests/conftest.py gives its scenarios
-for d in sorted(glob.glob(os.path.join(ROOT, 'games', '*', 'tests'))):
-    slug = os.path.basename(os.path.dirname(d))
-    want = 'game_%s or shell' % slug.replace('-', '_')
-    if select(['games/%s/game.js' % slug]) != want: fails.append('game %s does not select %r' % (slug, want))
-
 for f in fails: print('FAIL', f)
-print('affected selection: %d cases, %s' % (len(CASES) + len(PW_CASES), 'FAILED' if fails else 'ok'))
+print('affected selection: %d cases, %s' % (len(CASES), 'FAILED' if fails else 'ok'))
 sys.exit(1 if fails else 0)

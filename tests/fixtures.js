@@ -1,4 +1,4 @@
-// The browser setup every scenario shares (tests/README.md, Determinism rules). Replaces the Env class of tests/conftest.py.
+// The browser setup every scenario shares (tests/README.md, Determinism rules).
 // Each scenario gets `env`: a brand-new browser context (empty storage), outside services always replaced
 // (Firebase by tests/support/mocks, Open Library by canned data, fonts blocked), console errors collected,
 // and the viewport taken from the scenario's tags (@mobile a phone, otherwise a desktop).
@@ -15,7 +15,7 @@ const CORS = { 'access-control-allow-origin': '*' };
 export const PHONE = { width: 390, height: 844 };
 export const DESKTOP = { width: 1280, height: 900 };
 
-/** Per-scenario state shared by the steps. Steps may add their own fields (as the Python steps did on env). */
+/** Per-scenario state shared by the steps. Steps may add their own fields. */
 export class Env {
   constructor(browser, baseURL, tags) {
     this.browser = browser; this.baseURL = baseURL;
