@@ -24,22 +24,26 @@ const TOUCH = 22;
 
 /** Walk with the arrow keys toward target(state) until done(state) or the run ends. tap: short key taps with the keys up
  *  between them, so the player moves only while a tap lasts (on a loaded machine a check can take long, and with keys held
- *  the player would run on meanwhile and could pass right over a rock); otherwise the keys stay held. near: how close is there. */
+ *  the player would run on meanwhile and could pass right over a rock); otherwise the keys stay held until close.
+ *  near: how close is there. */
 async function walk(env, done, target, { tap = false, near = 4 } = {}) {
   const kb = env.page.keyboard, held = new Set();
   const hold = async keys => {
     for (const k of [...held]) if (!keys.has(k)) { await kb.up(k); held.delete(k); }
     for (const k of keys) if (!held.has(k)) { await kb.down(k); held.add(k); }
   };
-  for (let i = 0; i < 600; i++) {
+  // the state read paces the loop; a deadline, not a count, so a fast machine gets as long as a slow one
+  for (const end = Date.now() + RUN; Date.now() < end;) {
     const s = await state(env);
     if (!s.alive || done(s)) break;
     const p = target(s), dx = p.x - s.x, dy = p.y - s.y, keys = new Set();
     if (Math.abs(dx) > near) keys.add(dx > 0 ? 'ArrowRight' : 'ArrowLeft');
     if (Math.abs(dy) > near) keys.add(dy > 0 ? 'ArrowDown' : 'ArrowUp');
     await hold(keys);
-    await frames(env, 1); // a tap lasts one drawn frame, the shortest the game is sure to see
-    if (tap) await hold(new Set());
+    // a tap lasts one drawn frame, the shortest the game is sure to see; held keys need no wait. Held keys also become
+    // taps for the last stretch: a loaded machine can take long between two checks, and a held key would carry the
+    // player past the target and round it, never close enough
+    if (tap || Math.hypot(dx, dy) < 30) { await frames(env, 1); await hold(new Set()); }
   }
   await hold(new Set());
 }
@@ -270,7 +274,7 @@ Given(/^I tap the vision card until it goes$/, async ({ env }) => {
   const b = await env.page.locator('#gCanvas').boundingBox();
   for (let i = 0; i < 100 && (await state(env)).card; i++) {
     await env.page.mouse.click(b.x + b.width / 2, b.y + b.height * 0.8);
-    await frames(env, 6);
+    await frames(env, 1); // one frame for the tap to land: the level after the card is read as soon as it starts
   }
   env.afterCard = await state(env);
 });
