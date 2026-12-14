@@ -71,6 +71,11 @@ Given(/^([^ ]+) is a beta game in a test catalog$/, async ({ env }, title) => {
 
 Given(/^games \(beta\) are switched on$/, async ({ env }) => { await hook(env); await betaOn(env); });
 
+Given(/^the About page offers the beta switch only if a game is in beta$/, async ({ env }) => {
+  await goTab(env, 'about');
+  await expect(env.page.locator('#gamesToggle')).toHaveCount(catalog().some(g => g.status === 'beta') ? 1 : 0);
+});
+
 Given(/^"Show games \(beta\)" is on$/, async ({ env }) => { await expect(env.page.locator('#gamesToggle')).toBeChecked(); });
 
 Given(/^I switch games \(beta\) off$/, async ({ env }) => { await env.page.uncheck('#gamesToggle'); });
