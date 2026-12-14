@@ -123,14 +123,18 @@ export async function filterIs(env, filter, value) {
   expect(got, `${filter} filter`).toBe(value);
 }
 
-/** Tap "Show more" until every card or group is rendered. */
+/** Tap "Show more" until every card or group is rendered. The app renders each page synchronously on the click,
+ *  so the taps run inside the page: one round trip instead of one per page (the Award grouping has ~50 pages). */
 export async function expandAll(env) {
-  const more = env.page.locator('[data-act="more"]');
-  for (let i = 0; i < 40 && await more.count(); i++) {
-    const before = await more.textContent();
-    await more.click();
-    await expect.poll(async () => await more.count() ? more.textContent() : null).not.toBe(before);
-  }
+  const left = await env.page.evaluate(() => {
+    for (let i = 0; i < 200; i++) {
+      const more = document.querySelector('[data-act="more"]');
+      if (!more) return 0;
+      more.click();
+    }
+    return document.querySelectorAll('[data-act="more"]').length;
+  });
+  expect(left, 'a "Show more" button left after 200 taps').toBe(0);
 }
 
 const sideways = env => env.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -140,6 +144,13 @@ export async function makeList(env, name) {
   await env.page.fill('#newListName', name);
   await env.page.click('[data-act="newlist"]');
   await expect(env.page.locator('.litem', { hasText: name }).first()).toBeVisible();
+}
+
+/** Sign in to the fake Firebase (tests/support/mocks) as user u1 and wait for the first sync. */
+export async function makeSignedIn(env) {
+  await env.page.evaluate(() => localStorage.setItem('fake-auth', JSON.stringify({ uid: 'u1', email: 'me@example.com' })));
+  await reload(env);
+  await expect(env.page.locator('#syncTxt')).toHaveText('Cloud synced', { timeout: T });
 }
 
 export async function goBook(env, title) { await openHash(env, '#book/' + bid(title)); }
