@@ -1,7 +1,7 @@
 // Steps for 08-themes.feature.
 import { expect } from '@playwright/test';
 import { Given, PHONE } from '../fixtures.js';
-import { T, btn, card, dialog, expectSaved, goBook, goTab, makeList, makeSignedIn, openHash, reload } from './common.js';
+import { T, btn, card, dialog, expectSaved, fakeCloud, goBook, goTab, makeList, makeSignedIn, openHash, reload, signInUi } from './common.js';
 
 const THEME_IDS = { Nova: 'dark', Paper: 'paper', Terminal: 'terminal', Dune: 'dune', Auto: 'auto' };
 const html = env => env.page.locator('html');
@@ -14,13 +14,6 @@ async function chooseTheme(env, label) {
   await expect(dialog(env).locator('.mrow.on')).toHaveAttribute('data-v', THEME_IDS[label]);
   await env.page.keyboard.press('Escape');
   await expect(dialog(env)).toHaveCount(0);
-}
-
-const fakeCloud = async env => JSON.parse(await env.page.evaluate(() => localStorage.getItem('fake-fs')) || '{}');
-
-async function signInUi(env) {
-  await env.page.click('#authBtn');
-  await expect(env.page.locator('#syncTxt')).toHaveText('Cloud synced', { timeout: T });
 }
 
 // ---------------------------------------------------------------- default and picking

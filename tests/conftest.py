@@ -10,7 +10,7 @@ from playwright.sync_api import sync_playwright
 import glob as _glob, sys as _sys
 _GAME_TESTS = sorted(_glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'games', '*', 'tests')))
 _sys.path[:0] = [os.path.abspath(d) for d in _GAME_TESTS]   # each game's steps_<slug>.py
-pytest_plugins = ['steps.common', 'steps.sync', 'steps.offline', 'steps.integrity', 'steps.games'] + sorted(os.path.basename(f)[:-3] for d in _GAME_TESTS for f in _glob.glob(os.path.join(d, 'steps_*.py')))
+pytest_plugins = ['steps.common', 'steps.games'] + sorted(os.path.basename(f)[:-3] for d in _GAME_TESTS for f in _glob.glob(os.path.join(d, 'steps_*.py')))
 from playwright.sync_api import expect as _expect
 _expect.set_options(timeout=6000)
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
