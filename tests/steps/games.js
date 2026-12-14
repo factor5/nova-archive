@@ -168,10 +168,10 @@ Given(/^the game screen is closed$/, async ({ env }) => { await expect(env.page.
  *  (_k.gfx.ggl), not of a game that was closed: a texture of a closed game draws every glyph as a black block (GM-92). */
 Given(/^the game's text is drawn from a texture of the running game$/, async ({ env }) => {
   await env.page.evaluate(() => import('/games/engine/vendor/kaplay.mjs').then(m => { window.__kaplayMod = m; }));
-  await env.page.waitForFunction(() => {
+  expect(await waitGame(env, () => {
     const m = window.__kaplayMod, f = Object.values(m._fonts);
     return f.length > 0 && f.every(x => x.font.tex.ctx === m._k.gfx.ggl);
-  }, null, { timeout: T });
+  }), 'every cached font drawn from the running game').toBe(true);
 });
 
 Given(/^I go back in the browser$/, async ({ env }) => {
