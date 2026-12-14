@@ -75,8 +75,8 @@ Given(/^its address contains "([^"]+)" and the text "([^"]+)"$/, async ({ env },
 });
 
 // ---------------------------------------------------------------- search
-Given(/^I type "([^"]*)" in the search box$|^I typed "([^"]*)" in the search box$/, async ({ env }, a, b) => {
-  await env.page.fill('#q', a ?? b);
+Given(/^I type "([^"]*)" in the search box$|^I typed "([^"]*)" in the search box$|^I search for "([^"]*)"$/, async ({ env }, a, b, c) => {
+  await env.page.fill('#q', a ?? b ?? c);
 });
 
 Given(/^every card has the author "([^"]+)"$/, async ({ env }, author) => {

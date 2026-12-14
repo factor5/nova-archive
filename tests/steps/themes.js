@@ -1,7 +1,7 @@
 // Steps for 08-themes.feature.
 import { expect } from '@playwright/test';
 import { Given, PHONE } from '../fixtures.js';
-import { T, btn, card, dialog, expectSaved, goBook, goTab, makeList, openHash, reload } from './common.js';
+import { T, btn, card, dialog, expectSaved, goBook, goTab, makeList, makeSignedIn, openHash, reload } from './common.js';
 
 const THEME_IDS = { Nova: 'dark', Paper: 'paper', Terminal: 'terminal', Dune: 'dune', Auto: 'auto' };
 const html = env => env.page.locator('html');
@@ -20,12 +20,6 @@ const fakeCloud = async env => JSON.parse(await env.page.evaluate(() => localSto
 
 async function signInUi(env) {
   await env.page.click('#authBtn');
-  await expect(env.page.locator('#syncTxt')).toHaveText('Cloud synced', { timeout: T });
-}
-
-async function makeSignedIn(env) {
-  await env.page.evaluate(() => localStorage.setItem('fake-auth', JSON.stringify({ uid: 'u1', email: 'me@example.com' })));
-  await reload(env);
   await expect(env.page.locator('#syncTxt')).toHaveText('Cloud synced', { timeout: T });
 }
 

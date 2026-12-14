@@ -10,6 +10,8 @@ const PORTED = {
     'tests/features/01-library-browsing.feature',
     'tests/features/02-reading-status.feature',
     'tests/features/03-ratings-and-notes.feature',
+    'tests/features/04-reading-lists.feature',
+    'tests/features/06-my-books.feature',
     'tests/features/08-themes.feature',
   ],
 };

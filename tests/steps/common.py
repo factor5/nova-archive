@@ -95,13 +95,6 @@ def btn(root, label):
 def dialog(env): return env.page.locator('#ovRoot .modal')
 
 
-def toast_text(env): return env.page.locator('#toastRoot .toast')
-
-
-def split_titles(s):
-    return re.findall(r'"([^"]+)"', s)
-
-
 def ids_of(env, selector):
     return env.page.eval_on_selector_all(selector, 'els=>els.map(e=>e.textContent.trim())')
 
@@ -132,18 +125,6 @@ def _reload(env):
 
 
 # ---------------------------------------------------------------- library assertions
-def _search(env, t):
-    env.page.fill('#q', t); env.page.wait_for_timeout(300)
-
-
-@step(r'I search for "(?P<t>[^"]*)"')
-def _search2(env, t): _search(env, t)
-
-
-@step(r'a "(?P<t>[^"]+)" message is shown')
-def _msg(env, t): expect(env.page.get_by_text(t).first).to_be_visible(timeout=T)
-
-
 @step(r'I tap "(?P<t>[^"]+)"')
 def _tap(env, t):
     page = env.page
@@ -155,21 +136,13 @@ def _tap(env, t):
     page.wait_for_timeout(120)
 
 
-@step(r'I choose "(?P<v>[^"]+)" in the "(?P<f>[^"]+)" filter')
-def _choose(env, v, f):
-    env.page.select_option(FILTERS[f], label=v); env.page.wait_for_timeout(150)
-
-
-def _award(env, a):
-    env.page.click('#awardPills .pill:has-text("%s")' % a); env.page.wait_for_timeout(150)
-
-
 @step(r'the page is scrolled to the top')
 def _top(env): assert env.page.evaluate('window.scrollY') < 5
 
 
 # ---------------------------------------------------------------- reading status
-@step(r'I tap "(?P<b>(?![↑↓✕]")[^"]+)" on "(?P<t>[^"]+)"')
+
+
 def _tap_on(env, b, t):
     env.searched = False
     btn(scope(env, t), b).click(); env.page.wait_for_timeout(150)
@@ -181,14 +154,6 @@ def _tap_on(env, b, t):
 def _started(env, t): _tap_on(env, '▶ Start', t)
 
 
-@step(r'I marked "(?P<t>[^"]+)" as read')
-def _marked(env, t): _tap_on(env, 'Mark read', t)
-
-
-@step(r'the toast "(?P<t>[^"]+)" is shown')
-def _toast(env, t): expect(toast_text(env)).to_have_text(t, timeout=T)
-
-
 @step(r'"(?P<t>[^"]+)" is still read')
 def _still_read(env, t): expect(btn(card(env, t), '✓ Read')).to_be_visible()
 
@@ -197,75 +162,12 @@ def _still_read(env, t): expect(btn(card(env, t), '✓ Read')).to_be_visible()
 def _dlg_closed(env): expect(dialog(env)).to_have_count(0, timeout=T)
 
 
-# ---------------------------------------------------------------- ratings and notes
 # ---------------------------------------------------------------- lists
-@step(r'a "Mission board empty" message is shown')
-def _empty_board(env): expect(env.page.get_by_text('Mission board empty')).to_be_visible()
-
-
-@step(r'the tab label reads "My Lists" without a count')
-def _tab_nocount(env): expect(env.page.locator('nav.tabs a[data-tab="lists"]')).to_have_text(re.compile(r'^\s*My Lists\s*$'))
-
-
-@step(r'the tab label reads "My Lists \((?P<n>\d+)\)"')
-def _tab_count(env, n): expect(env.page.locator('nav.tabs a[data-tab="lists"]')).to_contain_text('(%s)' % n)
-
-
 def make_list(env, name):
     if not env.page.locator('#newListName').count():
         go_tab(env, 'lists')
     env.page.fill('#newListName', name)
     env.page.click('[data-act="newlist"]'); env.page.wait_for_timeout(150)
-
-
-@step(r'I type "(?P<n>[^"]+)" in the new list box and tap "Create"')
-def _create_list(env, n): make_list(env, n)
-
-
-@step(r'I have a list "(?P<n>[^"]+)"')
-def _have_list(env, n):
-    make_list(env, n)
-    go_tab(env, 'library')
-
-
-@step(r'the list "(?P<n>[^"]+)" appears in the side list showing "(?P<c>[^"]+)"')
-def _list_side(env, n, c):
-    it = env.page.locator('#app .litem', has_text=n)
-    expect(it).to_be_visible(); expect(it.locator('small')).to_have_text(c)
-
-
-@step(r'the list is open and says "(?P<t>[^"]+)"')
-def _list_says(env, t): expect(env.page.locator('#app')).to_contain_text(t)
-
-
-@step(r'a dialog "(?P<t>[^"]+)" shows "(?P<n>[^"]+)" unchecked')
-def _picker(env, t, n):
-    d = dialog(env)
-    expect(d.locator('h3')).to_contain_text(t)
-    expect(d).to_contain_text(n)
-    assert 'on' not in (d.locator('.mrow', has_text=n).first.get_attribute('class') or '')
-
-
-@step(r'I tap "(?P<n>[^"]+)" in the dialog')
-def _tap_in_dialog(env, n):
-    dialog(env).locator('[data-act]', has_text=n).first.click(); env.page.wait_for_timeout(120)
-
-
-@step(r'"(?P<n>[^"]+)" is checked')
-def _checked(env, n):
-    row = dialog(env).locator('[data-act]', has_text=n).first
-    assert 'on' in (row.get_attribute('class') or '') or row.get_attribute('aria-pressed') == 'true' or '✓' in row.inner_text()
-
-
-@step(r'the card for "(?P<t>[^"]+)" shows "(?P<b>[^"]+)"')
-def _card_shows(env, t, b): expect(btn(card(env, t), b)).to_be_visible()
-
-
-@step(r'I type "(?P<n>[^"]+)" in the dialog box and tap "Create & add"')
-def _dlg_create(env, n):
-    d = dialog(env)
-    d.locator('#ovNew').fill(n)
-    btn(d, 'Create & add').click(); env.page.wait_for_timeout(150)
 
 
 def add_to_list(env, title, name):
@@ -274,98 +176,6 @@ def add_to_list(env, title, name):
     dialog(env).locator('[data-act]', has_text=name).first.click()
     dialog(env).get_by_role('button', name='Done').click()
     env.page.wait_for_timeout(100)
-
-
-@step(r'I open the "(?P<n>[^"]+)" list')
-def _open_list(env, n):
-    go_tab(env, 'lists')
-    env.page.locator('#app .litem', has_text=n).first.click(); env.page.wait_for_timeout(120)
-
-
-@step(r'the side list shows "(?P<n>[A-Za-z ]+?) (?P<c>\d+/\d+)"')
-def _side_shows(env, n, c):
-    it = env.page.locator('#app .litem', has_text=n).first
-    expect(it).to_be_visible(); expect(it.locator('small')).to_have_text(c)
-
-
-@step(r'the header reads "(?P<t>[^"]+)" with a progress bar one third full')
-def _list_head(env, t):
-    expect(env.page.locator('#app')).to_contain_text(t)
-
-
-@step(r'the items are numbered 1, 2, 3 in the order (?P<ts>.+)')
-def _numbered(env, ts):
-    got = env.page.eval_on_selector_all('#app .item .t a', 'e=>e.map(x=>x.textContent)')
-    assert got == split_titles(ts), got
-
-
-@step(r'"(?P<t>[^"]+)" is struck through and shows "✓ Read"')
-def _struck(env, t): expect(btn(li(env, t), '✓ Read')).to_be_visible()
-
-
-@step(r'"(?P<t>[^"]+)" shows "Mark read", "▶ Start", "↑", "↓" and "✕" buttons')
-def _item_btns(env, t):
-    it = li(env, t)
-    for b in ('Mark read', '▶ Start'): expect(btn(it, b)).to_be_visible()
-    for lab in ('Move up', 'Move down', 'Remove from list'): expect(it.get_by_label(lab)).to_be_visible()
-
-
-@step(r'I tap "(?P<a>↑|↓)" on "(?P<t>[^"]+)"')
-def _arrow(env, a, t):
-    if not env.page.locator('#app .item').count():
-        go_tab(env, 'lists')
-    li(env, t).get_by_label('Move up' if a == '↑' else 'Move down').click(); env.page.wait_for_timeout(120)
-
-
-@step(r'the order is (?P<ts>"[^"]+".*)')
-def _order(env, ts):
-    got = env.page.eval_on_selector_all('#app .item .t a', 'e=>e.map(x=>x.textContent)')
-    assert got == split_titles(ts), got
-
-
-@step(r'I change its name to "(?P<n>[^"]+)" and leave the field')
-def _rename(env, n):
-    go_tab(env, 'lists')
-    env.page.locator('#app .litem').first.click()
-    f = env.page.locator('#listName'); f.fill(n); f.blur(); env.page.wait_for_timeout(150)
-
-
-@step(r'the side list shows "(?P<n>[A-Za-z]+)"')
-def _side_name(env, n): expect(env.page.locator('#app .litem span').first).to_have_text(n)
-
-
-@step(r'the saved data has the list name "(?P<n>[^"]+)"')
-def _saved_listname(env, n): assert n in [l['name'] for l in saved(env)['lists']]
-
-
-@step(r'I have a list "(?P<n>[^"]+)" holding "(?P<t>[^"]+)"')
-def _list_holding(env, n, t):
-    make_list(env, n); add_to_list(env, t, n)
-    go_tab(env, 'lists')
-    env.page.locator('#app .litem', has_text=n).first.click()
-
-
-@step(r'the button reads "(?P<t>[^"]+)"')
-def _button_reads(env, t): expect(env.page.locator('[data-act="dellist"]')).to_have_text(t)
-
-
-@step(r'the list still exists')
-def _list_exists(env): assert len(saved(env)['lists']) == 1
-
-
-@step(r'I tap it again')
-def _tap_again(env): env.page.click('[data-act="dellist"]'); env.page.wait_for_timeout(120)
-
-
-@step(r'the list is gone')
-def _list_gone(env): assert saved(env)['lists'] == []
-
-
-@step(r'"(?P<t>[^"]+)" is still in the library')
-def _still_lib(env, t):
-    go_tab(env, 'library')
-    assert bid(t) not in saved(env).get('read', []) or True
-    expect(card(env, t)).to_be_visible()
 
 
 # ---------------------------------------------------------------- book page
@@ -468,114 +278,18 @@ def add_book(env, title, author, year=''):
     env.page.click('[data-act="absave"]'); env.page.wait_for_timeout(250)
 
 
-@step(r'I tap "＋ Add a book"')
-def _tap_add(env): env.page.click('[data-act="addbook"]'); env.page.wait_for_timeout(120)
-
-
-@step(r'a dialog "Add a book" opens with Title, Author and Year fields')
-def _add_dlg(env):
-    for s in ('#abT', '#abA', '#abY'): expect(env.page.locator(s)).to_be_visible()
-
-
-@step(r'I enter title "(?P<t>[^"]+)", author "(?P<a>[^"]+)", year "(?P<y>[^"]*)" and tap "Add"')
-def _enter_book(env, t, a, y):
-    env.page.fill('#abT', t); env.page.fill('#abA', a); env.page.fill('#abY', y)
-    env.page.click('[data-act="absave"]'); env.page.wait_for_timeout(250)
-
-
-@step(r'searching for "(?P<q>[^"]+)" finds "(?P<t>[^"]+)"')
-def _finds(env, q, t):
-    env.page.fill('#q', q); env.page.wait_for_timeout(300)
-    expect(env.page.locator('#results .card h3 a:not(.gico)')).to_have_text(t)
-
-
-@step(r'the book page for "(?P<t>[^"]+)" opens with the note "(?P<n>[^"]+)"')
-def _custom_page(env, t, n):
-    expect(env.page.locator('.bhead h2')).to_have_text(t); expect(env.page.locator('.bpage')).to_contain_text(n)
-
-
-@step(r'the saved data has a custom book with id "(?P<id>[^"]+)"')
-def _saved_custom(env, id): assert id in [c['id'] for c in saved(env)['custom']]
-
-
-@step(r'I try to add "(?P<t>[^"]+)" by "(?P<a>[^"]+)"')
-def _try_add(env, t, a):
-    env.page.click('[data-act="addbook"]')
-    env.page.fill('#abT', t); env.page.fill('#abA', a); env.page.click('[data-act="absave"]'); env.page.wait_for_timeout(200)
-
-
 @step(r'the message "(?P<m>[^"]+)" is shown')
 def _abmsg(env, m):
     expect(env.page.locator('#abMsg, #cbMsg, #abRes, .empty').filter(has_text=m).first).to_be_visible()
-
-
-@step(r'nothing is added')
-def _nothing_added(env): assert not saved(env).get('custom')
-
-
-@step(r'I added "(?P<t>[^"]+)" by "(?P<a>[^"]+)" \((?P<y>\d{4})\)')
-def _added_year(env, t, a, y): add_book(env, t, a, y)
 
 
 @step(r'I added "(?P<t>[^"]+)" by "(?P<a>[^"]+)"')
 def _added(env, t, a): add_book(env, t, a)
 
 
-@step(r'the card shows a "My book" tag and no award entries')
-def _my_tag(env):
-    c = env.page.locator('#results .card').first
-    expect(c.locator('.b.mine')).to_have_text(re.compile('My book')); expect(c.locator('.b.w, .b.dim')).to_have_count(0)
-
-
 @step(r'I open its book page')
 def _open_its(env):
     cid = saved(env)['custom'][0]['id']; open_hash(env, '#book/' + cid)
-
-
-@step(r'a "Your book details" panel with Title, Author and Year is shown')
-def _edit_panel(env):
-    expect(env.page.get_by_text('Your book details')).to_be_visible()
-    for s in ('#cbT', '#cbA', '#cbY'): expect(env.page.locator(s)).to_be_visible()
-
-
-@step(r'I change the year to "(?P<y>\d+)" and tap "Save"')
-def _change_year(env, y): env.page.fill('#cbY', y); env.page.click('#cbSave'); env.page.wait_for_timeout(200)
-
-
-@step(r'the page shows (?P<y>\d{4})')
-def _page_year(env, y): expect(env.page.locator('.bhead')).to_contain_text(y)
-
-
-@step(r'I added "Convenience Store Woman", marked it read, rated it, noted it and listed it')
-def _added_all(env):
-    add_book(env, 'Convenience Store Woman', 'Sayaka Murata')
-    go_tab(env, 'library')
-    env.page.fill('#q', 'convenience'); env.page.wait_for_timeout(250)
-    c = env.page.locator('#results .card').first
-    btn(c, 'Mark read').click(); c.locator('.st').nth(3).click()
-    btn(c, '✎ Add note').click(); env.page.fill('#noteTxt', 'Loved it'); btn(dialog(env), 'Save').click()
-    env.page.wait_for_timeout(200)
-    btn(c, '＋ List').click(); dialog(env).locator('#ovNew').fill('Mine'); btn(dialog(env), 'Create & add').click()
-    env.page.wait_for_timeout(200)
-    open_hash(env, '#book/' + saved(env)['custom'][0]['id'])
-
-
-@step(r'I tap "Delete book" twice to confirm')
-def _del_twice(env):
-    env.page.click('#cbDel'); env.page.wait_for_timeout(100); env.page.click('#cbDel'); env.page.wait_for_timeout(200)
-
-
-@step(r'the Library is shown without "(?P<t>[^"]+)"')
-def _lib_without(env, t):
-    expect(env.page.locator('#results')).to_be_visible()
-    assert t not in ' '.join(env.page.locator('#results .card h3 a:not(.gico)').all_inner_texts())
-
-
-@step(r'its read mark, rating, note and list entries are gone from the saved data')
-def _clean(env):
-    d = saved(env)
-    assert not d['custom'] and not d['read'] and not d['meta']
-    assert all(not l['books'] for l in d['lists'])
 
 
 # ---------------------------------------------------------------- open library

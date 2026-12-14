@@ -1,8 +1,7 @@
-"""Helpers and steps from 02-reading-status and 03-ratings-and-notes that unported features still use
+"""Helpers from 02-reading-status and 03-ratings-and-notes that unported features still use
 (02 and 03 themselves run on Playwright Test: shelf.js)."""
 import time
-from playwright.sync_api import expect
-from steps.common import step, bid, wait_ready
+from steps.common import bid, wait_ready
 
 
 def seed(env, read=(), reading=None, meta=None, lists=None, reload=True):
@@ -16,7 +15,3 @@ def seed(env, read=(), reading=None, meta=None, lists=None, reload=True):
     cur['meta'] = m; cur.setdefault('lists', []); cur.setdefault('custom', [])
     env.page.evaluate("o=>localStorage.setItem('nova-archive-v1', JSON.stringify(o))", cur)
     if reload: env.page.reload(); wait_ready(env)
-
-
-@step(r'the "Now reading" row shows "(?P<t>[^"]+)"')
-def _row_shows(env, t): expect(env.page.locator('#nowReading .nt')).to_have_text(t)
