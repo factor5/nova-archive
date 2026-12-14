@@ -18,7 +18,7 @@ This spec was agreed with the author in a Q&A from 2026-12-12 to 2026-12-13 (way
 | Drawing, panel, words | `scenes/`, the HTML panel in `scenes/panel.js`, every player-facing word in `scenes/text.js` |
 | Sound and vibration | `sounds.js` (section 10) |
 | Frame and panel styles | `frame.css` (section 5) |
-| Tests | `tests/sim/*.test.js` (Node), `tests/doomsday-book.feature`, `tests/steps_doomsday-book.py` (section 9) |
+| Tests | `tests/sim/*.test.js` (Node), `tests/doomsday-book.feature`, `tests/steps.js` (Playwright Test, project `game-doomsday-book`) (section 9) |
 | Balance script | `tools/balance.mjs` (section 9.4), never served |
 
 **Why this game:** a stranded historian who cannot catch the plague spends scarce hours, food, medicine, hands and goodwill on a village that can, deciding who to save and who to let go. There is never enough, and no perfect outcome.
