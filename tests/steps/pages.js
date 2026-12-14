@@ -58,14 +58,6 @@ Given(/^I tap the title in a reading list$/, async ({ env }) => {
   await bpage(env).waitFor({ timeout: T });
 });
 
-Given(/^I open the address "([^"]+)" directly$|^I open the address "([^"]+)"$/, async ({ env }, a, b) => { await openHash(env, a ?? b); });
-
-Given(/^the address ends with "([^"]+)"$/, async ({ env }, hash) => {
-  await expect(env.page).toHaveURL(new RegExp(hash.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'));
-});
-
-Given(/^the page heading reads "([^"]+)"$/, async ({ env }, title) => { await expect(env.page.locator('.bhead h2')).toHaveText(title); });
-
 Given(/^I opened the book page for "([^"]+)" from the Library$/, async ({ env }, title) => {
   env.prevQuery = title.split(' ')[0].toLowerCase();
   await env.page.fill('#q', env.prevQuery);

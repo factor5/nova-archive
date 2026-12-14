@@ -214,5 +214,3 @@ Given(/^I walk through every feature in the other files$/, async ({ env }) => {
   await env.page.keyboard.press('Escape');
   await reload(env);
 });
-
-Given(/^the browser console shows no errors or unhandled rejections$/, async ({ env }) => { expect(env.consoleErrors).toEqual([]); });

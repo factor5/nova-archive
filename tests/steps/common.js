@@ -184,6 +184,16 @@ Given(/^I press Escape$/, async ({ env }) => { await env.page.keyboard.press('Es
 
 Given(/^I open the book page for "([^"]+)"$/, async ({ env }, title) => { await goBook(env, title); });
 
+Given(/^I open the address "([^"]+)" directly$|^I open the address "([^"]+)"$/, async ({ env }, a, b) => { await openHash(env, a ?? b); });
+
+Given(/^the address ends with "([^"]+)"$/, async ({ env }, hash) => {
+  await expect(env.page).toHaveURL(new RegExp(hash.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'));
+});
+
+Given(/^the page heading reads "([^"]+)"$/, async ({ env }, title) => { await expect(env.page.locator('.bhead h2')).toHaveText(title); });
+
+Given(/^the browser console shows no errors or unhandled rejections$/, async ({ env }) => { expect(env.consoleErrors).toEqual([]); });
+
 // ---------------------------------------------------------------- library
 Given(/^the result count reads "([^"]+)"$/, async ({ env }, text) => {
   await expect(env.page.locator('#count')).toContainText(text);
