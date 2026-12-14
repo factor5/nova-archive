@@ -20,7 +20,7 @@ import os, re, subprocess, sys
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 ALL = 'ALL'
 GAMES = 'f13'                       # the shell and every game
-ALL_GAMES_PATHS = ('games/engine/', 'js/games.js', 'tests/steps/games.py', 'tests/steps/games.js')
+ALL_GAMES_PATHS = ('games/engine/', 'js/games.js', 'tests/steps/games.js')
 EVERYTHING = ('tests/conftest.py', 'tests/test_features.py', 'tests/pytest.ini', 'tests/requirements.txt',
               'tests/steps/common.py', 'tests/steps/__init__.py', '.python-version', '.nvmrc', 'tools/affected.py',
               'package.json', 'package-lock.json', 'playwright.config.js', 'tests/fixtures.js', 'tests/support/serve.mjs')

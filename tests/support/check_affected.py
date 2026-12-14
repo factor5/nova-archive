@@ -12,13 +12,12 @@ from affected import select, normalize, scopes, playwright_runs, playwright_feat
 CASES = [
     # (changed paths, files changed only by the version bump, expected selection)
     (['README.md', 'games/dune/README.md', 'tools/parse.py', 'tests/support/check_repo.py', '.claude/hooks/x.sh'], (), 'NONE'),
-    (['games/dune/game.js', 'games/dune/tests/steps_dune.py'], (), 'game_dune or shell'),
+    (['games/dune/game.js', 'games/dune/tests/steps.js'], (), 'game_dune or shell'),
     (['games/doomsday-book/game.js', 'games/catalog.js'], (), 'game_doomsday_book or shell'),
     (['games/dune/game.js', 'index.html', 'sw.js'], ('index.html', 'sw.js'), 'game_dune or shell'),   # a game PR with its version bump
     (['games/dune/game.js', 'index.html'], (), ALL),                                                 # index.html really changed
     (['games/engine/shell.js'], (), 'f13'),
     (['js/games.js', 'games/dune/game.js'], (), 'f13'),
-    (['tests/steps/games.py'], (), 'f13'),
     (['tests/features/05-book-page.feature'], (), 'f05'),
     (['tests/features/13-games.feature'], (), 'shell'),
     (['tests/steps/sync.js', 'tests/features/05-book-page.feature'], (), 'app or f05'),

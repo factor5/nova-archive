@@ -118,9 +118,9 @@ Automation implements these once; features reuse them. Steps are written in plai
 
 ## Automated runner
 
-**Two runners for now.** The scenarios are moving from pytest-bdd to Playwright Test ([the plan](../plans/playwright-test-migration/map.md)). Each feature file runs on exactly one of them: the files listed in `PORTED` in `playwright.config.js` run on Playwright Test, and `tests/test_features.py` leaves them out of pytest; every other file runs on pytest-bdd. `tools/check.sh` runs both. Moved so far: every app feature, `01` to `12`, the shell, `13-games`, *Long Tour* (`games/forever-war`), *Icebreaker* (`games/neuromancer`) and *The Weight of the Living* (`games/doomsday-book`); pytest-bdd still runs *Spice Run* (`games/dune`).
+**Two runners for now.** The scenarios are moving from pytest-bdd to Playwright Test ([the plan](../plans/playwright-test-migration/map.md)). Each feature file runs on exactly one of them: the files listed in `PORTED` in `playwright.config.js` run on Playwright Test, and `tests/test_features.py` leaves them out of pytest; every other file runs on pytest-bdd. `tools/check.sh` runs both. Moved so far: every app feature, `01` to `12`, the shell, `13-games`, *Long Tour* (`games/forever-war`), *Icebreaker* (`games/neuromancer`), *The Weight of the Living* (`games/doomsday-book`) and *Spice Run* (`games/dune`): every feature file. pytest-bdd runs no scenario any more; its wiring goes in the next step of the plan.
 
-**Playwright Test** (`@playwright/test` 1.63.0 with `playwright-bdd` 9.2.1, pinned in `package.json`). The same Gherkin files; one Playwright project per area (`app`, `shell`, `game-forever-war`, `game-neuromancer` and `game-doomsday-book` now; `game-dune` when it moves), each loading only its own features and steps. `tests/fixtures.js` gives every scenario a fresh browser context with the mocks, and the viewport from `@mobile`; shared app steps are in `tests/steps/*.js` (`common.js` holds the helpers), each feature's own in `tests/steps/<area>.js`. The `shell` project loads only `common.js` and `games.js` (the shared game steps, and the helpers each game's steps import); a `game-<slug>` project loads those and the game's own `games/<slug>/tests/steps.js`. A step that plays a whole run calls `$testInfo.slow()`, which triples the 60-second scenario timeout. A ported step is deleted from the Python files in the same pull request, unless an unported feature still uses it. Step patterns are anchored regular expressions, and each step line must match exactly one of them (playwright-bdd refuses ambiguous steps); a `(\d+)` group arrives as a number, every other group as a string. `@manual` and `@wip` scenarios are left out; there are no retries, and a failure keeps its trace and screenshot in `test-results/`.
+**Playwright Test** (`@playwright/test` 1.63.0 with `playwright-bdd` 9.2.1, pinned in `package.json`). The same Gherkin files; one Playwright project per area (`app`, `shell`, `game-forever-war`, `game-neuromancer`, `game-doomsday-book` and `game-dune`), each loading only its own features and steps. `tests/fixtures.js` gives every scenario a fresh browser context with the mocks, and the viewport from `@mobile`; shared app steps are in `tests/steps/*.js` (`common.js` holds the helpers), each feature's own in `tests/steps/<area>.js`. The `shell` project loads only `common.js` and `games.js` (the shared game steps, and the helpers each game's steps import); a `game-<slug>` project loads those and the game's own `games/<slug>/tests/steps.js`. A step that plays a whole run calls `$testInfo.slow()`, which triples the 60-second scenario timeout. A ported step is deleted from the Python files in the same pull request, unless an unported feature still uses it. Step patterns are anchored regular expressions, and each step line must match exactly one of them (playwright-bdd refuses ambiguous steps); a `(\d+)` group arrives as a number, every other group as a string. `@manual` and `@wip` scenarios are left out; there are no retries, and a failure keeps its trace and screenshot in `test-results/`.
 
 ```
 npm ci                                                      # once; agent sessions already have the browser in /opt/pw-browsers
@@ -130,7 +130,7 @@ npx bddgen && npx playwright test --grep @TH-05             # one scenario by id
 npx playwright show-trace test-results/<test>/trace.zip     # look at a failure step by step
 ```
 
-**pytest-bdd** and Playwright for Python (Chromium). The step code is in `tests/steps/common.py` and `games.py` (the steps the games' features still use) plus each unported game's `steps_<slug>.py`,
+**pytest-bdd** and Playwright for Python (Chromium). No feature file runs on it any more. What is left until it is removed: `tests/steps/common.py`,
 the browser, mocks and local web server in `tests/conftest.py`.
 
 ```
@@ -144,10 +144,10 @@ python -m pytest tests -m "not smoke and not manual and not wip" -n 4   # the CI
 python -m pytest tests -k "LIB-01 or dune"                  # a single scenario or topic
 ```
 
-**Status.** Every feature file has step definitions and passes (01–13, Long Tour, Icebreaker and The Weight of the Living on Playwright Test, Spice Run on pytest-bdd). Only `@manual` scenarios (real device, real Firebase, human eye) and the two `@wip` ones (PW-05, PW-08) are skipped.
+**Status.** Every feature file has step definitions and passes (01–13 and every game, all on Playwright Test). Only `@manual` scenarios (real device, real Firebase, human eye) and the two `@wip` ones (PW-05, PW-08) are skipped.
 
 Run one feature file with its number: `python -m pytest tests -m f13`, one game with `-m game_dune` (slug, hyphens as underscores).
-That is intentional: they are the backlog. To automate one, add the missing steps to `tests/steps/*.js` (or, for the games until they move, `steps/games.py`)
+That is intentional: they are the backlog. To automate one, add the missing steps to `tests/steps/*.js` (a game's own: `games/<slug>/tests/steps.js`)
 (reuse the existing ones where the wording matches) and, when it passes reliably, nothing else is needed:
 CI selects by tag: every scenario that is not `@manual` or `@wip` runs on every pull request, split into the two jobs above.
 
@@ -168,7 +168,7 @@ runs: one line per project, followed by feature files when only those changed (a
 | Docs (`*.md`), `tools/`, the browser-free checks, `.claude/`, `.github/` | no browser scenarios (the fast checks still run) |
 | `games/<slug>/…` | that game (`game_<slug>`) and the shell (`shell`, 13-games, which launches real games) |
 | `games/catalog.js` | the shell (the game whose `game.json` changed adds its own) |
-| `games/engine/`, `js/games.js`, `tests/steps/games.py`, `tests/steps/games.js` | the shell and every game (`f13`) |
+| `games/engine/`, `js/games.js`, `tests/steps/games.js` | the shell and every game (`f13`) |
 | `tests/features/NN-….feature` | that feature (`fNN`) |
 | other `tests/steps/`, `tests/fixtures/`, `tests/support/mocks/` | the app's features (`app`, 01-12) |
 | `index.html`, `sw.js` with only the version bump | nothing (every game PR bumps them) |
