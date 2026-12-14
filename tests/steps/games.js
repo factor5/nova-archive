@@ -1,6 +1,5 @@
 // Shared game steps: the shell every game shares (13-games.feature), and the helpers each game's own steps import.
-// Game-specific steps live with each game, in games/<slug>/tests/steps.js. Ported from tests/steps/games.py: a step
-// lives here once a ported feature uses it; the Python copy stays while an unported game still uses it.
+// Game-specific steps live with each game, in games/<slug>/tests/steps.js.
 //
 // The shell scenarios need a beta game to drive the beta switch whatever the real catalog holds, so they serve a test
 // copy of the game catalog in which Icebreaker (Neuromancer) is beta (step 'Icebreaker is a beta game in a test catalog').
@@ -270,4 +269,49 @@ Given(/^I set "([^"]+)" to "([^"]+)"$/, async ({ env }, name, v) => {
 Given(/^the settings offer only "([^"]+)"$/, async ({ env }, names) => {
   const got = await env.page.locator('#gPanel .gset').evaluateAll(els => els.map(e => e.getAttribute('aria-label')));
   expect(got).toEqual(names.split(',').map(n => n.trim()));
+});
+
+Given(/^the start screen says "([^"]+)"$/, async ({ env }, t) => {
+  await phase(env, 'start');
+  await expect(env.page.locator('#gPanel p', { hasText: t })).toBeVisible();
+});
+
+Given(/^the pause screen says the new settings start with the next run$/, async ({ env }) => {
+  await phase(env, 'paused');
+  await expect(env.page.locator('#gPanel .gnote')).toContainText('next run');
+});
+
+Given(/^the game runs on "(easy|normal|hard)"$/, async ({ env }, d) => {
+  await phase(env, 'play');
+  const s = await state(env);
+  expect(s.difficulty === d && s.alive, JSON.stringify(s)).toBe(true);
+});
+
+/** Each difficulty keeps its own best score (GM-45). */
+Given(/^the game panel shows the best score on "([^"]+)"$/, async ({ env }, d) => {
+  expect(env.final, 'the run should have scored').toBeGreaterThanOrEqual(1);
+  await expect(env.page.locator('.bpage')).toBeVisible();
+  await expect(env.page.locator('#bookBest')).toHaveText(`Best: ${d} ${env.final}`);
+});
+
+Given(/^the game panel fits without scrolling$/, async ({ env }) => {
+  const d = await env.page.evaluate(() => { const e = document.getElementById('gPanel'); return [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth]; });
+  expect(d[0] <= 1 && d[1] <= 1, JSON.stringify({ d, viewport: env.page.viewportSize() })).toBe(true);
+});
+
+// ---------------------------------------------------------------- playtest tools (About page): the games' extra settings for testing
+Given(/^the playtest tools are switched on$/, async ({ env }) => {
+  await goTab(env, 'about');
+  await env.page.check('#playtestToggle');
+});
+
+Given(/^the game over screen says the best score is not saved$/, async ({ env }) => {
+  await expect(env.page.locator('#gFinal')).toBeVisible();
+  await expect(env.page.locator('#gPanel .gtest')).toHaveText('Test run: the best score is not saved');
+  await expect(env.page.locator('#gPanel', { hasText: 'New best score!' })).toHaveCount(0);
+});
+
+Given(/^the game panel shows no best score$/, async ({ env }) => {
+  await expect(env.page.locator('.bpage')).toBeVisible();
+  await expect(env.page.locator('#bookBest')).toHaveCount(0);
 });
