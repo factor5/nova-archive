@@ -27,13 +27,47 @@ export async function hook(env, speed = 1, seed = SEED, game = {}) {
 
 export const state = env => env.page.evaluate(() => window.__gameState && window.__gameState());
 export const audio = env => env.page.evaluate(() => window.__gameAudio && window.__gameAudio());
-export async function phase(env, p) { await expect(env.page.locator(GAME)).toHaveAttribute('data-phase', p, { timeout: T }); }
+
+// ---------------------------------------------------------------- the test's own game clock
+// A game in CLOCKED runs on Playwright's page clock, which the test owns: game time moves only when a step advances it
+// (tick), so "press keys, advance the game, read the state" comes out the same on every machine, however loaded. Without
+// it a step that steers the player races the running game (plans/playwright-test-migration/map.md, "Spice Run's steps race
+// the game"). The clock is installed before the book page loads, runs on its own while the app loads, and stops at a fixed
+// page time before Play, so the game always starts at the same page time (KAPLAY's maxFPS gathers frame time, and which
+// fake frames it updates on depends on the page time it starts at). From then on only tick moves it.
+const CLOCKED = new Set(['Spice Run']);
+const CLOCK_START = Date.UTC(2026, 0, 1), PLAY_AT = CLOCK_START + 60_000;
+export const FRAME = 16; // ms: one fake animation frame
+export const STEP = 2 * FRAME; // ms: KAPLAY (maxFPS 60) updates at most every other 16 ms frame, so this is one sure update
+
+/** Advance page time by `ms`: timers, animation frames and the game run that long, then stop again. */
+export const tick = (env, ms) => env.page.clock.runFor(ms);
+
+/** Wait until fn(arg) is true in the page (fn may also be a JS expression as a string). On the test clock this advances
+ *  game time in steps of `step` ms between checks, up to `budget` ms of page time; otherwise it waits up to `budget` ms of
+ *  real time. Returns false if it ran out. */
+export async function waitGame(env, fn, arg = null, budget = T, step = 3 * STEP) {
+  if (!env.clock) {
+    try { await env.page.waitForFunction(fn, arg, { timeout: budget }); return true; }
+    catch (e) { if (e.name === 'TimeoutError') return false; throw e; }
+  }
+  for (let t = 0; ; t += step) {
+    if (await env.page.evaluate(fn, arg)) return true;
+    if (t >= budget) return false;
+    await tick(env, step);
+  }
+}
+
+export async function phase(env, p, budget = T) {
+  await waitGame(env, p => document.getElementById('gameRoot')?.getAttribute('data-phase') === p, p, budget);
+  await expect(env.page.locator(GAME)).toHaveAttribute('data-phase', p, { timeout: T });
+}
 
 /** Let the page draw `n` frames: long enough for a running game to move or play a sound, with no fixed wait. */
-export const frames = (env, n = 20) => env.page.evaluate(n => new Promise(done => {
-  const tick = () => (--n <= 0 ? done() : requestAnimationFrame(tick));
-  requestAnimationFrame(tick);
-}), n);
+export const frames = (env, n = 20) => (env.clock ? tick(env, n * FRAME) : env.page.evaluate(n => new Promise(done => {
+  const next = () => (--n <= 0 ? done() : requestAnimationFrame(next));
+  requestAnimationFrame(next);
+}), n));
 
 /** The generated catalog (games/catalog.js) as a list of game manifests. */
 export function catalog() {
@@ -48,13 +82,17 @@ export async function betaOn(env) {
 }
 
 export async function startPlaying(env, game, speed = 1, seed = SEED, opts = {}) {
+  if (CLOCKED.has(game)) { await env.page.clock.install({ time: CLOCK_START }); env.clock = true; }
   await hook(env, speed, seed, opts);
   await betaOn(env);
   await goBook(env, BOOK_OF[game]);
+  if (env.clock) await env.page.clock.pauseAt(PLAY_AT);
   await env.page.click('#playBtn');
   await phase(env, 'start');
   await env.page.click('#gPanel button:text-is("Start")');
   await phase(env, 'play');
+  // the run under way: its first game update done, as the first read on a real clock would see it
+  if (env.clock) await waitGame(env, () => window.__gameState().t > 0, null, T, FRAME);
 }
 
 // ---------------------------------------------------------------- catalog and beta switch
@@ -109,6 +147,7 @@ Given(/^the game shows its start screen with "Start" and "Back to book"$/, async
 Given(/^I tap the game button "([^"]+)"$/, async ({ env }, b) => {
   const sel = { 'Pause': `${GAME} [data-g=pause]`, 'Sound': `${GAME} [data-g=sound]`, '← Book': `${GAME} .gbar [data-g=back]` }[b];
   await env.page.click(sel ?? `#gPanel button:text-is("${b}")`);
+  if (env.clock) await tick(env, STEP); // let the game see the tap
 });
 
 Given(/^the game is running$/, async ({ env }) => { await phase(env, 'play'); });
@@ -201,7 +240,10 @@ Given(/^the player has moved (right|left)$/, async ({ env }, d) => {
 
 Given(/^I turn the phone to landscape$/, async ({ env }) => {
   await env.page.setViewportSize({ width: 844, height: 390 });
-  await expect.poll(async () => { const c = await env.page.locator('#gCanvas').boundingBox(); return c && c.width > c.height; }, { timeout: T }).toBe(true);
+  await expect.poll(async () => {
+    if (env.clock) await tick(env, STEP);
+    const c = await env.page.locator('#gCanvas').boundingBox(); return c && c.width > c.height;
+  }, { timeout: T }).toBe(true);
   await frames(env);
 });
 
@@ -222,7 +264,7 @@ Given(/^the game makes no sound$/, async ({ env }) => {
   await env.page.click('#gPanel button:text-is("Resume")'); await phase(env, 'play');
   await frames(env);
   expect((await audio(env)).log.slice(n)).toEqual([]);
-  await env.page.waitForFunction(() => window.__gameAudio().state !== 'running', null, { timeout: T });
+  expect(await waitGame(env, () => window.__gameAudio().state !== 'running'), 'the game audio stopped').toBe(true);
 });
 
 /** Comma-separated names; "a|b" means either a or b. */
@@ -235,7 +277,8 @@ Given(/^the sound log includes "([^"]+)"$/, async ({ env }, names) => {
 Given(/^I press the key "([^"]+)"$/, async ({ env }, key) => { await env.page.keyboard.press(key); });
 
 Given(/^the game audio is (stopped|running)$/, async ({ env }, v) => {
-  await env.page.waitForFunction(want => (window.__gameAudio().state === 'running') === want, v === 'running', { timeout: T });
+  const want = v === 'running';
+  expect(await waitGame(env, want => (window.__gameAudio().state === 'running') === want, want), `the game audio ${v}`).toBe(true);
 });
 
 // ---------------------------------------------------------------- library cards
