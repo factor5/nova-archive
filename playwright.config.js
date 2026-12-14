@@ -11,8 +11,11 @@ const PORTED = {
     'tests/features/02-reading-status.feature',
     'tests/features/03-ratings-and-notes.feature',
     'tests/features/04-reading-lists.feature',
+    'tests/features/05-book-page.feature',
     'tests/features/06-my-books.feature',
+    'tests/features/07-open-library.feature',
     'tests/features/08-themes.feature',
+    'tests/features/11-navigation-and-accessibility.feature',
   ],
 };
 const STEPS = {
