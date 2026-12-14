@@ -43,6 +43,11 @@ Each step is its own PR, each in a fresh session; ask the author before coding.
 
 ## Not yet specified
 
+- **Spice Run's steps race the game (found 2026-12-14 while porting, branch `tests-pw-dune`; open, for the author).** Most Spice Run scenarios steer the player in a loop: read `__gameState()`, press keys, wait, read again, while the game runs in real time. Each call into the page took 100 to 400 ms on a loaded 4-core machine, and the player keeps moving meanwhile, so the outcome depends on machine speed: a walk circles a spice without ever reaching the 15-unit pick-up range, the storm wins, a 3-second ride ends before it is read. The Python steps have the same design and pass by timing luck (on `main`, pytest passed all 46 with 2 workers here); the known flaky scenarios (GM-16, GM-74, GM-106) are that luck running out. The port so far is one-for-one with tuned walking (held keys, one-frame taps for the last 30 units, one-frame card taps); its full runs went 29, 41, 37, 41 and 45 passing of 46 as the walking changed, and the last change (tap zone 40 to 30) has not had a full run. Tuning waits only moves the race around.
+  - Proposed: the test owns game time. Then "walk to the spice" is: press keys, advance the game a set number of steps, read the state, the same on every machine. Two ways: (a) Playwright's page clock (`page.clock.install()`, `runFor(ms)`, as RL-44 does), which fakes `requestAnimationFrame`, `performance.now` and timers, no app change, but whether KAPLAY's loop runs on it is unchecked (next: a throwaway spike); (b) a step hook in the game's test mode (`__gameTest.manual`, `window.__gameStep(n)`), certain to work but it changes engine or game code, against "the app does not change" above, so it needs the author's decision and its own Q&A.
+  - Longer term: rule checks (rocks, device, waves, visions) belong in Node simulation tests like Doomsday Book's `sim/`, which needs Spice Run's logic split out of `game.js`: a separate game change.
+  - Until decided: `tests-pw-dune` is not ready to merge; pytest no longer runs Spice Run on that branch.
+
 ## Out of scope
 
 <!-- work ruled beyond the destination; never graduates -->
