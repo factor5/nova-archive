@@ -118,9 +118,9 @@ Automation implements these once; features reuse them. Steps are written in plai
 
 ## Automated runner
 
-**Two runners for now.** The scenarios are moving from pytest-bdd to Playwright Test ([the plan](../plans/playwright-test-migration/map.md)). Each feature file runs on exactly one of them: the files listed in `PORTED` in `playwright.config.js` run on Playwright Test, and `tests/test_features.py` leaves them out of pytest; every other file runs on pytest-bdd. `tools/check.sh` runs both. Moved so far: every app feature, `01` to `12`; pytest-bdd still runs `13-games` and the games' own features.
+**Two runners for now.** The scenarios are moving from pytest-bdd to Playwright Test ([the plan](../plans/playwright-test-migration/map.md)). Each feature file runs on exactly one of them: the files listed in `PORTED` in `playwright.config.js` run on Playwright Test, and `tests/test_features.py` leaves them out of pytest; every other file runs on pytest-bdd. `tools/check.sh` runs both. Moved so far: every app feature, `01` to `12`, and the shell, `13-games`; pytest-bdd still runs the games' own features.
 
-**Playwright Test** (`@playwright/test` 1.63.0 with `playwright-bdd` 9.2.1, pinned in `package.json`). The same Gherkin files; one Playwright project per area (`app` now; `shell` and `game-<slug>` as they move), each loading only its own features and steps. `tests/fixtures.js` gives every scenario a fresh browser context with the mocks, and the viewport from `@mobile`; shared app steps are in `tests/steps/*.js` (`common.js` holds the helpers), each feature's own in `tests/steps/<area>.js`. A ported step is deleted from the Python files in the same pull request, unless an unported feature still uses it. Step patterns are anchored regular expressions, and each step line must match exactly one of them (playwright-bdd refuses ambiguous steps); a `(\d+)` group arrives as a number, every other group as a string. `@manual` and `@wip` scenarios are left out; there are no retries, and a failure keeps its trace and screenshot in `test-results/`.
+**Playwright Test** (`@playwright/test` 1.63.0 with `playwright-bdd` 9.2.1, pinned in `package.json`). The same Gherkin files; one Playwright project per area (`app` and `shell` now; `game-<slug>` as they move), each loading only its own features and steps. `tests/fixtures.js` gives every scenario a fresh browser context with the mocks, and the viewport from `@mobile`; shared app steps are in `tests/steps/*.js` (`common.js` holds the helpers), each feature's own in `tests/steps/<area>.js`. The `shell` project loads only `common.js` and `games.js` (the shared game steps, and the helpers each game's steps import). A ported step is deleted from the Python files in the same pull request, unless an unported feature still uses it. Step patterns are anchored regular expressions, and each step line must match exactly one of them (playwright-bdd refuses ambiguous steps); a `(\d+)` group arrives as a number, every other group as a string. `@manual` and `@wip` scenarios are left out; there are no retries, and a failure keeps its trace and screenshot in `test-results/`.
 
 ```
 npm ci                                                      # once; agent sessions already have the browser in /opt/pw-browsers
@@ -130,7 +130,7 @@ npx bddgen && npx playwright test --grep @TH-05             # one scenario by id
 npx playwright show-trace test-results/<test>/trace.zip     # look at a failure step by step
 ```
 
-**pytest-bdd** and Playwright for Python (Chromium). The step code is in `tests/steps/common.py` and `games.py` (plus each game's `steps_<slug>.py`),
+**pytest-bdd** and Playwright for Python (Chromium). The step code is in `tests/steps/common.py` and `games.py` (the steps the games' features still use) plus each game's `steps_<slug>.py`,
 the browser, mocks and local web server in `tests/conftest.py`.
 
 ```
@@ -144,10 +144,10 @@ python -m pytest tests -m "not smoke and not manual and not wip" -n 4   # the CI
 python -m pytest tests -k "LIB-01 or dune"                  # a single scenario or topic
 ```
 
-**Status.** Every feature file has step definitions and passes (01–12 on Playwright Test, 13 and the games on pytest-bdd). Only `@manual` scenarios (real device, real Firebase, human eye) and the two `@wip` ones (PW-05, PW-08) are skipped.
+**Status.** Every feature file has step definitions and passes (01–13 on Playwright Test, the games on pytest-bdd). Only `@manual` scenarios (real device, real Firebase, human eye) and the two `@wip` ones (PW-05, PW-08) are skipped.
 
 Run one feature file with its number: `python -m pytest tests -m f13`, one game with `-m game_dune` (slug, hyphens as underscores).
-That is intentional: they are the backlog. To automate one, add the missing steps to `tests/steps/*.js` (or, for 13 and the games until they move, `steps/common.py`)
+That is intentional: they are the backlog. To automate one, add the missing steps to `tests/steps/*.js` (or, for the games until they move, `steps/games.py`)
 (reuse the existing ones where the wording matches) and, when it passes reliably, nothing else is needed:
 CI selects by tag: every scenario that is not `@manual` or `@wip` runs on every pull request, split into the two jobs above.
 

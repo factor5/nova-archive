@@ -20,9 +20,11 @@ const PORTED = {
     'tests/features/11-navigation-and-accessibility.feature',
     'tests/features/12-data-integrity.feature',
   ],
+  shell: ['tests/features/13-games.feature'],
 };
 const STEPS = {
   app: ['tests/fixtures.js', 'tests/steps/*.js', '!tests/steps/games.js'],
+  shell: ['tests/fixtures.js', 'tests/steps/common.js', 'tests/steps/games.js'],
 };
 
 const PORT = Number(process.env.NOVA_TEST_PORT || 4173);
