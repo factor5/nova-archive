@@ -141,6 +141,18 @@ Given(/^I am playing "([^"]+)"( fast)? from (?:its|the (.+)) book page$/, async 
   await startPlaying(env, game, fast ? 3 : 1);
 });
 
+Given(/^the game over screen shows the score and "Play again"$/, async ({ env }) => {
+  await expect(env.page.locator('#gFinal')).toBeVisible();
+  await expect(env.page.locator('#gPanel button', { hasText: 'Play again' })).toBeVisible();
+});
+
+/** env.final: the score a step read from the game over screen (#gFinal). */
+Given(/^the game panel shows the best score$/, async ({ env }) => {
+  expect(env.final, 'the run should have scored').toBeGreaterThanOrEqual(1);
+  await expect(env.page.locator('.bpage')).toBeVisible();
+  await expect(env.page.locator('#bookBest')).toHaveText(`Best: ${env.final}`);
+});
+
 Given(/^the page becomes hidden$/, async ({ env }) => {
   await env.page.evaluate(() => {
     Object.defineProperty(document, 'hidden', { value: true, configurable: true });
@@ -170,6 +182,30 @@ Given(/^nothing on the game screen overflows horizontally$/, async ({ env }) => 
   expect(d.every(x => x <= 0), JSON.stringify(d)).toBe(true);
 });
 
+// ---------------------------------------------------------------- moving and turning (any game: they need only x in the game state)
+Given(/^I hold the right arrow key for a moment$/, async ({ env }) => {
+  env.x0 = (await state(env)).x;
+  await env.page.keyboard.down('ArrowRight');
+  await frames(env, 36);
+  await env.page.keyboard.up('ArrowRight');
+});
+
+Given(/^the player has moved (right|left)$/, async ({ env }, d) => {
+  const x = (await state(env)).x;
+  expect(d === 'right' ? x > env.x0 + 10 : x < env.x0 - 10, `from ${env.x0} to ${x}`).toBe(true);
+});
+
+Given(/^I turn the phone to landscape$/, async ({ env }) => {
+  await env.page.setViewportSize({ width: 844, height: 390 });
+  await expect.poll(async () => { const c = await env.page.locator('#gCanvas').boundingBox(); return c && c.width > c.height; }, { timeout: T }).toBe(true);
+  await frames(env);
+});
+
+Given(/^the play area fills the wider screen$/, async ({ env }) => {
+  const c = await env.page.locator('#gCanvas').boundingBox();
+  expect(c.width >= 844 - 80 && c.width > c.height, JSON.stringify(c)).toBe(true);
+});
+
 // ---------------------------------------------------------------- sound
 Given(/^the sound is (on|off)$/, async ({ env }, v) => {
   await expect(env.page.locator(`${GAME} [data-g=sound]`)).toHaveAttribute('aria-pressed', v === 'on' ? 'false' : 'true');
@@ -183,6 +219,13 @@ Given(/^the game makes no sound$/, async ({ env }) => {
   await frames(env);
   expect((await audio(env)).log.slice(n)).toEqual([]);
   await env.page.waitForFunction(() => window.__gameAudio().state !== 'running', null, { timeout: T });
+});
+
+/** Comma-separated names; "a|b" means either a or b. */
+Given(/^the sound log includes "([^"]+)"$/, async ({ env }, names) => {
+  const log = new Set((await audio(env)).log);
+  for (const want of names.split(',').map(n => n.trim()))
+    expect(want.split('|').some(alt => log.has(alt)), `${want} in ${JSON.stringify([...log].sort())}`).toBe(true);
 });
 
 Given(/^I press the key "([^"]+)"$/, async ({ env }, key) => { await env.page.keyboard.press(key); });
