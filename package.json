@@ -1,0 +1,13 @@
+{
+  "name": "nova-archive-tests",
+  "private": true,
+  "type": "module",
+  "description": "Browser scenarios on Playwright Test (tests/README.md). The app itself has no build step and no dependencies.",
+  "scripts": {
+    "bddgen": "bddgen"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "playwright-bdd": "9.2.1"
+  }
+}

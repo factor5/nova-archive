@@ -99,7 +99,7 @@ for d in glob.glob(P('games','*','game.json')):
         ok(os.path.exists(os.path.join(pkgd, need)), 'DI-18 %s is missing %s' % (os.path.basename(pkgd), need))
     ok(any(b['id'] == g.get('bookId') for b in d0) if (d0 := d_books) else True, 'DI-18 %s: unknown bookId %s' % (os.path.basename(pkgd), g.get('bookId')))
 for f in glob.glob(P('**','*'), recursive=True):
-    if os.path.isfile(f) and '.git' not in f and not f.endswith('check_repo.py') and f.endswith(('.js','.json','.html','.py','.md','.webmanifest')):
+    if os.path.isfile(f) and '.git' not in f and 'node_modules' not in f and not f.endswith('check_repo.py') and f.endswith(('.js','.json','.html','.py','.md','.webmanifest')):
         t = open(f, errors='ignore').read()
         ok('PRIVATE KEY-----' not in t and '"private_key"' not in t, 'DI-14 secret in %s' % f)
 for f in ('LICENSE','README.md','IDEAS.md','tools/README.md','tests/README.md'): ok(os.path.exists(P(f)), 'DI-15 missing %s' % f)
