@@ -27,6 +27,7 @@ async function fillBook(env, title, author, year = '') {
 
 /** Add a book with the "＋ Add a book" dialog; it must be accepted. */
 async function addBook(env, title, author = AUTHOR, year = '') {
+  if (['about:blank', ''].includes(env.page.url())) await openHash(env, '#library');
   await goTab(env, 'library');
   const before = (await saved(env)).custom?.length ?? 0;
   await openAddDialog(env);
@@ -102,9 +103,9 @@ Given(/^the saved data has a custom book with id "([^"]+)"$/, async ({ env }, id
   await expectSaved(env, d => d.custom?.some(c => c.id === id), `custom book ${id}`);
 });
 
-/** Messages of the add dialog, the edit panel and the Open Library search. */
+/** Messages of the add dialog, the edit panel, the Open Library search and an empty page ("Book not found"). */
 Given(/^the message "([^"]+)" is shown$/, async ({ env }, text) => {
-  await expect(env.page.locator('#abMsg, #cbMsg, #abRes').filter({ hasText: text }).first()).toBeVisible();
+  await expect(env.page.locator('#abMsg, #cbMsg, #abRes, .empty').filter({ hasText: text }).first()).toBeVisible();
 });
 
 Given(/^the "Already in your library" message is shown$/, async ({ env }) => {

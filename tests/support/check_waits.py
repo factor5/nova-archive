@@ -9,7 +9,7 @@ When you remove fixed waits, lower BASELINE to the new count in the same pull re
 """
 import glob, os, re, sys
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-BASELINE = 68
+BASELINE = 40
 files = [f for ext in ('py', 'js', 'mjs') for f in
          glob.glob(os.path.join(R, 'tests', '**', '*.' + ext), recursive=True) + glob.glob(os.path.join(R, 'games', '*', 'tests', '**', '*.' + ext), recursive=True)]
 files += [os.path.join(R, 'playwright.config.js')]

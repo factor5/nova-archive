@@ -52,9 +52,9 @@ export class Env {
   }
 
   /** Canned Open Library answers. ol.mode: ok, empty, fail (network error), hang (never answers), slow (held in ol.pending). */
-  #openLibrary(route) {
+  #openLibrary(route, held = false) {
     const url = route.request().url();
-    this.ol.calls.push(url);
+    if (!held) this.ol.calls.push(url);
     const json = body => route.fulfill({ status: 200, contentType: 'application/json', headers: CORS, body: JSON.stringify(body) });
     if (this.ol.mode === 'fail') return route.abort();
     if (this.ol.mode === 'hang') return;
@@ -66,6 +66,12 @@ export class Env {
     }
     if (url.includes('/works/')) return json(this.ol.desc ? { description: this.ol.desc } : OL.work);
     return route.fulfill({ status: 404, body: '{}', headers: CORS });
+  }
+
+  /** Answer the Open Library requests held by the 'slow' mode, and answer the next ones at once. */
+  async releaseOpenLibrary() {
+    this.ol.mode = 'ok';
+    for (const r of this.ol.pending.splice(0)) await this.#openLibrary(r, true);
   }
 
   async close() { if (this.ctx) await this.ctx.close(); }
