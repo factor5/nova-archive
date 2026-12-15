@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Browser-free checks for 12-data-integrity.feature (DI-01..16) and the repo rules DI-17..19. Exit 1 on any failure."""
+"""Browser-free checks for 12-data-integrity.feature (DI-01..16) and the repo rules DI-17..20. Exit 1 on any failure."""
 import glob, json, os, re, subprocess, sys, tempfile
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 P = lambda *a: os.path.join(R, *a)
@@ -101,6 +101,21 @@ for d in glob.glob(P('games','*','game.json')):
     for need in ['game.js', 'README.md'] + (['frame.css'] if g.get('frame') else []):
         ok(os.path.exists(os.path.join(pkgd, need)), 'DI-18 %s is missing %s' % (os.path.basename(pkgd), need))
     ok(any(b['id'] == g.get('bookId') for b in d0) if (d0 := d_books) else True, 'DI-18 %s: unknown bookId %s' % (os.path.basename(pkgd), g.get('bookId')))
+# DI-20 each real game proves it still launches with its own @smoke scenario (the shell plays only test games), and the shell's
+# test games (tests/fixtures/games/) stay out of the real games' way: slug = folder, no real game's slug, a known book with no
+# real game, and a game.js that imports nothing (tests/fixtures/games/README.md).
+real = {os.path.basename(os.path.dirname(d)): json.load(open(d, encoding='utf-8')) for d in glob.glob(P('games','*','game.json'))}
+for slug in real:
+    smoke = any(re.search(r'^\s*@.*@smoke\b|^\s*@smoke\b', open(f).read(), re.M) for f in glob.glob(P('games', slug, 'tests', '*.feature')))
+    ok(smoke, 'DI-20 games/%s has no @smoke scenario in games/%s/tests/' % (slug, slug))
+for d in glob.glob(P('tests','fixtures','games','*','game.json')):
+    g = json.load(open(d, encoding='utf-8')); folder = os.path.basename(os.path.dirname(d)); js = os.path.join(os.path.dirname(d), 'game.js')
+    ok(g.get('slug') == folder, 'DI-20 test game %s: slug %s is not its folder name' % (folder, g.get('slug')))
+    ok(folder not in real, 'DI-20 test game %s has the slug of a real game' % folder)
+    ok(any(b['id'] == g.get('bookId') for b in d_books), 'DI-20 test game %s: unknown bookId %s' % (folder, g.get('bookId')))
+    ok(all(r.get('bookId') != g.get('bookId') for r in real.values()), 'DI-20 test game %s: its book has a real game' % folder)
+    ok(os.path.exists(js) and not imports(open(js).read()) and not re.search(r'\bimport\b', open(js).read()), 'DI-20 test game %s: game.js missing or imports something' % folder)
+    if os.path.exists(js) and subprocess.run(['node','--check',js], capture_output=True).returncode: bad.append('DI-20 syntax %s' % js)
 for f in glob.glob(P('**','*'), recursive=True):
     if os.path.isfile(f) and '.git' not in f and 'node_modules' not in f and not f.endswith('check_repo.py') and f.endswith(('.js','.json','.html','.py','.md','.webmanifest')):
         t = open(f, errors='ignore').read()

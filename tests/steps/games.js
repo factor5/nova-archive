@@ -1,18 +1,19 @@
 // Shared game steps: the shell every game shares (13-games.feature), and the helpers each game's own steps import.
 // Game-specific steps live with each game, in games/<slug>/tests/steps.js.
 //
-// The shell scenarios need a beta game to drive the beta switch whatever the real catalog holds, so they serve a test
-// copy of the game catalog in which Icebreaker (Neuromancer) is beta (step 'Icebreaker is a beta game in a test catalog').
+// The shell scenarios play no real game: they play the test games in tests/fixtures/games/ (one beta on KAPLAY, one released
+// on Phaser), served with a catalog that lists only them (step 'the only games are the shell's test games'). The scenarios
+// name them by status ("the beta test game"); their titles and books are in their game.json files only.
 //
 // The game reads window.__gameTest = {seed, speed, game} when it first loads: a fixed seed makes runs repeatable,
 // speed > 1 runs the game faster so a whole run fits in a test, game holds test-only options for the game itself.
 // window.__gameState() then returns the game state, and window.__gameAudio() the sound log (names of sounds played and
 // 'vibrate:<name>'), the audio state and the settings. navigator.vibrate is replaced by a stub, so the vibration switch
 // shows in every browser and nothing really vibrates.
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { expect } from '@playwright/test';
 import { Given } from '../fixtures.js';
-import { T, goTab, goBook, card } from './common.js';
+import { T, goTab, goBook, openHash, card, books } from './common.js';
 
 export const SEED = 7;
 export const GAME = '#gameRoot';
@@ -81,6 +82,18 @@ export function catalog() {
   return JSON.parse(src.slice(src.indexOf('['), src.lastIndexOf(']') + 1));
 }
 
+// ---------------------------------------------------------------- the shell's test games (tests/fixtures/games/README.md)
+const TEST_DIR = new URL('../fixtures/games/', import.meta.url);
+/** The test games' manifests, by status: TEST_GAMES.beta, TEST_GAMES.released. */
+export const TEST_GAMES = Object.fromEntries(readdirSync(TEST_DIR, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => {
+  const g = JSON.parse(readFileSync(new URL(`${d.name}/game.json`, TEST_DIR), 'utf8'));
+  return [g.status, g];
+}));
+for (const g of Object.values(TEST_GAMES)) { BOOK_OF[g.title] = books().find(b => b.id === g.bookId).title; CLOCKED.set(g.title, () => window.__gameState().t > 0); }
+const TYPES = { js: 'application/javascript', css: 'text/css', json: 'application/json' };
+/** "the beta test game" -> its manifest. */
+const testGame = status => TEST_GAMES[status];
+
 /** Turn the beta switch on, if the About page offers it (only while some game is in beta). */
 export async function betaOn(env) {
   await goTab(env, 'about');
@@ -102,12 +115,18 @@ export async function startPlaying(env, game, speed = 1, seed = SEED, opts = {})
 }
 
 // ---------------------------------------------------------------- catalog and beta switch
-Given(/^([^ ]+) is a beta game in a test catalog$/, async ({ env }, title) => {
-  const games = catalog();
-  for (const g of games) if (g.title === title) g.status = 'beta';
-  expect(games.some(g => g.status === 'beta'), title).toBe(true);
-  const body = '/* test catalog */\nexport default ' + JSON.stringify(games) + ';\n';
-  await env.page.route(/\/games\/catalog\.js(\?.*)?$/, r => r.fulfill({ status: 200, contentType: 'application/javascript', body }));
+/** Serve a catalog that lists only the test games, and their files at games/<slug>/, then load the app again. */
+Given(/^the only games are the shell's test games$/, async ({ env }) => {
+  const games = Object.values(TEST_GAMES);
+  const body = '/* the shell\'s test games */\nexport default ' + JSON.stringify(games) + ';\n';
+  await env.ctx.route(/\/games\/catalog\.js(\?.*)?$/, r => r.fulfill({ status: 200, contentType: TYPES.js, body }));
+  const slugs = games.map(g => g.slug).join('|');
+  await env.ctx.route(new RegExp(`/games/(${slugs})/([\\w.-]+)(\\?.*)?$`), r => {
+    const [, slug, file] = new URL(r.request().url()).pathname.match(/\/games\/([^/]+)\/([^/]+)$/);
+    let text;
+    try { text = readFileSync(new URL(`${slug}/${file}`, TEST_DIR), 'utf8'); } catch { return r.fulfill({ status: 404, body: '' }); }
+    return r.fulfill({ status: 200, contentType: TYPES[file.split('.').pop()] || 'text/plain', body: text });
+  });
   await env.page.reload();
   await env.page.locator('#results').waitFor({ timeout: T });
 });
@@ -363,4 +382,41 @@ Given(/^the game over screen says the best score is not saved$/, async ({ env })
 Given(/^the game panel shows no best score$/, async ({ env }) => {
   await expect(env.page.locator('.bpage')).toBeVisible();
   await expect(env.page.locator('#bookBest')).toHaveCount(0);
+});
+
+// ---------------------------------------------------------------- the shell's test games by status ("the beta test game")
+const TG = '(?:the )?(beta|released) test game';
+Given(new RegExp(`^I open the book page of the ${TG}$`), async ({ env }, st) => { await goBook(env, BOOK_OF[testGame(st).title]); });
+
+Given(new RegExp(`^I open the play address of the ${TG}$`), async ({ env }, st) => { await openHash(env, '#play/' + testGame(st).bookId); });
+
+Given(new RegExp(`^the book page shows the ${TG} with a Play button$`), async ({ env }, st) => {
+  await expect(env.page.locator('#bookGame')).toContainText(testGame(st).title);
+  await expect(env.page.locator('#playBtn')).toBeVisible();
+});
+
+Given(new RegExp(`^the address is the (play|book) address of the ${TG}$`), async ({ env }, kind, st) => {
+  await expect(env.page).toHaveURL(new RegExp(`#${kind}/${testGame(st).bookId}$`));
+});
+
+Given(new RegExp(`^the page heading is the book of the ${TG}$`), async ({ env }, st) => {
+  await expect(env.page.locator('.bhead h2')).toHaveText(BOOK_OF[testGame(st).title]);
+});
+
+Given(new RegExp(`^the game screen shows the ${TG} with a play area$`), async ({ env }, st) => {
+  await expect(env.page.locator(`${GAME} .gtitle`)).toHaveText(testGame(st).title);
+  const box = await env.page.locator('#gCanvas').boundingBox();
+  expect(box && box.width > 100 && box.height > 100, JSON.stringify(box)).toBe(true);
+});
+
+Given(new RegExp(`^I am playing the ${TG} from its book page$`), async ({ env }, st) => { await startPlaying(env, testGame(st).title); });
+
+Given(new RegExp(`^the card for the book of the ${TG} shows (no|a) game icon$`), async ({ env }, st, no) => {
+  const c = await card(env, BOOK_OF[testGame(st).title]);
+  await expect(c).toBeVisible();
+  await expect(c.locator('.gico')).toHaveCount(no === 'no' ? 0 : 1);
+});
+
+Given(new RegExp(`^I tap the game icon on the card for the book of the ${TG}$`), async ({ env }, st) => {
+  await (await card(env, BOOK_OF[testGame(st).title])).locator('.gico').click();
 });

@@ -1,0 +1,13 @@
+{
+  "slug": "test-kaplay",
+  "bookId": "rendezvous-with-rama--arthur-c-clarke",
+  "title": "Shell Test K",
+  "genre": "Test game (KAPLAY)",
+  "blurb": "A test game for the shell scenarios: tap to score.",
+  "status": "beta",
+  "scoreLabel": "Points",
+  "background": "#101418",
+  "frame": true,
+  "intro": "A test game, never shipped.",
+  "help": ["Tap the play area to score. X ends the run."]
+}

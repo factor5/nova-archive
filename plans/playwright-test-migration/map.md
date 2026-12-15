@@ -32,7 +32,7 @@ Each step is its own PR, each in a fresh session; ask the author before coding.
 4. **One PR per game**: Forever War, Neuromancer, Doomsday Book, then Dune (the largest).
 5. **Remove pytest**: the Python wiring, `pytest.ini`, the pytest pins.
 6. **Per-area CI jobs and `tests / gate`** (the author switches the branch ruleset once), plus `tools/check.sh game <slug>`.
-7. **Test games for the shell.**
+7. **Test games for the shell.** (built 2026-12-15; the last step)
 
 ## Decisions so far
 
@@ -46,6 +46,8 @@ Each step is its own PR, each in a fresh session; ask the author before coding.
 - **Removing pytest** (step 5, 2026-12-14): `tests/requirements.txt` went whole, not only its pytest lines, because nothing else used Playwright for Python and the browser-free checks need only the standard library. With one runner, `PORTED` in `playwright.config.js` became `FEATURES`, and `check_affected.py` fails when a feature file on disk is not listed there exactly once, under its project (otherwise a new feature file would never run). `tests/steps/common.js` now selects every project, since every project loads it.
 
 - **Per-area CI** (step 6, 2026-12-15): a `checks` job runs `tools/check.sh fast` and prints the affected projects as JSON (`tools/affected.py --json`); a matrix job named after each project runs `tools/check.sh area <project>` (its affected smoke, then regression scenarios); `gate` fails when any job failed or was cancelled, or `checks` did not pass, and passes over skipped jobs (conventions on `main`, areas a change does not reach). The bump and commit checks stay in `conventions`. `tools/check.sh game <slug>` runs that game's sim tests and every scenario of its project, whatever changed. The author switches the ruleset's required check from `tests / smoke` to `tests / gate`: the PR that adds it no longer reports `tests / smoke`, so the switch comes before its merge.
+
+- **Test games for the shell** (step 7, 2026-12-15): `tests/fixtures/games/test-kaplay` (beta, KAPLAY, on *Rendezvous with Rama*) and `test-phaser` (released, Phaser, on *Ringworld*). The shell steps serve a catalog listing only them and answer `games/<slug>/…` from that folder (`page.route`, no app change). Choices made in the build, within the 2026-12-13 decisions: the beta one is on KAPLAY, because most shell scenarios need a beta game and GM-92 needs KAPLAY; GM-04 (Play opens the game screen) and GM-07 (pause, resume, restart) became outlines that run on both, so Phaser is checked beyond GM-24; the scenarios name the games by status ("the beta test game"), the books stand only in the test games' `game.json`. A run ends with the key X. No game setting: no shell scenario needs one (GM-44 checks that a game without settings offers only Sound and Vibration), so per "they grow only when a shell scenario needs something" it was left out. `games/<slug>/` now selects only that game; `games/catalog.js` selects `01-library-browsing.feature` ("Books with a game" counts released games); `tests/fixtures/games/` selects the shell. Repo check DI-20: each game has a `@smoke` scenario; a test game keeps its folder as slug, no real game's slug, a known book with no real game, and imports nothing.
 
 ## Not yet specified
 

@@ -1,0 +1,12 @@
+# Test games for the shell
+
+Two tiny fake games that exist only for the shell scenarios (`tests/features/13-games.feature`), so those scenarios check the game shell (`games/engine/`, `js/games.js`) without playing a real game. They are never in the shipped catalog (`tools/bump.py` reads only `games/*/game.json`) and the app never serves them: while a shell scenario runs, the shell steps (`tests/steps/games.js`) serve a catalog that lists only these two and answer `games/<slug>/…` with the files here.
+
+| Folder | Renderer | Status | Book |
+|---|---|---|---|
+| `test-kaplay/` | KAPLAY | `beta` | named in its `game.json` (`bookId`), a book with no real game |
+| `test-phaser/` | Phaser | `released` | named in its `game.json` (`bookId`), a book with no real game |
+
+Each follows the engine's game package contract (`games/engine/README.md`) and has, no more than the shell scenarios need: a line of text on screen, a tap on the play area adds a point (with one sound, `point`, and one vibration, `point`), and the key `X` ends the run. `state()` returns `{t, score}`, where `t` is the play time in seconds. They grow only when a new shell scenario needs something.
+
+Rules (repo check DI-20 in `tests/support/check_repo.py`): a test game's slug is its folder name and no real game's; its book exists and has no real game; its `game.js` imports nothing.
