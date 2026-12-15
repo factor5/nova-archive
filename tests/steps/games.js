@@ -38,11 +38,12 @@ export const audio = env => env.page.evaluate(() => window.__gameAudio && window
 // fake frames it updates on depends on the page time it starts at). From then on only tick moves it.
 // Each clocked game with the condition for "the run is under way" after Start: on the clock, the first read must see the
 // same frame every run. Spice Run (KAPLAY): its run time has counted its first update. The Weight of the Living (Phaser):
-// its state exists; its steps then wait for the view they need (games/doomsday-book/tests/steps.js, view). Long Tour
-// (KAPLAY): as Spice Run.
+// its state exists; its steps then wait for the view they need (games/doomsday-book/tests/steps.js, view). Long Tour and
+// Icebreaker (KAPLAY): as Spice Run.
 const CLOCKED = new Map([
   ['Spice Run', () => window.__gameState().t > 0],
   ['Long Tour', () => window.__gameState().t > 0],
+  ['Icebreaker', () => window.__gameState().t > 0],
   ['The Weight of the Living', () => !!window.__gameState()],
 ]);
 const CLOCK_START = Date.UTC(2026, 0, 1), PLAY_AT = CLOCK_START + 60_000;
