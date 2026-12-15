@@ -241,6 +241,39 @@ Given(/^the Actions tab is open$/, async ({ env }) => {
   await expect(env.page.locator('#gLayer .rep')).toHaveCount(0);
 });
 
+// ---------------------------------------------------------------- the dawn report's parts (README 5.1, issue #89)
+const GROUP = { 'Still sick': 'sick' };
+
+Given(/^the report shows last night's changes and every group folded$/, async ({ env }) => {
+  await tabOpen(env, 'report');
+  await expect(env.page.locator('#gLayer .dbp .rgh + .rep')).toBeVisible();
+  await expect(env.page.locator('#gLayer .rgrp').first()).toBeVisible();
+  await expect(env.page.locator('#gLayer .rgrp[aria-expanded=true]')).toHaveCount(0);
+  await expect(env.page.locator('#gLayer .rgl')).toHaveCount(0);
+});
+
+Given(/^I open the "([^"]+)" group in the report$/, async ({ env }, g) => {
+  await act(env, `.rgrp[data-group=${GROUP[g]}]`);
+  await view(env, `s.ui.open.includes(${JSON.stringify(GROUP[g])})`);
+});
+
+Given(/^the "([^"]+)" group lists its lines$/, async ({ env }, g) => {
+  await expect(env.page.locator(`#gLayer .rgrp[data-group=${GROUP[g]}]`)).toHaveAttribute('aria-expanded', 'true');
+  await expect(env.page.locator(`#gLayer .rgl[data-group=${GROUP[g]}] .rep`).first()).toBeVisible();
+});
+
+Given(/^I tap a line in the "([^"]+)" group$/, async ({ env }, g) => {
+  const line = env.page.locator(`#gLayer .rgl[data-group=${GROUP[g]}] .rep`).first();
+  env.place = await line.getAttribute('data-place');
+  await line.click();
+  await view(env, `s.ui.sel===${JSON.stringify(env.place)}`);
+});
+
+Given(/^the Actions tab is open on that line's place$/, async ({ env }) => {
+  await tabOpen(env, 'actions');
+  expect((await state(env)).ui.sel).toBe(env.place);
+});
+
 // ---------------------------------------------------------------- the map
 const PLACES = { Farm: 'farm' };
 

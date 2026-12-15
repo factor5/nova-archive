@@ -13,7 +13,7 @@ const KEYS = ['db-map', 'db-reckon', 'db-hdr', 'db-card'];
 export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMotion, audio, best = 0, onScore, onGameOver, test = {}}) {
   let s = test.state ? JSON.parse(JSON.stringify(test.state)) : S.newRun(seed);
   const ui = {phase: s.phase === 'day' ? 'day' : 'dawn', tab: s.phase === 'day' ? 'actions' : 'report', sel: null, picker: null, msg: '', dusk: null, busy: false,
-    motion: !reducedMotion, opened: false};
+    motion: !reducedMotion, opened: false, open: []};   // open: the report groups opened today (README 5.1)
   const snd = sounds(audio, S.tuning.sound);
   const dpr = () => Math.min(2, window.devicePixelRatio || 1);
 
@@ -105,6 +105,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
     if (ui.busy) return;
     if (cmd === 'select') { ui.sel = d.place; ui.tab = 'actions'; ui.msg = ''; }   // a report line opens Actions on its place
     else if (cmd === 'tab') ui.tab = d.tab === 'actions' ? 'actions' : 'report';
+    else if (cmd === 'fold') ui.open = ui.open.includes(d.group) ? ui.open.filter(g => g !== d.group) : [...ui.open, d.group];
     else if (cmd === 'orders') ui.picker = {list: true};
     else if (cmd === 'pick') ui.picker = {kind: d.kind};
     else if (cmd === 'pickTarget') ui.picker = {...ui.picker, target: ui.picker.kind === 'bury' ? +d.target : d.target};
@@ -121,7 +122,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
       return;
     }
     card(W.CARDS_TITLE.dawn(s.day), () => {
-      Object.assign(ui, {phase: 'dawn', tab: 'report', msg: '', sel: null});   // dawn opens on Report
+      Object.assign(ui, {phase: 'dawn', tab: 'report', msg: '', sel: null, open: []});   // dawn opens on Report, its groups folded
       snd.phase('dawn');
       if (s.cards.length) snd.drone();
     });
@@ -166,7 +167,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
       const loop = cs && cs.sys ? cs.sys.game.loop : null;
       const card = cs && cs.sys ? {status: cs.sys.settings.status, active: cs.sys.isActive(), paused: cs.sys.isPaused(),
         on: !!cs.on, from: cs.from ?? null, to: cs.to ?? null, frame: loop.frame, fps: Math.round(loop.actualFps)} : null;
-      return {...s, phase: ui.phase, simPhase: s.phase, ui: {busy: ui.busy, tab: ui.tab, sel: ui.sel, picker: ui.picker, msg: ui.msg,
+      return {...s, phase: ui.phase, simPhase: s.phase, ui: {busy: ui.busy, tab: ui.tab, open: ui.open, sel: ui.sel, picker: ui.picker, msg: ui.msg,
         dusk: ui.dusk, points, living: S.living(s), card}};
     },
   };
