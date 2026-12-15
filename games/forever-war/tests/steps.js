@@ -3,18 +3,20 @@
 import { expect } from '@playwright/test';
 import { Given } from '../../../tests/fixtures.js';
 import { T } from '../../../tests/steps/common.js';
-import { state, phase, startPlaying, frames } from '../../../tests/steps/games.js';
+import { state, phase, startPlaying, frames, waitGame } from '../../../tests/steps/games.js';
 
-/** A whole run at speed 3 takes longer than one condition usually needs. */
+/** Page time a whole run at speed 3 may take: longer than one condition usually needs. The game runs on the page clock the
+ *  test owns (CLOCKED in tests/steps/games.js), so the waits below advance game time as they check. */
 const RUN = 120_000;
 
 /** Wait until the game reaches `mode` (and `tour`, if given), and fail if the player died first. */
 async function waitMode(env, mode, tour) {
-  await env.page.waitForFunction(([mode, tour]) => {
+  const ok = await waitGame(env, ([mode, tour]) => {
     const s = window.__gameState();
     return s && ((s.mode === mode && (!tour || s.tour === tour)) || !s.alive);
-  }, [mode, tour], { timeout: RUN });
+  }, [mode, tour], RUN);
   const s = await state(env);
+  expect(ok, `${mode} ${tour ?? ''} not reached: ${JSON.stringify(s)}`).toBe(true);
   expect(s.alive, `died before ${mode} ${tour ?? ''}: ${JSON.stringify(s)}`).toBe(true);
   return s;
 }
@@ -59,7 +61,7 @@ Given(/^I pick upgrade 1$/, async ({ env }) => {
 
 /** The cards are drawn in the canvas; the game state gives their rectangles in canvas pixels. */
 Given(/^I tap the second upgrade card$/, async ({ env }) => {
-  await env.page.waitForFunction(() => window.__gameState().cards.length === 2, null, { timeout: T });
+  expect(await waitGame(env, () => window.__gameState().cards.length === 2), 'two upgrade cards').toBe(true);
   const s = await state(env);
   env.offer = s.offer; env.up0 = s.upgrades;
   const b = await env.page.locator('#gCanvas').boundingBox();
@@ -83,11 +85,12 @@ Given(/^tour (\d+) is under way$/, async ({ env }, n) => {
 Given(/^I hold my ground until the run ends$/, async ({ env, $testInfo }) => {
   $testInfo.slow(); // the whole run, a few tours at speed 3, takes longer than the usual scenario timeout
   for (;;) {
-    await env.page.waitForFunction(() => { const s = window.__gameState(); return !s || !s.alive || s.mode === 'pick'; }, null, { timeout: RUN });
+    const ended = await waitGame(env, () => { const s = window.__gameState(); return !s || !s.alive || s.mode === 'pick'; }, null, RUN);
     const s = await state(env);
+    expect(ended, `no jump or end of run: ${JSON.stringify(s)}`).toBe(true);
     if (!s || !s.alive) break;
     await env.page.keyboard.press('1');
-    await env.page.waitForFunction(() => { const s = window.__gameState(); return !s || !s.alive || s.mode !== 'pick'; }, null, { timeout: T });
+    expect(await waitGame(env, () => { const s = window.__gameState(); return !s || !s.alive || s.mode !== 'pick'; }), 'the pick taken').toBe(true);
   }
   await phase(env, 'over');
   env.final = Number(await env.page.locator('#gFinal').innerText());
