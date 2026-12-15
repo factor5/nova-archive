@@ -35,7 +35,13 @@ export const audio = env => env.page.evaluate(() => window.__gameAudio && window
 // the game"). The clock is installed before the book page loads, runs on its own while the app loads, and stops at a fixed
 // page time before Play, so the game always starts at the same page time (KAPLAY's maxFPS gathers frame time, and which
 // fake frames it updates on depends on the page time it starts at). From then on only tick moves it.
-const CLOCKED = new Set(['Spice Run']);
+// Each clocked game with the condition for "the run is under way" after Start: on the clock, the first read must see the
+// same frame every run. Spice Run (KAPLAY): its run time has counted its first update. The Weight of the Living (Phaser):
+// its state exists; its steps then wait for the view they need (games/doomsday-book/tests/steps.js, view).
+const CLOCKED = new Map([
+  ['Spice Run', () => window.__gameState().t > 0],
+  ['The Weight of the Living', () => !!window.__gameState()],
+]);
 const CLOCK_START = Date.UTC(2026, 0, 1), PLAY_AT = CLOCK_START + 60_000;
 export const FRAME = 16; // ms: one fake animation frame
 export const STEP = 2 * FRAME; // ms: KAPLAY (maxFPS 60) updates at most every other 16 ms frame, so this is one sure update
@@ -91,8 +97,8 @@ export async function startPlaying(env, game, speed = 1, seed = SEED, opts = {})
   await phase(env, 'start');
   await env.page.click('#gPanel button:text-is("Start")');
   await phase(env, 'play');
-  // the run under way: its first game update done, as the first read on a real clock would see it
-  if (env.clock) await waitGame(env, () => window.__gameState().t > 0, null, T, FRAME);
+  // the run under way, as the first read on a real clock would see it
+  if (env.clock) expect(await waitGame(env, CLOCKED.get(game), null, T, FRAME), `${game}: the run under way after Start`).toBe(true);
 }
 
 // ---------------------------------------------------------------- catalog and beta switch

@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { expect } from '@playwright/test';
 import { Given } from '../../../tests/fixtures.js';
 import { T } from '../../../tests/steps/common.js';
-import { GAME, state, phase, startPlaying } from '../../../tests/steps/games.js';
+import { GAME, state, phase, startPlaying, waitGame } from '../../../tests/steps/games.js';
 import TUNING from '../sim/tuning.js';
 
 const TITLE = 'The Weight of the Living';
@@ -24,10 +24,15 @@ function startState(seed, days, ...changes) {
 }
 
 /** Wait until the view is in a condition (JS over s = __gameState()) and no animation is playing, and return the state.
- *  polling: 'raf' checks on each animation frame (Playwright's default), a number checks every that many ms. */
-async function view(env, cond, { timeout = T, polling = 'raf' } = {}) {
-  await env.page.waitForFunction(`(s=>s&&!s.ui.busy&&(${cond}))(window.__gameState())`, null, { timeout, polling });
-  return state(env);
+ *  The game runs on the test's page clock (CLOCKED in tests/steps/games.js): this advances game time between checks, up to
+ *  `timeout` ms of game time, so walks and title cards take the same frames on every machine. On failure the message holds
+ *  the view's state. */
+async function view(env, cond, { timeout = T } = {}) {
+  if (await waitGame(env, `(s=>!!s&&!s.ui.busy&&!!(${cond}))(window.__gameState())`, null, timeout)) return state(env);
+  const s = (await state(env)) || {}, ui = s.ui || {};
+  throw new Error(`the game did not reach ${cond} within ${timeout} ms of game time: ` + JSON.stringify({
+    phase: s.phase, simPhase: s.simPhase, day: s.day, at: s.at, hours: s.hours, busy: ui.busy, tab: ui.tab, sel: ui.sel,
+    card: ui.card, consoleErrors: env.consoleErrors }));
 }
 
 const act = (env, sel) => env.page.click('#gLayer ' + sel);
@@ -35,7 +40,7 @@ const sickVillager = s => s.people.find(v => v.state === 'sick');
 
 /** Taps a place on the Phaser map at its screen point from the test hook, and waits for the panel to show it. */
 async function tapPlace(env, pid) {
-  const pt = (await state(env)).ui.points[pid];
+  const pt = (await view(env, `s.ui.points&&s.ui.points[${JSON.stringify(pid)}]`)).ui.points[pid];   // set once the map has drawn
   await env.page.mouse.click(pt.x, pt.y);
   await view(env, `s.ui.sel===${JSON.stringify(pid)}`);
 }
@@ -57,18 +62,10 @@ Given(/^I am playing "The Weight of the Living"( very fast)? with seed (\d+) fro
     const opts = {};
     if (last) day = TUNING.days; // the run's length is tuning: never written in the scenario
     if (day) opts.state = startState(seed, day - 1, ...(med ? ['medicine=0'] : []));
-    await startPlaying(env, TITLE, fast ? 8 : 1, seed, opts);
-    // Checked on a timer, not on animation frames: in CI this wait timed out although the view was ready when it gave up
-    // (issue #94), so frame-based checks may stall there. If it still times out, the message says how long it waited.
-    const t0 = Date.now();
-    try {
-      env.start = await view(env, "s.phase==='dawn'", { timeout: T * 3, polling: 100 });
-    } catch (e) {
-      if (e.name !== 'TimeoutError') throw e;
-      const s = (await state(env)) || {}, ui = s.ui || {};
-      throw new Error(`the first dawn was not ready after ${((Date.now() - t0) / 1000).toFixed(1)} s: ` + JSON.stringify({
-        phase: s.phase, simPhase: s.simPhase, busy: ui.busy, card: ui.card, consoleErrors: env.consoleErrors }));
-    }
+    // very fast: on the test clock each drawn frame is 16 ms of page time; at speed 32 a title card takes about 4 frames
+    // instead of 15 at speed 8, and a title-card frame is the costliest to draw in the CPU-only test browser
+    await startPlaying(env, TITLE, fast ? 32 : 1, seed, opts);
+    env.start = await view(env, "s.phase==='dawn'", { timeout: T * 3 });
   });
 
 Given(/^motion is allowed$/, async ({ env }) => { await env.page.emulateMedia({ reducedMotion: 'no-preference' }); });
@@ -293,12 +290,12 @@ Given(/^I hold the phone upright$/, async ({ env }) => { await env.page.setViewp
 
 Given(/^the top bar shows the whole title and no score$/, async ({ env }) => {
   await expect(env.page.locator(`${GAME} .gscore`)).toBeHidden({ timeout: T });
-  await view(env, "(t => t.scrollWidth <= t.clientWidth)(document.querySelector('#gameRoot .gtitle'))", { polling: 100 });
+  await view(env, "(t => t.scrollWidth <= t.clientWidth)(document.querySelector('#gameRoot .gtitle'))");
 });
 
 Given(/^the header strip is tall enough for the living and the best$/, async ({ env }) => {
   // the third line is drawn on the canvas by scenes/map.js when the strip's box is at least 56 px tall (issue #90)
-  await view(env, "document.querySelector('#gameRoot .dbh').getBoundingClientRect().height >= 56", { polling: 100 });
+  await view(env, "document.querySelector('#gameRoot .dbh').getBoundingClientRect().height >= 56");
 });
 
 Given(/^the top bar shows the score$/, async ({ env }) => { await expect(env.page.locator(`${GAME} .gscore`)).toBeVisible({ timeout: T }); });
