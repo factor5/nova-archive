@@ -148,7 +148,8 @@ Nothing else is seeded. Anything that ever needs chance draws from the run's see
 ### 4.5 A day
 **Dawn report → dilemma card, if one is due (4.9) → dawn planning → the day → dusk.**
 
-- **Dawn planning:** give the day's work orders and **pin** up to 3 households or villagers as today's priorities. A pin is only a reminder: it heads the lists and is marked on the map; no rule reads it. Then "Start the day".
+- **Dawn planning:** give the day's work orders. Then "Start the day".
+- **No pins** (author, 2026-12-15: pins were "useless and only clutter the interface"). The game once let the historian pin up to 3 households or villagers as a reminder; they are dropped for good, not postponed.
 - **The day:** one action at a time, each resolving at once (Examine's answer shows straight away), until the hours run out or the player taps **End day**.
 - **Hours:** 8 a day, counted in half-hours. An action cannot start without the hours to finish it. Hours left at dusk are lost.
 - **Travel:** the historian starts each day at the Sick-house. Tapping a place and walking takes the shortest way: a near road costs ½ hour, a far road 1 hour. There is no Visit action: going there is the visit.
@@ -270,10 +271,9 @@ Until the author has played the core loop twice (`../README.md` 9.3): no ending 
     - **The first dawn:** the villager who starts Sick shows under Last night as "fell sick", not under Still sick (author, 2026-12-15).
     - **Folded groups** below it, each a heading with its count that a tap opens, most urgent first: **Unburied** (per household), **Still sick** (Critical before Sick), **Hungry**, **Exposure marks**. An empty group is hidden.
     - Every dawn all groups start folded; a group opened stays open for the rest of that day, across tab switches.
-    - Pinned lines go first within their group; a pin does not open its group.
     - A line inside a group works as any report line: it finds its place on the map and opens Actions.
     - Past days are not shown: a day-by-day history waits with the journal (`POSTPONED.md`). The dusk screen is unchanged.
-  - **Actions at dawn:** the chosen place's Pin buttons, the work orders and the pins. Pins are made from a place picked on the map or a report line.
+  - **Actions at dawn:** the chosen place's household and people, for information only (their state and exposure marks, no action buttons), then the work orders. With no place chosen, only the work orders (author, 2026-12-15).
   - **Actions in the day:** the chosen place: its household with Examine, Deliver and Quarantine, then its people and their actions. Tapping a place looks at it; walking is its own button.
   - **Which tab is open:** dawn opens on Report; Start day opens Actions; tapping a place on the map, or a report line, opens Actions.
   - **The dilemma card**, when one is due, takes the whole panel in place of both tabs until it is answered; then the tabs appear.
@@ -342,7 +342,6 @@ All values live in `sim/tuning.js`, with comments. They are first guesses, check
 | Hours a day | 8, in half-hours |
 | Near road, far road | ½ hour, 1 hour |
 | Examine, Tend, Move, Bury, Deliver food, Quarantine, cancel Mass | 1, 2, 1, 2, 1, 1, 1 hours |
-| Pins | up to 3 |
 | Work orders a day | 2 with Hugh, 1 without |
 | Mass | day 7 |
 | Exposure per contact | 1 (2 while Hungry or Starving) |
@@ -428,7 +427,6 @@ Effects only, made in code on the engine's audio service; the volume and timing 
 The spec left these open; the build picked the simplest reading, and each is one place in `sim/index.js` to change.
 - *Ask Hugh for the chest* needs Hugh alive; *Cancel Mass* does not need Osric alive.
 - Moving a patient to the Sick-house leaves the historian where she is.
-- Pins clear at dusk, with the orders.
 - A work order's helper is the first able adult of the household (no random pick); a household may send several helpers, up to its able hands.
 - Incubating villagers get marks too, so a mark never gives away who is incubating.
 - A household whose named villager has died no longer counts as having one: it can flee (4.8 "has no named villager").
