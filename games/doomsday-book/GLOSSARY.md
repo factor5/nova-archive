@@ -128,12 +128,8 @@ The historian's working time; each day has a fixed number, spent on walking and 
 _Avoid_: Action point, energy, stamina, AP
 
 **Dawn planning**:
-The moment after the **dawn report** when the historian gives the day's **work orders** and sets her **pins**.
+The moment after the **dawn report** when the historian gives the day's **work orders**.
 _Avoid_: Morning phase, planning screen, setup
-
-**Pin**:
-A household or **villager** the historian marks as one of today's priorities; a reminder only.
-_Avoid_: Priority, target, bookmark, flag
 
 **Dusk**:
 The end of the day, when **work orders** are carried out, **roles** do their work and the plague moves on.
