@@ -5,6 +5,7 @@
                                               (no files: the whole project)
     python3 tools/affected.py [BASE] --why    also explains each changed file on stderr
     python3 tools/affected.py --all           every project (what FULL=1 runs)
+    add --json to either form                 print only the project names, as a JSON list (the CI job matrix)
 
 BASE defaults to origin/main. Changes are everything since the merge base, plus uncommitted and untracked files.
 tools/check.sh uses this to run only the scenarios a change can reach; FULL=1 (and every push to main) runs them all.
@@ -13,7 +14,7 @@ Each changed path maps to scopes: fNN one app feature file, app all of 01-12, sh
 (hyphens become underscores), f13 the shell plus every game, ALL everything. Unknown paths select ALL: when in doubt,
 run everything. The scopes pick the projects in playwright.config.js: app, shell and game-<slug>.
 """
-import os, re, subprocess, sys
+import json, os, re, subprocess, sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 ALL = 'ALL'
@@ -73,7 +74,8 @@ def playwright_runs(s, features):
     return runs
 
 
-def format_runs(runs):
+def format_runs(runs, as_json=False):
+    if as_json: return json.dumps([p for p, _ in runs])
     return '\n'.join(' '.join([p] + f) for p, f in runs) if runs else 'NONE'
 
 
@@ -104,8 +106,9 @@ def changed(base):
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     base = args[0] if args else 'origin/main'
+    as_json = '--json' in sys.argv
     if '--all' in sys.argv:
-        print(format_runs(playwright_runs({ALL}, playwright_features()))); return
+        print(format_runs(playwright_runs({ALL}, playwright_features()), as_json)); return
     try: paths, vo = changed(base)
     except subprocess.CalledProcessError:
         print('affected: cannot compare with %s, selecting everything' % base, file=sys.stderr)
@@ -114,7 +117,7 @@ def main():
         for p in paths:
             s = 'version bump only' if p in vo else (', '.join(sorted(scope(p))) or 'no scenarios')
             print('  %-50s %s' % (p, s), file=sys.stderr)
-    print(format_runs(playwright_runs(scopes(paths, vo), playwright_features())))
+    print(format_runs(playwright_runs(scopes(paths, vo), playwright_features()), as_json))
 
 
 if __name__ == '__main__':

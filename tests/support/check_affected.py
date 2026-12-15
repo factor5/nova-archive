@@ -57,6 +57,9 @@ for f in on_disk:
     want = 'game-' + m.group(1) if m else ('shell' if f.endswith('/13-games.feature') else 'app')
     if f in real.get(want, []) or listed.count(f) != 1: continue
     fails.append('playwright.config.js: %s belongs in the project %s' % (f, want))
+if format_runs([('app', ['tests/features/08-themes.feature']), ('game-dune', [])], as_json=True) != '["app", "game-dune"]':
+    fails.append('format_runs --json does not list the project names')
+if format_runs([], as_json=True) != '[]': fails.append('format_runs --json of no runs is not an empty list')
 cfg = "const FEATURES = {\n  app: ['tests/features/08-themes.feature'],\n  'game-dune': ['games/dune/tests/dune.feature'],\n};"
 if playwright_features(cfg) != {'app': ['tests/features/08-themes.feature'], 'game-dune': ['games/dune/tests/dune.feature']}:
     fails.append('playwright_features does not read a FEATURES block: %r' % playwright_features(cfg))
