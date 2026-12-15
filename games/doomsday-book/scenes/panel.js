@@ -112,38 +112,49 @@ function tabs(open) {
     `<button type="button" role="tab" class="dbtab${t === open ? ' open' : ''}" aria-selected="${t === open}" data-ui="tab" data-tab="${t}">${esc(W.UI.tab[t])}</button>`).join('') + '</div>';
 }
 
-/* The dawn report's lines, worked out from the state at dawn and kept as plain values through the day:
-   [kind, {place, villager}, words]. */
+/* The dawn report, worked out from the state at dawn and kept as plain values through the day (README 5.1): last night's
+   changes, then the standing lines in folded groups, most urgent first. A line is [kind, {place, villager}, words]. */
+const GROUPS = ['bodies', 'sick', 'hunger', 'marks'];
 function morningLines(s) {
-  const lines = [];
   const n = s.news, P = s.people;
-  for (const id of n.died) lines.push(['dead', P[id], W.UI.died(W.lead(P[id]))]);
-  for (const hh of n.fled) lines.push(['fled', {home: hh}, W.UI.fledLine(hh)]);
-  for (const id of n.fell) lines.push(['sick', P[id], W.UI.fell(W.lead(P[id]))]);
-  for (const id of n.critical) lines.push(['crit', P[id], W.UI.critical(W.lead(P[id]))]);
-  for (const id of n.recovered) lines.push(['rec', P[id], W.UI.recovered(W.lead(P[id]))]);
-  for (const v of P.filter(v => S.ill(v) && !n.fell.includes(v.id) && !n.critical.includes(v.id))) {
-    lines.push([v.state === 'critical' ? 'crit' : 'sick', v, W.UI.ill(W.lead(v), W.STATE[v.state], v.inSick)]);
-  }
-  for (const v of P.filter(shownMark)) lines.push(['mark', v, W.UI.markLine(W.lead(v), v.mark)]);
+  const night = [], g = {bodies: [], sick: [], hunger: [], marks: []};
+  for (const id of n.died) night.push(['dead', P[id], W.UI.died(W.lead(P[id]))]);
+  for (const hh of n.fled) night.push(['fled', {home: hh}, W.UI.fledLine(hh)]);
+  for (const id of n.fell) night.push(['sick', P[id], W.UI.fell(W.lead(P[id]))]);   // on day 1, the villager who starts Sick
+  for (const id of n.critical) night.push(['crit', P[id], W.UI.critical(W.lead(P[id]))]);
+  for (const id of n.recovered) night.push(['rec', P[id], W.UI.recovered(W.lead(P[id]))]);
   const bodies = P.filter(S.body);
   for (const hh of [...new Set(bodies.map(S.placeOf))]) {
-    lines.push(['dead', {home: hh}, W.UI.bodiesAt(hh, bodies.filter(b => S.placeOf(b) === hh).length)]);
+    g.bodies.push(['dead', {home: hh}, W.UI.bodiesAt(hh, bodies.filter(b => S.placeOf(b) === hh).length)]);
+  }
+  // each villager shows once: one who fell sick or turned critical last night is not also still sick; Critical first
+  const still = P.filter(v => S.ill(v) && !n.fell.includes(v.id) && !n.critical.includes(v.id));
+  for (const v of [...still.filter(v => v.state === 'critical'), ...still.filter(v => v.state !== 'critical')]) {
+    g.sick.push([v.state === 'critical' ? 'crit' : 'sick', v, W.UI.ill(W.lead(v), W.STATE[v.state], v.inSick)]);
   }
   for (const hh of S.HOUSEHOLDS) {
     const lvl = s.households[hh].hunger;
-    if (lvl && !s.households[hh].fled) lines.push(['hunger', {home: hh}, W.UI.hungerLine(hh, lvl)]);
+    if (lvl && !s.households[hh].fled) g.hunger.push(['hunger', {home: hh}, W.UI.hungerLine(hh, lvl)]);
   }
-  return lines.map(([k, v, t]) => [k, {place: v.inSick ? 'sick' : v.home, villager: v.id}, t]);
+  for (const v of P.filter(shownMark)) g.marks.push(['mark', v, W.UI.markLine(W.lead(v), v.mark)]);
+  const out = ([k, v, t]) => [k, {place: v.inSick ? 'sick' : v.home, villager: v.id}, t];
+  return {night: night.map(out), groups: GROUPS.map(k => [k, g[k].map(out)]).filter(([, l]) => l.length)};
 }
 
-/* Report: this morning's dawn report, readable all day; a line picks its place and opens Actions. */
+/* Report: this morning's dawn report, readable all day. Last night is always open; each group is a heading with its count
+   that a tap opens or folds. A line picks its place and opens Actions; pinned lines go first within their part. */
 function report(ctx) {
   const {s, ui, morning} = ctx;
+  const isPinned = ([, o]) => pinnedAt(s, o.place) || (o.villager != null && pinned(s, 'villager', o.villager));
+  const lines = list => pinFirst(list, isPinned).map(([k, {place: at}, t]) =>
+    `<div class="rep${ui.sel === at ? ' sel' : ''}" data-ui="select" data-place="${esc(at)}"><i class="k-${k}"></i><span>${esc(t)}</span></div>`).join('');
   let h = `<div class="ttl"><h2>${esc(W.UI.report)}</h2><span class="dim sm">${esc(W.UI.reportHint)}</span></div>`;
-  if (!morning.length) h += `<p class="dim">${esc(W.UI.noNews)}</p>`;
-  for (const [k, {place: at}, t] of pinFirst(morning, ([, o]) => pinnedAt(s, o.place) || (o.villager != null && pinned(s, 'villager', o.villager)))) {
-    h += `<div class="rep${ui.sel === at ? ' sel' : ''}" data-ui="select" data-place="${esc(at)}"><i class="k-${k}"></i><span>${esc(t)}</span></div>`;
+  h += `<h3 class="rgh">${esc(W.UI.night)}</h3>` + (morning.night.length ? lines(morning.night) : `<p class="dim">${esc(W.UI.noNews)}</p>`);
+  for (const [k, list] of morning.groups) {
+    const open = ui.open.includes(k);
+    h += `<button type="button" class="rgrp${open ? ' open' : ''}" data-ui="fold" data-group="${k}" aria-expanded="${open}">` +
+      `${esc(W.UI.groupHead(W.UI.group[k], list.length))}</button>`;
+    if (open) h += `<div class="rgl" data-group="${k}">${lines(list)}</div>`;
   }
   if (S.massAhead(s)) h += `<p class="dim sm">${esc(W.UI.massDay)}</p>`;
   return h;

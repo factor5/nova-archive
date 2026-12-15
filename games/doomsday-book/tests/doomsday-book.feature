@@ -108,6 +108,18 @@ Feature: The Weight of the Living (Doomsday Book)
     When I tap the Farm on the map
     Then the Actions tab is open on the Farm
 
+  @GM-112
+  Scenario: The dawn report keeps last night open and folds the standing lines into groups
+    Given I am playing "The Weight of the Living" with seed 7 from the Doomsday Book book page, starting on day 4
+    Then the report shows last night's changes and every group folded
+    When I open the "Still sick" group in the report
+    Then the "Still sick" group lists its lines
+    When I open the Actions tab
+    And I open the Report tab
+    Then the "Still sick" group lists its lines
+    When I tap a line in the "Still sick" group
+    Then the Actions tab is open on that line's place
+
   @GM-111
   Scenario: On an upright phone the top bar keeps the whole title and the header strip takes the score
     Given I am playing "The Weight of the Living" with seed 7 from the Doomsday Book book page

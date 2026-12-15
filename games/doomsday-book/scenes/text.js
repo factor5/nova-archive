@@ -45,6 +45,8 @@ export const UI = {
   living: 'Living', best: 'Best', day: n => `Day ${n} of ${T.days}`, hoursLeft: 'left today', food: 'Food', medicine: 'Medicine',
   coop: 'Cooperation', hands: 'Able hands', dawnSub: 'Dawn: plan the day', duskSub: 'Dusk', at: p => `At the ${PLACE[p]}`,
   tab: {report: 'Report', actions: 'Actions'}, report: 'The dawn report', reportHint: 'tap a line to find it', noNews: 'A quiet night.', sickList: 'The sick',
+  night: 'Last night', group: {bodies: 'Unburied', sick: 'Still sick', hunger: 'Hungry', marks: 'Exposure marks'},
+  groupHead: (g, n) => `${g} (${n})`,
   marks: 'Exposure marks', orders: 'Work orders', ordersHint: 'free · change until End day', pins: 'Pins',
   pinsNone: 'none yet: a pin is only a reminder', pinHint: 'Tap a place on the map to pin its household or its named villager.',
   pinPlace: p => `Pin ${PLACE[p]}`, unpinPlace: p => `Unpin ${PLACE[p]}`, pinName: n => `Pin ${n}`, unpinName: n => `Unpin ${n}`,

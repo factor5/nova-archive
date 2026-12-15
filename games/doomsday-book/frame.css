@@ -89,6 +89,12 @@
 .game-doomsday-book .dbp .sm{font-size:12px}
 .game-doomsday-book .dbp .rep{display:flex;gap:9px;align-items:flex-start;padding:5px 4px;border-radius:6px;cursor:pointer}
 .game-doomsday-book .dbp .rep.sel{background:var(--d-hi)}
+/* the dawn report's parts (README 5.1, issue #89): Last night open, the standing groups folded under a heading with a count */
+.game-doomsday-book .dbp .rgh{font:600 13px Georgia,'Times New Roman',serif;color:var(--d-amberS);margin:6px 0 2px}
+.game-doomsday-book .dbp .rgrp{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;margin:6px 0 0;padding:4px 6px;background:var(--d-panel2);color:inherit;border:1px solid var(--d-line);border-radius:6px;font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.game-doomsday-book .dbp .rgrp::before{content:'\25B8';color:var(--d-dim)}
+.game-doomsday-book .dbp .rgrp.open::before{content:'\25BE'}
+.game-doomsday-book .dbp .rgl{padding:2px 0 4px 6px}
 .game-doomsday-book .dbp .rep i{flex:none;width:8px;height:8px;border-radius:50%;margin-top:6px;box-sizing:border-box}
 /* states in the panel: a symbol and a word, never colour alone (README 5.2) */
 .game-doomsday-book .k-dead{border:2px solid #5b6460}.game-doomsday-book .k-sick{background:#bf672f}.game-doomsday-book .k-crit{background:#b3312a}
