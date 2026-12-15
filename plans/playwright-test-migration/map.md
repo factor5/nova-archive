@@ -45,6 +45,8 @@ Each step is its own PR, each in a fresh session; ask the author before coding.
 
 - **Removing pytest** (step 5, 2026-12-14): `tests/requirements.txt` went whole, not only its pytest lines, because nothing else used Playwright for Python and the browser-free checks need only the standard library. With one runner, `PORTED` in `playwright.config.js` became `FEATURES`, and `check_affected.py` fails when a feature file on disk is not listed there exactly once, under its project (otherwise a new feature file would never run). `tests/steps/common.js` now selects every project, since every project loads it.
 
+- **Per-area CI** (step 6, 2026-12-15): a `checks` job runs `tools/check.sh fast` and prints the affected projects as JSON (`tools/affected.py --json`); a matrix job named after each project runs `tools/check.sh area <project>` (its affected smoke, then regression scenarios); `gate` fails when any job failed or was cancelled, or `checks` did not pass, and passes over skipped jobs (conventions on `main`, areas a change does not reach). The bump and commit checks stay in `conventions`. `tools/check.sh game <slug>` runs that game's sim tests and every scenario of its project, whatever changed. The author switches the ruleset's required check from `tests / smoke` to `tests / gate`: the PR that adds it no longer reports `tests / smoke`, so the switch comes before its merge.
+
 ## Not yet specified
 
 - Nothing open.
