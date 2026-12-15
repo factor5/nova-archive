@@ -100,7 +100,7 @@ Feature: The Weight of the Living (Doomsday Book)
     Given I am playing "The Weight of the Living" with seed 7 from the Doomsday Book book page
     Then the Report tab is open with the dawn report and no work orders
     When I tap the sick villager's line in the report
-    Then the Actions tab is open with the Pin button for the sick villager's home
+    Then the Actions tab shows the sick villager's home without any action buttons
     When I start the day
     Then the Actions tab is open
     When I open the Report tab

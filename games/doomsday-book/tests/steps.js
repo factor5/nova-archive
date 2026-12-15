@@ -230,9 +230,12 @@ Given(/^I tap the sick villager's line in the report$/, async ({ env }) => {
   await view(env, `s.ui.sel===${JSON.stringify(env.sick.home)}`);
 });
 
-Given(/^the Actions tab is open with the Pin button for the sick villager's home$/, async ({ env }) => {
+// at dawn the chosen place is for information only (README 5.1): its household line, no action buttons in the list
+Given(/^the Actions tab shows the sick villager's home without any action buttons$/, async ({ env }) => {
   await tabOpen(env, 'actions');
-  await expect(env.page.locator(`#gLayer [data-act=pin][data-pin-kind=household][data-pin-id="${env.sick.home}"]`)).toBeVisible();
+  await expect(env.page.locator('#gLayer .scroll .hh')).toBeVisible();
+  await expect(env.page.locator(`#gLayer .scroll [data-villager-row="${env.sick.id}"]`)).toBeVisible();
+  await expect(env.page.locator('#gLayer .scroll [data-act]')).toHaveCount(0);
   await expect(env.page.locator('#gLayer .rep')).toHaveCount(0);
 });
 

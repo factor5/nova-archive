@@ -75,8 +75,7 @@
 .game-doomsday-book .dbp .dbb.primary small{color:#3b2a12}
 .game-doomsday-book .dbp .dbb.ghost{background:transparent}
 .game-doomsday-book .dbp .dbb.off{opacity:.42}
-.game-doomsday-book .dbp .dbb.on{border-color:var(--d-amber);color:var(--d-amberS)}
-.game-doomsday-book .dbp .dbb.pin{width:36px;min-height:34px;padding:0;font-size:15px;flex:none}
+.game-doomsday-book .dbp .dbb.x{width:36px;min-height:34px;padding:0;font-size:15px;flex:none}
 .game-doomsday-book .dbp .dbb.wide{width:100%;margin:4px 0}
 .game-doomsday-book .dbp .dbb.strong{font-weight:700}
 .game-doomsday-book .dbp .ttl{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:10px 0 6px}
@@ -85,7 +84,6 @@
 .game-doomsday-book .dbp .acc{color:var(--d-amberS)}
 .game-doomsday-book .dbp .warn{color:var(--d-warn)}
 .game-doomsday-book .dbp .mark{color:var(--d-mark)}
-.game-doomsday-book .dbp .pinc{color:#8fb3c9}
 .game-doomsday-book .dbp .sm{font-size:12px}
 .game-doomsday-book .dbp .rep{display:flex;gap:9px;align-items:flex-start;padding:5px 4px;border-radius:6px;cursor:pointer}
 .game-doomsday-book .dbp .rep.sel{background:var(--d-hi)}

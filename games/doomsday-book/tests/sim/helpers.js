@@ -46,7 +46,6 @@ export function allActions(s) {
   for (const p of S.PLACES) out.push({type: 'walk', to: p.id});
   for (const h of S.HOUSEHOLDS) {
     for (const type of ['examine', 'deliver', 'quarantine', 'lift']) out.push({type, household: h});
-    out.push({type: 'pin', target: {kind: 'household', id: h}});
     for (const from of S.HOUSEHOLDS) out.push({type: 'order', kind: 'carry', target: h, from});
   }
   for (const v of s.people) {
