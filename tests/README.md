@@ -134,7 +134,9 @@ npx playwright show-trace test-results/<test>/trace.zip     # look at a failure 
 tools/check.sh                                              # what CI runs on a pull request: fast checks, then the affected scenarios
 tools/check.sh full                                         # every scenario (what CI runs on main)
 tools/check.sh fast                                         # browser-free checks only
-tools/check.sh smoke                                        # the CI "smoke" job; tools/check.sh regression is the other one
+tools/check.sh smoke                                        # fast checks + the affected smoke scenarios (regression: the rest)
+tools/check.sh area shell                                   # one CI area job: that project's affected smoke, then regression scenarios
+tools/check.sh game dune                                    # one game: its sim tests, then all its scenarios
 ```
 
 **Status.** Every feature file has step definitions and passes (01–13 and every game, all on Playwright Test). Only `@manual` scenarios (real device, real Firebase, human eye) and the two `@wip` ones (PW-05, PW-08) are skipped.
@@ -142,12 +144,13 @@ tools/check.sh smoke                                        # the CI "smoke" job
 Run one area with its project, `npx bddgen && npx playwright test --project game-dune`, or one feature file by path: `npx playwright test --project app tests/features/08-themes.feature`.
 That is intentional: they are the backlog. To automate one, add the missing steps to `tests/steps/*.js` (a game's own: `games/<slug>/tests/steps.js`)
 (reuse the existing ones where the wording matches) and, when it passes reliably, nothing else is needed:
-CI selects by tag: every scenario that is not `@manual` or `@wip` runs on every pull request, split into the two jobs above.
+CI selects by tag: every scenario that is not `@manual` or `@wip` runs on every pull request it can be affected by.
 
 CI (`.github/workflows/tests.yml`) runs on every pull request and every push to `main`:
-two parallel jobs. On a pull request both run only the scenarios its changes can affect (next section); on `main` they run every scenario. **smoke**: facts check, repository checks, then the smoke scenarios (the fast gate).
-**regression**: all remaining scenarios. The branch ruleset requires **tests / smoke**; add **tests / regression**
-as a second required check to make the full suite a gate too.
+- **tests / conventions** (pull requests only): version bump and commit checks against the PR base.
+- **tests / checks**: the browser-free checks (`tools/check.sh fast`), then the areas the change can affect (`tools/affected.py --json`, next section); every area on `main`.
+- **tests / app**, **tests / shell**, **tests / game-\<slug\>**: one job per affected Playwright project, in parallel; each runs its smoke, then its regression scenarios (`tools/check.sh area <project>`), so one red game does not hide the others' results. A failed job uploads its report and traces as the artifact `playwright-<project>`.
+- **tests / gate**: passes only when every job that ran passed (a skipped job is fine, a failed or cancelled one is not). It is the one required check in the branch ruleset, so regression scenarios gate merges too. A new game needs no workflow change: its project joins the matrix.
 
 ## Affected scenarios
 
@@ -175,10 +178,10 @@ and a case in `tests/support/check_affected.py` (a fast check), in the same pull
 
 Later: Firestore rules tests with the Firebase emulator (`@SY-30`) and visual snapshots per theme.
 
-## Separation between games (decided 2026-12-13, not built yet)
+## Separation between games (decided 2026-12-13)
 
 Goal, in the author's words: "tests for one game not interfere another. changes on common parts should still run all affected tests."
-Decided in the author's Q&A on 2026-12-13. **Build plan replaced on 2026-12-14:** the browser tests move to Playwright Test first ([the plan](../plans/playwright-test-migration/map.md)), which builds these goals in its own PRs; the three PRs below will not be built as written. Until then the sections above describe what runs today.
+Decided in the author's Q&A on 2026-12-13. **Build plan replaced on 2026-12-14:** the browser tests moved to Playwright Test first ([the plan](../plans/playwright-test-migration/map.md)), which builds these goals in its own PRs; the three PRs below were not built as written. Built so far: step isolation (one project per area) and CI per area with `tests / gate` and `tools/check.sh game <slug>`; the test games for the shell are the plan's last step.
 
 **What interferes today.** (1) The shell scenarios (13-games) play real games (Icebreaker, Spice Run for GM-92), and every game's PR runs them, so a broken Icebreaker fails a Dune PR. (2) Every game's steps loaded into one pytest session, visible to every scenario, so one game's step could silently replace another's (solved by the move: each Playwright project loads only its own steps). (3) CI has one smoke and one regression job, so one red game turns the whole job red. A browser crash leaking to later scenarios on the same worker is known but not addressed.
 
