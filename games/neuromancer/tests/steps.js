@@ -4,10 +4,10 @@
 // The logic scenarios load the game's own grid module (games/neuromancer/grid.js) in the page.
 import { expect } from '@playwright/test';
 import { Given } from '../../../tests/fixtures.js';
-import { T } from '../../../tests/steps/common.js';
-import { GAME, state, phase, startPlaying, frames } from '../../../tests/steps/games.js';
+import { state, phase, startPlaying, frames, waitGame } from '../../../tests/steps/games.js';
 
-/** Several grids, or a whole run, at test speed take longer than one condition usually needs. */
+/** Page time several grids, or a whole run, at test speed may take: longer than one condition usually needs. The game runs
+ *  on the page clock the test owns (CLOCKED in tests/steps/games.js), so the waits below advance game time as they check. */
 const RUN = 60_000;
 
 /** A tile's connections are 4 bits; a quarter turn clockwise rotates them by one. */
@@ -33,11 +33,12 @@ async function tap(env, s, i, times = 1) {
 
 /** Wait until grid g is in play, and fail if the run ended first. */
 async function waitGrid(env, g) {
-  await env.page.waitForFunction(g => {
+  const ok = await waitGame(env, g => {
     const s = window.__gameState();
     return s && ((s.g === g && s.mode === 'play') || !s.alive);
-  }, g, { timeout: RUN });
+  }, g, RUN);
   const s = await state(env);
+  expect(ok, `grid ${g} not reached: ${JSON.stringify(s)}`).toBe(true);
   expect(s.alive, `died before grid ${g}: ${JSON.stringify(s)}`).toBe(true);
   return s;
 }
@@ -58,7 +59,7 @@ Given(/^I am playing "Icebreaker" (fast|very fast) with seed (\d+) from the Neur
 Given(/^I solve the grid$/, async ({ env }) => { await solve(env); });
 
 Given(/^the core is cracked, the score is 1 and the clock has more time$/, async ({ env }) => {
-  await env.page.waitForFunction(() => window.__gameState().cores === 1, null, { timeout: T });
+  expect(await waitGame(env, () => window.__gameState().cores === 1), 'the core cracked').toBe(true);
   await expect(env.page.locator('#gScore')).toHaveText('1');
 });
 
@@ -69,7 +70,7 @@ Given(/^grid (\d+) is under way$/, async ({ env }, g) => {
 
 /** Tap until the card goes: the first taps may come before the card takes them. */
 Given(/^I tap the grid card until it goes$/, async ({ env }) => {
-  await env.page.waitForFunction(() => window.__gameState().mode === 'card', null, { timeout: T });
+  expect(await waitGame(env, () => window.__gameState().mode === 'card'), 'the grid card').toBe(true);
   const b = await env.page.locator('#gCanvas').boundingBox();
   for (let k = 0; k < 100 && (await state(env)).mode === 'card'; k++) {
     await env.page.mouse.click(b.x + b.width / 2, b.y + b.height * 0.8);
@@ -87,7 +88,7 @@ Given(/^I solve grids until grid (\d+)$/, async ({ env, $testInfo }, g) => {
 
 Given(/^I wait for the clock to run out$/, async ({ env, $testInfo }) => {
   $testInfo.slow(); // the rest of the run at test speed
-  await expect(env.page.locator(GAME)).toHaveAttribute('data-phase', 'over', { timeout: RUN });
+  await phase(env, 'over', RUN);
   env.final = Number(await env.page.locator('#gFinal').innerText());
 });
 
@@ -125,7 +126,7 @@ Given(/^I press and hold that tile$/, async ({ env }) => {
   const [x, y] = await cellXY(env, await state(env), env.i);
   const m = env.page.mouse;
   await m.move(x, y); await m.down();
-  await env.page.waitForFunction(i => !window.__gameState().cells[i].lock, env.i, { timeout: T });
+  expect(await waitGame(env, i => !window.__gameState().cells[i].lock, env.i), 'the tile unlocked').toBe(true);
   await m.up();
 });
 
@@ -136,7 +137,7 @@ Given(/^it is no longer locked and one icebreaker is spent$/, async ({ env }) =>
 });
 
 Given(/^black ICE has gone live$/, async ({ env }) => {
-  await env.page.waitForFunction(() => window.__gameState().armed, null, { timeout: T });
+  expect(await waitGame(env, () => window.__gameState().armed), 'black ICE live').toBe(true);
   expect((await state(env)).cells.some(c => c.black)).toBe(true);
 });
 
