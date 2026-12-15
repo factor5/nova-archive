@@ -36,9 +36,10 @@ def scope(path):
     if path in EVERYTHING: return {ALL}
     if path.startswith(NO_BROWSER): return set()                            # covered by the fast checks
     if path.startswith(ALL_GAMES_PATHS): return {GAMES}
-    if path == 'games/catalog.js': return {'shell'}                         # the game whose game.json changed is added by its own path
+    if path == 'games/catalog.js': return {'f01'}                           # "Books with a game" counts it; a changed game.json adds its game
     m = re.match(r'games/([^/]+)/', path)
-    if m: return {'shell', marker(m.group(1))}                              # the shell scenarios launch real games, so they run too
+    if m: return {marker(m.group(1))}                                       # the shell plays test games, not this one
+    if path.startswith('tests/fixtures/games/'): return {'shell'}           # the shell's test games
     m = re.match(r'tests/features/(\d\d)-[^/]+\.feature$', path)
     if m: return {'shell'} if m.group(1) == '13' else {'f' + m.group(1)}
     if path.startswith(('tests/steps/', 'tests/fixtures/', 'tests/support/')): return {'app'}

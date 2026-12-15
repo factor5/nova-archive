@@ -28,6 +28,7 @@ tests/
     12-data-integrity.feature
     13-games.feature        the shared game shell (each game's own scenarios: games/<slug>/tests/)
   fixtures/facts.json       numbers and example books taken from data.json (generated)
+  fixtures/games/           the shell's two test games, never shipped (fixtures/games/README.md)
   fixtures.js               Playwright Test: the per-scenario browser context, mocks and viewport (`env`)
   steps/                    step code for Playwright Test (see "Automated runner")
   support/
@@ -164,11 +165,12 @@ the scopes it uses: `fNN` one app feature, `app` all of 01-12, `shell` 13-games,
 | Changed | Runs |
 |---|---|
 | Docs (`*.md`), `tools/`, the browser-free checks, `.claude/`, `.github/` | no browser scenarios (the fast checks still run) |
-| `games/<slug>/…` | that game (`game_<slug>`) and the shell (`shell`, 13-games, which launches real games) |
-| `games/catalog.js` | the shell (the game whose `game.json` changed adds its own) |
+| `games/<slug>/…` | that game only (`game_<slug>`): the shell plays test games, not real ones |
+| `games/catalog.js` | `01-library-browsing.feature` ("Books with a game" counts the released games; the game whose `game.json` changed adds its own) |
+| `tests/fixtures/games/` (the shell's test games) | the shell (`shell`, 13-games) |
 | `games/engine/`, `js/games.js`, `tests/steps/games.js` | the shell and every game (`f13`) |
 | `tests/features/NN-….feature` | that feature (`fNN`) |
-| other `tests/steps/` (not `common.js`), `tests/fixtures/`, `tests/support/mocks/` | the app's features (`app`, 01-12) |
+| other `tests/steps/` (not `common.js`), other `tests/fixtures/`, `tests/support/mocks/` | the app's features (`app`, 01-12) |
 | `index.html`, `sw.js` with only the version bump | nothing (every game PR bumps them) |
 | anything else: app code, CSS, data, `sw.js`, test wiring (`steps/common.js`, which every project loads, `fixtures.js`, `support/serve.mjs`, `playwright.config.js`, `package.json`, `package-lock.json`), `tools/affected.py`, a new top-level file | everything |
 
@@ -181,22 +183,22 @@ Later: Firestore rules tests with the Firebase emulator (`@SY-30`) and visual sn
 ## Separation between games (decided 2026-12-13)
 
 Goal, in the author's words: "tests for one game not interfere another. changes on common parts should still run all affected tests."
-Decided in the author's Q&A on 2026-12-13. **Build plan replaced on 2026-12-14:** the browser tests moved to Playwright Test first ([the plan](../plans/playwright-test-migration/map.md)), which builds these goals in its own PRs; the three PRs below were not built as written. Built so far: step isolation (one project per area) and CI per area with `tests / gate` and `tools/check.sh game <slug>`; the test games for the shell are the plan's last step.
+Decided in the author's Q&A on 2026-12-13. **Build plan replaced on 2026-12-14:** the browser tests moved to Playwright Test first ([the plan](../plans/playwright-test-migration/map.md)), which builds these goals in its own PRs; the three PRs below were not built as written. All built: step isolation (one project per area), CI per area with `tests / gate` and `tools/check.sh game <slug>`, and the test games for the shell (the plan's last step, 2026-12-15).
 
-**What interferes today.** (1) The shell scenarios (13-games) play real games (Icebreaker, Spice Run for GM-92), and every game's PR runs them, so a broken Icebreaker fails a Dune PR. (2) Every game's steps loaded into one pytest session, visible to every scenario, so one game's step could silently replace another's (solved by the move: each Playwright project loads only its own steps). (3) CI has one smoke and one regression job, so one red game turns the whole job red. A browser crash leaking to later scenarios on the same worker is known but not addressed.
+**What interfered** (before the move and this build). (1) The shell scenarios (13-games) played real games (Icebreaker, Spice Run for GM-92), and every game's PR ran them, so a broken Icebreaker failed a Dune PR. (2) Every game's steps loaded into one pytest session, visible to every scenario, so one game's step could silently replace another's (solved by the move: each Playwright project loads only its own steps). (3) CI had one smoke and one regression job, so one red game turned the whole job red. A browser crash leaking to later scenarios on the same worker is known but not addressed.
 
 **Decisions.**
 - **Common parts stay as they are** (table above): `games/engine/`, `js/games.js` and `tests/steps/games.js` run the shell and every game; app code, CSS, data, `fixtures.js` and `steps/common.js` run everything; `main` runs everything.
 - **Step isolation.** A game's steps reach only its own scenarios. Built by the move to Playwright Test: one project per game, loading `tests/fixtures.js`, the shared `tests/steps/common.js` and `games.js`, and the game's own `games/<slug>/tests/steps.js`.
-- **Test games for the shell.** The shell scenarios stop playing real games. They play test games: tiny fake games that exist only for tests, in `tests/fixtures/games/`, never listed in the shipped catalog. While a shell scenario runs, the tests serve a catalog that lists only the test games, each on a book that has no real game, named once in the shell steps (the scenarios no longer name Icebreaker or Spice Run).
+- **Test games for the shell.** The shell scenarios stop playing real games. They play test games: tiny fake games that exist only for tests, in `tests/fixtures/games/`, never listed in the shipped catalog. While a shell scenario runs, the tests serve a catalog that lists only the test games, each on a book that has no real game, named once in the shell steps (the scenarios no longer name Icebreaker or Spice Run). Built: the books are named in the test games' `game.json` files and the scenarios say "the beta test game" or "the released test game"; GM-04 and GM-07 run on both (`tests/fixtures/games/README.md`).
   - Two of them: one on KAPLAY and one on Phaser, so the shell is checked on both renderers (GM-92 moves to the KAPLAY one); one `beta` and one `released` (GM-23, GM-24).
   - Contents, no more than the shell scenarios need: some text on screen, a tap adds a point, a run can be ended on command, one sound, one vibration, one setting. They grow only when a new shell scenario needs something.
   - A change inside one game's folder then runs only that game's scenarios (`game_<slug>`); the shell runs when the shell or a test game changes.
-- **Proof a real game still launches.** Each game's own `@smoke` scenario that starts a run. A repo check fails when a game package has no `@smoke` scenario.
+- **Proof a real game still launches.** Each game's own `@smoke` scenario that starts a run. A repo check (DI-20) fails when a game package has no `@smoke` scenario.
 - **CI per area.** One job per affected area: `tests / app`, `tests / shell`, `tests / game-<slug>`; each runs its smoke, then its regression scenarios. A pull request runs only the affected areas, `main` runs all of them. A gather job, **`tests / gate`**, passes only when every job that ran passed; it becomes the one required check, so regression gates merges too. The author switches the branch ruleset from `tests / smoke` to `tests / gate` once, when that PR merges.
 - **One game locally.** `tools/check.sh game <slug>` runs that game's sim tests and scenarios; `tools/check.sh` with no argument keeps running what the change affects.
 
-**Build order, three PRs, each in a fresh session (ask the author before coding):**
+**Original build order** (superseded by the plan above), three PRs:
 1. Each game's own test module and `conftest.py` (step isolation).
 2. The two test games, the shell scenarios moved onto them, `tools/affected.py` and `check_affected.py` updated, and the repo check for a `@smoke` scenario per game.
 3. Per-area CI jobs, `tests / gate`, and `tools/check.sh game <slug>`.
@@ -212,7 +214,7 @@ Decided in the author's Q&A on 2026-12-13. **Build plan replaced on 2026-12-14:*
 ## Browser-free checks
 
 `python3 tests/support/check_repo.py` implements the scenarios in `12-data-integrity.feature`
-(plus the version/precache consistency in `10-offline-and-updates.feature` PW-11) and the repo rules for games: DI-17 (layering, `games/README.md` 4.0), DI-18 (the catalog and each package's files) and DI-19 (a game's `sim/` stays plain JavaScript).
+(plus the version/precache consistency in `10-offline-and-updates.feature` PW-11) and the repo rules for games: DI-17 (layering, `games/README.md` 4.0), DI-18 (the catalog and each package's files), DI-19 (a game's `sim/` stays plain JavaScript) and DI-20 (each game has a `@smoke` scenario; the shell's test games keep their own slugs and books and import nothing).
 `python3 tests/support/gen_facts.py --check` confirms `tests/fixtures/facts.json` matches `data.json`.
 `check_waits.py` is the fixed-wait ratchet (both languages). `check_affected.py` pins the scenario selection rules of `tools/affected.py`. `check_bump.py [BASE]` fails when a branch changes served files without a version bump,
 and `check_commits.py [BASE]` rejects merge commits, leftover fixup/WIP commits and subjects outside the house style (BASE defaults to `origin/main`;

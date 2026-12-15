@@ -1,0 +1,14 @@
+{
+  "slug": "test-phaser",
+  "bookId": "ringworld--larry-niven",
+  "title": "Shell Test P",
+  "genre": "Test game (Phaser)",
+  "blurb": "A test game for the shell scenarios: tap to score.",
+  "status": "released",
+  "renderer": "phaser",
+  "scoreLabel": "Points",
+  "background": "#181410",
+  "frame": true,
+  "intro": "A test game, never shipped.",
+  "help": ["Tap the play area to score. X ends the run."]
+}
