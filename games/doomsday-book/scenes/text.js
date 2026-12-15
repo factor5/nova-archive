@@ -26,7 +26,7 @@ export const MARK = {
 };
 
 export const ACTION = {
-  startDay: 'Start the day', answer: 'Choose', pin: 'Pin', unpin: 'Unpin', order: 'Give the order', cancelOrder: 'Cancel',
+  startDay: 'Start the day', answer: 'Choose', order: 'Give the order', cancelOrder: 'Cancel',
   walk: 'Walk here', examine: 'Examine', tend: 'Tend', move: 'Move to the Sick-house', bury: 'Bury', deliver: 'Deliver food',
   quarantine: 'Quarantine', lift: 'Lift quarantine', cancelMass: 'Ask Father Osric to cancel Mass', endDay: 'End day',
 };
@@ -34,8 +34,8 @@ export const ACTION = {
 export const REASON = {
   phase: 'Not now.', card: 'Choose an answer first.', hours: 'Not enough hours left today.', notHere: 'Walk there first.',
   target: 'Not possible.', medicine: 'No medicine left.', granary: 'The granary is too low.', tended: 'Already tended today.',
-  quarantined: 'Already quarantined.', notQuarantined: 'Not quarantined.', pins: `Up to ${T.pins} pins. Unpin one first.`,
-  pinned: 'Already pinned.', orders: 'No more work orders today.', hands: 'No able hands there.', massOver: 'Mass is over.',
+  quarantined: 'Already quarantined.', notQuarantined: 'Not quarantined.',
+  orders: 'No more work orders today.', hands: 'No able hands there.', massOver: 'Mass is over.',
   massCancelled: 'Mass is already cancelled.', choice: 'Not possible.', same: 'You are here.',
 };
 
@@ -47,9 +47,7 @@ export const UI = {
   tab: {report: 'Report', actions: 'Actions'}, report: 'The dawn report', reportHint: 'tap a line to find it', noNews: 'A quiet night.', sickList: 'The sick',
   night: 'Last night', group: {bodies: 'Unburied', sick: 'Still sick', hunger: 'Hungry', marks: 'Exposure marks'},
   groupHead: (g, n) => `${g} (${n})`,
-  marks: 'Exposure marks', orders: 'Work orders', ordersHint: 'free · change until End day', pins: 'Pins',
-  pinsNone: 'none yet: a pin is only a reminder', pinHint: 'Tap a place on the map to pin its household or its named villager.',
-  pinPlace: p => `Pin ${PLACE[p]}`, unpinPlace: p => `Unpin ${PLACE[p]}`, pinName: n => `Pin ${n}`, unpinName: n => `Unpin ${n}`,
+  marks: 'Exposure marks', orders: 'Work orders', ordersHint: 'free · change until End day',
   orderBury: '+ Bury', orderCarry: '+ Carry food', ordersBtn: (n, m) => `Orders ${n}/${m}`, sleep: 'Sleep until dawn',
   continue: 'Continue', close: 'Close', cancel: 'Cancel', here: 'you are here', away: h => `${fmtH(h)} away`,
   walkHere: h => `Walk here · ${fmtH(h)}`, free: 'free', nobodyWell: 'Nobody lives here. Each household sends one adult for water every day.',
@@ -137,7 +135,6 @@ export const EVENT = {
     e.choice === 'take' ? `You took the chest: ${e.doses} doses.` : 'You left the chest alone.'),
   chestGiven: e => `Hugh gave you the chest: ${e.doses} doses.`,
   chestRefused: e => `Hugh refused (willingness ${e.willingness}, cooperation ${e.coop}).`,
-  pinned: () => 'Pinned.', unpinned: () => 'Unpinned.',
   ordered: e => `${hh(e.from)} will send a helper.`,
   refused: e => `${hh(e.household)} won't send anyone (willingness ${e.willingness}, cooperation ${e.coop}).`,
   orderCancelled: () => 'Order cancelled.',

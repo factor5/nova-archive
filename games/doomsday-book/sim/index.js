@@ -14,11 +14,11 @@ import {stream} from './rng.js';
 export {PLACES, ROADS, HOUSEHOLDS, NAMED, walkCost, walkPath, edwinsWife} from './village.js';
 export {T as tuning};
 
-export const ACTION_TYPES = ['startDay', 'answer', 'pin', 'unpin', 'order', 'cancelOrder', 'walk', 'examine', 'tend', 'move',
+export const ACTION_TYPES = ['startDay', 'answer', 'order', 'cancelOrder', 'walk', 'examine', 'tend', 'move',
   'bury', 'deliver', 'quarantine', 'lift', 'cancelMass', 'endDay'];
 export const EVENT_TYPES = [
   // the day
-  'started', 'answered', 'chestGiven', 'chestRefused', 'pinned', 'unpinned', 'ordered', 'refused', 'orderCancelled', 'walked',
+  'started', 'answered', 'chestGiven', 'chestRefused', 'ordered', 'refused', 'orderCancelled', 'walked',
   'examined', 'tended', 'moved', 'buried', 'delivered', 'quarantined', 'lifted', 'massCancelled',
   // dusk, in its order (README 4.6)
   'helperBuried', 'helperCarried', 'orderFailed', 'edwinBuried', 'grain', 'fed', 'hunger', 'mass', 'fell', 'critical', 'eased',
@@ -26,7 +26,7 @@ export const EVENT_TYPES = [
 export const END_REASONS = ['net', 'empty'];
 export const CARDS = {bread: ['equal', 'sick', 'workers'], chest: ['ask', 'take', 'leave']};
 export const REASONS = ['phase', 'card', 'hours', 'notHere', 'target', 'medicine', 'granary', 'tended', 'quarantined',
-  'notQuarantined', 'pins', 'pinned', 'orders', 'hands', 'massOver', 'massCancelled', 'choice', 'same'];
+  'notQuarantined', 'orders', 'hands', 'massOver', 'massCancelled', 'choice', 'same'];
 export const HUNGER = ['fed', 'hungry', 'starving'];
 
 const H = x => Math.round(x * 2);   // hours to half-hours
@@ -37,7 +37,7 @@ export function newRun(seed) {
   const s = {
     seed: seed >>> 0, rng: seed >>> 0, day: 1, phase: 'dawn', end: null,
     hours: H(T.hours), at: 'sick', granary: T.granary, medicine: T.medicine, coop: T.coop.start,
-    people: [], households: {}, orders: [], pins: [], cards: [], offered: {bread: false, chest: false}, chestRefused: false,
+    people: [], households: {}, orders: [], cards: [], offered: {bread: false, chest: false}, chestRefused: false,
     sharing: null, massCancelled: false, news: {died: [], recovered: [], fell: [], critical: [], fled: [], marks: []},
   };
   const r = stream(s);
@@ -149,15 +149,6 @@ export function why(s, a) {
       if (a.card === 'chest' && a.choice === 'ask' && (s.chestRefused || !alive(named(s, 'hugh')))) return 'choice';
       return null;
     }
-    case 'pin': case 'unpin': {
-      if (s.phase !== 'dawn') return 'phase';
-      const ok = a.target && (a.target.kind === 'household' ? !!s.households[a.target.id] :
-        a.target.kind === 'villager' && !!s.people[a.target.id]);
-      if (!ok) return 'target';
-      const has = s.pins.some(p => p.kind === a.target.kind && p.id === a.target.id);
-      if (a.type === 'unpin') return has ? null : 'target';
-      return has ? 'pinned' : s.pins.length >= T.pins ? 'pins' : null;
-    }
     case 'order': {
       if (s.phase !== 'dawn' && s.phase !== 'day') return 'phase';
       if (s.orders.length >= maxOrders(s)) return 'orders';
@@ -216,9 +207,6 @@ export function step(state, a) {
   switch (a.type) {
     case 'startDay': s.phase = 'day'; ev.push({type: 'started', day: s.day}); break;
     case 'answer': answer(s, a, ev); break;
-    case 'pin': s.pins.push({kind: a.target.kind, id: a.target.id}); ev.push({type: 'pinned', target: a.target}); break;
-    case 'unpin': s.pins = s.pins.filter(p => !(p.kind === a.target.kind && p.id === a.target.id));
-      ev.push({type: 'unpinned', target: a.target}); break;
     case 'order': {
       const h = s.households[a.from];
       if (s.coop < h.willingness) {   // a refusal is known at once, and so is that household's willingness (README 4.5)
@@ -381,7 +369,7 @@ function dusk(s, ev) {
   }
   news.marks = s.people.filter(v => v.mark && v.quiet === 0 && alive(v) && !ill(v)).map(v => v.id);
   s.news = news;
-  s.orders = []; s.pins = [];
+  s.orders = [];
   for (const v of s.people) { v.tended = false; v.fever = false; }
   for (const h of HOUSEHOLDS) s.households[h].fed = false;
   const left = living(s);

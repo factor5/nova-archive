@@ -8,7 +8,6 @@ export default {
   // hours for each action (README 4.5); lifting a quarantine and giving work orders are free
   cost: {examine: 1, tend: 2, move: 1, bury: 2, deliver: 1, quarantine: 1, cancelMass: 1},
 
-  pins: 3,                 // pins a dawn
   orders: {withHugh: 2, without: 1},   // work orders a day
   massDay: 7,              // the one service
 

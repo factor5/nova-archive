@@ -139,8 +139,7 @@ export function mapScene(Phaser, view) {
         const bx = p.x - 16 - i * 7, by = p.y + 12;
         g.fillStyle(C.shroud, 0.85); g.fillEllipse(bx, by, 9, 3.6); g.fillCircle(bx - 4.5, by - 0.4, 1.8);
       }
-      const pinned = s.pins.some(x => (x.kind === 'household' ? x.id === id : S.placeOf(s.people[x.id]) === id));   // README 4.5
-      this.text(p.x, p.y + 17, W.PLACE[id] + (pinned ? ' ★' : ''), 10, id === focus ? C.accentS : C.dim, {ox: 0.5});
+      this.text(p.x, p.y + 17, W.PLACE[id], 10, id === focus ? C.accentS : C.dim, {ox: 0.5});
     }
 
     you(L, s) {
