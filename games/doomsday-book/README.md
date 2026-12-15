@@ -267,6 +267,7 @@ Until the author has played the core loop twice (`../README.md` 9.3): no ending 
   - **Report:** this morning's dawn report, still readable through the day. Tapping a line finds its place on the map and switches to Actions.
   - **The report in two parts** (author, 2026-12-15, issue #89: "the log accumulates with each day"; the report never kept past days, but its standing lines repeat every morning and grow as the plague spreads):
     - **Last night**, always open: only the changes, who died, fled, fell sick, turned critical or recovered. Each villager shows once: one who fell sick last night is not also under Still sick. A night with no changes shows one line, "A quiet night."
+    - **The first dawn:** the villager who starts Sick shows under Last night as "fell sick", not under Still sick (author, 2026-12-15).
     - **Folded groups** below it, each a heading with its count that a tap opens, most urgent first: **Unburied** (per household), **Still sick** (Critical before Sick), **Hungry**, **Exposure marks**. An empty group is hidden.
     - Every dawn all groups start folded; a group opened stays open for the rest of that day, across tab switches.
     - Pinned lines go first within their group; a pin does not open its group.
