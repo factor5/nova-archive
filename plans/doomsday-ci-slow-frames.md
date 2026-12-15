@@ -1,6 +1,6 @@
 # Doomsday Book scenarios time out on CI (GM-101, GM-103)
 
-Status: plan, waiting for the author's go-ahead (2026-12-15). Blocks PR #115 (remove pytest), whose required `tests / smoke` runs every scenario.
+Status: built on branch `doomsday-ci-slow-frames` (2026-12-15), waiting for CI on its pull request. Blocks PR #115 (remove pytest), whose required `tests / smoke` runs every scenario.
 
 ## The approach (author, 2026-12-15)
 
@@ -22,6 +22,14 @@ Status: plan, waiting for the author's go-ahead (2026-12-15). Blocks PR #115 (re
 5. **Unblock #115:** after this merges, #115 needs a fresh CI run on the new `main` (GitHub's "Update branch", with rebase).
 
 Not chosen: browser flags or a lower Phaser frame limit under the test hook (they make a slow machine less slow but keep the race), a smaller viewport (changes what the scenarios check), a longer timeout (hides the cause).
+
+## Result (built, 2026-12-15)
+
+Steps 1-3 done as planned, plus two findings the plan did not foresee:
+- **A silent wait in the shared start.** `startPlaying` ended with Spice Run's "run under way" wait (`__gameState().t > 0`). Doomsday Book's state has no `t`, so the wait never came true and quietly spent 6 s of page time in 16 ms frames (about 18 s real) before returning `false` unchecked. Each clocked game now lists its own condition in `CLOCKED` (Spice Run's unchanged), and the wait fails loudly. Those 18 s had also hidden a race: `tapPlace` read the map's screen points before the map had drawn; it now waits for the point.
+- **On the clock, time is frames times their cost.** Advancing 1 s of page time draws 62 frames: about 33-45 ms each on the idle screen, about 110 ms each during a title card (layered full-screen mist, drawn on the CPU). GM-106 (motion on, "very fast") drew about 15 frames per card at speed 8; "very fast" is now speed 32, about 4 frames per card. Nothing checked the value 8.
+
+Numbers, this machine (4 CPUs): the whole `game-doomsday-book` project took about 75 s of scenario time on the real clock, 15.7 s on the test clock. Under load (two CPUs, three workers, five repeats, twice): 100 of 100 passed; GM-101 5.9-7.2 s, GM-106 12.6-14.8 s, every other scenario under 8 s.
 
 ## Out of scope
 
