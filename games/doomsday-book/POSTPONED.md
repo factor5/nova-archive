@@ -32,6 +32,7 @@ Any option turned down "for later" during a Q&A or a wayfinder ticket is added h
 | Ending shapes (the survivors, the caretaker, the witness, …) | [Map: out of scope](../../plans/doomsday-village/map.md) | Scope rule: nothing beyond the core loop until it has been played twice | After playtest 2 |
 | The three-act campaign structure | [Map: out of scope](../../plans/doomsday-village/map.md) | Scope rule | After playtest 2 |
 | The journal / Book of the Dead: the historian records villagers' names and stories | [Map: out of scope](../../plans/doomsday-village/map.md) | Scope rule | After playtest 2 |
+| Past days in the dawn report: links such as "Day 1", "Day 2" that open earlier reports | Issue #89, the author's Q&A of 2026-12-15 | The report has never kept past days; a history of them is close to the journal, and the scope rule puts it off | After playtest 2 |
 | The source's full set of at least 8 moral dilemmas | [Source design](../../plans/doomsday-village/source-design.md) 12 | The first build has about two | After playtest 2 |
 | Procedural villages, dialogue trees, skill trees, multiple playable characters, crafting, complex random events | [Source design](../../plans/doomsday-village/source-design.md) 12 | Put off by the author's own design | After playtest 2 |
 | More story text: dates, milestone lines, a comparison with the novel's ending | [Plot moments and in-game text](../../plans/doomsday-village/12-plot-and-text.md) | `games/README.md` 5.3: more story text only if the game sticks | After playtest 2 |
