@@ -2,30 +2,28 @@
 
 Status: plan, waiting for the author's go-ahead (2026-12-15). Blocks PR #115 (remove pytest), whose required `tests / smoke` runs every scenario.
 
+## The approach (author, 2026-12-15)
+
+"This undeterministic behavior caused by criteria we dont control needs to be abstracted away again and this should always be the first approach." Same family as Spice Run's steps racing the game ([migration plan](playwright-test-migration/map.md), "Spice Run's steps race the game"): the result depends on how fast the machine runs the game in real time. The fix is the same: Doomsday Book's steps run on the page clock the test owns (`CLOCKED`, `tick`, `waitGame` in `tests/steps/games.js`). This brings forward the decision to move other games to the clock "after the migration", because this game now blocks the required check.
+
 ## What we know (measured, 2026-12-15)
 
-- **Same failure on `main`.** GM-101 and GM-103 hit the 60 s scenario timeout on the push run of `main` at `662a64a` and twice on #115. On CI, on the same game code, GM-101 took 44.6 s, 29.4 s, 33.2 s, 34.6 s, then over 60 s twice: no commit made it slow, the runner's speed decides. Locally it takes 10-11 s, 17-20 s on two CPUs with both scenarios at once.
-- **Not stuck at dawn.** Locally every step of GM-101 takes 1-3 s, spread evenly (opening a plain HTML tab: 1.0 s). On CI the 60 s simply run out at whatever step is running; "I sleep until dawn" is near the end.
-- **The game screen saturates the page.** Measured with a throwaway probe on the idle dawn screen: the app alone draws at 60 fps; with the game open, 25 fps (17 fps on two CPUs, worst frame 100 ms). A phone-sized canvas (370x772 instead of 1260x828) does not reliably help.
-- **The cost is the browser's drawing, not the game's code.** A 3 s CPU profile of the idle dawn screen: 96% native time, the game's and Phaser's JavaScript under 4%. The test browser has no GPU, so the WebGL canvas is drawn on the CPU, every frame, even when nothing moves.
-- **Why that slows every step.** Each step waits on the page: a click waits for the element to stay still over animation frames, `view()` checks on every frame, and every `__gameState()` read needs the busy page thread. On a runner several times slower than this machine, each of those waits costs several times more.
+- **Same failure on `main`.** GM-101 and GM-103 hit the 60 s scenario timeout on the push run of `main` at `662a64a` and twice on #115. On CI, on the same game code, GM-101 took 44.6 s, 29.4 s, 33.2 s, 34.6 s, then over 60 s twice: the runner's speed decides. Locally 10-11 s.
+- **Not stuck at dawn.** Locally every step of GM-101 takes 1-3 s, spread evenly (opening a plain HTML tab: 1.0 s). On CI the 60 s run out at whatever step is running.
+- **On a real clock the game screen saturates the page.** Idle dawn screen: the app alone draws at 60 fps; with the game open, 25 fps (17 on two CPUs). A CPU profile: 96% native drawing (WebGL on the CPU, the test browser has no GPU), the game's and Phaser's JavaScript under 4%. Every step waits on that busy page (clicks wait for still frames, `view()` checks every frame, each state read waits for the page thread).
+- **Phaser runs on the page clock** (throwaway spike, three runs idle and three at once on two CPUs): paused, it draws 0 frames in 1 s of real time; `tick` of 1 s gives exactly 62 frames every run; a tab click takes 28-99 ms instead of about 1 s; the game state is identical in all six runs. So the page is idle between steps and the frames drawn are fixed by the test, not by the machine.
 
-Reduced motion is on (the default) and the speed is 1, so there are no title cards; this is not the title-card timing of issue #94, though it is likely the same family (a busy page on a slow runner).
+## Plan (one PR: "Doomsday Book steps run on the page clock the test owns", tests only, no app change, no bump)
 
-## Plan
+1. **Clock the game:** add The Weight of the Living to `CLOCKED`. `startPlaying` then installs the clock before the book page and pauses at the fixed page time before Play, as for Spice Run.
+2. **Port the waits:** `view()` in `games/doomsday-book/tests/steps.js` (the only real-time wait, 23 uses) goes through `waitGame`, which advances game time between checks. The issue #94 timer polling and its elapsed-seconds message in the start step go; the state dump on failure stays. Walks (tweens) and title cards (the two motion-on scenarios, speed 8) then move only as the test ticks.
+3. **Verify locally:** the whole `game-doomsday-book` project, then `--repeat-each 5` with three workers on two CPUs. Done when every run passes and GM-101 takes well under 30 s under that load. If a scenario fails, it is read against the spike's facts first (the clock, not a new theory).
+4. **CI:** the PR's own run is the confirmation (its changes select every game, through `tests/steps/games.js`). No diagnostic PR.
+5. **Unblock #115:** after this merges, #115 needs a fresh CI run on the new `main` (GitHub's "Update branch", with rebase).
 
-Each step answers one question with a number; we stop and decide when a number says the idea does not work.
-
-1. **Measure on CI (one diagnostic run, not merged).** A draft PR whose Doomsday start step prints the frame rate and worst frame on the idle dawn screen, and the time of each GM-101 step. Question: is CI's frame rate low (expected: under 10 fps), and does the time per step follow it? If CI draws at a healthy rate, this plan is wrong and we stop and look again.
-2. **Find the cheapest way to make drawing cheap in tests, locally first.** Candidates, each measured with the frame-rate probe on two CPUs, in this order:
-   - a. Chromium flags for the test browser (`playwright.config.js` `launchOptions`): another software GL backend or GPU setting. Test-only, no app change.
-   - b. Under the test hook only, Phaser draws at a lower frame limit, so the page thread is free between frames (engine `shell.js`, needs a version bump). The game logic still steps with real time, so outcomes do not change.
-   - Not on the list: rendering only when something changes (a game behaviour change that needs its own Q&A), a smaller viewport (changes what the scenarios check), and raising the timeout with `$testInfo.slow()` (hides the cause; it may only be a stopgap if the author asks).
-   Done when the idle dawn screen draws at 50 fps or more on two CPUs, and GM-101 takes under 10 s there.
-3. **Confirm on CI** with the same diagnostics: GM-101 and GM-103 well under 30 s across two runs. Then remove the diagnostics and open the fix PR (one change).
-4. **Unblock #115:** after the fix merges, #115 needs a fresh CI run on the new `main` (GitHub's "Update branch", with rebase).
+Not chosen: browser flags or a lower Phaser frame limit under the test hook (they make a slow machine less slow but keep the race), a smaller viewport (changes what the scenarios check), a longer timeout (hides the cause).
 
 ## Out of scope
 
-- Moving Doomsday Book onto the page clock the test owns (after the migration, as decided).
-- Issue #94 (GM-106) itself, unless step 1 shows the same cause; then the fix may close it too.
+- The other games (Long Tour, Icebreaker) on the clock: only if they show the same problem.
+- Issue #94 (GM-106) is one of the motion-on scenarios this covers; if it passes reliably on the clock, the PR can close it.
