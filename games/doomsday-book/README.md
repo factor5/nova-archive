@@ -265,6 +265,13 @@ Until the author has played the core loop twice (`../README.md` 9.3): no ending 
 - **Map and panel:** the village map on top in portrait, on the left in landscape; the panel below it, or on the right. The map, the header, the title cards and the reckoning are Phaser; the **panel** and the work-order picker are HTML over the canvas (section 6.3), for the phone's own scrolling and wrapping text. Lists may scroll.
 - **Two tabs, Report and Actions, at dawn and in the day** (author, 2026-12-13, issue #88: the household's actions sat below a long list and needed scrolling every time). A fixed tab bar at the top of the panel, above the scrolling list; the fixed button bar stays at the bottom. The bar always shows the same two tabs.
   - **Report:** this morning's dawn report, still readable through the day. Tapping a line finds its place on the map and switches to Actions.
+  - **The report in two parts** (author, 2026-12-15, issue #89: "the log accumulates with each day"; the report never kept past days, but its standing lines repeat every morning and grow as the plague spreads):
+    - **Last night**, always open: only the changes, who died, fled, fell sick, turned critical or recovered. Each villager shows once: one who fell sick last night is not also under Still sick. A night with no changes shows one line, "A quiet night."
+    - **Folded groups** below it, each a heading with its count that a tap opens, most urgent first: **Unburied** (per household), **Still sick** (Critical before Sick), **Hungry**, **Exposure marks**. An empty group is hidden.
+    - Every dawn all groups start folded; a group opened stays open for the rest of that day, across tab switches.
+    - Pinned lines go first within their group; a pin does not open its group.
+    - A line inside a group works as any report line: it finds its place on the map and opens Actions.
+    - Past days are not shown: a day-by-day history waits with the journal (`POSTPONED.md`). The dusk screen is unchanged.
   - **Actions at dawn:** the chosen place's Pin buttons, the work orders and the pins. Pins are made from a place picked on the map or a report line.
   - **Actions in the day:** the chosen place: its household with Examine, Deliver and Quarantine, then its people and their actions. Tapping a place looks at it; walking is its own button.
   - **Which tab is open:** dawn opens on Report; Start day opens Actions; tapping a place on the map, or a report line, opens Actions.
@@ -388,8 +395,9 @@ Rules and logic that could break silently, never tuning values (`../README.md` 9
 6. Motion on, once: with motion allowed and the test hook's speed high, dawn reaches the next dawn (a transition that never ends would stall the day); plus a check that reduced motion skips the title cards.
 7. One scenario taps a place on the Phaser map through a test hook that gives that place's screen point; every other scenario uses the panel's data attributes.
 8. The panel's tabs: dawn opens on Report; a report line, Start day and a map tap open Actions; the report stays readable in the day; the dilemma card shows in place of the tabs (GM-110, GM-104).
-9. An upright phone shows the whole title and no score in the top bar, also on the pause screen, and the header strip makes room for the score; landscape shows the score in the bar (GM-111, issue #90).
-10. `@manual` The playtest on the phone (`../README.md` 9.2).
+9. The dawn report's parts: Last night is open and the groups start folded; a tap opens a group; a line inside a group finds its place and opens Actions; an opened group stays open after switching tabs and back. No counts or tuning numbers are checked (GM-112, issue #89).
+10. An upright phone shows the whole title and no score in the top bar, also on the pause screen, and the header strip makes room for the score; landscape shows the score in the bar (GM-111, issue #90).
+11. `@manual` The playtest on the phone (`../README.md` 9.2).
 
 The engine's `layer` is tested inside a Doomsday scenario (pause hides the panel, resume shows it); it moves to the shell's feature once a second game uses the layer.
 
