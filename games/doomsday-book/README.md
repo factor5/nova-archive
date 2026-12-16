@@ -289,6 +289,13 @@ Set by the prototype and two reference pictures from the author (a storm-dark pl
 - **Fire:** a pyre on the open ground east of the Well, and torches along the roads, lit from dusk through the night and smouldering at dawn.
 - **Crows:** a flock crosses the sky now and then; one or two sit in the bare trees, changing with each phase.
 - **Transitions:** title cards over drifting mist, the sky blending between phases, "you" walking along the roads. All motion stops when the phone asks for reduced motion.
+- **The places on the map** (author, 2026-12-16, improvement idea 22: the houses "really look ugly now"):
+  - **Each place has its own building**, so it can be known without reading its label: a church with a tower, a larger Manor, the Bakery with a chimney and oven glow, a barn for the Sick-house, a farmhouse with a field, a stone well, and two or three cottages for each Row.
+  - **A patch of pale, snowy ground** under each place; the rest of the map stays dark.
+  - **About twice today's size,** as large as fits without places overlapping on an upright phone; the place name below grows from 10 to about 12 px, still dim, amber for the chosen place.
+  - **Still drawn in code,** no image files, with more detail: thatched roofs, lighter timber-and-plaster walls, a stone church.
+  - **The signs below stay,** scaled to the new size.
+  - **A throwaway prototype first** (`/prototype`, a `prototype/…` branch, never merged) with 2 or 3 looks as phone-size screenshots; the author picks one and may change these decisions after seeing it. The build follows in the same PR as these decisions, with no new tests (how it looks is not tested; GM-108 and GM-110 keep checking that tapping a place picks it). It leaves room for household bars (idea 23) only if that idea is later decided.
 - **Villagers on the map:** no figures except "you". Each place shows signs: a sickness mark on the door while anyone there is Sick or Critical; a lit window while anyone there is alive; a rope and stake across the door under quarantine (the window still lit); a lantern at the Sick-house while anyone lies there.
 - **Infection states in the panel:** a symbol and a word, never colour alone. Healthy: nothing. Exposure mark: small open ring. Sick: amber-brown dot. Critical: deep red dot. Recovered: pale ring. Dead: small cross. Incubating is hidden and has no symbol.
 - **Deaths, restrained:** a body is a shrouded shape where the villager died until buried, then a grave mound in the churchyard. No wounds or symptoms drawn.
