@@ -3,8 +3,8 @@
    A: snowy clearings, plaster and thatch. B: frosted silhouettes, dark buildings with snow on the roofs.
    C: storybook three-quarter view, walls with a lit and a shaded side, snow roofs. */
 
-export const VARIANTS = ['0', 'A', 'B', 'C', 'B1', 'B2', 'B3'];
-export const NAMES = {0: 'Today', A: 'Snowy clearings', B: 'Frosted silhouettes', C: 'Storybook 3/4', B1: 'B · lantern glow', B2: 'B · ornate ring', B3: 'B · iron corners'};
+export const VARIANTS = ['0', 'A', 'B', 'C', 'B1', 'B2', 'B3', 'B4'];
+export const NAMES = {0: 'Today', A: 'Snowy clearings', B: 'Frosted silhouettes', C: 'Storybook 3/4', B1: 'B · lantern glow', B2: 'B · ornate ring', B3: 'B · iron corners', B4: 'B · ring family'};
 export const variant = () => {
   const v = new URLSearchParams(location.search).get('variant');
   return VARIANTS.includes(v) ? v : '0';
@@ -23,7 +23,8 @@ const STYLE = {
 export function drawPlace(v0, g, add, p, id, sig) {
   const v = v0[0], mark = v0[1] || '', base = p.y + 8;
   const st = STYLE[v];
-  if (sig.focus && mark) focusMark(mark, g, add, p, sig);
+  if (mark === '4') rings(g, p, sig);
+  else if (sig.focus && mark) focusMark(mark, g, add, p, sig);
   const P = (pts, c, a = 1) => { g.fillStyle(c, a); g.fillPoints(pts.map(([x, y]) => ({x, y})), true); };
   const R = (x, y, w, h, c, a = 1) => { g.fillStyle(c, a); g.fillRect(x, y, w, h); };
   const win = (x, y, w = 3.2, h = 3.2) => {
@@ -128,11 +129,33 @@ export function drawPlace(v0, g, add, p, id, sig) {
   if (sig.quarantined) {   // a rope and stakes across the front
     g.lineStyle(1.8, 0x8a6a40, 1); g.lineBetween(p.x - 20, base + 6, p.x + 20, base + 6);
     for (const sx of [-20, 0, 20]) g.lineBetween(p.x + sx, base + 2, p.x + sx, base + 10);
-    g.lineStyle(1.5, 0xa8473a, 0.9); g.strokeEllipse(p.x, base, 64, 28);
+    if (mark !== '4') { g.lineStyle(1.5, 0xa8473a, 0.9); g.strokeEllipse(p.x, base, 64, 28); }
   }
-  if (sig.fled) { g.lineStyle(1.8, 0x6d6a64, 0.8); g.lineBetween(p.x - 18, base - 22, p.x + 18, base + 6); }
+  if (sig.fled && mark !== '4') { g.lineStyle(1.8, 0x6d6a64, 0.8); g.lineBetween(p.x - 18, base - 22, p.x + 18, base + 6); }
   if (sig.focus && !mark) { g.lineStyle(2, 0xe9a24a, 1); g.strokeEllipse(p.x, base - 2, 72, 40); }
-  return {label: base + 15, body: [p.x - 30, base + 6], you: {x: p.x - 38, y: base + 2}};
+  return {label: mark === '4' ? p.y + 31 : base + 15, body: [p.x - 30, base + 6], you: {x: p.x - 38, y: base + 2}};
+}
+
+/* B4, the ring family: one shape of ring, its colour and ornaments saying what it marks (README 5.2, the author's
+   Q&A of 2026-12-16): the chosen place amber with diamonds; quarantine red with small crosses, inside the amber one when
+   both; a fled household a broken grey ring with no ornaments. */
+function rings(g, p, sig) {
+  const ring = (r, c, a, orn) => {
+    for (let i = 0; i < 36; i++) { const t = i / 36 * Math.PI * 2; g.fillStyle(c, a); g.fillCircle(p.x + Math.cos(t) * r, p.y + Math.sin(t) * r, 0.9); }
+    g.lineStyle(1, c, a * 0.6); g.strokeCircle(p.x, p.y, r - 3);
+    for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+      const x = p.x + dx * r, y = p.y + dy * r;
+      if (orn === 'diamond') { g.fillStyle(c, Math.min(1, a + 0.2)); g.fillPoints([{x, y: y - 3.5}, {x: x + 2.5, y}, {x, y: y + 3.5}, {x: x - 2.5, y}], true); }
+      else { g.lineStyle(1.6, c, Math.min(1, a + 0.2)); g.lineBetween(x - 2.4, y - 2.4, x + 2.4, y + 2.4); g.lineBetween(x - 2.4, y + 2.4, x + 2.4, y - 2.4); }
+    }
+  };
+  if (sig.fled) {   // broken into four arcs, faded: nobody lives here now
+    g.lineStyle(1.6, 0x8a8780, 0.6);
+    const r = sig.focus ? 21 : 25;
+    for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(p.x, p.y, r, k * Math.PI / 2 + 0.25, (k + 1) * Math.PI / 2 - 0.25); g.strokePath(); }
+  }
+  if (sig.quarantined) ring(sig.focus ? 21 : 26, 0xc0503f, 0.7, 'cross');
+  if (sig.focus) ring(sig.quarantined ? 28 : 26, 0xe9a24a, 0.55, 'diamond');
 }
 
 /* Three ways to mark the chosen place, drawn under the building (B1, B2) or around it (B3). */
