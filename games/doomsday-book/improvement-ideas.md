@@ -1,4 +1,4 @@
-# The Weight of the Living: easing the learning curve (ideas, open)
+# The Weight of the Living: improvement ideas (open)
 
 **Where this comes from:** the author's playtest of 2026-12-16: the game "has quite steep learning curve. I think it needs either some tutorial or hints, or some simplifications and improvements." This file holds every idea raised in answer, so we can work through them. **None of them is decided.** Each one goes through a Q&A with the author (`/grill-me`) before any code; decisions then move into [`README.md`](README.md), ideas put off move to [`POSTPONED.md`](POSTPONED.md), and this file's status table records what became of each idea.
 
