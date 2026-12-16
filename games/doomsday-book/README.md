@@ -367,7 +367,7 @@ All values live in `sim/tuning.js`, with comments. They are first guesses, check
 |---|---|---|---|
 | Issue #87 | The day transition's big text is mostly covered by the panel. | Title cards cover the map area only, with the text centred there and shrunk if the map is narrow; the panel stays visible. | |
 | Issue #88 | The household's Examine / Deliver / Quarantine row sat below a long list and needed scrolling every time. | Report and Actions tabs at dawn and in the day (5.1); timber tab and button bars, iron corners and an amber line on the panel, the dilemma card and the picker (5.3). | |
-| 2026-12-16, author | The game has a steep learning curve; it needs a tutorial or hints, or simplifications and improvements. | No change yet: 21 ideas gathered in [`improvement-ideas.md`](improvement-ideas.md) for a Q&A. | |
+| 2026-12-16, author | The game has a steep learning curve; it needs a tutorial or hints, or simplifications and improvements. | No change yet: 24 ideas gathered in [`improvement-ideas.md`](improvement-ideas.md) for a Q&A. | |
 
 ## 9. Game-specific tests
 Rules and logic that could break silently, never tuning values (`../README.md` 9.1); no fixed waits.
