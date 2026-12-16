@@ -5,6 +5,7 @@
 import * as S from '../sim/index.js';
 import * as W from './text.js';
 import {C, SANS, SERIF, SKY, mixSky, ease, looks} from './look.js';
+import * as PROTO from './proto-houses.js';   // PROTOTYPE: idea 22's looks
 
 const PYRE = {x: 0.6, y: 0.47}, TORCHES = [{x: 0.43, y: 0.38}, {x: 0.61, y: 0.6}, {x: 0.4, y: 0.62}, {x: 0.8, y: 0.73}];
 const GRAVES = {x: 0.22, y: 0.3};   // the churchyard, beside the Church
@@ -15,6 +16,7 @@ export function mapScene(Phaser, view) {
     constructor() { super('db-map'); }
 
     create() {
+      PROTO.switcher(() => { this.ver = -1; });
       this.ver = -1; this.walking = null; this.sky = {from: SKY.dawn, to: SKY.dawn, t: 1, dur: 1}; this.clock = 0;
       // one tap handler for the whole map: the nearest place within reach of the tap (no per-place zones to rebuild)
       this.input.on('pointerup', p => {
@@ -108,6 +110,14 @@ export function mapScene(Phaser, view) {
       const here = s.people.filter(v => S.placeOf(v) === id && S.alive(v));
       const ill = here.some(S.ill);
       const lit = here.length > 0;
+      if (PROTO.variant() !== '0') {   // PROTOTYPE
+        const sig = {lit, ill, glows: this.glows, quarantined: hh && hh.quarantined, fled: hh && hh.fled, lantern: id === 'sick' && here.length > 0, focus: id === focus};
+        const o = PROTO.drawPlace(PROTO.variant(), g, this.add, p, id, sig);
+        const bodies = s.people.filter(v => S.body(v) && S.placeOf(v) === id).length;
+        for (let i = 0; i < bodies; i++) { const bx = o.body[0] - i * 8, by = o.body[1]; g.fillStyle(C.shroud, 0.9); g.fillEllipse(bx, by, 10, 4); g.fillCircle(bx - 5, by - 0.4, 2); }
+        this.text(p.x, o.label, W.PLACE[id], 12, id === focus ? C.accentS : C.dim, {ox: 0.5});
+        return;
+      }
       if (lit) {   // a lit window while anyone there is alive
         const a = this.add.circle(p.x, p.y, 24, C.accent, 0.12), b = this.add.circle(p.x, p.y, 18, C.accent, 0.2);
         this.glows.push([a, 0.12], [b, 0.2]);
@@ -144,7 +154,7 @@ export function mapScene(Phaser, view) {
 
     you(L, s) {
       const at = L.P(S.PLACES.find(x => x.id === s.at));
-      this.youAt = {x: at.x - 15, y: at.y + 10};
+      this.youAt = PROTO.variant() !== '0' ? {x: at.x - 38, y: at.y + 10} : {x: at.x - 15, y: at.y + 10};
       this.youDot = this.add.circle(this.youAt.x, this.youAt.y, 5, C.accent, 1);
       this.youTxt = this.text(this.youAt.x - 8, this.youAt.y, W.UI.you, 9, C.accentS, {ox: 1, oy: 0.5, bold: true});
     }
@@ -153,7 +163,7 @@ export function mapScene(Phaser, view) {
     walk(path, done) {
       const L = this.L;
       if (!L || view.reducedMotion || path.length < 2) { done(); return; }
-      const pts = path.map(id => L.P(S.PLACES.find(x => x.id === id))).map(p => ({x: p.x - 15, y: p.y + 10}));
+      const pts = path.map(id => L.P(S.PLACES.find(x => x.id === id))).map(p => (PROTO.variant() !== '0' ? {x: p.x - 38, y: p.y + 10} : {x: p.x - 15, y: p.y + 10}));
       this.walking = true;
       const chain = pts.slice(1).map(p => ({targets: [this.youDot], x: p.x, y: p.y, duration: WALK_MS, ease: 'Sine.easeInOut',
         onUpdate: () => this.youTxt.setPosition(this.youDot.x - 8, this.youDot.y)}));
