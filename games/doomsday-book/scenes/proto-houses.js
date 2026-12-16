@@ -3,8 +3,8 @@
    A: snowy clearings, plaster and thatch. B: frosted silhouettes, dark buildings with snow on the roofs.
    C: storybook three-quarter view, walls with a lit and a shaded side, snow roofs. */
 
-export const VARIANTS = ['0', 'A', 'B', 'C'];
-export const NAMES = {0: 'Today', A: 'Snowy clearings', B: 'Frosted silhouettes', C: 'Storybook 3/4'};
+export const VARIANTS = ['0', 'A', 'B', 'C', 'B1', 'B2', 'B3'];
+export const NAMES = {0: 'Today', A: 'Snowy clearings', B: 'Frosted silhouettes', C: 'Storybook 3/4', B1: 'B · lantern glow', B2: 'B · ornate ring', B3: 'B · iron corners'};
 export const variant = () => {
   const v = new URLSearchParams(location.search).get('variant');
   return VARIANTS.includes(v) ? v : '0';
@@ -20,8 +20,10 @@ const STYLE = {
 };
 
 /* Draws one place on graphics g at p; returns where "you", bodies and the label go. */
-export function drawPlace(v, g, add, p, id, sig) {
-  const st = STYLE[v], base = p.y + 8;
+export function drawPlace(v0, g, add, p, id, sig) {
+  const v = v0[0], mark = v0[1] || '', base = p.y + 8;
+  const st = STYLE[v];
+  if (sig.focus && mark) focusMark(mark, g, add, p, sig);
   const P = (pts, c, a = 1) => { g.fillStyle(c, a); g.fillPoints(pts.map(([x, y]) => ({x, y})), true); };
   const R = (x, y, w, h, c, a = 1) => { g.fillStyle(c, a); g.fillRect(x, y, w, h); };
   const win = (x, y, w = 3.2, h = 3.2) => {
@@ -129,8 +131,32 @@ export function drawPlace(v, g, add, p, id, sig) {
     g.lineStyle(1.5, 0xa8473a, 0.9); g.strokeEllipse(p.x, base, 64, 28);
   }
   if (sig.fled) { g.lineStyle(1.8, 0x6d6a64, 0.8); g.lineBetween(p.x - 18, base - 22, p.x + 18, base + 6); }
-  if (sig.focus) { g.lineStyle(2, 0xe9a24a, 1); g.strokeEllipse(p.x, base - 2, 72, 40); }
+  if (sig.focus && !mark) { g.lineStyle(2, 0xe9a24a, 1); g.strokeEllipse(p.x, base - 2, 72, 40); }
   return {label: base + 15, body: [p.x - 30, base + 6], you: {x: p.x - 38, y: base + 2}};
+}
+
+/* Three ways to mark the chosen place, drawn under the building (B1, B2) or around it (B3). */
+function focusMark(m, g, add, p, sig) {
+  const A = 0xe9a24a;
+  if (m === '1') {   // lantern glow: soft amber light pooled on the snow, flickering with the windows
+    for (const [r, a] of [[38, 0.07], [31, 0.09], [25, 0.12]]) { const o = add.circle(p.x, p.y, r, A, a); sig.glows.push([o, a]); }
+    g.lineStyle(1.2, A, 0.55); g.strokeCircle(p.x, p.y, 25);
+  } else if (m === '2') {   // ornate ring: a thin dotted amber ring with four small diamonds at the compass points
+    const r = 29;
+    for (let i = 0; i < 36; i++) { const a = i / 36 * Math.PI * 2; g.fillStyle(A, 0.55); g.fillCircle(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, 0.9); }
+    g.lineStyle(1, A, 0.35); g.strokeCircle(p.x, p.y, r - 3);
+    for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+      const x = p.x + dx * r, y = p.y + dy * r;
+      g.fillStyle(A, 0.75); g.fillPoints([{x, y: y - 3.5}, {x: x + 2.5, y}, {x, y: y + 3.5}, {x: x - 2.5, y}], true);
+    }
+  } else {   // iron corners: four bracket corners like the frame's, amber and half see-through, with a rivet each
+    const h = 28, l = 9;
+    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      const x = p.x + sx * h, y = p.y + 2 + sy * h * 0.9;
+      g.lineStyle(2.2, A, 0.6); g.lineBetween(x, y, x - sx * l, y); g.lineBetween(x, y, x, y - sy * l);
+      g.fillStyle(0xffd9a0, 0.7); g.fillCircle(x - sx * 3, y - sy * 3, 1.2);
+    }
+  }
 }
 
 /* The floating switcher: a pill at the bottom of the page, with arrows and the variant's name. */
