@@ -1,6 +1,6 @@
 # The Weight of the Living (*Doomsday Book*)
 
-This folder is the game's self-contained package. General rules and the process are in [`../README.md`](../README.md); the engine contract is in [`../engine/README.md`](../engine/README.md). The words the game uses are in [`GLOSSARY.md`](GLOSSARY.md), ideas put off for later in [`POSTPONED.md`](POSTPONED.md). Ideas for easing the learning curve, still open, are in [`learning-curve.md`](learning-curve.md).
+This folder is the game's self-contained package. General rules and the process are in [`../README.md`](../README.md); the engine contract is in [`../engine/README.md`](../engine/README.md). The words the game uses are in [`GLOSSARY.md`](GLOSSARY.md), ideas put off for later in [`POSTPONED.md`](POSTPONED.md). Improvement ideas for the learning curve, still open, are in [`improvement-ideas.md`](improvement-ideas.md).
 
 This spec was agreed with the author in a Q&A from 2026-12-12 to 2026-12-13 (wayfinder effort [`plans/doomsday-village/`](../../plans/doomsday-village/map.md), which keeps the reasons behind each decision). It was written from scratch; the core build (section 11, step 1) replaced everything else in this folder.
 
@@ -367,7 +367,7 @@ All values live in `sim/tuning.js`, with comments. They are first guesses, check
 |---|---|---|---|
 | Issue #87 | The day transition's big text is mostly covered by the panel. | Title cards cover the map area only, with the text centred there and shrunk if the map is narrow; the panel stays visible. | |
 | Issue #88 | The household's Examine / Deliver / Quarantine row sat below a long list and needed scrolling every time. | Report and Actions tabs at dawn and in the day (5.1); timber tab and button bars, iron corners and an amber line on the panel, the dilemma card and the picker (5.3). | |
-| 2026-12-16, author | The game has a steep learning curve; it needs a tutorial or hints, or simplifications and improvements. | No change yet: 21 ideas gathered in [`learning-curve.md`](learning-curve.md) for a Q&A. | |
+| 2026-12-16, author | The game has a steep learning curve; it needs a tutorial or hints, or simplifications and improvements. | No change yet: 21 ideas gathered in [`improvement-ideas.md`](improvement-ideas.md) for a Q&A. | |
 
 ## 9. Game-specific tests
 Rules and logic that could break silently, never tuning values (`../README.md` 9.1); no fixed waits.
