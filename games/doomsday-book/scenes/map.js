@@ -5,6 +5,7 @@
 import * as S from '../sim/index.js';
 import * as W from './text.js';
 import {C, SANS, SERIF, SKY, mixSky, ease, looks} from './look.js';
+import {drawPlace, DISC, LABEL_DY, YOU} from './places.js';
 
 const PYRE = {x: 0.6, y: 0.47}, TORCHES = [{x: 0.43, y: 0.38}, {x: 0.61, y: 0.6}, {x: 0.4, y: 0.62}, {x: 0.8, y: 0.73}];
 const GRAVES = {x: 0.22, y: 0.3};   // the churchyard, beside the Church
@@ -20,7 +21,7 @@ export function mapScene(Phaser, view) {
       this.input.on('pointerup', p => {
         if (!this.L) return;
         const w = this.cameras.main.getWorldPoint(p.x, p.y);
-        let best = null, bd = 30 * 30;
+        let best = null, bd = DISC * DISC;
         for (const pl of S.PLACES) {
           const q = this.L.P(pl), d = (q.x - w.x) ** 2 + (q.y - w.y) ** 2;
           if (d < bd) { bd = d; best = pl.id; }
@@ -106,45 +107,21 @@ export function mapScene(Phaser, view) {
       const p = L.P(pl), id = pl.id, g = this.add.graphics();
       const hh = s.households[id];
       const here = s.people.filter(v => S.placeOf(v) === id && S.alive(v));
-      const ill = here.some(S.ill);
-      const lit = here.length > 0;
-      if (lit) {   // a lit window while anyone there is alive
-        const a = this.add.circle(p.x, p.y, 24, C.accent, 0.12), b = this.add.circle(p.x, p.y, 18, C.accent, 0.2);
-        this.glows.push([a, 0.12], [b, 0.2]);
-      }
-      if (id === focus) { g.lineStyle(2, C.accent, 1); g.strokeCircle(p.x, p.y, 20); }
-      g.fillStyle(id === 'sick' ? 0x24171a : id === 'well' ? 0x15201e : C.place, 1); g.fillCircle(p.x, p.y, 14);
-      g.lineStyle(1.5, C.ring, 1); g.strokeCircle(p.x, p.y, 14);
-      // a small house: roof and a window, lit while anyone there lives
-      if (id !== 'well') {
-        g.fillStyle(0x1b211e, 1); g.fillTriangle(p.x - 8, p.y - 1, p.x + 8, p.y - 1, p.x, p.y - 8);
-        g.fillStyle(0x161b18, 1); g.fillRect(p.x - 6, p.y - 1, 12, 8);
-        g.fillStyle(lit ? C.accent : 0x26302b, lit ? 0.95 : 1); g.fillRect(p.x - 4, p.y + 1, 3, 3);
-        g.fillStyle(0x0b0f0d, 1); g.fillRect(p.x + 1, p.y + 2, 3, 5);   // the door
-      } else { g.lineStyle(2, C.ring, 1); g.strokeCircle(p.x, p.y, 5); }
-      if (ill) { g.fillStyle(C.sick, 1); g.fillCircle(p.x + 2.5, p.y + 1.5, 2); }   // a sickness mark on the door
-      if (hh && hh.quarantined) {   // a rope and stakes across the door
-        g.lineStyle(2, C.quar, 1); g.strokeCircle(p.x, p.y, 14);
-        g.lineStyle(1.5, 0x8a6a40, 1); g.lineBetween(p.x - 9, p.y + 8, p.x + 9, p.y + 8);
-        g.lineBetween(p.x - 9, p.y + 5, p.x - 9, p.y + 11); g.lineBetween(p.x + 9, p.y + 5, p.x + 9, p.y + 11);
-      }
-      if (id === 'sick' && here.length) {   // a lantern while anyone lies there
-        g.lineStyle(1, 0x2a2018, 1); g.lineBetween(p.x + 12, p.y - 14, p.x + 12, p.y - 6);
-        const l = this.add.circle(p.x + 12, p.y - 5, 3, 0xffc070, 1); this.glows.push([l, 1]);
-      }
-      if (hh && hh.fled) { g.lineStyle(1.5, C.fled, 0.8); g.lineBetween(p.x - 10, p.y - 10, p.x + 10, p.y + 10); }
+      const sig = {lit: here.length > 0, ill: here.some(S.ill), quarantined: !!(hh && hh.quarantined), fled: !!(hh && hh.fled),
+        lantern: id === 'sick' && here.length > 0, focus: id === focus};
+      const o = drawPlace(g, this.add, this.glows, p, id, sig);
       // shrouded bodies where they died, until buried
       const bodies = s.people.filter(v => S.body(v) && S.placeOf(v) === id).length;
       for (let i = 0; i < bodies; i++) {
-        const bx = p.x - 16 - i * 7, by = p.y + 12;
-        g.fillStyle(C.shroud, 0.85); g.fillEllipse(bx, by, 9, 3.6); g.fillCircle(bx - 4.5, by - 0.4, 1.8);
+        const bx = o.body[0] - i * 8, by = o.body[1];
+        g.fillStyle(C.shroud, 0.9); g.fillEllipse(bx, by, 10, 4); g.fillCircle(bx - 5, by - 0.4, 2);
       }
-      this.text(p.x, p.y + 17, W.PLACE[id], 10, id === focus ? C.accentS : C.dim, {ox: 0.5});
+      this.text(p.x, p.y + LABEL_DY, W.PLACE[id], 12, id === focus ? C.accentS : C.dim, {ox: 0.5});
     }
 
     you(L, s) {
       const at = L.P(S.PLACES.find(x => x.id === s.at));
-      this.youAt = {x: at.x - 15, y: at.y + 10};
+      this.youAt = {x: at.x + YOU.dx, y: at.y + YOU.dy};
       this.youDot = this.add.circle(this.youAt.x, this.youAt.y, 5, C.accent, 1);
       this.youTxt = this.text(this.youAt.x - 8, this.youAt.y, W.UI.you, 9, C.accentS, {ox: 1, oy: 0.5, bold: true});
     }
@@ -153,7 +130,7 @@ export function mapScene(Phaser, view) {
     walk(path, done) {
       const L = this.L;
       if (!L || view.reducedMotion || path.length < 2) { done(); return; }
-      const pts = path.map(id => L.P(S.PLACES.find(x => x.id === id))).map(p => ({x: p.x - 15, y: p.y + 10}));
+      const pts = path.map(id => L.P(S.PLACES.find(x => x.id === id))).map(p => ({x: p.x + YOU.dx, y: p.y + YOU.dy}));
       this.walking = true;
       const chain = pts.slice(1).map(p => ({targets: [this.youDot], x: p.x, y: p.y, duration: WALK_MS, ease: 'Sine.easeInOut',
         onUpdate: () => this.youTxt.setPosition(this.youDot.x - 8, this.youDot.y)}));

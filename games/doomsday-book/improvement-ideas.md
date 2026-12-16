@@ -85,6 +85,6 @@ Start with **1 to 3** (the Tonight preview, reasons at dusk, countdowns) and **6
 | 19 | Act from a report line | open |
 | 20 | Counts on the map | open |
 | 21 | Full cost on buttons | open |
-| 22 | Nicer houses on the map | decided 2026-12-16 (README 5.2): look B and the ring family, from the prototype; build next |
+| 22 | Nicer houses on the map | built 2026-12-16 (README 5.2): look B and the ring family, from the prototype |
 | 23 | Household bars on the map | open |
 | 24 | One report list in place of the two tabs | open |
