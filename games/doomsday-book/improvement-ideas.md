@@ -1,6 +1,6 @@
 # The Weight of the Living: improvement ideas (open)
 
-**Where this comes from:** the author's playtest of 2026-12-16: the game "has quite steep learning curve. I think it needs either some tutorial or hints, or some simplifications and improvements." This file holds every idea raised in answer, so we can work through them. **None of them is decided.** Each one goes through a Q&A with the author (`/grill-me`) before any code; decisions then move into [`README.md`](README.md), ideas put off move to [`POSTPONED.md`](POSTPONED.md), and this file's status table records what became of each idea.
+**Where this comes from:** the author's playtest of 2026-12-16: the game "has quite steep learning curve. I think it needs either some tutorial or hints, or some simplifications and improvements." This file holds every idea raised in answer, Claude's (A to D) and the author's (E), so we can work through them. **None of them is decided.** Each one goes through a Q&A with the author (`/grill-me`) before any code; decisions then move into [`README.md`](README.md), ideas put off move to [`POSTPONED.md`](POSTPONED.md), and this file's status table records what became of each idea.
 
 **Open question for the author:** where did you get stuck most: knowing what to do each day, understanding what happened at dusk, or the number of rules?
 
@@ -47,6 +47,17 @@ Many of the rules are hidden, and most of the results come a day or two after th
 
 **Left out on purpose:** undo. It breaks the first pillar (README 1.1): spent time is never got back.
 
+## E. The author's ideas (2026-12-16)
+In the author's words where quoted.
+
+22. **Nicer houses on the map:** houses on a lighter background, a bit bigger and better drawn: "they really look ugly now". Not about the learning curve, but part of the same round.
+23. **Household bars on the map:** a few household stats shown as small bars beside each house, so the places that need attention show at a glance, "so that i don't need to click around constantly", or read the long report and tap through it. Close to idea 20 (counts on the map).
+24. **One report list in place of the Report and Actions tabs.** The author proposed the tabs (issue #88, README 5.1) but now finds "it hurts the UX": each tap on a report line opens the Actions tab, and going back to the report needs another tap. The proposal: drop the Actions tab and keep the report, with these changes:
+    - **An icon before each line:** a house for a household, a person (face or torso) for a villager, with a coloured outline or background for the state (healthy, sick, and so on).
+    - **Tapping a line acts in place:** it still finds the house on the map, and also shows that target's actions without leaving the list. Options to choose from: inline icons or words on the line, a row that expands with the actions, or a side panel that does not cover the report.
+    - **Richer lines:** today a line is a bullet and up to two lines of text. Each line could show the target's name and its people as state icons, colour-coded, so the state is seen rather than read. The reason ("lives with the sick") shows on tapping an icon, or in the expanded row. The aim: "make things more obvious and not force the user to always read the text".
+    - This could make the Actions tab unnecessary. It reverses a decision recorded in README 5.1, so it needs the author's Q&A like any other; it also overlaps ideas 3 (countdowns on lines) and 19 (act from a report line).
+
 ## Suggested order (Claude's, for the author to change)
 Start with **1 to 3** (the Tonight preview, reasons at dusk, countdowns) and **6** (first-time hints): together they answer "what should I do now?" and "why did that happen?" without removing a rule. Add **12** (remove Examine) for one rule fewer. Leave the bigger simplifications (**14 to 18**) until the author has played with better feedback, since the game may feel very different once what is coming can be seen.
 
@@ -74,3 +85,6 @@ Start with **1 to 3** (the Tonight preview, reasons at dusk, countdowns) and **6
 | 19 | Act from a report line | open |
 | 20 | Counts on the map | open |
 | 21 | Full cost on buttons | open |
+| 22 | Nicer houses on the map | open |
+| 23 | Household bars on the map | open |
+| 24 | One report list in place of the two tabs | open |
