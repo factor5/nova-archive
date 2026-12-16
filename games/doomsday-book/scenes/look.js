@@ -4,7 +4,7 @@ export const C = {
   bg: 0x0a0e0c, panel: 0x111815, panel2: 0x18211d, line: 0x2d3a34,
   ink: '#d4dcd3', dim: '#87958d', faint: '#56645d', accent: 0xcf9442, accentS: '#e0a957',
   healthy: 0xc3ccc2, sick: 0xbf672f, crit: 0xb3312a, dead: 0x5b6460, rec: 0x7da587, fled: 0x8aa0b8,
-  road: 0x46554e, farRoad: 0x5f7068, place: 0x0f1512, ring: 0x60786c, quar: 0xa8473a, ink0: 0x040505,
+  road: 0x46554e, farRoad: 0x5f7068, ink0: 0x040505,
   shroud: 0xb9b4a6, mound: 0x2a2620,
 };
 export const SANS = '-apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
