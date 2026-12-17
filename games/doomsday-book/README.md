@@ -15,7 +15,7 @@ This spec was agreed with the author in a Q&A from 2026-12-12 to 2026-12-13 (way
 | Identity and text for the engine | `game.json` |
 | Glue between the layers | `game.js` |
 | Rules and simulation (no Phaser) | `sim/`, tuning in `sim/tuning.js` |
-| Drawing, panel, words | `scenes/`, the HTML panel in `scenes/panel.js`, every player-facing word in `scenes/text.js` |
+| Drawing, panel, words | `scenes/`, the HTML panel in `scenes/panel.js` with its icons in `scenes/icons.js`, every player-facing word in `scenes/text.js` |
 | Sound and vibration | `sounds.js` (section 10) |
 | Frame and panel styles | `frame.css` (section 5) |
 | Tests | `tests/sim/*.test.js` (Node), `tests/doomsday-book.feature`, `tests/steps.js` (Playwright Test, project `game-doomsday-book`) (section 9) |
@@ -278,7 +278,7 @@ Until the author has played the core loop twice (`../README.md` 9.3): no ending 
   - **At dawn** no action icons: the rows and bubbles show who is where and in what state; the icons appear after Start the day.
   - Past days are not shown: a day-by-day history waits with the journal (`POSTPONED.md`). The dusk screen is unchanged.
   - **Left open on purpose:** countdowns on lines and walking and acting in one tap (improvement ideas 3 and 19), each for its own Q&A.
-  - **Build choices, not the author's** (to change after a playtest): urgency ranks Critical, then bodies, then Sick, hunger, marks; the icons' drawings; the bubble shows one person at a time.
+  - **Build choices, not the author's** (to change after a playtest): urgency ranks Critical, then bodies, then Sick, hunger, marks; the icons' drawings; the bubble shows one person at a time. Made in the build (2026-12-17): the Sick-house is ranked with the households at dawn and its row shows only while it has patients; it has no action icons (Tend needs no walk there); a tapped person's place is also chosen on the map; the chosen place stays chosen after a walk; a row shows both tags when hungry and quarantined; a household's willingness shows only in the order picker; the Orders button stays in the button bar; a fled household chosen on the map gets a note like the Well's; holding an icon for 0.45 s shows its name and cost above the button bar for 1.6 s (`sim/tuning.js`, `panel`).
   - **Prototype:** the branch `prototype/doomsday-report-list` (never merged) holds `proto-report.html` with the real simulation, a stand-in map and seven versions behind `?variant=`: today's tabs, and A1 (a row that expands) or A2 (icons on the line) crossed with S1 (groups with icons), S2 (household rows) or S3 (icons only). The author's verdict on the others: A1-S1 "too crowded when expanded and hard to understand"; A1-S2 "better because of the grouping, but still crowded"; A1-S3 "looks simple, but too much"; A2-S1 "too much duplication"; A2-S3 "no".
 - **The dilemma card**, when one is due, takes the whole panel in place of the list until it is answered.
 - **Top bar on an upright phone** (author, 2026-12-13, issue #90: the title was squeezed to "The Weight ..." beside the score and buttons): on a portrait phone the score ("Living 24 · Best 17") moves out of the engine's top bar onto a third line of the game's header strip, and the bar keeps back, the whole title, sound and pause. Landscape is unchanged. The author then chose (same day, after a review found the title still cut on the pause, start, reckoning and game-over screens) to hide the bar's score on every portrait screen: the reckoning and the game-over panel show the score themselves; the start panel shows no best score on a portrait phone. Build choices, not the author's: "phone" means up to 600 px wide; the best in the strip is the best when the run started (the engine's `best` option), like the bar's.
@@ -341,7 +341,7 @@ In the author's words: "your game simulation can be tested independently of Phas
 - The engine adds one empty element to the stage, between the canvas and its own panel, passes it to `start` as `layer`, and removes it on close. Any game may fill it; the game never touches the shell's other elements.
 - The layer is shown only in play: hidden, unfocusable and untappable on start, pause, settings and game over, and it never paints over the engine's panel.
 - The game's CSS splits the layer into an empty map area (taps pass through to the canvas) and the panel: stacked in portrait, side by side in landscape. On every resize Phaser's camera fits the 360-unit world into the map area's box.
-- `scenes/panel.js` redraws the panel from the state after each step, keeping its scroll position; every word comes from `scenes/text.js`, escaped; a tap sends its action through the same callback as the Phaser scenes. It never uses `data-g`, which the engine reserves. Every button carries its action as data attributes (`data-act="tend" data-villager="7"`).
+- `scenes/panel.js` redraws the panel from the state after each step, keeping its scroll position (and scrolling the chosen place's row into view once after a map tap or a Last night line); every word comes from `scenes/text.js`, escaped; a tap sends its action through the same callback as the Phaser scenes. It never uses `data-g`, which the engine reserves. Every button carries its action as data attributes (`data-act="tend" data-villager="7"`).
 
 ### 6.4 Checks
 - A repo check on `sim/`: imports only from `sim/`; no `window`, `document`, `Math.random` or `Date.now`.
@@ -376,6 +376,7 @@ All values live in `sim/tuning.js`, with comments. They are first guesses, check
 | Willingness per household | 2 to 6 |
 | Edwin's burials a dusk | 2 |
 | Fleeing | at cooperation 1 or less, one household a dusk |
+| Holding an action icon (panel) | 0.45 s to show its name and cost, shown for 1.6 s |
 
 ## 8. Playtest log
 | Round | Feedback | Change | PR |
@@ -383,6 +384,7 @@ All values live in `sim/tuning.js`, with comments. They are first guesses, check
 | Issue #87 | The day transition's big text is mostly covered by the panel. | Title cards cover the map area only, with the text centred there and shrunk if the map is narrow; the panel stays visible. | |
 | Issue #88 | The household's Examine / Deliver / Quarantine row sat below a long list and needed scrolling every time. | Report and Actions tabs at dawn and in the day (5.1); timber tab and button bars, iron corners and an amber line on the panel, the dilemma card and the picker (5.3). | |
 | 2026-12-16, author | The game has a steep learning curve; it needs a tutorial or hints, or simplifications and improvements. | No change yet: 24 ideas gathered in [`improvement-ideas.md`](improvement-ideas.md) for a Q&A. | |
+| 2026-12-17, author (idea 24) | The Report and Actions tabs hurt the UX: a report line opens Actions and going back takes another tap; too much text to read. | One list in place of the tabs (5.1): work orders folded in the day, Last night as one line per change, a row per household with its people as state icons, action icons on the row and in a person's bubble. | |
 
 ## 9. Game-specific tests
 Rules and logic that could break silently, never tuning values (`../README.md` 9.1); no fixed waits.

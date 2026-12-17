@@ -31,7 +31,7 @@ async function view(env, cond, { timeout = T } = {}) {
   if (await waitGame(env, `(s=>!!s&&!s.ui.busy&&!!(${cond}))(window.__gameState())`, null, timeout)) return state(env);
   const s = (await state(env)) || {}, ui = s.ui || {};
   throw new Error(`the game did not reach ${cond} within ${timeout} ms of game time: ` + JSON.stringify({
-    phase: s.phase, simPhase: s.simPhase, day: s.day, at: s.at, hours: s.hours, busy: ui.busy, tab: ui.tab, sel: ui.sel,
+    phase: s.phase, simPhase: s.simPhase, day: s.day, at: s.at, hours: s.hours, busy: ui.busy, sel: ui.sel, tip: ui.tip,
     card: ui.card, consoleErrors: env.consoleErrors }));
 }
 
@@ -45,10 +45,22 @@ async function tapPlace(env, pid) {
   await view(env, `s.ui.sel===${JSON.stringify(pid)}`);
 }
 
-/** The panel's open tab, as the view state and as the lit tab button. */
-async function tabOpen(env, tab) {
-  expect((await state(env)).ui.tab).toBe(tab);
-  await expect(env.page.locator(`#gLayer .dbtab.open[data-tab=${tab}]`)).toHaveAttribute('aria-selected', 'true');
+/** The work orders' fold in the list (README 5.1), as the view state and as the heading's aria-expanded. */
+async function ordersOpen(env, open) {
+  expect((await state(env)).ui.ordersOpen).toBe(open);
+  await expect(env.page.locator('#gLayer [data-ui=ordersFold]')).toHaveAttribute('aria-expanded', String(open));
+  await expect(env.page.locator('#gLayer .scroll [data-ui=pick]')).toHaveCount(open ? 2 : 0);
+}
+
+/** The places that have a row in the list: every household that has not fled, and the Sick-house while it has patients. */
+const rowPlaces = s => [...Object.keys(s.households).filter(h => !s.households[h].fled),
+  ...(s.people.some(v => v.inSick && v.state !== 'fled' && !(v.state === 'dead' && v.buried)) ? ['sick'] : [])];
+
+/** A place's row is highlighted, in the view state and on screen, and scrolled into view. */
+async function rowChosen(env, place) {
+  expect((await state(env)).ui.sel).toBe(place);
+  await expect(env.page.locator('#gLayer .hr.sel')).toHaveCount(1);
+  await expect(env.page.locator(`#gLayer .hr.sel[data-row="${place}"]`)).toBeInViewport();
 }
 
 const boxes = env => env.page.evaluate(() => ['.dbm', '.dbp'].map(s => {
@@ -73,7 +85,7 @@ Given(/^motion is allowed$/, async ({ env }) => { await env.page.emulateMedia({ 
 // ---------------------------------------------------------------- dawn
 Given(/^the dawn report names the sick villager$/, async ({ env }) => {
   const v = sickVillager(env.start);
-  await expect(env.page.locator(`#gLayer .rep[data-place="${v.home}"]`).first()).toContainText('fell sick');
+  await expect(env.page.locator(`#gLayer .rgh + .rep[data-place="${v.home}"]`)).toContainText('fell sick');
 });
 
 Given(/^I give a work order to carry food from a willing household$/, async ({ env }) => {
@@ -119,6 +131,13 @@ Given(/^the hours left went down by the walk and the examination$/, async ({ env
   const walk = before.hours - env.walked.hours;
   expect(walk).toBeGreaterThan(0);
   expect(s.hours, JSON.stringify({ before: before.hours, walk })).toBe(before.hours - walk - half(TUNING.cost.examine));
+});
+
+Given(/^I tap the sick villager's icon$/, async ({ env }) => {
+  env.sick = env.sick || sickVillager(await state(env));
+  const open = (await state(env)).ui.tip === env.sick.id;
+  await act(env, `[data-ui=person][data-person="${env.sick.id}"]`);
+  await view(env, `s.ui.tip===${open ? 'null' : env.sick.id}`);
 });
 
 Given(/^I tend the sick villager$/, async ({ env }) => {
@@ -189,9 +208,9 @@ Given(/^the run ends with the heading "([^"]+)" and the living as the score$/, a
 });
 
 // ---------------------------------------------------------------- dilemma cards
-Given(/^the dawn panel shows the card "([^"]+)" in place of the tabs, and the day cannot start yet$/, async ({ env }, t) => {
+Given(/^the dawn panel shows the card "([^"]+)" in place of the list, and the day cannot start yet$/, async ({ env }, t) => {
   await expect(env.page.locator('#gLayer .dilemma h2')).toHaveText(t);
-  await expect(env.page.locator('#gLayer .dbtabs')).toHaveCount(0);
+  await expect(env.page.locator('#gLayer .hr')).toHaveCount(0);
   expect((await state(env)).cards).toEqual(['chest']);
   // a button the rules refuse is marked aria-disabled but stays tappable, so the tap shows the reason
   await env.page.click('#gLayer [data-act=startDay]', { force: true });
@@ -210,89 +229,63 @@ Given(/^the medicine is the chest's doses and the day can start$/, async ({ env 
   await startDay(env);
 });
 
-// ---------------------------------------------------------------- the panel's tabs
-Given(/^the tabs appear with Report open$/, async ({ env }) => { await tabOpen(env, 'report'); });
-
-Given(/^I open the (Report|Actions) tab$/, async ({ env }, tab) => {
-  await act(env, `.dbtab[data-tab=${tab.toLowerCase()}]`);
-  await view(env, `s.ui.tab===${JSON.stringify(tab.toLowerCase())}`);
+// ---------------------------------------------------------------- the panel's one list (README 5.1, improvement idea 24)
+Given(/^the list appears with the work orders open$/, async ({ env }) => {
+  await ordersOpen(env, true);
+  await expect(env.page.locator('#gLayer .hr').first()).toBeVisible();
 });
 
-Given(/^the Report tab is open with the dawn report and no work orders$/, async ({ env }) => {
-  await tabOpen(env, 'report');
-  await expect(env.page.locator('#gLayer .rep').first()).toBeVisible();
-  await expect(env.page.locator('#gLayer [data-ui=pick]')).toHaveCount(0);
+Given(/^the list shows the work orders open, Last night and a row for each household, with no action icons$/, async ({ env }) => {
+  const s = await state(env);
+  await ordersOpen(env, true);
+  await expect(env.page.locator('#gLayer .dbtabs')).toHaveCount(0);
+  await expect(env.page.locator('#gLayer .rgh + .rep')).toBeVisible();
+  const rows = env.page.locator('#gLayer .hr');
+  await expect(rows).toHaveCount(rowPlaces(s).length);
+  expect((await rows.evaluateAll(els => els.map(e => e.dataset.row))).sort()).toEqual(rowPlaces(s).sort());
+  await expect(env.page.locator('#gLayer .scroll .aib')).toHaveCount(0);
 });
 
-Given(/^I tap the sick villager's line in the report$/, async ({ env }) => {
+// each household row carries Examine; the walk icon shows on every row but the one where the historian is
+Given(/^the work orders are folded and each household row carries its action icons$/, async ({ env }) => {
+  const s = await state(env);
+  await ordersOpen(env, false);
+  const homes = rowPlaces(s).filter(p => p !== 'sick');
+  for (const h of homes) await expect(env.page.locator(`#gLayer .hr[data-row="${h}"] .aib[data-act=examine]`)).toHaveCount(1);
+  await expect(env.page.locator('#gLayer .hr .aib[data-act=walk]')).toHaveCount(homes.filter(h => h !== s.at).length);
+});
+
+Given(/^I tap the sick villager's line under Last night$/, async ({ env }) => {
   env.sick = sickVillager(await state(env));
   await act(env, `.rep[data-place="${env.sick.home}"]`);
   await view(env, `s.ui.sel===${JSON.stringify(env.sick.home)}`);
 });
 
-// at dawn the chosen place is for information only (README 5.1): its household line, no action buttons in the list
-Given(/^the Actions tab shows the sick villager's home without any action buttons$/, async ({ env }) => {
-  await tabOpen(env, 'actions');
-  await expect(env.page.locator('#gLayer .scroll .hh')).toBeVisible();
-  await expect(env.page.locator(`#gLayer .scroll [data-villager-row="${env.sick.id}"]`)).toBeVisible();
-  await expect(env.page.locator('#gLayer .scroll [data-act]')).toHaveCount(0);
-  await expect(env.page.locator('#gLayer .rep')).toHaveCount(0);
+Given(/^the sick villager's household row is highlighted and in view$/, async ({ env }) => { await rowChosen(env, env.sick.home); });
+
+const bubble = env => env.page.locator(`#gLayer .hr[data-row="${env.sick.home}"] .bub[data-villager-row="${env.sick.id}"]`);
+
+Given(/^the sick villager's bubble shows their state, with no action icons$/, async ({ env }) => {
+  await expect(bubble(env)).toContainText('sick');
+  await expect(env.page.locator('#gLayer .bub')).toHaveCount(1);
+  await expect(env.page.locator('#gLayer .bub .aib')).toHaveCount(0);
 });
 
-Given(/^the Actions tab is open$/, async ({ env }) => {
-  await tabOpen(env, 'actions');
-  await expect(env.page.locator('#gLayer .rep')).toHaveCount(0);
+Given(/^the sick villager's bubble offers Tend$/, async ({ env }) => {
+  await expect(bubble(env).locator(`.aib[data-act=tend][data-villager="${env.sick.id}"]`)).toBeVisible();
 });
 
-// ---------------------------------------------------------------- the dawn report's parts (README 5.1, issue #89)
-const GROUP = { 'Still sick': 'sick' };
-
-Given(/^the report shows last night's changes and every group folded$/, async ({ env }) => {
-  await tabOpen(env, 'report');
-  await expect(env.page.locator('#gLayer .dbp .rgh + .rep')).toBeVisible();
-  await expect(env.page.locator('#gLayer .rgrp').first()).toBeVisible();
-  await expect(env.page.locator('#gLayer .rgrp[aria-expanded=true]')).toHaveCount(0);
-  await expect(env.page.locator('#gLayer .rgl')).toHaveCount(0);
-});
-
-Given(/^I open the "([^"]+)" group in the report$/, async ({ env }, g) => {
-  await act(env, `.rgrp[data-group=${GROUP[g]}]`);
-  await view(env, `s.ui.open.includes(${JSON.stringify(GROUP[g])})`);
-});
-
-Given(/^the "([^"]+)" group lists its lines$/, async ({ env }, g) => {
-  await expect(env.page.locator(`#gLayer .rgrp[data-group=${GROUP[g]}]`)).toHaveAttribute('aria-expanded', 'true');
-  await expect(env.page.locator(`#gLayer .rgl[data-group=${GROUP[g]}] .rep`).first()).toBeVisible();
-});
-
-Given(/^I tap a line in the "([^"]+)" group$/, async ({ env }, g) => {
-  const line = env.page.locator(`#gLayer .rgl[data-group=${GROUP[g]}] .rep`).first();
-  env.place = await line.getAttribute('data-place');
-  await line.click();
-  await view(env, `s.ui.sel===${JSON.stringify(env.place)}`);
-});
-
-Given(/^the Actions tab is open on that line's place$/, async ({ env }) => {
-  await tabOpen(env, 'actions');
-  expect((await state(env)).ui.sel).toBe(env.place);
-});
+Given(/^no bubble shows$/, async ({ env }) => { await expect(env.page.locator('#gLayer .bub')).toHaveCount(0); });
 
 // ---------------------------------------------------------------- the map
 const PLACES = { Farm: 'farm' };
 
-async function panelShows(env, place) {
-  await expect(env.page.locator('#gLayer .dbp h2')).toHaveText(place);
-  await expect(env.page.locator(`#gLayer [data-act=walk][data-to=${PLACES[place]}]`)).toBeVisible();
-}
-
 Given(/^I tap the (Farm) on the map$/, async ({ env }, place) => { await tapPlace(env, PLACES[place]); });
 
-Given(/^the Actions tab is open on the (Farm)$/, async ({ env }, place) => {
-  await tabOpen(env, 'actions');
-  await panelShows(env, place);
+Given(/^the (Farm)'s row is highlighted and in view, with an icon to walk there$/, async ({ env }, place) => {
+  await rowChosen(env, PLACES[place]);
+  await expect(env.page.locator(`#gLayer .hr.sel [data-act=walk][data-to=${PLACES[place]}]`)).toBeVisible();
 });
-
-Given(/^the panel shows the (Farm) with a button to walk there$/, async ({ env }, place) => { await panelShows(env, place); });
 
 // ---------------------------------------------------------------- layout, turning the phone, pause
 Given(/^the panel is below the map$/, async ({ env }) => {

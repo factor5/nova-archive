@@ -45,4 +45,7 @@ export default {
     wind: 0.05, windNight: 0.09, fire: 0.05, crow: 0.06, crowEvery: 9,   // crowEvery: seconds between caws, on average
     step: 0.05, thud: 0.09, knock: 0.1, bell: 0.16, swell: 0.05, drone: 0.05, vibrate: 140,
   },
+  // the panel's action icons (README 5.1): how long an icon is held before it shows its name and cost instead of acting, and how
+  // long the name stays (ms); the rules never read these
+  panel: {hold: 450, tip: 1600},
 };
