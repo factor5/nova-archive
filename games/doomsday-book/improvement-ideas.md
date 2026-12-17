@@ -93,4 +93,4 @@ Start with **1 to 3** (the Tonight preview, reasons at dusk, countdowns) and **6
 | 21 | Full cost on buttons | open |
 | 22 | Nicer houses on the map | built 2026-12-16 (README 5.2): look B and the ring family, from the prototype |
 | 23 | Household bars on the map | open |
-| 24 | One report list in place of the two tabs | decided 2026-12-17 (README 5.1): one list, Last night lines, a row per household with action icons; build next |
+| 24 | One report list in place of the two tabs | built 2026-12-17 (README 5.1): one list, Last night lines, a row per household with action icons |

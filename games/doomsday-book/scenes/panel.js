@@ -1,9 +1,12 @@
-/* The HTML panel over the Phaser map (README 5.1, 6.3): at dawn and in the day, two tabs (Report: this morning's report;
-   Actions: planning at dawn, the chosen place in the day) or the dilemma card in their place; the dusk lines; the order picker. It never works out a rule: it asks the simulation's query helpers and sends actions.
+/* The HTML panel over the Phaser map (README 5.1, 6.3): at dawn and in the day one scrolling list (work orders, Last night, a row
+   per household with its people as icons and its action icons), or the dilemma card in its place; the dusk lines; the order picker.
+   It never works out a rule: it asks the simulation's query helpers and sends actions.
    Every button carries its action as data attributes (data-act="tend" data-villager="7"), which the tests click; buttons that
-   only change the view carry data-ui. It never uses data-g, which the engine reserves. Every word comes from text.js. */
+   only change the view carry data-ui. It never uses data-g, which the engine reserves. Every word comes from text.js; every icon
+   from icons.js. */
 import * as S from '../sim/index.js';
 import * as W from './text.js';
+import * as I from './icons.js';
 
 const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const attrs = o => Object.entries(o).filter(([, v]) => v != null).map(([k, v]) => ` data-${k}="${esc(v)}"`).join('');
@@ -41,37 +44,63 @@ export function actionOf(el) {
   return a;
 }
 
-const stateClass = v => (v.state === 'incubating' ? 'healthy' : v.state);
 const shownMark = v => S.alive(v) && !S.ill(v) && v.state !== 'recovered' && v.mark;
+/* A villager's state as the panel shows it (incubating is hidden: it reads as healthy, or marked). */
+const look = v => (S.body(v) ? 'dead' : v.state === 'critical' || v.state === 'sick' || v.state === 'recovered' ? v.state
+  : shownMark(v) ? 'mark' : 'healthy');
+/* Who is shown at a place: everyone there but the fled and the buried. */
+const peopleAt = (s, loc) => s.people.filter(v => S.placeOf(v) === loc && v.state !== 'fled' && !(v.state === 'dead' && v.buried));
 
 export function createPanel(root, {onAction, onUi}) {
   const scrollOf = {};
-  let key = '', morning = null;   // this morning's report lines, kept through the day (README 5.1)
+  let key = '', morning = null, revealed = 0;   // morning: this morning's lines and row order, kept through the day (README 5.1)
+  let holdT = null, held = null, tipT = null;
+
+  /* Holding an action icon shows its name and cost instead of acting (README 5.1). */
+  const down = e => {
+    const b = e.target.closest('.aib');
+    clearTimeout(holdT);
+    held = null;
+    if (!b) return;
+    holdT = setTimeout(() => { held = b; showTip(b.dataset.tip); }, S.tuning.panel.hold);
+  };
+  const up = () => clearTimeout(holdT);
+  const menu = e => { if (e.target.closest('.aib')) e.preventDefault(); };   // no long-press menu on a phone
+  function showTip(text) {
+    const bar = root.querySelector('.dbbar');
+    if (!bar) return;
+    let el = bar.querySelector('.dbtip');   // above the button bar, inside the panel in both orientations
+    if (!el) { el = document.createElement('div'); el.className = 'dbtip'; el.setAttribute('role', 'status'); bar.appendChild(el); }
+    el.textContent = text;
+    clearTimeout(tipT);
+    tipT = setTimeout(() => el.remove(), S.tuning.panel.tip);
+  }
   const click = e => {
     if (e.target.classList.contains('dbmodal')) { onUi('closePicker', {}); return; }   // a tap beside the picker closes it
     const b = e.target.closest('button[data-act], button[data-ui], .rep[data-ui]');
     if (!b || !root.contains(b)) return;
+    if (held && held === b) { held = null; return; }   // the end of a hold: the name showed, nothing is done
+    held = null;
     if (b.dataset.act) onAction(actionOf(b));
     else onUi(b.dataset.ui, b.dataset);
   };
   root.addEventListener('click', click);
+  root.addEventListener('pointerdown', down);
+  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) root.addEventListener(t, up);
+  root.addEventListener('contextmenu', menu);
 
   function render(s, ui) {
     const sc = root.querySelector('.scroll');
     if (sc) scrollOf[key] = sc.scrollTop;
     const wife = S.edwinsWife(s.people);
-    if (ui.phase === 'dawn' || !morning || morning.day !== s.day) morning = {day: s.day, lines: morningLines(s)};
-    const ctx = {s, ui, wifeId: wife ? wife.id : -1, morning: morning.lines};
-    // the view the panel shows: the dilemma card takes the whole panel in place of both tabs until it is answered (README 5.1)
-    const view = ui.phase === 'dawn' && s.cards.length ? 'card'
-      : ui.phase === 'dawn' || ui.phase === 'day' ? (ui.tab === 'report' ? 'report' : ui.phase === 'dawn' ? 'planning' : 'place') : ui.phase;
-    key = view + (view === 'place' ? ':' + (ui.sel || s.at) : '');
-    const top = view === 'report' || view === 'planning' || view === 'place' ? tabs(ui.tab) : '';
+    if (ui.phase === 'dawn' || !morning || morning.day !== s.day) morning = morningOf(s);
+    const ctx = {s, ui, wifeId: wife ? wife.id : -1, morning, live: ui.phase === 'day'};
+    // the view the panel shows: the dilemma card takes the whole panel in place of the list until it is answered (README 5.1)
+    const view = ui.phase === 'dawn' && s.cards.length ? 'card' : ui.phase === 'dawn' || ui.phase === 'day' ? 'list' : ui.phase;
+    key = view + ':' + s.day;
     let body = '', bar = '';
     if (view === 'card') body = card(ctx, s.cards[0]);
-    else if (view === 'report') body = report(ctx);
-    else if (view === 'planning') body = planning(ctx);
-    else if (view === 'place') body = place(ctx, ui.sel || s.at);
+    else if (view === 'list') body = list(ctx);
     if (ui.phase === 'dawn') bar = btn(W.ACTION.startDay, {act: {type: 'startDay'}, cls: 'primary', s});
     else if (ui.phase === 'day') {
       bar = btn(W.UI.ordersBtn(s.orders.length, S.maxOrders(s)), {ui: 'orders'}) + btn(W.ACTION.endDay, {act: {type: 'endDay'}, cls: 'strong', s});
@@ -81,13 +110,150 @@ export function createPanel(root, {onAction, onUi}) {
       bar = btn(W.UI.sleep, {ui: 'sleep', cls: 'primary'});
     } else if (ui.phase === 'reckoning') bar = btn(W.UI.continue, {ui: 'continue', cls: 'primary'});
     root.className = 'dbp phase-' + ui.phase;
-    root.innerHTML = top + (body ? `<div class="scroll">${body}</div>` : '') + (ui.msg ? `<div class="dbtoast" role="status">${esc(ui.msg)}</div>` : '') +
+    root.innerHTML = (body ? `<div class="scroll">${body}</div>` : '') + (ui.msg ? `<div class="dbtoast" role="status">${esc(ui.msg)}</div>` : '') +
       `<div class="dbbar">${bar}</div>` + (ui.picker ? `<div class="dbmodal"><div class="dbcard">${picker(ctx)}</div></div>` : '');
     const now = root.querySelector('.scroll');
-    if (now) now.scrollTop = scrollOf[key] || 0;
+    if (!now) return;
+    now.scrollTop = scrollOf[key] || 0;
+    // a map tap or a Last night line asks once to bring the chosen place's row into view
+    if (ui.reveal !== revealed) {
+      revealed = ui.reveal;
+      const el = now.querySelector('.hr.sel, .note');
+      if (el && (el.offsetTop < now.scrollTop || el.offsetTop + el.offsetHeight > now.scrollTop + now.clientHeight)) now.scrollTop = el.offsetTop - 6;
+    }
   }
 
-  return {render, destroy() { root.removeEventListener('click', click); root.innerHTML = ''; }};
+  return {render, destroy() {
+    clearTimeout(holdT); clearTimeout(tipT);
+    root.removeEventListener('click', click);
+    root.removeEventListener('pointerdown', down);
+    for (const t of ['pointerup', 'pointercancel', 'pointerleave']) root.removeEventListener(t, up);
+    root.removeEventListener('contextmenu', menu);
+    root.innerHTML = '';
+  }};
+}
+
+/* ---------------------------------------------------------------------------------------------- this morning */
+/* Worked out from the state at dawn and kept through the day (README 5.1): last night's changes as lines [look, place, words],
+   and the order of the rows, most urgent first, fixed for the day so a row never jumps while it is tapped. */
+function morningOf(s) {
+  const n = s.news, P = s.people, night = [];
+  const line = (v, change, st) => night.push({look: st, house: false, place: S.placeOf(v), text: W.UI.nightLine(v, change)});
+  for (const id of n.died) line(P[id], S.body(P[id]) ? W.UI.change.diedUnburied : W.UI.change.died, 'dead');
+  for (const hh of n.fled) night.push({look: 'fled', house: true, place: hh, text: W.UI.fledLine(hh)});
+  for (const id of n.fell) line(P[id], W.UI.change.fell, 'sick');   // on day 1, the villager who starts Sick
+  for (const id of n.critical) line(P[id], W.UI.change.critical, 'critical');
+  for (const id of n.recovered) line(P[id], W.UI.change.recovered, 'recovered');
+  // urgency, a build choice (README 5.1): Critical, then bodies, then Sick, hunger, marks; ties keep the village's order
+  const rank = loc => {
+    const ppl = peopleAt(s, loc), c = st => ppl.filter(v => look(v) === st).length;
+    return c('critical') * 1000 + c('dead') * 100 + c('sick') * 10 + (s.households[loc] && s.households[loc].hunger ? 5 : 0) + c('mark') * 0.1;
+  };
+  const order = [...S.HOUSEHOLDS, 'sick'].map((loc, i) => [loc, rank(loc), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(([loc]) => loc);
+  return {day: s.day, night, order};
+}
+
+/* ---------------------------------------------------------------------------------------------- the list */
+function list(ctx) {
+  const {s, ui, morning} = ctx;
+  let h = note(ctx) + orders(ctx) + `<p class="hint faint sm">${esc(W.UI.hint)}</p>`;
+  h += `<h3 class="rgh">${esc(W.UI.night)}</h3>`;
+  h += morning.night.length ? morning.night.map(L => `<div class="rep${ui.sel === L.place ? ' sel' : ''}" data-ui="select" data-place="${esc(L.place)}">` +
+    `${L.house ? I.house(L.look, 20) : I.person(L.look, 20)}<span>${esc(L.text)}</span></div>`).join('') : `<p class="dim">${esc(W.UI.noNews)}</p>`;
+  h += '<div class="rows">';
+  for (const loc of morning.order) {
+    if (loc === 'sick' ? !peopleAt(s, 'sick').length : s.households[loc].fled) continue;   // a fled household has no row
+    h += row(ctx, loc);
+  }
+  return h + '</div>';
+}
+
+/* A short note at the top for a chosen place with no row: the Well, an empty Sick-house, a household that fled (README 5.1). */
+function note(ctx) {
+  const {s, ui} = ctx, loc = ui.sel;
+  let t = null;
+  if (loc === 'well') t = W.UI.nobodyWell;
+  else if (loc === 'sick' && !peopleAt(s, 'sick').length) t = `${W.UI.sickHouse} ${W.UI.noPatients}`;
+  else if (s.households[loc] && s.households[loc].fled) t = W.UI.fledHere(loc);
+  return t ? `<p class="note">${esc(t)}</p>` : '';
+}
+
+/* Work orders: a folded section, open at dawn and folded in the day (README 5.1). */
+function orders(ctx) {
+  const {s, ui} = ctx, open = ui.ordersOpen;
+  const h = `<button type="button" class="rgrp${open ? ' open' : ''}" data-ui="ordersFold" aria-expanded="${open}">` +
+    `${esc(W.UI.ordersHead(s.orders.length, S.maxOrders(s)))}</button>`;
+  return open ? h + `<div class="rgl orders">${orderList(ctx)}</div>` : h;
+}
+
+function orderList(ctx) {
+  const {s} = ctx, full = s.orders.length >= S.maxOrders(s);
+  let h = '';
+  s.orders.forEach((o, i) => {
+    const what = o.kind === 'bury' ? `${W.ACTION.bury}: ${W.who(s.people[o.target])}` : W.UI.carryTo(o.target);
+    h += `<div class="ord"><span>${esc(what)} · ${esc(W.UI.helperFrom(o.from))}</span>${btn('✕', {act: {type: 'cancelOrder', index: i}, cls: 'x', s})}</div>`;
+  });
+  return h + `<div class="row2">${btn(W.UI.orderBury, {ui: 'pick', data: {kind: 'bury'}, off: full})}${btn(W.UI.orderCarry, {ui: 'pick', data: {kind: 'carry'}, off: full})}</div>` +
+    `<div class="faint sm">${esc(W.UI.ordersHint)}</div>`;
+}
+
+/* A household's state for its house icon: the most urgent thing about it. */
+function houseLook(s, loc) {
+  const hh = s.households[loc];
+  if (!hh) return 'healthy';
+  if (hh.quarantined) return 'quarantined';
+  const ppl = peopleAt(s, loc);
+  if (ppl.some(S.body)) return 'dead';
+  if (hh.hunger) return 'hunger';
+  if (ppl.some(S.ill)) return 'sick';
+  return 'healthy';
+}
+
+/* One row: a house icon, the name, tags, the household's action icons; its people as icons; the bubble of a tapped person. */
+function row(ctx, loc) {
+  const {s, ui, live} = ctx, hh = s.households[loc], ppl = peopleAt(s, loc);
+  const tags = hh ? [hh.hunger ? W.HUNGER[hh.hunger] : null, hh.quarantined ? W.UI.quarantined : null].filter(Boolean) : [];
+  const acts = !live || !hh ? [] : [s.at === loc ? null : {type: 'walk', to: loc}, {type: 'examine', household: loc}, {type: 'deliver', household: loc},
+    hh.quarantined ? {type: 'lift', household: loc} : {type: 'quarantine', household: loc}].filter(Boolean);
+  let h = `<div class="hr${ui.sel === loc ? ' sel' : ''}" data-row="${loc}"><div class="hrt">${I.house(houseLook(s, loc), 20)}<b>${esc(W.PLACE[loc])}</b>` +
+    tags.map(t => `<span class="tag">${esc(t)}</span>`).join('') + (acts.length ? `<span class="aiset">${acts.map(a => icon(ctx, a)).join('')}</span>` : '') + '</div>';
+  if (loc === 'church' && S.massAhead(s)) {
+    h += `<p class="dim sm">${esc(W.UI.massDay)}</p>` + (live ? btn(W.ACTION.cancelMass, {act: {type: 'cancelMass'}, sub: cost(s, {type: 'cancelMass'}), cls: 'wide', s}) : '');
+  }
+  h += `<div class="ppl">` + (ppl.map(v => `<button type="button" class="pi${ui.tip === v.id ? ' on' : ''}" data-ui="person" data-person="${v.id}" ` +
+    `aria-label="${esc(name(ctx, v) + ', ' + stateWord(v))}" aria-expanded="${ui.tip === v.id}">${I.person(look(v), 24)}` +
+    `${v.named ? `<em>${esc(W.NAME[v.named].replace('Father ', ''))}</em>` : ''}</button>`).join('') || `<span class="faint sm">${esc(W.householdLine(S.tally(s, loc), []))}</span>`) + '</div>';
+  const v = ui.tip != null ? s.people[ui.tip] : null;
+  if (v && ppl.includes(v)) h += bubble(ctx, v);
+  return h + '</div>';
+}
+
+/* A tapped person's bubble: who, their state, the reason for an exposure mark, their action icons in the day (README 5.1). */
+function bubble(ctx, v) {
+  const {live} = ctx, mk = shownMark(v);
+  const acts = !live ? [] : [...(S.ill(v) ? [{type: 'tend', villager: v.id}, ...(v.inSick ? [] : [{type: 'move', villager: v.id}])] : []),
+    ...(S.body(v) ? [{type: 'bury', villager: v.id}] : [])];
+  return `<div class="bub" data-villager-row="${v.id}"><div class="who"><b class="${v.named ? '' : 'un'}">${esc(name(ctx, v))}` +
+    `${v.inSick ? ' · ' + esc(W.PLACE[v.home]) : ''}</b><span class="${mk ? 'mark' : 'dim'}">${esc(stateWord(v))}${mk ? ' · ' + esc(W.UI.marked(v.mark)) : ''}</span></div>` +
+    (acts.length ? `<span class="aiset">${acts.map(a => icon(ctx, a)).join('')}</span>` : '') + '</div>';
+}
+
+/* An action icon: a tap acts at once (or says why not), holding it shows its name and cost. Walk is amber, with its hours. */
+function icon(ctx, a) {
+  const {s} = ctx, why = S.why(s, a), walk = a.type === 'walk';
+  const label = walk ? W.UI.walk : W.ACTION[a.type];
+  const tip = W.UI.iconTip(label, walk ? W.fmtH(S.walkCost(s.at, a.to)) : cost(s, a));
+  return `<button type="button" class="aib${walk ? ' walk' : ''}${why ? ' off' : ''}"${attrs({act: a.type, ...flat(a)})}${why ? ' aria-disabled="true"' : ''} ` +
+    `aria-label="${esc(label)}" title="${esc(tip)}" data-tip="${esc(tip)}">${I.action(a.type)}` +
+    `${walk ? `<em>${esc(W.fmtH(S.walkCost(s.at, a.to)).replace(' h', ''))}</em>` : ''}</button>`;
+}
+
+function cost(s, a) {
+  const k = S.cost(s, a), bits = [k.hours ? W.fmtH(k.hours) : W.UI.free];
+  if (k.medicine) bits.push(W.UI.costMedicine(k.medicine));
+  if (k.rations) bits.push(W.UI.costRations(k.rations));
+  if (k.coop) bits.push(W.UI.costCoop(k.coop));
+  return bits.join(' · ');
 }
 
 /* ---------------------------------------------------------------------------------------------- pieces */
@@ -96,66 +262,9 @@ function name(ctx, v) {
   return v.id === ctx.wifeId ? W.UI.wife : v.adult ? W.UI.adult : W.UI.child;
 }
 
-function summary(s, h) {
-  return W.householdLine(S.tally(s, h), S.members(s, h).filter(shownMark).map(v => v.mark));
-}
-
-/* The fixed tab bar at the top of the panel, always the same two tabs (README 5.1). */
-function tabs(open) {
-  return `<div class="dbtabs" role="tablist">` + ['report', 'actions'].map(t =>
-    `<button type="button" role="tab" class="dbtab${t === open ? ' open' : ''}" aria-selected="${t === open}" data-ui="tab" data-tab="${t}">${esc(W.UI.tab[t])}</button>`).join('') + '</div>';
-}
-
-/* The dawn report, worked out from the state at dawn and kept as plain values through the day (README 5.1): last night's
-   changes, then the standing lines in folded groups, most urgent first. A line is [kind, {place, villager}, words]. */
-const GROUPS = ['bodies', 'sick', 'hunger', 'marks'];
-function morningLines(s) {
-  const n = s.news, P = s.people;
-  const night = [], g = {bodies: [], sick: [], hunger: [], marks: []};
-  for (const id of n.died) night.push(['dead', P[id], W.UI.died(W.lead(P[id]))]);
-  for (const hh of n.fled) night.push(['fled', {home: hh}, W.UI.fledLine(hh)]);
-  for (const id of n.fell) night.push(['sick', P[id], W.UI.fell(W.lead(P[id]))]);   // on day 1, the villager who starts Sick
-  for (const id of n.critical) night.push(['crit', P[id], W.UI.critical(W.lead(P[id]))]);
-  for (const id of n.recovered) night.push(['rec', P[id], W.UI.recovered(W.lead(P[id]))]);
-  const bodies = P.filter(S.body);
-  for (const hh of [...new Set(bodies.map(S.placeOf))]) {
-    g.bodies.push(['dead', {home: hh}, W.UI.bodiesAt(hh, bodies.filter(b => S.placeOf(b) === hh).length)]);
-  }
-  // each villager shows once: one who fell sick or turned critical last night is not also still sick; Critical first
-  const still = P.filter(v => S.ill(v) && !n.fell.includes(v.id) && !n.critical.includes(v.id));
-  for (const v of [...still.filter(v => v.state === 'critical'), ...still.filter(v => v.state !== 'critical')]) {
-    g.sick.push([v.state === 'critical' ? 'crit' : 'sick', v, W.UI.ill(W.lead(v), W.STATE[v.state], v.inSick)]);
-  }
-  for (const hh of S.HOUSEHOLDS) {
-    const lvl = s.households[hh].hunger;
-    if (lvl && !s.households[hh].fled) g.hunger.push(['hunger', {home: hh}, W.UI.hungerLine(hh, lvl)]);
-  }
-  for (const v of P.filter(shownMark)) g.marks.push(['mark', v, W.UI.markLine(W.lead(v), v.mark)]);
-  const out = ([k, v, t]) => [k, {place: v.inSick ? 'sick' : v.home, villager: v.id}, t];
-  return {night: night.map(out), groups: GROUPS.map(k => [k, g[k].map(out)]).filter(([, l]) => l.length)};
-}
-
-/* Report: this morning's dawn report, readable all day. Last night is always open; each group is a heading with its count
-   that a tap opens or folds. A line picks its place and opens Actions. */
-function report(ctx) {
-  const {s, ui, morning} = ctx;
-  const lines = list => list.map(([k, {place: at}, t]) =>
-    `<div class="rep${ui.sel === at ? ' sel' : ''}" data-ui="select" data-place="${esc(at)}"><i class="k-${k}"></i><span>${esc(t)}</span></div>`).join('');
-  let h = `<div class="ttl"><h2>${esc(W.UI.report)}</h2><span class="dim sm">${esc(W.UI.reportHint)}</span></div>`;
-  h += `<h3 class="rgh">${esc(W.UI.night)}</h3>` + (morning.night.length ? lines(morning.night) : `<p class="dim">${esc(W.UI.noNews)}</p>`);
-  for (const [k, list] of morning.groups) {
-    const open = ui.open.includes(k);
-    h += `<button type="button" class="rgrp${open ? ' open' : ''}" data-ui="fold" data-group="${k}" aria-expanded="${open}">` +
-      `${esc(W.UI.groupHead(W.UI.group[k], list.length))}</button>`;
-    if (open) h += `<div class="rgl" data-group="${k}">${lines(list)}</div>`;
-  }
-  if (S.massAhead(s)) h += `<p class="dim sm">${esc(W.UI.massDay)}</p>`;
-  return h;
-}
-
-/* Actions at dawn: the chosen place for information only (no buttons), then the work orders (README 5.1). */
-function planning(ctx) {
-  return (ctx.ui.sel ? place(ctx, ctx.ui.sel, true) : '') + orders(ctx);
+function stateWord(v) {
+  if (v.state === 'dead') return W.UI.unburied;
+  return W.STATE[v.state] + (v.tended ? ', ' + W.UI.tendedToday : '') + (v.fever ? ', ' + W.UI.fever : '') + (v.inSick ? ', ' + W.UI.inSick : '');
 }
 
 function card(ctx, which) {
@@ -169,60 +278,11 @@ function card(ctx, which) {
   return h + '</div>';
 }
 
-function orders(ctx) {
-  const {s} = ctx, full = s.orders.length >= S.maxOrders(s);
-  let h = `<div class="ttl"><h3>${esc(W.UI.orders)} ${s.orders.length}/${S.maxOrders(s)}</h3><span class="dim sm">${esc(W.UI.ordersHint)}</span></div>`;
-  s.orders.forEach((o, i) => {
-    const what = o.kind === 'bury' ? `${W.ACTION.bury}: ${W.who(s.people[o.target])}` : W.UI.carryTo(o.target);
-    h += `<div class="ord"><span>${esc(what)} · ${esc(W.UI.helperFrom(o.from))}</span>${btn('✕', {act: {type: 'cancelOrder', index: i}, cls: 'x', s})}</div>`;
-  });
-  return h + `<div class="row2">${btn(W.UI.orderBury, {ui: 'pick', data: {kind: 'bury'}, off: full})}${btn(W.UI.orderCarry, {ui: 'pick', data: {kind: 'carry'}, off: full})}</div>`;
-}
-
-/* A place: its household and people with their actions; with info (at dawn) the same lines without any button. */
-function place(ctx, loc, info = false) {
-  const {s} = ctx, here = s.at === loc, c = S.walkCost(s.at, loc), hh = s.households[loc];
-  let h = `<div class="ttl"><h2>${esc(W.PLACE[loc])}</h2>` +
-    (info ? '' : `<span class="${here ? 'acc' : 'dim'} sm">${esc(here ? W.UI.here : W.UI.away(c))}</span>`) + '</div>';
-  if (!here && !info) h += btn(W.UI.walkHere(c), {act: {type: 'walk', to: loc}, cls: 'primary wide', s});
-  const sub = a => { const k = S.cost(s, a); const bits = [k.hours ? W.fmtH(k.hours) : W.UI.free];
-    if (k.medicine) bits.push(W.UI.costMedicine(k.medicine)); if (k.rations) bits.push(W.UI.costRations(k.rations));
-    if (k.coop) bits.push(W.UI.costCoop(k.coop)); return bits.join(' · '); };
-  const act = a => btn(W.ACTION[a.type], {act: a, sub: sub(a), s});
-  if (hh) {
-    h += `<div class="hh"><div class="dim">${esc(W.PLACE[loc])} ${esc(W.UI.household)} · ${esc(summary(s, loc))}</div>` +
-      `<div class="${hh.quarantined ? 'warn' : 'dim'}">${esc(W.HUNGER[hh.hunger])}${hh.quarantined ? ' · ' + esc(W.UI.quarantined) : ''} · ${esc(W.UI.willingness(hh.known ? hh.willingness : null))}</div></div>`;
-    if (!hh.fled && !info) {
-      h += `<div class="row3">${act({type: 'examine', household: loc})}${act({type: 'deliver', household: loc})}` +
-        (hh.quarantined ? btn(W.ACTION.lift, {act: {type: 'lift', household: loc}, sub: W.UI.free, s}) : act({type: 'quarantine', household: loc})) + '</div>';
-    }
-  } else if (loc === 'well') h += `<p class="dim">${esc(W.UI.nobodyWell)}</p>`;
-  else if (loc === 'sick') h += `<p class="dim">${esc(W.UI.sickHouse)}</p>`;
-  if (loc === 'church' && S.massAhead(s)) {
-    h += `<p class="dim sm">${esc(W.UI.massDay)}</p>` + (info ? '' : btn(W.ACTION.cancelMass, {act: {type: 'cancelMass'}, sub: sub({type: 'cancelMass'}), cls: 'wide', s}));
-  }
-  const people = s.people.filter(v => S.placeOf(v) === loc && v.state !== 'fled' && !(v.state === 'dead' && v.buried));
-  if (loc === 'sick' && !people.length) h += `<p class="faint">${esc(W.UI.noPatients)}</p>`;
-  for (const v of people) {
-    const acts = [];
-    if (!info) {
-    if (S.ill(v)) { acts.push({type: 'tend', villager: v.id}); if (!v.inSick) acts.push({type: 'move', villager: v.id}); }
-    if (S.body(v)) acts.push({type: 'bury', villager: v.id});
-    }
-    const mk = shownMark(v);
-    const word = v.state === 'dead' ? W.UI.unburied : W.STATE[v.state] + (v.tended ? ', ' + W.UI.tendedToday : '') + (v.fever ? ', ' + W.UI.fever : '');
-    h += `<div class="pv" data-villager-row="${v.id}"><i class="sd s-${stateClass(v)}${mk ? ' mk' : ''}"></i><div class="who"><b class="${v.named ? '' : 'un'}">` +
-      `${esc(name(ctx, v))}${loc === 'sick' ? ' · ' + esc(W.PLACE[v.home]) : ''}</b><span class="${mk ? 'mark' : 'dim'}">${esc(word)}${mk ? ' · ' + esc(W.UI.marked(v.mark)) : ''}</span></div>` +
-      `<div class="vacts">${acts.map(act).join('')}</div></div>`;
-  }
-  return h;
-}
-
 function picker(ctx) {
   const {s, ui} = ctx, p = ui.picker;
   let h = '';
   if (p.list) {
-    h = orders(ctx);
+    h = `<div class="ttl"><h3>${esc(W.UI.ordersHead(s.orders.length, S.maxOrders(s)))}</h3></div>` + orderList(ctx);
   } else if (p.target == null) {
     if (p.kind === 'bury') {
       h = `<h2>${esc(W.UI.pickBury)}</h2>`;

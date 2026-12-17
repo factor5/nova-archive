@@ -61,8 +61,8 @@
 .game-doomsday-book .dbp{grid-area:panel;pointer-events:auto;display:flex;flex-direction:column;min-height:0;background:var(--d-panel);
   border-top:1px solid var(--d-line);box-shadow:0 -18px 30px -22px rgba(207,148,66,.35);touch-action:pan-y}
 @media (orientation:landscape){.game-doomsday-book .dbl:not(.reckon) .dbp{border-top:0;border-left:1px solid var(--d-line)}}
-.game-doomsday-book .dbp .scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:2px 12px 10px}
-.game-doomsday-book .dbp .dbbar{flex:none;display:flex;gap:6px;padding:8px 10px 10px}
+.game-doomsday-book .dbp .scroll{position:relative;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:2px 12px 10px}
+.game-doomsday-book .dbp .dbbar{position:relative;flex:none;display:flex;gap:6px;padding:8px 10px 10px}
 .game-doomsday-book .dbp .dbbar .dbb{flex:1;min-height:42px;font-size:15px}
 .game-doomsday-book .dbp .dbtoast{flex:none;background:#272216;color:var(--d-amberS);padding:6px 12px;font-size:13px}
 .game-doomsday-book .dbp h2{font:700 19px var(--d-serif);margin:0}
@@ -85,33 +85,44 @@
 .game-doomsday-book .dbp .warn{color:var(--d-warn)}
 .game-doomsday-book .dbp .mark{color:var(--d-mark)}
 .game-doomsday-book .dbp .sm{font-size:12px}
-.game-doomsday-book .dbp .rep{display:flex;gap:9px;align-items:flex-start;padding:5px 4px;border-radius:6px;cursor:pointer}
+.game-doomsday-book .dbp .rep{display:flex;gap:8px;align-items:center;padding:4px 4px;border-radius:6px;cursor:pointer;font-size:13px;min-height:30px}
 .game-doomsday-book .dbp .rep.sel{background:var(--d-hi)}
-/* the dawn report's parts (README 5.1, issue #89): Last night open, the standing groups folded under a heading with a count */
-.game-doomsday-book .dbp .rgh{font:600 13px Georgia,'Times New Roman',serif;color:var(--d-amberS);margin:6px 0 2px}
-.game-doomsday-book .dbp .rgrp{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;margin:6px 0 0;padding:4px 6px;background:var(--d-panel2);color:inherit;border:1px solid var(--d-line);border-radius:6px;font:inherit;font-size:13px;text-align:left;cursor:pointer}
+/* the one list (README 5.1, improvement idea 24): work orders folded under a heading, the hint, Last night, a row per household */
+.game-doomsday-book .dbp .rgh{font:600 13px var(--d-serif);color:var(--d-amberS);margin:8px 0 2px}
+.game-doomsday-book .dbp .rgrp{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;margin:8px 0 0;padding:4px 6px;background:var(--d-panel2);color:inherit;border:1px solid var(--d-line);border-radius:6px;font:inherit;font-size:13px;text-align:left;cursor:pointer}
 .game-doomsday-book .dbp .rgrp::before{content:'\25B8';color:var(--d-dim)}
 .game-doomsday-book .dbp .rgrp.open::before{content:'\25BE'}
 .game-doomsday-book .dbp .rgl{padding:2px 0 4px 6px}
-.game-doomsday-book .dbp .rep i{flex:none;width:8px;height:8px;border-radius:50%;margin-top:6px;box-sizing:border-box}
-/* states in the panel: a symbol and a word, never colour alone (README 5.2) */
-.game-doomsday-book .k-dead{border:2px solid #5b6460}.game-doomsday-book .k-sick{background:#bf672f}.game-doomsday-book .k-crit{background:#b3312a}
-.game-doomsday-book .k-mark{border:2px solid var(--d-mark)}.game-doomsday-book .k-hunger{background:#9a7f4e}
-.game-doomsday-book .k-rec{border:2px solid #7da587}.game-doomsday-book .k-fled{border:2px dashed #8aa0b8}
-.game-doomsday-book .dbp .hh{font-size:13px;margin-bottom:2px}
-.game-doomsday-book .dbp .row3,.game-doomsday-book .dbp .row2{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 10px}
-.game-doomsday-book .dbp .row2{grid-template-columns:1fr 1fr}
-.game-doomsday-book .dbp .pv{display:flex;align-items:center;gap:10px;background:var(--d-panel2);border-radius:8px;padding:6px 6px 6px 10px;margin:0 0 5px}
-.game-doomsday-book .dbp .sd{flex:none;width:12px;height:12px;border-radius:50%;position:relative;box-sizing:border-box}
-.game-doomsday-book .s-healthy{border:1px solid #56645d}.game-doomsday-book .s-sick{background:#bf672f}.game-doomsday-book .s-critical{background:#b3312a}
-.game-doomsday-book .s-recovered{border:2px solid #7da587}.game-doomsday-book .s-dead{border:2px solid #5b6460}
-.game-doomsday-book .s-dead::after{content:'';position:absolute;left:3px;top:-2px;width:2px;height:12px;background:#5b6460;transform:rotate(45deg)}
-.game-doomsday-book .sd.mk::before{content:'';position:absolute;right:-5px;top:-5px;width:6px;height:6px;border-radius:50%;border:1.5px solid var(--d-mark)}
+.game-doomsday-book .dbp .hint{margin:6px 0 0}
+.game-doomsday-book .dbp .note{margin:8px 0 0;padding:6px 8px;border-left:2px solid var(--d-amber);background:#141c18;border-radius:0 8px 8px 0;font-size:13px;color:var(--d-dim)}
+.game-doomsday-book .dbp .ic{flex:none;display:block}
+.game-doomsday-book .dbp .rows{margin-top:8px}
+.game-doomsday-book .dbp .hr{padding:6px;border-radius:8px;border:1px solid #1f2a25;margin:0 0 5px}
+.game-doomsday-book .dbp .hr.sel{background:var(--d-hi);border-color:rgba(207,148,66,.55)}
+.game-doomsday-book .dbp .hrt{display:flex;align-items:center;gap:7px;font-size:13px;min-height:34px}
+.game-doomsday-book .dbp .hrt b{font:700 14px var(--d-serif)}
+.game-doomsday-book .dbp .tag{font-size:11px;color:#d9b77a;border:1px solid #4a3f2b;border-radius:4px;padding:0 4px}
+.game-doomsday-book .dbp .hrt .aiset{margin-left:auto}
+.game-doomsday-book .dbp .hr .dbb.wide{margin:4px 0 2px}
+.game-doomsday-book .dbp .hr>p{margin:4px 0 0 27px}
+.game-doomsday-book .dbp .ppl{display:flex;flex-wrap:wrap;gap:2px;margin:4px 0 0 25px}
+.game-doomsday-book .dbp .pi{background:none;border:1px solid transparent;border-radius:6px;padding:1px 3px;min-width:34px;min-height:34px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;color:var(--d-dim)}
+.game-doomsday-book .dbp .pi.on{border-color:var(--d-amber)}
+.game-doomsday-book .dbp .pi em{font:10px var(--d-sans);font-style:normal;line-height:1}
+.game-doomsday-book .dbp .bub{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 0 25px;padding:6px 8px;background:#141c18;border-left:2px solid var(--d-amber);border-radius:0 8px 8px 0}
 .game-doomsday-book .dbp .who{flex:1;display:flex;flex-direction:column;min-width:0;font-size:13px}
 .game-doomsday-book .dbp .who b.un{font-weight:500}
 .game-doomsday-book .dbp .who span{font-size:12px}
-.game-doomsday-book .dbp .vacts{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
-.game-doomsday-book .dbp .vacts .dbb{min-width:64px}
+/* action icons: a tap acts, holding one shows its name and cost in .dbtip */
+.game-doomsday-book .dbp .aiset{display:inline-flex;flex-wrap:wrap;gap:4px;flex:none;align-items:center;justify-content:flex-end}
+.game-doomsday-book .dbp .aib{position:relative;width:36px;height:36px;border-radius:8px;border:1px solid var(--d-line);background:var(--d-panel2);color:var(--d-ink);
+  display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.game-doomsday-book .dbp .aib.walk{border-color:var(--d-amber);color:var(--d-amberS)}
+.game-doomsday-book .dbp .aib em{position:absolute;right:2px;bottom:0;font:700 9px var(--d-sans);font-style:normal}
+.game-doomsday-book .dbp .aib.off{opacity:.38}
+.game-doomsday-book .dbp .aib:focus-visible{outline:2px solid var(--d-amberS);outline-offset:1px}
+.game-doomsday-book .dbp .dbtip{position:absolute;left:50%;bottom:calc(100% + 8px);white-space:nowrap;transform:translateX(-50%);z-index:4;max-width:calc(100% - 24px);background:#f3e7c9;color:#1a140b;font:600 13px var(--d-sans);padding:6px 10px;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.6);pointer-events:none}
+.game-doomsday-book .dbp .row2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 6px}
 .game-doomsday-book .dbp .ord{display:flex;justify-content:space-between;align-items:center;gap:6px;background:var(--d-panel2);padding:4px 4px 4px 10px;border-radius:8px;margin-bottom:4px;font-size:13px}
 .game-doomsday-book .dbp .dilemma{background:var(--d-corners),#0c110f;border:1px solid var(--d-amber);border-radius:10px;padding:14px 16px;margin:10px 0 4px;box-shadow:inset 0 0 18px rgba(207,148,66,.08);outline:var(--d-edge);outline-offset:-5px}
 .game-doomsday-book .dbp .dilemma h2{color:var(--d-amberS);margin-bottom:4px}
@@ -124,16 +135,12 @@
 .game-doomsday-book .dbp .dbmodal h2{margin-bottom:8px}
 @media (prefers-reduced-motion:reduce){.game-doomsday-book .dbp .dl.anim{animation:none;opacity:1}}
 
-/* The HTML panel carries the frame's look (README 5.3, issue #88): timber beams for the tab bar and the button bar; small iron
+/* The HTML panel carries the frame's look (README 5.3, issue #88): a timber beam for the button bar; small iron
    corner brackets with rivets and a thin amber line inside the edge on the panel, the dilemma card and the order picker. */
 .game-doomsday-book{--d-ctl:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath d='M1 1h22l-3 5H6v14l-5 3z' fill='%234c4f4e' stroke='%23151716' stroke-width='1'/%3E%3Cpath d='M3 3h17' stroke='%236b6f6d' stroke-width='.8'/%3E%3Ccircle cx='5' cy='5' r='1.6' fill='%23202322'/%3E%3Ccircle cx='15' cy='3.6' r='1.1' fill='%23202322'/%3E%3Ccircle cx='3.6' cy='15' r='1.1' fill='%23202322'/%3E%3C/svg%3E");--d-ctr:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cg transform='matrix(-1 0 0 1 26 0)'%3E%3Cpath d='M1 1h22l-3 5H6v14l-5 3z' fill='%234c4f4e' stroke='%23151716' stroke-width='1'/%3E%3Cpath d='M3 3h17' stroke='%236b6f6d' stroke-width='.8'/%3E%3Ccircle cx='5' cy='5' r='1.6' fill='%23202322'/%3E%3Ccircle cx='15' cy='3.6' r='1.1' fill='%23202322'/%3E%3Ccircle cx='3.6' cy='15' r='1.1' fill='%23202322'/%3E%3C/g%3E%3C/svg%3E");--d-cbl:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cg transform='matrix(1 0 0 -1 0 26)'%3E%3Cpath d='M1 1h22l-3 5H6v14l-5 3z' fill='%234c4f4e' stroke='%23151716' stroke-width='1'/%3E%3Cpath d='M3 3h17' stroke='%236b6f6d' stroke-width='.8'/%3E%3Ccircle cx='5' cy='5' r='1.6' fill='%23202322'/%3E%3Ccircle cx='15' cy='3.6' r='1.1' fill='%23202322'/%3E%3Ccircle cx='3.6' cy='15' r='1.1' fill='%23202322'/%3E%3C/g%3E%3C/svg%3E");--d-cbr:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cg transform='matrix(-1 0 0 -1 26 26)'%3E%3Cpath d='M1 1h22l-3 5H6v14l-5 3z' fill='%234c4f4e' stroke='%23151716' stroke-width='1'/%3E%3Cpath d='M3 3h17' stroke='%236b6f6d' stroke-width='.8'/%3E%3Ccircle cx='5' cy='5' r='1.6' fill='%23202322'/%3E%3Ccircle cx='15' cy='3.6' r='1.1' fill='%23202322'/%3E%3Ccircle cx='3.6' cy='15' r='1.1' fill='%23202322'/%3E%3C/g%3E%3C/svg%3E");
   --d-beam:repeating-linear-gradient(180deg,transparent 0 6px,rgba(0,0,0,.18) 6px 7px),linear-gradient(180deg,var(--d-wood2),var(--d-wood));
   --d-corners:var(--d-ctl) left top/16px 16px no-repeat,var(--d-ctr) right top/16px 16px no-repeat,var(--d-cbl) left bottom/16px 16px no-repeat,var(--d-cbr) right bottom/16px 16px no-repeat;
   --d-edge:1px solid rgba(207,148,66,.32)}
-.game-doomsday-book .dbp .dbtabs{flex:none;display:flex;background:var(--d-beam);box-shadow:inset 0 -1px 0 #000,0 1px 0 rgba(207,148,66,.18)}
-.game-doomsday-book .dbp .dbtab{flex:1;min-height:40px;background:transparent;border:0;color:var(--d-faint);font:600 14px var(--d-sans);letter-spacing:.03em;cursor:pointer}
-.game-doomsday-book .dbp .dbtab.open{color:var(--d-amberS);font:700 16px var(--d-serif);box-shadow:inset 0 -2px 0 var(--d-amber)}
-.game-doomsday-book .dbp .dbtab:focus-visible{outline:2px solid var(--d-amberS);outline-offset:-3px}
 .game-doomsday-book .dbp .dbbar{background:var(--d-beam);box-shadow:inset 0 1px 0 #000,0 -1px 0 rgba(207,148,66,.18)}
 /* the panel's corners and line: an overlay in the panel's grid area, so the picker still covers the whole layer */
 .game-doomsday-book .dbk{grid-area:panel;position:relative;z-index:2;pointer-events:none;background:var(--d-corners);outline:var(--d-edge);outline-offset:-4px}

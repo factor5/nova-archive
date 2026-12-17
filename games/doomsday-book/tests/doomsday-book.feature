@@ -17,8 +17,7 @@ Feature: The Weight of the Living (Doomsday Book)
   Scenario: A day from dawn planning to the next dawn, through the panel
     Given I am playing "The Weight of the Living" with seed 7 from the Doomsday Book book page
     Then the dawn report names the sick villager
-    When I open the Actions tab
-    And I give a work order to carry food from a willing household
+    When I give a work order to carry food from a willing household
     Then the order is listed in the dawn panel
     When I start the day
     And I walk to the sick villager's home and examine it
@@ -33,6 +32,7 @@ Feature: The Weight of the Living (Doomsday Book)
     Given I am playing "The Weight of the Living" with seed 7 from the Doomsday Book book page
     When I start the day
     And I walk to the sick villager's home
+    And I tap the sick villager's icon
     And I tend the sick villager
     Then the hours and the medicine went down by Tend's cost
     And the sick villager is marked tended today
@@ -52,9 +52,9 @@ Feature: The Weight of the Living (Doomsday Book)
   @GM-104
   Scenario: A dilemma card shows in the dawn panel and the answer reaches the simulation
     Given I am playing "The Weight of the Living" with seed 7 from the Doomsday Book book page, starting on day 2 after medicine ran out
-    Then the dawn panel shows the card "The steward's chest" in place of the tabs, and the day cannot start yet
+    Then the dawn panel shows the card "The steward's chest" in place of the list, and the day cannot start yet
     When I choose "Take it" on the card
-    Then the tabs appear with Report open
+    Then the list appears with the work orders open
     And the medicine is the chest's doses and the day can start
 
   @GM-105 @mobile
@@ -89,36 +89,30 @@ Feature: The Weight of the Living (Doomsday Book)
     Then the dusk screen shows at once, with no title card
 
   @GM-108
-  Scenario: Tapping a place on the map shows it in the panel
+  Scenario: Tapping a place on the map highlights its row in the panel
     Given I am playing "The Weight of the Living" with seed 7 from the Doomsday Book book page
     When I start the day
     And I tap the Farm on the map
-    Then the panel shows the Farm with a button to walk there
+    Then the Farm's row is highlighted and in view, with an icon to walk there
 
   @GM-110
-  Scenario: The panel's tabs: dawn opens on Report; a report line, Start day and a map tap open Actions
+  Scenario: The panel's one list: work orders open at dawn with no action icons; folded in the day, with action icons on the rows
     Given I am playing "The Weight of the Living" with seed 7 from the Doomsday Book book page
-    Then the Report tab is open with the dawn report and no work orders
-    When I tap the sick villager's line in the report
-    Then the Actions tab shows the sick villager's home without any action buttons
+    Then the list shows the work orders open, Last night and a row for each household, with no action icons
     When I start the day
-    Then the Actions tab is open
-    When I open the Report tab
-    Then the dawn report names the sick villager
-    When I tap the Farm on the map
-    Then the Actions tab is open on the Farm
+    Then the work orders are folded and each household row carries its action icons
 
   @GM-112
-  Scenario: The dawn report keeps last night open and folds the standing lines into groups
-    Given I am playing "The Weight of the Living" with seed 7 from the Doomsday Book book page, starting on day 4
-    Then the report shows last night's changes and every group folded
-    When I open the "Still sick" group in the report
-    Then the "Still sick" group lists its lines
-    When I open the Actions tab
-    And I open the Report tab
-    Then the "Still sick" group lists its lines
-    When I tap a line in the "Still sick" group
-    Then the Actions tab is open on that line's place
+  Scenario: The list's taps: a Last night line highlights its household's row; a person icon opens their bubble
+    Given I am playing "The Weight of the Living" with seed 7 from the Doomsday Book book page
+    When I tap the sick villager's line under Last night
+    Then the sick villager's household row is highlighted and in view
+    When I tap the sick villager's icon
+    Then the sick villager's bubble shows their state, with no action icons
+    When I start the day
+    Then the sick villager's bubble offers Tend
+    When I tap the sick villager's icon
+    Then no bubble shows
 
   @GM-111
   Scenario: On an upright phone the top bar keeps the whole title and the header strip takes the score
