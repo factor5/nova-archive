@@ -264,19 +264,23 @@ Until the author has played the core loop twice (`../README.md` 9.3): no ending 
 
 ### 5.1 The phone screen (prototyped, 2026-12-13)
 - **Map and panel:** the village map on top in portrait, on the left in landscape; the panel below it, or on the right. The map, the header, the title cards and the reckoning are Phaser; the **panel** and the work-order picker are HTML over the canvas (section 6.3), for the phone's own scrolling and wrapping text. Lists may scroll.
-- **Two tabs, Report and Actions, at dawn and in the day** (author, 2026-12-13, issue #88: the household's actions sat below a long list and needed scrolling every time). A fixed tab bar at the top of the panel, above the scrolling list; the fixed button bar stays at the bottom. The bar always shows the same two tabs.
-  - **Report:** this morning's dawn report, still readable through the day. Tapping a line finds its place on the map and switches to Actions.
-  - **The report in two parts** (author, 2026-12-15, issue #89: "the log accumulates with each day"; the report never kept past days, but its standing lines repeat every morning and grow as the plague spreads):
-    - **Last night**, always open: only the changes, who died, fled, fell sick, turned critical or recovered. Each villager shows once: one who fell sick last night is not also under Still sick. A night with no changes shows one line, "A quiet night."
-    - **The first dawn:** the villager who starts Sick shows under Last night as "fell sick", not under Still sick (author, 2026-12-15).
-    - **Folded groups** below it, each a heading with its count that a tap opens, most urgent first: **Unburied** (per household), **Still sick** (Critical before Sick), **Hungry**, **Exposure marks**. An empty group is hidden.
-    - Every dawn all groups start folded; a group opened stays open for the rest of that day, across tab switches.
-    - A line inside a group works as any report line: it finds its place on the map and opens Actions.
-    - Past days are not shown: a day-by-day history waits with the journal (`POSTPONED.md`). The dusk screen is unchanged.
-  - **Actions at dawn:** the chosen place's household and people, for information only (their state and exposure marks, no action buttons), then the work orders. With no place chosen, only the work orders (author, 2026-12-15).
-  - **Actions in the day:** the chosen place: its household with Examine, Deliver and Quarantine, then its people and their actions. Tapping a place looks at it; walking is its own button.
-  - **Which tab is open:** dawn opens on Report; Start day opens Actions; tapping a place on the map, or a report line, opens Actions.
-  - **The dilemma card**, when one is due, takes the whole panel in place of both tabs until it is answered; then the tabs appear.
+- **One list, no tabs, at dawn and in the day** (author, 2026-12-17, improvement idea 24: the Report and Actions tabs of issue #88 "hurt the UX": each tap on a report line opened Actions, and going back to the report took another tap). The panel is one scrolling list above the fixed button bar. Chosen from a prototype (below): A2-S2, action icons on the line and one row per household, "mainly because i like the grouping". The aim: "make things more obvious and not force the user to always read the text".
+  - **Work orders** come first: a folded section, "Work orders 1/2", open at dawn and folded in the day, holding the orders and the Bury / Carry food buttons as before.
+  - **The hint** "Tap an icon to act; hold it to see what it does." shows under it every day (author: "always").
+  - **Last night** comes next, the changes only (issue #89): who died, fled, fell sick, turned critical or recovered. Each change is one line with an icon in front and nothing repeated: "Farm: Walter fell sick", "Farm: a child fell sick", "Farm: an adult died, unburied". No reason line under it and no action icons on it (the author: the prototype's line stated the place "3 times", "This is just bad"). Tapping a line highlights its household's row and scrolls to it. A night with no changes shows "A quiet night." On the first dawn the villager who starts Sick shows here as "fell sick" (author, 2026-12-15).
+  - **The folded groups are gone** (Unburied, Still sick, Hungry, Exposure marks): "the rows already show it".
+  - **One row per household**, all 8 every day, quiet ones included; a fled household has no row. The Sick-house has a row while it has patients. Rows are sorted by urgency once at dawn and keep that order all day, so a row never jumps while it is tapped. A row shows:
+    - a house icon, the household's name, a tag for hunger or quarantine, and the household's action icons on the right;
+    - its people below as person icons, each in its state's colour with the state's symbol (5.2), a named villager's name under the icon; a body shows until it is buried.
+  - **A tap on a person icon** opens a small bubble under the row: who they are, their state, the reason for an exposure mark ("lives with the sick"), and their action icons. One bubble at a time.
+  - **Action icons,** drawn in code: for a household, walk (amber, with the hours, only while the historian is elsewhere), Examine, Deliver food, Quarantine or Lift quarantine; for a person, Tend, Move to the Sick-house, Bury. A tap acts at once; holding an icon shows its name and cost; an action that is not possible says why, as before ("Walk there first."). Cancel Mass stays a worded button in the Church's row while Mass is ahead.
+  - **A tap on the map** highlights that place's row and scrolls to it; no copy of it is pinned at the top (this replaced a pinned row, decided the same day before the rows were chosen). The Well, and the Sick-house with no patients, show a short note at the top of the list instead.
+  - **At dawn** no action icons: the rows and bubbles show who is where and in what state; the icons appear after Start the day.
+  - Past days are not shown: a day-by-day history waits with the journal (`POSTPONED.md`). The dusk screen is unchanged.
+  - **Left open on purpose:** countdowns on lines and walking and acting in one tap (improvement ideas 3 and 19), each for its own Q&A.
+  - **Build choices, not the author's** (to change after a playtest): urgency ranks Critical, then bodies, then Sick, hunger, marks; the icons' drawings; the bubble shows one person at a time.
+  - **Prototype:** the branch `prototype/doomsday-report-list` (never merged) holds `proto-report.html` with the real simulation, a stand-in map and seven versions behind `?variant=`: today's tabs, and A1 (a row that expands) or A2 (icons on the line) crossed with S1 (groups with icons), S2 (household rows) or S3 (icons only). The author's verdict on the others: A1-S1 "too crowded when expanded and hard to understand"; A1-S2 "better because of the grouping, but still crowded"; A1-S3 "looks simple, but too much"; A2-S1 "too much duplication"; A2-S3 "no".
+- **The dilemma card**, when one is due, takes the whole panel in place of the list until it is answered.
 - **Top bar on an upright phone** (author, 2026-12-13, issue #90: the title was squeezed to "The Weight ..." beside the score and buttons): on a portrait phone the score ("Living 24 · Best 17") moves out of the engine's top bar onto a third line of the game's header strip, and the bar keeps back, the whole title, sound and pause. Landscape is unchanged. The author then chose (same day, after a review found the title still cut on the pause, start, reckoning and game-over screens) to hide the bar's score on every portrait screen: the reckoning and the game-over panel show the score themselves; the start panel shows no best score on a portrait phone. Build choices, not the author's: "phone" means up to 600 px wide; the best in the strip is the best when the run started (the engine's `best` option), like the bar's.
 - **Dusk is a screen of its own:** after End day the panel lists the evening's events in dusk order, the sky sinks to night, and "Sleep until dawn" starts the next day.
 - Primary source: the prototype on the branch `prototype/doomsday-phone-screen`, never merged; the build is written fresh.
@@ -310,7 +314,7 @@ Set by the prototype and two reference pictures from the author (a storm-dark pl
 `frame.css`, loaded only when the game opens; CSS and inline SVG only, written fresh. Dark, weathered timber with iron corner brackets and a thin amber line inside. The engine's start, pause, game-over and Settings panels use the same dark slate as the HTML panel, whose styles also live here.
 
 The HTML panel carries the frame's look (author, 2026-12-13, issue #88):
-- **Tab bar and button bar:** timber beams like the top bar. The open tab is lit: serif lettering and a thin amber underline; the other is dim.
+- **Button bar:** a timber beam like the top bar. (The tab bar went with the tabs, 2026-12-17, 5.1.)
 - **The panel:** small iron corner brackets with rivets, like the frame's, and a thin amber line inside its edge.
 - **The dilemma card and the work-order picker:** the same iron corners and thin amber line.
 
@@ -406,8 +410,8 @@ Rules and logic that could break silently, never tuning values (`../README.md` 9
 5. `@mobile` Turning the phone keeps the run, with the panel below the map in portrait and beside it in landscape.
 6. Motion on, once: with motion allowed and the test hook's speed high, dawn reaches the next dawn (a transition that never ends would stall the day); plus a check that reduced motion skips the title cards.
 7. One scenario taps a place on the Phaser map through a test hook that gives that place's screen point; every other scenario uses the panel's data attributes.
-8. The panel's tabs: dawn opens on Report; a report line, Start day and a map tap open Actions; at dawn Actions shows the chosen place without action buttons; the report stays readable in the day; the dilemma card shows in place of the tabs (GM-110, GM-104).
-9. The dawn report's parts: Last night is open and the groups start folded; a tap opens a group; a line inside a group finds its place and opens Actions; an opened group stays open after switching tabs and back. No counts or tuning numbers are checked (GM-112, issue #89).
+8. The panel's one list (rewritten 2026-12-17, idea 24): no tabs; dawn shows Work orders open, Last night and the household rows, without action icons; in the day Work orders are folded and the rows carry action icons; the dilemma card shows in place of the list until answered (GM-110, GM-104).
+9. The list's taps (rewritten 2026-12-17, idea 24): a Last night line and a map tap highlight that household's row; a person icon opens their bubble; an action icon reaches the simulation (Tend lowers hours and medicine). No counts, row order or tuning numbers are checked (GM-112, issue #89).
 10. An upright phone shows the whole title and no score in the top bar, also on the pause screen, and the header strip makes room for the score; landscape shows the score in the bar (GM-111, issue #90).
 11. `@manual` The playtest on the phone (`../README.md` 9.2).
 
