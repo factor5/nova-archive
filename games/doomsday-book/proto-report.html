@@ -80,10 +80,17 @@ html,body{margin:0;height:100%;background:#0a0e0c}
 .dbp .chip{width:46px;height:50px;border-radius:8px;border:1px solid #1f2a25;background:var(--d-panel2);display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;color:var(--d-dim);padding:0}
 .dbp .chip.on{border-color:var(--d-amber)}
 .dbp .chip em{font:10px var(--d-sans);font-style:normal}
+.perr{position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#5a1612;color:#fff;font:13px system-ui,sans-serif;padding:8px 10px;border-radius:8px}
 </style>
 </head>
 <body class="game-doomsday-book">
 <div id="app"></div>
+<script>
+window.addEventListener('error', function (e) { var d = document.createElement('div'); d.className = 'perr';
+  d.textContent = 'Prototype error: ' + (e.message || e) + (e.lineno ? ' (line ' + e.lineno + ')' : ''); document.body.appendChild(d); });
+window.addEventListener('unhandledrejection', function (e) { var d = document.createElement('div'); d.className = 'perr';
+  d.textContent = 'Prototype error: ' + (e.reason && e.reason.message || e.reason); document.body.appendChild(d); });
+</script>
 <script type="module" src="scenes/proto-report.js"></script>
 </body>
 </html>

@@ -8,10 +8,11 @@ import * as S from '../sim/index.js';
 import * as W from './text.js';
 import {createPanel} from './panel.js';
 
-const VARIANTS = ['now', 'A1-S1', 'A2-S1', 'A1-S2', 'A2-S2', 'A1-S3', 'A2-S3'];
+const VARIANTS = ['A2-S2', 'A2-S3', 'A2-S1', 'A1-S1', 'A1-S2', 'A1-S3', 'now'];   // the author's favourites first (2026-12-17)
 const NAMES = {now: 'today: two tabs', A1: 'expanding row', A2: 'icons on the line', S1: 'groups + icons', S2: 'household rows', S3: 'icons only'};
-const q = new URLSearchParams(location.search);
-let variant = VARIANTS.includes(q.get('variant')) ? q.get('variant') : 'A1-S1';
+let q;
+try { q = new URLSearchParams(location.search); } catch (e) { q = new URLSearchParams(''); }   // a file viewer may give no usable address
+let variant = VARIANTS.includes(q.get('variant')) ? q.get('variant') : 'A2-S2';
 const seed = +(q.get('seed') || 37), days = +(q.get('day') || 4) - 1;
 
 const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -438,7 +439,7 @@ panelEl.addEventListener('click', e => {
 /* ---------------------------------------------------------------- switcher */
 function setVariant(v) {
   variant = v;
-  const u = new URL(location.href); u.searchParams.set('variant', v); history.replaceState(null, '', u);
+  try { const u = new URL(location.href); u.searchParams.set('variant', v); history.replaceState(null, '', u); } catch (e) { /* not in every viewer */ }
   ui.row = null; ui.tip = null; ui.tab = ui.phase === 'day' ? 'actions' : 'report';
   redraw();
 }
