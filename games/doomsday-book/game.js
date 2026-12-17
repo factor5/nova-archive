@@ -12,9 +12,9 @@ const KEYS = ['db-map', 'db-reckon', 'db-hdr', 'db-card'];
 
 export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMotion, audio, best = 0, onScore, onGameOver, test = {}}) {
   let s = test.state ? JSON.parse(JSON.stringify(test.state)) : S.newRun(seed);
-  // the panel's one list (README 5.1): ordersOpen folds the work orders, tip is the villager whose bubble is open, and reveal
+  // the panel's one list (README 5.1): ordersOpen folds the work orders, bubble is the villager whose bubble is open, and scrollAsks
   // counts the requests to scroll the chosen place's row into view (a map tap, a Last night line)
-  const ui = {phase: s.phase === 'day' ? 'day' : 'dawn', ordersOpen: s.phase !== 'day', tip: null, reveal: 0, sel: null, picker: null, msg: '',
+  const ui = {phase: s.phase === 'day' ? 'day' : 'dawn', ordersOpen: s.phase !== 'day', bubble: null, scrollAsks: 0, sel: null, picker: null, msg: '',
     dusk: null, busy: false, motion: !reducedMotion, opened: false};
   const snd = sounds(audio, S.tuning.sound);
   const dpr = () => Math.min(2, window.devicePixelRatio || 1);
@@ -84,7 +84,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
     if (e && (e.type === 'answered' || e.type === 'chestGiven') && s.cards.length) snd.drone();
     snd.event(e);
     if (e && e.type === 'walked') {
-      ui.busy = !reducedMotion;
+      ui.sel = null; ui.busy = !reducedMotion;
       snd.steps(e.path.length - 1);
       scenes['db-map'].walk(e.path, () => { ui.busy = false; redraw(); });
     }
@@ -95,7 +95,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
     const {lines, deaths} = W.duskLines(events, s);
     const day = s.end ? s.end.day : s.day - 1;
     card(W.CARDS_TITLE.dusk, () => {
-      Object.assign(ui, {phase: 'dusk', dusk: {day, lines}, sel: null, tip: null, picker: null, msg: ''});
+      Object.assign(ui, {phase: 'dusk', dusk: {day, lines}, sel: null, bubble: null, picker: null, msg: ''});
       snd.phase('dusk');
     }, () => {
       // one bell for each death as its line is read out (README 10)
@@ -104,15 +104,14 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
   }
 
   /* A place chosen on the map or from a Last night line: highlighted on the map and in the list, its row scrolled into view. */
-  function select(place) { ui.sel = place; ui.reveal++; ui.msg = ''; }
+  function select(place) { ui.sel = place; ui.scrollAsks++; ui.msg = ''; }
 
   function onUi(cmd, d) {
     if (ui.busy) return;
     if (cmd === 'select') select(d.place);   // a Last night line highlights its household's row
     else if (cmd === 'person') {              // a person icon opens their bubble; one at a time, a second tap closes it
       const id = +d.person;
-      ui.tip = ui.tip === id ? null : id;
-      ui.sel = S.placeOf(s.people[id]);
+      ui.bubble = ui.bubble === id ? null : id;
       ui.msg = '';
     } else if (cmd === 'ordersFold') ui.ordersOpen = !ui.ordersOpen;
     else if (cmd === 'orders') ui.picker = {list: true};
@@ -131,7 +130,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
       return;
     }
     card(W.CARDS_TITLE.dawn(s.day), () => {
-      Object.assign(ui, {phase: 'dawn', ordersOpen: true, tip: null, msg: '', sel: null});   // dawn opens the work orders
+      Object.assign(ui, {phase: 'dawn', ordersOpen: true, bubble: null, msg: '', sel: null});   // dawn opens the work orders
       snd.phase('dawn');
       if (s.cards.length) snd.drone();
     });
@@ -176,7 +175,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
       const loop = cs && cs.sys ? cs.sys.game.loop : null;
       const card = cs && cs.sys ? {status: cs.sys.settings.status, active: cs.sys.isActive(), paused: cs.sys.isPaused(),
         on: !!cs.on, from: cs.from ?? null, to: cs.to ?? null, frame: loop.frame, fps: Math.round(loop.actualFps)} : null;
-      return {...s, phase: ui.phase, simPhase: s.phase, ui: {busy: ui.busy, ordersOpen: ui.ordersOpen, tip: ui.tip, sel: ui.sel, picker: ui.picker, msg: ui.msg,
+      return {...s, phase: ui.phase, simPhase: s.phase, ui: {busy: ui.busy, ordersOpen: ui.ordersOpen, bubble: ui.bubble, sel: ui.sel, picker: ui.picker, msg: ui.msg,
         dusk: ui.dusk, points, living: S.living(s), card}};
     },
   };

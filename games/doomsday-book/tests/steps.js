@@ -31,7 +31,7 @@ async function view(env, cond, { timeout = T } = {}) {
   if (await waitGame(env, `(s=>!!s&&!s.ui.busy&&!!(${cond}))(window.__gameState())`, null, timeout)) return state(env);
   const s = (await state(env)) || {}, ui = s.ui || {};
   throw new Error(`the game did not reach ${cond} within ${timeout} ms of game time: ` + JSON.stringify({
-    phase: s.phase, simPhase: s.simPhase, day: s.day, at: s.at, hours: s.hours, busy: ui.busy, sel: ui.sel, tip: ui.tip,
+    phase: s.phase, simPhase: s.simPhase, day: s.day, at: s.at, hours: s.hours, busy: ui.busy, sel: ui.sel, bubble: ui.bubble,
     card: ui.card, consoleErrors: env.consoleErrors }));
 }
 
@@ -135,9 +135,9 @@ Given(/^the hours left went down by the walk and the examination$/, async ({ env
 
 Given(/^I tap the sick villager's icon$/, async ({ env }) => {
   env.sick = env.sick || sickVillager(await state(env));
-  const open = (await state(env)).ui.tip === env.sick.id;
+  const open = (await state(env)).ui.bubble === env.sick.id;
   await act(env, `[data-ui=person][data-person="${env.sick.id}"]`);
-  await view(env, `s.ui.tip===${open ? 'null' : env.sick.id}`);
+  await view(env, `s.ui.bubble===${open ? 'null' : env.sick.id}`);
 });
 
 Given(/^I tend the sick villager$/, async ({ env }) => {
