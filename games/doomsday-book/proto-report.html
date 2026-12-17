@@ -1,0 +1,89 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway, never merged (branch prototype/doomsday-report-list): improvement idea 24, one report list in place of
+     the two tabs. Open with python3 -m http.server 8000 from the repo root, then /games/doomsday-book/proto-report.html?variant=A1-S1 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Report list prototype</title>
+<link rel="stylesheet" href="frame.css">
+<style>
+html,body{margin:0;height:100%;background:#0a0e0c}
+#app{height:100%}
+.ph{height:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column;position:relative}
+.ph .hdr{flex:none;font:12px var(--d-sans);color:var(--d-dim);padding:40px 10px 4px;background:var(--d-beam);border-bottom:1px solid #000}
+.ph .hdr b{color:var(--d-ink);font:700 13px var(--d-serif)}
+.ph .map{flex:none;height:34vh;position:relative;background:radial-gradient(ellipse at 50% 60%,#1a2420,#0a0e0c 75%)}
+.ph .map svg{width:100%;height:100%}
+.map .road{stroke:#3a4540;stroke-width:.6;stroke-dasharray:1.4 1}
+.map .road.far{stroke-dasharray:.6 1.4}
+.map .pl{cursor:pointer}
+.map .hit{fill:transparent}
+.map .hs{fill:#1e2723;stroke:#5c6a63;stroke-width:.35}
+.map .pl.q .hs{stroke:#d27b6c}
+.map .ill{fill:#bf672f}
+.map .ring{fill:none;stroke:#cf9442;stroke-width:.5;stroke-dasharray:.6 .6}
+.map .you{fill:#e0a957}
+.map text{font:2.3px var(--d-sans);fill:#87958d;text-anchor:middle}
+.map .pl.sel text{fill:#e0a957}
+.maphint{position:absolute;right:8px;bottom:4px;font:10px var(--d-sans);color:var(--d-faint)}
+.ph .dbp{flex:1;min-height:0;position:relative}
+.ph .dbp[hidden]{display:none!important}
+/* the switcher: obviously not part of the design */
+.sw{position:fixed;top:3px;left:50%;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:6px;background:#f3f0e8;color:#111;
+  border-radius:999px;padding:3px 5px;box-shadow:0 2px 10px rgba(0,0,0,.6);font:600 12px system-ui,sans-serif;white-space:nowrap}
+.sw button{border:0;background:#111;color:#fff;width:28px;height:28px;border-radius:50%;font-size:17px;line-height:1;cursor:pointer}
+
+/* the new list */
+.dbp .hint{margin:6px 0 0}
+.dbp .ln{display:flex;align-items:center;gap:8px;padding:5px 4px;border-radius:6px;cursor:pointer;min-height:34px}
+.dbp .ln.sel,.dbp .hr.sel{background:var(--d-hi)}
+.dbp .ln .lt{flex:1;min-width:0;font-size:13px;line-height:1.25}
+.dbp .ic{flex:none;display:block}
+.dbp .exp{margin:2px 0 8px 10px;padding:8px 10px;border-left:2px solid var(--d-amber);background:#141c18;border-radius:0 8px 8px 0}
+.dbp .why{font-size:12px;color:var(--d-mark);margin:0 0 6px}
+.dbp .why2{font-size:12px;color:var(--d-mark);margin:-2px 0 6px 34px}
+.dbp .pvh{display:flex;align-items:baseline;gap:8px;margin:0 0 2px}
+.dbp .pvh b{font:700 15px var(--d-serif)}
+.dbp .pvh .unpin{margin-left:auto;background:none;border:1px solid var(--d-line);color:var(--d-dim);border-radius:6px;width:30px;height:26px;cursor:pointer}
+.dbp .pin{margin:8px 0 4px;padding:8px 10px;border:1px solid var(--d-amber);border-radius:8px;background:#141c18}
+.dbp .acts{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+.dbp .acts .dbb{flex:1 1 auto;min-width:70px}
+.dbp .pp{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #1f2a25}
+.dbp .pp.focus{background:rgba(207,148,66,.07)}
+.dbp .pp .who{min-width:70px}
+.dbp .pp .acts{margin:0;flex:none;justify-content:flex-end}
+.dbp .pp .acts .dbb{min-width:60px;flex:none}
+/* A2: small action icons */
+.dbp .aiset{display:inline-flex;gap:4px;flex:none;align-items:center}
+.dbp .pvh+.dim+.aiset,.dbp .pin>.aiset,.dbp .exp>.aiset{margin:6px 0}
+.dbp .aib{position:relative;width:34px;height:34px;border-radius:8px;border:1px solid var(--d-line);background:var(--d-panel2);color:var(--d-ink);
+  display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.dbp .aib.walk{border-color:var(--d-amber);color:var(--d-amberS)}
+.dbp .aib em{position:absolute;right:1px;bottom:0;font:700 9px var(--d-sans);font-style:normal}
+.dbp .aib.off{opacity:.35}
+.dbp .tipx{position:absolute;left:50%;bottom:66px;transform:translateX(-50%);background:#f3e7c9;color:#1a140b;font:600 13px var(--d-sans);padding:6px 10px;border-radius:8px;z-index:6;box-shadow:0 2px 10px rgba(0,0,0,.6);white-space:nowrap}
+/* S2: household rows */
+.dbp .hr{padding:6px 6px;border-radius:8px;border:1px solid #1f2a25;margin:0 0 5px;cursor:pointer}
+.dbp .hr.open{border-color:var(--d-amber)}
+.dbp .hrt{display:flex;align-items:center;gap:7px;font-size:13px}
+.dbp .hrt b{font:700 14px var(--d-serif)}
+.dbp .hrt .tag{font-size:11px;color:#d9b77a;border:1px solid #4a3f2b;border-radius:4px;padding:0 4px}
+.dbp .hrt .aiset{margin-left:auto}
+.dbp .ppl{display:flex;flex-wrap:wrap;gap:2px;margin:4px 0 0 26px}
+.dbp .pi{background:none;border:1px solid transparent;border-radius:6px;padding:1px 2px;display:inline-flex;flex-direction:column;align-items:center;cursor:pointer;color:var(--d-dim)}
+.dbp .pi.on{border-color:var(--d-amber)}
+.dbp .pi em{font:10px var(--d-sans);font-style:normal;line-height:1}
+.dbp .bub{margin:-2px 0 8px 26px;padding:6px 8px;background:#141c18;border-left:2px solid var(--d-amber);border-radius:0 8px 8px 0;font-size:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+/* S3: icon chips */
+.dbp .chips{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
+.dbp .chip{width:46px;height:50px;border-radius:8px;border:1px solid #1f2a25;background:var(--d-panel2);display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;color:var(--d-dim);padding:0}
+.dbp .chip.on{border-color:var(--d-amber)}
+.dbp .chip em{font:10px var(--d-sans);font-style:normal}
+</style>
+</head>
+<body class="game-doomsday-book">
+<div id="app"></div>
+<script type="module" src="scenes/proto-report.js"></script>
+</body>
+</html>
