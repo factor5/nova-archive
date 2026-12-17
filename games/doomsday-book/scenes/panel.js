@@ -86,14 +86,15 @@ export function createPanel(root, {onAction, onUi}) {
   };
   root.addEventListener('click', click);
   root.addEventListener('pointerdown', down);
-  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) root.addEventListener(t, up);
+  const ENDS = ['pointerup', 'pointercancel', 'pointerleave'];   // the end of a press: no hold
+  for (const t of ENDS) root.addEventListener(t, up);
   root.addEventListener('contextmenu', menu);
 
   function render(s, ui) {
     const sc = root.querySelector('.scroll');
     if (sc) scrollOf[key] = sc.scrollTop;
     const wife = S.edwinsWife(s.people);
-    if (ui.phase === 'dawn' || !morning || morning.day !== s.day) morning = morningOf(s);
+    if ((ui.phase === 'dawn' || ui.phase === 'day') && (!morning || morning.day !== s.day)) morning = morningOf(s);   // once a dawn
     const ctx = {s, ui, wifeId: wife ? wife.id : -1, morning, live: ui.phase === 'day'};
     // the view the panel shows: the dilemma card takes the whole panel in place of the list until it is answered (README 5.1)
     const view = ui.phase === 'dawn' && s.cards.length ? 'card' : ui.phase === 'dawn' || ui.phase === 'day' ? 'list' : ui.phase;
@@ -115,9 +116,9 @@ export function createPanel(root, {onAction, onUi}) {
     const now = root.querySelector('.scroll');
     if (!now) return;
     now.scrollTop = scrollOf[key] || 0;
-    // a map tap or a Last night line asks once to bring the chosen place's row into view
-    if (ui.reveal !== revealed) {
-      revealed = ui.reveal;
+    // a map tap or a Last night line asks once to bring the chosen place's row into view (ui.scrollAsks counts those asks)
+    if (ui.scrollAsks !== revealed) {
+      revealed = ui.scrollAsks;
       const el = now.querySelector('.hr.sel, .note');
       if (el && (el.offsetTop < now.scrollTop || el.offsetTop + el.offsetHeight > now.scrollTop + now.clientHeight)) now.scrollTop = el.offsetTop - 6;
     }
@@ -127,7 +128,7 @@ export function createPanel(root, {onAction, onUi}) {
     clearTimeout(holdT); clearTimeout(tipT);
     root.removeEventListener('click', click);
     root.removeEventListener('pointerdown', down);
-    for (const t of ['pointerup', 'pointercancel', 'pointerleave']) root.removeEventListener(t, up);
+    for (const t of ENDS) root.removeEventListener(t, up);
     root.removeEventListener('contextmenu', menu);
     root.innerHTML = '';
   }};
@@ -138,7 +139,7 @@ export function createPanel(root, {onAction, onUi}) {
    and the order of the rows, most urgent first, fixed for the day so a row never jumps while it is tapped. */
 function morningOf(s) {
   const n = s.news, P = s.people, night = [];
-  const line = (v, change, st) => night.push({look: st, house: false, place: S.placeOf(v), text: W.UI.nightLine(v, change)});
+  const line = (v, change, st) => night.push({look: st, house: false, place: v.home, text: W.UI.nightLine(v, change)});   // its household's row
   for (const id of n.died) line(P[id], S.body(P[id]) ? W.UI.change.diedUnburied : W.UI.change.died, 'dead');
   for (const hh of n.fled) night.push({look: 'fled', house: true, place: hh, text: W.UI.fledLine(hh)});
   for (const id of n.fell) line(P[id], W.UI.change.fell, 'sick');   // on day 1, the villager who starts Sick
@@ -220,10 +221,10 @@ function row(ctx, loc) {
   if (loc === 'church' && S.massAhead(s)) {
     h += `<p class="dim sm">${esc(W.UI.massDay)}</p>` + (live ? btn(W.ACTION.cancelMass, {act: {type: 'cancelMass'}, sub: cost(s, {type: 'cancelMass'}), cls: 'wide', s}) : '');
   }
-  h += `<div class="ppl">` + (ppl.map(v => `<button type="button" class="pi${ui.tip === v.id ? ' on' : ''}" data-ui="person" data-person="${v.id}" ` +
-    `aria-label="${esc(name(ctx, v) + ', ' + stateWord(v))}" aria-expanded="${ui.tip === v.id}">${I.person(look(v), 24)}` +
-    `${v.named ? `<em>${esc(W.NAME[v.named].replace('Father ', ''))}</em>` : ''}</button>`).join('') || `<span class="faint sm">${esc(W.householdLine(S.tally(s, loc), []))}</span>`) + '</div>';
-  const v = ui.tip != null ? s.people[ui.tip] : null;
+  h += `<div class="ppl">` + (ppl.map(v => `<button type="button" class="pi${ui.bubble === v.id ? ' on' : ''}" data-ui="person" data-person="${v.id}" ` +
+    `aria-label="${esc(name(ctx, v) + ', ' + stateWord(v))}" aria-expanded="${ui.bubble === v.id}">${I.person(look(v), 24)}` +
+    `${v.named ? `<em>${esc(W.SHORT[v.named])}</em>` : ''}</button>`).join('') || `<span class="faint sm">${esc(W.householdLine(S.tally(s, loc), []))}</span>`) + '</div>';
+  const v = ui.bubble != null ? s.people[ui.bubble] : null;
   if (v && ppl.includes(v)) h += bubble(ctx, v);
   return h + '</div>';
 }
@@ -240,12 +241,12 @@ function bubble(ctx, v) {
 
 /* An action icon: a tap acts at once (or says why not), holding it shows its name and cost. Walk is amber, with its hours. */
 function icon(ctx, a) {
-  const {s} = ctx, why = S.why(s, a), walk = a.type === 'walk';
+  const {s} = ctx, why = S.why(s, a), walk = a.type === 'walk', hours = walk ? S.walkCost(s.at, a.to) : 0;
   const label = walk ? W.UI.walk : W.ACTION[a.type];
-  const tip = W.UI.iconTip(label, walk ? W.fmtH(S.walkCost(s.at, a.to)) : cost(s, a));
+  const tip = W.UI.iconTip(label, walk ? W.fmtH(hours) : cost(s, a));
   return `<button type="button" class="aib${walk ? ' walk' : ''}${why ? ' off' : ''}"${attrs({act: a.type, ...flat(a)})}${why ? ' aria-disabled="true"' : ''} ` +
     `aria-label="${esc(label)}" title="${esc(tip)}" data-tip="${esc(tip)}">${I.action(a.type)}` +
-    `${walk ? `<em>${esc(W.fmtH(S.walkCost(s.at, a.to)).replace(' h', ''))}</em>` : ''}</button>`;
+    `${walk ? `<em>${esc(W.fmtHours(hours))}</em>` : ''}</button>`;
 }
 
 function cost(s, a) {

@@ -46,7 +46,6 @@ const ACT = {
   quarantine: '<path d="M3 6v12M19 6v12" stroke="currentColor" stroke-width="2"/><path d="M3 8c4 3 12 3 16 0M3 13c4 3 12 3 16 0" stroke="currentColor" stroke-width="1.4" fill="none"/>',
   lift: '<path d="M3 6v12M19 6v12" stroke="currentColor" stroke-width="2"/><path d="M3 8c2 2 4 2.5 6 2.5M19 8c-2 2-4 2.5-6 2.5" stroke="currentColor" stroke-width="1.4" fill="none"/>',
 };
-export const ACTIONS = Object.keys(ACT);
 
 /* An action's icon as the inside of a button. */
 export const action = type => `<svg viewBox="0 0 22 22" width="20" height="20" aria-hidden="true">${ACT[type]}</svg>`;

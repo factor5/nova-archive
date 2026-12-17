@@ -9,6 +9,8 @@ export const PLACE = {
   east: 'East Row', west: 'West Row', brook: 'Brook End', farm: 'Farm',
 };
 export const NAME = {osric: 'Father Osric', hugh: 'Hugh', joan: 'Joan', walter: 'Walter', edwin: 'Edwin'};
+// under a person icon in the panel's household rows
+export const SHORT = {osric: 'Osric', hugh: 'Hugh', joan: 'Joan', walter: 'Walter', edwin: 'Edwin'};
 export const ROLE = {priest: 'priest', steward: 'steward', baker: 'baker', farmer: 'farmer', gravedigger: 'gravedigger'};
 export const ROLE_OF = {osric: 'priest', hugh: 'steward', joan: 'baker', walter: 'farmer', edwin: 'gravedigger'};
 export const ROLE_DOES = {
@@ -57,7 +59,7 @@ export const UI = {
   near: 'near ½ h', far: 'far 1 h', you: 'you',
   // Last night's lines (README 5.1): "Farm: Walter fell sick", "Farm: an adult died, unburied"; the change only, said once
   change: {died: 'died', diedUnburied: 'died, unburied', fell: 'fell sick', critical: 'turned critical', recovered: 'recovered'},
-  nightLine: (v, change) => `${PLACE[v.home]}: ${v.named ? NAME[v.named] : v.adult ? 'an adult' : 'a child'} ${change}`,
+  nightLine: (v, change) => `${PLACE[v.home]}: ${v.named ? NAME[v.named] : who(v, {bare: true})} ${change}`,
   fledLine: p => `${PLACE[p]}: the household fled`, fledHere: p => `${PLACE[p]}: the household fled the village.`,
   // the action icons' names, shown when an icon is held (README 5.1)
   walk: 'Walk here', iconTip: (name, cost) => `${name} · ${cost}`,
@@ -84,11 +86,12 @@ export function householdLine(t, marks) {
   return parts.join(', ') || 'nobody';
 }
 
-/* hours (in half-hours) as "1½ h" */
-export function fmtH(half) {
+/* hours (in half-hours) as "1½ h"; fmtHours without the unit, under the walk icon */
+export function fmtHours(half) {
   const whole = Math.floor(half / 2), h = half % 2 ? '½' : '';
-  return (whole || !h ? String(whole) : '') + h + ' h';
+  return (whole || !h ? String(whole) : '') + h;
 }
+export const fmtH = half => fmtHours(half) + ' h';
 
 /* A villager in words: a named villager by name, anyone else by household ("an adult of East Row"). */
 export function who(v, opts = {}) {
