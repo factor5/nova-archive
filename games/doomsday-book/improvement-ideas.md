@@ -57,6 +57,11 @@ In the author's words where quoted.
     - **Tapping a line acts in place:** it still finds the house on the map, and also shows that target's actions without leaving the list. Options to choose from: inline icons or words on the line, a row that expands with the actions, or a side panel that does not cover the report.
     - **Richer lines:** today a line is a bullet and up to two lines of text. Each line could show the target's name and its people as state icons, colour-coded, so the state is seen rather than read. The reason ("lives with the sick") shows on tapping an icon, or in the expanded row. The aim: "make things more obvious and not force the user to always read the text".
     - This could make the Actions tab unnecessary. It reverses a decision recorded in README 5.1, so it needs the author's Q&A like any other; it also overlaps ideas 3 (countdowns on lines) and 19 (act from a report line).
+    - **Q&A round 1 (author, 2026-12-17):**
+      - **Scope:** idea 24 on its own; ideas 3 (countdowns) and 19 (walk and act in one tap) stay open for their own Q&A. A target's actions keep a Walk button, as the Actions tab has today.
+      - **Work orders:** a section at the top of the list, "Work orders 1/2", open at dawn and folded in the day, with the same orders and Bury / Carry food buttons as today.
+      - **A tap on the map:** the chosen place shows as an open row pinned at the top of the list, under the work orders, until another place is chosen; it works for places with no report line.
+      - **Waiting for a prototype:** how a line shows its actions (Claude's recommendation: a row that expands under the line, one open at a time; the author wants to see small action icons on each line first), and the line's shape (Claude's recommendation: keep Last night and the folded groups, with a leading house or person icon in the state's colour and symbol, a short name and state, and the reason in the open row; against one row per household with its people as icons, or icons with no text). The prototype shows these side by side behind `?variant=`, on a `prototype/` branch that is never merged.
 
 ## Suggested order (Claude's, for the author to change)
 Start with **1 to 3** (the Tonight preview, reasons at dusk, countdowns) and **6** (first-time hints): together they answer "what should I do now?" and "why did that happen?" without removing a rule. Add **12** (remove Examine) for one rule fewer. Leave the bigger simplifications (**14 to 18**) until the author has played with better feedback, since the game may feel very different once what is coming can be seen.
@@ -87,4 +92,4 @@ Start with **1 to 3** (the Tonight preview, reasons at dusk, countdowns) and **6
 | 21 | Full cost on buttons | open |
 | 22 | Nicer houses on the map | built 2026-12-16 (README 5.2): look B and the ring family, from the prototype |
 | 23 | Household bars on the map | open |
-| 24 | One report list in place of the two tabs | open |
+| 24 | One report list in place of the two tabs | in Q&A: scope, work orders and map tap decided 2026-12-17; line actions and line shape wait for a prototype |
