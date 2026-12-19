@@ -40,6 +40,7 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Years" via `scor
 
 - **Intro** (start screen, from moments 1 to 3): "Drafted, trained and shipped out through the collapsars. Every jump costs the folks back home decades; the enemy uses those years better than we do."
 - **How to play** (start screen): drag anywhere to move (keyboard: arrows or WASD); your weapon aims and fires by itself; keep out of the amber strike zones; survive each tour; after each jump, pick one upgrade.
+- **Travel line** (HUD, while the ship travels to the next tour, 4.9): one of eight lines in `scenes/text.js` (`TRAVEL`), for example "A dot ahead becomes a sun."
 - **Jump card** (HTML over the canvas): "+N years at home", the total, one of eight flavour lines from moments 2 to 4 (in `scenes/text.js`, for example "Your squad no longer speaks your language."), and an intel line for each enemy trait that the jump unlocked ("Intel: they shoot back now.").
 - **Tips** (game-over screen): one way of losing, "Killed in action". The heading names what killed you and picks the tip: *overrun* (basic), *run down* (fast), *shields held* (shielded), *shot down* (ranged), *swarmed* (splitter or its pieces), *cut down* (anything in a stasis tour). *Caught in a strike* (4.8), tip "Strikes land where you stand. Keep moving."
 
@@ -56,7 +57,7 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Years" via `scor
 
 ### 4.3 Tours and jumps
 - A run is a series of **tours**. Each tour: survive **45 s** while enemies come in from the edges.
-- After a tour, a **jump card** shows over the field (HTML): "+N years at home" (N random, **20 to 300**) and a flavour line. Then an **upgrade choice**: two cards, tap one (or 1/2).
+- After a tour, a **jump card** shows over the field (HTML): "+N years at home" (N random, **20 to 300**) and a flavour line. Then an **upgrade choice**: two cards, tap one (or 1/2). Then 2.5 s of **travel** to the next tour's system (4.9).
 - About 4 to 6 tours per run, so 3 to 5 minutes.
 - The card and the choice are part of the core loop, not levels or menus (section 9.3 of the main spec).
 
@@ -98,7 +99,7 @@ Decided in a Q&A with the author on 2026-12-19, after the playtest note that sta
 - **Changed with the build** (author, 2026-12-19): the numbers first agreed (live 2 s, a volley every 6 s, scatter 50) killed a player who never moves in tour 1 on all 20 seeds of the bot check, against the aim that standing still should score worse, not die on a clock. With live 1 s (no more than one hit a strike, as the hurt grace is 1 s), scatter 90 and a volley every 8 s, that bot dies in tour 3 on the median (1 to 8); a bot that only steps out of strikes dies in tour 4 on the median, as a bot that never moved did before strikes.
 - **Built** in its own pull request, with the author's note as a playtest log row. In the simulation: `strikes` (`{x, y, age}`) and `strikeT` in the state, the events `volleyShown` and `volleyLanded`, `hurt` and `died` with `by: 'strike'`, and `OTHER_KILLERS` for the words; a strike's age counts whole ticks (`isLive`), so its end never drifts against the hurt grace; a strike hits when the player's centre is inside its circle.
 
-### 4.9 Skies and travel (decided 2026-12-19, not built yet)
+### 4.9 Skies and travel (decided 2026-12-19, build 1 built 2026-12-19)
 Decided in a Q&A with the author on 2026-12-19, from the visual ideas list (group L, ideas 71 to 78, "I like all of them") and the author's own addition: in the book the jump through the collapsar is instant, but the ship then travels through normal space to the destination system, and the author wants that leg shown for 2 or 3 seconds after the jump. Two builds, each in its own PR, with a playtest between them. Every number below is a first guess in a tuning file, checked by the author's playtests, not by tests.
 
 **Rules for the whole background:**
@@ -115,6 +116,13 @@ Decided in a Q&A with the author on 2026-12-19, from the visual ideas list (grou
 - **What travel shows:** the next system's star starts as a dot and grows into its place, the stars stream outwards slowly and come to a stop, and the light's blue shift fades back to normal as the ship slows (idea 80). Travel is how the new sky arrives. With reduced motion there is no streaming: the new sky fades in over the same time.
 - **Travel line:** one line at random during travel, in `scenes/text.js` (approved by the author): "Decelerating from the collapsar.", "Months of ship's time to the system.", "Braking at nine-tenths of light.", "Home grows older while we brake.", "A dot ahead becomes a sun.", "Ship's clock: weeks. Home's clock: years.", "Coasting in on the last of the burn.", "Every metre of braking costs them a season."
 - **Sound:** none changed. Sound for skies and travel is its own story later (author).
+
+**Build 1 as built** (its own pull request; numbers in `sim/tuning.js` and `tuning.js`, section 6):
+- **Simulation:** a new mode `travel` (`travelTick`, `travelT`). The pick raises the tour number and rolls stasis at once, so travel already belongs to the next tour; `tourStarted` comes when travel ends, after `travelSeconds`. No new event; travel plays no sound.
+- **Systems:** `system(seed, tour)` in `scenes/look.js` gives the star (one of five kinds), the planets, the nebulae and the travel line's index; the colours are in `SKY` there. Positions are fractions of the play area, so a system keeps its place when the phone turns.
+- **Field** (`scenes/field.js`): the sky under everything else, in three depths (far stars, then nebulae, the star and planets, then near stars by size). While the card and the choice show, the last tour's system stays; in travel it fades out over the first part (`travelFadeOut`), the new star grows from a dot, and the stars start part of the way towards it (`travelStream`) with a streak and slow into place. The ship's thruster points at the new star, so it brakes, and dies down as it slows.
+- **Stasis sky:** drained and frozen from the moment the tour starts, with the stasis tint; during travel to a stasis tour the sky still has its normal colours. The author's playtest decides whether that is right.
+- **HUD:** the travel line in the middle, where the tour banner shows; the jump card hides during travel.
 
 **Build 2: the story layer** (after the author has played build 1)
 - **Collapsar (72):** during a tour the ship is heading for the next collapsar: a dark disc with a pale blue-white ring of glowing matter (not orange) in a corner, growing slowly over the tour. Frozen in a stasis tour.
@@ -145,6 +153,7 @@ The rule values are in `sim/tuning.js` (world units and seconds); the joystick (
 | Enemies | basic 36 u/s; fast 72; shielded 32, two hits; ranged 34, keeps 140 away, fires every 2.6 s (0.7 s warning); splitter 30, splits into two pieces at 52 |
 | Upgrades | fire and swing rate ×0.8 interval, +1 damage, move ×1.15, +1 pierce, +1 shot |
 | Joystick | `joyR` 90, `joyDead` 8, `joyCurve` 1.2 |
+| Travel and skies | `travelSeconds` 2.5 (`sim/tuning.js`); in `tuning.js`: parallax at most `far` 1, `mid` 3, `near` 6 world units, `travelStream` 0.35, `travelFadeOut` 0.3; the sky's colours and alphas in `scenes/look.js` (`SKY`) and `scenes/field.js` |
 | Strikes | `strike.r` 34, `warn` 1.2 s, `live` 1 s, first volley at 4 s, every 8 s / (1 + years/600), never below 2.5 s; one random strike per 250 years, at most 4; aimed scatter 90 |
 | Looks | `swingShow` 0.18 s, `bannerSeconds` 2.5, shake `shakeSeconds` 0.25 and `shakePx` 10 |
 
@@ -158,9 +167,10 @@ Checked before the first playtest only with a bot that stands still: it gets thr
 | — | (Phaser port, 2026-12-19) | Moved from KAPLAY to Phaser 4 in three layers, same rules, tuning, text, sounds and look; the author plays it next | Long Tour Phaser build PR |
 | — | Author: "the long tour works" (Phaser build, 2026-12-19) | No change; the four postponed ideas (WASD by position, shot glow, kill burst, trails) keep waiting, the author's call | — |
 | — | Author: "i can literally stay on the center of the screen without any movement and i can pass more of the levels" (2026-12-19; there before the Phaser port) | Strikes (4.8): volleys of warned, then live amber circles, one aimed near the player | Long Tour strikes PR |
+| — | (skies build 1, 2026-12-19, from the visual ideas 71, 73, 74, 78 and the author's travel) | A system per tour, parallax, the stasis sky, and 2.5 s of travel after the upgrade choice (4.9); the author plays it next | Long Tour skies build 1 PR |
 
 ## 8. Game-specific tests
-Rules are tested in Node (`tests/sim/*.test.js`, section 10.7; strikes in `strikes.test.js`), with `text.test.js` checking that every key the simulation names has words and every game-over heading has its tip. Browser scenarios are in `tests/forever-war.feature` (the shared shell is covered by `tests/features/13-games.feature`, which now drives Icebreaker as its beta example; GM-24 checks that Long Tour shows without the switch). No tests for tuning values.
+Rules are tested in Node (`tests/sim/*.test.js`, section 10.7; strikes in `strikes.test.js`; the travel order and its stopped clock in `tours.test.js`; the same system for a seed and tour, and a travel line for each, in `skies.test.js`), with `text.test.js` checking that every key the simulation names has words and every game-over heading has its tip. Browser scenarios are in `tests/forever-war.feature` (the shared shell is covered by `tests/features/13-games.feature`, which now drives Icebreaker as its beta example; GM-24 checks that Long Tour shows without the switch). No tests for tuning values.
 - GM-25: the keyboard moves the player.
 - GM-26: dragging moves the player.
 - GM-27: a full run (fixed seed, speed 30) passes the first tour, the jump adds 20 to 300 years to the score, the run ends with "Killed in action" and a tip, and the best score is kept.
@@ -221,7 +231,7 @@ Long Tour moves from KAPLAY to Phaser 4, in the three layers of *The Weight of t
   - `{type: 'resize', w, h}`: scales every position and clamps the player, as turning the phone does today.
 - **State** is plain data, copied on every tick (`step` never changes its input). It holds:
   - `w, h`: world units, shorter side 360.
-  - `mode`: `fight`, `card` or `pick`; ticks keep running in `card` and `pick`, but nothing moves.
+  - `mode`: `fight`, `card`, `pick` or `travel` (4.9); ticks keep running in `card`, `pick` and `travel`, but nothing moves.
   - the jump card's timer, play time `t` (ticks ÷ 60), and the tour and card times.
   - enemies with ids, and shots that keep the ids they have hit.
   - two mulberry32 streams: `rng` (main) and `stasisRng` (one roll per tour, so stasis tours stay the same for a seed).

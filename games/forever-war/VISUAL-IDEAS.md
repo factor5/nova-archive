@@ -10,7 +10,7 @@ Size is the agent's rough guess: **S** small, **M** medium, **L** large. Reduced
 
 | Ideas | Status |
 |---|---|
-| L (71 to 78), backgrounds | Picked by the author for a Q&A (2026-12-19): "I like all of them" |
+| L (71 to 78), backgrounds | Decided in the skies Q&A (2026-12-19, `README.md` 4.9). Build 1 (71, 73, 74, 78, and travel with idea 80) built 2026-12-19; build 2 (72, 75, 76, 77) waits for the author's playtest of build 1 |
 | The nine postponed ideas (below) | Their trigger, the next playtest, has come; the author's call is still open |
 | Everything else | Not picked yet |
 

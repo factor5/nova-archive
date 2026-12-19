@@ -1,6 +1,6 @@
 // Steps for games/forever-war/tests/forever-war.feature (Long Tour), in the game-forever-war project only.
 // Shared helpers and steps (playing, moving, turning the phone, the sound log) come from tests/steps/games.js.
-// window.__gameState() is the simulation's state (games/forever-war/sim/index.js): mode ('fight', 'card', 'pick'), tour, years,
+// window.__gameState() is the simulation's state (games/forever-war/sim/index.js): mode ('fight', 'card', 'pick', 'travel'), tour, years,
 // stasis, offer, upgrades, player {x, y, armour}, w and h (world units) and, after death, end {by, stasis}. The jump card and
 // the upgrade choice are HTML in the engine's layer: the upgrades are buttons with data-upgrade (README 10.6).
 // "fast" and "very fast" both run at test speed 30: each Phaser frame is costly in the test browser, so fewer frames per run.

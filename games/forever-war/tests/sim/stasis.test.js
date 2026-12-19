@@ -12,6 +12,7 @@ function stasisTours(seed, card, move, tours = 12) {
     s = change(s, c => { c.player.hurtT = 1e9; c.player.armour = T.armourMax; });
     s = until(nearTourEnd(s), x => x.mode === 'pick', move).state;
     s = S.step(s, {type: 'pick', card}).state;
+    s = until(s, x => x.mode === 'fight').state;   // travel to the next tour
     out.push(s.stasis);
   }
   return out;

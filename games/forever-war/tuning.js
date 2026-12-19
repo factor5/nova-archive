@@ -7,6 +7,9 @@ export const C = {
   swingShow: 0.18,                   // the blade's ring after a swing
   bannerSeconds: 2.5,                // "TOUR n" or the stasis warning at the start of a tour
   shakeSeconds: 0.25, shakePx: 10,   // the screen shake on an armour hit: how long it fades, and how far at most (CSS pixels)
+  parallax: {far: 1, mid: 3, near: 6},   // skies (README 4.9): how far each depth shifts against the player at most (world units)
+  travelStream: 0.35,                // travel: how far towards the new star the stars start (a fraction of their distance to it)
+  travelFadeOut: 0.3,                // travel: the part of it over which the last tour's system fades out
 };
 
 /* Sound levels (gain 0..1, before the engine's limiter). First guesses, to be balanced in the author's playtest. */

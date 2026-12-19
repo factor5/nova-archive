@@ -7,6 +7,7 @@ export default {
 
   // tours and jumps
   tourSeconds: 45, graceSeconds: 1.5, cardSeconds: 2.6,
+  travelSeconds: 2.5,                  // after the upgrade choice, before the tour (README 4.9); cannot be skipped
   jumpMin: 20, jumpMax: 300,
   stasisFrom: 3, stasisChance: 0.25,   // from this tour on (1-based), each tour has this chance of being a stasis field
 

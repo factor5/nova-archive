@@ -96,6 +96,7 @@ test('strikes go with the tour, and the next tour waits strike.first again', () 
   s = toPick(s);
   assert.equal(s.strikes.length, 0);
   s = S.step(s, {type: 'pick', card: 0}).state;
+  s = until(s, x => x.mode === 'fight').state;   // travel to the next tour
   if (!s.stasis) assert.ok(!ticks(s, ticksFor(K.first) - 1).events.some(e => e.type === 'volleyShown'));
 });
 

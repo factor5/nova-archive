@@ -61,3 +61,15 @@ export const CARD = {
   total: n => 'Total: ' + n + ' years',
   pick: 'Pick an upgrade',
 };
+
+/* Travel (README 4.9): one line at random while the ship travels to the next tour's system (the system names it by index). */
+export const TRAVEL = [
+  'Decelerating from the collapsar.',
+  'Months of ship\'s time to the system.',
+  'Braking at nine-tenths of light.',
+  'Home grows older while we brake.',
+  'A dot ahead becomes a sun.',
+  'Ship\'s clock: weeks. Home\'s clock: years.',
+  'Coasting in on the last of the burn.',
+  'Every metre of braking costs them a season.',
+];

@@ -45,6 +45,7 @@ test('the jump card names the traits that jump unlocked', () => {
       const j = r.events.find(e => e.type === 'jumped');
       assert.deepEqual(j.traits, S.TRAITS.filter(tr => before < T.unlock[tr] && j.total >= T.unlock[tr]));
       s = S.step(ticks(r.state, ticksFor(T.cardSeconds)).state, {type: 'pick', card: 0}).state;
+      s = until(s, x => x.mode === 'fight').state;   // travel to the next tour
     }
   }
 });

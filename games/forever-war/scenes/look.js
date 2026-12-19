@@ -8,9 +8,15 @@ export const C = {
   strike: 0xffb02e,   // strikes: the frame's amber, which stands out against the cold palette (README 4.8)
 };
 export const css = n => '#' + n.toString(16).padStart(6, '0');
+/* A colour f of the way from a to b. */
+export const mix = (a, b, f) => {
+  const ch = (n, sh) => (n >> sh) & 255, m = sh => Math.round(ch(a, sh) + (ch(b, sh) - ch(a, sh)) * f);
+  return (m(16) << 16) | (m(8) << 8) | m(0);
+};
 export const FONT = 'monospace';
 
-/* A small seeded generator for looks only (stars, the screen shake): seeded from the run's seed, never the rules' streams. */
+/* A small seeded generator for looks only (stars, the screen shake, the skies): seeded from the run's seed, never the rules'
+   streams. */
 export function looks(seed) {
   let a = (seed ^ 0x9e3779b9) >>> 0;
   return () => {
@@ -20,4 +26,58 @@ export function looks(seed) {
     t ^= t + Math.imul(t ^ t >>> 7, t | 61);
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
+}
+
+/* Skies (README 4.9): the colours of the background. All dim and cold where they can be, and never the strikes' amber, the
+   enemy shots' red or the enemy teal: the field drawing keeps their alphas low, so gameplay reads first. */
+export const SKY = {
+  stars: {   // the star kinds, from small and dim to large: colour, and radius in world units
+    redDwarf: {color: 0xb0705c, r: 12}, orange: {color: 0xc89a78, r: 20}, yellow: {color: 0xd8cc9a, r: 24},
+    white: {color: 0xdce2ee, r: 28}, blueGiant: {color: 0x96b2e8, r: 44},
+  },
+  planets: [0x56657c, 0x665a72, 0x4c6462, 0x726a5e, 0x5a5048, 0x6a7484],
+  nebulae: [0x3a5aa8, 0x5c46a4, 0x4e6a62],   // blue, violet, grey-green
+  blueShift: 0x9cbcff,                       // the stars' colour at the start of travel (idea 80)
+  thruster: 0xb8d0ff,
+  drained: 0x7a64b0,                         // a stasis tour's sky is drained towards this violet (idea 78)
+};
+export const TRAVEL_LINES = 8;   // travel lines in text.js; a system names one by index
+
+/* The system of one tour (README 4.9): from the run's seed and the tour number through the looks generator, so the same seed
+   always shows the same skies. Positions are fractions of the play area (0 to 1, outside it for the star's off-screen part),
+   so a system keeps its place when the phone turns; sizes are world units.
+     star:    {kind, x, y, r}       near an edge or a corner and partly off-screen, never behind the centre
+     planets: [{x, y, r, color, ring, moon}]   0 to 3; a ring is a tilt, a moon {a, d, r} an angle, a distance and a radius
+     nebulae: [{x, y, r, color, blobs: [{x, y, r}]}]   none in some tours, else one or two large soft clouds
+     line:    the travel line's index (text.js TRAVEL) */
+export function system(seed, tour) {
+  const rnd = looks((seed + Math.imul(tour, 0x85ebca6b)) | 0);
+  const pick = list => list[Math.floor(rnd() * list.length)];
+  const between = (a, b) => a + rnd() * (b - a);
+
+  const kind = pick(Object.keys(SKY.stars)), r = SKY.stars[kind].r;
+  // a side (0 left, 1 right, 2 top, 3 bottom) and a place along it, near a corner as often as not
+  const side = Math.floor(rnd() * 4), along = rnd() < 0.5 ? between(0, 0.15) + (rnd() < 0.5 ? 0 : 0.85) : between(0.15, 0.85);
+  const out = between(0.01, 0.05);   // how far past the edge its centre sits
+  const star = {kind, r,
+    x: side === 0 ? -out : side === 1 ? 1 + out : along,
+    y: side === 2 ? -out : side === 3 ? 1 + out : along};
+
+  const planets = [];
+  for (let i = 0, n = Math.floor(rnd() * 4); i < n; i++) {
+    let x, y;
+    do { x = between(0.08, 0.92); y = between(0.08, 0.92); } while (Math.hypot(x - 0.5, y - 0.5) < 0.28);   // clear of the centre
+    planets.push({x, y, r: between(3, 9), color: pick(SKY.planets),
+      ring: rnd() < 0.3 ? between(-0.6, 0.6) : null,
+      moon: rnd() < 0.35 ? {a: between(0, 6.28), d: between(1.8, 2.8), r: between(1, 2)} : null});
+  }
+
+  const nebulae = [];
+  for (let i = 0, n = rnd() < 0.35 ? 0 : 1 + Math.floor(rnd() * 2); i < n; i++) {
+    const x = between(0, 1), y = between(0, 1), nr = between(110, 200);
+    nebulae.push({x, y, r: nr, color: pick(SKY.nebulae),
+      blobs: Array.from({length: 5}, () => ({x: between(-0.5, 0.5) * nr, y: between(-0.5, 0.5) * nr, r: between(0.4, 0.8) * nr}))});
+  }
+
+  return {star, planets, nebulae, line: Math.floor(rnd() * TRAVEL_LINES)};
 }
