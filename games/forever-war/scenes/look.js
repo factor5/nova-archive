@@ -61,9 +61,12 @@ export const TRAVEL_LINES = 8;   // travel lines in text.js; a system names one 
      collapsar: {x, y}             the next collapsar, in the corner farthest from the star (not the HUD's)
      wreckage:  [{x, y, s, a, spin, vx, vy}]   shown from stage 1 (stage()); s a size, a an angle, v a drift in world units/s
      edge:      {side, depth, R} or null       the curved edge of a dark planet along one side (0 left, 1 right, 2 top,
-                                               3 bottom), never the star's; depth and R are fractions of the short side */
+                                               3 bottom), never the star's or the collapsar's; depth and R are fractions of
+                                               the short side */
+const tourSeed = (seed, tour) => seed + Math.imul(tour, 0x85ebca6b);   // one tour's looks seed
+
 export function system(seed, tour) {
-  const rnd = looks((seed + Math.imul(tour, 0x85ebca6b)) | 0), K = LOOK.sky;
+  const rnd = looks(tourSeed(seed, tour) | 0), K = LOOK.sky;
   const pick = list => list[Math.floor(rnd() * list.length)];
   const between = (a, b) => a + rnd() * (b - a);
 
@@ -101,13 +104,14 @@ export function system(seed, tour) {
 
   const wreckage = Array.from({length: Math.round(between(...K.wreck.count))}, () => {
     const ang = between(0, 6.28), v = between(...K.wreck.drift);
-    return {x: rnd(), y: rnd(), s: between(...K.wreck.size), a: between(0, 6.28), spin: between(-0.4, 0.4),
+    return {x: rnd(), y: rnd(), s: between(...K.wreck.size), a: between(0, 6.28), spin: between(-K.wreck.spin, K.wreck.spin),
       vx: Math.cos(ang) * v, vy: Math.sin(ang) * v};
   });
 
   let edge = null;
   if (rnd() < K.edge.chance) {
-    const sides = [0, 1, 2, 3].filter(sd => sd !== side);
+    // never the star's side, nor one the collapsar's corner touches (the edge is drawn over it)
+    const sides = [0, 1, 2, 3].filter(sd => sd !== side && sd !== (cx ? 1 : 0) && sd !== (cy ? 3 : 2));
     edge = {side: pick(sides), depth: between(...K.edge.depth), R: between(...K.edge.R)};
   }
 
@@ -123,7 +127,7 @@ export const stage = years => years >= T.unlock.splitter ? 2 : years >= T.unlock
      {roll, kind: 'flash' or 'tracer', x, y (fractions of the play area), a (a tracer's angle), at (when in the slot, 0 to 1),
       color (an index into SKY.war)} */
 export function war(seed, tour, slot) {
-  const rnd = looks((seed + Math.imul(tour, 0x85ebca6b) + Math.imul(slot + 1, 0xc2b2ae35)) | 0);
+  const rnd = looks((tourSeed(seed, tour) + Math.imul(slot + 1, 0xc2b2ae35)) | 0);
   return {roll: rnd(), kind: rnd() < 0.55 ? 'flash' : 'tracer', x: rnd(), y: rnd(), a: rnd() * 6.28, at: rnd(),
     color: Math.floor(rnd() * SKY.war.length)};
 }

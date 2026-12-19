@@ -21,9 +21,10 @@ export const C = {
     noNebulaChance: 0.35, nebulaeMax: 2, nebulaR: [110, 200],
     // build 2
     collapsar: {inset: 0.08, r: [5, 16]},   // its place in from the corner; its disc's radius at the start and end of a tour
-    wreck: {count: [5, 9], size: [1.5, 3.5], drift: [0.6, 2]},   // drifting wreckage from stage 1: pieces, size, world units/s
+    wreck: {count: [5, 9], size: [1.5, 3.5], drift: [0.6, 2], spin: 0.4},   // wreckage from stage 1: pieces, size, u/s, rad/s at most
+    debris: {specks: 24, wide: 2.3, high: 0.8, speck: 0.6},  // a scorched planet's debris ring: specks, its size in planet radii
     war: {slot: 0.5, chance: 0.08, perYears: 300, max: 0.6,   // per slot: chance x (1 + years/perYears), at most max
-      flash: 0.25, tracer: 0.45, tracerLen: 40, tracerR: 4},  // how long a flash and a tracer show; a tracer's travel; flash size
+      flash: 0.25, flashR: 4, tracer: 0.45, tracerLen: 40, tracerSeg: 7},  // a flash: seconds, radius; a tracer: seconds, travel, length
     edge: {chance: 0.25, depth: [0.06, 0.125], R: [2, 3.5]},  // the planet edge: how often, how deep, its circle's radius
   },
 };

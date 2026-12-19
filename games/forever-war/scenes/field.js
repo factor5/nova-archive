@@ -103,20 +103,26 @@ export function fieldScene(Phaser, view) {
     sky(g, s, fight) {
       const L = view.look, still = view.reducedMotion, frozen = s.stasis && fight, t = s.t;
       const travelling = s.mode === 'travel', {f, ease} = this.travel(s);
-      this.edges = [];   // the planet edges drawSystem finds, drawn last
+      // the years each shown system was fought at: on the card and the choice the jump has already added its years, and in
+      // travel the last tour's system goes, so the finished tour's sky does not age on the card
+      const before = s.jump ? s.years - s.jump.years : s.years, shownYears = s.mode === 'card' || s.mode === 'pick' ? before : s.years;
+      const edges = [];   // planet edges, drawn last
       // parallax: each depth shifts against the player's place, a few world units at most
       const px = frozen || still ? 0 : -(s.player.x - s.w / 2) / (s.w / 2), py = frozen || still ? 0 : -(s.player.y - s.h / 2) / (s.h / 2);
       const off = d => ({x: px * L.parallax[d], y: py * L.parallax[d]});
       const tint = c => frozen ? mix(c, SKY.drained, 0.75) : c;
       if (travelling && s.tour > 1) {   // the last tour's system goes as the new one comes
         const a = still ? 1 - f : 1 - f / L.travelFadeOut;
-        if (a > 0) this.drawSystem(g, s, this.system(s.tour - 1), {a, starA: a, grow: 1, hole: 1, tint, o: off('mid'), near: off('near')});
+        const last = this.system(s.tour - 1);
+        if (a > 0) { this.drawSystem(g, s, last, {a, starA: a, grow: 1, hole: 1, years: before, tint, o: off('mid')}); if (last.edge) edges.push([last.edge, a]); }
       }
       const a = travelling ? (still ? f : ease) : 1;
       // the collapsar grows over the tour (frozen at its start in a stasis tour); on the card and the choice the ship is there
       const hole = travelling || frozen ? 0 : fight ? clamp01(s.tourT / T.tourSeconds) : 1;
-      this.drawSystem(g, s, this.system(s.tour), {a, starA: travelling && !still ? 1 : a, grow: travelling && !still ? 0.04 + 0.96 * ease : 1,
-        hole, tint, o: off('mid'), near: off('near')});
+      const sys = this.system(s.tour);
+      this.drawSystem(g, s, sys, {a, starA: travelling && !still ? 1 : a, grow: travelling && !still ? 0.04 + 0.96 * ease : 1,
+        hole, years: shownYears, tint, o: off('mid')});
+      if (sys.edge) edges.push([sys.edge, a]);
       if (fight && !s.stasis && !still) this.distantWar(g, s, off('far'));
       // the stars: twinkling (not in a stasis tour); while travelling they stream out from the heading, slow and stop, and
       // their blue shift fades
@@ -136,13 +142,13 @@ export function fieldScene(Phaser, view) {
       }
       if (travelling && ease < 1) { g.fillStyle(SKY.blueShift, 0.05 * (1 - ease)); g.fillRect(0, 0, s.w, s.h); }
       // the planet edge is the nearest thing in the sky: over the stars, under the field
-      for (const [sys, al] of this.edges) this.planetEdge(g, s, sys.edge, al, tint, off('near'));
+      for (const [e, al] of edges) this.planetEdge(g, s, e, al, tint, off('near'));
     }
 
-    /* One system, dim: nebulae, the star, the planets. a fades the whole, starA the star, grow its size (travel). */
-    drawSystem(g, s, sys, {a, starA, grow, hole, tint, o}) {
-      const aged = stage(s.years);
-      if (sys.edge) this.edges.push([sys, a]);
+    /* One system, dim: nebulae, the star, the collapsar, the planets, the wreckage. a fades the whole, starA the star, grow its
+       size (travel), hole the collapsar's growth; years (the tour's) give the sky's age. */
+    drawSystem(g, s, sys, {a, starA, grow, hole, years, tint, o}) {
+      const aged = stage(years), K = view.look.sky;
       for (const n of sys.nebulae) {
         const x = n.x * s.w + o.x, y = n.y * s.h + o.y;
         g.fillStyle(tint(n.color), 0.035 * a);
@@ -170,11 +176,12 @@ export function fieldScene(Phaser, view) {
           g.fillCircle(x + Math.cos(p.moon.a) * p.moon.d * p.r, y + Math.sin(p.moon.a) * p.moon.d * p.r, p.moon.r);
         }
         if (aged >= 2) {   // a debris ring: a broken ring of specks around the scorched planet
+          const D = K.debris;
           g.fillStyle(tint(SKY.wreck), 0.3 * a);
-          for (let i = 0; i < 24; i++) {
+          for (let i = 0; i < D.specks; i++) {
             if ((i * 7 + Math.round(p.r * 10)) % 5 === 0) continue;   // gaps, the same each frame
-            const u = i / 24 * Math.PI * 2;
-            g.fillCircle(x + Math.cos(u) * p.r * 2.3, y + Math.sin(u) * p.r * 0.8, 0.6);
+            const u = i / D.specks * Math.PI * 2;
+            g.fillCircle(x + Math.cos(u) * p.r * D.wide, y + Math.sin(u) * p.r * D.high, D.speck);
           }
         }
       }
@@ -183,7 +190,8 @@ export function fieldScene(Phaser, view) {
         for (const w of sys.wreckage) {
           const x = ((w.x * s.w + w.vx * this.drift) % s.w + s.w) % s.w + o.x, y = ((w.y * s.h + w.vy * this.drift) % s.h + s.h) % s.h + o.y;
           const ang = w.a + w.spin * this.drift, pt = (u, d) => ({x: x + Math.cos(ang + u) * w.s * d, y: y + Math.sin(ang + u) * w.s * d});
-          g.fillTriangle(...Object.values(pt(0, 1.4)), ...Object.values(pt(2.3, 0.8)), ...Object.values(pt(3.9, 1)));
+          const p0 = pt(0, 1.4), p1 = pt(2.3, 0.8), p2 = pt(3.9, 1);
+          g.fillTriangle(p0.x, p0.y, p1.x, p1.y, p2.x, p2.y);
         }
       }
     }
@@ -219,10 +227,10 @@ export function fieldScene(Phaser, view) {
         const age = (now - slot - e.at) * W.slot, life = e.kind === 'flash' ? W.flash : W.tracer;
         if (age < 0 || age > life) continue;
         const p = age / life, x = e.x * s.w + o.x, y = e.y * s.h + o.y, c = SKY.war[e.color];
-        if (e.kind === 'flash') { g.fillStyle(c, 0.35 * (1 - p)); g.fillCircle(x, y, W.tracerR * (0.4 + 0.6 * (1 - p))); }
+        if (e.kind === 'flash') { g.fillStyle(c, 0.35 * (1 - p)); g.fillCircle(x, y, W.flashR * (0.4 + 0.6 * (1 - p))); }
         else {
           const ux = Math.cos(e.a), uy = Math.sin(e.a), d = W.tracerLen * p;
-          g.lineStyle(1, c, 0.3); g.lineBetween(x + ux * d, y + uy * d, x + ux * (d + 7), y + uy * (d + 7));
+          g.lineStyle(1, c, 0.3); g.lineBetween(x + ux * d, y + uy * d, x + ux * (d + W.tracerSeg), y + uy * (d + W.tracerSeg));
         }
       }
     }
