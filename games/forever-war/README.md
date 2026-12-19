@@ -110,6 +110,7 @@ Checked before the first playtest only with a bot that stands still: it gets thr
 | — | (first build) | Rough playable build | #20 |
 | — | Author: "I like it", improvements to come (2026-11-29) | Passed the success test; status `released` | Icebreaker build PR |
 | — | (Phaser port, 2026-12-19) | Moved from KAPLAY to Phaser 4 in three layers, same rules, tuning, text, sounds and look; the author plays it next | Long Tour Phaser build PR |
+| — | Author: "the long tour works" (Phaser build, 2026-12-19) | No change; the four postponed ideas (WASD by position, shot glow, kill burst, trails) keep waiting, the author's call | — |
 
 ## 8. Game-specific tests
 Rules are tested in Node (`tests/sim/*.test.js`, section 10.7), with `text.test.js` checking that every key the simulation names has words and every game-over heading has its tip. Browser scenarios are in `tests/forever-war.feature` (the shared shell is covered by `tests/features/13-games.feature`, which now drives Icebreaker as its beta example; GM-24 checks that Long Tour shows without the switch). No tests for tuning values.
