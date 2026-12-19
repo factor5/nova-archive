@@ -9,6 +9,7 @@ The game engine (`games/engine/`) wraps KAPLAY 3001.0.19 (69 KB gzipped). It sui
 ## Decision
 
 - The Doomsday Book game uses **Phaser 4** (MIT, vendored as a plain ES module like KAPLAY). Dune, Forever War and Neuromancer stay on KAPLAY; moving them is a separate decision.
+- **Update, 2026-12-19:** Forever War (*Long Tour*) moved to Phaser 4 in the same three layers, as a first step towards moving every game off KAPLAY (the author, in the wayfinder map [Long Tour on Phaser](https://github.com/factor5/nova-archive/issues/129); `games/forever-war/README.md` section 10). Dune and Neuromancer stay on KAPLAY for now.
 - The game is split into **three layers**:
   - **Presentation** (Phaser): rendering, animation, input, cameras, audio.
   - **Domain and simulation**: rules, entities, turns. Plain JS that imports nothing from Phaser, the page or the engine, roughly `GameState + GameAction -> new GameState + Events`.
@@ -20,5 +21,5 @@ The game engine (`games/engine/`) wraps KAPLAY 3001.0.19 (69 KB gzipped). It sui
 
 - The simulation can be tested without a browser, and the renderer could be replaced later without rewriting the rules.
 - The engine hosts two renderers until or unless the other games move; the shell must start and tear down either cleanly.
-- The first open of the game downloads about 6 times more engine code than the other games.
+- The first open of a Phaser game downloads about 6 times more engine code than a KAPLAY game.
 - How Phaser fits the shell is worked out in [Phaser inside the engine](../../plans/doomsday-village/15-phaser-in-the-engine.md) before the build.
