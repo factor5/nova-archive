@@ -56,7 +56,7 @@ games/engine/            engine: game layer, loop, KAPLAY or Phaser; knows nothi
 games/<slug>/            one package per game: code, text, tuning, frame, docs, tests, assets
 ```
 - **Rules:** the app imports from `games/` only through the bridge; nothing in `games/` imports from the app; a game imports only from its own package and gets everything else through the engine's contract. A game's test steps (`games/<slug>/tests/`) are not served and may also import the shared test setup in `tests/`. `tests/support/check_repo.py` (DI-17) fails CI if any rule breaks.
-- **A game's simulation** (`games/<slug>/sim/`, where a game splits its rules from its drawing, as *Doomsday Book* does) imports only from its own `sim/` folder and uses no `window`, `document`, `globalThis`, `Phaser`, `Math.random` or `Date.now` (repo check DI-19). Its tests run in Node (`games/<slug>/tests/sim/*.test.js`, `node --test`, no dependencies); `tools/check.sh` runs them when that game changes.
+- **A game's simulation** (`games/<slug>/sim/`, where a game splits its rules from its drawing, as *Doomsday Book* does) imports only from its own `sim/` folder and uses no `window`, `document`, `globalThis`, `Phaser`, `Math.random`, wall clock (`Date.now`, `new Date`, `performance.now`) or timer (`setTimeout`, `setInterval`, `requestAnimationFrame`) (repo check DI-19). Its tests run in Node (`games/<slug>/tests/sim/*.test.js`, `node --test`, no dependencies); `tools/check.sh` runs them when that game changes.
 - The engine has no Nova Archive names in it: the host passes the game's manifest and a few callbacks (`games/engine/README.md`).
 
 ### 4.1 Engine

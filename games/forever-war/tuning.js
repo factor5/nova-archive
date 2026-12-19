@@ -1,5 +1,6 @@
 /* Long Tour tuning: all in world units and seconds (joystick values in screen pixels). First guesses, changed after playtests;
-   current values and their history are in README.md (Tuning, Playtest log). Not covered by automated tests on purpose. */
+   current values and their history are in README.md (Tuning, Playtest log). Not covered by automated tests on purpose.
+   The rule values in C are also in sim/tuning.js for the Phaser build; until it lands (README 10.9), change both. */
 export const C={
   side:360, playerR:9, speed:120,
   armour:3, armourMax:5, hurtGrace:1.0, knock:34,
