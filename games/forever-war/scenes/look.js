@@ -64,7 +64,7 @@ export const TRAVEL_LINES = 8;   // travel lines in text.js; a system names one 
                                    radius; burn (0 to 1) whether it burns once the sky is scorched (below C.sky.burn)
      nebulae: [{x, y, r, color, blobs: [{x, y, r}]}]   none in some tours, else one or two large soft clouds
      line:    the travel line's index (text.js TRAVEL)
-   Build 2 (drawn after the ones above, so a seed keeps its build 1 skies):
+   Build 2 (round 2 changed the rolls, so every seed shows new skies since then; a seed still always shows the same ones):
      collapsar: {x, y}             the next collapsar, in the corner farthest from the star (not the HUD's)
      wreckage:  [{x, y, s, a, spin, vx, vy}]   shown from stage 1 (stage()); s a size, a an angle, v a drift in world units/s
      edge:      {kind, side, depth, R, color, lights} or null   a planet's or a base's edge along one side (0 left, 1 right,

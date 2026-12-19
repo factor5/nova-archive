@@ -8,7 +8,7 @@
    the ship travels to the next tour, the new star grows from a dot, the stars stream outwards and stop, and their blue shift
    fades; with reduced motion the new sky only fades in.
    Build 2, the story layer: the collapsar the ship heads for grows in a corner over the tour; the sky ages with the years
-   (wreckage, then scorched planets and debris rings); the distant war flashes far off; some tours have a dark planet's edge
+   (wreckage, then scorched planets and debris rings); the distant war flashes far off; some tours have a planet's edge
    along one side.
    Round 2, a colourful sky: rich colours under a dark veil, so the sky always stays darker than gameplay; planets lit from
    the star's side, a big planet in some systems, burning planets late in the war, a planet's or a base's edge, and a red
@@ -162,7 +162,7 @@ export function fieldScene(Phaser, view) {
         g.fillCircle(x, y, st.s);
       }
       // the edges are the nearest thing in the sky: over the stars, under the field
-      for (const [e, al] of edges) (e.kind === 'base' ? this.baseEdge : this.planetEdge).call(this, g, s, e, al, tint, off('near'), frozen);
+      for (const [e, al] of edges) (e.kind === 'base' ? this.baseEdge : this.planetEdge).call(this, g, s, e, al, tint, depth.near, frozen);
       // the veil: the whole sky darker than gameplay
       g.fillStyle(C.space, K.veil); g.fillRect(0, 0, s.w, s.h);
       if (travelling && ease < 1) { g.fillStyle(SKY.blueShift, 0.05 * (1 - ease)); g.fillRect(0, 0, s.w, s.h); }
@@ -226,7 +226,7 @@ export function fieldScene(Phaser, view) {
       g.fillStyle(mix(c, SKY.light, 0.35), 0.6 * a); g.fillCircle(x + ex * r * 0.4, y + ey * r * 0.4, r * 0.45);
       if (big) { g.lineStyle(2, mix(c, SKY.light, 0.5), 0.35 * a); g.strokePoints(ellipse(x, y, r + 1, r + 1, 0, light - 1.2, light + 1.2), false); }
       if (aged >= 2 && p.burn < K.burn) {   // burning: glowing cracks on the night side, darker than the strikes' amber
-        const fire = tint(SKY.fire), rr = looks(Math.round(r * 1000));
+        const fire = tint(SKY.fire), rr = looks(Math.round(r * 1000) ^ p.color);   // the same cracks each frame
         g.lineStyle(Math.max(0.8, r * 0.06), fire, 0.85 * a);
         for (let i = 0; i < 5; i++) {
           const an = light + Math.PI + (rr() - 0.5) * 2, d0 = r * rr() * 0.4, d1 = r * (0.6 + rr() * 0.35);
