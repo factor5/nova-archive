@@ -82,7 +82,7 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Years" via `scor
 ### 4.8 Strikes (decided and built 2026-12-19)
 Decided in a Q&A with the author on 2026-12-19, after the playtest note that standing still in the centre gets through most tours (there before the Phaser port too). The aim: standing still scores clearly worse. Nothing kills the player by rule; only hits end a run. Of the ways to make the player move (enemy pressure, pickups, hazards, a movement-tied weapon) the author chose hazards first; the others wait in `POSTPONED.md`.
 
-- **Strike:** an enemy bombardment of a circle on the field. It first shows as a harmless **warning** (a thin amber ring filling inwards), then goes **live** for a few seconds (a solid glowing amber zone). Amber stands out against the cold palette. With reduced motion the ring does not animate its fill: it shows, then goes solid.
+- **Strike:** an enemy bombardment of a circle on the field. It first shows as a harmless **warning** (a thin amber ring filling inwards), then goes **live** for a moment (a solid glowing amber zone; 1 s, see the numbers below). Amber stands out against the cold palette. With reduced motion the ring does not animate its fill: it shows, then goes solid.
 - **Hit:** being inside a live strike costs one armour point, with the same 1 s grace as any other hit (4.6).
 - **Volleys:** strikes come in volleys. Each volley has one **aimed** strike, centred at a random point near where the player stands when it shows (so it covers a player who stands still only part of the time), plus **random** strikes anywhere on the field, including on the player. A volley has no random strikes at first; they are added as the years add up.
 - **When:** from tour 1, the first volley a few seconds into a tour (after the enemies start), then volleys more often as the years add up.
@@ -95,7 +95,7 @@ Decided in a Q&A with the author on 2026-12-19, after the playtest note that sta
 - **Check before the playtest:** a one-off run of a bot that never moves, over 20 seeds, reporting how many tours it survives. Not an automated test; the author's playtest decides.
 - **First-guess numbers** (in `sim/tuning.js`): radius 34; warning 1.2 s, live 1 s; first volley 4 s into a tour; a volley every 8 s at 0 years, more often as the years add up, never more often than every 2.5 s (about 6 in tour 1); one random strike per 250 years, at most 4; the aimed strike's centre up to 90 from the player.
 - **Changed with the build** (author, 2026-12-19): the numbers first agreed (live 2 s, a volley every 6 s, scatter 50) killed a player who never moves in tour 1 on all 20 seeds of the bot check, against the aim that standing still should score worse, not die on a clock. With live 1 s (no more than one hit a strike, as the hurt grace is 1 s), scatter 90 and a volley every 8 s, that bot dies in tour 3 on the median (1 to 8); a bot that only steps out of strikes dies in tour 4 on the median, as a bot that never moved did before strikes.
-- **Built** in its own pull request, with the author's note as a playtest log row. In the simulation: `strikes` (`{x, y, age}`) and `strikeT` in the state, the events `volleyShown` and `volleyLanded`, `hurt` and `died` with `by: 'strike'`, and `HAZARDS` for the words; a strike hits when the player's centre is inside its circle.
+- **Built** in its own pull request, with the author's note as a playtest log row. In the simulation: `strikes` (`{x, y, age}`) and `strikeT` in the state, the events `volleyShown` and `volleyLanded`, `hurt` and `died` with `by: 'strike'`, and `OTHER_KILLERS` for the words; a strike's age counts whole ticks (`isLive`), so its end never drifts against the hurt grace; a strike hits when the player's centre is inside its circle.
 
 ## 5. Decorative frame
 `frame.css`, loaded only when the game opens. CSS and inline SVG only.
@@ -233,7 +233,7 @@ Long Tour moves from KAPLAY to Phaser 4, in the three layers of *The Weight of t
   - **Invariants, every tick:** JSON round-trip, `step` never changes its input, same seed and actions give the same run, armour between 0 and `armourMax`, years and tour never go down, the player in bounds, unique enemy ids, no locked kind on the field, an empty field in `card` and `pick`, and a valid `mode`. If the suite takes over about 10 s in CI, the round-trip and no-change checks run every 10th tick, and this section says so. **They do** (2026-12-19): checking every tick took the suite to about 10 s on a 4-core machine already; picks and resizes are still checked every time.
   - every key `text.js` must cover has words.
   - a Node test for `input.js`, on logic only.
-- **Browser scenarios:** GM-25 to GM-31 keep their ids and Gherkin text; only `tests/steps.js` changes.
+- **Browser scenarios:** GM-25 to GM-31 keep their ids and Gherkin text; only `tests/steps.js` changes. (Later, with strikes (4.8), GM-31's sound list gained the strike sounds.)
   - steps read `mode` and `end`; GM-28 clicks the second `[data-upgrade]` button; GM-30 checks the player against `w, h`.
   - `__gameState()` is the simulation state with no `ui` part; `CLOCKED` stays `__gameState().t > 0`.
   - "fast" and "very fast" both mean speed 30.

@@ -76,10 +76,10 @@ export function fieldScene(Phaser, view) {
        live, a solid glowing amber zone. */
     strike(g, k, t) {
       const K = T.strike, R = K.r;
-      if (k.age < K.warn) {
+      if (!S.isLive(k)) {
         g.lineStyle(1.5, C.strike, 0.9); g.strokeCircle(k.x, k.y, R);
         if (!view.reducedMotion) {
-          const w = R * k.age / K.warn;   // the filled band grows from the edge to the centre
+          const w = R * Math.min(1, S.strikeAge(k) / K.warn);   // the filled band grows from the edge to the centre
           if (w > 0.5) { g.lineStyle(w, C.strike, 0.22); g.strokeCircle(k.x, k.y, R - w / 2); }
         }
         return;
