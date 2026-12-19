@@ -26,6 +26,10 @@ function glow(g, x, y, r0, r1, c, a) {
   const each = 1 - Math.pow(1 - Math.min(a, 0.99), 1 / GLOW_STEPS);
   for (let i = 0; i < GLOW_STEPS; i++) { g.fillStyle(c, each); g.fillCircle(x, y, r1 - (r1 - r0) * i / GLOW_STEPS); }
 }
+/* The nebulae's texture reaches this far past the play area (world units), so the parallax never shows its edge. */
+const NEBULA_MARGIN = 24;
+/* A colour number as a CSS colour with alpha a, for the nebulae's canvas. */
+const rgba = (c, a) => `rgba(${c >> 16 & 255},${c >> 8 & 255},${c & 255},${a})`;
 /* Points along a tilted ellipse (radii rx, ry, turned by tilt) from angle from to angle to. */
 function ellipse(x, y, rx, ry, tilt, from, to, n = 24) {
   const pts = [], ct = Math.cos(tilt), st = Math.sin(tilt);
@@ -46,12 +50,19 @@ export function fieldScene(Phaser, view) {
       this.stars = Array.from({length: 70}, () => ({x: rnd(), y: rnd(), s: 0.6 + rnd() * 1.4, p: rnd() * 6.28}));
       this.systems = new Map();
       this.drift = 0;   // the wreckage's own clock: it stops in a stasis tour and with reduced motion
+      // the nebulae, under everything else: drawn once per system into a canvas texture (nebulae()), not every frame, as a
+      // few large soft clouds cost the most to fill; one image for the last tour's system as it goes in travel, one for this
+      this.nebulaKeys = new Set();
+      this.nebulaImgs = [0, 1].map(() => this.add.image(0, 0, '__DEFAULT').setOrigin(0).setVisible(false));
       this.g = this.add.graphics();
       this.shake = 0; this.shakes = view.shakes;
       this.refit = () => view.fit(this.cameras.main);
       this.refit();
       this.scale.on('resize', this.refit);
-      this.events.once('shutdown', () => this.scale.off('resize', this.refit));
+      this.events.once('shutdown', () => {
+        this.scale.off('resize', this.refit);
+        for (const k of this.nebulaKeys) this.textures.remove(k);
+      });
     }
 
     update(time, delta) {
@@ -132,15 +143,21 @@ export function fieldScene(Phaser, view) {
       const off = d => ({x: px * L.parallax[d], y: py * L.parallax[d]});
       const tint = c => frozen ? mix(c, SKY.drained, 0.75) : c;
       const depth = {mid: off('mid'), near: off('near')};
+      for (const img of this.nebulaImgs) img.setVisible(false);
       if (travelling && s.tour > 1) {   // the last tour's system goes as the new one comes
         const a = still ? 1 - f : 1 - f / L.travelFadeOut;
         const last = this.system(s.tour - 1);
-        if (a > 0) { this.drawSystem(g, s, last, {a, starA: a, grow: 1, hole: 1, years: before, tint, depth}); if (last.edge) edges.push([last.edge, a]); }
+        if (a > 0) {
+          this.nebulae(this.nebulaImgs[0], s, s.tour - 1, a, frozen, depth.mid);
+          this.drawSystem(g, s, last, {a, starA: a, grow: 1, hole: 1, years: before, tint, depth});
+          if (last.edge) edges.push([last.edge, a]);
+        }
       }
       const a = travelling ? (still ? f : ease) : 1;
       // the collapsar grows over the tour (frozen at its start in a stasis tour); on the card and the choice the ship is there
       const hole = travelling || frozen ? 0 : fight ? clamp01(s.tourT / T.tourSeconds) : 1;
       const sys = this.system(s.tour);
+      this.nebulae(this.nebulaImgs[1], s, s.tour, a, frozen, depth.mid);
       this.drawSystem(g, s, sys, {a, starA: travelling && !still ? 1 : a, grow: travelling && !still ? 0.04 + 0.96 * ease : 1,
         hole, years: shownYears, tint, depth});
       if (sys.edge) edges.push([sys.edge, a]);
@@ -172,14 +189,37 @@ export function fieldScene(Phaser, view) {
       }
     }
 
-    /* One system: nebulae, the star, the collapsar, the planets, the big planet, the wreckage. a fades the whole, starA the
+    /* A system's nebulae (idea 73), shown on img: soft clouds with real radial gradients, drawn once per tour, drained or
+       not, and size of the play area into a canvas texture (world units, a pixel each: the clouds are soft), then moved with the mid
+       depth and faded by a. Only this tour's and the last tour's textures are kept. */
+    nebulae(img, s, tour, a, frozen, o) {
+      const sys = this.system(tour);
+      if (!sys.nebulae.length) return;
+      const M = NEBULA_MARGIN, w = Math.round(s.w), h = Math.round(s.h), key = `lt-nebulae-${tour}-${frozen ? 1 : 0}-${w}x${h}`;
+      if (!this.textures.exists(key)) {
+        const keep = k => k.endsWith(`-${w}x${h}`) && (k.startsWith(`lt-nebulae-${s.tour}-`) || k.startsWith(`lt-nebulae-${s.tour - 1}-`));
+        for (const k of this.nebulaKeys) if (!keep(k)) {
+          this.textures.remove(k); this.nebulaKeys.delete(k);
+        }
+        const tex = this.textures.createCanvas(key, w + 2 * M, h + 2 * M), ctx = tex.getContext(), A = view.look.sky.nebulaA;
+        for (const n of sys.nebulae) {
+          const c = frozen ? mix(n.color, SKY.drained, 0.75) : n.color;
+          for (const b of n.blobs) {
+            const x = n.x * w + b.x + M, y = n.y * h + b.y + M, gr = ctx.createRadialGradient(x, y, 0, x, y, b.r);
+            gr.addColorStop(0, rgba(c, A)); gr.addColorStop(1, rgba(c, 0));
+            ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, b.r, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        tex.refresh();
+        this.nebulaKeys.add(key);
+      }
+      img.setTexture(key).setPosition(o.x - M, o.y - M).setDisplaySize(w + 2 * M, h + 2 * M).setAlpha(a).setVisible(true);
+    }
+
+    /* One system (its nebulae are in nebulae()): the star, the collapsar, the planets, the big planet, the wreckage. a fades the whole, starA the
        star, grow its size (travel), hole the collapsar's growth; years (the tour's) give the sky's age. */
     drawSystem(g, s, sys, {a, starA, grow, hole, years, tint, depth}) {
       const aged = stage(years), K = view.look.sky, o = depth.mid;
-      for (const n of sys.nebulae) {
-        const x = n.x * s.w + o.x, y = n.y * s.h + o.y, c = tint(n.color);
-        for (const b of n.blobs) glow(g, x + b.x, y + b.y, 0, b.r, c, K.nebulaA * a);
-      }
       const st = sys.star, sx = st.x * s.w + o.x, sy = st.y * s.h + o.y, r = Math.max(1, st.r * grow), c = tint(SKY.stars[st.kind]);
       glow(g, sx, sy, r * 0.5, r * 3.2, c, 0.45 * starA);
       g.fillStyle(c, 0.95 * starA); g.fillCircle(sx, sy, r);
