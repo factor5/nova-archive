@@ -48,6 +48,7 @@ export function fieldScene(Phaser, view) {
         g.lineStyle(1, C.stasisLine, 0.18);
         for (let x = ((t * 8) % 30) - 30; x < s.w; x += 30) g.lineBetween(x, 0, x, s.h);
       }
+      for (const k of s.strikes) this.strike(g, k, t);
       for (const b of s.enemyShots) {
         g.fillStyle(C.warn, 0.25); g.fillCircle(b.x, b.y, 7);
         g.fillStyle(C.warn, 1); g.fillCircle(b.x, b.y, 3.5);
@@ -69,6 +70,23 @@ export function fieldScene(Phaser, view) {
         g.fillStyle(C.player, 1); g.fillCircle(p.x, p.y, T.playerR);
         g.lineStyle(2.5, C.amber, 1); g.strokeCircle(p.x, p.y, T.playerR);
       }
+    }
+
+    /* A strike (README 4.8): while warning, a thin amber ring that fills inwards (with reduced motion it only shows); then,
+       live, a solid glowing amber zone. */
+    strike(g, k, t) {
+      const K = T.strike, R = K.r;
+      if (k.age < K.warn) {
+        g.lineStyle(1.5, C.strike, 0.9); g.strokeCircle(k.x, k.y, R);
+        if (!view.reducedMotion) {
+          const w = R * k.age / K.warn;   // the filled band grows from the edge to the centre
+          if (w > 0.5) { g.lineStyle(w, C.strike, 0.22); g.strokeCircle(k.x, k.y, R - w / 2); }
+        }
+        return;
+      }
+      g.fillStyle(C.strike, 0.16); g.fillCircle(k.x, k.y, R + 6);
+      g.fillStyle(C.strike, 0.42); g.fillCircle(k.x, k.y, R);
+      g.lineStyle(2.5, C.strike, 1); g.strokeCircle(k.x, k.y, R);
     }
 
     enemy(g, s, e, t) {

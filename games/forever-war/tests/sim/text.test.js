@@ -18,8 +18,8 @@ test('an intel line for every trait, a name and a description for every upgrade'
   for (const u of S.UPGRADES) assert.ok(W.UPGRADE[u] && W.UPGRADE[u].name && W.UPGRADE[u].desc, u);
 });
 
-test('a game-over heading for every kind of enemy, in and out of a stasis field, each with its tip', () => {
-  for (const k of S.KINDS) for (const stasis of [false, true]) {
+test('a game-over heading for every kind of enemy and every hazard, in and out of a stasis field, each with its tip', () => {
+  for (const k of [...S.KINDS, ...S.HAZARDS]) for (const stasis of [false, true]) {
     const h = W.killed(k, stasis);
     assert.ok(h && h.startsWith('Killed in action'), `${k} ${stasis}`);
     assert.ok(TIPS[h], `tip for "${h}"`);

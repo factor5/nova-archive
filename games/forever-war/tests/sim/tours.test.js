@@ -2,10 +2,10 @@
    waits for a pick, which starts the next tour. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {S, T, run, play, ticks, until, nearTourEnd, noSpawns, toPick, ticksFor, STILL} from './helpers.js';
+import {S, T, run, play, ticks, until, nearTourEnd, noSpawns, noStrikes, toPick, ticksFor, STILL} from './helpers.js';
 
 test('a tour ends after tourSeconds with a jump that adds jumpMin to jumpMax years', () => {
-  const {state, events} = until(noSpawns(run()), s => s.mode !== 'fight');
+  const {state, events} = until(noStrikes(noSpawns(run())), s => s.mode !== 'fight');
   assert.equal(state.mode, 'card');
   assert.equal(state.tourTick, ticksFor(T.tourSeconds));
   const j = events.find(e => e.type === 'jumped');

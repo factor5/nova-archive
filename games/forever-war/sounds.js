@@ -1,10 +1,10 @@
 /* Long Tour sounds and vibration, made in code with the engine's audio service (games/engine/audio.js).
-   One-shots: rifle shot, hit, kill, your armour hit, blade swing, enemy shot, the jump, an upgrade pick, killed in action.
+   One-shots: rifle shot, hit, kill, your armour hit, blade swing, enemy shot, a strike volley's warning and landing, the jump, an upgrade pick, killed in action.
    One continuous layer: a low ship's hum on the start screen. Levels: S in tuning.js.
    Phone speakers play little below about 150 Hz, so the low sounds carry their weight in the harmonics above that. */
 import {S} from './tuning.js';
 
-const NONE={phase(){},shot(){},hit(){},kill(){},hurt(){},swing(){},enemyShot(){},jump(){},pick(){},kia(){},stop(){},events(){}};
+const NONE={phase(){},shot(){},hit(){},kill(){},hurt(){},swing(){},enemyShot(){},strikeWarn(){},strikeLand(){},jump(){},pick(){},kia(){},stop(){},events(){}};
 
 export function sounds(a){
   if(!a)return NONE;
@@ -32,6 +32,13 @@ export function sounds(a){
     },
     swing(){a.play('swing',()=>{a.noise({filter:'bandpass',f:1200,f1:3200,q:2,dur:0.14,gain:S.swing,attack:0.03})})},
     enemyShot(){a.play('enemy-shot',()=>{a.tone({type:'sine',f:420,f1:900,dur:0.18,gain:S.enemyShot})})},
+    strikeWarn(){a.play('strike-warn',()=>{a.tone({type:'sine',f:660,dur:0.16,gain:S.strikeWarn,attack:0.03});a.tone({type:'sine',f:660,dur:0.16,gain:S.strikeWarn,attack:0.03,at:0.24})})},   // soft warning tone
+    strikeLand(){   // low thud as a volley goes live
+      a.play('strike-land',()=>{
+        a.tone({type:'triangle',f:120,f1:50,dur:0.35,gain:S.strikeLand,lp:500});
+        a.noise({filter:'lowpass',f:400,f1:120,dur:0.3,gain:S.strikeLand*0.6});
+      });
+    },
     jump(){   // rising whoosh into the collapsar
       a.play('jump',()=>{
         a.noise({filter:'bandpass',f:300,f1:2600,q:1.5,dur:1.1,gain:S.jump,attack:0.4});
@@ -55,4 +62,4 @@ export function sounds(a){
 }
 
 /* Which sound each simulation event plays; tourStarted plays none. */
-const ON={fired:'shot',hit:'hit',killed:'kill',hurt:'hurt',swung:'swing',enemyFired:'enemyShot',jumped:'jump',picked:'pick',died:'kia'};
+const ON={fired:'shot',hit:'hit',killed:'kill',hurt:'hurt',swung:'swing',enemyFired:'enemyShot',volleyShown:'strikeWarn',volleyLanded:'strikeLand',jumped:'jump',picked:'pick',died:'kia'};

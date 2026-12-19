@@ -49,7 +49,7 @@ function checked(prev, a) {
   assert.equal(new Set(ids).size, ids.length, 'unique enemy ids');
   const open = ['basic', ...S.unlocked(s.years)];
   for (const e of s.enemies) assert.ok(open.includes(e.kind) || (e.kind === 'piece' && open.includes('splitter')), `locked ${e.kind}`);
-  if (s.mode !== 'fight') assert.equal(s.enemies.length + s.shots.length + s.enemyShots.length, 0, 'an empty field off the fight');
+  if (s.mode !== 'fight') assert.equal(s.enemies.length + s.shots.length + s.enemyShots.length + s.strikes.length, 0, 'an empty field off the fight');
   return s;
 }
 

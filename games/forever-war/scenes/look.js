@@ -5,6 +5,7 @@ export const C = {
   space: 0x0e121a, star: 0xdce4f0, player: 0xf0ece2, amber: 0xffb02e, ink: 0x080a0e,
   enemy: 0x60d6c4, enemyDk: 0x1e5a54, shield: 0xaaf0ff, warn: 0xff5a5a,
   stasis: 0x6e50a0, stasisLine: 0xb496e6, text: 0xe8eaee, dim: 0x969eaa, card: 0x262c38,
+  strike: 0xffb02e,   // strikes: the frame's amber, which stands out against the cold palette (README 4.8)
 };
 export const css = n => '#' + n.toString(16).padStart(6, '0');
 export const FONT = 'monospace';
