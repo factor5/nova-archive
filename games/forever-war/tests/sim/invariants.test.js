@@ -2,7 +2,7 @@
    the no-change check every DEEP-th tick, to keep the suite near 10 s): the state round-trips through JSON; step never changes
    the state it is given; the same seed and actions give the same run; armour stays between
    0 and its maximum; years and tour never go down; the player stays on the field; enemy ids are unique; no locked kind is on
-   the field; the field is empty while the card or the choice shows; the mode is valid. Every run must end before the cap. */
+   the field; the field is empty while the card, the choice or travel shows; the mode is valid. Every run must end before the cap. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {S, T, SEEDS, AREA} from './helpers.js';

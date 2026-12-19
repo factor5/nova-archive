@@ -7,7 +7,8 @@
 
    Actions (README 10.4):
      {type: 'tick', move: {x, y, amount}}   one fixed tick of TICK seconds; move is the shaped input (input.js)
-     {type: 'pick', card: 0|1}               only while the upgrade choice shows (mode 'pick')
+     {type: 'pick', card: 0|1}               only while the upgrade choice shows (mode 'pick'); it starts travel (mode 'travel'),
+                                             and the next tour starts when travel ends
      {type: 'resize', w, h}                  the play area in world units (shorter side tuning.side): scales every position
    After death (state.end) every action throws.
 
@@ -23,7 +24,7 @@ export const ACTION_TYPES = ['tick', 'pick', 'resize'];
 export const EVENT_TYPES = ['fired', 'hit', 'killed', 'hurt', 'swung', 'enemyFired', 'volleyShown', 'volleyLanded', 'jumped', 'picked',
   'tourStarted', 'died'];
 export const OTHER_KILLERS = ['strike'];   // what else can kill you besides an enemy kind (README 4.8)
-export const MODES = ['fight', 'card', 'pick'];
+export const MODES = ['fight', 'card', 'pick', 'travel'];
 export const TRAITS = ['fast', 'shielded', 'ranged', 'splitter'];   // in the order they unlock
 export const KINDS = ['basic', ...TRAITS, 'piece'];                 // a piece is what a splitter leaves behind
 export const UPGRADES = ['fire', 'damage', 'speed', 'armour', 'pierce', 'spread'];
@@ -44,6 +45,7 @@ export function newRun(seed, {w, h} = {}) {
     tick: 0, t: 0,                 // play time: ticks, and ticks / 60 in seconds
     tourTick: 0, tourT: 0,         // time in this tour
     cardTick: 0, cardT: 0,         // time the jump card has shown
+    travelTick: 0, travelT: 0,     // time travelling to the next tour's system (README 4.9)
     tour: 1, stasis: false, years: 0,
     player: {x: w / 2, y: h / 2, armour: T.armour, hurtT: 0},
     upgrades: Object.fromEntries(UPGRADES.map(u => [u, 0])),
@@ -179,8 +181,13 @@ function choose(s, card, ev) {
   if (u === 'armour') s.player.armour = Math.min(T.armourMax, s.player.armour + 1);
   ev.push({type: 'picked', upgrade: u});
   const roll = stream(s, 'stasisRng').float();   // one roll per tour, so the stream stays aligned with the tour number
-  s.tour++;
+  s.tour++;   // travel is already to the next tour: its number and stasis are known while the ship travels (README 4.9)
   s.stasis = s.tour >= T.stasisFrom && roll < T.stasisChance;
+  s.mode = 'travel'; s.travelTick = 0; s.travelT = 0;
+}
+
+/* Travel ends: the tour starts with a fresh timer and a grace before spawns. */
+function startTour(s, ev) {
   s.mode = 'fight'; s.tourTick = 0; s.tourT = 0; s.spawnT = T.graceSeconds; s.fireT = 0; s.swingT = 0;
   s.strikeT = T.strike.first;
   ev.push({type: 'tourStarted', tour: s.tour, stasis: s.stasis});
@@ -229,6 +236,11 @@ function tick(s, move, ev) {
     return;
   }
   if (s.mode === 'pick') return;
+  if (s.mode === 'travel') {   // nothing moves and no clock but play time runs; it cannot be skipped
+    s.travelTick++; s.travelT = s.travelTick * TICK;
+    if (s.travelT >= T.travelSeconds) startTour(s, ev);
+    return;
+  }
   s.tourTick++; s.tourT = s.tourTick * TICK;
   p.hurtT = Math.max(0, p.hurtT - dt);
 

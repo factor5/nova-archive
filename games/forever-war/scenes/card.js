@@ -18,9 +18,9 @@ export function createCard(layer, {onPick}) {
   let shown = '';
 
   return {
-    /* Show the card for this state; rebuilt only when the mode or the tour changes. */
+    /* Show the card for this state (only after a jump, until the pick); rebuilt only when the mode or the tour changes. */
     render(s) {
-      const key = s.mode === 'fight' || !s.jump ? '' : s.mode + ':' + s.tour;
+      const key = s.mode === 'fight' || s.mode === 'travel' || !s.jump ? '' : s.mode + ':' + s.tour;   // gone while travelling
       if (key === shown) return;
       shown = key;
       el.hidden = !key;
