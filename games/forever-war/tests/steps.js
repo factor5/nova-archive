@@ -6,9 +6,8 @@
 // "fast" and "very fast" both run at test speed 30: each Phaser frame is costly in the test browser, so fewer frames per run.
 import { expect } from '@playwright/test';
 import { Given } from '../../../tests/fixtures.js';
-import { state, phase, startPlaying, frames, waitGame } from '../../../tests/steps/games.js';
+import { state, phase, startPlaying, frames, waitGame, FAST } from '../../../tests/steps/games.js';
 
-const FAST = 30;
 /** Page time a whole run may take: longer than one condition usually needs. The game runs on the page clock the test owns
  *  (CLOCKED in tests/steps/games.js), so the waits below advance game time as they check. */
 const RUN = 120_000;
@@ -37,7 +36,7 @@ async function pickSafely(env) {
 }
 
 Given(/^I am playing "Long Tour" very fast with seed (\d+) from the The Forever War book page$/, async ({ env }, seed) => {
-  await startPlaying(env, 'Long Tour', FAST, seed);
+  await startPlaying(env, 'Long Tour', FAST['Long Tour'], seed);
 });
 
 Given(/^I drag to the left on the play area and hold$/, async ({ env }) => {
@@ -117,10 +116,14 @@ Given(/^I survive until tour (\d+)$/, async ({ env }, n) => {
   await waitMode(env, 'fight', n);
 });
 
-/** The simulation never says "blade": a stasis tour is the blade's tour (README 4.5). */
+/** The simulation never says "blade": in a stasis tour the blade swings (swungAt) and the rifle fires no shot (README 4.5). */
 Given(/^tour (\d+) is a stasis field and the weapon is the blade$/, async ({ env }, n) => {
-  const s = await state(env);
+  let s = await state(env);
   expect(s.tour === n && s.stasis && s.mode === 'fight', JSON.stringify(brief(s))).toBe(true);
+  const swung = await waitGame(env, n => { const s = window.__gameState(); return !!s.end || s.tour !== n || s.swungAt != null; }, n, RUN);
+  s = await state(env);
+  expect(swung && s.tour === n && s.swungAt != null, `no blade swing in tour ${n}: ${JSON.stringify(brief(s))}`).toBe(true);
+  expect(s.shots, 'no rifle shots in a stasis field').toEqual([]);
 });
 
 Given(/^the tour goes on with the player on the screen$/, async ({ env }) => {

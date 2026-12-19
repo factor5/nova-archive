@@ -30,7 +30,7 @@ export function fieldScene(Phaser, view) {
       if (view.shakes !== this.shakes) { this.shakes = view.shakes; this.shake = view.look.shakeSeconds; }
       let ox = 0, oy = 0;
       if (this.shake > 0) {
-        this.shake = Math.max(0, this.shake - delta / 1000);
+        this.shake = Math.max(0, this.shake - delta / 1000 * this.time.timeScale);   // the engine sets timeScale to the test speed
         const px = view.look.shakePx * this.shake / view.look.shakeSeconds, perUnit = view.dpr() / (cam.zoom || 1);   // CSS pixels to world units
         ox = (this.rnd() - 0.5) * px * perUnit; oy = (this.rnd() - 0.5) * px * perUnit;
       }
