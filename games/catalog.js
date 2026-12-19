@@ -161,6 +161,7 @@ export default [
   "genre": "Top-down shooter",
   "blurb": "Survive tour after tour while every jump home costs decades, and the enemy uses those years better than you.",
   "status": "released",
+  "renderer": "phaser",
   "scoreLabel": "Years",
   "background": "#0e121a",
   "frame": true,
