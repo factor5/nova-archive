@@ -10,7 +10,8 @@ Size is the agent's rough guess: **S** small, **M** medium, **L** large. Reduced
 
 | Ideas | Status |
 |---|---|
-| L (71 to 78), backgrounds | Picked by the author for a Q&A (2026-12-19): "I like all of them" |
+| L (71 to 78), backgrounds | Decided in a Q&A with the author (2026-12-19), with the author's addition of travel after a jump: `README.md` 4.9 (77b, a base edge, waits in `POSTPONED.md`) |
+| 80, blue shift after a jump | Part of travel (`README.md` 4.9) |
 | The nine postponed ideas (below) | Their trigger, the next playtest, has come; the author's call is still open |
 | Everything else | Not picked yet |
 
