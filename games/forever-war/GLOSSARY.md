@@ -36,6 +36,14 @@ _Avoid_: Results screen, summary, interstitial
 The two upgrades offered after the **jump card**, of which the soldier takes one.
 _Avoid_: Shop, level-up screen, perk pick
 
+**Travel**:
+The slow leg after the **upgrade choice**, from the collapsar to the next **tour**'s **system**, at near light speed; the soldier cannot move and the **tour** has not started.
+_Avoid_: Warp, cutscene, loading, transition
+
+**System**:
+The star, planets and nebulae behind the field in one **tour**; every **tour** has its own.
+_Avoid_: Level, map, stage, background
+
 ### In play
 
 **Strike**:

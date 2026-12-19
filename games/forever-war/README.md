@@ -98,6 +98,32 @@ Decided in a Q&A with the author on 2026-12-19, after the playtest note that sta
 - **Changed with the build** (author, 2026-12-19): the numbers first agreed (live 2 s, a volley every 6 s, scatter 50) killed a player who never moves in tour 1 on all 20 seeds of the bot check, against the aim that standing still should score worse, not die on a clock. With live 1 s (no more than one hit a strike, as the hurt grace is 1 s), scatter 90 and a volley every 8 s, that bot dies in tour 3 on the median (1 to 8); a bot that only steps out of strikes dies in tour 4 on the median, as a bot that never moved did before strikes.
 - **Built** in its own pull request, with the author's note as a playtest log row. In the simulation: `strikes` (`{x, y, age}`) and `strikeT` in the state, the events `volleyShown` and `volleyLanded`, `hurt` and `died` with `by: 'strike'`, and `OTHER_KILLERS` for the words; a strike's age counts whole ticks (`isLive`), so its end never drifts against the hurt grace; a strike hits when the player's centre is inside its circle.
 
+### 4.9 Skies and travel (decided 2026-12-19, not built yet)
+Decided in a Q&A with the author on 2026-12-19, from the visual ideas list (group L, ideas 71 to 78, "I like all of them") and the author's own addition: in the book the jump through the collapsar is instant, but the ship then travels through normal space to the destination system, and the author wants that leg shown for 2 or 3 seconds after the jump. Two builds, each in its own PR, with a playtest between them. Every number below is a first guess in a tuning file, checked by the author's playtests, not by tests.
+
+**Rules for the whole background:**
+- It stays quiet: dim and low contrast, nothing brighter than today's stars, and it never uses amber or red (strikes and enemy shots) or the enemy teal. Gameplay reads first.
+- Each **tour** has its own **system**, from the run's seed and the tour number through the looks generator (`scenes/look.js`), never the rules' streams: the same seed always shows the same skies.
+- Looks only: nothing in the background changes a rule.
+
+**Build 1: a system per tour, and travel**
+- **System (71):** one star, a red dwarf, orange, yellow, white or blue giant, near an edge or a corner and partly off-screen, never behind the centre; 0 to 3 planets, some with a ring or a moon.
+- **Nebulae (73):** none in some tours; in others one or two large, soft, very faint clouds in cold colours (blue, violet, grey-green).
+- **Parallax (74):** three depths: far stars (barely move), nebulae and planets, near stars (move most). They shift a few world units at most against the player's movement, never enough to look like the field scrolls. None with reduced motion. The stars keep twinkling.
+- **Stasis sky (78):** the tour's system, drained to violet and frozen (no twinkling, no parallax); the drifting stasis lines stay as the clear signal.
+- **Travel (the author's addition):** a new step in the rules, after the upgrade choice and before the tour starts, so the order is jump card, upgrade choice, travel, tour. The tour clock, spawns and strikes do not run during it. It lasts 2.5 s, cannot be skipped, and the soldier cannot move: the ship stays where it was, drawn with its thruster facing the way of travel; the HUD stays.
+- **What travel shows:** the next system's star starts as a dot and grows into its place, the stars stream outwards slowly and come to a stop, and the light's blue shift fades back to normal as the ship slows (idea 80). Travel is how the new sky arrives. With reduced motion there is no streaming: the new sky fades in over the same time.
+- **Travel line:** one line at random during travel, in `scenes/text.js` (approved by the author): "Decelerating from the collapsar.", "Months of ship's time to the system.", "Braking at nine-tenths of light.", "Home grows older while we brake.", "A dot ahead becomes a sun.", "Ship's clock: weeks. Home's clock: years.", "Coasting in on the last of the burn.", "Every metre of braking costs them a season."
+- **Sound:** none changed. Sound for skies and travel is its own story later (author).
+
+**Build 2: the story layer** (after the author has played build 1)
+- **Collapsar (72):** during a tour the ship is heading for the next collapsar: a dark disc with a pale blue-white ring of glowing matter (not orange) in a corner, growing slowly over the tour. Frozen in a stasis tour.
+- **The sky ages (75):** three stages at the enemy traits' years: calm below 250 years, drifting wreckage from 250, scorched dark planets and debris rings from 700. No fire.
+- **The distant war (76):** tiny pale flashes and thin tracer lines far off, white and pale blue only; rare in tour 1, more often as the years add up; none in a stasis tour.
+- **Planet edge (77):** the curved edge of a dark planet along one side of the field in about 1 tour in 4, at most an eighth of the short side. A base's edge waits in `POSTPONED.md`.
+
+**Tests** (section 8, with each build): Node tests that the order is card, pick, travel, fight; that the tour clock, spawns and strikes do not run during travel; and that the same seed and tour give the same system. Browser steps that go through tours wait for the fight to start, never a fixed time. No tests on sizes, counts or durations, and none on how things look.
+
 ## 5. Decorative frame
 `frame.css`, loaded only when the game opens. CSS and inline SVG only.
 - Palette: gunmetal grey, amber, off-white.
