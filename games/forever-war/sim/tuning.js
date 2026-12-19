@@ -29,11 +29,11 @@ export default {
 
   // strikes (README 4.8): volleys of circles that warn, then go live; one aimed near the player, random ones as the years add up
   strike: {
-    r: 34, warn: 1.2, live: 2,            // radius; seconds warning, then seconds live
-    first: 4, every: 6, min: 2.5,         // first volley this far into a tour; then every / (1 + years/years), never below min
+    r: 34, warn: 1.2, live: 1,            // radius; seconds warning, then seconds live
+    first: 4, every: 8, min: 2.5,         // first volley this far into a tour; then every / (1 + years/years), never below min
     years: 600,
     perYears: 250, randomMax: 4,          // one random strike per this many years, at most randomMax
-    scatter: 50,                          // the aimed strike's centre lands up to this far from the player
+    scatter: 90,                          // the aimed strike's centre lands up to this far from the player
   },
 
   // upgrades
