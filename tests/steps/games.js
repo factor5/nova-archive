@@ -30,7 +30,7 @@ export const state = env => env.page.evaluate(() => window.__gameState && window
 /** The player's x in a game's state: top level on the KAPLAY games, in player on a simulation's state (Long Tour). */
 export const playerX = s => (s.player ? s.player.x : s.x);
 /** The test-hook speed of "fast": 3, or a game's own where a Phaser frame's cost needs fewer frames per run. */
-const FAST = { 'Long Tour': 30 };
+export const FAST = { 'Long Tour': 30 };
 export const audio = env => env.page.evaluate(() => window.__gameAudio && window.__gameAudio());
 
 // ---------------------------------------------------------------- the test's own game clock
