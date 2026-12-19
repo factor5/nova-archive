@@ -9,7 +9,7 @@ const lastPoint = s => change(s, c => { c.player.armour = 1; });
 test('the last armour point lost ends the run, naming the killer', () => {
   const p = run().player;
   for (const kind of ['basic', 'fast', 'shielded', 'splitter']) {
-    const s = holdFire(withEnemy(lastPoint(noSpawns(change(run(), c => { c.years = 321; }))), kind, p.x + T.playerR, p.y));
+    const s = holdFire(withEnemy(lastPoint(noSpawns(change(run(), c => { c.years = T.jumpMax; }))), kind, p.x + T.playerR, p.y));
     const r = ticks(s, 1);
     assert.deepEqual(r.state.end, {by: kind, stasis: false});
     const died = r.events.find(e => e.type === 'died');

@@ -183,7 +183,7 @@ Long Tour moves from KAPLAY to Phaser 4, in the three layers of *The Weight of t
 - **Touch:** the canvas's own pointer events (`pointerdown`, `pointermove`, `pointerup`, `pointercancel`, with pointer capture), positions in CSS pixels, as today. Phaser input is not used. One thumb: a second finger is ignored.
 - **Keyboard:** the game's own `window` keydown and keyup listeners, read by `e.key` (arrows, WASD). Held keys are cleared on blur and when play stops. While a finger is on the joystick, the joystick wins. Keys 1 and 2 send `pick`, only while the upgrade choice shows. Reading keys by position (`e.code`) is postponed.
 - **`input.js`** returns the shaped move: a unit direction `x, y` (or zero) and `amount` 0 to 1, with the dead zone, curve and keyboard diagonals applied. `game.js` reads it every tick.
-- **The joystick lets go** when the jump card appears, on pause, when play stops and on blur. It is drawn on the HUD's camera, so it never shakes and keeps today's size in CSS pixels.
+- **The joystick lets go** when the jump card appears, on pause, when play stops and on blur (`input.js`: `letGo()` for the card and pause, `release()`, which also clears held keys, when play stops). It is drawn on the HUD's camera, so it never shakes and keeps today's size in CSS pixels.
 - `destroy()` removes every listener.
 
 ### 10.6 Drawing, HTML layer and look ([HTML or Phaser](https://github.com/factor5/nova-archive/issues/137), [look](https://github.com/factor5/nova-archive/issues/139), research [drawing](https://github.com/factor5/nova-archive/issues/134))
@@ -199,7 +199,7 @@ Long Tour moves from KAPLAY to Phaser 4, in the three layers of *The Weight of t
   - every state is built by the real simulation and then given a named `change`; numbers come from `sim/tuning.js`, and no statistical tests.
   - a contact during hurt grace knocks back but costs no armour, as today.
   - **Scripted player:** a seeded wander (a new direction and amount every half second from its own stream, a random card), over 20 seeds, capped at about 30 tours, and each run must end before the cap.
-  - **Invariants, every tick:** JSON round-trip, `step` never changes its input, same seed and actions give the same run, armour between 0 and `armourMax`, years and tour never go down, the player in bounds, unique enemy ids, no locked kind on the field, an empty field in `card` and `pick`, and a valid `mode`. If the suite takes over about 10 s in CI, the round-trip and no-change checks run every 10th tick, and this section says so.
+  - **Invariants, every tick:** JSON round-trip, `step` never changes its input, same seed and actions give the same run, armour between 0 and `armourMax`, years and tour never go down, the player in bounds, unique enemy ids, no locked kind on the field, an empty field in `card` and `pick`, and a valid `mode`. If the suite takes over about 10 s in CI, the round-trip and no-change checks run every 10th tick, and this section says so. **They do** (2026-12-19): checking every tick took the suite to about 10 s on a 4-core machine already; picks and resizes are still checked every time.
   - every key `text.js` must cover has words.
   - a Node test for `input.js`, on logic only.
 - **Browser scenarios:** GM-25 to GM-31 keep their ids and Gherkin text; only `tests/steps.js` changes.

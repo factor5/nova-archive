@@ -26,12 +26,16 @@ test('one fired event per volley, and a kill once the shot lands', () => {
   assert.equal(r.events.filter(e => e.type === 'killed').length, 1);
 });
 
-test('a shielded enemy takes two hits', () => {
+test('a shielded enemy takes as many hits as its hit points need', () => {
   const s = withEnemy(base(), 'shielded', P().x + T.range / 2, P().y);
-  const r = until(s, x => x.enemies.length === 0);
-  assert.deepEqual(r.events.filter(e => e.type === 'hit' || e.type === 'killed').map(e => e.type), ['hit', 'killed']);
-  const strong = until(withUpgrade(s, 'damage'), x => x.enemies.length === 0);
-  assert.deepEqual(strong.events.filter(e => e.type === 'hit' || e.type === 'killed').map(e => e.type), ['killed'], 'unless the damage is up');
+  const blows = (st, dmg) => {
+    const r = until(st, x => x.enemies.length === 0);
+    const want = Math.ceil(T.shielded.hp / dmg);
+    assert.deepEqual(r.events.filter(e => e.type === 'hit' || e.type === 'killed').map(e => e.type),
+      [...Array(want - 1).fill('hit'), 'killed']);
+  };
+  blows(s, 1);
+  blows(withUpgrade(s, 'damage'), 1 + T.up.damage);
 });
 
 test('a killed splitter leaves its pieces, named in the killed event', () => {
@@ -75,7 +79,7 @@ test('a ranged enemy fires, and its shot costs armour', () => {
 });
 
 test('enemies close in on the player', () => {
-  const s = holdFire(withEnemy(base(), 'basic', P().x + 100, P().y, {still: false}));
+  const s = holdFire(withEnemy(base(), 'basic', P().x + T.range / 2, P().y, {still: false}));
   const after = ticks(s, 30).state;
   assert.ok(after.enemies[0].x < s.enemies[0].x);
 });

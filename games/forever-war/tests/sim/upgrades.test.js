@@ -70,7 +70,8 @@ test('spread: one more shot per volley', () => {
 test('piercing: a shot passes through one more enemy', () => {
   const p = run().player;
   let s = noSpawns(run());
-  for (const dx of [40, 60, 80]) s = withEnemy(s, 'basic', p.x + dx, p.y);
+  const gap = 3 * T.basic.r;   // in a row, apart, all within range
+  for (const i of [1, 2, 3]) s = withEnemy(s, 'basic', p.x + Math.min(i * gap, T.range * i / 4), p.y);
   const once = st => {   // one volley, followed until its shot is gone
     const r = ticks(st, 1);
     return until(holdFire(r.state), x => x.shots.length === 0).events.filter(e => e.type === 'killed').length;
