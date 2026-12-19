@@ -1,10 +1,9 @@
 ---
 name: wayfinder
-description: Plan a huge chunk of work (more than one agent session can hold) as a shared map of decision tickets kept as markdown files in plans/<effort>/, and resolve them one at a time until the way to the destination is clear.
-disable-model-invocation: true
+description: Plan a huge chunk of work (more than one agent session can hold) as a shared map of decision tickets on the repo's GitHub Issues, and resolve them one at a time until the way to the destination is clear.
 ---
 
-A loose idea has arrived, too big for one agent session, and wrapped in fog: the way from here to the **destination** isn't visible yet. Wayfinding is about finding that way, not charging at the destination. This skill charts the way as a **shared map** of markdown files in the repo, then works its **decision tickets** (questions whose resolution is a decision, not slices of a build to execute) one at a time until the route is clear.
+A loose idea has arrived, too big for one agent session, and wrapped in fog: the way from here to the **destination** isn't visible yet. Wayfinding is about finding that way, not charging at the destination. This skill charts the way as a **shared map** on this repo's GitHub Issues, then works its **decision tickets** (questions whose resolution is a decision, not slices of a build to execute) one at a time until the route is clear.
 
 The destination varies per effort, and naming it is the first act of charting: it shapes every ticket. In nova-archive it is usually a spec the author approves: a new game's decisions written into `games/<slug>/README.md`, a set of levels in `levels-spec.md`, or an app change written into the area README, ready for `/implement`. It can also be a decision to lock, or a change made in place (a data migration).
 
@@ -14,27 +13,21 @@ Wayfinder is **planning** by default, which is the house rule "no code before de
 
 ## Where the map lives
 
-Everything for one effort lives in `plans/<effort>/` (kebab-case, for example `plans/foundation-game/`). Markdown needs no version bump.
+The map is one issue labelled `wayfinder:map`; its tickets are its **sub-issues**. Every map and ticket also carries one **area label**: `game:<slug>` for a game, otherwise `app`, `engine`, `tests` or `data`. Blocking uses GitHub's native issue dependencies, so the issue page shows what is takeable. Every operation is a `gh api` REST command in [TRACKER.md](TRACKER.md) (`gh issue` and other porcelain fail in cloud sessions).
 
-```
-plans/<effort>/
-  map.md                 the map
-  01-<slug>.md           one file per ticket, numbered from 01, never reused
-  02-<slug>.md
-  research/<slug>.md     findings from research tickets
-```
+Issues need no branch, commit or version bump. Only the destination (and anything else committed, such as a prototype) goes through git.
+
+Maps charted before 2026-12-19 live as markdown in `plans/<effort>/`; they are all finished and stay as the record. New maps are issues.
 
 ## Refer by name
 
-Every map and ticket has a **name**: its title (the first `#` heading). In everything the author reads (your messages, the map's Decisions so far), refer to it by that name as a link to its file, never by a bare number or slug. A wall of `01, 02, 04` is illegible; names read at a glance.
+Every map and ticket is an issue, so it has a **name**: its title. In everything the author reads (your messages, the map's Decisions so far), refer to it by that name as a link to the issue, never by a bare `#number`. A wall of `#42, #43, #44` is illegible; names read at a glance.
 
 ## The map
 
-`plans/<effort>/map.md` is the canonical artifact. It is an **index**, not a store: it lists the decisions made and points at the tickets that hold their detail. A decision lives in exactly one place, its ticket, so the map never restates it, only gists it and links. Open tickets are **not** listed: they are the open files in the folder.
+The map issue is the canonical artifact. It is an **index**, not a store: it lists the decisions made and points at the tickets that hold their detail. A decision lives in exactly one place, its ticket, so the map never restates it, only gists it and links. Open tickets are **not** listed: they are the map's open sub-issues, found by query.
 
 ```markdown
-# <Effort name>
-
 ## Destination
 
 <what reaching the end of this map looks like: the spec, decision, or change this effort is finding its way to, and the file it will land in. One or two lines; every session orients to it before choosing a ticket.>
@@ -45,9 +38,9 @@ Every map and ticket has a **name**: its title (the first `#` heading). In every
 
 ## Decisions so far
 
-<!-- the index: one line per resolved ticket, enough to judge relevance, then open the link for the detail -->
+<!-- the index: one line per closed ticket, enough to judge relevance, then open the link for the detail -->
 
-- [<ticket title>](01-<slug>.md): <one-line gist of the answer>
+- [<ticket title>](<issue url>): <one-line gist of the answer>
 
 ## Not yet specified
 
@@ -60,32 +53,26 @@ Every map and ticket has a **name**: its title (the first `#` heading). In every
 
 ## Tickets
 
-Each ticket is a file `plans/<effort>/NN-<slug>.md`, sized to one agent session:
+Each ticket is a sub-issue of the map, sized to one agent session. Its title is the question as a name; its body:
 
 ```markdown
-# <Ticket title>
-
-Type: grilling
-Status: open
-Blocked by: 01, 03
-
 ## Question
 
 <the decision or investigation this ticket resolves>
 ```
 
-- **Type** is one of `research`, `prototype`, `grilling`, `task` (see [Ticket types](#ticket-types)). The body never states the type: read the line.
-- **Status** is `open`, `claimed (<branch>)`, `resolved` or `out of scope`.
-- **Blocked by** lists the numbers of tickets that must be resolved first (omit the line if none). A ticket is **unblocked** when every ticket it lists is `resolved`.
-- The **frontier** is every open, unblocked ticket that no session has claimed: the edge of the known. Lowest number first.
+- Its **type** is its `wayfinder:<type>` label, one of `research`, `prototype`, `grilling`, `task` (see [Ticket types](#ticket-types)). The body never states the type: read the label. `wayfinder:` labels and the area label are the only labels a map and its tickets carry.
+- A session **claims** a ticket by assigning it to the account driving the map, first, before any work. An open, unassigned ticket is unclaimed.
+- **Blocked by** is GitHub's native dependency. A ticket is **unblocked** when every ticket blocking it is closed.
+- The **frontier** is every open, unblocked, unassigned sub-issue: the edge of the known. First in the map's order wins.
 
-Assets made while resolving a ticket (research notes, a prototype branch, a screenshot) are linked from the ticket, not pasted in.
+The answer is not part of the body: it is the closing comment (see [Work through the map](#work-through-the-map)). Assets made while resolving a ticket (a research branch, a prototype branch, a screenshot) are linked from the issue, not pasted in.
 
 ## Ticket types
 
 Every ticket is either **HITL** (human in the loop, worked _with_ the author, who speaks for themselves) or **AFK**, driven by the agent alone. A HITL ticket only resolves through that live exchange; the agent never stands in for the author's side of it (a grilling agent that answers its own questions has broken this).
 
-- **Research** (AFK): reading documentation, third-party APIs, the book's public synopsis, or the repo itself to surface a fact a decision waits on. Resolved by a sub-agent that calls the Skill tool with "research", writing to `plans/<effort>/research/<slug>.md`. Use when knowledge outside the working directory is needed. This environment's network allows only some hosts; a finding that a source was unreachable is a valid answer.
+- **Research** (AFK): reading documentation, third-party APIs, the book's public synopsis, or the repo itself to surface a fact a decision waits on. Resolved by a sub-agent that calls the Skill tool with "research". A short finding goes straight into the answer comment; a long one goes on a pushed, never-merged `research/<slug>` branch from `origin/main` (no PR, so no bump or checks), linked from the answer. Use when knowledge outside the working directory is needed. This environment's network allows only some hosts; a finding that a source was unreachable is a valid answer.
 - **Prototype** (HITL): call the Skill tool with "prototype". Link the prototype and the author's verdict. Use when "how should it look" or "how should it behave" is the key question.
 - **Grilling** (HITL): conversation. The default case. Always call the Skill tool twice, for "grilling" and "domain-modeling".
 - **Task** (HITL or AFK): manual work that must happen before a _decision_ can be made: nothing to decide, prototype, or research, but the discussion is blocked until it's done (playing the current build on the phone, checking a service's free tier, measuring the data). The agent drives it alone where it can (AFK); otherwise it hands the author a precise checklist (HITL). Resolved when the work is done; the answer records what was done and any facts later tickets depend on (never a secret).
@@ -107,18 +94,11 @@ The map's **Not yet specified** section is where that dim view is written down: 
 
 The destination fixes the scope, so work beyond it is **out of scope**: it isn't fog. The scope rule in `games/README.md` 9.3 (nothing beyond a game's core loop until the author has played it twice) puts menus, levels, story screens and achievements here for any game not yet played twice.
 
-When a ticket turns out to sit past the destination, set its `Status: out of scope` and leave one line in the map's **Out of scope** section: the gist plus why, linking the ticket. It stays out of **Decisions so far**, which records the route actually walked. Out-of-scope work never graduates; it returns only as a fresh effort with a new destination.
-
-## Git: one session, one branch, one ticket
-
-Follow CLAUDE.md: every session starts on a new branch from the latest `origin/main` (`/new-task`), commits in house style, runs `tools/check.sh fast` (these are docs-only changes), and pushes; a PR is opened only when the author asks. Because sessions start from `main`, a claim is visible to other sessions through the branch name:
-
-- Name a ticket session's branch `wayfinder-<effort>-<NN>-<slug>`. Before choosing a ticket, `git fetch origin` and treat any ticket with such a remote branch as claimed.
-- Commit subjects: `docs: <Effort> map charted (<destination in a few words>)`, `docs: <Effort> <ticket title> resolved (<one-line gist>)`.
+When a ticket turns out to sit past the destination, comment why, close it as not planned, and leave one line in the map's **Out of scope** section: the gist plus why, linking the ticket. It stays out of **Decisions so far**, which records the route actually walked. Out-of-scope work never graduates; it returns only as a fresh effort with a new destination.
 
 ## Invocation
 
-Two modes. Either way, **never resolve more than one ticket per session**, except research tickets.
+Two modes. Either way, **never resolve more than one ticket per session**, except research tickets. The author may run unblocked tickets in parallel, so expect other sessions to edit the tracker too: re-read the map body right before you write it, and keep your edit to the lines your ticket owns.
 
 ### Chart the map
 
@@ -126,24 +106,24 @@ The author invokes with a loose idea.
 
 1. **Name the destination.** Call the Skill tool twice, for "grilling" and "domain-modeling", to pin down what this map is finding its way to and the file it will land in. The destination fixes the scope, so it's settled first.
 2. **Map the frontier.** Grill again, **breadth-first** this time: fan out across the whole space rather than deep on any one thread, surfacing the open decisions and the first steps takeable now. **If this surfaces no fog** (the way is already clear, the whole journey small enough for one session), you don't need a map: stop and suggest `/grill-me` then `/implement`.
-3. **Create the map** (`plans/<effort>/map.md`): Destination and Notes filled in, Decisions so far empty, the fog sketched into **Not yet specified**.
-4. **Create the tickets you can specify now**, then fill in the `Blocked by` lines in a **second pass**, once every ticket has its number. Everything you can't yet specify stays in the fog.
-5. **Fire the research sub-agents.** For each `research` ticket, start a sub-agent with a fresh context window that calls the Skill tool with "research" to resolve it in parallel; each writes its findings to `plans/<effort>/research/<slug>.md`, and you record the answers as in "Work through the map", step 4.
-6. Commit (`docs: <Effort> map charted …`), push, and stop: charting is one session's work; it hand-resolves nothing else.
+3. **Create the map** (labels `wayfinder:map` and the area label): Destination and Notes filled in, Decisions so far empty, the fog sketched into **Not yet specified**. Create it as soon as the destination is named, so the author's answers never live only in the conversation.
+4. **Create the tickets you can specify now** as sub-issues of the map, then wire blocking in a **second pass**, once every ticket has its id. Write cross-references in that pass too, with real numbers. Everything you can't yet specify stays in the fog.
+5. **Fire the research sub-agents.** For each `research` ticket, start a sub-agent with a fresh context window that calls the Skill tool with "research" to resolve it in parallel; record the answers as in "Work through the map", step 4.
+6. Stop: charting is one session's work; it hand-resolves nothing else.
 
 ### Work through the map
 
-The author invokes with an effort (its name or `plans/<effort>/`). A ticket is **optional**: without one, you pick the next decision, not the author.
+The author invokes with a map (its name, issue number or URL). A ticket is **optional**: without one, you pick the next decision, not the author.
 
 1. Load the **map**: the low-res view, not every ticket body.
-2. Choose the ticket. If the author named one, use it. Otherwise take the first frontier ticket. **Claim it** before any work: create the branch `wayfinder-<effort>-<NN>-<slug>` from `origin/main`, set `Status: claimed (<branch>)`, commit and push.
-3. Resolve it as its `Type:` line says (see [Ticket types](#ticket-types)). **Zoom as needed**: open any related or resolved ticket on demand; call the Skill tool for whichever skills the `## Notes` block names. If in doubt, call the Skill tool twice, for "grilling" and "domain-modeling".
-4. Record the resolution: append the answer under an `## Answer` heading in the ticket (dated, with the author's words where they gave reasons), set `Status: resolved`, and add a one-line pointer under the map's `## Decisions so far`. Any option the author turned down "for later" goes into the game's `POSTPONED.md` in the same commit (`games/README.md`, "Postponed ideas"), and so does any game item ruled **out of scope**.
-5. Add newly surfaced tickets (create, then fill in `Blocked by`); graduate any fog the answer has made specifiable, removing each graduated patch from **Not yet specified**. If the answer shows a ticket sits beyond the destination, rule it out of scope rather than resolving it. If the decision invalidates other parts of the map, update those tickets or mark them out of scope.
-6. Commit (`docs: <Effort> <ticket title> resolved …`), run `tools/check.sh fast`, and push.
+2. Choose the ticket. If the author named one, use it. Otherwise take the first frontier ticket; if none remain, ask the author how to turn **Not yet specified** into tickets. **Claim it** (assign it) before any work.
+3. Resolve it as its `wayfinder:<type>` label says (see [Ticket types](#ticket-types)). **Zoom as needed**: open any related or closed ticket and its comments on demand; call the Skill tool for whichever skills the `## Notes` block names. If in doubt, call the Skill tool twice, for "grilling" and "domain-modeling".
+4. Record the resolution: post the answer as a comment (dated, with the author's words where they gave reasons), close the issue, and add a one-line pointer under the map's `## Decisions so far`. Any option the author turned down "for later" goes into the game's `POSTPONED.md` (`games/README.md`, "Postponed ideas"), and so does any game item ruled **out of scope**; that file change is committed on a `docs-…` branch from `origin/main` and pushed (`tools/check.sh fast`), and the answer links the commit.
+5. Add newly surfaced tickets (create, then wire blocking); graduate any fog the answer has made specifiable, removing each graduated patch from **Not yet specified**. If the answer shows a ticket sits beyond the destination, rule it out of scope rather than resolving it. If the decision invalidates other parts of the map, update those tickets or close them as not planned.
+6. Stop (one ticket per session) and name the next frontier ticket.
 
 ### Reaching the destination
 
-When no open tickets remain and **Not yet specified** is empty, the way is clear. In a final session, write the destination: gather the decisions from the tickets into the target file (for a game, `games/<slug>/README.md` or `levels-spec.md`, as current-state reference text with the date) and commit it as `docs: <Game or area> <topic> decisions from the author's Q&A (wayfinder <effort>)`. The `plans/<effort>/` folder stays as the record of why. The build then starts with `/implement` in its own PR.
+When the frontier and **Not yet specified** are both empty, the way is clear. In a final session, on a new branch from `origin/main`, write the destination: gather the decisions from the tickets into the target file (for a game, `games/<slug>/README.md` or `levels-spec.md`, as current-state reference text with the date, linking the map issue for the reasons) and commit it as `docs: <Game or area> <topic> decisions from the author's Q&A (wayfinder <map title>)`. Close the map once that commit is on `main`. The build then starts with `/implement` in its own PR.
 
-The author may run unblocked tickets in parallel, so expect other sessions on other branches, each touching `map.md`. Keep map edits to the lines your ticket owns so rebase merges stay clean; if a push is rejected or a conflict appears, stop and ask the author (CLAUDE.md: never force-push, never a merge commit).
+If a push is rejected or a conflict appears, stop and ask the author (CLAUDE.md: never force-push, never a merge commit).

@@ -9,7 +9,7 @@ Its job:
 
 1. Investigate the question against **primary sources** (official docs, source code, specs, first-party APIs), not a secondary write-up of them. Follow every claim back to the source that owns it.
 2. Write the findings to a single Markdown file, citing each claim's source.
-3. Save it where the repo already keeps such notes: `plans/<effort>/research/<slug>.md` for a wayfinder ticket, otherwise the README of the area it serves (a short dated section) or a file next to it; say where.
+3. Save it where the repo already keeps such notes: for a wayfinder ticket, the ticket's answer comment if short, else `research/<slug>.md` on a pushed, never-merged `research/<slug>` branch from `origin/main`, linked from the answer (`.claude/skills/wayfinder/SKILL.md`, Research); otherwise the README of the area it serves (a short dated section) or a file next to it; say where.
 4. For a game's book: use the book's public plot (`games/README.md` 5.1) and stay within the copyright stance in 5.2: summarise in your own words, never copy passages.
 5. This environment allows only some hosts. If a primary source is blocked, say so in the findings and name it; never fall back to an unsourced claim.
 

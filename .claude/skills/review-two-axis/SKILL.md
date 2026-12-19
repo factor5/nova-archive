@@ -27,7 +27,7 @@ Look for the originating spec, in this order:
 1. A path the author passed as an argument.
 2. The decisions commit the build follows: `git log --oneline origin/main -40 --grep "decisions from the author's Q&A"`, then the README section it wrote (`games/<slug>/README.md`, `levels-spec.md`, `games/README.md`, or the area README).
 3. Playtest notes, for a playtest change: the newest rows of the game's playtest log and the notes in the author's words.
-4. A wayfinder map under `plans/<effort>/` matching the branch or feature (its Destination and the resolved tickets).
+4. A wayfinder map matching the branch or feature (its Destination and the closed tickets with their answer comments): a `wayfinder:map` issue (`.claude/skills/wayfinder/TRACKER.md`), or an older `plans/<effort>/` folder.
 5. If nothing is found, ask the author where the spec is. If they say there isn't one, the **Spec** sub-agent will skip and report "no spec available".
 
 ### 3. Identify the standards sources

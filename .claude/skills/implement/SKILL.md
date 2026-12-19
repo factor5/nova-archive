@@ -4,7 +4,7 @@ description: "Build work the author has already decided (a game, level or featur
 disable-model-invocation: true
 ---
 
-Implement the work the author points at: a README section or `levels-spec.md` written by `/grill-me`, the destination of a `plans/<effort>/` map, or a ticket in one.
+Implement the work the author points at: a README section or `levels-spec.md` written by `/grill-me`, the destination of a wayfinder map (a `wayfinder:map` issue, or an older `plans/<effort>/` folder), or a ticket in one.
 
 1. **Decisions first.** Read the spec and state its title and date before starting. If something the build needs is not decided, stop and ask, or run `/grill-me`; never decide it yourself (CLAUDE.md: no code before decisions). If the author passed a ticket path that's ambiguous, ask.
 2. **Branch.** Start on a fresh branch from `origin/main` (`/new-task`). One change per PR: if the spec says the build takes several PRs, do only the next one.
