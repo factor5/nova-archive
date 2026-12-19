@@ -81,7 +81,8 @@ for f in GAME_JS:
         if pkg not in ('engine', 'catalog.js'):
             ok(inside(tgt, os.path.join(games_dir, pkg)), 'DI-17 a game imports only from its own package: %s in %s' % (imp, f))
 # DI-19 a game's simulation (games/<slug>/sim/) is plain JavaScript: it imports only from its own sim/ folder (any quote style,
-# bare names included) and uses no page (nor globalThis, its back door), renderer, wall clock or unseeded randomness (games/README.md 4.0).
+# bare names included) and uses no page (nor globalThis, its back door), renderer, wall clock, timer or unseeded randomness
+# (games/README.md 4.0).
 for sim in glob.glob(P('games','*','sim')):
     for f in glob.glob(os.path.join(sim, '**', '*.js'), recursive=True) + glob.glob(os.path.join(sim, '**', '*.mjs'), recursive=True):
         src = open(f).read(); name = os.path.relpath(f, R)
@@ -89,7 +90,8 @@ for sim in glob.glob(P('games','*','sim')):
         for spec in re.findall(r"""(?:\bfrom\s*|\bimport\s*\(?\s*)(['"])([^'"]+)\1""", code):
             tgt = os.path.normpath(os.path.join(os.path.dirname(f), spec[1]))
             ok(spec[1].startswith('.') and (tgt == sim or inside(tgt, sim)), 'DI-19 sim/ imports only from sim/: %s in %s' % (spec[1], name))
-        for word in ('window', 'document', 'globalThis', 'Phaser', 'Math.random', 'Date.now'):
+        for word in ('window', 'document', 'globalThis', 'Phaser', 'Math.random', 'Date.now', 'performance.now', 'new Date',
+                     'setTimeout', 'setInterval', 'requestAnimationFrame'):
             ok(not re.search(r'(?<![\w.$])' + re.escape(word) + r'(?![\w$])', code), 'DI-19 sim/ must not use %s: %s' % (word, name))
 # DI-18 the catalog is current and every game package has its files
 sys.dont_write_bytecode = True

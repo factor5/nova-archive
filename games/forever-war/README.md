@@ -15,7 +15,7 @@ The second book game. This folder is its self-contained package. General rules a
 | Sound and vibration | `sounds.js` (section 9) |
 | Frame | `frame.css` |
 | Tests | `tests/forever-war.feature`, `tests/steps.js` (Playwright Test, project `game-forever-war`) (section 8) |
-| Architecture | KAPLAY today; the move to Phaser 4 in three layers is decided, not built yet (section 10) |
+| Architecture | KAPLAY today; the move to Phaser 4 in three layers is decided and half built: the simulation (`sim/`, `input.js`, `tests/sim/`) is in, unused until the Phaser build (section 10.9) |
 
 ## 2. Plot moments (approved by the author, 2026-11-28)
 Drafted from the Wikipedia plot section of *The Forever War* in our own words; no names, generic terms ("the enemy", "home").
@@ -134,7 +134,7 @@ Sound effects only, made in code on the engine's audio service; no sound files. 
 | Upgrade picked | Bright confirm | |
 | Killed in action | Low crash, then silence | Long buzz |
 
-## 10. Architecture: the move to Phaser (decided 2026-12-19, not built yet)
+## 10. Architecture: the move to Phaser (decided 2026-12-19; simulation built, Phaser build next)
 Long Tour moves from KAPLAY to Phaser 4, in the three layers of *The Weight of the Living* ([`../doomsday-book/README.md`](../doomsday-book/README.md) section 6, [ADR 0001](../../docs/adr/0001-phaser-and-three-layers.md)). Decided with the author in the wayfinder map [Long Tour on Phaser](https://github.com/factor5/nova-archive/issues/129); each point below links the ticket that holds the reasons. Sections 1 to 9 describe the released KAPLAY game until the build lands (10.10).
 
 ### 10.1 Why and how far
@@ -217,7 +217,7 @@ Long Tour moves from KAPLAY to Phaser 4, in the three layers of *The Weight of t
 
 ### 10.9 Build plan and release ([ticket](https://github.com/factor5/nova-archive/issues/142))
 Two pull requests, each started with `/implement`:
-1. **The simulation:** `sim/` with `sim/tuning.js`, `input.js`, their Node tests and the DI-19 additions. These files are served but unused, so the released KAPLAY game is unchanged.
+1. **The simulation** (built): `sim/` with `sim/tuning.js`, `input.js`, their Node tests and the DI-19 additions. These files are served but unused, so the released KAPLAY game is unchanged. Until the second PR lands, the rule values sit both in `tuning.js` (read by the KAPLAY game) and in `sim/tuning.js`: a playtest change goes into both. The Node test that `scenes/text.js` has words for every key (10.7) comes with `scenes/text.js` in the second PR; the simulation exports the keys it needs (`EVENT_TYPES`, `KINDS`, `TRAITS`, `UPGRADES`, `LINES`).
 2. **The Phaser build:** `scenes/`, the `game.js` glue, `"renderer": "phaser"` in `game.json`, the HTML jump card and upgrade choice, and the new GM-25 to GM-31 steps. It removes the KAPLAY code from the package.
 
 The second PR is merged as the released game, with no side-by-side switch and no move to `beta`. In the author's words: "there is no turning back. Phaser becomes the primary engine, so whats happened to be wrong will be fixed later". The author then plays it on the phone, and anything wrong comes back as playtest notes (`/playtest-notes`).
