@@ -15,6 +15,7 @@ The second book game. This folder is its self-contained package. General rules a
 | Sound and vibration | `sounds.js` (section 9) |
 | Frame | `frame.css` |
 | Tests | `tests/forever-war.feature`, `tests/steps.js` (Playwright Test, project `game-forever-war`) (section 8) |
+| Architecture | KAPLAY today; the move to Phaser 4 in three layers is decided, not built yet (section 10) |
 
 ## 2. Plot moments (approved by the author, 2026-11-28)
 Drafted from the Wikipedia plot section of *The Forever War* in our own words; no names, generic terms ("the enemy", "home").
@@ -132,3 +133,97 @@ Sound effects only, made in code on the engine's audio service; no sound files. 
 | Jump | Rising whoosh | |
 | Upgrade picked | Bright confirm | |
 | Killed in action | Low crash, then silence | Long buzz |
+
+## 10. Architecture: the move to Phaser (decided 2026-12-19, not built yet)
+Long Tour moves from KAPLAY to Phaser 4, in the three layers of *The Weight of the Living* ([`../doomsday-book/README.md`](../doomsday-book/README.md) section 6, [ADR 0001](../../docs/adr/0001-phaser-and-three-layers.md)). Decided with the author in the wayfinder map [Long Tour on Phaser](https://github.com/factor5/nova-archive/issues/129); each point below links the ticket that holds the reasons. Sections 1 to 9 describe the released KAPLAY game until the build lands (10.10).
+
+### 10.1 Why and how far
+- **Why** (author): testability (rules in a pure simulation with Node tests), the look (Phaser's richer drawing), and one engine (a first step towards moving every game off KAPLAY).
+- **Port only now:** gameplay, tuning, text and sounds stay as in sections 2 to 9. "port only now, redesign and updates after." New ideas go to [`POSTPONED.md`](POSTPONED.md).
+- **Long Tour only.** Spice Run and Icebreaker stay on KAPLAY; moving them is a later effort.
+
+### 10.2 Layers and files
+- **`sim/`:** pure and seeded, with no Phaser, page or engine. `newRun(seed, {w, h}) → state`, `step(state, action) → {state, events}`, `canDo(state, action)`. Rule numbers (today's `C`) are in `sim/tuning.js`.
+- **`scenes/`:** Phaser presentation. Scenes draw the state and play events, and never work out rules. Every player-facing word is in `scenes/text.js` (flavour lines, intel lines, upgrade names, "Killed in action" headings).
+- **`input.js`** (package root): the joystick and held keys, shaped into the move value (10.5).
+- **`game.js`** (glue): the only file that knows all layers. It runs the tick accumulator, sends actions to `step`, hands each frame's events to the scenes and `sounds.js`, and reports score and game over to the engine.
+- **`tuning.js`** (package root) keeps only presentation values: sound levels `S`, `joyR`, `joyDead`, `joyCurve` and `swingShow`.
+- **`sounds.js`** stays, driven by events; its 60 ms shot throttle is unchanged.
+
+### 10.3 Time: fixed ticks ([ticket](https://github.com/factor5/nova-archive/issues/135), research [time step](https://github.com/factor5/nova-archive/issues/132))
+- The simulation moves only in fixed ticks of 1/60 s (a constant in `sim/`) and never gets a `dt`. The engine's `dt` varies (a 10-frame average, high-refresh screens, the test page clock), so only fixed ticks give the same run for the same seed and actions.
+- `game.js` adds the engine's `dt` to an accumulator each frame, runs as many ticks as fit and carries the remainder. There is no cap on ticks per frame: the engine already caps `dt` at 0.1 s × speed.
+- Pause and the test hook's `speed` change only how much `dt` reaches the accumulator, never the simulation.
+- **"Same run"** means the same seed and actions give the same run in the same JavaScript engine. It is not promised across browsers, because the rules use `sin`, `cos`, `atan2` and `hypot`.
+
+### 10.4 State, actions and events ([ticket](https://github.com/factor5/nova-archive/issues/135), [events](https://github.com/factor5/nova-archive/issues/136))
+- **Actions:**
+  - `{type: 'tick', move: {x, y, amount}}`: aiming, auto-fire, the blade, spawning and the tour timer all run inside it.
+  - `{type: 'pick', card: 0|1}`: allowed only in `pick` mode, otherwise `step` throws.
+  - `{type: 'resize', w, h}`: scales every position and clamps the player, as turning the phone does today.
+- **State** is plain data, copied on every tick (`step` never changes its input). It holds:
+  - `w, h`: world units, shorter side 360.
+  - `mode`: `fight`, `card` or `pick`; ticks keep running in `card` and `pick`, but nothing moves.
+  - the jump card's timer, play time `t` (ticks ÷ 60), and the tour and card times.
+  - enemies with ids, and shots that keep the ids they have hit.
+  - two mulberry32 streams: `rng` (main) and `stasisRng` (one roll per tour, so stasis tours stay the same for a seed).
+  - after death, `end: {by, stasis}`; every action then throws and `canDo` is false.
+- **No presentation randomness in the state:** the 70 stars and the screen shake move to the scenes, with their own seeded randomness. A seed plays differently from the KAPLAY build; GM-29's seed 6 still holds.
+- **Events** are one-off moments, past tense, carrying ids, keys and numbers and never words:
+  - `fired`: one per volley, not per bullet.
+  - `hit` and `killed`: `{enemy, kind, x, y}`; a splitter's `killed` also has `pieces: [ids]`.
+  - `hurt`: `{by, armour}`; `swung`; `enemyFired`.
+  - `jumped`: `{years, total, line, traits, offer}`; `picked`: `{upgrade}`.
+  - `tourStarted`: `{tour, stasis}`; `died`: `{by, stasis, total}`.
+
+  Anything that lasts (armour, the hurt blink, the blade's ring) is drawn from the state.
+- **How the glue uses events:** it collects them from every tick of a frame, in order, and hands that one list to the scenes and `sounds.js`. `jumped` becomes `onScore(total)` and `died` becomes `onGameOver`. `hurt` drives the vibration and the screen shake, with no shake under reduced motion. The sim never says "blade": `died.stasis` makes the text say "cut down".
+
+### 10.5 Input ([ticket](https://github.com/factor5/nova-archive/issues/138))
+- **Touch:** the canvas's own pointer events (`pointerdown`, `pointermove`, `pointerup`, `pointercancel`, with pointer capture), positions in CSS pixels, as today. Phaser input is not used. One thumb: a second finger is ignored.
+- **Keyboard:** the game's own `window` keydown and keyup listeners, read by `e.key` (arrows, WASD). Held keys are cleared on blur and when play stops. While a finger is on the joystick, the joystick wins. Keys 1 and 2 send `pick`, only while the upgrade choice shows. Reading keys by position (`e.code`) is postponed.
+- **`input.js`** returns the shaped move: a unit direction `x, y` (or zero) and `amount` 0 to 1, with the dead zone, curve and keyboard diagonals applied. `game.js` reads it every tick.
+- **The joystick lets go** when the jump card appears, on pause, when play stops and on blur. It is drawn on the HUD's camera, so it never shakes and keeps today's size in CSS pixels.
+- `destroy()` removes every listener.
+
+### 10.6 Drawing, HTML layer and look ([HTML or Phaser](https://github.com/factor5/nova-archive/issues/137), [look](https://github.com/factor5/nova-archive/issues/139), research [drawing](https://github.com/factor5/nova-archive/issues/134))
+- **The field** is drawn with Phaser `Graphics` or Shapes, each with a direct equivalent of today's KAPLAY calls. The stasis tint stays a rectangle in the background layer; a camera filter would tint the enemies too.
+- **The screen shake** is the game's own: it fades over today's time and uses the scenes' seeded randomness. Phaser's `camera.shake` is not used, because it doesn't fade, uses `Math.random` and ignores the test speed.
+- **HUD and tour banner:** Phaser, on a camera in CSS pixels (zoom = pixel ratio), with text `resolution` set to the pixel ratio. They show the armour pips, "TOUR n  · s", "STASIS: BLADE", and "TOUR n" or the stasis warning. Neither shakes.
+- **Jump card and upgrade choice:** HTML in the engine's `layer`. The two upgrades are real `<button>`s with `data-upgrade="<key>"`; words come from `scenes/text.js` and styles from `frame.css` (scoped `.game-forever-war`). The layer shows only in play; a pause hides it under the engine's panel.
+- **Same look as today:** the shapes, the 14 colours, the sizes and the effects (faded glows behind shots and the player, the swing ring, twinkling stars, the stasis tint, the fading shake). This applies to the HTML card too. Renderer differences in edge smoothing and line joins are fine. In-game text stays `monospace` at today's sizes and colours. Glow on shots, kill bursts and trails are postponed ("Next playtest").
+
+### 10.7 Tests ([Node](https://github.com/factor5/nova-archive/issues/140), [browser](https://github.com/factor5/nova-archive/issues/141))
+- **Node tests in `tests/sim/*.test.js`** (`node --test`, no new dependencies):
+  - one file per rule area: tours, traits, stasis, combat, upgrades, end, world. Plus a `helpers.js` (`play`, `change`, `SEEDS`).
+  - every state is built by the real simulation and then given a named `change`; numbers come from `sim/tuning.js`, and no statistical tests.
+  - a contact during hurt grace knocks back but costs no armour, as today.
+  - **Scripted player:** a seeded wander (a new direction and amount every half second from its own stream, a random card), over 20 seeds, capped at about 30 tours, and each run must end before the cap.
+  - **Invariants, every tick:** JSON round-trip, `step` never changes its input, same seed and actions give the same run, armour between 0 and `armourMax`, years and tour never go down, the player in bounds, unique enemy ids, no locked kind on the field, an empty field in `card` and `pick`, and a valid `mode`. If the suite takes over about 10 s in CI, the round-trip and no-change checks run every 10th tick, and this section says so.
+  - every key `text.js` must cover has words.
+  - a Node test for `input.js`, on logic only.
+- **Browser scenarios:** GM-25 to GM-31 keep their ids and Gherkin text; only `tests/steps.js` changes.
+  - steps read `mode` and `end`; GM-28 clicks the second `[data-upgrade]` button; GM-30 checks the player against `w, h`.
+  - `__gameState()` is the simulation state with no `ui` part; `CLOCKED` stays `__gameState().t > 0`.
+  - "fast" and "very fast" both mean speed 30.
+  - If GM-27, GM-29 or GM-31 takes over 60 s in CI, it gets a Node-built start state (`tests/start-state.mjs`, as Doomsday has), and only then.
+  - No new browser scenarios.
+
+### 10.8 Checks and docs ([research](https://github.com/factor5/nova-archive/issues/133))
+- The checks already handle a second game with `sim/`: DI-19, DI-17, the Node test run in `tools/check.sh`, CI, `tools/affected.py`, `bump.py` and `check_bump`.
+- **DI-19 also bans** wall-clock and timer calls in `sim/`: `performance.now`, `new Date`, `setTimeout`, `setInterval` and `requestAnimationFrame`.
+- **Docs that call Doomsday the only Phaser game** change with the build: `../README.md` (layers and the engine size limit), ADR 0001, and `tests/README.md` (which lists Long Tour under KAPLAY).
+- **For the build to check:** the shared steps' `STEP` is sized for a KAPLAY frame (a Phaser WebGL frame costs about 110 ms in the test browser), and the engine's `layer` has so far been tested only in a Doomsday scenario.
+
+### 10.9 Build plan and release ([ticket](https://github.com/factor5/nova-archive/issues/142))
+Two pull requests, each started with `/implement`:
+1. **The simulation:** `sim/` with `sim/tuning.js`, `input.js`, their Node tests and the DI-19 additions. These files are served but unused, so the released KAPLAY game is unchanged.
+2. **The Phaser build:** `scenes/`, the `game.js` glue, `"renderer": "phaser"` in `game.json`, the HTML jump card and upgrade choice, and the new GM-25 to GM-31 steps. It removes the KAPLAY code from the package.
+
+The second PR is merged as the released game, with no side-by-side switch and no move to `beta`. In the author's words: "there is no turning back. Phaser becomes the primary engine, so whats happened to be wrong will be fixed later". The author then plays it on the phone, and anything wrong comes back as playtest notes (`/playtest-notes`).
+
+### 10.10 Changes to sections 1 to 9 when the build lands
+- **1:** the files table gains `sim/`, `scenes/`, `input.js` and the two tuning files.
+- **3 and 4.3:** the jump card and upgrade choice are HTML, not drawn in the canvas.
+- **6:** the rule values are in `sim/tuning.js`.
+- **8:** the test notes (speeds, the bot, the Node tests) change.
