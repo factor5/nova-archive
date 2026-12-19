@@ -23,7 +23,6 @@ Any option turned down "for later" during a Q&A or a wayfinder ticket is added h
 | A weapon tied to movement: fires, or fires better, only while the player moves (still aiming by itself) | [Strikes Q&A](README.md#48-strikes-decided-and-built-2026-12-19) | The author chose strikes as the first way to make the player move (2026-12-19); the others come back after that playtest | Next playtest |
 | Score from play: what the player does in a tour adds to the years (kills, time out of strikes) | [Strikes Q&A](README.md#48-strikes-decided-and-built-2026-12-19) | The author chose strikes as the first way to make the player move (2026-12-19); the others come back after that playtest | Next playtest |
 | Strikes that hurt enemies too, so the player can lure enemies into them | [Strikes Q&A](README.md#48-strikes-decided-and-built-2026-12-19) | The author chose strikes as the first way to make the player move (2026-12-19); the others come back after that playtest | Next playtest |
-| A base's edge with structures along one side of the field, next to the planet edge (visual idea 77) | [Skies and travel Q&A](README.md#49-skies-and-travel-decided-2026-12-19-not-built-yet) | The author took the planet edge alone for build 2 (2026-12-19) | After skies build 2 is played |
 
 ## Dropped
 

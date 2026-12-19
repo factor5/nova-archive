@@ -99,7 +99,7 @@ Decided in a Q&A with the author on 2026-12-19, after the playtest note that sta
 - **Changed with the build** (author, 2026-12-19): the numbers first agreed (live 2 s, a volley every 6 s, scatter 50) killed a player who never moves in tour 1 on all 20 seeds of the bot check, against the aim that standing still should score worse, not die on a clock. With live 1 s (no more than one hit a strike, as the hurt grace is 1 s), scatter 90 and a volley every 8 s, that bot dies in tour 3 on the median (1 to 8); a bot that only steps out of strikes dies in tour 4 on the median, as a bot that never moved did before strikes.
 - **Built** in its own pull request, with the author's note as a playtest log row. In the simulation: `strikes` (`{x, y, age}`) and `strikeT` in the state, the events `volleyShown` and `volleyLanded`, `hurt` and `died` with `by: 'strike'`, and `OTHER_KILLERS` for the words; a strike's age counts whole ticks (`isLive`), so its end never drifts against the hurt grace; a strike hits when the player's centre is inside its circle.
 
-### 4.9 Skies and travel (decided 2026-12-19, builds 1 and 2 built 2026-12-19)
+### 4.9 Skies and travel (decided 2026-12-19, builds 1 and 2 built 2026-12-19, round 2 decided 2026-12-19)
 Decided in a Q&A with the author on 2026-12-19, from the visual ideas list (group L, ideas 71 to 78, "I like all of them") and the author's own addition: in the book the jump through the collapsar is instant, but the ship then travels through normal space to the destination system, and the author wants that leg shown for 2 or 3 seconds after the jump. Two builds, each in its own PR, with a playtest between them. Every number below is a first guess in a tuning file, checked by the author's playtests, not by tests.
 
 **Rules for the whole background:**
@@ -138,6 +138,20 @@ Decided in a Q&A with the author on 2026-12-19, from the visual ideas list (grou
 - **Choices the spec left open, made by the agent for the author's playtest to confirm or change:** (1) the collapsar sits in the corner farthest from the star, but never the top left, behind the HUD; it is shown at full size on the card and the choice (the ship is there), and the next one starts small when travel ends; (2) in a stasis tour it stays at its start size; (3) the stages add up: from 700 years the wreckage still drifts as the planets scorch; scorched planets get a broken ring of debris specks; (4) the distant war is about 1 in 12 half-seconds in tour 1, more often by `1 + years/300`, at most 6 in 10; none with reduced motion, and none on the jump card, the choice or travel; (5) the planet edge is never on the star's side nor a side the collapsar's corner touches, and shifts with the near depth; (6) a tour's sky keeps the age of the years it was fought at, so on the card and the choice it does not age with the jump's years, and the next system shows its own age from travel on.
 
 **Tests** (section 8, with each build): Node tests that the order is card, pick, travel, fight; that the tour clock, spawns and strikes do not run during travel; and that the same seed and tour give the same system. Browser steps that go through tours wait for the fight to start, never a fixed time. No tests on sizes, counts or durations, and none on how things look.
+
+**Round 2: a colourful sky** (decided 2026-12-19 in a Q&A after the author played builds 1 and 2, section 7; built in one pull request). The author chose prototype variant A from three sky versions on the throwaway branch `prototype/long-tour-skies` (`games/forever-war/prototype-skies.html`, never merged), which stays as the record of this round. It replaces the rules above where they differ:
+- **New background rule (replaces "It stays quiet"):** colourful but behind. The sky uses rich colours under a dark veil, so it always stays darker than gameplay; gameplay is drawn as before.
+- **Colours kept for gameplay:** the teal-green hue is never in the sky. Amber, orange and red appear only muted and darker (stars, fire), never at the strikes' full amber or the enemy shots' bright red.
+- **Systems (71):** vivid star and planet colours, planets lit from the star's side, planets of radius 5 to 13. One big planet (radius 38 to 62) in about 1 system in 3, partly off-screen on the side away from the star, on the near depth.
+- **Nebulae (73):** about 4 times stronger soft clouds, in blue, violet, magenta and deep blue.
+- **Parallax (74):** about 3 times, at most 3, 10 and 20 world units; still never enough to look like the field scrolls.
+- **Collapsar (72):** radius 10 growing to 30 over the tour, with a brighter ring and a glow.
+- **The sky ages (75), replaces "No fire":** from 250 years bigger wreckage with a lit edge; from 700 years about 6 planets in 10 burn (muted orange cracks on the night side and a faint glow), the rest are scorched, and all get debris rings.
+- **Distant war (76):** about twice as often and bigger flashes and tracers.
+- **Edges (77):** a planet edge (a lit, banded surface with a pale line of air) in about 1 tour in 5, and a base's edge (a steel band with masts and slow pale blue and white lights, never amber) in about 1 in 7; never both. The base's edge leaves `POSTPONED.md`.
+- **Stasis sky (78):** as before, drained to violet and frozen, now over the stronger sky.
+- **Red shift (80):** a red tint over the field that fades over the jump card's first 1.2 s; travel's blue stays as it is.
+- **Unchanged:** with reduced motion no parallax, no drift, no distant war, and the base's lights do not blink; the same seed gives the same skies; looks only, never a rule; no tests on looks or numbers; every number in tuning, checked by the author's playtests.
 
 ## 5. Decorative frame
 `frame.css`, loaded only when the game opens. CSS and inline SVG only.
