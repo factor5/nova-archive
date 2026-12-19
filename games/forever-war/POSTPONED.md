@@ -15,6 +15,9 @@ Any option turned down "for later" during a Q&A or a wayfinder ticket is added h
 | Idea | From | Why it waits | Return trigger |
 |---|---|---|---|
 | Read the movement keys by position (`e.code`), so WASD also works on keyboard layouts other than US English | [Joystick and keyboard under the engine's Phaser config](https://github.com/factor5/nova-archive/issues/138) | The Phaser port changes nothing about how the game plays: keys are read by name (`e.key`), as KAPLAY does today | Next playtest |
+| Glow on shots (Phaser's richer drawing) | [How far the look may change in the port](https://github.com/factor5/nova-archive/issues/139) | The first Phaser build keeps today's look ("same look", author, 2026-12-19), so the playtest before release compares like with like | Next playtest |
+| A burst when an enemy dies | [How far the look may change in the port](https://github.com/factor5/nova-archive/issues/139) | The first Phaser build keeps today's look ("same look", author, 2026-12-19), so the playtest before release compares like with like | Next playtest |
+| Trails behind moving things (shots, enemies) | [How far the look may change in the port](https://github.com/factor5/nova-archive/issues/139) | The first Phaser build keeps today's look ("same look", author, 2026-12-19), so the playtest before release compares like with like | Next playtest |
 
 ## Dropped
 
