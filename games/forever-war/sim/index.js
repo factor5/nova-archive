@@ -22,7 +22,7 @@ export const TICK = 1 / 60;   // the simulation moves only in fixed ticks of thi
 export const ACTION_TYPES = ['tick', 'pick', 'resize'];
 export const EVENT_TYPES = ['fired', 'hit', 'killed', 'hurt', 'swung', 'enemyFired', 'volleyShown', 'volleyLanded', 'jumped', 'picked',
   'tourStarted', 'died'];
-export const HAZARDS = ['strike'];   // what else can kill you besides an enemy kind (README 4.8)
+export const OTHER_KILLERS = ['strike'];   // what else can kill you besides an enemy kind (README 4.8)
 export const MODES = ['fight', 'card', 'pick'];
 export const TRAITS = ['fast', 'shielded', 'ranged', 'splitter'];   // in the order they unlock
 export const KINDS = ['basic', ...TRAITS, 'piece'];                 // a piece is what a splitter leaves behind
@@ -53,7 +53,7 @@ export function newRun(seed, {w, h} = {}) {
     enemies: [],                   // {id, kind, x, y, r, speed, hp, maxHp, fireT, side}
     shots: [],                     // {x, y, vx, vy, pierce, hit: [enemy ids]}
     enemyShots: [],                // {x, y, vx, vy}
-    strikes: [],                   // {x, y, age}: warning while age < strike.warn, then live until warn + live (README 4.8)
+    strikes: [],                   // {x, y, ticks}: its age in whole ticks; warning, then live (isLive), then gone (README 4.8)
     strikeT: T.strike.first,       // seconds to the next volley
     jump: null,                    // the last jump card: {years, line, traits}
     offer: [],                     // the two upgrade keys on offer after a jump
@@ -186,6 +186,11 @@ function choose(s, card, ev) {
   ev.push({type: 'tourStarted', tour: s.tour, stasis: s.stasis});
 }
 
+/* A strike's warning and live time in whole ticks, so its end never drifts a tick against the hurt grace (README 4.8). */
+const WARN_TICKS = Math.round(T.strike.warn / TICK), END_TICKS = WARN_TICKS + Math.round(T.strike.live / TICK);
+export const isLive = k => k.ticks >= WARN_TICKS;
+export const strikeAge = k => k.ticks * TICK;   // seconds since the strike showed (the scenes draw the warning from it)
+
 /* A volley: one strike aimed near the player, plus one random strike per perYears years (at most randomMax). */
 function volley(s, r, ev) {
   const K = T.strike, p = s.player;
@@ -193,7 +198,7 @@ function volley(s, r, ev) {
   const at = [{x: clamp(p.x + Math.cos(a) * d, 0, s.w), y: clamp(p.y + Math.sin(a) * d, 0, s.h)}];
   const n = Math.min(K.randomMax, Math.floor(s.years / K.perYears));
   for (let i = 0; i < n; i++) at.push({x: r.float() * s.w, y: r.float() * s.h});
-  for (const k of at) s.strikes.push({x: k.x, y: k.y, age: 0});
+  for (const k of at) s.strikes.push({x: k.x, y: k.y, ticks: 0});
   ev.push({type: 'volleyShown', strikes: at.length});
 }
 
@@ -201,14 +206,14 @@ function volley(s, r, ev) {
 function strikes(s, r, ev) {
   const K = T.strike, p = s.player, dt = TICK;
   s.strikeT -= dt;
-  if (s.strikeT <= 0) { volley(s, r, ev); s.strikeT = Math.max(K.min, K.every / (1 + s.years / K.years)); }
+  if (s.strikeT <= 0) { volley(s, r, ev); s.strikeT = Math.max(K.min, K.every / (1 + s.years / K.fasterYears)); }
   let landed = false, inside = false;
   for (let i = s.strikes.length - 1; i >= 0; i--) {
-    const k = s.strikes[i], was = k.age;
-    k.age += dt;
-    if (k.age >= K.warn + K.live) { s.strikes.splice(i, 1); continue; }
-    if (k.age < K.warn) continue;
-    if (was < K.warn) landed = true;
+    const k = s.strikes[i];
+    k.ticks++;
+    if (k.ticks >= END_TICKS) { s.strikes.splice(i, 1); continue; }
+    if (!isLive(k)) continue;
+    if (k.ticks === WARN_TICKS) landed = true;
     if (Math.hypot(k.x - p.x, k.y - p.y) < K.r) inside = true;
   }
   if (landed) ev.push({type: 'volleyLanded'});

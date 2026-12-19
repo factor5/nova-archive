@@ -39,7 +39,7 @@ _Avoid_: Shop, level-up screen, perk pick
 ### In play
 
 **Strike**:
-An enemy bombardment of one circle of the field: first a harmless warning, then live for a few seconds, when it costs armour to be inside. None in a **stasis tour**.
+An enemy bombardment of one circle of the field: first a harmless warning, then live for a moment, when it costs armour to be inside. None in a **stasis tour**.
 _Avoid_: Hazard, bomb, zone, airstrike
 
 **Volley**:

@@ -1,5 +1,5 @@
 /* Long Tour: every player-facing word in the game (README 3 and 10.2). The simulation names things by keys and numbers
-   (sim/index.js: LINES, TRAITS, KINDS, HAZARDS, UPGRADES); the scenes and the HTML card read their words here.
+   (sim/index.js: LINES, TRAITS, KINDS, OTHER_KILLERS, UPGRADES); the scenes and the HTML card read their words here.
    The start screen's text (intro, how to play, tips) is in game.json: a killed() heading must match a tip's key there. */
 
 /* Jump card lines, in our own words, from the approved plot moments 2 to 4 (README section 2); the simulation picks one by index. */

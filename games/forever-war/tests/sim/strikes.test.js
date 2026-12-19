@@ -17,7 +17,7 @@ function volley(s) {
 const strikesAt = (s, x, y) => change(s, c => { for (const k of c.strikes) { k.x = x; k.y = y; } });
 const farFrom = (s, p) => strikesAt(s, p.x < s.w / 2 ? s.w - 1 : 1, p.y < s.h / 2 ? s.h - 1 : 1);
 
-test('the first volley of a tour comes after strikeFirst seconds, not before', () => {
+test('the first volley of a tour comes after strike.first seconds, not before', () => {
   const s = base();
   const before = ticks(s, ticksFor(K.first) - 1);
   assert.ok(!before.events.some(e => e.type === 'volleyShown'), 'none too early');
@@ -36,10 +36,14 @@ test('a volley has one aimed strike near the player and no random ones at 0 year
 });
 
 test('random strikes join the volley as the years add up, up to the maximum', () => {
-  const few = volley(withYears(base(), K.perYears)).state.strikes.length;
-  const many = volley(withYears(base(), K.perYears * (K.randomMax + 5))).state.strikes.length;
-  assert.equal(few, 2);
-  assert.equal(many, 1 + K.randomMax);
+  const few = volley(withYears(base(), K.perYears)).state;
+  const many = volley(withYears(base(), K.perYears * (K.randomMax + 5))).state;
+  assert.equal(few.strikes.length, 2);
+  assert.equal(many.strikes.length, 1 + K.randomMax);
+  for (const v of [few, many]) {   // the first is still the aimed one
+    const k = v.strikes[0], p = v.player;
+    assert.ok(Math.hypot(k.x - p.x, k.y - p.y) <= K.scatter + 1e-9, 'one strike aimed near the player');
+  }
 });
 
 test('a strike warns first: no harm while warning, even on the player', () => {
@@ -87,7 +91,7 @@ test('no strikes in a stasis tour', () => {
   assert.equal(r.state.strikes.length, 0);
 });
 
-test('strikes go with the tour, and the next tour waits strikeFirst again', () => {
+test('strikes go with the tour, and the next tour waits strike.first again', () => {
   let s = volley(base()).state;
   s = toPick(s);
   assert.equal(s.strikes.length, 0);

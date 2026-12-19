@@ -13,37 +13,42 @@ import T from '../sim/tuning.js';
  *  (CLOCKED in tests/steps/games.js), so the waits below advance game time as they check. */
 const RUN = 120_000;
 const UPGRADE = '#gLayer [data-upgrade]';
-/** How near a strike may come before the test player steps away (world units). */
+/** How near a strike's centre may come before the test player steps away (world units): its radius, the player's, and room. */
 const ROOM = T.strike.r + T.playerR + 12;
 
-/** Keys for a direction (x, y): each axis pressed when it is clearly part of the way. */
-const KEYS = (x, y) => [x < -0.38 && 'ArrowLeft', x > 0.38 && 'ArrowRight', y < -0.38 && 'ArrowUp', y > 0.38 && 'ArrowDown'].filter(Boolean);
+/** Keys for a unit direction (x, y): an axis's key is pressed when that axis is more than AXIS of the way (about 22°). */
+const AXIS = 0.38;
+const KEYS = (x, y) => [x < -AXIS && 'ArrowLeft', x > AXIS && 'ArrowRight', y < -AXIS && 'ArrowUp', y > AXIS && 'ArrowDown'].filter(Boolean);
+/** Within this distance of a wall (world units) the test player steps towards the middle instead of into the edge. */
+const WALL = 60;
+const reachedMode = (s, mode, tour) => !!s.end || (s.mode === mode && (!tour || s.tour === tour));
+const strikesNear = s => (s.mode === 'fight' ? s.strikes.filter(k => Math.hypot(k.x - s.player.x, k.y - s.player.y) < ROOM) : []);
 
 /** Play on while dodging strikes (README 4.8) until the game reaches `mode` (and `tour`, if given) or the run ends. With no
  *  strike near the player, game time runs until one shows; with one near, the player steps away from it one frame at a time.
  *  Strikes now hit a player who stands still, so a scenario that must get through tours steers out of them; the rifle still
  *  holds off the enemies. Returns whether the condition held before the budget ran out. */
 async function dodgeUntil(env, mode, tour) {
-  const page = env.page, reached = s => !!s.end || (s.mode === mode && (!tour || s.tour === tour));
+  const page = env.page;
   for (const end = Date.now() + RUN; Date.now() < end;) {
-    const near = (s, room) => s.mode === 'fight' ? s.strikes.filter(k => Math.hypot(k.x - s.player.x, k.y - s.player.y) < room) : [];
+    // the page-side check repeats reachedMode and strikesNear: a function sent to the page cannot use Node's
     const ok = await waitGame(env, ([mode, tour, room]) => {
       const s = window.__gameState();
       return !!s.end || (s.mode === mode && (!tour || s.tour === tour))
         || (s.mode === 'fight' && s.strikes.some(k => Math.hypot(k.x - s.player.x, k.y - s.player.y) < room));
     }, [mode, tour, ROOM], RUN, FRAME);   // every frame: at test speed one frame is about half a second of game time
     const s = await state(env);
-    if (!ok || reached(s)) return ok;
+    if (!ok || reachedMode(s, mode, tour)) return ok;
     const p = s.player;
     let x = 0, y = 0;
-    for (const k of near(s, ROOM)) {
+    for (const k of strikesNear(s)) {
       const d = Math.hypot(p.x - k.x, p.y - k.y);
       if (d < 1) { x += 1; continue; }
       x += (p.x - k.x) / d; y += (p.y - k.y) / d;
     }
     // near a wall, step towards the middle on that axis instead of into the edge
-    if (p.x < 60 || p.x > s.w - 60) x = p.x < s.w / 2 ? 1 : -1;
-    if (p.y < 60 || p.y > s.h - 60) y = p.y < s.h / 2 ? 1 : -1;
+    if (p.x < WALL || p.x > s.w - WALL) x = p.x < s.w / 2 ? 1 : -1;
+    if (p.y < WALL || p.y > s.h - WALL) y = p.y < s.h / 2 ? 1 : -1;
     const n = Math.hypot(x, y) || 1, keys = KEYS(x / n, y / n);
     for (const k of keys) await page.keyboard.down(k);
     await frames(env, 1);
