@@ -7,25 +7,30 @@ export const C = {
   swingShow: 0.18,                   // the blade's ring after a swing
   bannerSeconds: 2.5,                // "TOUR n" or the stasis warning at the start of a tour
   shakeSeconds: 0.25, shakePx: 10,   // the screen shake on an armour hit: how long it fades, and how far at most (CSS pixels)
-  parallax: {far: 1, mid: 3, near: 6},   // skies (README 4.9): how far each depth shifts against the player at most (world units)
+  parallax: {far: 3, mid: 10, near: 20},   // skies (README 4.9): how far each depth shifts against the player at most (world units)
   travelStream: 0.35,                // travel: how far towards the new star the stars start (a fraction of their distance to it)
   travelFadeOut: 0.3,                // travel: the part of it over which the last tour's system fades out
   nearStar: 1.4,                     // stars bigger than this (world units) are the near depth, the rest the far one
   thruster: {base: 4, burn: 8},      // travel: the braking thruster's length past the ship, and how much more at full speed
   /* A tour's system (scenes/look.js system()): sizes in world units, places in fractions of the play area, chances 0 to 1. */
   sky: {
-    starR: {redDwarf: 12, orange: 20, yellow: 24, white: 28, blueGiant: 44},
+    veil: 0.32,                      // round 2: the dark veil over the whole sky, so it stays darker than gameplay
+    redShift: {seconds: 1.2, a: 0.22},   // the red tint as the jump card shows: how long it fades, and how strong at first
+    starR: {redDwarf: 16, orange: 26, yellow: 30, white: 36, blueGiant: 56},
     starOut: [0.01, 0.05],           // how far past the edge the star's centre sits
     cornerChance: 0.5,               // how often the star sits near a corner rather than along an edge
-    planetsMax: 3, planetR: [3, 9], centreClear: 0.28, ringChance: 0.3, moonChance: 0.35,
-    noNebulaChance: 0.35, nebulaeMax: 2, nebulaR: [110, 200],
+    planetsMax: 3, planetR: [5, 13], centreClear: 0.28, ringChance: 0.3, moonChance: 0.35, moonR: [1.5, 3],
+    noNebulaChance: 0.35, nebulaeMax: 2, nebulaR: [110, 200], nebulaA: 0.16,   // a cloud's alpha at its heart
+    big: {chance: 0.34, r: [38, 62], ringChance: 0.4},   // round 2: one big planet in some systems
     // build 2
-    collapsar: {inset: 0.08, r: [5, 16]},   // its place in from the corner; its disc's radius at the start and end of a tour
-    wreck: {count: [5, 9], size: [1.5, 3.5], drift: [0.6, 2], spin: 0.4},   // wreckage from stage 1: pieces, size, u/s, rad/s at most
-    debris: {specks: 24, wide: 2.3, high: 0.8, speck: 0.6},  // a scorched planet's debris ring: specks, its size in planet radii
-    war: {slot: 0.5, chance: 0.08, perYears: 300, max: 0.6,   // per slot: chance x (1 + years/perYears), at most max
-      flash: 0.25, flashR: 4, tracer: 0.45, tracerLen: 40, tracerSeg: 7},  // a flash: seconds, radius; a tracer: seconds, travel, length
-    edge: {chance: 0.25, depth: [0.06, 0.125], R: [2, 3.5]},  // the planet edge: how often, how deep, its circle's radius
+    collapsar: {inset: 0.08, r: [10, 30]},   // its place in from the corner; its disc's radius at the start and end of a tour
+    wreck: {count: [7, 12], size: [2, 5], drift: [1, 3], spin: 0.5},   // wreckage from stage 1: pieces, size, u/s, rad/s at most
+    debris: {specks: 36, wide: 2.3, high: 0.8, speck: 0.9},  // a scorched planet's debris ring: specks, its size in planet radii
+    burn: 0.6,                       // from stage 2, the share of planets that burn (the rest are only scorched)
+    war: {slot: 0.5, chance: 0.15, perYears: 300, max: 0.7,   // per slot: chance x (1 + years/perYears), at most max
+      flash: 0.35, flashR: 7, tracer: 0.5, tracerLen: 60, tracerSeg: 14},  // a flash: seconds, radius; a tracer: seconds, travel, length
+    edge: {planet: 0.2, base: 0.14, depth: [0.07, 0.125], R: [2, 3.5], lights: 9},  // how often a planet's or a base's edge, how
+                                     // deep, a planet's circle's radius, a base's masts
   },
 };
 
