@@ -18,6 +18,7 @@ The second book game. This folder is its self-contained package. General rules a
 | Sound and vibration | `sounds.js` (section 9) |
 | Frame | `frame.css` |
 | Tests | `tests/sim/*.test.js` (Node), `tests/forever-war.feature`, `tests/steps.js` (Playwright Test, project `game-forever-war`) (section 8) |
+| Visual ideas | `VISUAL-IDEAS.md` (numbered list from 2026-12-19; nothing there is decided) |
 | Architecture | Phaser 4 in three layers (section 10), moved from KAPLAY on 2026-12-19 |
 
 ## 2. Plot moments (approved by the author, 2026-11-28)
