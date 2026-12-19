@@ -38,9 +38,9 @@ Drafted from the Wikipedia plot section of *The Forever War* in our own words; n
 In `game.json` (`intro`, `help`, `tips`; the score is labelled "Years" via `scoreLabel`).
 
 - **Intro** (start screen, from moments 1 to 3): "Drafted, trained and shipped out through the collapsars. Every jump costs the folks back home decades; the enemy uses those years better than we do."
-- **How to play** (start screen): drag anywhere to move (keyboard: arrows or WASD); your weapon aims and fires by itself; survive each tour; after each jump, pick one upgrade.
+- **How to play** (start screen): drag anywhere to move (keyboard: arrows or WASD); your weapon aims and fires by itself; survive each tour; after each jump, pick one upgrade. Planned with strikes (4.8): "Keep out of the amber strike zones."
 - **Jump card** (HTML over the canvas): "+N years at home", the total, one of eight flavour lines from moments 2 to 4 (in `scenes/text.js`, for example "Your squad no longer speaks your language."), and an intel line for each enemy trait that the jump unlocked ("Intel: they shoot back now.").
-- **Tips** (game-over screen): one way of losing, "Killed in action". The heading names what killed you and picks the tip: *overrun* (basic), *run down* (fast), *shields held* (shielded), *shot down* (ranged), *swarmed* (splitter or its pieces), *cut down* (anything in a stasis tour).
+- **Tips** (game-over screen): one way of losing, "Killed in action". The heading names what killed you and picks the tip: *overrun* (basic), *run down* (fast), *shields held* (shielded), *shot down* (ranged), *swarmed* (splitter or its pieces), *cut down* (anything in a stasis tour). Planned with strikes (4.8): *caught in a strike*, tip "Strikes land where you stand. Keep moving."
 
 ## 4. Design sheet
 
@@ -78,6 +78,23 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Years" via `scor
 - Same world rule as Spice Run: the shorter side of the play area is always 360 units, and positions scale with the screen when the phone turns.
 - Shapes drawn in code on a cold palette; enemy traits shown by shape and motion as well as colour (for example a ring for shields, a pulsing core before a ranged shot).
 - No screen shake with reduced motion.
+
+### 4.8 Strikes (decided 2026-12-19, build pending)
+Decided in a Q&A with the author on 2026-12-19, after the playtest note that standing still in the centre gets through most tours (there before the Phaser port too). The aim: standing still scores clearly worse. Nothing kills the player by rule; only hits end a run. Of the ways to make the player move (enemy pressure, pickups, hazards, a movement-tied weapon) the author chose hazards first; the others wait in `POSTPONED.md`.
+
+- **Strike:** an enemy bombardment of a circle on the field. It first shows as a harmless **warning** (a thin amber ring filling inwards), then goes **live** for a few seconds (a solid glowing amber zone). Amber stands out against the cold palette. With reduced motion the ring does not animate its fill: it shows, then goes solid.
+- **Hit:** being inside a live strike costs one armour point, with the same 1 s grace as any other hit (4.6).
+- **Volleys:** strikes come in volleys. Each volley has one **aimed** strike, centred at a random point near where the player stands when it shows (so it covers a player who stands still only part of the time), plus **random** strikes anywhere on the field, including on the player. A volley has no random strikes at first; they are added as the years add up.
+- **When:** from tour 1, the first volley a few seconds into a tour (after the enemies start), then volleys more often as the years add up.
+- **Not in stasis tours:** a stasis field stops energy weapons, so no strikes there.
+- **Enemies** are not harmed by strikes.
+- **Unchanged:** the weapon still aims and fires by itself; the score is still the years.
+- **Words:** help line and the game-over heading and tip in section 3; "strike" and "volley" in `GLOSSARY.md`.
+- **Sound:** section 9.
+- **Tests:** Node simulation tests for the rules: a strike warns, then goes live; it hurts only while live and only inside it; the hurt grace applies; no strikes in stasis tours; enemies unharmed; one aimed strike per volley and random strikes as the years add up; the strike death has its heading and tip (`text.test.js`). GM-31 also checks the strike sounds. No tests on strike numbers (sizes, times, counts).
+- **Check before the playtest:** a one-off run of a bot that never moves, over 20 seeds, reporting how many tours it survives. Not an automated test; the author's playtest decides.
+- **First-guess numbers** (in `sim/tuning.js` with the build): radius 34; warning 1.2 s, live 2 s; first volley 4 s into a tour; a volley every 6 s at 0 years, more often as the years add up, never more often than every 2.5 s (about 7 in tour 1); one random strike per 250 years, at most 4; the aimed strike's centre up to 50 from the player.
+- **Build:** its own pull request after this one, with the author's note as a playtest log row.
 
 ## 5. Decorative frame
 `frame.css`, loaded only when the game opens. CSS and inline SVG only.
@@ -138,6 +155,10 @@ Sound effects only, made in code on the engine's audio service; no sound files. 
 | Jump | Rising whoosh | |
 | Upgrade picked | Bright confirm | |
 | Killed in action | Low crash, then silence | Long buzz |
+| Strike volley shows (planned, 4.8) | Soft warning tone | |
+| Strike goes live (planned, 4.8) | Low thud | |
+
+A hit from a strike uses the armour hit's sound and vibration. The strike levels get their own entries in `S` in `tuning.js`.
 
 ## 10. Architecture: the move to Phaser (decided and built 2026-12-19)
 Long Tour moves from KAPLAY to Phaser 4, in the three layers of *The Weight of the Living* ([`../doomsday-book/README.md`](../doomsday-book/README.md) section 6, [ADR 0001](../../docs/adr/0001-phaser-and-three-layers.md)). Decided with the author in the wayfinder map [Long Tour on Phaser](https://github.com/factor5/nova-archive/issues/129); each point below links the ticket that holds the reasons.

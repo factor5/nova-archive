@@ -38,6 +38,14 @@ _Avoid_: Shop, level-up screen, perk pick
 
 ### In play
 
+**Strike**:
+An enemy bombardment of one circle of the field: first a harmless warning, then live for a few seconds, when it costs armour to be inside. None in a **stasis tour**.
+_Avoid_: Hazard, bomb, zone, airstrike
+
+**Volley**:
+The strikes that show together: one aimed near the soldier, plus random ones as the **years** add up.
+_Avoid_: Wave, salvo, barrage
+
 **Tour banner**:
 The words that name a **tour** as it starts ("TOUR 3", or the stasis field's warning) and fade soon after.
 _Avoid_: Title card, announcement, splash
