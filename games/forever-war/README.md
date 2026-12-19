@@ -10,12 +10,15 @@ The second book game. This folder is its self-contained package. General rules a
 | Slug | `forever-war` |
 | Status | released (passed the success test, 2026-11-29); playtest improvements continue |
 | Identity and text | `game.json` |
-| Logic and drawing | `game.js` |
-| Tuning | `tuning.js` (`C` for the game, `S` for sound levels) |
+| Rules | `sim/` (pure and seeded, no Phaser or page; `sim/tuning.js` holds the rule values) |
+| Drawing and words | `scenes/` (Phaser scenes for the field and the HUD, the HTML jump card, `text.js` for every word) |
+| Input | `input.js` (joystick and keys, shaped into the move value) |
+| Glue | `game.js` (fixed ticks, actions and events, score and game over) |
+| Tuning | `sim/tuning.js` (rules), `tuning.js` (`C` for the joystick and looks, `S` for sound levels) |
 | Sound and vibration | `sounds.js` (section 9) |
 | Frame | `frame.css` |
-| Tests | `tests/forever-war.feature`, `tests/steps.js` (Playwright Test, project `game-forever-war`) (section 8) |
-| Architecture | KAPLAY today; the move to Phaser 4 in three layers is decided and half built: the simulation (`sim/`, `input.js`, `tests/sim/`) is in, unused until the Phaser build (section 10.9) |
+| Tests | `tests/sim/*.test.js` (Node), `tests/forever-war.feature`, `tests/steps.js` (Playwright Test, project `game-forever-war`) (section 8) |
+| Architecture | Phaser 4 in three layers (section 10), moved from KAPLAY on 2026-12-19 |
 
 ## 2. Plot moments (approved by the author, 2026-11-28)
 Drafted from the Wikipedia plot section of *The Forever War* in our own words; no names, generic terms ("the enemy", "home").
@@ -36,7 +39,7 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Years" via `scor
 
 - **Intro** (start screen, from moments 1 to 3): "Drafted, trained and shipped out through the collapsars. Every jump costs the folks back home decades; the enemy uses those years better than we do."
 - **How to play** (start screen): drag anywhere to move (keyboard: arrows or WASD); your weapon aims and fires by itself; survive each tour; after each jump, pick one upgrade.
-- **Jump card** (drawn in the canvas): "+N years at home", the total, one of eight flavour lines from moments 2 to 4 (in `game.js`, for example "Your squad no longer speaks your language."), and an intel line for each enemy trait that the jump unlocked ("Intel: they shoot back now.").
+- **Jump card** (HTML over the canvas): "+N years at home", the total, one of eight flavour lines from moments 2 to 4 (in `scenes/text.js`, for example "Your squad no longer speaks your language."), and an intel line for each enemy trait that the jump unlocked ("Intel: they shoot back now.").
 - **Tips** (game-over screen): one way of losing, "Killed in action". The heading names what killed you and picks the tip: *overrun* (basic), *run down* (fast), *shields held* (shielded), *shot down* (ranged), *swarmed* (splitter or its pieces), *cut down* (anything in a stasis tour).
 
 ## 4. Design sheet
@@ -52,7 +55,7 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Years" via `scor
 
 ### 4.3 Tours and jumps
 - A run is a series of **tours**. Each tour: survive **45 s** while enemies come in from the edges.
-- After a tour, a **jump card** is drawn in the canvas: "+N years at home" (N random, **20 to 300**) and a flavour line. Then an **upgrade choice**: two cards, tap one (or 1/2).
+- After a tour, a **jump card** shows over the field (HTML): "+N years at home" (N random, **20 to 300**) and a flavour line. Then an **upgrade choice**: two cards, tap one (or 1/2).
 - About 4 to 6 tours per run, so 3 to 5 minutes.
 - The card and the choice are part of the core loop, not levels or menus (section 9.3 of the main spec).
 
@@ -84,7 +87,7 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Years" via `scor
 - Panels: steel plate with an amber rule.
 
 ## 6. Tuning
-All values are in `tuning.js` (world units and seconds; joystick values in screen pixels). Agreed in the Q&A: tour length 45 s, jump 20 to 300 years, 3 armour points, stasis from tour 3 at 1 in 4. Everything else is a first guess, checked by the author's playtests, not by tests.
+The rule values are in `sim/tuning.js` (world units and seconds); the joystick (CSS pixels), how long the looks last, and the sound levels are in `tuning.js`. Agreed in the Q&A: tour length 45 s, jump 20 to 300 years, 3 armour points, stasis from tour 3 at 1 in 4. Everything else is a first guess, checked by the author's playtests, not by tests.
 
 | Area | Values |
 |---|---|
@@ -97,6 +100,7 @@ All values are in `tuning.js` (world units and seconds; joystick values in scree
 | Enemies | basic 36 u/s; fast 72; shielded 32, two hits; ranged 34, keeps 140 away, fires every 2.6 s (0.7 s warning); splitter 30, splits into two pieces at 52 |
 | Upgrades | fire and swing rate ×0.8 interval, +1 damage, move ×1.15, +1 pierce, +1 shot |
 | Joystick | `joyR` 90, `joyDead` 8, `joyCurve` 1.2 |
+| Looks | `swingShow` 0.18 s, `bannerSeconds` 2.5, shake `shakeSeconds` 0.25 and `shakePx` 10 |
 
 Checked before the first playtest only with a bot that stands still: it gets through two tours untouched and dies in the third, so a moving player should last the planned 4 to 6 tours.
 
@@ -105,14 +109,15 @@ Checked before the first playtest only with a bot that stands still: it gets thr
 |---|---|---|---|
 | — | (first build) | Rough playable build | #20 |
 | — | Author: "I like it", improvements to come (2026-11-29) | Passed the success test; status `released` | Icebreaker build PR |
+| — | (Phaser port, 2026-12-19) | Moved from KAPLAY to Phaser 4 in three layers, same rules, tuning, text, sounds and look; the author plays it next | Long Tour Phaser build PR |
 
 ## 8. Game-specific tests
-In `tests/forever-war.feature` (the shared shell is covered by `tests/features/13-games.feature`, which now drives Icebreaker as its beta example; GM-24 checks that Long Tour shows without the switch). No tests for tuning values.
+Rules are tested in Node (`tests/sim/*.test.js`, section 10.7), with `text.test.js` checking that every key the simulation names has words and every game-over heading has its tip. Browser scenarios are in `tests/forever-war.feature` (the shared shell is covered by `tests/features/13-games.feature`, which now drives Icebreaker as its beta example; GM-24 checks that Long Tour shows without the switch). No tests for tuning values.
 - GM-25: the keyboard moves the player.
 - GM-26: dragging moves the player.
-- GM-27: a full run (fixed seed, 3× speed) passes the first tour, the jump adds 20 to 300 years to the score, the run ends with "Killed in action" and a tip, and the best score is kept.
-- GM-28: tapping an upgrade card applies it and starts tour 2.
-- GM-29: with seed 6 (6× speed), tour 3 is a stasis field and the weapon is the blade. Stasis tours come from their own random stream, so they are the same for a seed whatever happens in play.
+- GM-27: a full run (fixed seed, speed 30) passes the first tour, the jump adds 20 to 300 years to the score, the run ends with "Killed in action" and a tip, and the best score is kept.
+- GM-28: tapping an upgrade card (an HTML button, `data-upgrade`) applies it and starts tour 2.
+- GM-29: with seed 6 (speed 30), tour 3 is a stasis field and the weapon is the blade. Stasis tours come from their own random stream, so they are the same for a seed whatever happens in play.
 - GM-30: turning the phone mid-run keeps the game going.
 - GM-31: a full run plays its key sounds and vibrates (only that each moment fires).
 - GM-32 (manual): the playtest checklist on the phone.
@@ -134,8 +139,8 @@ Sound effects only, made in code on the engine's audio service; no sound files. 
 | Upgrade picked | Bright confirm | |
 | Killed in action | Low crash, then silence | Long buzz |
 
-## 10. Architecture: the move to Phaser (decided 2026-12-19; simulation built, Phaser build next)
-Long Tour moves from KAPLAY to Phaser 4, in the three layers of *The Weight of the Living* ([`../doomsday-book/README.md`](../doomsday-book/README.md) section 6, [ADR 0001](../../docs/adr/0001-phaser-and-three-layers.md)). Decided with the author in the wayfinder map [Long Tour on Phaser](https://github.com/factor5/nova-archive/issues/129); each point below links the ticket that holds the reasons. Sections 1 to 9 describe the released KAPLAY game until the build lands (10.10).
+## 10. Architecture: the move to Phaser (decided and built 2026-12-19)
+Long Tour moves from KAPLAY to Phaser 4, in the three layers of *The Weight of the Living* ([`../doomsday-book/README.md`](../doomsday-book/README.md) section 6, [ADR 0001](../../docs/adr/0001-phaser-and-three-layers.md)). Decided with the author in the wayfinder map [Long Tour on Phaser](https://github.com/factor5/nova-archive/issues/129); each point below links the ticket that holds the reasons.
 
 ### 10.1 Why and how far
 - **Why** (author): testability (rules in a pure simulation with Node tests), the look (Phaser's richer drawing), and one engine (a first step towards moving every game off KAPLAY).
@@ -147,7 +152,7 @@ Long Tour moves from KAPLAY to Phaser 4, in the three layers of *The Weight of t
 - **`scenes/`:** Phaser presentation. Scenes draw the state and play events, and never work out rules. Every player-facing word is in `scenes/text.js` (flavour lines, intel lines, upgrade names, "Killed in action" headings).
 - **`input.js`** (package root): the joystick and held keys, shaped into the move value (10.5).
 - **`game.js`** (glue): the only file that knows all layers. It runs the tick accumulator, sends actions to `step`, hands each frame's events to the scenes and `sounds.js`, and reports score and game over to the engine.
-- **`tuning.js`** (package root) keeps only presentation values: sound levels `S`, `joyR`, `joyDead`, `joyCurve` and `swingShow`.
+- **`tuning.js`** (package root) keeps only presentation values: sound levels `S`, `joyR`, `joyDead`, `joyCurve`, `swingShow`, and the banner's and the shake's times and size (`bannerSeconds`, `shakeSeconds`, `shakePx`, literals in the KAPLAY code).
 - **`sounds.js`** stays, driven by events; its 60 ms shot throttle is unchanged.
 
 ### 10.3 Time: fixed ticks ([ticket](https://github.com/factor5/nova-archive/issues/135), research [time step](https://github.com/factor5/nova-archive/issues/132))
@@ -213,16 +218,16 @@ Long Tour moves from KAPLAY to Phaser 4, in the three layers of *The Weight of t
 - The checks already handle a second game with `sim/`: DI-19, DI-17, the Node test run in `tools/check.sh`, CI, `tools/affected.py`, `bump.py` and `check_bump`.
 - **DI-19 also bans** wall-clock and timer calls in `sim/`: `performance.now`, `new Date`, `setTimeout`, `setInterval` and `requestAnimationFrame`.
 - **Docs that call Doomsday the only Phaser game** change with the build: `../README.md` (layers and the engine size limit), ADR 0001, and `tests/README.md` (which lists Long Tour under KAPLAY).
-- **For the build to check:** the shared steps' `STEP` is sized for a KAPLAY frame (a Phaser WebGL frame costs about 110 ms in the test browser), and the engine's `layer` has so far been tested only in a Doomsday scenario.
+- **Checked with the build:** the shared steps' `STEP` (two 16 ms frames) also holds one sure update for a Phaser game, and the engine's `layer` works for the jump card (GM-28 taps it). The shared moving steps read the player's x from `player.x` on a simulation's state (`playerX` in `tests/steps/games.js`), so `__gameState()` stays the simulation state. At speed 30, GM-27, GM-29 and GM-31 each take under 10 s locally, so no Node-built start state is needed.
 
 ### 10.9 Build plan and release ([ticket](https://github.com/factor5/nova-archive/issues/142))
 Two pull requests, each started with `/implement`:
-1. **The simulation** (built): `sim/` with `sim/tuning.js`, `input.js`, their Node tests and the DI-19 additions. These files are served but unused, so the released KAPLAY game is unchanged. Until the second PR lands, the rule values sit both in `tuning.js` (read by the KAPLAY game) and in `sim/tuning.js`: a playtest change goes into both. The Node test that `scenes/text.js` has words for every key (10.7) comes with `scenes/text.js` in the second PR; the simulation exports the keys it needs (`EVENT_TYPES`, `KINDS`, `TRAITS`, `UPGRADES`, `LINES`).
-2. **The Phaser build:** `scenes/`, the `game.js` glue, `"renderer": "phaser"` in `game.json`, the HTML jump card and upgrade choice, and the new GM-25 to GM-31 steps. It removes the KAPLAY code from the package.
+1. **The simulation** (built): `sim/` with `sim/tuning.js`, `input.js`, their Node tests and the DI-19 additions; the simulation exports the keys `scenes/text.js` covers (`EVENT_TYPES`, `KINDS`, `TRAITS`, `UPGRADES`, `LINES`).
+2. **The Phaser build** (built): `scenes/`, the `game.js` glue, `"renderer": "phaser"` in `game.json`, the HTML jump card and upgrade choice, and the new GM-25 to GM-31 steps. It removes the KAPLAY code from the package.
 
 The second PR is merged as the released game, with no side-by-side switch and no move to `beta`. In the author's words: "there is no turning back. Phaser becomes the primary engine, so whats happened to be wrong will be fixed later". The author then plays it on the phone, and anything wrong comes back as playtest notes (`/playtest-notes`).
 
-### 10.10 Changes to sections 1 to 9 when the build lands
+### 10.10 Changes to sections 1 to 9 (made with the build)
 - **1:** the files table gains `sim/`, `scenes/`, `input.js` and the two tuning files.
 - **3 and 4.3:** the jump card and upgrade choice are HTML, not drawn in the canvas.
 - **6:** the rule values are in `sim/tuning.js`.

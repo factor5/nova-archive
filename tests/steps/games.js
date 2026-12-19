@@ -27,6 +27,10 @@ export async function hook(env, speed = 1, seed = SEED, game = {}) {
 }
 
 export const state = env => env.page.evaluate(() => window.__gameState && window.__gameState());
+/** The player's x in a game's state: top level on the KAPLAY games, in player on a simulation's state (Long Tour). */
+export const playerX = s => (s.player ? s.player.x : s.x);
+/** The test-hook speed of "fast": 3, or a game's own where a Phaser frame's cost needs fewer frames per run. */
+const FAST = { 'Long Tour': 30 };
 export const audio = env => env.page.evaluate(() => window.__gameAudio && window.__gameAudio());
 
 // ---------------------------------------------------------------- the test's own game clock
@@ -38,8 +42,8 @@ export const audio = env => env.page.evaluate(() => window.__gameAudio && window
 // fake frames it updates on depends on the page time it starts at). From then on only tick moves it.
 // Each clocked game with the condition for "the run is under way" after Start: on the clock, the first read must see the
 // same frame every run. Spice Run (KAPLAY): its run time has counted its first update. The Weight of the Living (Phaser):
-// its state exists; its steps then wait for the view they need (games/doomsday-book/tests/steps.js, view). Long Tour and
-// Icebreaker (KAPLAY): as Spice Run.
+// its state exists; its steps then wait for the view they need (games/doomsday-book/tests/steps.js, view). Icebreaker
+// (KAPLAY): as Spice Run. Long Tour (Phaser): its simulation's play time has counted its first tick.
 const CLOCKED = new Map([
   ['Spice Run', () => window.__gameState().t > 0],
   ['Long Tour', () => window.__gameState().t > 0],
@@ -49,6 +53,7 @@ const CLOCKED = new Map([
 const CLOCK_START = Date.UTC(2026, 0, 1), PLAY_AT = CLOCK_START + 60_000;
 export const FRAME = 16; // ms: one fake animation frame
 export const STEP = 2 * FRAME; // ms: KAPLAY (maxFPS 60) updates at most every other 16 ms frame, so this is one sure update
+// (a Phaser game, limited to 60 fps, updates on every 16 ms frame, so STEP holds one there too)
 
 /** Advance page time by `ms`: timers, animation frames and the game run that long, then stop again. */
 export const tick = (env, ms) => env.page.clock.runFor(ms);
@@ -209,7 +214,7 @@ Given(/^I go back in the browser$/, async ({ env }) => {
 
 Given(/^I am playing "([^"]+)"( fast)? from (?:its|the (.+)) book page$/, async ({ env }, game, fast, book) => {
   if (book) expect(book, `the book of ${game}`).toBe(BOOK_OF[game]);
-  await startPlaying(env, game, fast ? 3 : 1);
+  await startPlaying(env, game, fast ? FAST[game] || 3 : 1);
 });
 
 Given(/^the game over screen shows the score and "Play again"$/, async ({ env }) => {
@@ -255,14 +260,14 @@ Given(/^nothing on the game screen overflows horizontally$/, async ({ env }) => 
 
 // ---------------------------------------------------------------- moving and turning (any game: they need only x in the game state)
 Given(/^I hold the right arrow key for a moment$/, async ({ env }) => {
-  env.x0 = (await state(env)).x;
+  env.x0 = playerX(await state(env));
   await env.page.keyboard.down('ArrowRight');
   await frames(env, 36);
   await env.page.keyboard.up('ArrowRight');
 });
 
 Given(/^the player has moved (right|left)$/, async ({ env }, d) => {
-  const x = (await state(env)).x;
+  const x = playerX(await state(env));
   expect(d === 'right' ? x > env.x0 + 10 : x < env.x0 - 10, `from ${env.x0} to ${x}`).toBe(true);
 });
 

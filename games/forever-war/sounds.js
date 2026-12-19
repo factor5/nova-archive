@@ -4,7 +4,7 @@
    Phone speakers play little below about 150 Hz, so the low sounds carry their weight in the harmonics above that. */
 import {S} from './tuning.js';
 
-const NONE={phase(){},shot(){},hit(){},kill(){},hurt(){},swing(){},enemyShot(){},jump(){},pick(){},kia(){},stop(){}};
+const NONE={phase(){},shot(){},hit(){},kill(){},hurt(){},swing(){},enemyShot(){},jump(){},pick(){},kia(){},stop(){},events(){}};
 
 export function sounds(a){
   if(!a)return NONE;
@@ -48,6 +48,11 @@ export function sounds(a){
       });
       a.vibrate('kia',[200,80,400]);
     },
-    stop(){hum.stop()}
+    stop(){hum.stop()},
+    /* The simulation's events of one frame, in order (README 10.4): each moment plays its sound. */
+    events(list){for(const e of list){const f=this[ON[e.type]];if(f)f.call(this)}}
   };
 }
+
+/* Which sound each simulation event plays; tourStarted plays none. */
+const ON={fired:'shot',hit:'hit',killed:'kill',hurt:'hurt',swung:'swing',enemyFired:'enemyShot',jumped:'jump',picked:'pick',died:'kia'};

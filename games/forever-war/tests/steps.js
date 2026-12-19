@@ -1,25 +1,34 @@
 // Steps for games/forever-war/tests/forever-war.feature (Long Tour), in the game-forever-war project only.
 // Shared helpers and steps (playing, moving, turning the phone, the sound log) come from tests/steps/games.js.
+// window.__gameState() is the simulation's state (games/forever-war/sim/index.js): mode ('fight', 'card', 'pick'), tour, years,
+// stasis, offer, upgrades, player {x, y, armour}, w and h (world units) and, after death, end {by, stasis}. The jump card and
+// the upgrade choice are HTML in the engine's layer: the upgrades are buttons with data-upgrade (README 10.6).
+// "fast" and "very fast" both run at test speed 30: each Phaser frame is costly in the test browser, so fewer frames per run.
 import { expect } from '@playwright/test';
 import { Given } from '../../../tests/fixtures.js';
-import { T } from '../../../tests/steps/common.js';
 import { state, phase, startPlaying, frames, waitGame } from '../../../tests/steps/games.js';
 
-/** Page time a whole run at speed 3 may take: longer than one condition usually needs. The game runs on the page clock the
- *  test owns (CLOCKED in tests/steps/games.js), so the waits below advance game time as they check. */
+const FAST = 30;
+/** Page time a whole run may take: longer than one condition usually needs. The game runs on the page clock the test owns
+ *  (CLOCKED in tests/steps/games.js), so the waits below advance game time as they check. */
 const RUN = 120_000;
+const UPGRADE = '#gLayer [data-upgrade]';
 
 /** Wait until the game reaches `mode` (and `tour`, if given), and fail if the player died first. */
 async function waitMode(env, mode, tour) {
   const ok = await waitGame(env, ([mode, tour]) => {
     const s = window.__gameState();
-    return s && ((s.mode === mode && (!tour || s.tour === tour)) || !s.alive);
+    return s && ((s.mode === mode && (!tour || s.tour === tour)) || !!s.end);
   }, [mode, tour], RUN);
   const s = await state(env);
-  expect(ok, `${mode} ${tour ?? ''} not reached: ${JSON.stringify(s)}`).toBe(true);
-  expect(s.alive, `died before ${mode} ${tour ?? ''}: ${JSON.stringify(s)}`).toBe(true);
+  expect(ok, `${mode} ${tour ?? ''} not reached: ${JSON.stringify(brief(s))}`).toBe(true);
+  expect(s.end, `died before ${mode} ${tour ?? ''}: ${JSON.stringify(brief(s))}`).toBeNull();
   return s;
 }
+
+/** The parts of the state worth a failure message (the field's enemies and shots would bury it). */
+const brief = s => s && { mode: s.mode, tour: s.tour, t: s.t, tourT: s.tourT, years: s.years, stasis: s.stasis, end: s.end,
+  player: s.player, offer: s.offer, upgrades: s.upgrades, w: s.w, h: s.h, enemies: s.enemies.length };
 
 /** Pick armour when it is offered (a test run should get through), otherwise the first card. */
 async function pickSafely(env) {
@@ -28,11 +37,11 @@ async function pickSafely(env) {
 }
 
 Given(/^I am playing "Long Tour" very fast with seed (\d+) from the The Forever War book page$/, async ({ env }, seed) => {
-  await startPlaying(env, 'Long Tour', 6, seed);
+  await startPlaying(env, 'Long Tour', FAST, seed);
 });
 
 Given(/^I drag to the left on the play area and hold$/, async ({ env }) => {
-  env.x0 = (await state(env)).x;
+  env.x0 = (await state(env)).player.x;
   const b = await env.page.locator('#gCanvas').boundingBox();
   const cx = b.x + b.width * 0.6, cy = b.y + b.height * 0.6;
   const m = env.page.mouse;
@@ -49,7 +58,7 @@ Given(/^I survive the first tour$/, async ({ env }) => {
 Given(/^the jump card adds between 20 and 300 years to the score$/, async ({ env }) => {
   const s = await state(env);
   const added = s.years - env.years0;
-  expect(added >= 20 && added <= 300, JSON.stringify(s)).toBe(true);
+  expect(added >= 20 && added <= 300, JSON.stringify(brief(s))).toBe(true);
   await expect(env.page.locator('#gScore')).toHaveText(String(s.years));
 });
 
@@ -59,15 +68,13 @@ Given(/^I pick upgrade 1$/, async ({ env }) => {
   await waitMode(env, 'fight', 2);
 });
 
-/** The cards are drawn in the canvas; the game state gives their rectangles in canvas pixels. */
+/** The upgrade choice is HTML: tap the second card's button. */
 Given(/^I tap the second upgrade card$/, async ({ env }) => {
-  expect(await waitGame(env, () => window.__gameState().cards.length === 2), 'two upgrade cards').toBe(true);
+  await expect(env.page.locator(UPGRADE)).toHaveCount(2);
   const s = await state(env);
   env.offer = s.offer; env.up0 = s.upgrades;
-  const b = await env.page.locator('#gCanvas').boundingBox();
-  const sx = b.width / await env.page.evaluate(() => document.getElementById('gCanvas').width / Math.min(devicePixelRatio, 2));
-  const c = s.cards[1];
-  await env.page.mouse.click(b.x + (c.x + c.w / 2) * sx, b.y + (c.y + c.h / 2) * sx);
+  await expect(env.page.locator(UPGRADE).nth(1)).toHaveAttribute('data-upgrade', s.offer[1]);
+  await env.page.locator(UPGRADE).nth(1).click();
 });
 
 Given(/^that upgrade is applied$/, async ({ env }) => {
@@ -78,19 +85,20 @@ Given(/^that upgrade is applied$/, async ({ env }) => {
 
 Given(/^tour (\d+) is under way$/, async ({ env }, n) => {
   const s = await state(env);
-  expect(s.tour === n && s.mode === 'fight' && s.alive, JSON.stringify(s)).toBe(true);
+  expect(s.tour === n && s.mode === 'fight' && !s.end, JSON.stringify(brief(s))).toBe(true);
+  await expect(env.page.locator(UPGRADE)).toHaveCount(0);
 });
 
 /** Stand still and take the first upgrade at every jump: the enemy outgrows a player who does not move within a few tours. */
 Given(/^I hold my ground until the run ends$/, async ({ env, $testInfo }) => {
-  $testInfo.slow(); // the whole run, a few tours at speed 3, takes longer than the usual scenario timeout
+  $testInfo.slow(); // the whole run, a few tours, takes longer than the usual scenario timeout
   for (;;) {
-    const ended = await waitGame(env, () => { const s = window.__gameState(); return !s || !s.alive || s.mode === 'pick'; }, null, RUN);
+    const ended = await waitGame(env, () => { const s = window.__gameState(); return !!s.end || s.mode === 'pick'; }, null, RUN);
     const s = await state(env);
-    expect(ended, `no jump or end of run: ${JSON.stringify(s)}`).toBe(true);
-    if (!s || !s.alive) break;
+    expect(ended, `no jump or end of run: ${JSON.stringify(brief(s))}`).toBe(true);
+    if (s.end) break;
     await env.page.keyboard.press('1');
-    expect(await waitGame(env, () => { const s = window.__gameState(); return !s || !s.alive || s.mode !== 'pick'; }), 'the pick taken').toBe(true);
+    expect(await waitGame(env, () => { const s = window.__gameState(); return !!s.end || s.mode !== 'pick'; }), 'the pick taken').toBe(true);
   }
   await phase(env, 'over');
   env.final = Number(await env.page.locator('#gFinal').innerText());
@@ -109,17 +117,20 @@ Given(/^I survive until tour (\d+)$/, async ({ env }, n) => {
   await waitMode(env, 'fight', n);
 });
 
+/** The simulation never says "blade": a stasis tour is the blade's tour (README 4.5). */
 Given(/^tour (\d+) is a stasis field and the weapon is the blade$/, async ({ env }, n) => {
   const s = await state(env);
-  expect(s.tour === n && s.stasis && s.weapon === 'blade', JSON.stringify(s)).toBe(true);
+  expect(s.tour === n && s.stasis && s.mode === 'fight', JSON.stringify(brief(s))).toBe(true);
 });
 
 Given(/^the tour goes on with the player on the screen$/, async ({ env }) => {
   await phase(env, 'play');
   const s = await state(env);
   const c = await env.page.locator('#gCanvas').boundingBox();
-  expect(s.alive, JSON.stringify(s)).toBe(true);
-  // world units: the shorter side is 360, so the world is 360 high and wider than tall
-  const info = JSON.stringify({ s, c });
-  expect(s.x >= 0 && s.x <= 360 * c.width / c.height + 1 && s.y >= 0 && s.y <= 361, info).toBe(true);
+  const info = JSON.stringify({ s: brief(s), c });
+  expect(s.end, info).toBeNull();
+  // world units: the shorter side is 360, so the world is 360 high and wider than tall, and the player is inside it
+  expect(s.h, info).toBeCloseTo(360, 3);
+  expect(Math.abs(s.w - 360 * c.width / c.height) < 2, info).toBe(true);
+  expect(s.player.x >= 0 && s.player.x <= s.w && s.player.y >= 0 && s.player.y <= s.h, info).toBe(true);
 });
