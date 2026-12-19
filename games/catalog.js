@@ -168,6 +168,7 @@ export default [
   "intro": "Drafted, trained and shipped out through the collapsars. Every jump costs the folks back home decades; the enemy uses those years better than we do.",
   "help": [
    "Drag anywhere to move (arrow keys or WASD on a keyboard). Your weapon aims and fires by itself.",
+   "Keep out of the amber strike zones.",
    "Survive each 45-second tour. Every jump adds years at home, and the enemy's tech moves ahead with them.",
    "After each jump, pick one upgrade (tap a card, or press 1 or 2)."
   ],
@@ -177,6 +178,7 @@ export default [
    "Killed in action: shields held": "Tip: ringed ones take two hits. Damage and piercing cut through them faster.",
    "Killed in action: shot down": "Tip: a red, pulsing core means a shot is coming. Move across its line, not along it.",
    "Killed in action: swarmed": "Tip: the double ones split in two. Spread and piercing deal with the pieces.",
+   "Killed in action: caught in a strike": "Tip: strikes land where you stand. Keep moving.",
    "Killed in action: cut down": "Tip: in a stasis field only blades work. Let them come into reach, then step back while the blade recovers."
   }
  },
