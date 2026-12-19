@@ -18,14 +18,12 @@ import {C, SKY, looks, mix, system, stage, war} from './look.js';
 
 const T = S.tuning;
 const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
-/* A soft glow: rings of colour c from r1 in to r0, adding up to about alpha a at r0 (Phaser's Graphics has no radial
-   gradient). */
-const GLOW_STEPS = 12;
-function glow(g, x, y, r0, r1, c, a) {
-  if (a <= 0) return;
-  const each = 1 - Math.pow(1 - Math.min(a, 0.99), 1 / GLOW_STEPS);
-  for (let i = 0; i < GLOW_STEPS; i++) { g.fillStyle(c, each); g.fillCircle(x, y, r1 - (r1 - r0) * i / GLOW_STEPS); }
-}
+/* Glows (stars, the collapsar, fire, flashes) are one shared radial gradient texture (white at the centre to clear at the
+   edge, GLOW_PX across), drawn as tinted images from a pool of GLOW_POOL, under the field's Graphics: one quad each, as
+   stacked rings of see-through circles cost too much to fill on a slow GPU. */
+const GLOW_PX = 128, GLOW_POOL = 24;
+/* How far past the field a planet's edge is drawn (world units), so the parallax never shows where it stops. */
+const EDGE_ROOM = 30;
 /* The nebulae's texture reaches this far past the play area (world units), so the parallax never shows its edge. */
 const NEBULA_MARGIN = 24;
 /* A colour number as a CSS colour with alpha a, for the nebulae's canvas. */
@@ -41,6 +39,8 @@ function ellipse(x, y, rx, ry, tilt, from, to, n = 24) {
 }
 
 export function fieldScene(Phaser, view) {
+  /* A sky colour under the veil (README 4.9 round 2): darkened towards space, so the sky stays darker than gameplay. */
+  const veiled = c => mix(c, C.space, view.look.sky.veil);
   return class FieldScene extends Phaser.Scene {
     constructor() { super('lt-field'); }
 
@@ -54,6 +54,22 @@ export function fieldScene(Phaser, view) {
       // few large soft clouds cost the most to fill; one image for the last tour's system as it goes in travel, one for this
       this.nebulaKeys = new Set();
       this.nebulaImgs = [0, 1].map(() => this.add.image(0, 0, '__DEFAULT').setOrigin(0).setVisible(false));
+      if (!this.textures.exists('lt-glow')) {
+        const tex = this.textures.createCanvas('lt-glow', GLOW_PX, GLOW_PX), ctx = tex.getContext(), h = GLOW_PX / 2;
+        const gr = ctx.createRadialGradient(h, h, 0, h, h, h);
+        gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = gr; ctx.fillRect(0, 0, GLOW_PX, GLOW_PX);
+        tex.refresh();
+      }
+      this.glows = Array.from({length: GLOW_POOL}, () => this.add.image(0, 0, 'lt-glow').setVisible(false));
+      // the sky draws on its own Graphics, under the field's: each colour set on it is darkened towards space by the veil
+      // (C.sky.veil). Blending is linear over a background of space, so this gives the same pixels as a veil drawn over the
+      // whole sky, without filling the screen once more.
+      this.skyG = this.add.graphics();
+      for (const m of ['fillStyle', 'lineStyle']) {
+        const raw = this.skyG[m].bind(this.skyG), last = m === 'fillStyle' ? 0 : 1;   // the colour's place in the arguments
+        this.skyG[m] = (...args) => { args[last] = veiled(args[last]); return raw(...args); };
+      }
       this.g = this.add.graphics();
       this.shake = 0; this.shakes = view.shakes;
       this.refit = () => view.fit(this.cameras.main);
@@ -77,10 +93,12 @@ export function fieldScene(Phaser, view) {
       }
       cam.setScroll(ox, oy);
 
-      g.clear();
+      g.clear(); this.skyG.clear();
+      this.glowsUsed = 0;
       const fight = s.mode === 'fight';
       if (!(s.stasis && fight) && !view.reducedMotion) this.drift += delta / 1000 * this.time.timeScale;
-      this.sky(g, s, fight);
+      this.sky(this.skyG, s, fight);
+      for (let i = this.glowsUsed; i < GLOW_POOL; i++) this.glows[i].setVisible(false);
       if (s.stasis && fight) {
         g.fillStyle(C.stasis, 0.22);
         g.fillRect(0, 0, s.w, s.h);
@@ -180,13 +198,21 @@ export function fieldScene(Phaser, view) {
       }
       // the edges are the nearest thing in the sky: over the stars, under the field
       for (const [e, al] of edges) (e.kind === 'base' ? this.baseEdge : this.planetEdge).call(this, g, s, e, al, tint, depth.near, frozen);
-      // the veil: the whole sky darker than gameplay
-      g.fillStyle(C.space, K.veil); g.fillRect(0, 0, s.w, s.h);
-      if (travelling && ease < 1) { g.fillStyle(SKY.blueShift, 0.05 * (1 - ease)); g.fillRect(0, 0, s.w, s.h); }
+      // over the veiled sky, on the field's Graphics: travel's blue shift
+      const top = this.g;
+      if (travelling && ease < 1) { top.fillStyle(SKY.blueShift, 0.05 * (1 - ease)); top.fillRect(0, 0, s.w, s.h); }
       // the red shift (idea 80): a red tint as the jump card shows, fading over its first seconds
       if (s.mode === 'card' && s.cardT < K.redShift.seconds) {
-        g.fillStyle(SKY.redShift, K.redShift.a * (1 - s.cardT / K.redShift.seconds)); g.fillRect(0, 0, s.w, s.h);
+        top.fillStyle(SKY.redShift, K.redShift.a * (1 - s.cardT / K.redShift.seconds)); top.fillRect(0, 0, s.w, s.h);
       }
+    }
+
+    /* A soft glow of colour c from r1 in to r0, about alpha a at r0 (the gradient is a fraction 1 - r0/r1 there, so a is
+       scaled up to match). Under everything the Graphics draws, so a body over its glow covers the glow's middle. */
+    glow(x, y, r0, r1, c, a) {
+      if (a <= 0 || r1 <= 0 || this.glowsUsed >= GLOW_POOL) return;
+      this.glows[this.glowsUsed++].setPosition(x, y).setDisplaySize(r1 * 2, r1 * 2).setTint(veiled(c))
+        .setAlpha(Math.min(1, a / Math.max(0.2, 1 - r0 / r1))).setVisible(true);
     }
 
     /* A system's nebulae (idea 73), shown on img: soft clouds with real radial gradients, drawn once per tour, drained or
@@ -203,7 +229,7 @@ export function fieldScene(Phaser, view) {
         }
         const tex = this.textures.createCanvas(key, w + 2 * M, h + 2 * M), ctx = tex.getContext(), A = view.look.sky.nebulaA;
         for (const n of sys.nebulae) {
-          const c = frozen ? mix(n.color, SKY.drained, 0.75) : n.color;
+          const c = veiled(frozen ? mix(n.color, SKY.drained, 0.75) : n.color);
           for (const b of n.blobs) {
             const x = n.x * w + b.x + M, y = n.y * h + b.y + M, gr = ctx.createRadialGradient(x, y, 0, x, y, b.r);
             gr.addColorStop(0, rgba(c, A)); gr.addColorStop(1, rgba(c, 0));
@@ -221,7 +247,7 @@ export function fieldScene(Phaser, view) {
     drawSystem(g, s, sys, {a, starA, grow, hole, years, tint, depth}) {
       const aged = stage(years), K = view.look.sky, o = depth.mid;
       const st = sys.star, sx = st.x * s.w + o.x, sy = st.y * s.h + o.y, r = Math.max(1, st.r * grow), c = tint(SKY.stars[st.kind]);
-      glow(g, sx, sy, r * 0.5, r * 3.2, c, 0.45 * starA);
+      this.glow(sx, sy, r * 0.5, r * 3.2, c, 0.45 * starA);
       g.fillStyle(c, 0.95 * starA); g.fillCircle(sx, sy, r);
       g.fillStyle(SKY.light, 0.35 * starA); g.fillCircle(sx, sy, r * 0.6);
       this.collapsar(g, s, sys.collapsar, hole, a, tint, o);
@@ -272,7 +298,7 @@ export function fieldScene(Phaser, view) {
           const an = light + Math.PI + (rr() - 0.5) * 2, d0 = r * rr() * 0.4, d1 = r * (0.6 + rr() * 0.35);
           g.lineBetween(x + Math.cos(an) * d0, y + Math.sin(an) * d0, x + Math.cos(an + 0.3) * d1, y + Math.sin(an + 0.3) * d1);
         }
-        glow(g, x, y, r * 0.8, r * 1.4, fire, 0.25 * a);
+        this.glow(x, y, r * 0.8, r * 1.4, fire, 0.25 * a);
       }
       ring(false);
       if (p.moon) {
@@ -295,7 +321,7 @@ export function fieldScene(Phaser, view) {
     collapsar(g, s, cs, f, a, tint, o) {
       const R = view.look.sky.collapsar.r, r = R[0] + (R[1] - R[0]) * f, x = cs.x * s.w + o.x, y = cs.y * s.h + o.y;
       const ring = tint(SKY.collapsar), hot = tint(SKY.collapsarHot), tilt = -0.35;
-      glow(g, x, y, r, r * 3, hot, 0.35 * a);
+      this.glow(x, y, r, r * 3, hot, 0.35 * a);
       const disc = back => {
         for (const [w, cl, al] of [[r * 0.5, hot, 0.5], [r * 0.22, ring, 0.95]]) {
           g.lineStyle(w, cl, al * a);
@@ -319,7 +345,7 @@ export function fieldScene(Phaser, view) {
         const age = (now - slot - e.at) * W.slot, life = e.kind === 'flash' ? W.flash : W.tracer;
         if (age < 0 || age > life) continue;
         const p = age / life, x = e.x * s.w + o.x, y = e.y * s.h + o.y, c = SKY.war[e.color];
-        if (e.kind === 'flash') { const fr = W.flashR * (0.4 + 0.6 * (1 - p)); glow(g, x, y, 0, fr * 2, c, 0.9 * (1 - p)); }
+        if (e.kind === 'flash') { const fr = W.flashR * (0.4 + 0.6 * (1 - p)); this.glow(x, y, 0, fr * 2, c, 0.9 * (1 - p)); }
         else {
           const ux = Math.cos(e.a), uy = Math.sin(e.a), d = W.tracerLen * p;
           g.lineStyle(1.5, c, 0.8);
@@ -334,13 +360,19 @@ export function fieldScene(Phaser, view) {
       const short = Math.min(s.w, s.h), R = e.R * short, d = e.depth * short, c = tint(e.color);
       const x = (e.side === 0 ? d - R : e.side === 1 ? s.w - d + R : s.w / 2) + o.x;
       const y = (e.side === 2 ? d - R : e.side === 3 ? s.h - d + R : s.h / 2) + o.y;
-      g.fillStyle(mix(c, SKY.night, 0.5), 0.97 * a); g.fillCircle(x, y, R);
-      g.lineStyle(d * 0.35, mix(c, SKY.light, 0.15), 0.6 * a); g.strokeCircle(x, y, R - d * 0.175);   // lit towards its rim
+      // only the arc that reaches the field is drawn: the circle is far bigger than the screen, and filling all of it costs
+      const dir = [0, Math.PI, Math.PI * 0.5, Math.PI * 1.5][e.side];   // from the circle's centre towards the field
+      const half = (e.side < 2 ? s.h : s.w) / 2 + EDGE_ROOM, span = Math.min(Math.PI / 2, Math.asin(Math.min(1, half / R)) * 1.05);
+      const arc = r => ellipse(x, y, r, r, 0, dir - span, dir + span, 64);
+      const outer = arc(R), back = d + EDGE_ROOM, bx = -Math.cos(dir) * back, by = -Math.sin(dir) * back;   // behind the side
+      const body = [...outer, {x: outer[outer.length - 1].x + bx, y: outer[outer.length - 1].y + by}, {x: outer[0].x + bx, y: outer[0].y + by}];
+      g.fillStyle(mix(c, SKY.night, 0.5), 0.97 * a); g.fillPoints(body, true);
+      g.lineStyle(d * 0.35, mix(c, SKY.light, 0.15), 0.6 * a); g.strokePoints(arc(R - d * 0.175), false);   // lit towards its rim
       for (let i = 1; i < 5; i++) {   // bands
-        g.lineStyle(d * 0.08, mix(c, i % 2 ? SKY.light : SKY.night, 0.25), 0.35 * a); g.strokeCircle(x, y, R - d * 0.18 * i);
+        g.lineStyle(d * 0.08, mix(c, i % 2 ? SKY.light : SKY.night, 0.25), 0.35 * a); g.strokePoints(arc(R - d * 0.18 * i), false);
       }
-      g.lineStyle(3, tint(SKY.limb), 0.7 * a); g.strokeCircle(x, y, R + 1.5);
-      g.lineStyle(10, tint(SKY.limb), 0.2 * a); g.strokeCircle(x, y, R + 6);
+      g.lineStyle(3, tint(SKY.limb), 0.7 * a); g.strokePoints(arc(R + 1.5), false);
+      g.lineStyle(10, tint(SKY.limb), 0.2 * a); g.strokePoints(arc(R + 6), false);
     }
 
     /* A base's edge along one side (idea 77): a steel band with panels, masts and slow pale blue and white lights (never
