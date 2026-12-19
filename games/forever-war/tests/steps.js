@@ -6,19 +6,55 @@
 // "fast" and "very fast" both run at test speed 30: each Phaser frame is costly in the test browser, so fewer frames per run.
 import { expect } from '@playwright/test';
 import { Given } from '../../../tests/fixtures.js';
-import { state, phase, startPlaying, frames, waitGame, FAST } from '../../../tests/steps/games.js';
+import { state, phase, startPlaying, frames, waitGame, FAST, FRAME } from '../../../tests/steps/games.js';
+import T from '../sim/tuning.js';
 
 /** Page time a whole run may take: longer than one condition usually needs. The game runs on the page clock the test owns
  *  (CLOCKED in tests/steps/games.js), so the waits below advance game time as they check. */
 const RUN = 120_000;
 const UPGRADE = '#gLayer [data-upgrade]';
+/** How near a strike may come before the test player steps away (world units). */
+const ROOM = T.strike.r + T.playerR + 12;
 
-/** Wait until the game reaches `mode` (and `tour`, if given), and fail if the player died first. */
+/** Keys for a direction (x, y): each axis pressed when it is clearly part of the way. */
+const KEYS = (x, y) => [x < -0.38 && 'ArrowLeft', x > 0.38 && 'ArrowRight', y < -0.38 && 'ArrowUp', y > 0.38 && 'ArrowDown'].filter(Boolean);
+
+/** Play on while dodging strikes (README 4.8) until the game reaches `mode` (and `tour`, if given) or the run ends. With no
+ *  strike near the player, game time runs until one shows; with one near, the player steps away from it one frame at a time.
+ *  Strikes now hit a player who stands still, so a scenario that must get through tours steers out of them; the rifle still
+ *  holds off the enemies. Returns whether the condition held before the budget ran out. */
+async function dodgeUntil(env, mode, tour) {
+  const page = env.page, reached = s => !!s.end || (s.mode === mode && (!tour || s.tour === tour));
+  for (const end = Date.now() + RUN; Date.now() < end;) {
+    const near = (s, room) => s.mode === 'fight' ? s.strikes.filter(k => Math.hypot(k.x - s.player.x, k.y - s.player.y) < room) : [];
+    const ok = await waitGame(env, ([mode, tour, room]) => {
+      const s = window.__gameState();
+      return !!s.end || (s.mode === mode && (!tour || s.tour === tour))
+        || (s.mode === 'fight' && s.strikes.some(k => Math.hypot(k.x - s.player.x, k.y - s.player.y) < room));
+    }, [mode, tour, ROOM], RUN, FRAME);   // every frame: at test speed one frame is about half a second of game time
+    const s = await state(env);
+    if (!ok || reached(s)) return ok;
+    const p = s.player;
+    let x = 0, y = 0;
+    for (const k of near(s, ROOM)) {
+      const d = Math.hypot(p.x - k.x, p.y - k.y);
+      if (d < 1) { x += 1; continue; }
+      x += (p.x - k.x) / d; y += (p.y - k.y) / d;
+    }
+    // near a wall, step towards the middle on that axis instead of into the edge
+    if (p.x < 60 || p.x > s.w - 60) x = p.x < s.w / 2 ? 1 : -1;
+    if (p.y < 60 || p.y > s.h - 60) y = p.y < s.h / 2 ? 1 : -1;
+    const n = Math.hypot(x, y) || 1, keys = KEYS(x / n, y / n);
+    for (const k of keys) await page.keyboard.down(k);
+    await frames(env, 1);
+    for (const k of keys) await page.keyboard.up(k);
+  }
+  return false;
+}
+
+/** Play on, dodging strikes, until the game reaches `mode` (and `tour`, if given), and fail if the player died first. */
 async function waitMode(env, mode, tour) {
-  const ok = await waitGame(env, ([mode, tour]) => {
-    const s = window.__gameState();
-    return s && ((s.mode === mode && (!tour || s.tour === tour)) || !!s.end);
-  }, [mode, tour], RUN);
+  const ok = await dodgeUntil(env, mode, tour);
   const s = await state(env);
   expect(ok, `${mode} ${tour ?? ''} not reached: ${JSON.stringify(brief(s))}`).toBe(true);
   expect(s.end, `died before ${mode} ${tour ?? ''}: ${JSON.stringify(brief(s))}`).toBeNull();
@@ -48,7 +84,7 @@ Given(/^I drag to the left on the play area and hold$/, async ({ env }) => {
   await frames(env, 30);
 });
 
-/** Standing still in the middle: the rifle holds off the first tour's enemies. */
+/** Dodging strikes (waitMode): the rifle holds off the first tour's enemies. */
 Given(/^I survive the first tour$/, async ({ env }) => {
   env.years0 = (await state(env)).years;
   await waitMode(env, 'pick', 1);

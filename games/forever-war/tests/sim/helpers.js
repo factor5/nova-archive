@@ -39,6 +39,7 @@ export function change(s, fn) { const c = JSON.parse(JSON.stringify(s)); fn(c); 
 /* Named changes. */
 export const nearTourEnd = s => change(s, c => { c.tourTick = ticksFor(T.tourSeconds) - 1; c.tourT = c.tourTick * S.TICK; });
 export const noSpawns = s => change(s, c => { c.spawnT = 1e9; });
+export const noStrikes = s => change(s, c => { c.strikeT = 1e9; });
 export const holdFire = s => change(s, c => { c.fireT = 1e9; });
 export const withYears = (s, years) => change(s, c => { c.years = years; });
 export const inStasis = s => change(s, c => { c.stasis = true; });

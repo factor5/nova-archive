@@ -20,7 +20,9 @@ export {T as tuning};
 
 export const TICK = 1 / 60;   // the simulation moves only in fixed ticks of this many seconds (README 10.3)
 export const ACTION_TYPES = ['tick', 'pick', 'resize'];
-export const EVENT_TYPES = ['fired', 'hit', 'killed', 'hurt', 'swung', 'enemyFired', 'jumped', 'picked', 'tourStarted', 'died'];
+export const EVENT_TYPES = ['fired', 'hit', 'killed', 'hurt', 'swung', 'enemyFired', 'volleyShown', 'volleyLanded', 'jumped', 'picked',
+  'tourStarted', 'died'];
+export const HAZARDS = ['strike'];   // what else can kill you besides an enemy kind (README 4.8)
 export const MODES = ['fight', 'card', 'pick'];
 export const TRAITS = ['fast', 'shielded', 'ranged', 'splitter'];   // in the order they unlock
 export const KINDS = ['basic', ...TRAITS, 'piece'];                 // a piece is what a splitter leaves behind
@@ -51,6 +53,8 @@ export function newRun(seed, {w, h} = {}) {
     enemies: [],                   // {id, kind, x, y, r, speed, hp, maxHp, fireT, side}
     shots: [],                     // {x, y, vx, vy, pierce, hit: [enemy ids]}
     enemyShots: [],                // {x, y, vx, vy}
+    strikes: [],                   // {x, y, age}: warning while age < strike.warn, then live until warn + live (README 4.8)
+    strikeT: T.strike.first,       // seconds to the next volley
     jump: null,                    // the last jump card: {years, line, traits}
     offer: [],                     // the two upgrade keys on offer after a jump
     end: null,                     // after death: {by, stasis}
@@ -89,7 +93,7 @@ export const playerSpeed = s => T.speed * Math.pow(T.up.speed, s.upgrades.speed)
 
 function resize(s, w, h) {
   const sx = w / s.w, sy = h / s.h;
-  for (const o of [s.player, ...s.enemies, ...s.shots, ...s.enemyShots]) { o.x *= sx; o.y *= sy; }
+  for (const o of [s.player, ...s.enemies, ...s.shots, ...s.enemyShots, ...s.strikes]) { o.x *= sx; o.y *= sy; }
   s.w = w; s.h = h;
   s.player.x = clamp(s.player.x, T.playerR, w - T.playerR);
   s.player.y = clamp(s.player.y, T.playerR, h - T.playerR);
@@ -160,7 +164,7 @@ function endTour(s, r, ev) {
   s.years += add;
   const traits = TRAITS.filter(tr => before < T.unlock[tr] && s.years >= T.unlock[tr]);
   const line = Math.floor(r.float() * LINES);
-  s.enemies = []; s.shots = []; s.enemyShots = []; s.swungAt = null;
+  s.enemies = []; s.shots = []; s.enemyShots = []; s.strikes = []; s.swungAt = null;
   const pool = UPGRADES.filter(u => u !== 'armour' || s.player.armour < T.armourMax);
   const a = pool.splice(Math.floor(r.float() * pool.length), 1)[0], b = pool[Math.floor(r.float() * pool.length)];
   s.offer = [a, b];
@@ -178,7 +182,37 @@ function choose(s, card, ev) {
   s.tour++;
   s.stasis = s.tour >= T.stasisFrom && roll < T.stasisChance;
   s.mode = 'fight'; s.tourTick = 0; s.tourT = 0; s.spawnT = T.graceSeconds; s.fireT = 0; s.swingT = 0;
+  s.strikeT = T.strike.first;
   ev.push({type: 'tourStarted', tour: s.tour, stasis: s.stasis});
+}
+
+/* A volley: one strike aimed near the player, plus one random strike per perYears years (at most randomMax). */
+function volley(s, r, ev) {
+  const K = T.strike, p = s.player;
+  const a = r.float() * Math.PI * 2, d = K.scatter * Math.sqrt(r.float());   // evenly over the disc round the player
+  const at = [{x: clamp(p.x + Math.cos(a) * d, 0, s.w), y: clamp(p.y + Math.sin(a) * d, 0, s.h)}];
+  const n = Math.min(K.randomMax, Math.floor(s.years / K.perYears));
+  for (let i = 0; i < n; i++) at.push({x: r.float() * s.w, y: r.float() * s.h});
+  for (const k of at) s.strikes.push({x: k.x, y: k.y, age: 0});
+  ev.push({type: 'volleyShown', strikes: at.length});
+}
+
+/* Strikes age, go live after the warning and go after their live time; a live strike costs the player an armour point. */
+function strikes(s, r, ev) {
+  const K = T.strike, p = s.player, dt = TICK;
+  s.strikeT -= dt;
+  if (s.strikeT <= 0) { volley(s, r, ev); s.strikeT = Math.max(K.min, K.every / (1 + s.years / K.years)); }
+  let landed = false, inside = false;
+  for (let i = s.strikes.length - 1; i >= 0; i--) {
+    const k = s.strikes[i], was = k.age;
+    k.age += dt;
+    if (k.age >= K.warn + K.live) { s.strikes.splice(i, 1); continue; }
+    if (k.age < K.warn) continue;
+    if (was < K.warn) landed = true;
+    if (Math.hypot(k.x - p.x, k.y - p.y) < K.r) inside = true;
+  }
+  if (landed) ev.push({type: 'volleyLanded'});
+  if (inside) hurt(s, 'strike', ev);
 }
 
 function tick(s, move, ev) {
@@ -231,6 +265,12 @@ function tick(s, move, ev) {
       continue;
     }
     if (b.x < -20 || b.x > s.w + 20 || b.y < -20 || b.y > s.h + 20) s.enemyShots.splice(i, 1);
+  }
+
+  // strikes: none in a stasis field (it stops energy weapons)
+  if (!s.stasis) {
+    strikes(s, r, ev);
+    if (s.end) return;
   }
 
   // your weapon: the blade in a stasis field, the rifle otherwise; both aim and fire by themselves

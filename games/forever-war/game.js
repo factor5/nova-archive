@@ -3,7 +3,8 @@
    hands each frame's events to the scenes and sounds.js, and reports the score and the end to the engine.
    Survive 45 s tours while enemies come in from the edges; the rifle aims and fires by itself; one thumb moves you. After each
    tour a collapsar jump adds 20 to 300 years at home (the score), the enemy's tech moves ahead with the years, and you pick one
-   of two upgrades. From tour 3 a tour may be a stasis field: guns are dead, you fight with a blade.
+   of two upgrades. Strikes land in volleys, one aimed near you, so standing still costs armour. From tour 3 a tour may be a
+   stasis field: guns are dead (strikes too), you fight with a blade.
    Implements the engine contract for a Phaser game (games/engine/README.md); imports nothing outside this package. */
 import * as S from './sim/index.js';
 import * as W from './scenes/text.js';
@@ -31,7 +32,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
   const input = makeInput(canvas, C, {onPick: card => pick(card)});
   const card = createCard(layer, {onPick: i => pick(i)});
   const view = {
-    seed, look: C, dpr, shakes: 0,
+    seed, look: C, dpr, shakes: 0, reducedMotion,
     get: () => s,
     fit: cam => fit(cam),
     joystick: () => (playing ? input.joystick() : null),

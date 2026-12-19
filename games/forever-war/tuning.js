@@ -12,5 +12,6 @@ export const C = {
 /* Sound levels (gain 0..1, before the engine's limiter). First guesses, to be balanced in the author's playtest. */
 export const S = {
   shot: 0.06, hit: 0.10, kill: 0.14, hurt: 0.30, swing: 0.12, jump: 0.22, pick: 0.12, kia: 0.40, enemyShot: 0.07,
+  strikeWarn: 0.08, strikeLand: 0.26,   // a strike volley: the warning tone, the thud as it goes live
   hum: 0.03,   // the ship's hum on the start screen and the jump card
 };

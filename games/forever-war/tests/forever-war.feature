@@ -61,7 +61,7 @@ Feature: Long Tour (The Forever War)
     When I survive the first tour
     And I pick upgrade 1
     And I hold my ground until the run ends
-    Then the sound log includes "shot, kill, jump, pick, hurt, kia, newbest"
+    Then the sound log includes "shot, kill, jump, pick, strike-warn, strike-land, hurt, kia, newbest"
     And the sound log includes "vibrate:hurt, vibrate:kia, vibrate:newbest"
 
   @GM-32 @manual

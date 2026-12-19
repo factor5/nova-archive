@@ -38,9 +38,9 @@ Drafted from the Wikipedia plot section of *The Forever War* in our own words; n
 In `game.json` (`intro`, `help`, `tips`; the score is labelled "Years" via `scoreLabel`).
 
 - **Intro** (start screen, from moments 1 to 3): "Drafted, trained and shipped out through the collapsars. Every jump costs the folks back home decades; the enemy uses those years better than we do."
-- **How to play** (start screen): drag anywhere to move (keyboard: arrows or WASD); your weapon aims and fires by itself; survive each tour; after each jump, pick one upgrade. Planned with strikes (4.8): "Keep out of the amber strike zones."
+- **How to play** (start screen): drag anywhere to move (keyboard: arrows or WASD); your weapon aims and fires by itself; keep out of the amber strike zones; survive each tour; after each jump, pick one upgrade.
 - **Jump card** (HTML over the canvas): "+N years at home", the total, one of eight flavour lines from moments 2 to 4 (in `scenes/text.js`, for example "Your squad no longer speaks your language."), and an intel line for each enemy trait that the jump unlocked ("Intel: they shoot back now.").
-- **Tips** (game-over screen): one way of losing, "Killed in action". The heading names what killed you and picks the tip: *overrun* (basic), *run down* (fast), *shields held* (shielded), *shot down* (ranged), *swarmed* (splitter or its pieces), *cut down* (anything in a stasis tour). Planned with strikes (4.8): *caught in a strike*, tip "Strikes land where you stand. Keep moving."
+- **Tips** (game-over screen): one way of losing, "Killed in action". The heading names what killed you and picks the tip: *overrun* (basic), *run down* (fast), *shields held* (shielded), *shot down* (ranged), *swarmed* (splitter or its pieces), *cut down* (anything in a stasis tour). *Caught in a strike* (4.8), tip "Strikes land where you stand. Keep moving."
 
 ## 4. Design sheet
 
@@ -79,7 +79,7 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Years" via `scor
 - Shapes drawn in code on a cold palette; enemy traits shown by shape and motion as well as colour (for example a ring for shields, a pulsing core before a ranged shot).
 - No screen shake with reduced motion.
 
-### 4.8 Strikes (decided 2026-12-19, build pending)
+### 4.8 Strikes (decided and built 2026-12-19)
 Decided in a Q&A with the author on 2026-12-19, after the playtest note that standing still in the centre gets through most tours (there before the Phaser port too). The aim: standing still scores clearly worse. Nothing kills the player by rule; only hits end a run. Of the ways to make the player move (enemy pressure, pickups, hazards, a movement-tied weapon) the author chose hazards first; the others wait in `POSTPONED.md`.
 
 - **Strike:** an enemy bombardment of a circle on the field. It first shows as a harmless **warning** (a thin amber ring filling inwards), then goes **live** for a few seconds (a solid glowing amber zone). Amber stands out against the cold palette. With reduced motion the ring does not animate its fill: it shows, then goes solid.
@@ -94,7 +94,7 @@ Decided in a Q&A with the author on 2026-12-19, after the playtest note that sta
 - **Tests:** Node simulation tests for the rules: a strike warns, then goes live; it hurts only while live and only inside it; the hurt grace applies; no strikes in stasis tours; enemies unharmed; one aimed strike per volley and random strikes as the years add up; the strike death has its heading and tip (`text.test.js`). GM-31 also checks the strike sounds. No tests on strike numbers (sizes, times, counts).
 - **Check before the playtest:** a one-off run of a bot that never moves, over 20 seeds, reporting how many tours it survives. Not an automated test; the author's playtest decides.
 - **First-guess numbers** (in `sim/tuning.js` with the build): radius 34; warning 1.2 s, live 2 s; first volley 4 s into a tour; a volley every 6 s at 0 years, more often as the years add up, never more often than every 2.5 s (about 7 in tour 1); one random strike per 250 years, at most 4; the aimed strike's centre up to 50 from the player.
-- **Build:** its own pull request after this one, with the author's note as a playtest log row.
+- **Built** in its own pull request, with the author's note as a playtest log row. In the simulation: `strikes` (`{x, y, age}`) and `strikeT` in the state, the events `volleyShown` and `volleyLanded`, `hurt` and `died` with `by: 'strike'`, and `HAZARDS` for the words; a strike hits when the player's centre is inside its circle.
 
 ## 5. Decorative frame
 `frame.css`, loaded only when the game opens. CSS and inline SVG only.
@@ -117,6 +117,7 @@ The rule values are in `sim/tuning.js` (world units and seconds); the joystick (
 | Enemies | basic 36 u/s; fast 72; shielded 32, two hits; ranged 34, keeps 140 away, fires every 2.6 s (0.7 s warning); splitter 30, splits into two pieces at 52 |
 | Upgrades | fire and swing rate ×0.8 interval, +1 damage, move ×1.15, +1 pierce, +1 shot |
 | Joystick | `joyR` 90, `joyDead` 8, `joyCurve` 1.2 |
+| Strikes | `strike.r` 34, `warn` 1.2 s, `live` 2 s, first volley at 4 s, every 6 s / (1 + years/600), never below 2.5 s; one random strike per 250 years, at most 4; aimed scatter 50 |
 | Looks | `swingShow` 0.18 s, `bannerSeconds` 2.5, shake `shakeSeconds` 0.25 and `shakePx` 10 |
 
 Checked before the first playtest only with a bot that stands still: it gets through two tours untouched and dies in the third, so a moving player should last the planned 4 to 6 tours.
@@ -128,16 +129,18 @@ Checked before the first playtest only with a bot that stands still: it gets thr
 | — | Author: "I like it", improvements to come (2026-11-29) | Passed the success test; status `released` | Icebreaker build PR |
 | — | (Phaser port, 2026-12-19) | Moved from KAPLAY to Phaser 4 in three layers, same rules, tuning, text, sounds and look; the author plays it next | Long Tour Phaser build PR |
 | — | Author: "the long tour works" (Phaser build, 2026-12-19) | No change; the four postponed ideas (WASD by position, shot glow, kill burst, trails) keep waiting, the author's call | — |
+| — | Author: "i can literally stay on the center of the screen without any movement and i can pass more of the levels" (2026-12-19; there before the Phaser port) | Strikes (4.8): volleys of warned, then live amber circles, one aimed near the player | Long Tour strikes PR |
 
 ## 8. Game-specific tests
-Rules are tested in Node (`tests/sim/*.test.js`, section 10.7), with `text.test.js` checking that every key the simulation names has words and every game-over heading has its tip. Browser scenarios are in `tests/forever-war.feature` (the shared shell is covered by `tests/features/13-games.feature`, which now drives Icebreaker as its beta example; GM-24 checks that Long Tour shows without the switch). No tests for tuning values.
+Rules are tested in Node (`tests/sim/*.test.js`, section 10.7; strikes in `strikes.test.js`), with `text.test.js` checking that every key the simulation names has words and every game-over heading has its tip. Browser scenarios are in `tests/forever-war.feature` (the shared shell is covered by `tests/features/13-games.feature`, which now drives Icebreaker as its beta example; GM-24 checks that Long Tour shows without the switch). No tests for tuning values.
 - GM-25: the keyboard moves the player.
 - GM-26: dragging moves the player.
 - GM-27: a full run (fixed seed, speed 30) passes the first tour, the jump adds 20 to 300 years to the score, the run ends with "Killed in action" and a tip, and the best score is kept.
 - GM-28: tapping an upgrade card (an HTML button, `data-upgrade`) applies it and starts tour 2.
 - GM-29: with seed 6 (speed 30), tour 3 is a stasis field and the weapon is the blade. Stasis tours come from their own random stream, so they are the same for a seed whatever happens in play.
 - GM-30: turning the phone mid-run keeps the game going.
-- GM-31: a full run plays its key sounds and vibrates (only that each moment fires).
+- GM-31: a full run plays its key sounds, the strike warning and landing included, and vibrates (only that each moment fires).
+- Steps that must get through tours (GM-27, GM-28, GM-29, GM-31) dodge strikes: the test player steps away from any strike near it, frame by frame, and otherwise stands still. "I hold my ground until the run ends" still stands still.
 - GM-32 (manual): the playtest checklist on the phone.
 
 The test runs end with a bot that stands still and takes the first upgrade at every jump; it is outgrown by the enemy within a few tours.
@@ -156,8 +159,8 @@ Sound effects only, made in code on the engine's audio service; no sound files. 
 | Jump | Rising whoosh | |
 | Upgrade picked | Bright confirm | |
 | Killed in action | Low crash, then silence | Long buzz |
-| Strike volley shows (planned, 4.8) | Soft warning tone | |
-| Strike goes live (planned, 4.8) | Low thud | |
+| Strike volley shows (4.8) | Soft warning tone | |
+| Strike goes live (4.8) | Low thud | |
 
 A hit from a strike uses the armour hit's sound and vibration. The strike levels get their own entries in `S` in `tuning.js`.
 
