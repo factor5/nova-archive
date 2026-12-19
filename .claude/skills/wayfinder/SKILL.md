@@ -98,11 +98,13 @@ When a ticket turns out to sit past the destination, comment why, close it as no
 
 ## Invocation
 
-Two modes. Either way, **never resolve more than one ticket per session**, except research tickets. The author may run unblocked tickets in parallel, so expect other sessions to edit the tracker too: re-read the map body right before you write it, and keep your edit to the lines your ticket owns.
+Two modes. **Pick the mode from the open maps, never from how the arguments read.** Before anything else, list the open maps ([TRACKER.md](TRACKER.md), "List maps") and match the arguments against them: an issue number or URL, or words that name a map's title (case, word order and punctuation aside; "long tour on Phaser." names "Long Tour on Phaser"). A match means **Work through the map**, and a second number names its ticket. Only when nothing matches is it a loose idea to **Chart the map**. When a match is unclear, ask the author which map they mean before any grilling. The surest call is `/wayfinder #<map>` or `/wayfinder #<map> #<ticket>`.
+
+Either way, **never resolve more than one ticket per session**, except research tickets. The author may run unblocked tickets in parallel, so expect other sessions to edit the tracker too: re-read the map body right before you write it, and keep your edit to the lines your ticket owns.
 
 ### Chart the map
 
-The author invokes with a loose idea.
+The author invokes with a loose idea that matches no open map.
 
 1. **Name the destination.** Call the Skill tool twice, for "grilling" and "domain-modeling", to pin down what this map is finding its way to and the file it will land in. The destination fixes the scope, so it's settled first.
 2. **Map the frontier.** Grill again, **breadth-first** this time: fan out across the whole space rather than deep on any one thread, surfacing the open decisions and the first steps takeable now. **If this surfaces no fog** (the way is already clear, the whole journey small enough for one session), you don't need a map: stop and suggest `/grill-me` then `/implement`.
