@@ -121,8 +121,10 @@ Decided in a Q&A with the author on 2026-12-19, from the visual ideas list (grou
 - **Simulation:** a new mode `travel` (`travelTick`, `travelT`). The pick raises the tour number and rolls stasis at once, so travel already belongs to the next tour; `tourStarted` comes when travel ends, after `travelSeconds`. No new event; travel plays no sound.
 - **Systems:** `system(seed, tour)` in `scenes/look.js` gives the star (one of five kinds), the planets, the nebulae and the travel line's index; the colours are in `SKY` there. Positions are fractions of the play area, so a system keeps its place when the phone turns.
 - **Field** (`scenes/field.js`): the sky under everything else, in three depths (far stars, then nebulae, the star and planets, then near stars by size). While the card and the choice show, the last tour's system stays; in travel it fades out over the first part (`travelFadeOut`), the new star grows from a dot, and the stars start part of the way towards it (`travelStream`) with a streak and slow into place. The ship's thruster points at the new star, so it brakes, and dies down as it slows.
-- **Stasis sky:** drained and frozen from the moment the tour starts, with the stasis tint; during travel to a stasis tour the sky still has its normal colours. The author's playtest decides whether that is right.
-- **HUD:** the travel line in the middle, where the tour banner shows; the jump card hides during travel.
+- **Stasis sky:** drained and frozen only while the stasis tour is fought, with the stasis tint.
+- **HUD:** the travel line in the middle, where the tour banner shows.
+- **Choices the spec left open, made by the agent for the author's playtest to confirm or change:** (1) during travel to a stasis tour the sky keeps its normal colours, and on the card and the choice after a stasis tour that tour's system shows undrained, twinkling and shifting again; (2) the last tour's system fades out over the first part of travel (`travelFadeOut`), or over all of it with reduced motion; (3) the thruster points at the new star (braking) and dies down as the ship slows; (4) the jump card hides during travel; (5) parallax follows the player's place on the field (its offset from the centre), not its speed.
+- **Numbers:** the sky's sizes, counts and chances are in `tuning.js` (`C.sky`, `nearStar`, `thruster`); its colours in `scenes/look.js` (`SKY`) and its alphas in `scenes/field.js`.
 
 **Build 2: the story layer** (after the author has played build 1)
 - **Collapsar (72):** during a tour the ship is heading for the next collapsar: a dark disc with a pale blue-white ring of glowing matter (not orange) in a corner, growing slowly over the tour. Frozen in a stasis tour.
@@ -153,7 +155,7 @@ The rule values are in `sim/tuning.js` (world units and seconds); the joystick (
 | Enemies | basic 36 u/s; fast 72; shielded 32, two hits; ranged 34, keeps 140 away, fires every 2.6 s (0.7 s warning); splitter 30, splits into two pieces at 52 |
 | Upgrades | fire and swing rate ×0.8 interval, +1 damage, move ×1.15, +1 pierce, +1 shot |
 | Joystick | `joyR` 90, `joyDead` 8, `joyCurve` 1.2 |
-| Travel and skies | `travelSeconds` 2.5 (`sim/tuning.js`); in `tuning.js`: parallax at most `far` 1, `mid` 3, `near` 6 world units, `travelStream` 0.35, `travelFadeOut` 0.3; the sky's colours and alphas in `scenes/look.js` (`SKY`) and `scenes/field.js` |
+| Travel and skies | `travelSeconds` 2.5 (`sim/tuning.js`); in `tuning.js`: parallax at most `far` 1, `mid` 3, `near` 6 world units, `travelStream` 0.35, `travelFadeOut` 0.3, `thruster` 4 + 8; `sky`: star radius 12 (red dwarf) to 44 (blue giant), 0 to 3 planets of radius 3 to 9 (ring 0.3, moon 0.35), no nebula 0.35, else 1 or 2 of radius 110 to 200; the colours in `scenes/look.js` (`SKY`), the alphas in `scenes/field.js` |
 | Strikes | `strike.r` 34, `warn` 1.2 s, `live` 1 s, first volley at 4 s, every 8 s / (1 + years/600), never below 2.5 s; one random strike per 250 years, at most 4; aimed scatter 90 |
 | Looks | `swingShow` 0.18 s, `bannerSeconds` 2.5, shake `shakeSeconds` 0.25 and `shakePx` 10 |
 

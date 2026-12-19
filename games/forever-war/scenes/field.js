@@ -12,7 +12,6 @@ import {C, SKY, looks, mix, system} from './look.js';
 
 const T = S.tuning;
 const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
-const NEAR = 1.4;   // stars bigger than this are the near depth, the rest the far one
 
 export function fieldScene(Phaser, view) {
   return class FieldScene extends Phaser.Scene {
@@ -112,16 +111,16 @@ export function fieldScene(Phaser, view) {
         tint, o: off('mid')});
       // the stars: twinkling (not in a stasis tour); while travelling they stream out from the heading, slow and stop, and
       // their blue shift fades
-      const vp = this.heading(s), stream = travelling && !still ? L.travelStream * (1 - ease) : 0;
+      const head = this.heading(s), stream = travelling && !still ? L.travelStream * (1 - ease) : 0;
       const color = tint(travelling ? mix(SKY.blueShift, C.star, ease) : C.star);
       for (const st of this.stars) {
-        const o = off(st.s > NEAR ? 'near' : 'far');
+        const o = off(st.s > L.nearStar ? 'near' : 'far');
         const x0 = st.x * s.w + o.x, y0 = st.y * s.h + o.y;
-        const x = x0 + (vp.x - x0) * stream, y = y0 + (vp.y - y0) * stream;
+        const x = x0 + (head.x - x0) * stream, y = y0 + (head.y - y0) * stream;
         const alpha = frozen ? 0.375 : 0.25 + 0.25 * Math.sin(t * 1.3 + st.p);
         if (stream > 0) {   // a short streak back towards the heading, as long as the ship is fast
           g.lineStyle(st.s, color, alpha * 0.5);
-          g.lineBetween(x, y, x + (vp.x - x) * stream * 0.3, y + (vp.y - y) * stream * 0.3);
+          g.lineBetween(x, y, x + (head.x - x) * stream * 0.3, y + (head.y - y) * stream * 0.3);
         }
         g.fillStyle(color, alpha);
         g.fillCircle(x, y, st.s);
@@ -136,7 +135,7 @@ export function fieldScene(Phaser, view) {
         g.fillStyle(tint(n.color), 0.035 * a);
         for (const b of n.blobs) g.fillCircle(x + b.x, y + b.y, b.r);
       }
-      const st = sys.star, sx = st.x * s.w + o.x, sy = st.y * s.h + o.y, r = Math.max(0.8, st.r * grow), c = tint(SKY.stars[st.kind].color);
+      const st = sys.star, sx = st.x * s.w + o.x, sy = st.y * s.h + o.y, r = Math.max(0.8, st.r * grow), c = tint(SKY.stars[st.kind]);
       g.fillStyle(c, 0.05 * starA); g.fillCircle(sx, sy, r * 2.2);
       g.fillStyle(c, 0.08 * starA); g.fillCircle(sx, sy, r * 1.4);
       g.fillStyle(c, 0.3 * starA); g.fillCircle(sx, sy, r);
@@ -161,9 +160,9 @@ export function fieldScene(Phaser, view) {
 
     /* While travelling the ship brakes: its thruster faces the way of travel, towards the new star, and dies down as it slows. */
     thruster(g, s) {
-      const p = s.player, vp = this.heading(s), {ease} = this.travel(s);
-      const a = Math.atan2(vp.y - p.y, vp.x - p.x), ux = Math.cos(a), uy = Math.sin(a);
-      const len = T.playerR + 4 + 8 * (1 - ease) + (view.reducedMotion ? 0 : Math.sin(s.t * 40));
+      const p = s.player, head = this.heading(s), {ease} = this.travel(s), F = view.look.thruster;
+      const ang = Math.atan2(head.y - p.y, head.x - p.x), ux = Math.cos(ang), uy = Math.sin(ang);
+      const len = T.playerR + F.base + F.burn * (1 - ease) + (view.reducedMotion ? 0 : Math.sin(s.t * 40));   // a flicker, none with reduced motion
       const bx = p.x + ux * (T.playerR - 2), by = p.y + uy * (T.playerR - 2);
       g.fillStyle(SKY.thruster, 0.55);
       g.fillTriangle(bx - uy * 4, by + ux * 4, bx + uy * 4, by - ux * 4, p.x + ux * len, p.y + uy * len);
