@@ -2,6 +2,7 @@
    monospace. Colours as numbers for Phaser Graphics and as CSS strings for Phaser Text. The HTML card's colours are in
    frame.css (the same values). */
 import {C as LOOK} from '../tuning.js';
+import T from '../sim/tuning.js';
 
 export const C = {
   space: 0x0e121a, star: 0xdce4f0, player: 0xf0ece2, amber: 0xffb02e, ink: 0x080a0e,
@@ -39,6 +40,13 @@ export const SKY = {
   blueShift: 0x9cbcff,                       // the stars' colour at the start of travel (idea 80)
   thruster: 0xb8d0ff,
   drained: 0x7a64b0,                         // a stasis tour's sky is drained towards this violet (idea 78)
+  // build 2 (README 4.9)
+  collapsar: 0xd8e6ff,                       // the collapsar's ring of glowing matter: pale blue-white, never orange (idea 72)
+  hole: 0x05070b,                            // its dark disc, darker than space
+  wreck: 0x8a92a0,                           // drifting wreckage (idea 75)
+  scorched: 0x1c1a1c,                        // the scorched planets are darkened towards this (idea 75)
+  war: [0xf4f6fa, 0xb8d0ff],                 // the distant war's flashes and tracers: white and pale blue only (idea 76)
+  edge: 0x141a24, limb: 0x8aa4c8,            // the planet edge: its dark body and the thin pale line of its air (idea 77)
 };
 export const TRAVEL_LINES = 8;   // travel lines in text.js; a system names one by index
 
@@ -48,7 +56,12 @@ export const TRAVEL_LINES = 8;   // travel lines in text.js; a system names one 
      star:    {kind, x, y, r}       near an edge or a corner and partly off-screen, never behind the centre
      planets: [{x, y, r, color, ring, moon}]   0 to 3; a ring is a tilt, a moon {a, d, r} an angle, a distance and a radius
      nebulae: [{x, y, r, color, blobs: [{x, y, r}]}]   none in some tours, else one or two large soft clouds
-     line:    the travel line's index (text.js TRAVEL) */
+     line:    the travel line's index (text.js TRAVEL)
+   Build 2 (drawn after the ones above, so a seed keeps its build 1 skies):
+     collapsar: {x, y}             the next collapsar, in the corner farthest from the star (not the HUD's)
+     wreckage:  [{x, y, s, a, spin, vx, vy}]   shown from stage 1 (stage()); s a size, a an angle, v a drift in world units/s
+     edge:      {side, depth, R} or null       the curved edge of a dark planet along one side (0 left, 1 right, 2 top,
+                                               3 bottom), never the star's; depth and R are fractions of the short side */
 export function system(seed, tour) {
   const rnd = looks((seed + Math.imul(tour, 0x85ebca6b)) | 0), K = LOOK.sky;
   const pick = list => list[Math.floor(rnd() * list.length)];
@@ -78,5 +91,39 @@ export function system(seed, tour) {
       blobs: Array.from({length: 5}, () => ({x: between(-0.5, 0.5) * nr, y: between(-0.5, 0.5) * nr, r: between(0.4, 0.8) * nr}))});
   }
 
-  return {star, planets, nebulae, line: Math.floor(rnd() * TRAVEL_LINES)};
+  const line = Math.floor(rnd() * TRAVEL_LINES);
+
+  // the collapsar: the corner farthest from the star, never the top left, where the HUD is (then the next farthest)
+  let cx = star.x < 0.5 ? 1 : 0, cy = star.y < 0.5 ? 1 : 0;
+  if (!cx && !cy) { if (Math.abs(star.x - 0.5) > Math.abs(star.y - 0.5)) cy = 1; else cx = 1; }
+  const inset = K.collapsar.inset;
+  const collapsar = {x: cx ? 1 - inset : inset, y: cy ? 1 - inset : inset};
+
+  const wreckage = Array.from({length: Math.round(between(...K.wreck.count))}, () => {
+    const ang = between(0, 6.28), v = between(...K.wreck.drift);
+    return {x: rnd(), y: rnd(), s: between(...K.wreck.size), a: between(0, 6.28), spin: between(-0.4, 0.4),
+      vx: Math.cos(ang) * v, vy: Math.sin(ang) * v};
+  });
+
+  let edge = null;
+  if (rnd() < K.edge.chance) {
+    const sides = [0, 1, 2, 3].filter(sd => sd !== side);
+    edge = {side: pick(sides), depth: between(...K.edge.depth), R: between(...K.edge.R)};
+  }
+
+  return {star, planets, nebulae, line, collapsar, wreckage, edge};
+}
+
+/* How far the sky has aged (idea 75), at the enemy traits' years: 0 calm, 1 drifting wreckage from the shielded enemies' years,
+   2 scorched dark planets and debris rings from the splitters'. */
+export const stage = years => years >= T.unlock.splitter ? 2 : years >= T.unlock.shielded ? 1 : 0;
+
+/* The distant war (idea 76) at one moment of a tour: the tour's time is cut into slots (C.sky.war.slot seconds), and each slot
+   holds at most one far-off fight, here if roll is below that tour's chance (the field drawing decides, from the years).
+     {roll, kind: 'flash' or 'tracer', x, y (fractions of the play area), a (a tracer's angle), at (when in the slot, 0 to 1),
+      color (an index into SKY.war)} */
+export function war(seed, tour, slot) {
+  const rnd = looks((seed + Math.imul(tour, 0x85ebca6b) + Math.imul(slot + 1, 0xc2b2ae35)) | 0);
+  return {roll: rnd(), kind: rnd() < 0.55 ? 'flash' : 'tracer', x: rnd(), y: rnd(), a: rnd() * 6.28, at: rnd(),
+    color: Math.floor(rnd() * SKY.war.length)};
 }
