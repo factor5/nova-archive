@@ -1,0 +1,318 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway (branch prototype/long-tour-skies, never merged). Question: how bright and colourful should Long Tour's
+     sky be (skies round 2, Q1)? Three variants on one page, switchable with ?variant=A|B|C or the bar at the bottom:
+       A  Colourful, behind:   rich colours, the sky kept darker than gameplay (a dim veil over the sky only)
+       B  As bright as play:   the same sky at full brightness; gameplay gets a dark outline and glow to stand out
+       C  Quiet, stronger:     today's muted palette, about twice as strong
+     Also shown, as the agent's proposals for the author to judge: one big planet in some systems, a visible planet edge, a base's
+     edge, burning planets from 700 years, the red tint as the jump card appears, and parallax at about 3x. Canvas 2D, not Phaser;
+     the gameplay on top is fake (it only moves). Drag to move the player. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Long Tour skies prototype</title>
+<style>
+  html,body{margin:0;height:100%;background:#0e121a;color:#e8eaee;font:12px monospace;overflow:hidden;touch-action:none}
+  #bar{position:fixed;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:4px;padding:6px;background:#1a1f29cc;z-index:2}
+  #bar button{font:12px monospace;background:#262c38;color:#e8eaee;border:1px solid #4a5262;border-radius:6px;padding:6px 8px}
+  #bar button.on{border-color:#e8eaee}
+  #info{position:fixed;bottom:66px;left:8px;right:8px;z-index:2;color:#c8ccd4;text-shadow:0 0 3px #000;pointer-events:none}
+  #sw{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:#f4f4f4;
+      color:#111;border-radius:999px;padding:4px;box-shadow:0 2px 10px #0008;z-index:3;font:bold 13px sans-serif}
+  #sw button{border:0;background:#111;color:#fff;border-radius:999px;width:38px;height:38px;font-size:18px}
+  #sw span{min-width:190px;text-align:center}
+  canvas{display:block;position:fixed;left:0;right:0;bottom:0;width:100vw}
+</style></head><body>
+<div id="bar">
+  <button id="next">Next system</button><button id="years">Years: 0</button><button id="stasis">Stasis</button>
+  <button id="jump">Jump</button><button id="edge">Edge: by seed</button><button id="big">Big planet: by seed</button>
+</div>
+<div id="info"></div>
+<div id="sw"><button id="prev">‹</button><span id="lab"></span><button id="fwd">›</button></div>
+<canvas id="c"></canvas>
+<script>
+const VARIANTS = {
+  A: {name: 'Colourful, behind', vivid: true, k: 1, veil: 0.32, outline: false},
+  B: {name: 'As bright as play', vivid: true, k: 1, veil: 0, outline: true},
+  C: {name: 'Quiet, stronger', vivid: false, k: 0.5, veil: 0, outline: false},
+};
+const KEYS = Object.keys(VARIANTS);
+let vk = new URLSearchParams(location.search).get('variant'); if (!VARIANTS[vk]) vk = 'A';
+
+// colours: gameplay (fixed), and two sky palettes. Teal-green is never in the sky; amber and red only muted and darker (Q2)
+const G = {space: '#0e121a', amber: '#ffb02e', red: '#ff5a5a', teal: '#60d6c4', tealDk: '#1e5a54', player: '#f0ece2'};
+const PAL = {
+  vivid: {stars: {redDwarf: '#c8553d', orange: '#d98a4a', yellow: '#f0d88a', white: '#eef3ff', blueGiant: '#80b0ff'},
+    planets: ['#3f7cc4', '#8a5cc8', '#b8743e', '#6e9a3e', '#c46a8a', '#d0b070', '#4a9ad0', '#a04a4a'],
+    nebulae: ['#3a5aff', '#9a3ad0', '#d04a8a', '#2a7ad0'], wreck: '#9aa6b8', fire: '#c8582a', war: ['#ffffff', '#b8d0ff']},
+  muted: {stars: {redDwarf: '#b0705c', orange: '#c89a78', yellow: '#d8cc9a', white: '#dce2ee', blueGiant: '#96b2e8'},
+    planets: ['#56657c', '#665a72', '#4c6462', '#726a5e', '#5a5048', '#6a7484'],
+    nebulae: ['#3a5aa8', '#5c46a4', '#4e6a62'], wreck: '#8a92a0', fire: '#a0502e', war: ['#f4f6fa', '#b8d0ff']},
+};
+const PARALLAX = {far: 3, mid: 10, near: 20};   // Q4: about 3x today's 1, 3, 6
+
+function looks(seed) { let a = (seed ^ 0x9e3779b9) >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a;
+  t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+const rgba = (c, a) => { const [r, g, b] = hex(c); return `rgba(${r},${g},${b},${Math.max(0, Math.min(1, a))})`; };
+const mix = (a, b, f) => { const x = hex(a), y = hex(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * f).toString(16).padStart(2, '0')).join(''); };
+
+// a tour's system: the same shape as scenes/look.js system(), plus the big planet and the base edge
+function system(seed, tour) {
+  const rnd = looks((seed + Math.imul(tour, 0x85ebca6b)) | 0), pick = l => l[Math.floor(rnd() * l.length)], btw = (a, b) => a + rnd() * (b - a);
+  const kinds = ['redDwarf', 'orange', 'yellow', 'white', 'blueGiant'], kind = pick(kinds), r = {redDwarf: 16, orange: 26, yellow: 30, white: 36, blueGiant: 56}[kind];
+  const side = Math.floor(rnd() * 4), along = rnd() < 0.5 ? btw(0, 0.15) + (rnd() < 0.5 ? 0 : 0.85) : btw(0.15, 0.85), out = btw(0.01, 0.05);
+  const star = {kind, r, x: side === 0 ? -out : side === 1 ? 1 + out : along, y: side === 2 ? -out : side === 3 ? 1 + out : along};
+  const planets = [];
+  for (let i = 0, n = Math.floor(rnd() * 4); i < n; i++) {
+    let x, y; do { x = btw(0.08, 0.92); y = btw(0.08, 0.92); } while (Math.hypot(x - 0.5, y - 0.5) < 0.28);
+    planets.push({x, y, r: btw(5, 13), c: rnd(), ring: rnd() < 0.3 ? btw(-0.6, 0.6) : null,
+      moon: rnd() < 0.35 ? {a: btw(0, 6.28), d: btw(1.8, 2.8), r: btw(1.5, 3)} : null, burn: rnd()});
+  }
+  const nebulae = [];
+  for (let i = 0, n = rnd() < 0.35 ? 0 : 1 + Math.floor(rnd() * 2); i < n; i++) {
+    const nr = btw(110, 200); nebulae.push({x: rnd(), y: rnd(), r: nr, c: rnd(),
+      blobs: Array.from({length: 5}, () => ({x: btw(-0.5, 0.5) * nr, y: btw(-0.5, 0.5) * nr, r: btw(0.4, 0.8) * nr}))});
+  }
+  let cx = star.x < 0.5 ? 1 : 0, cy = star.y < 0.5 ? 1 : 0;
+  if (!cx && !cy) { if (Math.abs(star.x - 0.5) > Math.abs(star.y - 0.5)) cy = 1; else cx = 1; }
+  const collapsar = {x: cx ? 0.9 : 0.1, y: cy ? 0.92 : 0.08};
+  const wreckage = Array.from({length: Math.round(btw(7, 12))}, () => { const a = btw(0, 6.28), v = btw(1, 3);
+    return {x: rnd(), y: rnd(), s: btw(2, 5), a: btw(0, 6.28), spin: btw(-0.5, 0.5), vx: Math.cos(a) * v, vy: Math.sin(a) * v}; });
+  const sides = [0, 1, 2, 3].filter(sd => sd !== side && sd !== (cx ? 1 : 0) && sd !== (cy ? 3 : 2));
+  const edgeRoll = rnd(), edge = {side: pick(sides), depth: btw(0.07, 0.125), R: btw(2, 3.5), c: rnd(),
+    kind: edgeRoll < 0.2 ? 'planet' : edgeRoll < 0.35 ? 'base' : null, lights: Array.from({length: 9}, () => rnd())};
+  // one big planet in about 1 system in 3 (Q3), in the half away from the star, partly off the field
+  const big = rnd() < 0.34 ? {x: star.x < 0.5 ? btw(0.75, 1.05) : btw(-0.05, 0.25), y: star.y < 0.5 ? btw(0.6, 0.85) : btw(0.15, 0.4),
+    r: btw(38, 62), c: rnd(), ring: rnd() < 0.4 ? btw(-0.5, 0.5) : null, burn: rnd()} : null;
+  return {star, planets, nebulae, collapsar, wreckage, edge, big};
+}
+function war(seed, tour, slot) { const rnd = looks((seed + Math.imul(tour, 0x85ebca6b) + Math.imul(slot + 1, 0xc2b2ae35)) | 0);
+  return {roll: rnd(), kind: rnd() < 0.55 ? 'flash' : 'tracer', x: rnd(), y: rnd(), a: rnd() * 6.28, at: rnd(), c: Math.floor(rnd() * 2)}; }
+
+// state
+const S = {seed: 6, tour: 1, years: 0, stasis: false, tourT: 0, edge: 'seed', big: 'seed', jump: null, drift: 0,
+  player: {x: 0, y: 0}, target: null, enemies: [], eshots: [], shots: [], strike: {x: 150, y: 260, t: 0.6}, fireT: 0};
+const YEARS = [0, 300, 800];
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+let W = 360, H = 640, scale = 1, dpr = 1;
+function fit() { dpr = devicePixelRatio || 1; const top = document.getElementById('bar').offsetHeight, h = innerHeight - top;
+  cv.style.top = top + 'px'; cv.style.height = h + 'px'; cv.width = innerWidth * dpr; cv.height = h * dpr;
+  scale = Math.min(innerWidth, h) / 360; W = innerWidth / scale; H = h / scale;
+  if (!S.player.x) S.player = {x: W / 2, y: H / 2}; }
+addEventListener('resize', fit); fit();
+const sysCache = new Map(), sys = t => { const k = S.seed + ':' + t; if (!sysCache.has(k)) sysCache.set(k, system(S.seed, t)); return sysCache.get(k); };
+const stage = y => y >= 700 ? 2 : y >= 250 ? 1 : 0;
+
+// --- the sky ---
+function drawSky(V, P, o, sy, a, grow, hole) {
+  const k = V.k, frozen = S.stasis && !S.jump, tint = c => frozen ? mix(c, '#7a64b0', 0.75) : c, aged = stage(S.years);
+  const O = d => ({x: o.x * PARALLAX[d], y: o.y * PARALLAX[d]});
+  const m = O('mid');
+  for (const n of sy.nebulae) {   // nebulae: soft radial clouds
+    const c = tint(P.nebulae[Math.floor(n.c * P.nebulae.length)]);
+    for (const b of n.blobs) { const x = n.x * W + b.x + m.x, y = n.y * H + b.y + m.y, gr = g.createRadialGradient(x, y, 0, x, y, b.r);
+      gr.addColorStop(0, rgba(c, 0.16 * k * a)); gr.addColorStop(1, rgba(c, 0)); g.fillStyle = gr; g.beginPath(); g.arc(x, y, b.r, 0, 7); g.fill(); }
+  }
+  const st = sy.star, sx = st.x * W + m.x, sY = st.y * H + m.y, r = Math.max(1, st.r * grow), sc = tint(P.stars[st.kind]);
+  let gr = g.createRadialGradient(sx, sY, r * 0.5, sx, sY, r * 3.2);
+  gr.addColorStop(0, rgba(sc, 0.45 * k * a)); gr.addColorStop(1, rgba(sc, 0)); g.fillStyle = gr; g.beginPath(); g.arc(sx, sY, r * 3.2, 0, 7); g.fill();
+  g.fillStyle = rgba(sc, 0.95 * k * a); g.beginPath(); g.arc(sx, sY, r, 0, 7); g.fill();
+  g.fillStyle = rgba('#ffffff', 0.35 * k * a); g.beginPath(); g.arc(sx, sY, r * 0.6, 0, 7); g.fill();
+  collapsar(V, P, sy.collapsar, hole, a, tint, m);
+  const lightFrom = (x, y) => Math.atan2(sY - y, sx - x);
+  for (const p of sy.planets) planet(P, {...p, x: p.x * W + m.x, y: p.y * H + m.y}, lightFrom(p.x * W, p.y * H), aged, a, k, tint);
+  if (S.big === 'on' || (S.big === 'seed' && sy.big)) {
+    const b = sy.big || {x: 0.95, y: 0.7, r: 50, c: 0.3, ring: 0.3, burn: 0.2}, n = O('near');
+    planet(P, {...b, x: b.x * W + n.x, y: b.y * H + n.y}, lightFrom(b.x * W, b.y * H), aged, a, k, tint, true);
+  }
+  if (aged >= 1) {   // wreckage: metal shards with a lit edge
+    for (const w of sy.wreckage) {
+      const x = ((w.x * W + w.vx * S.drift) % W + W) % W + m.x, y = ((w.y * H + w.vy * S.drift) % H + H) % H + m.y, an = w.a + w.spin * S.drift;
+      const pt = (u, d) => [x + Math.cos(an + u) * w.s * d, y + Math.sin(an + u) * w.s * d];
+      g.fillStyle = rgba(tint(P.wreck), 0.75 * k * a); g.beginPath(); g.moveTo(...pt(0, 1.4)); g.lineTo(...pt(2.3, 0.8)); g.lineTo(...pt(3.9, 1)); g.fill();
+      g.strokeStyle = rgba('#dfe6f0', 0.5 * k * a); g.lineWidth = 0.6; g.beginPath(); g.moveTo(...pt(0, 1.4)); g.lineTo(...pt(2.3, 0.8)); g.stroke();
+    }
+  }
+}
+function planet(P, p, light, aged, a, k, tint, big) {
+  let c = P.planets[Math.floor(p.c * P.planets.length)]; if (aged >= 2) c = mix(c, '#1c1a1c', 0.55); c = tint(c);
+  const {x, y, r} = p, lx = x + Math.cos(light) * r * 0.5, ly = y + Math.sin(light) * r * 0.5;
+  const ring = back => { if (p.ring == null) return; g.save(); g.translate(x, y); g.rotate(p.ring); g.strokeStyle = rgba(mix(c, '#ffffff', 0.35), 0.7 * k * a);
+    g.lineWidth = Math.max(1, r * 0.12); g.beginPath(); g.ellipse(0, 0, r * 1.9, r * 0.5, 0, back ? Math.PI : 0, back ? 2 * Math.PI : Math.PI); g.stroke(); g.restore(); };
+  ring(true);
+  const gr = g.createRadialGradient(lx, ly, r * 0.1, x, y, r);
+  gr.addColorStop(0, rgba(mix(c, '#ffffff', 0.35), 0.98 * k * a)); gr.addColorStop(0.6, rgba(c, 0.95 * k * a)); gr.addColorStop(1, rgba(mix(c, '#05070b', 0.7), 0.95 * k * a));
+  g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  if (big) { g.strokeStyle = rgba(mix(c, '#ffffff', 0.5), 0.35 * k * a); g.lineWidth = 2; g.beginPath(); g.arc(x, y, r + 1, light - 1.2, light + 1.2); g.stroke(); }
+  if (aged >= 2 && p.burn < 0.6) {   // burning: glowing cracks on the night side (Q5), muted, darker than the strikes' amber
+    const f = rgba(tint(P.fire), 0.85 * k * a); g.strokeStyle = f; g.lineWidth = Math.max(0.8, r * 0.06);
+    const rr = looks(Math.round(r * 1000));
+    for (let i = 0; i < 5; i++) { const an = light + Math.PI + (rr() - 0.5) * 2, d0 = r * rr() * 0.4, d1 = r * (0.6 + rr() * 0.35);
+      g.beginPath(); g.moveTo(x + Math.cos(an) * d0, y + Math.sin(an) * d0); g.lineTo(x + Math.cos(an + 0.3) * d1, y + Math.sin(an + 0.3) * d1); g.stroke(); }
+    const fg = g.createRadialGradient(x, y, r * 0.8, x, y, r * 1.4); fg.addColorStop(0, rgba(tint(P.fire), 0.25 * k * a)); fg.addColorStop(1, rgba(P.fire, 0));
+    g.fillStyle = fg; g.beginPath(); g.arc(x, y, r * 1.4, 0, 7); g.fill();
+  }
+  ring(false);
+  if (p.moon) { g.fillStyle = rgba(mix(c, '#ffffff', 0.2), 0.85 * k * a); g.beginPath(); g.arc(x + Math.cos(p.moon.a) * p.moon.d * r, y + Math.sin(p.moon.a) * p.moon.d * r, p.moon.r, 0, 7); g.fill(); }
+  if (aged >= 2) { g.fillStyle = rgba(tint(P.wreck), 0.6 * k * a);
+    for (let i = 0; i < 36; i++) { if ((i * 7) % 5 === 0) continue; const u = i / 36 * 6.283; g.beginPath(); g.arc(x + Math.cos(u) * r * 2.3, y + Math.sin(u) * r * 0.8, 0.9, 0, 7); g.fill(); } }
+}
+function collapsar(V, P, cs, f, a, tint, m) {   // bigger: 10 growing to 30
+  const k = V.k, r = 10 + 20 * f, x = cs.x * W + m.x, y = cs.y * H + m.y, ring = tint('#e6f0ff'), hot = tint('#9cc4ff'), tilt = -0.35;
+  const gl = g.createRadialGradient(x, y, r, x, y, r * 3); gl.addColorStop(0, rgba(hot, 0.35 * k * a)); gl.addColorStop(1, rgba(hot, 0));
+  g.fillStyle = gl; g.beginPath(); g.arc(x, y, r * 3, 0, 7); g.fill();
+  const disc = back => { g.save(); g.translate(x, y); g.rotate(tilt);
+    for (const [w, c, al] of [[r * 0.5, hot, 0.5], [r * 0.22, ring, 0.95]]) { g.strokeStyle = rgba(c, al * k * a); g.lineWidth = w;
+      g.beginPath(); g.ellipse(0, 0, r * 2.1, r * 0.6, 0, back ? Math.PI : 0, back ? 2 * Math.PI : Math.PI); g.stroke(); }
+    g.restore(); };
+  disc(true);
+  g.fillStyle = rgba('#000000', a); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  g.strokeStyle = rgba(ring, 0.9 * k * a); g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, r * 1.06, 0, 7); g.stroke();
+  disc(false);
+}
+function stars(V, o, travel) {
+  const frozen = S.stasis && !S.jump;
+  for (const s of STARS) {
+    const d = s.s > 1.4 ? 'near' : 'far', x0 = s.x * W + o.x * PARALLAX[d], y0 = s.y * H + o.y * PARALLAX[d];
+    const hd = travel ? travel.head : null, st = travel ? travel.stream : 0, x = hd ? x0 + (hd.x - x0) * st : x0, y = hd ? y0 + (hd.y - y0) * st : y0;
+    const al = frozen ? 0.6 : 0.4 + 0.35 * Math.sin(S.t * 1.3 + s.p), c = travel ? mix('#9cbcff', '#dce4f0', travel.ease) : '#dce4f0';
+    if (st > 0) { g.strokeStyle = rgba(c, al * 0.5); g.lineWidth = s.s; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (hd.x - x) * st * 0.3, y + (hd.y - y) * st * 0.3); g.stroke(); }
+    g.fillStyle = rgba(c, al); g.beginPath(); g.arc(x, y, s.s, 0, 7); g.fill();
+  }
+}
+function distantWar(V, P, o) {
+  if (S.stasis || S.jump) return;
+  const chance = Math.min(0.7, 0.15 * (1 + S.years / 300)), now = S.tourT / 0.5;
+  for (let sl = Math.floor(now) - 1; sl <= Math.floor(now); sl++) { if (sl < 0) continue;
+    const e = war(S.seed, S.tour, sl); if (e.roll >= chance || Math.hypot(e.x - 0.5, e.y - 0.5) < 0.28) continue;
+    const life = e.kind === 'flash' ? 0.35 : 0.5, age = (now - sl - e.at) * 0.5; if (age < 0 || age > life) continue;
+    const p = age / life, x = e.x * W + o.x * PARALLAX.far, y = e.y * H + o.y * PARALLAX.far, c = P.war[e.c];
+    if (e.kind === 'flash') { const rr = 7 * (0.4 + 0.6 * (1 - p)), gr = g.createRadialGradient(x, y, 0, x, y, rr * 2);
+      gr.addColorStop(0, rgba(c, 0.9 * V.k * (1 - p))); gr.addColorStop(1, rgba(c, 0)); g.fillStyle = gr; g.beginPath(); g.arc(x, y, rr * 2, 0, 7); g.fill(); }
+    else { const ux = Math.cos(e.a), uy = Math.sin(e.a), d = 60 * p; g.strokeStyle = rgba(c, 0.8 * V.k); g.lineWidth = 1.5;
+      for (const j of [0, 10]) { g.beginPath(); g.moveTo(x + ux * (d - j), y + uy * (d - j) + j * 0.3); g.lineTo(x + ux * (d - j + 14), y + uy * (d - j + 14) + j * 0.3); g.stroke(); } }
+  }
+}
+function edge(V, P, sy, o) {
+  const e = sy.edge, kind = S.edge === 'seed' ? e.kind : S.edge === 'none' ? null : S.edge; if (!kind) return;
+  const k = V.k, short = Math.min(W, H), d = e.depth * short, ox = o.x * PARALLAX.near, oy = o.y * PARALLAX.near, frozen = S.stasis && !S.jump;
+  const tint = c => frozen ? mix(c, '#7a64b0', 0.75) : c;
+  if (kind === 'planet') {   // a lit surface with bands and a bright air line (Q3)
+    const R = e.R * short, x = (e.side === 0 ? d - R : e.side === 1 ? W - d + R : W / 2) + ox, y = (e.side === 2 ? d - R : e.side === 3 ? H - d + R : H / 2) + oy;
+    const c = tint(P.planets[Math.floor(e.c * P.planets.length)]);
+    const gr = g.createRadialGradient(x, y, R * 0.9, x, y, R); gr.addColorStop(0, rgba(mix(c, '#05070b', 0.5), 0.97 * k)); gr.addColorStop(1, rgba(mix(c, '#ffffff', 0.15), 0.97 * k));
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill();
+    for (let i = 1; i < 5; i++) { g.strokeStyle = rgba(mix(c, i % 2 ? '#ffffff' : '#05070b', 0.25), 0.35 * k); g.lineWidth = d * 0.08;
+      g.beginPath(); g.arc(x, y, R - d * (0.18 * i), 0, 7); g.stroke(); }
+    g.strokeStyle = rgba(tint('#a8d0ff'), 0.7 * k); g.lineWidth = 3; g.beginPath(); g.arc(x, y, R + 1.5, 0, 7); g.stroke();
+    g.strokeStyle = rgba(tint('#a8d0ff'), 0.2 * k); g.lineWidth = 10; g.beginPath(); g.arc(x, y, R + 6, 0, 7); g.stroke();
+  } else {   // a base's edge (Q6): a steel band with panels, masts and slow blinking lights, pale blue and white (never amber)
+    g.save(); g.translate(ox, oy);
+    if (e.side === 1) { g.translate(W, 0); g.rotate(Math.PI / 2); } else if (e.side === 0) { g.translate(0, H); g.rotate(-Math.PI / 2); }
+    else if (e.side === 3) { g.translate(W, H); g.rotate(Math.PI); }
+    const L = e.side < 2 ? H : W, steel = tint('#3a4656');
+    g.fillStyle = rgba(tint('#222a36'), 0.97 * k); g.fillRect(-20, -20, L + 40, d + 20);
+    g.fillStyle = rgba(steel, 0.95 * k);
+    for (let x = 0; x < L; x += 34) { g.fillRect(x + 2, d * 0.25, 30, d * 0.55); }
+    g.strokeStyle = rgba(tint('#8aa0bc'), 0.6 * k); g.lineWidth = 1.5; g.beginPath(); g.moveTo(-20, d); g.lineTo(L + 20, d); g.stroke();
+    e.lights.forEach((l, i) => { const x = (i + 0.5) / e.lights.length * L, h = d * (0.3 + l * 0.6);
+      g.strokeStyle = rgba(steel, 0.95 * k); g.lineWidth = 2; g.beginPath(); g.moveTo(x, d); g.lineTo(x, d + h); g.stroke();
+      const on = frozen ? 0.8 : 0.5 + 0.5 * Math.sin(S.t * (1 + l) * 2 + i);
+      g.fillStyle = rgba(tint(l < 0.5 ? '#cfe0ff' : '#ffffff'), on * k); g.beginPath(); g.arc(x, d + h, 2, 0, 7); g.fill(); });
+    g.restore();
+  }
+}
+
+// --- fake gameplay on top, drawn solid ---
+function gameplay(V) {
+  const ol = (fn, glow) => { if (V.outline) { g.save(); g.shadowColor = glow; g.shadowBlur = 8; g.strokeStyle = '#05070b'; g.lineWidth = 3; fn(true); g.restore(); } fn(false); };
+  const k = S.strike, R = 34;
+  if (k.t < 1.2) ol(o => { g.strokeStyle = o ? '#05070b' : G.amber; g.lineWidth = o ? 4 : 1.5; g.beginPath(); g.arc(k.x, k.y, R, 0, 7); g.stroke();
+      if (!o) { const w = R * k.t / 1.2; g.strokeStyle = rgba(G.amber, 0.22); g.lineWidth = w; g.beginPath(); g.arc(k.x, k.y, R - w / 2, 0, 7); g.stroke(); } }, G.amber);
+  else if (k.t < 2.2) ol(o => { if (o) { g.strokeStyle = '#05070b'; g.lineWidth = 5; g.beginPath(); g.arc(k.x, k.y, R, 0, 7); g.stroke(); return; }
+      g.fillStyle = rgba(G.amber, 0.42); g.beginPath(); g.arc(k.x, k.y, R, 0, 7); g.fill(); g.strokeStyle = G.amber; g.lineWidth = 2.5; g.stroke(); }, G.amber);
+  for (const b of S.eshots) ol(o => { g.fillStyle = o ? '#05070b' : G.red; g.beginPath(); g.arc(b.x, b.y, o ? 5.5 : 3.5, 0, 7); g.fill(); }, G.red);
+  for (const e of S.enemies) ol(o => { const r = 9; g.fillStyle = o ? '#05070b' : G.teal; g.beginPath();
+      g.moveTo(e.x, e.y - r * 1.2 - (o ? 2 : 0)); g.lineTo(e.x + r + (o ? 2 : 0), e.y); g.lineTo(e.x, e.y + r * 1.2 + (o ? 2 : 0)); g.lineTo(e.x - r - (o ? 2 : 0), e.y); g.fill(); }, G.teal);
+  g.strokeStyle = G.amber; g.lineWidth = 2.5;
+  for (const b of S.shots) { g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(b.x - b.vx / 330 * 8, b.y - b.vy / 330 * 8); g.stroke(); }
+  const p = S.player;
+  ol(o => { if (o) { g.fillStyle = '#05070b'; g.beginPath(); g.arc(p.x, p.y, 13, 0, 7); g.fill(); return; }
+    g.fillStyle = rgba(G.amber, 0.25); g.beginPath(); g.arc(p.x, p.y, 12, 0, 7); g.fill();
+    g.fillStyle = G.player; g.beginPath(); g.arc(p.x, p.y, 9, 0, 7); g.fill(); g.strokeStyle = G.amber; g.lineWidth = 2.5; g.stroke(); }, G.player);
+}
+function stepGame(dt) {
+  const p = S.player, sp = 120 * dt;
+  if (S.target) { const dx = S.target.x - p.x, dy = S.target.y - p.y, l = Math.hypot(dx, dy); if (l > 1) { p.x += dx / l * Math.min(sp, l); p.y += dy / l * Math.min(sp, l); } }
+  if (S.jump) return;
+  while (S.enemies.length < 6) { const a = Math.random() * 6.28, d = 120 + Math.random() * 120; S.enemies.push({x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d}); }
+  for (const e of S.enemies) { const dx = p.x - e.x, dy = p.y - e.y, l = Math.hypot(dx, dy) || 1; e.x += dx / l * 36 * dt; e.y += dy / l * 36 * dt;
+    if (l < 14) e.dead = true; if (Math.random() < dt * 0.15) S.eshots.push({x: e.x, y: e.y, vx: dx / l * 120, vy: dy / l * 120, t: 0}); }
+  S.fireT -= dt;
+  if (S.fireT <= 0 && S.enemies.length) { S.fireT = 0.42; const e = S.enemies.reduce((a, b) => Math.hypot(a.x - p.x, a.y - p.y) < Math.hypot(b.x - p.x, b.y - p.y) ? a : b);
+    const dx = e.x - p.x, dy = e.y - p.y, l = Math.hypot(dx, dy) || 1; S.shots.push({x: p.x, y: p.y, vx: dx / l * 330, vy: dy / l * 330, t: 0}); }
+  for (const b of [...S.shots, ...S.eshots]) { b.x += b.vx * dt; b.y += b.vy * dt; b.t += dt; }
+  for (const b of S.shots) for (const e of S.enemies) if (!e.dead && Math.hypot(b.x - e.x, b.y - e.y) < 10) { e.dead = true; b.t = 9; }
+  S.enemies = S.enemies.filter(e => !e.dead); S.shots = S.shots.filter(b => b.t < 1); S.eshots = S.eshots.filter(b => b.t < 4);
+  const k = S.strike; k.t += dt; if (k.t > 4) { k.t = 0; k.x = p.x + (Math.random() - 0.5) * 140; k.y = p.y + (Math.random() - 0.5) * 140; }
+}
+
+// --- frame ---
+const STARS = (() => { const r = looks(42); return Array.from({length: 90}, () => ({x: r(), y: r(), s: 0.6 + r() * 1.6, p: r() * 6.28})); })();
+S.t = 0; let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; S.t += dt;
+  const V = VARIANTS[vk], P = V.vivid ? PAL.vivid : PAL.muted, frozen = S.stasis && !S.jump;
+  if (!S.jump) { S.tourT = (S.tourT + dt) % 45; if (!frozen) S.drift += dt; }
+  stepGame(dt);
+  g.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
+  g.fillStyle = G.space; g.fillRect(0, 0, W, H);
+  const o = frozen ? {x: 0, y: 0} : {x: -(S.player.x - W / 2) / (W / 2), y: -(S.player.y - H / 2) / (H / 2)};
+  let travel = null;
+  if (S.jump) {   // red tint as the card shows (Q7), then 2.5 s of travel with the blue shift fading, as today
+    S.jump.t += dt; const j = S.jump;
+    if (j.t < 1.2) { drawSky(V, P, o, sys(S.tour), 1, 1, 1); stars(V, o, null); }
+    else { const f = Math.min(1, (j.t - 1.2) / 2.5), ease = 1 - (1 - f) * (1 - f), nx = sys(S.tour + 1), hd = {x: nx.star.x * W, y: nx.star.y * H};
+      if (f < 0.3) drawSky(V, P, o, sys(S.tour), 1 - f / 0.3, 1, 1);
+      drawSky(V, P, o, nx, ease, 0.04 + 0.96 * ease, 0);
+      travel = {head: hd, stream: 0.35 * (1 - ease), ease}; stars(V, o, travel);
+      if (f >= 1) { S.tour++; S.jump = null; S.tourT = 0; } }
+  } else { drawSky(V, P, o, sys(S.tour), 1, 1, frozen ? 0 : S.tourT / 45); stars(V, o, null); }
+  distantWar(V, P, o);
+  edge(V, P, sys(S.tour), o);
+  if (V.veil) { g.fillStyle = rgba(G.space, V.veil); g.fillRect(0, 0, W, H); }   // A: the sky stays behind gameplay
+  if (frozen) { g.fillStyle = rgba('#6e50a0', 0.22); g.fillRect(0, 0, W, H); g.strokeStyle = rgba('#b496e6', 0.18); g.lineWidth = 1;
+    for (let x = ((S.t * 8) % 30) - 30; x < W; x += 30) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } }
+  if (S.jump && S.jump.t < 1.2) { const f = S.jump.t / 1.2; g.fillStyle = rgba('#ff3a3a', 0.22 * (1 - f)); g.fillRect(0, 0, W, H);
+    g.fillStyle = '#262c38ee'; g.fillRect(W / 2 - 110, H / 2 - 40, 220, 80); g.fillStyle = '#e8eaee'; g.font = 'bold 16px monospace'; g.textAlign = 'center';
+    g.fillText('+120 years at home', W / 2, H / 2 + 5); }
+  if (S.jump && S.jump.t >= 1.2) { const f = Math.min(1, (S.jump.t - 1.2) / 2.5); g.fillStyle = rgba('#9cbcff', 0.07 * (1 - f)); g.fillRect(0, 0, W, H);
+    g.fillStyle = '#c8ccd4'; g.font = '13px monospace'; g.textAlign = 'center'; g.fillText('A dot ahead becomes a sun.', W / 2, H * 0.3); }
+  gameplay(V);
+  info(V);
+  requestAnimationFrame(frame);
+}
+function info(V) {
+  const sy = sys(S.tour), ek = S.edge === 'seed' ? sy.edge.kind || 'none' : S.edge, big = S.big === 'on' || (S.big === 'seed' && sy.big);
+  document.getElementById('info').textContent = `${vk} ${V.name} · seed ${S.seed} tour ${S.tour} · ${S.years} years (stage ${stage(S.years)}) · star ${sy.star.kind} · `
+    + `${sy.planets.length} planets${big ? ' + big' : ''} · ${sy.nebulae.length} nebulae · edge ${ek}${S.stasis ? ' · STASIS' : ''} · tour ${S.tourT.toFixed(0)}s`;
+  document.getElementById('lab').textContent = `${vk} (${V.name})`;
+}
+// --- controls ---
+const $ = id => document.getElementById(id);
+const setV = d => { vk = KEYS[(KEYS.indexOf(vk) + d + KEYS.length) % KEYS.length]; const u = new URL(location); u.searchParams.set('variant', vk); history.replaceState(null, '', u); };
+$('prev').onclick = () => setV(-1); $('fwd').onclick = () => setV(1);
+addEventListener('keydown', e => { if (e.key === 'ArrowLeft') setV(-1); if (e.key === 'ArrowRight') setV(1); });
+$('next').onclick = () => { S.tour++; S.tourT = 0; };
+$('years').onclick = () => { S.years = YEARS[(YEARS.indexOf(S.years) + 1) % YEARS.length]; $('years').textContent = 'Years: ' + S.years; };
+$('stasis').onclick = () => { S.stasis = !S.stasis; $('stasis').classList.toggle('on', S.stasis); };
+$('jump').onclick = () => { if (!S.jump) S.jump = {t: 0}; };
+const EDGES = ['seed', 'planet', 'base', 'none'];
+$('edge').onclick = () => { S.edge = EDGES[(EDGES.indexOf(S.edge) + 1) % 4]; $('edge').textContent = 'Edge: ' + (S.edge === 'seed' ? 'by seed' : S.edge); };
+const BIGS = ['seed', 'on', 'off'];
+$('big').onclick = () => { S.big = BIGS[(BIGS.indexOf(S.big) + 1) % 3]; $('big').textContent = 'Big planet: ' + (S.big === 'seed' ? 'by seed' : S.big); };
+const toWorld = e => { const r = cv.getBoundingClientRect(); return {x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale}; };
+cv.addEventListener('pointerdown', e => { S.target = toWorld(e); cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => { if (S.target) S.target = toWorld(e); });
+cv.addEventListener('pointerup', () => { S.target = null; });
+requestAnimationFrame(frame);
+</script></body></html>
