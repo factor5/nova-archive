@@ -31,22 +31,28 @@ export function looks(seed) {
   };
 }
 
-/* Skies (README 4.9): the colours of the background. All dim and cold where they can be, and never the strikes' amber, the
-   enemy shots' red or the enemy teal: the field drawing keeps their alphas low, so gameplay reads first. */
+/* Skies (README 4.9, round 2): the colours of the background. Colourful but behind: rich colours, kept darker than gameplay by
+   a dark veil over the whole sky (C.sky.veil in ../tuning.js). The enemy teal is never here; amber, orange and red only muted
+   and darker (stars, fire), never the strikes' full amber nor the enemy shots' bright red. */
 export const SKY = {
-  stars: {redDwarf: 0xb0705c, orange: 0xc89a78, yellow: 0xd8cc9a, white: 0xdce2ee, blueGiant: 0x96b2e8},   // the star kinds' colours
-  planets: [0x56657c, 0x665a72, 0x4c6462, 0x726a5e, 0x5a5048, 0x6a7484],
-  nebulae: [0x3a5aa8, 0x5c46a4, 0x4e6a62],   // blue, violet, grey-green
+  stars: {redDwarf: 0xc8553d, orange: 0xd98a4a, yellow: 0xf0d88a, white: 0xeef3ff, blueGiant: 0x80b0ff},   // the star kinds' colours
+  planets: [0x3f7cc4, 0x8a5cc8, 0xb8743e, 0x6e9a3e, 0xc46a8a, 0xd0b070, 0x4a9ad0, 0xa04a4a],
+  nebulae: [0x3a5aff, 0x9a3ad0, 0xd04a8a, 0x2a7ad0],   // blue, violet, magenta, deep blue
   blueShift: 0x9cbcff,                       // the stars' colour at the start of travel (idea 80)
+  redShift: 0xff3a3a,                        // the tint over the field as the jump card shows (idea 80)
   thruster: 0xb8d0ff,
   drained: 0x7a64b0,                         // a stasis tour's sky is drained towards this violet (idea 78)
+  light: 0xffffff, night: 0x05070b,          // a lit body's highlight, and its night side
   // build 2 (README 4.9)
-  collapsar: 0xd8e6ff,                       // the collapsar's ring of glowing matter: pale blue-white, never orange (idea 72)
-  hole: 0x05070b,                            // its dark disc, darker than space
-  wreck: 0x8a92a0,                           // drifting wreckage (idea 75)
+  collapsar: 0xe6f0ff, collapsarHot: 0x9cc4ff,   // the collapsar's ring of glowing matter and its glow: blue-white, never orange (idea 72)
+  hole: 0x000000,                            // its dark disc, darker than space
+  wreck: 0x9aa6b8, wreckEdge: 0xdfe6f0,      // drifting wreckage and its lit edge (idea 75)
   scorched: 0x1c1a1c,                        // the scorched planets are darkened towards this (idea 75)
-  war: [0xf4f6fa, 0xb8d0ff],                 // the distant war's flashes and tracers: white and pale blue only (idea 76)
-  edge: 0x141a24, limb: 0x8aa4c8,            // the planet edge: its dark body and the thin pale line of its air (idea 77)
+  fire: 0xc8582a,                            // a burning planet's cracks and glow: muted, darker than the strikes' amber (idea 75)
+  war: [0xffffff, 0xb8d0ff],                 // the distant war's flashes and tracers: white and pale blue only (idea 76)
+  limb: 0xa8d0ff,                            // the planet edge's pale line of air (idea 77)
+  base: 0x222a36, steel: 0x3a4656, baseLine: 0x8aa0bc,   // a base's edge: its body, its panels and masts, its rim (idea 77)
+  baseLights: [0xcfe0ff, 0xffffff],          // its slow lights: pale blue and white, never amber
 };
 export const TRAVEL_LINES = 8;   // travel lines in text.js; a system names one by index
 
@@ -54,15 +60,19 @@ export const TRAVEL_LINES = 8;   // travel lines in text.js; a system names one 
    always shows the same skies. Positions are fractions of the play area (0 to 1, outside it for the star's off-screen part),
    so a system keeps its place when the phone turns; sizes are world units. Sizes, counts and chances: C.sky in ../tuning.js.
      star:    {kind, x, y, r}       near an edge or a corner and partly off-screen, never behind the centre
-     planets: [{x, y, r, color, ring, moon}]   0 to 3; a ring is a tilt, a moon {a, d, r} an angle, a distance and a radius
+     planets: [{x, y, r, color, ring, moon, burn}]   0 to 3; a ring is a tilt, a moon {a, d, r} an angle, a distance and a
+                                   radius; burn (0 to 1) whether it burns once the sky is scorched (below C.sky.burn)
      nebulae: [{x, y, r, color, blobs: [{x, y, r}]}]   none in some tours, else one or two large soft clouds
      line:    the travel line's index (text.js TRAVEL)
    Build 2 (drawn after the ones above, so a seed keeps its build 1 skies):
      collapsar: {x, y}             the next collapsar, in the corner farthest from the star (not the HUD's)
      wreckage:  [{x, y, s, a, spin, vx, vy}]   shown from stage 1 (stage()); s a size, a an angle, v a drift in world units/s
-     edge:      {side, depth, R} or null       the curved edge of a dark planet along one side (0 left, 1 right, 2 top,
-                                               3 bottom), never the star's or the collapsar's; depth and R are fractions of
-                                               the short side */
+     edge:      {kind, side, depth, R, color, lights} or null   a planet's or a base's edge along one side (0 left, 1 right,
+                                               2 top, 3 bottom), never the star's or the collapsar's; depth and R are fractions
+                                               of the short side; lights a base's (0 to 1 each, its masts' heights and blinks)
+   Round 2:
+     big:       {x, y, r, color, ring, burn} or null   one big planet, partly off the field on the side away from the star,
+                                               on the near depth */
 const tourSeed = (seed, tour) => seed + Math.imul(tour, 0x85ebca6b);   // one tour's looks seed
 
 export function system(seed, tour) {
@@ -84,7 +94,7 @@ export function system(seed, tour) {
     do { x = between(0.08, 0.92); y = between(0.08, 0.92); } while (Math.hypot(x - 0.5, y - 0.5) < K.centreClear);   // clear of the centre
     planets.push({x, y, r: between(...K.planetR), color: pick(SKY.planets),
       ring: rnd() < K.ringChance ? between(-0.6, 0.6) : null,
-      moon: rnd() < K.moonChance ? {a: between(0, 6.28), d: between(1.8, 2.8), r: between(1, 2)} : null});
+      moon: rnd() < K.moonChance ? {a: between(0, 6.28), d: between(1.8, 2.8), r: between(...K.moonR)} : null, burn: rnd()});
   }
 
   const nebulae = [];
@@ -109,13 +119,20 @@ export function system(seed, tour) {
   });
 
   let edge = null;
-  if (rnd() < K.edge.chance) {
+  const edgeRoll = rnd(), edgeKind = edgeRoll < K.edge.planet ? 'planet' : edgeRoll < K.edge.planet + K.edge.base ? 'base' : null;
+  if (edgeKind) {   // a planet's or a base's edge, never both
     // never the star's side, nor one the collapsar's corner touches (the edge is drawn over it)
     const sides = [0, 1, 2, 3].filter(sd => sd !== side && sd !== (cx ? 1 : 0) && sd !== (cy ? 3 : 2));
-    edge = {side: pick(sides), depth: between(...K.edge.depth), R: between(...K.edge.R)};
+    edge = {kind: edgeKind, side: pick(sides), depth: between(...K.edge.depth), R: between(...K.edge.R), color: pick(SKY.planets),
+      lights: Array.from({length: K.edge.lights}, () => rnd())};
   }
 
-  return {star, planets, nebulae, line, collapsar, wreckage, edge};
+  // one big planet in some systems: in the half away from the star, partly off the field
+  const big = rnd() < K.big.chance ? {
+    x: star.x < 0.5 ? between(0.75, 1.05) : between(-0.05, 0.25), y: star.y < 0.5 ? between(0.6, 0.85) : between(0.15, 0.4),
+    r: between(...K.big.r), color: pick(SKY.planets), ring: rnd() < K.big.ringChance ? between(-0.5, 0.5) : null, burn: rnd()} : null;
+
+  return {star, planets, nebulae, line, collapsar, wreckage, edge, big};
 }
 
 /* How far the sky has aged (idea 75), at the enemy traits' years: 0 calm, 1 drifting wreckage from the shielded enemies' years,

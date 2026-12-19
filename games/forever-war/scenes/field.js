@@ -3,18 +3,38 @@
    same world the simulation plays in. Phaser is passed in by the engine, never imported (DI-17).
    Enemy traits are shown by shape as well as colour: diamond, arrowhead, ring, pulsing core, double body.
    The stars, the skies and the screen shake are looks only, from their own seeded generator (look.js), never the rules' streams.
-   Skies (README 4.9): each tour's system (star, planets, nebulae) behind the field, quiet and dim, in three depths that shift a
+   Skies (README 4.9): each tour's system (star, planets, nebulae) behind the field, in three depths that shift a
    little against the player (none with reduced motion or in a stasis tour, whose sky is drained to violet and frozen). While
    the ship travels to the next tour, the new star grows from a dot, the stars stream outwards and stop, and their blue shift
    fades; with reduced motion the new sky only fades in.
    Build 2, the story layer: the collapsar the ship heads for grows in a corner over the tour; the sky ages with the years
    (wreckage, then scorched planets and debris rings); the distant war flashes far off; some tours have a dark planet's edge
-   along one side. */
+   along one side.
+   Round 2, a colourful sky: rich colours under a dark veil, so the sky always stays darker than gameplay; planets lit from
+   the star's side, a big planet in some systems, burning planets late in the war, a planet's or a base's edge, and a red
+   tint as the jump card shows. */
 import * as S from '../sim/index.js';
 import {C, SKY, looks, mix, system, stage, war} from './look.js';
 
 const T = S.tuning;
 const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+/* A soft glow: rings of colour c from r1 in to r0, adding up to about alpha a at r0 (Phaser's Graphics has no radial
+   gradient). */
+const GLOW_STEPS = 12;
+function glow(g, x, y, r0, r1, c, a) {
+  if (a <= 0) return;
+  const each = 1 - Math.pow(1 - Math.min(a, 0.99), 1 / GLOW_STEPS);
+  for (let i = 0; i < GLOW_STEPS; i++) { g.fillStyle(c, each); g.fillCircle(x, y, r1 - (r1 - r0) * i / GLOW_STEPS); }
+}
+/* Points along a tilted ellipse (radii rx, ry, turned by tilt) from angle from to angle to. */
+function ellipse(x, y, rx, ry, tilt, from, to, n = 24) {
+  const pts = [], ct = Math.cos(tilt), st = Math.sin(tilt);
+  for (let i = 0; i <= n; i++) {
+    const u = from + (to - from) * i / n, ex = Math.cos(u) * rx, ey = Math.sin(u) * ry;
+    pts.push({x: x + ex * ct - ey * st, y: y + ex * st + ey * ct});
+  }
+  return pts;
+}
 
 export function fieldScene(Phaser, view) {
   return class FieldScene extends Phaser.Scene {
@@ -99,29 +119,30 @@ export function fieldScene(Phaser, view) {
     }
 
     /* The background: this tour's system and the stars (README 4.9). During the card and the choice the last tour's system
-       stays; travel brings the next one in. */
+       stays; travel brings the next one in. Round 2: colourful, then a dark veil over the whole sky keeps it behind gameplay. */
     sky(g, s, fight) {
-      const L = view.look, still = view.reducedMotion, frozen = s.stasis && fight, t = s.t;
+      const L = view.look, K = L.sky, still = view.reducedMotion, frozen = s.stasis && fight, t = s.t;
       const travelling = s.mode === 'travel', {f, ease} = this.travel(s);
       // the years each shown system was fought at: on the card and the choice the jump has already added its years, and in
       // travel the last tour's system goes, so the finished tour's sky does not age on the card
       const before = s.jump ? s.years - s.jump.years : s.years, shownYears = s.mode === 'card' || s.mode === 'pick' ? before : s.years;
-      const edges = [];   // planet edges, drawn last
+      const edges = [];   // planet and base edges, drawn last
       // parallax: each depth shifts against the player's place, a few world units at most
       const px = frozen || still ? 0 : -(s.player.x - s.w / 2) / (s.w / 2), py = frozen || still ? 0 : -(s.player.y - s.h / 2) / (s.h / 2);
       const off = d => ({x: px * L.parallax[d], y: py * L.parallax[d]});
       const tint = c => frozen ? mix(c, SKY.drained, 0.75) : c;
+      const depth = {mid: off('mid'), near: off('near')};
       if (travelling && s.tour > 1) {   // the last tour's system goes as the new one comes
         const a = still ? 1 - f : 1 - f / L.travelFadeOut;
         const last = this.system(s.tour - 1);
-        if (a > 0) { this.drawSystem(g, s, last, {a, starA: a, grow: 1, hole: 1, years: before, tint, o: off('mid')}); if (last.edge) edges.push([last.edge, a]); }
+        if (a > 0) { this.drawSystem(g, s, last, {a, starA: a, grow: 1, hole: 1, years: before, tint, depth}); if (last.edge) edges.push([last.edge, a]); }
       }
       const a = travelling ? (still ? f : ease) : 1;
       // the collapsar grows over the tour (frozen at its start in a stasis tour); on the card and the choice the ship is there
       const hole = travelling || frozen ? 0 : fight ? clamp01(s.tourT / T.tourSeconds) : 1;
       const sys = this.system(s.tour);
       this.drawSystem(g, s, sys, {a, starA: travelling && !still ? 1 : a, grow: travelling && !still ? 0.04 + 0.96 * ease : 1,
-        hole, years: shownYears, tint, o: off('mid')});
+        hole, years: shownYears, tint, depth});
       if (sys.edge) edges.push([sys.edge, a]);
       if (fight && !s.stasis && !still) this.distantWar(g, s, off('far'));
       // the stars: twinkling (not in a stasis tour); while travelling they stream out from the heading, slow and stop, and
@@ -132,7 +153,7 @@ export function fieldScene(Phaser, view) {
         const o = off(st.s > L.nearStar ? 'near' : 'far');
         const x0 = st.x * s.w + o.x, y0 = st.y * s.h + o.y;
         const x = x0 + (head.x - x0) * stream, y = y0 + (head.y - y0) * stream;
-        const alpha = frozen ? 0.375 : 0.25 + 0.25 * Math.sin(t * 1.3 + st.p);
+        const alpha = frozen ? 0.6 : 0.4 + 0.35 * Math.sin(t * 1.3 + st.p);
         if (stream > 0) {   // a short streak back towards the heading, as long as the ship is fast
           g.lineStyle(st.s, color, alpha * 0.5);
           g.lineBetween(x, y, x + (head.x - x) * stream * 0.3, y + (head.y - y) * stream * 0.3);
@@ -140,80 +161,111 @@ export function fieldScene(Phaser, view) {
         g.fillStyle(color, alpha);
         g.fillCircle(x, y, st.s);
       }
+      // the edges are the nearest thing in the sky: over the stars, under the field
+      for (const [e, al] of edges) (e.kind === 'base' ? this.baseEdge : this.planetEdge).call(this, g, s, e, al, tint, off('near'), frozen);
+      // the veil: the whole sky darker than gameplay
+      g.fillStyle(C.space, K.veil); g.fillRect(0, 0, s.w, s.h);
       if (travelling && ease < 1) { g.fillStyle(SKY.blueShift, 0.05 * (1 - ease)); g.fillRect(0, 0, s.w, s.h); }
-      // the planet edge is the nearest thing in the sky: over the stars, under the field
-      for (const [e, al] of edges) this.planetEdge(g, s, e, al, tint, off('near'));
+      // the red shift (idea 80): a red tint as the jump card shows, fading over its first seconds
+      if (s.mode === 'card' && s.cardT < K.redShift.seconds) {
+        g.fillStyle(SKY.redShift, K.redShift.a * (1 - s.cardT / K.redShift.seconds)); g.fillRect(0, 0, s.w, s.h);
+      }
     }
 
-    /* One system, dim: nebulae, the star, the collapsar, the planets, the wreckage. a fades the whole, starA the star, grow its
-       size (travel), hole the collapsar's growth; years (the tour's) give the sky's age. */
-    drawSystem(g, s, sys, {a, starA, grow, hole, years, tint, o}) {
-      const aged = stage(years), K = view.look.sky;
+    /* One system: nebulae, the star, the collapsar, the planets, the big planet, the wreckage. a fades the whole, starA the
+       star, grow its size (travel), hole the collapsar's growth; years (the tour's) give the sky's age. */
+    drawSystem(g, s, sys, {a, starA, grow, hole, years, tint, depth}) {
+      const aged = stage(years), K = view.look.sky, o = depth.mid;
       for (const n of sys.nebulae) {
-        const x = n.x * s.w + o.x, y = n.y * s.h + o.y;
-        g.fillStyle(tint(n.color), 0.035 * a);
-        for (const b of n.blobs) g.fillCircle(x + b.x, y + b.y, b.r);
+        const x = n.x * s.w + o.x, y = n.y * s.h + o.y, c = tint(n.color);
+        for (const b of n.blobs) glow(g, x + b.x, y + b.y, 0, b.r, c, K.nebulaA * a);
       }
-      const st = sys.star, sx = st.x * s.w + o.x, sy = st.y * s.h + o.y, r = Math.max(0.8, st.r * grow), c = tint(SKY.stars[st.kind]);
-      g.fillStyle(c, 0.05 * starA); g.fillCircle(sx, sy, r * 2.2);
-      g.fillStyle(c, 0.08 * starA); g.fillCircle(sx, sy, r * 1.4);
-      g.fillStyle(c, 0.3 * starA); g.fillCircle(sx, sy, r);
+      const st = sys.star, sx = st.x * s.w + o.x, sy = st.y * s.h + o.y, r = Math.max(1, st.r * grow), c = tint(SKY.stars[st.kind]);
+      glow(g, sx, sy, r * 0.5, r * 3.2, c, 0.45 * starA);
+      g.fillStyle(c, 0.95 * starA); g.fillCircle(sx, sy, r);
+      g.fillStyle(SKY.light, 0.35 * starA); g.fillCircle(sx, sy, r * 0.6);
       this.collapsar(g, s, sys.collapsar, hole, a, tint, o);
-      for (const p of sys.planets) {
-        const x = p.x * s.w + o.x, y = p.y * s.h + o.y, pc = tint(aged >= 2 ? mix(p.color, SKY.scorched, 0.6) : p.color);
-        g.fillStyle(pc, 0.45 * a); g.fillCircle(x, y, p.r);
-        g.fillStyle(C.space, 0.35 * a); g.fillCircle(x + p.r * 0.35, y + p.r * 0.25, p.r * 0.85);   // its night side
-        if (p.ring != null) {   // a tilted ring: a flat ellipse turned by the tilt
-          const pts = [];
-          for (let i = 0; i <= 32; i++) {
-            const u = i / 32 * Math.PI * 2, ex = Math.cos(u) * p.r * 1.9, ey = Math.sin(u) * p.r * 0.5;
-            pts.push({x: x + ex * Math.cos(p.ring) - ey * Math.sin(p.ring), y: y + ex * Math.sin(p.ring) + ey * Math.cos(p.ring)});
-          }
-          g.lineStyle(1, pc, 0.4 * a); g.strokePoints(pts, false);
-        }
-        if (p.moon) {
-          g.fillStyle(pc, 0.35 * a);
-          g.fillCircle(x + Math.cos(p.moon.a) * p.moon.d * p.r, y + Math.sin(p.moon.a) * p.moon.d * p.r, p.moon.r);
-        }
-        if (aged >= 2) {   // a debris ring: a broken ring of specks around the scorched planet
-          const D = K.debris;
-          g.fillStyle(tint(SKY.wreck), 0.3 * a);
-          for (let i = 0; i < D.specks; i++) {
-            if ((i * 7 + Math.round(p.r * 10)) % 5 === 0) continue;   // gaps, the same each frame
-            const u = i / D.specks * Math.PI * 2;
-            g.fillCircle(x + Math.cos(u) * p.r * D.wide, y + Math.sin(u) * p.r * D.high, D.speck);
-          }
-        }
+      const lightFrom = (x, y) => Math.atan2(st.y * s.h - y, st.x * s.w - x);   // planets are lit from the star's side
+      for (const p of sys.planets)
+        this.planet(g, {...p, x: p.x * s.w + o.x, y: p.y * s.h + o.y}, lightFrom(p.x * s.w, p.y * s.h), aged, a, tint);
+      if (sys.big) {   // the big planet, on the near depth
+        const b = sys.big, n = depth.near;
+        this.planet(g, {...b, x: b.x * s.w + n.x, y: b.y * s.h + n.y}, lightFrom(b.x * s.w, b.y * s.h), aged, a, tint, true);
       }
-      if (aged >= 1) {   // drifting wreckage: small dim shards, wrapping round the field
-        g.fillStyle(tint(SKY.wreck), 0.3 * a);
+      if (aged >= 1) {   // drifting wreckage: metal shards with a lit edge, wrapping round the field
         for (const w of sys.wreckage) {
           const x = ((w.x * s.w + w.vx * this.drift) % s.w + s.w) % s.w + o.x, y = ((w.y * s.h + w.vy * this.drift) % s.h + s.h) % s.h + o.y;
           const ang = w.a + w.spin * this.drift, pt = (u, d) => ({x: x + Math.cos(ang + u) * w.s * d, y: y + Math.sin(ang + u) * w.s * d});
           const p0 = pt(0, 1.4), p1 = pt(2.3, 0.8), p2 = pt(3.9, 1);
-          g.fillTriangle(p0.x, p0.y, p1.x, p1.y, p2.x, p2.y);
+          g.fillStyle(tint(SKY.wreck), 0.75 * a); g.fillTriangle(p0.x, p0.y, p1.x, p1.y, p2.x, p2.y);
+          g.lineStyle(0.6, tint(SKY.wreckEdge), 0.5 * a); g.lineBetween(p0.x, p0.y, p1.x, p1.y);
         }
       }
     }
 
-    /* The collapsar the ship heads for (idea 72): a dark disc in a ring of pale glowing matter, f of the way through its
-       growth. */
+    /* A planet lit from the star's side (light, an angle): its night side dark, a lit half with a soft terminator, a
+       highlight; a tilted ring behind and in front, a moon. From stage 2 it is scorched with a debris ring, and some burn:
+       muted orange cracks on the night side and a faint glow. The big one has a pale rim on its lit side. */
+    planet(g, p, light, aged, a, tint, big) {
+      const K = view.look.sky, {x, y, r} = p, c = tint(aged >= 2 ? mix(p.color, SKY.scorched, 0.55) : p.color);
+      const ex = Math.cos(light), ey = Math.sin(light);
+      const ring = back => {
+        if (p.ring == null) return;
+        g.lineStyle(Math.max(1, r * 0.12), mix(c, SKY.light, 0.35), 0.7 * a);
+        g.strokePoints(ellipse(x, y, r * 1.9, r * 0.5, p.ring, back ? Math.PI : 0, back ? Math.PI * 2 : Math.PI), false);
+      };
+      ring(true);
+      g.fillStyle(mix(c, SKY.night, 0.7), 0.95 * a); g.fillCircle(x, y, r);   // the night side
+      const lit = [];   // the lit half and the terminator, which bulges a little into the night side
+      for (let i = 0; i <= 32; i++) {
+        const th = -Math.PI / 2 + i / 32 * Math.PI * 2, k = Math.cos(th) < 0 ? 0.3 : 1;
+        const u = Math.cos(th) * r * k, v = Math.sin(th) * r;
+        lit.push({x: x + u * ex - v * ey, y: y + u * ey + v * ex});
+      }
+      g.fillStyle(c, 0.95 * a); g.fillPoints(lit, true);
+      g.fillStyle(mix(c, SKY.light, 0.35), 0.6 * a); g.fillCircle(x + ex * r * 0.4, y + ey * r * 0.4, r * 0.45);
+      if (big) { g.lineStyle(2, mix(c, SKY.light, 0.5), 0.35 * a); g.strokePoints(ellipse(x, y, r + 1, r + 1, 0, light - 1.2, light + 1.2), false); }
+      if (aged >= 2 && p.burn < K.burn) {   // burning: glowing cracks on the night side, darker than the strikes' amber
+        const fire = tint(SKY.fire), rr = looks(Math.round(r * 1000));
+        g.lineStyle(Math.max(0.8, r * 0.06), fire, 0.85 * a);
+        for (let i = 0; i < 5; i++) {
+          const an = light + Math.PI + (rr() - 0.5) * 2, d0 = r * rr() * 0.4, d1 = r * (0.6 + rr() * 0.35);
+          g.lineBetween(x + Math.cos(an) * d0, y + Math.sin(an) * d0, x + Math.cos(an + 0.3) * d1, y + Math.sin(an + 0.3) * d1);
+        }
+        glow(g, x, y, r * 0.8, r * 1.4, fire, 0.25 * a);
+      }
+      ring(false);
+      if (p.moon) {
+        g.fillStyle(mix(c, SKY.light, 0.2), 0.85 * a);
+        g.fillCircle(x + Math.cos(p.moon.a) * p.moon.d * r, y + Math.sin(p.moon.a) * p.moon.d * r, p.moon.r);
+      }
+      if (aged >= 2) {   // a debris ring: a broken ring of specks around the scorched planet
+        const D = K.debris;
+        g.fillStyle(tint(SKY.wreck), 0.6 * a);
+        for (let i = 0; i < D.specks; i++) {
+          if ((i * 7) % 5 === 0) continue;   // gaps, the same each frame
+          const u = i / D.specks * Math.PI * 2;
+          g.fillCircle(x + Math.cos(u) * r * D.wide, y + Math.sin(u) * r * D.high, D.speck);
+        }
+      }
+    }
+
+    /* The collapsar the ship heads for (idea 72): a dark disc in a bright ring of glowing matter with a glow, f of the way
+       through its growth. */
     collapsar(g, s, cs, f, a, tint, o) {
       const R = view.look.sky.collapsar.r, r = R[0] + (R[1] - R[0]) * f, x = cs.x * s.w + o.x, y = cs.y * s.h + o.y;
-      const ring = tint(SKY.collapsar), tilt = -0.35;
-      const arc = (from, to) => {
-        const pts = [];
-        for (let i = 0; i <= 24; i++) {
-          const u = from + (to - from) * i / 24, ex = Math.cos(u) * r * 2, ey = Math.sin(u) * r * 0.55;
-          pts.push({x: x + ex * Math.cos(tilt) - ey * Math.sin(tilt), y: y + ex * Math.sin(tilt) + ey * Math.cos(tilt)});
+      const ring = tint(SKY.collapsar), hot = tint(SKY.collapsarHot), tilt = -0.35;
+      glow(g, x, y, r, r * 3, hot, 0.35 * a);
+      const disc = back => {
+        for (const [w, cl, al] of [[r * 0.5, hot, 0.5], [r * 0.22, ring, 0.95]]) {
+          g.lineStyle(w, cl, al * a);
+          g.strokePoints(ellipse(x, y, r * 2.1, r * 0.6, tilt, back ? Math.PI : 0, back ? Math.PI * 2 : Math.PI), false);
         }
-        return pts;
       };
-      g.fillStyle(ring, 0.05 * a); g.fillCircle(x, y, r * 1.5);           // the faint glow
-      g.lineStyle(Math.max(1, r * 0.3), ring, 0.22 * a); g.strokePoints(arc(Math.PI, Math.PI * 2), false);   // the disc's far side
-      g.fillStyle(SKY.hole, 0.9 * a); g.fillCircle(x, y, r);
-      g.lineStyle(1, ring, 0.3 * a); g.strokeCircle(x, y, r * 1.05);       // the bright rim of light round the hole
-      g.lineStyle(Math.max(1, r * 0.3), ring, 0.3 * a); g.strokePoints(arc(0, Math.PI), false);   // its near side, over the hole
+      disc(true);                                                          // the disc's far side
+      g.fillStyle(SKY.hole, a); g.fillCircle(x, y, r);
+      g.lineStyle(1.5, ring, 0.9 * a); g.strokeCircle(x, y, r * 1.06);    // the bright rim of light round the hole
+      disc(false);                                                         // its near side, over the hole
     }
 
     /* The distant war (idea 76): far-off flashes and tracers, more often as the years add up. Each moment of the tour is the
@@ -227,22 +279,51 @@ export function fieldScene(Phaser, view) {
         const age = (now - slot - e.at) * W.slot, life = e.kind === 'flash' ? W.flash : W.tracer;
         if (age < 0 || age > life) continue;
         const p = age / life, x = e.x * s.w + o.x, y = e.y * s.h + o.y, c = SKY.war[e.color];
-        if (e.kind === 'flash') { g.fillStyle(c, 0.35 * (1 - p)); g.fillCircle(x, y, W.flashR * (0.4 + 0.6 * (1 - p))); }
+        if (e.kind === 'flash') { const fr = W.flashR * (0.4 + 0.6 * (1 - p)); glow(g, x, y, 0, fr * 2, c, 0.9 * (1 - p)); }
         else {
           const ux = Math.cos(e.a), uy = Math.sin(e.a), d = W.tracerLen * p;
-          g.lineStyle(1, c, 0.3); g.lineBetween(x + ux * d, y + uy * d, x + ux * (d + W.tracerSeg), y + uy * (d + W.tracerSeg));
+          g.lineStyle(1.5, c, 0.8);
+          for (const j of [0, 10]) g.lineBetween(x + ux * (d - j), y + uy * (d - j) + j * 0.3, x + ux * (d - j + W.tracerSeg), y + uy * (d - j + W.tracerSeg) + j * 0.3);
         }
       }
     }
 
-    /* The curved edge of a dark planet along one side (idea 77): part of a big circle that reaches in by depth, with the thin
-       pale line of its air. */
+    /* A planet's edge along one side (idea 77): part of a big circle that reaches in by depth, a lit, banded surface with a
+       pale line of air. */
     planetEdge(g, s, e, a, tint, o) {
-      const short = Math.min(s.w, s.h), R = e.R * short, d = e.depth * short;
+      const short = Math.min(s.w, s.h), R = e.R * short, d = e.depth * short, c = tint(e.color);
       const x = (e.side === 0 ? d - R : e.side === 1 ? s.w - d + R : s.w / 2) + o.x;
       const y = (e.side === 2 ? d - R : e.side === 3 ? s.h - d + R : s.h / 2) + o.y;
-      g.fillStyle(tint(SKY.edge), 0.92 * a); g.fillCircle(x, y, R);
-      g.lineStyle(1.5, tint(SKY.limb), 0.2 * a); g.strokeCircle(x, y, R);
+      g.fillStyle(mix(c, SKY.night, 0.5), 0.97 * a); g.fillCircle(x, y, R);
+      g.lineStyle(d * 0.35, mix(c, SKY.light, 0.15), 0.6 * a); g.strokeCircle(x, y, R - d * 0.175);   // lit towards its rim
+      for (let i = 1; i < 5; i++) {   // bands
+        g.lineStyle(d * 0.08, mix(c, i % 2 ? SKY.light : SKY.night, 0.25), 0.35 * a); g.strokeCircle(x, y, R - d * 0.18 * i);
+      }
+      g.lineStyle(3, tint(SKY.limb), 0.7 * a); g.strokeCircle(x, y, R + 1.5);
+      g.lineStyle(10, tint(SKY.limb), 0.2 * a); g.strokeCircle(x, y, R + 6);
+    }
+
+    /* A base's edge along one side (idea 77): a steel band with panels, masts and slow pale blue and white lights (never
+       amber); they hold still in a stasis tour and with reduced motion. */
+    baseEdge(g, s, e, a, tint, o, frozen) {
+      const short = Math.min(s.w, s.h), d = e.depth * short, L = e.side < 2 ? s.h : s.w;
+      // (u along the side, v in from it) to the field
+      const at = (u, v) => e.side === 2 ? {x: u + o.x, y: v + o.y} : e.side === 3 ? {x: s.w - u + o.x, y: s.h - v + o.y}
+        : e.side === 1 ? {x: s.w - v + o.x, y: u + o.y} : {x: v + o.x, y: s.h - u + o.y};
+      const rect = (u, v, w, h) => [at(u, v), at(u + w, v), at(u + w, v + h), at(u, v + h)];
+      const steel = tint(SKY.steel);
+      g.fillStyle(tint(SKY.base), 0.97 * a); g.fillPoints(rect(-30, -30, L + 60, d + 30), true);
+      g.fillStyle(steel, 0.95 * a);
+      for (let u = 0; u < L; u += 34) g.fillPoints(rect(u + 2, d * 0.25, 30, d * 0.55), true);
+      const r0 = at(-30, d), r1 = at(L + 30, d);
+      g.lineStyle(1.5, tint(SKY.baseLine), 0.6 * a); g.lineBetween(r0.x, r0.y, r1.x, r1.y);
+      const t = s.t, still = frozen || view.reducedMotion;
+      e.lights.forEach((l, i) => {
+        const u = (i + 0.5) / e.lights.length * L, h = d * (0.3 + l * 0.6), m0 = at(u, d), m1 = at(u, d + h);
+        g.lineStyle(2, steel, 0.95 * a); g.lineBetween(m0.x, m0.y, m1.x, m1.y);
+        const on = still ? 0.8 : 0.5 + 0.5 * Math.sin(t * (1 + l) * 2 + i);
+        g.fillStyle(tint(SKY.baseLights[l < 0.5 ? 0 : 1]), on * a); g.fillCircle(m1.x, m1.y, 2);
+      });
     }
 
     /* While travelling the ship brakes: its thruster faces the way of travel, towards the new star, and dies down as it slows. */
