@@ -38,7 +38,9 @@ export function follow(base, thumb, joyR) {
 export const directionOf = key => KEYS[key.length === 1 ? key.toLowerCase() : key];
 
 /* Wire the input to a canvas. Returns move() for every tick, joystick() for drawing ({ox, oy, dx, dy} in CSS pixels, or null),
-   release() to let go of the joystick and held keys (jump card, pause, end of play), and destroy() to remove every listener. */
+   letGo() to let go of the joystick (jump card, pause), release() to let go of the joystick and clear held keys (end of play;
+   blur does it too), and destroy() to remove every listener. A key held through the jump card keeps moving the player after
+   the pick, as in the KAPLAY game. */
 export function makeInput(canvas, tuning, {onPick} = {}) {
   const held = new Set();
   let joy = null;   // {id, ox, oy, dx, dy}
@@ -63,6 +65,7 @@ export function makeInput(canvas, tuning, {onPick} = {}) {
     if (d) { held.add(d); if (e.key.startsWith('Arrow')) e.preventDefault(); }
   };
   const keyup = e => { const d = directionOf(e.key); if (d) held.delete(d); };
+  const letGo = () => { joy = null; };
   const release = () => { joy = null; held.clear(); };
 
   canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move);
@@ -72,7 +75,7 @@ export function makeInput(canvas, tuning, {onPick} = {}) {
   return {
     move: () => joy ? shapeJoystick(joy.dx, joy.dy, tuning) : shapeKeys(held),
     joystick: () => joy && {ox: joy.ox, oy: joy.oy, dx: joy.dx, dy: joy.dy},
-    release,
+    letGo, release,
     destroy() {
       release();
       canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move);

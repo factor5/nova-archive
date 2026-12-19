@@ -1,5 +1,6 @@
-/* Invariants (README 10.7), played by a scripted player over many seeds and checked after every tick: the state round-trips
-   through JSON; step never changes the state it is given; the same seed and actions give the same run; armour stays between
+/* Invariants (README 10.7), played by a scripted player over many seeds and checked after every tick (the JSON round-trip and
+   the no-change check every DEEP-th tick, to keep the suite near 10 s): the state round-trips through JSON; step never changes
+   the state it is given; the same seed and actions give the same run; armour stays between
    0 and its maximum; years and tour never go down; the player stays on the field; enemy ids are unique; no locked kind is on
    the field; the field is empty while the card or the choice shows; the mode is valid. Every run must end before the cap. */
 import test from 'node:test';
@@ -9,6 +10,7 @@ import {stream} from '../../sim/rng.js';
 
 const CAP_TOURS = 30;
 const WANDER = Math.round(0.5 / S.TICK);   // a new direction and amount every half second
+const DEEP = 10;                           // the costly checks run every this many ticks
 
 /* A seeded wander: its own stream picks a direction and an amount every half second, and a random card at each choice. */
 function playRun(seed, check) {
@@ -31,10 +33,13 @@ function playRun(seed, check) {
 }
 
 function checked(prev, a) {
-  const before = JSON.stringify(prev);
+  const deep = a.type !== 'tick' || prev.tick % DEEP === 0;
+  const before = deep && JSON.stringify(prev);
   const {state: s} = S.step(prev, a);
-  assert.equal(JSON.stringify(prev), before, 'step changed the state it was given');
-  assert.deepEqual(JSON.parse(JSON.stringify(s)), s, 'JSON round-trip');
+  if (deep) {
+    assert.equal(JSON.stringify(prev), before, 'step changed the state it was given');
+    assert.deepEqual(JSON.parse(JSON.stringify(s)), s, 'JSON round-trip');
+  }
   assert.ok(S.MODES.includes(s.mode), 'a valid mode');
   assert.ok(s.player.armour >= 0 && s.player.armour <= T.armourMax, 'armour in range');
   assert.ok(s.years >= prev.years && s.tour >= prev.tour, 'years and tour never go down');

@@ -8,16 +8,10 @@ export function next(pos) {
   return [((t ^ (t >>> 14)) >>> 0) / 4294967296, out];
 }
 
-/* A stream over one of a state's position fields (`rng` unless named): r.float(), r.int(lo, hi) inclusive, r.pick(list),
-   r.shuffle(list). It writes the new position back to the state it was given (step works on its own copy). */
+/* A stream over one of a state's position fields (`rng` unless named): r.float(), r.int(lo, hi) inclusive. It writes the new
+   position back to the state it was given (step works on its own copy). */
 export function stream(state, field = 'rng') {
   const float = () => { const [v, p] = next(state[field]); state[field] = p; return v; };
   const int = (lo, hi) => lo + Math.floor(float() * (hi - lo + 1));
-  const pick = list => list[Math.floor(float() * list.length)];
-  const shuffle = list => {
-    const a = list.slice();
-    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(float() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-    return a;
-  };
-  return {float, int, pick, shuffle};
+  return {float, int};
 }
