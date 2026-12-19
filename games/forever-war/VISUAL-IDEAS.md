@@ -4,7 +4,7 @@ A list of visual ideas for Long Tour, drafted by the agent on 2026-12-19 after t
 
 Nothing here is decided. Each idea the author picks goes through a spec Q&A first (decisions in `README.md`), then its own build PR (`../README.md`, "No code before decisions"). An idea the author puts off goes to `POSTPONED.md`; one they turn down moves to **Dropped** below with the reason.
 
-Size is the agent's rough guess: **S** small, **M** medium, **L** large. Reduced motion applies to everything that moves: it stays still, or shows its end state.
+An idea marked **DONE** is built; `README.md` says how (the skies in 4.9). Size is the agent's rough guess: **S** small, **M** medium, **L** large. Reduced motion applies to everything that moves: it stays still, or shows its end state.
 
 ## Status
 
@@ -122,18 +122,18 @@ The panel layout is the shared shell's (`engine/shell.js`) and the same for ever
 70. **S** Dust or particles kicked up around the player as it moves.
 
 ## L. Background: a new system each tour
-71. **M** Each tour has its own made-up star system from the run's seed: the star's colour (red dwarf, white, blue giant), a few planets, maybe rings or a moon.
-72. **M** A collapsar (black hole) in the background with a glowing accretion disc, larger the closer the tour is to its jump.
-73. **M** Nebula colours that change by tour, drawn as a few large soft shapes.
-74. **S** A layered starfield with slow parallax that moves a little with the player.
-75. **M** The background changes with the years: a calm system early, war wreckage, burning planets and debris rings later.
-76. **S** Distant flashes and tracers far in the background: the war going on elsewhere.
-77. **S** A planet's surface or a base's edge along one side of the field in some tours.
-78. **S** In stasis tours a still, violet background, the stars frozen as points.
+71. **DONE** **M** Each tour has its own made-up star system from the run's seed: the star's colour (red dwarf, white, blue giant), a few planets, maybe rings or a moon.
+72. **DONE** **M** A collapsar (black hole) in the background with a glowing accretion disc, larger the closer the tour is to its jump.
+73. **DONE** **M** Nebula colours that change by tour, drawn as a few large soft shapes.
+74. **DONE** **S** A layered starfield with slow parallax that moves a little with the player.
+75. **DONE** **M** The background changes with the years: a calm system early, war wreckage, burning planets and debris rings later.
+76. **DONE** **S** Distant flashes and tracers far in the background: the war going on elsewhere.
+77. **DONE** **S** A planet's surface or a base's edge along one side of the field in some tours.
+78. **DONE** **S** In stasis tours a still, violet background, the stars frozen as points.
 
 ## M. Jump and jump card
 79. **M** A jump sequence: the stars stretch into streaks, a flash, and the new system appears behind the card.
-80. **S** Colour shifts on the jump, blue going in and red coming out: a nod to time dilation.
+80. **DONE** **S** Colour shifts on the jump, blue going in and red coming out: a nod to time dilation.
 81. **S** "+N years at home" counts up quickly, the total counting up under it.
 82. **S** The flavour line types out like a telex.
 83. **S** The intel line flashes red with a "NEW" stamp.
