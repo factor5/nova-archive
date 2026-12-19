@@ -10,6 +10,16 @@ export const C = {
   parallax: {far: 1, mid: 3, near: 6},   // skies (README 4.9): how far each depth shifts against the player at most (world units)
   travelStream: 0.35,                // travel: how far towards the new star the stars start (a fraction of their distance to it)
   travelFadeOut: 0.3,                // travel: the part of it over which the last tour's system fades out
+  nearStar: 1.4,                     // stars bigger than this (world units) are the near depth, the rest the far one
+  thruster: {base: 4, burn: 8},      // travel: the braking thruster's length past the ship, and how much more at full speed
+  /* A tour's system (scenes/look.js system()): sizes in world units, places in fractions of the play area, chances 0 to 1. */
+  sky: {
+    starR: {redDwarf: 12, orange: 20, yellow: 24, white: 28, blueGiant: 44},
+    starOut: [0.01, 0.05],           // how far past the edge the star's centre sits
+    cornerChance: 0.5,               // how often the star sits near a corner rather than along an edge
+    planetsMax: 3, planetR: [3, 9], centreClear: 0.28, ringChance: 0.3, moonChance: 0.35,
+    noNebulaChance: 0.35, nebulaeMax: 2, nebulaR: [110, 200],
+  },
 };
 
 /* Sound levels (gain 0..1, before the engine's limiter). First guesses, to be balanced in the author's playtest. */
