@@ -1,0 +1,47 @@
+# Long Tour
+
+The player-facing language of the Forever War game: a drafted soldier surviving tours of a war in which every jump costs decades at home.
+
+## Language
+
+### The run
+
+**Run**:
+One game from the first **tour** until the soldier is killed in action; the score is the **years** added up over every **jump**.
+_Avoid_: Game, level, campaign
+
+**Tour**:
+One stretch of fighting that the soldier must survive to the end, while enemies come in from the edges.
+_Avoid_: Wave, round, level, stage
+
+**Stasis tour**:
+A **tour** inside a stasis field, where guns do not work and both sides fight with blades.
+_Avoid_: Blade round, melee mode, stasis level
+
+**Jump**:
+The collapsar crossing between two **tours**; it adds **years** at home and moves the enemy's tech ahead.
+_Avoid_: Warp, level up, transition
+
+**Years**:
+The time passed at home, added up over every **jump**: the score.
+_Avoid_: Points, time, distance
+
+### Between tours
+
+**Jump card**:
+What the game shows after a **tour**: the **years** this **jump** added, the total, a flavour line and any new intel about the enemy.
+_Avoid_: Results screen, summary, interstitial
+
+**Upgrade choice**:
+The two upgrades offered after the **jump card**, of which the soldier takes one.
+_Avoid_: Shop, level-up screen, perk pick
+
+### In play
+
+**Tour banner**:
+The words that name a **tour** as it starts ("TOUR 3", or the stasis field's warning) and fade soon after.
+_Avoid_: Title card, announcement, splash
+
+**HUD**:
+The small readout over the play area during a **tour**: armour, the **tour** and its seconds left, and the blade in a **stasis tour**.
+_Avoid_: Status bar, overlay, header
