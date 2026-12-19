@@ -1,0 +1,311 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway (branch prototype/long-tour-ship, never merged). Question: what should Long Tour's player ship look
+     like (visual ideas D, 24 to 29)? Ten ship variants on one page, switchable with ?variant=1..10 or the bar at the bottom.
+     Decided before it (author's Q&A, 2026-12-19): a ship everywhere, not a suit; the hit circle stays radius 9; the nose turns
+     where the ship moves and a turret aims (or, with the Facing switch, the nose points at the target); a thruster flame that
+     grows with the joystick; upgrades change the ship (up to 3 steps each); a glow and nav lights; in travel the ship turns
+     tail to the new star to brake. The sky is round 2's variant A; the gameplay on top is fake (it only moves). Canvas 2D, not
+     Phaser. Drag anywhere to move (floating joystick), or use the arrow keys. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Long Tour ship prototype</title>
+<style>
+  html,body{margin:0;height:100%;background:#0e121a;color:#e8eaee;font:12px monospace;overflow:hidden;touch-action:none}
+  #bar{position:fixed;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:4px;padding:6px;background:#1a1f29cc;z-index:2}
+  #bar button{font:12px monospace;background:#262c38;color:#e8eaee;border:1px solid #4a5262;border-radius:6px;padding:6px 7px}
+  #bar button.on{border-color:#ffb02e;color:#ffb02e}
+  #info{position:fixed;bottom:66px;left:8px;right:8px;z-index:2;color:#c8ccd4;text-shadow:0 0 3px #000;pointer-events:none}
+  #sw{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:#f4f4f4;
+      color:#111;border-radius:999px;padding:4px;box-shadow:0 2px 10px #0008;z-index:3;font:bold 13px sans-serif}
+  #sw button{border:0;background:#111;color:#fff;border-radius:999px;width:38px;height:38px;font-size:18px}
+  #sw span{min-width:180px;text-align:center}
+  canvas{display:block;position:fixed;left:0;right:0;bottom:0;width:100vw}
+</style></head><body>
+<div id="bar">
+  <button data-up="spread">Spread 0</button><button data-up="damage">Damage 0</button><button data-up="pierce">Pierce 0</button>
+  <button data-up="rate">Rate 0</button><button data-up="speed">Speed 0</button><button data-up="armour">Armour 0</button>
+  <button id="max">All 3</button><button id="reset">Reset</button>
+  <button id="facing">Facing: move</button><button id="hurt">Hurt</button><button id="stasis">Stasis</button><button id="travel">Travel</button>
+  <button id="hit">Hit circle</button><button id="zoom" class="on">Close-up</button><button id="next">Next sky</button>
+</div>
+<div id="info"></div>
+<div id="sw"><button id="prev">‹</button><span id="lab"></span><button id="fwd">›</button></div>
+<canvas id="c"></canvas>
+<script>
+// ---------- colours ----------
+const G = {space: '#0e121a', amber: '#ffb02e', red: '#ff5a5a', teal: '#60d6c4', player: '#f0ece2', star: '#dce4f0', thruster: '#b8d0ff',
+  stasis: '#6e50a0', stasisLine: '#b496e6'};
+const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+const rgba = (c, a) => { const [r, gg, b] = hex(c); return `rgba(${r},${gg},${b},${Math.max(0, Math.min(1, a))})`; };
+const mix = (a, b, f) => { const x = hex(a), y = hex(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * f).toString(16).padStart(2, '0')).join(''); };
+function looks(seed) { let a = (seed ^ 0x9e3779b9) >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a;
+  t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+
+// ---------- drawing helpers, in ship units: nose along +x, the hit circle is radius 9 ----------
+const path = pts => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); };
+const sym = top => [...top, ...top.slice().reverse().filter(([, y]) => y !== 0).map(([x, y]) => [x, -y])];   // mirror a top half
+function poly(pts, fill, stroke, lw) { path(pts); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw || 1; g.lineJoin = 'round'; g.stroke(); } }
+function circ(x, y, r, fill, stroke, lw) { g.beginPath(); g.arc(x, y, r, 0, 7); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw || 1; g.stroke(); } }
+function ell(x, y, rx, ry, fill, stroke, lw) { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw || 1; g.stroke(); } }
+function line(x1, y1, x2, y2, c, lw) { g.strokeStyle = c; g.lineWidth = lw; g.lineCap = 'round'; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }
+
+// ---------- the ten ships ----------
+// Each: hull(c) draws the body; engines (top half, mirrored), turret point, nav light points (top half, mirrored),
+// fin root (rear x, half width), armour plate spots (top half, mirrored), colours c.
+const V = [
+  {name: 'Dart', note: 'slim arrowhead, off-white, amber spine',
+    c: {hull: '#f0ece2', dark: '#9a968e', trim: '#ffb02e', glass: '#24303f', glow: '#ffb02e', nav: ['#ffb02e', '#ffffff']},
+    engines: [[-8, 3]], turret: [0, 0], lights: [[-8, 8]], fin: [-7, 6], plates: [[2, 3.6], [-3, 5.8]],
+    hull(c) { const s = sym([[12, 0], [4, 2.6], [-4, 6.5], [-8, 8.5], [-9.5, 8], [-8, 3], [-9, 0]]);
+      poly(s, c.hull, c.dark, 0.8); line(10, 0, -8, 0, c.trim, 1.2); ell(5, 0, 2.8, 1.4, c.glass); }},
+  {name: 'Delta', note: 'wide triangle wing, gunmetal, pale edge',
+    c: {hull: '#5a6474', dark: '#2e3540', trim: '#d8dde6', glass: '#b8d0ff', glow: '#b8d0ff', nav: ['#ffb02e', '#ffffff']},
+    engines: [[-7, 4]], turret: [-1, 0], lights: [[-8.5, 11]], fin: [-6, 4], plates: [[-1, 4], [-5, 7]],
+    hull(c) { const s = sym([[12, 0], [-8.5, 11.5], [-9.5, 10], [-7, 4], [-8, 0]]);
+      poly(s, c.hull, c.trim, 1); line(11, 0, -6, 0, c.dark, 2); ell(5, 0, 2.6, 1.3, c.glass); }},
+  {name: 'Stealth wedge', note: 'dark faceted wedge, pale blue lines',
+    c: {hull: '#2c323c', dark: '#1a1e25', trim: '#a8c4ec', glass: '#a8c4ec', glow: '#9cc4ff', nav: ['#ffffff', '#ffffff']},
+    engines: [[-8, 2.5]], turret: [0, 0], lights: [[-9, 9.5]], fin: [-6, 7], plates: [[1, 4], [-4, 6.5]],
+    hull(c) { const s = sym([[12, 0], [-3, 8], [-10, 10], [-7, 4], [-9, 0]]);
+      poly(s, c.hull, c.trim, 1); g.globalAlpha *= 0.7; line(12, 0, -3, 4.5, c.trim, 0.6); line(12, 0, -3, -4.5, c.trim, 0.6);
+      line(-3, 4.5, -3, -4.5, c.trim, 0.6); g.globalAlpha /= 0.7; poly([[7, 0], [3, 1.6], [3, -1.6]], c.glass); }},
+  {name: 'Twin hull', note: 'two pods on a wing, pale blue-white',
+    c: {hull: '#dfe8f4', dark: '#7a8aa0', trim: '#ffb02e', glass: '#24303f', glow: '#b8d0ff', nav: ['#ffb02e', '#ffffff']},
+    engines: [[-10, 6]], turret: [1, 0], lights: [[10, 6]], fin: [-8, 9], plates: [[3, 9], [-3, 9]],
+    hull(c) { poly([[3, 6], [3, -6], [-6, -6], [-6, 6]], c.dark); ell(0, 6, 10, 2.8, c.hull, c.dark, 0.8); ell(0, -6, 10, 2.8, c.hull, c.dark, 0.8);
+      ell(3, 0, 5, 2.4, c.hull, c.dark, 0.8); ell(5, 0, 2, 1.2, c.glass); line(9, 6, 7, 6, c.trim, 1.4); line(9, -6, 7, -6, c.trim, 1.4); }},
+  {name: 'Needle and ring', note: 'long spine, a ring across it, white',
+    c: {hull: '#eef2f8', dark: '#8c98aa', trim: '#ffb02e', glass: '#24303f', glow: '#ffffff', nav: ['#ffb02e', '#ffffff']},
+    engines: [[-11, 0]], turret: [5, 0], lights: [[-3, 9]], fin: [-9, 2], plates: [[1, 1.8], [-6, 1.8]],
+    hull(c) { poly([[13, 0], [9, 1.6], [-10, 1.8], [-10, -1.8], [9, -1.6]], c.hull, c.dark, 0.7);
+      g.fillStyle = c.dark; g.fillRect(-4.5, -9, 3, 18); g.fillStyle = c.hull; g.fillRect(-4, -8.5, 2, 17); line(-3, 1.8, -3, -1.8, c.trim, 2);
+      ell(10, 0, 1.6, 0.9, c.glass); }},
+  {name: 'Heavy gunship', note: 'boxy, bone with amber hazard stripes',
+    c: {hull: '#d6cbb0', dark: '#6e6658', trim: '#ffb02e', glass: '#1e2630', glow: '#ffb02e', nav: ['#ffb02e', '#ffffff']},
+    engines: [[-10, 4.5]], turret: [-1, 0], lights: [[-9, 9]], fin: [-9, 9], plates: [[3, 6.2], [-3, 9.2]],
+    hull(c) { const s = sym([[11, 0], [11, 3], [6, 5], [6, 9], [-8, 9], [-10, 6], [-10, 0]]); poly(s, c.hull, c.dark, 1);
+      g.save(); path(s); g.clip(); for (let x = -10; x < 6; x += 2.4) { line(x, 9.5, x + 2, 6.5, c.trim, 0.9); line(x, -9.5, x + 2, -6.5, c.trim, 0.9); } g.restore();
+      g.fillStyle = c.glass; g.fillRect(6.5, -1.6, 3, 3.2); }},
+  {name: 'Forward-swept', note: 'slim body, wings swept forward, amber tips',
+    c: {hull: '#f0ece2', dark: '#8a867e', trim: '#ffb02e', glass: '#24303f', glow: '#ffb02e', nav: ['#ffb02e', '#ffffff']},
+    engines: [[-9, 1.8]], turret: [3, 0], lights: [[3, 10.5]], fin: [-8, 3], plates: [[6, 2.2], [-2, 2.6]],
+    hull(c) { for (const k of [1, -1]) { poly([[-6, 2 * k], [2.5, 11 * k], [0, 11.5 * k], [-9, 3 * k]], c.hull, c.dark, 0.8); line(2.5, 11 * k, 0.5, 11.4 * k, c.trim, 1.4); }
+      poly(sym([[12, 0], [7, 2], [-9, 2.2], [-10, 0]]), c.hull, c.dark, 0.8); ell(7, 0, 2.4, 1.1, c.glass); }},
+  {name: 'Crescent', note: 'a curved wing with a nose bump, pale blue',
+    c: {hull: '#a8c4e8', dark: '#4a6080', trim: '#ffffff', glass: '#1e2a3a', glow: '#b8d0ff', nav: ['#ffb02e', '#ffffff']},
+    engines: [[-4.5, 3]], turret: [2, 0], lights: [[-8, 11]], fin: [-5, 6], plates: [[0, 5.5], [-4, 8.5]],
+    hull(c) { const s = sym([[11, 0], [8, 2.5], [4, 4.5], [-1, 7.5], [-6, 11], [-8.5, 11.5], [-6, 7], [-4, 3], [-5, 0]]);
+      poly(s, c.hull, c.trim, 0.9); ell(6, 0, 2.4, 1.3, c.glass); }},
+  {name: 'Pod and prow', note: 'round armoured pod, long prow, gunmetal and white',
+    c: {hull: '#4c5666', dark: '#262c36', trim: '#e8ecf2', glass: '#b8d0ff', glow: '#ffb02e', nav: ['#ffb02e', '#ffffff']},
+    engines: [[-8, 3.5]], turret: [-1, 0], lights: [[-5, 7.8]], fin: [-6, 6], plates: [[3, 7.4], [-3, 7.8]],
+    hull(c) { poly([[13, 0], [5, 3], [5, -3]], c.trim, c.dark, 0.8); circ(-1, 0, 8, c.hull, c.trim, 1);
+      for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + 0.5; line(-1 + Math.cos(a) * 4, Math.sin(a) * 4, -1 + Math.cos(a) * 7.5, Math.sin(a) * 7.5, c.dark, 1); }
+      circ(11.5, 0, 0.9, G.amber); }},
+  {name: 'Vector lines', note: 'hollow outline, bright lines like an old vector screen',
+    c: {hull: '#0e121a', dark: '#0e121a', trim: '#f0ece2', glass: '#ffb02e', glow: '#f0ece2', nav: ['#ffb02e', '#ffffff'], vector: true},
+    engines: [[-8, 3]], turret: [0, 0], lights: [[-9, 9]], fin: [-7, 6], plates: [[2, 4], [-3, 6.5]],
+    hull(c) { const s = sym([[12, 0], [-9, 9.5], [-6, 3], [-8, 0]]); g.save(); g.shadowColor = c.trim; g.shadowBlur = 4;
+      poly(s, rgba(c.hull, 0.85), c.trim, 1.3); line(12, 0, -6, 3, c.trim, 0.6); line(12, 0, -6, -3, c.trim, 0.6); g.restore(); }},
+];
+let vi = Math.max(1, Math.min(10, +new URLSearchParams(location.search).get('variant') || 1)) - 1;
+
+// draw a ship at (x, y): heading h, turret angle ta, flame 0..1, upgrades u, time t
+function ship(v, x, y, h, ta, flame, u, t, k, blink) {
+  const c = v.c;
+  g.save(); g.translate(x, y);
+  // idea 28: a soft glow, so the ship is always easy to find
+  const gr = g.createRadialGradient(0, 0, 4, 0, 0, 20); gr.addColorStop(0, rgba(c.glow, 0.32)); gr.addColorStop(1, rgba(c.glow, 0));
+  g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 20, 0, 7); g.fill();
+  if (blink) { g.restore(); return; }
+  g.rotate(h);
+  const mir = pts => pts.flatMap(([a, b]) => b ? [[a, b], [a, -b]] : [[a, b]]);
+  // idea 26: thruster flame, longer with the joystick (and a little with speed upgrades)
+  if (flame > 0.02) for (const [ex, ey] of mir(v.engines)) {
+    const L = (3 + 11 * flame) * (1 + 0.15 * u.speed) * (0.88 + 0.24 * Math.abs(Math.sin(t * 37 + ey))), w = 1.6 + 0.4 * u.speed;
+    poly([[ex, ey - w], [ex - L, ey], [ex, ey + w]], rgba(G.thruster, 0.7));
+    poly([[ex, ey - w * 0.5], [ex - L * 0.55, ey], [ex, ey + w * 0.5]], rgba('#ffffff', 0.9));
+  }
+  // idea 27, speed: fins at the rear
+  for (let i = 0; i < u.speed; i++) for (const s of [1, -1]) { const [fx, fy] = v.fin, d = i * 2.2;
+    poly([[fx + 1.5 - d * 0.6, s * fy], [fx - 2.5 - d * 0.6, s * (fy + 1.8 + i * 0.4)], [fx - 1.5 - d * 0.6, s * fy * 0.85]], c.vector ? null : c.dark, c.trim, 0.6); }
+  v.hull(c);
+  // idea 27, armour: plates on the flanks
+  for (let i = 0; i < u.armour; i++) { const [px, py] = v.plates[Math.min(i, 1)], dx = i === 2 ? -4 : 0;
+    for (const s of [1, -1]) { g.fillStyle = c.vector ? 'transparent' : mix(c.hull, '#ffffff', 0.25); g.strokeStyle = c.trim; g.lineWidth = 0.6;
+      g.beginPath(); g.roundRect(px + dx - 2, s * py - 0.9, 4, 1.8, 0.6); if (!c.vector) g.fill(); g.stroke(); } }
+  // idea 29: nav lights at the tips, blinking in turn
+  const on = Math.floor(t * 1.6) % 2;
+  for (const [lx, ly] of v.lights) for (const [s, n] of [[1, 0], [-1, 1]]) {
+    const lit = n === on ? 1 : 0.25, col = c.nav[n];
+    const lg = g.createRadialGradient(lx, s * ly, 0, lx, s * ly, 3); lg.addColorStop(0, rgba(col, 0.7 * lit)); lg.addColorStop(1, rgba(col, 0));
+    g.fillStyle = lg; g.beginPath(); g.arc(lx, s * ly, 3, 0, 7); g.fill(); circ(lx, s * ly, 0.8, rgba(col, 0.5 + 0.5 * lit));
+  }
+  // idea 25 and 27: the turret aims; spread adds barrels, damage thickens them, pierce lengthens them, rate adds muzzle lights
+  const [tx, ty] = v.turret; g.translate(tx, ty); g.rotate(ta - h);
+  const n = 1 + u.spread, len = 5 + u.pierce * 1.3, wd = 1 + u.damage * 0.35;
+  for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * 0.18; g.save(); g.rotate(a);
+    line(0, 0, len, 0, c.vector ? c.trim : c.dark, wd + 0.8); line(0, 0, len, 0, c.vector ? c.hull : mix(c.hull, '#ffffff', 0.3), wd); circ(len, 0, wd * 0.45, c.trim);
+    if (u.pierce) poly([[len, -wd / 2], [len + 1 + u.pierce * 0.3, 0], [len, wd / 2]], c.trim);
+    g.restore(); }
+  circ(0, 0, 2.2 + u.damage * 0.2, c.vector ? c.hull : c.dark, c.trim, 0.8);
+  for (let i = 0; i < u.rate; i++) circ(-0.8 + i * 0.8, 0, 0.4, G.amber);
+  g.restore();
+}
+
+// ---------- the sky: round 2's variant A, trimmed ----------
+function system(seed) {
+  const rnd = looks(seed * 7919), btw = (a, b) => a + rnd() * (b - a), pick = l => l[Math.floor(rnd() * l.length)];
+  const kind = pick(['redDwarf', 'orange', 'yellow', 'white', 'blueGiant']), r = {redDwarf: 16, orange: 26, yellow: 30, white: 36, blueGiant: 56}[kind];
+  const side = Math.floor(rnd() * 4), along = btw(0.1, 0.9), out = btw(0.01, 0.05);
+  const star = {kind, r, x: side === 0 ? -out : side === 1 ? 1 + out : along, y: side === 2 ? -out : side === 3 ? 1 + out : along};
+  const planets = [];
+  for (let i = 0, n = 1 + Math.floor(rnd() * 3); i < n; i++) { let x, y; do { x = btw(0.08, 0.92); y = btw(0.08, 0.92); } while (Math.hypot(x - 0.5, y - 0.5) < 0.28);
+    planets.push({x, y, r: btw(5, 13), c: rnd(), ring: rnd() < 0.3 ? btw(-0.6, 0.6) : null}); }
+  const nebulae = []; for (let i = 0, n = 1 + Math.floor(rnd() * 2); i < n; i++) { const nr = btw(110, 200);
+    nebulae.push({x: rnd(), y: rnd(), c: rnd(), blobs: Array.from({length: 5}, () => ({x: btw(-0.5, 0.5) * nr, y: btw(-0.5, 0.5) * nr, r: btw(0.4, 0.8) * nr}))}); }
+  const big = rnd() < 0.5 ? {x: star.x < 0.5 ? btw(0.8, 1.05) : btw(-0.05, 0.2), y: star.y < 0.5 ? btw(0.6, 0.85) : btw(0.15, 0.4), r: btw(38, 62), c: rnd(), ring: null} : null;
+  return {star, planets, nebulae, big};
+}
+const PAL = {stars: {redDwarf: '#c8553d', orange: '#d98a4a', yellow: '#f0d88a', white: '#eef3ff', blueGiant: '#80b0ff'},
+  planets: ['#3f7cc4', '#8a5cc8', '#b8743e', '#6e9a3e', '#c46a8a', '#d0b070', '#4a9ad0', '#a04a4a'], nebulae: ['#3a5aff', '#9a3ad0', '#d04a8a', '#2a7ad0']};
+function planet(p, light, tint) {
+  const c = tint(PAL.planets[Math.floor(p.c * PAL.planets.length)]), {x, y, r} = p, lx = x + Math.cos(light) * r * 0.5, ly = y + Math.sin(light) * r * 0.5;
+  const gr = g.createRadialGradient(lx, ly, r * 0.1, x, y, r);
+  gr.addColorStop(0, rgba(mix(c, '#ffffff', 0.35), 0.98)); gr.addColorStop(0.6, rgba(c, 0.95)); gr.addColorStop(1, rgba(mix(c, '#05070b', 0.7), 0.95));
+  g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  if (p.ring != null) { g.save(); g.translate(x, y); g.rotate(p.ring); g.strokeStyle = rgba(mix(c, '#ffffff', 0.35), 0.7); g.lineWidth = Math.max(1, r * 0.12);
+    g.beginPath(); g.ellipse(0, 0, r * 1.9, r * 0.5, 0, 0, Math.PI); g.stroke(); g.restore(); }
+}
+function sky(sy, o, a, grow, frozen) {
+  const tint = c => frozen ? mix(c, '#7a64b0', 0.75) : c, m = {x: o.x * 10, y: o.y * 10}, n = {x: o.x * 20, y: o.y * 20};
+  for (const nb of sy.nebulae) { const c = tint(PAL.nebulae[Math.floor(nb.c * PAL.nebulae.length)]);
+    for (const b of nb.blobs) { const x = nb.x * W + b.x + m.x, y = nb.y * H + b.y + m.y, gr = g.createRadialGradient(x, y, 0, x, y, b.r);
+      gr.addColorStop(0, rgba(c, 0.16 * a)); gr.addColorStop(1, rgba(c, 0)); g.fillStyle = gr; g.beginPath(); g.arc(x, y, b.r, 0, 7); g.fill(); } }
+  const st = sy.star, sx = st.x * W + m.x, sY = st.y * H + m.y, r = Math.max(1, st.r * grow), sc = tint(PAL.stars[st.kind]);
+  const gr = g.createRadialGradient(sx, sY, r * 0.5, sx, sY, r * 3.2); gr.addColorStop(0, rgba(sc, 0.45 * a)); gr.addColorStop(1, rgba(sc, 0));
+  g.fillStyle = gr; g.beginPath(); g.arc(sx, sY, r * 3.2, 0, 7); g.fill(); circ(sx, sY, r, rgba(sc, 0.95 * a)); circ(sx, sY, r * 0.6, rgba('#ffffff', 0.35 * a));
+  const g0 = g.globalAlpha; g.globalAlpha = a;
+  for (const p of sy.planets) planet({...p, x: p.x * W + m.x, y: p.y * H + m.y}, Math.atan2(sY - p.y * H, sx - p.x * W), tint);
+  if (sy.big) planet({...sy.big, x: sy.big.x * W + n.x, y: sy.big.y * H + n.y}, Math.atan2(sY - sy.big.y * H, sx - sy.big.x * W), tint);
+  g.globalAlpha = g0;
+}
+const STARS = (() => { const r = looks(42); return Array.from({length: 90}, () => ({x: r(), y: r(), s: 0.6 + r() * 1.6, p: r() * 6.28})); })();
+function stars(o, travel, frozen) {
+  for (const s of STARS) { const d = s.s > 1.4 ? 20 : 3, x0 = s.x * W + o.x * d, y0 = s.y * H + o.y * d;
+    const hd = travel && travel.head, st = travel ? travel.stream : 0, x = hd ? x0 + (hd.x - x0) * st : x0, y = hd ? y0 + (hd.y - y0) * st : y0;
+    const al = frozen ? 0.6 : 0.4 + 0.35 * Math.sin(S.t * 1.3 + s.p), c = travel ? mix('#9cbcff', G.star, travel.ease) : G.star;
+    if (st > 0) line(x, y, x + (hd.x - x) * st * 0.3, y + (hd.y - y) * st * 0.3, rgba(c, al * 0.5), s.s);
+    circ(x, y, s.s, rgba(c, al)); }
+}
+
+// ---------- state and fake gameplay ----------
+const S = {t: 0, seed: 3, u: {spread: 0, damage: 0, pierce: 0, rate: 0, speed: 0, armour: 0}, facing: 'move', hurt: false, stasis: false, hit: false, zoom: true,
+  travel: null, p: {x: 0, y: 0}, h: -Math.PI / 2, ta: -Math.PI / 2, flame: 0, enemies: [], shots: [], eshots: [], strike: {x: 0, y: 0, t: 3}, fireT: 0, swingAt: -9,
+  joy: null, keys: new Set()};
+let W = 360, H = 640, scale = 1, dpr = 1, sysCur = system(S.seed), sysNext = null;
+function fit() { dpr = devicePixelRatio || 1; const top = document.getElementById('bar').offsetHeight, h = innerHeight - top;
+  cv.style.top = top + 'px'; cv.style.height = h + 'px'; cv.width = innerWidth * dpr; cv.height = h * dpr;
+  scale = Math.min(innerWidth, h) / 360; W = innerWidth / scale; H = h / scale; if (!S.p.x) S.p = {x: W / 2, y: H * 0.6}; }
+addEventListener('resize', fit); fit();
+const turn = (a, b, max) => { let d = ((b - a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; return a + Math.max(-max, Math.min(max, d)); };
+function move() {   // the floating joystick (joyR 90, dead 8, curve 1.2) or the arrow keys
+  if (S.joy && S.joy.cur) { const dx = S.joy.cur.x - S.joy.x, dy = S.joy.cur.y - S.joy.y, d = Math.hypot(dx, dy);
+    if (d < 8) return {x: 0, y: 0, a: 0}; const a = Math.pow(Math.min(1, (d - 8) / 82), 1.2); return {x: dx / d, y: dy / d, a}; }
+  let x = 0, y = 0; for (const k of S.keys) { if (k === 'ArrowLeft') x--; if (k === 'ArrowRight') x++; if (k === 'ArrowUp') y--; if (k === 'ArrowDown') y++; }
+  const l = Math.hypot(x, y); return l ? {x: x / l, y: y / l, a: 1} : {x: 0, y: 0, a: 0};
+}
+function nearest() { let best = null, bd = 230; for (const e of S.enemies) { const d = Math.hypot(e.x - S.p.x, e.y - S.p.y); if (d < bd) { bd = d; best = e; } } return best; }
+function step(dt) {
+  const p = S.p, m = S.travel ? {x: 0, y: 0, a: 0} : move(), sp = 120 * Math.pow(1.15, S.u.speed) * m.a;
+  p.x = Math.max(9, Math.min(W - 9, p.x + m.x * sp * dt)); p.y = Math.max(9, Math.min(H - 9, p.y + m.y * sp * dt));
+  const tgt = nearest(), aim = tgt ? Math.atan2(tgt.y - p.y, tgt.x - p.x) : S.ta;
+  if (S.travel) {   // travel: tail to the new star, braking; the flame dies down as the ship slows
+    const tr = S.travel, hd = sysNext.star, away = Math.atan2(p.y - hd.y * H, p.x - hd.x * W);
+    S.h = turn(S.h, away, 5 * dt); S.ta = turn(S.ta, S.h, 5 * dt); S.flame = 1 - tr.ease; return;
+  }
+  if (S.facing === 'move') { if (m.a > 0) S.h = turn(S.h, Math.atan2(m.y, m.x), 9 * dt); S.ta = turn(S.ta, aim, 14 * dt); }
+  else { S.h = turn(S.h, aim, 9 * dt); S.ta = S.h; }
+  S.flame += (m.a - S.flame) * Math.min(1, dt * 10);
+  while (S.enemies.length < 5) { const a = Math.random() * 6.28, d = 150 + Math.random() * 100; S.enemies.push({x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d}); }
+  for (const e of S.enemies) { const dx = p.x - e.x, dy = p.y - e.y, l = Math.hypot(dx, dy) || 1; e.x += dx / l * 30 * dt; e.y += dy / l * 30 * dt;
+    if (l < 14) e.dead = true; if (!S.stasis && Math.random() < dt * 0.12) S.eshots.push({x: e.x, y: e.y, vx: dx / l * 110, vy: dy / l * 110, t: 0}); }
+  S.fireT -= dt;
+  if (S.stasis) { if (S.fireT <= 0 && tgt && Math.hypot(tgt.x - p.x, tgt.y - p.y) < 40) { S.fireT = 0.6; S.swingAt = S.t; tgt.dead = true; } }
+  else if (S.fireT <= 0 && tgt) { S.fireT = 0.42 * Math.pow(0.8, S.u.rate); const n = 1 + S.u.spread;
+    for (let i = 0; i < n; i++) { const a = S.ta + (i - (n - 1) / 2) * 0.2; S.shots.push({x: p.x + Math.cos(a) * 9, y: p.y + Math.sin(a) * 9, vx: Math.cos(a) * 330, vy: Math.sin(a) * 330, t: 0}); } }
+  for (const b of [...S.shots, ...S.eshots]) { b.x += b.vx * dt; b.y += b.vy * dt; b.t += dt; }
+  for (const b of S.shots) for (const e of S.enemies) if (!e.dead && Math.hypot(b.x - e.x, b.y - e.y) < 10) { e.dead = true; b.t = 9; }
+  S.enemies = S.enemies.filter(e => !e.dead); S.shots = S.shots.filter(b => b.t < 0.7); S.eshots = S.eshots.filter(b => b.t < 4);
+  const k = S.strike; k.t += dt; if (k.t > 4) { k.t = 0; k.x = p.x + (Math.random() - 0.5) * 140; k.y = p.y + (Math.random() - 0.5) * 140; }
+}
+function gameplay() {
+  const k = S.strike, R = 34;
+  if (!S.stasis && !S.travel) {
+    if (k.t < 1.2) { circ(k.x, k.y, R, null, G.amber, 1.5); const w = R * k.t / 1.2; g.strokeStyle = rgba(G.amber, 0.22); g.lineWidth = w; g.beginPath(); g.arc(k.x, k.y, R - w / 2, 0, 7); g.stroke(); }
+    else if (k.t < 2.2) circ(k.x, k.y, R, rgba(G.amber, 0.42), G.amber, 2.5);
+  }
+  for (const b of S.eshots) { circ(b.x, b.y, 7, rgba(G.red, 0.25)); circ(b.x, b.y, 3.5, G.red); }
+  for (const e of S.enemies) { const r = 9; poly([[e.x, e.y - r * 1.2], [e.x + r, e.y], [e.x, e.y + r * 1.2], [e.x - r, e.y]], G.teal); }
+  for (const b of S.shots) line(b.x, b.y, b.x - b.vx / 330 * 8, b.y - b.vy / 330 * 8, G.amber, 2.5);
+  const f = 1 - (S.t - S.swingAt) / 0.18; if (f > 0) circ(S.p.x, S.p.y, 36, null, rgba(G.player, f), 3 + 4 * f);
+}
+
+// ---------- frame ----------
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; S.t += dt;
+  if (S.travel) { S.travel.t += dt; const f = Math.min(1, S.travel.t / 2.5); S.travel.ease = 1 - (1 - f) * (1 - f);
+    if (f >= 1) { sysCur = sysNext; sysNext = null; S.travel = null; S.seed++; $('travel').classList.remove('on'); } }
+  step(dt);
+  g.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0); g.fillStyle = G.space; g.fillRect(0, 0, W, H);
+  const frozen = S.stasis && !S.travel, o = frozen ? {x: 0, y: 0} : {x: -(S.p.x - W / 2) / (W / 2), y: -(S.p.y - H / 2) / (H / 2)};
+  if (S.travel) { const e = S.travel.ease, f = Math.min(1, S.travel.t / 2.5);
+    if (f < 0.3) sky(sysCur, o, 1 - f / 0.3, 1, false);
+    sky(sysNext, o, e, 0.04 + 0.96 * e, false); stars(o, {head: {x: sysNext.star.x * W, y: sysNext.star.y * H}, stream: 0.35 * (1 - e), ease: e}, false);
+  } else { sky(sysCur, o, 1, 1, frozen); stars(o, null, frozen); }
+  g.fillStyle = rgba(G.space, 0.32); g.fillRect(0, 0, W, H);   // round 2's veil
+  if (frozen) { g.fillStyle = rgba(G.stasis, 0.22); g.fillRect(0, 0, W, H); for (let x = ((S.t * 8) % 30) - 30; x < W; x += 30) line(x, 0, x, H, rgba(G.stasisLine, 0.18), 1); }
+  if (S.travel) { g.fillStyle = rgba('#9cbcff', 0.07 * (1 - S.travel.ease)); g.fillRect(0, 0, W, H); g.fillStyle = '#c8ccd4'; g.font = '13px monospace'; g.textAlign = 'center'; g.fillText('A dot ahead becomes a sun.', W / 2, H * 0.3); }
+  gameplay();
+  const v = V[vi], blink = S.hurt && Math.floor(S.t * 12) % 2;
+  ship(v, S.p.x, S.p.y, S.h, S.ta, S.flame, S.u, S.t, 1, blink);
+  if (S.hit) circ(S.p.x, S.p.y, 9, null, rgba('#ff5a5a', 0.9), 0.7);
+  // the joystick, in CSS pixels
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (S.joy) { circ(S.joy.x, S.joy.y, 90, rgba('#ffffff', 0.06), rgba('#ffffff', 0.25), 1.5); const c = S.joy.cur || S.joy;
+    const dx = c.x - S.joy.x, dy = c.y - S.joy.y, d = Math.hypot(dx, dy), k = d > 90 ? 90 / d : 1; circ(S.joy.x + dx * k, S.joy.y + dy * k, 22, rgba('#ffffff', 0.25)); }
+  // close-up: the same ship at 3.4x in a corner, to judge the design
+  if (S.zoom) { const bx = innerWidth - 136, by = 8, sz = 128; g.fillStyle = rgba('#05070b', 0.85); g.fillRect(bx, by, sz, sz); g.strokeStyle = '#4a5262'; g.lineWidth = 1; g.strokeRect(bx, by, sz, sz);
+    g.save(); g.beginPath(); g.rect(bx, by, sz, sz); g.clip(); g.translate(bx + sz / 2, by + sz / 2); g.scale(3.4, 3.4);
+    ship(v, 0, 0, S.h, S.ta, S.flame, S.u, S.t, 1, blink); if (S.hit) circ(0, 0, 9, null, rgba('#ff5a5a', 0.9), 0.4); g.restore();
+    g.fillStyle = '#969eaa'; g.font = '10px monospace'; g.textAlign = 'left'; g.fillText('close-up x3.4', bx + 4, by + sz - 4); }
+  info(); requestAnimationFrame(frame);
+}
+const $ = id => document.getElementById(id);
+function info() {
+  const v = V[vi], u = S.u;
+  $('lab').textContent = `${vi + 1}. ${v.name}`;
+  $('info').textContent = `${vi + 1} ${v.name}: ${v.note} · facing ${S.facing} · upgrades s${u.spread} d${u.damage} p${u.pierce} r${u.rate} v${u.speed} a${u.armour}`
+    + `${S.stasis ? ' · STASIS' : ''}${S.travel ? ' · TRAVEL' : ''}${S.hurt ? ' · HURT' : ''}`;
+}
+// ---------- controls ----------
+const setV = d => { vi = (vi + d + 10) % 10; const url = new URL(location); url.searchParams.set('variant', vi + 1); history.replaceState(null, '', url); };
+$('prev').onclick = () => setV(-1); $('fwd').onclick = () => setV(1);
+const upd = () => document.querySelectorAll('[data-up]').forEach(b => { const k = b.dataset.up; b.textContent = k[0].toUpperCase() + k.slice(1) + ' ' + S.u[k]; b.classList.toggle('on', S.u[k] > 0); });
+document.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { const k = b.dataset.up; S.u[k] = (S.u[k] + 1) % 4; upd(); });
+$('max').onclick = () => { for (const k in S.u) S.u[k] = 3; upd(); }; $('reset').onclick = () => { for (const k in S.u) S.u[k] = 0; upd(); };
+const tog = (id, key, fn) => $(id).onclick = () => { S[key] = !S[key]; $(id).classList.toggle('on', S[key]); fn && fn(); };
+tog('hurt', 'hurt'); tog('stasis', 'stasis'); tog('hit', 'hit'); tog('zoom', 'zoom');
+$('facing').onclick = () => { S.facing = S.facing === 'move' ? 'target' : 'move'; $('facing').textContent = 'Facing: ' + S.facing; };
+$('travel').onclick = () => { if (S.travel) return; sysNext = system(S.seed + 1); S.travel = {t: 0, ease: 0}; S.enemies = []; S.shots = []; S.eshots = []; $('travel').classList.add('on'); };
+$('next').onclick = () => { S.seed++; sysCur = system(S.seed); };
+addEventListener('keydown', e => { if (e.key.startsWith('Arrow')) { S.keys.add(e.key); e.preventDefault(); } if (e.key === ',') setV(-1); if (e.key === '.') setV(1); });
+addEventListener('keyup', e => S.keys.delete(e.key)); addEventListener('blur', () => S.keys.clear());
+cv.addEventListener('pointerdown', e => { if (S.joy) return; S.joy = {id: e.pointerId, x: e.clientX, y: e.clientY - cv.getBoundingClientRect().top, cur: null}; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => { if (!S.joy || e.pointerId !== S.joy.id) return; const r = cv.getBoundingClientRect(), c = {x: e.clientX, y: e.clientY - r.top};
+  const dx = c.x - S.joy.x, dy = c.y - S.joy.y, d = Math.hypot(dx, dy); if (d > 90) { S.joy.x = c.x - dx / d * 90; S.joy.y = c.y - dy / d * 90; } S.joy.cur = c; });
+const up = e => { if (S.joy && e.pointerId === S.joy.id) S.joy = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+upd(); requestAnimationFrame(frame);
+</script></body></html>
