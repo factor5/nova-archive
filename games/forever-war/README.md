@@ -93,7 +93,8 @@ Decided in a Q&A with the author on 2026-12-19, after the playtest note that sta
 - **Sound:** section 9.
 - **Tests:** Node simulation tests for the rules: a strike warns, then goes live; it hurts only while live and only inside it; the hurt grace applies; no strikes in stasis tours; enemies unharmed; one aimed strike per volley and random strikes as the years add up; the strike death has its heading and tip (`text.test.js`). GM-31 also checks the strike sounds. No tests on strike numbers (sizes, times, counts).
 - **Check before the playtest:** a one-off run of a bot that never moves, over 20 seeds, reporting how many tours it survives. Not an automated test; the author's playtest decides.
-- **First-guess numbers** (in `sim/tuning.js` with the build): radius 34; warning 1.2 s, live 2 s; first volley 4 s into a tour; a volley every 6 s at 0 years, more often as the years add up, never more often than every 2.5 s (about 7 in tour 1); one random strike per 250 years, at most 4; the aimed strike's centre up to 50 from the player.
+- **First-guess numbers** (in `sim/tuning.js`): radius 34; warning 1.2 s, live 1 s; first volley 4 s into a tour; a volley every 8 s at 0 years, more often as the years add up, never more often than every 2.5 s (about 6 in tour 1); one random strike per 250 years, at most 4; the aimed strike's centre up to 90 from the player.
+- **Changed with the build** (author, 2026-12-19): the numbers first agreed (live 2 s, a volley every 6 s, scatter 50) killed a player who never moves in tour 1 on all 20 seeds of the bot check, against the aim that standing still should score worse, not die on a clock. With live 1 s (no more than one hit a strike, as the hurt grace is 1 s), scatter 90 and a volley every 8 s, that bot dies in tour 3 on the median (1 to 8); a bot that only steps out of strikes dies in tour 4 on the median, as a bot that never moved did before strikes.
 - **Built** in its own pull request, with the author's note as a playtest log row. In the simulation: `strikes` (`{x, y, age}`) and `strikeT` in the state, the events `volleyShown` and `volleyLanded`, `hurt` and `died` with `by: 'strike'`, and `HAZARDS` for the words; a strike hits when the player's centre is inside its circle.
 
 ## 5. Decorative frame
@@ -117,7 +118,7 @@ The rule values are in `sim/tuning.js` (world units and seconds); the joystick (
 | Enemies | basic 36 u/s; fast 72; shielded 32, two hits; ranged 34, keeps 140 away, fires every 2.6 s (0.7 s warning); splitter 30, splits into two pieces at 52 |
 | Upgrades | fire and swing rate ×0.8 interval, +1 damage, move ×1.15, +1 pierce, +1 shot |
 | Joystick | `joyR` 90, `joyDead` 8, `joyCurve` 1.2 |
-| Strikes | `strike.r` 34, `warn` 1.2 s, `live` 2 s, first volley at 4 s, every 6 s / (1 + years/600), never below 2.5 s; one random strike per 250 years, at most 4; aimed scatter 50 |
+| Strikes | `strike.r` 34, `warn` 1.2 s, `live` 1 s, first volley at 4 s, every 8 s / (1 + years/600), never below 2.5 s; one random strike per 250 years, at most 4; aimed scatter 90 |
 | Looks | `swingShow` 0.18 s, `bannerSeconds` 2.5, shake `shakeSeconds` 0.25 and `shakePx` 10 |
 
 Checked before the first playtest only with a bot that stands still: it gets through two tours untouched and dies in the third, so a moving player should last the planned 4 to 6 tours.
