@@ -17,4 +17,4 @@ The games' Settings panel was drawn wholly by the engine from `game.json`, text 
 - A value is always one of the choices listed in `game.json`, each with a text label, even when a custom row draws a picture: the label is the accessible name, the fallback, and what the book page and tests use. No sliders or free values.
 - A missing custom row, or one that throws while drawing, is drawn as a text row, and a repo check fails a pull request where the `"row": "custom"` mark and the exported `rows` disagree.
 - A row cannot block Done or Escape, apply a choice in the middle of a run, or set more than one setting.
-- Fitting a landscape phone is each game's job, checked by a layout scenario; the engine keeps the panel scrollable only as a safety net.
+- Fitting a landscape phone is each game's job, checked by a layout scenario; the engine keeps the panel scrollable only as a safety net. (Changed 2026-12-20, after the author's playtest: panels look the same on their side as upright and may scroll there; fitting is checked upright only. `games/README.md` 4.8, "Landscape same as upright".)

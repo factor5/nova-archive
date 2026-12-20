@@ -163,6 +163,7 @@ All values are in `tuning.js` (world units and seconds; joystick values in scree
 | Levels 14 | (task 9 part 2) | From level 9 a hunting worm that reaches where it heard you keeps searching there 4 s more, circling close round the place, before it roams | #48 |
 | Levels 15 | (task 10 part 1) | From level 10 a worm stuck in the water can be ridden: Ride button (R), 10 s ride steered with the joystick, sweeping up spice, warning over the last 2 s, Dismount; the storm still kills, the other worm roams. Card name before level 10 and a How to play line (drafts). Start at level offers level 10 | #50 |
 | Levels 16 | (task 10 part 2) | From level 10 a surfaced worm whose head is close to you can also be ridden once you are silent (your noise has died away); How to play line completed (draft) | #51 |
+| — | "It doesn't sit well on landscape mode. Better make it look one and the same like in the portrait mode" (2026-12-20, all games, after the new Settings panel) | Every panel (start, pause, game over, Settings) looks the same on a phone on its side as upright: Settings panes stacked with Done at the bottom, buttons in a column; a panel too tall scrolls; the ornament above a panel now shows on its side too (`../README.md` 4.8) | this PR |
 
 ## 8. Game-specific tests
 In `tests/dune.feature` (the shared shell is covered by `tests/features/13-games.feature` at the repo root). Level tests use the engine's test hook: one spice per level and a still worm unless noted, so they check the wiring, not the tuning.
@@ -179,10 +180,10 @@ In `tests/dune.feature` (the shared shell is covered by `tests/features/13-games
 - GM-45: choosing Hard is kept, the run plays on Hard, and its best score is kept separately ("Best: Hard n" on the book page); Settings and Done on the game-over screen go back to it, and Play again plays on Hard.
 - GM-46: a difficulty chosen while paused starts with the next run.
 - GM-47: joystick size and the silent ring reach the game.
-- GM-48: the settings panel (Spice Run has the most rows) fits a phone in portrait and landscape without scrolling.
+- GM-48: the settings panel (Spice Run has the most rows) fits an upright phone without scrolling; on its side it looks the same (panes stacked, Done below) and scrolls to Done.
 - GM-52: the Hunting mark setting reaches the game: off on Normal and on on Easy with Auto (the default), and on on Normal when set to On.
 - GM-62: with the playtest tools on, Settings offers Start at level; a run started at level 4 is in level 4, and its game-over screen says the best score is not saved, and none is kept.
-- GM-63: with the playtest tools on, the settings panel (seven rows) still fits a phone in portrait and landscape.
+- GM-63: with the playtest tools on, the settings panel (seven rows) still fits an upright phone; on its side it looks the same and scrolls to Done.
 
 **Levels**
 - GM-49: reaching a level's spice target shows the vision card with the run's clock stopped; a tap on it starts level 2 with the storm back at its start.

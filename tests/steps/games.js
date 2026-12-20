@@ -401,6 +401,26 @@ Given(/^the game panel fits without scrolling$/, async ({ env }) => {
   expect(d[0] <= 1 && d[1] <= 1, JSON.stringify({ d, viewport: env.page.viewportSize() })).toBe(true);
 });
 
+// a Settings panel on a phone on its side looks as upright (../games/README.md 4.6): the panes stacked, shared first, Done below them
+Given(/^the Settings panes are stacked with Done below them$/, async ({ env }) => {
+  const r = await env.page.evaluate(() => {
+    const box = (q) => { const e = document.querySelector('#gPanel ' + q); return e && e.getBoundingClientRect(); };
+    const sh = box('.gpane.gshared'), gm = box('.gpane.ggame'), sets = box('.gsets'), acts = box('.gacts');
+    return { stacked: !gm || gm.top >= sh.bottom - 1, doneBelow: acts.top >= sets.bottom - 1 };
+  });
+  expect(r, JSON.stringify(r)).toEqual({ stacked: true, doneBelow: true });
+});
+
+// a panel too tall for the screen stays on it and scrolls, so every row and Done can be reached
+Given(/^the game panel stays on the screen and scrolls to Done$/, async ({ env }) => {
+  const vp = env.page.viewportSize();
+  const p = await env.page.locator('#gPanel').boundingBox();
+  expect(p.y >= 0 && p.y + p.height <= vp.height + 1, JSON.stringify({ p, vp })).toBe(true);
+  const done = env.page.locator('#gPanel .gacts .gbtn', { hasText: 'Done' });
+  await done.scrollIntoViewIfNeeded();
+  await expect(done).toBeInViewport();
+});
+
 // ---------------------------------------------------------------- playtest tools (About page): the games' extra settings for testing
 Given(/^the playtest tools are switched on$/, async ({ env }) => {
   await goTab(env, 'about');

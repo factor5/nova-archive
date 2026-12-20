@@ -385,6 +385,7 @@ All values live in `sim/tuning.js`, with comments. They are first guesses, check
 | Issue #88 | The household's Examine / Deliver / Quarantine row sat below a long list and needed scrolling every time. | Report and Actions tabs at dawn and in the day (5.1); timber tab and button bars, iron corners and an amber line on the panel, the dilemma card and the picker (5.3). | |
 | 2026-12-16, author | The game has a steep learning curve; it needs a tutorial or hints, or simplifications and improvements. | No change yet: 24 ideas gathered in [`improvement-ideas.md`](improvement-ideas.md) for a Q&A. | |
 | 2026-12-17, author (idea 24) | The Report and Actions tabs hurt the UX: a report line opens Actions and going back takes another tap; too much text to read. | One list in place of the tabs (5.1): work orders folded in the day, Last night as one line per change, a row per household with its people as state icons, action icons on the row and in a person's bubble. | |
+| — | "It doesn't sit well on landscape mode. Better make it look one and the same like in the portrait mode" (2026-12-20, all games, after the new Settings panel) | Every panel (start, pause, game over, Settings) looks the same on a phone on its side as upright: Settings panes stacked with Done at the bottom, buttons in a column; a panel too tall scrolls (`../README.md` 4.8) | this PR |
 
 ## 9. Game-specific tests
 Rules and logic that could break silently, never tuning values (`../README.md` 9.1); no fixed waits.
