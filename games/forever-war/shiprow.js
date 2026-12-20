@@ -38,17 +38,20 @@ export function shipRow(el, {value, choices, choose}) {
     if (arr) set(i + Number(arr.dataset.d));
     else if (e.target.parentNode === dots) set([...dots.children].indexOf(e.target));
   };
-  const key = e => {
+  const onKey = e => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     e.preventDefault();
     set(i + (e.key === 'ArrowLeft' ? -1 : 1));
   };
   el.addEventListener('click', click);
-  el.addEventListener('keydown', key);
+  el.addEventListener('keydown', onKey);
+  const resized = new ResizeObserver(show);   // turning the phone changes the picture's size: draw it sharp again
+  resized.observe(cv);
   show();
   return () => {
     el.removeEventListener('click', click);
-    el.removeEventListener('keydown', key);
+    el.removeEventListener('keydown', onKey);
+    resized.disconnect();
     el.innerHTML = '';
   };
 }
