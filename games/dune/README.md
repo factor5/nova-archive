@@ -176,7 +176,7 @@ In `tests/dune.feature` (the shared shell is covered by `tests/features/13-games
 - GM-22: a full run plays its key sounds (start, footsteps, spice, the ending, new best) and vibrates (spice, the ending, new best). Only that each moment fires; how it sounds is for the playtest.
 
 **Settings**
-- GM-45: choosing Hard is kept, the run plays on Hard, and its best score is kept separately ("Best: Hard n" on the book page).
+- GM-45: choosing Hard is kept, the run plays on Hard, and its best score is kept separately ("Best: Hard n" on the book page); Settings and Done on the game-over screen go back to it, and Play again plays on Hard.
 - GM-46: a difficulty chosen while paused starts with the next run.
 - GM-47: joystick size and the silent ring reach the game.
 - GM-48: the settings panel (Spice Run has the most rows) fits a phone in portrait and landscape without scrolling.

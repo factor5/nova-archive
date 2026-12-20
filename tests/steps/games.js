@@ -183,6 +183,11 @@ Given(/^I tap the game button "([^"]+)"$/, async ({ env }, b) => {
   if (env.clock) await tick(env, STEP); // let the game see the tap
 });
 
+/** Done and Escape return to the screen that opened Settings, with focus on its Settings button (GM-115). */
+Given(/^the game button "([^"]+)" has focus$/, async ({ env }, b) => {
+  await expect(env.page.locator(`#gPanel button:text-is("${b}")`)).toBeFocused();
+});
+
 Given(/^the game is running$/, async ({ env }) => { await phase(env, 'play'); });
 
 Given(/^the game is paused$/, async ({ env }) => { await phase(env, 'paused'); });

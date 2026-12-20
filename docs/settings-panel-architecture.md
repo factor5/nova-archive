@@ -17,12 +17,12 @@ flowchart TB
   end
   S[("Device storage<br/>prefs: sound, vibration (all games)<br/>settings per game<br/>best per game and difficulty<br/>playtest switch")]
   subgraph Engine["Engine: games/engine/shell.js + shell.css"]
-    E1["whole Settings panel: frame, Done, Escape"]
+    E1["whole Settings panel: frame, Done, Escape (back to the screen that opened it)"]
     E2["Sound, Vibration, Difficulty (built in)"]
     E3["game's rows from game.json, text buttons only"]
     E4["checks saved values, defaults, playtest rows; keeps saved playtest values while the tools are off"]
     E5["'from the next run' (cfg vs runCfg), test runs, best per difficulty"]
-    E6["layout: portrait, landscape, 6+ rows, wrap rule"]
+    E6["layout: two panes, shared and game; Done beside the heading in landscape"]
   end
   subgraph Game["Game package: games/&lt;slug&gt;/"]
     G1["game.json: lists its settings (ids, labels, choices, default)"]
@@ -34,7 +34,7 @@ flowchart TB
   Engine -->|"start(ctx, {settings: {...values}})"| G2
 ```
 
-Built so far: PR 1, Settings data (saved playtest values kept while the tools are off, one difficulty module `games/engine/difficulty.js` for the engine and the app, repo checks DI-21 and DI-22).
+Built so far: PR 1, Settings data (saved playtest values kept while the tools are off, one difficulty module `games/engine/difficulty.js` for the engine and the app, repo checks DI-21 and DI-22); PR 2, panel layout (two panes, Done beside the heading in landscape, Done back to the screen that opened Settings, each game's `frame.css` hiding its own ornament in landscape).
 
 The game's code never sees the panel or the storage, and it cannot draw in the panel, which is why Long Tour's ship pictures could not exist. Spice Run has four rows of its own, Long Tour one (Ship), Doomsday Book and Icebreaker none (only Sound and Vibration).
 
@@ -65,9 +65,9 @@ Two stylesheets, the game's on top of the engine's:
 - `games/engine/shell.css` (engine, loaded once): the structure and a default look: the panel's place and width, rows, choice buttons, the landscape grid, the brown and gold default colours.
 - `games/<slug>/frame.css` (game, loaded if `game.json` has `frame`): the engine puts `game-<slug>` on the game layer, and every rule in the game's file starts with `.game-<slug>`, so it wins and touches only that game.
 
-A game styles the panel only by overriding the engine's class names. The hooks are listed in `games/engine/README.md` ("`frame.css`: decorative frame"), including the Settings parts (`.gsets`, `.gset`, `.gsetl`, `.gseg`, `.gnote`, `.gbtn`); `games/README.md` 4.6 lists fewer. In practice games restyle colours and buttons (Long Tour's amber buttons, `games/forever-war/frame.css:38-39`), never the row layout. Nothing enforces that boundary; it is a convention. It also leaks the other way: in landscape `shell.css` hides every game's `.gpanel::before` ornament.
+A game styles the panel only by overriding the engine's class names. The hooks are listed in `games/engine/README.md` ("`frame.css`: decorative frame"), including the Settings parts (`.gsets`, `.gpane`, `.gset`, `.gsetl`, `.gseg`, `.gnote`, `.gbtn`); `games/README.md` 4.6 lists fewer. In practice games restyle colours and buttons (Long Tour's amber buttons, `games/forever-war/frame.css:38-39`), never the row layout. Nothing enforces that boundary; it is a convention. Each game that has a `.gpanel::before` ornament hides it in landscape in its own `frame.css` (PR 2; before, `shell.css` hid every game's).
 
-Rows affect the layout only on the engine's side: more than six rows gives a wider four-column panel in landscape (`.gsets.many`), long labels make a row span the panel (`.gset.gwrap`, PR #161).
+Rows affect the layout only on the engine's side: the shared settings fill the shared pane and the game's own the game pane (shown, and the landscape panel widened, only if the game has any), one row per line, a row's choices wrapping onto more lines if they do not fit (PR 2 replaced the six-row grid, `.gsets.many`, and the wrap rule, `.gset.gwrap`, of PR #161).
 
 ## 2. The decided design
 
@@ -142,9 +142,9 @@ sequenceDiagram
 | Text row | Engine | Engine |
 | A row with pictures | impossible | Game (custom row) |
 | Taps and keys inside that row | n/a | Game |
-| Placing the rows | Engine (grid, 6+ rows, wrap rule) | Engine (two panes, one row per line) |
-| Fitting a landscape phone | Engine (grid, scrolling) | Game (checked by a scenario); engine scrolls as a safety net |
-| `.gpanel::before` in landscape | Engine hides every game's | Each game's `frame.css` |
+| Placing the rows | Engine (two panes, one row per line; built in PR 2) | Engine (two panes, one row per line) |
+| Fitting a landscape phone | Game (checked by a scenario; built in PR 2); engine scrolls as a safety net | Game (checked by a scenario); engine scrolls as a safety net |
+| `.gpanel::before` in landscape | Each game's `frame.css` (built in PR 2) | Each game's `frame.css` |
 | Difficulty levels and names | One engine module, imported by the app (built in PR 1) | One engine module, imported by the app |
 | "From the next run", test runs, best per difficulty | Engine | Engine |
 | Using the values in play | Game | Game |

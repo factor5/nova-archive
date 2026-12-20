@@ -163,6 +163,38 @@ Feature: Book games: the shared game shell
     When I press the key "Escape"
     Then the game shows its start screen with "Start" and "Back to book"
 
+  @GM-115
+  Scenario: Done and Escape go back to the screen that opened Settings, with focus on its Settings button
+    Given I am playing the beta test game from its book page
+    When I tap the game button "Pause"
+    And I tap the game button "Settings"
+    And I tap the game button "Done"
+    Then the game is paused
+    And the game button "Settings" has focus
+    When I tap the game button "Resume"
+    And I press the key "X"
+    Then the game over screen shows the score and "Play again"
+    When I tap the game button "Settings"
+    And I press the key "Escape"
+    Then the game over screen shows the score and "Play again"
+    And the game button "Settings" has focus
+    When I tap the game button "← Book"
+    And I tap Play
+    And I tap the game button "Settings"
+    And I tap the game button "Done"
+    Then the game shows its start screen with "Start" and "Back to book"
+    And the game button "Settings" has focus
+
+  @GM-120 @mobile
+  Scenario: A Settings panel with only the shared rows fits a phone upright and on its side
+    Given I am playing the released test game from its book page
+    When I tap the game button "Pause"
+    And I tap the game button "Settings"
+    Then the settings offer only "Sound, Vibration, Difficulty"
+    And the game panel fits without scrolling
+    When I turn the phone to landscape
+    Then the game panel fits without scrolling
+
   @GM-116
   Scenario: With the playtest tools off, a change in Settings keeps a saved playtest value and drops values the game does not offer
     Given the released test game has the saved settings '{"stage": 3, "gone": "x", "difficulty": "brutal"}'
