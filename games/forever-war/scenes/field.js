@@ -83,7 +83,7 @@ export function fieldScene(Phaser, view) {
       // the ship: its glow over the field (so it is always easy to find), then the ship on its own Graphics
       this.shipGlow = this.add.image(0, 0, 'lt-glow').setVisible(false);
       this.shipG = this.add.graphics();
-      this.helm = {h: -Math.PI / 2, ta: -Math.PI / 2, flame: 0};   // nose up at the start of a run
+      this.helm = {h: -Math.PI / 2, aim: -Math.PI / 2, flame: 0};   // nose up at the start of a run
       this.shake = 0; this.shakes = view.shakes;
       this.refit = () => view.fit(this.cameras.main);
       this.refit();
@@ -137,13 +137,12 @@ export function fieldScene(Phaser, view) {
       // the player's ship: blinks while the armour recovers from a hit; shown in a fight and while travelling
       this.steer(s, delta / 1000 * this.time.timeScale);
       const shown = (fight && !(p.hurtT > 0 && Math.floor(t * 12) % 2)) || s.mode === 'travel', K = view.look.ship;
-      this.shipGlow.setVisible(shown);
-      if (shown) {
-        this.shipGlow.setPosition(p.x, p.y).setDisplaySize(K.glow.r * 2, K.glow.r * 2).setTint(glowOf(view.ship)).setAlpha(K.glow.a);
-        const H = this.helm;
-        drawShip(this.shipG, view.ship, {x: p.x, y: p.y, h: H.h, ta: H.ta, flame: H.flame, up: s.upgrades, t,
-          still: view.reducedMotion, dead: s.stasis && fight}, K);
-      }
+      // the glow stays through the hurt blink, so the ship is always easy to find (as in the prototype)
+      const glowing = fight || s.mode === 'travel';
+      this.shipGlow.setVisible(glowing);
+      if (glowing) this.shipGlow.setPosition(p.x, p.y).setDisplaySize(K.glow.r * 2, K.glow.r * 2).setTint(glowOf(view.ship)).setAlpha(K.glow.a);
+      if (shown) drawShip(this.shipG, view.ship, {...this.helm, x: p.x, y: p.y, up: s.upgrades, t, still: view.reducedMotion,
+        dead: s.stasis && fight}, K);
     }
 
     /* The ship's heading, turret and flame, worked out from frame to frame (dt in game seconds). In a fight the nose turns the
@@ -155,17 +154,17 @@ export function fieldScene(Phaser, view) {
       if (s.mode === 'travel') {
         const head = this.heading(s), r = K.travelTurn * dt;
         H.h = turn(H.h, Math.atan2(p.y - head.y, p.x - head.x), r);
-        H.ta = turn(H.ta, H.h, r);
+        H.aim = turn(H.aim, H.h, r);
         H.flame = 1 - this.travel(s).ease;
         return;
       }
       if (s.mode !== 'fight') return;
       const m = view.move();
       if (m.amount > 0) H.h = turn(H.h, Math.atan2(m.y, m.x), K.turn * dt);
-      if (s.stasis) H.ta = H.h;
+      if (s.stasis) H.aim = H.h;
       else {
         const e = S.target(s);
-        if (e) H.ta = turn(H.ta, Math.atan2(e.y - p.y, e.x - p.x), K.turretTurn * dt);
+        if (e) H.aim = turn(H.aim, Math.atan2(e.y - p.y, e.x - p.x), K.turretTurn * dt);
       }
       H.flame += (m.amount - H.flame) * Math.min(1, dt * K.flameEase);
     }

@@ -143,11 +143,11 @@ function pen(g, ox, oy, a) {
   };
 }
 
-/* Draw ship key on g at (x, y). h: the nose's heading; ta: the turret's angle; flame: 0 to 1 (the move amount, or travel's
+/* Draw ship key on g at (x, y). h: the nose's heading; aim: the turret's angle; flame: 0 to 1 (the move amount, or travel's
    braking); up: upgrade counts by the simulation's keys; t: play time (the flame's flicker and the nav lights' blink);
    still: reduced motion (no flicker, the nav lights hold still); dead: a stasis tour's dead gun (the turret points along
    the nose, grey). K: C.ship from ../tuning.js. */
-export function drawShip(g, key, {x, y, h, ta, flame, up, t, still, dead}, K) {
+export function drawShip(g, key, {x, y, h, aim, flame, up, t, still, dead}, K) {
   const v = BY_KEY[key], c = v.c, vec = !!c.vector;
   const u = k => Math.min(K.steps, up[k] || 0);   // each upgrade shows up to K.steps steps, then stops growing
   const spread = u('spread'), damage = u('damage'), pierce = u('pierce'), rate = u('fire'), speed = u('speed'), armour = u('armour');
@@ -156,7 +156,7 @@ export function drawShip(g, key, {x, y, h, ta, flame, up, t, still, dead}, K) {
   // the thruster (idea 26): longer with the move amount and a little with speed upgrades; a flicker, none with reduced motion
   const F = K.flame;
   if (flame > 0.02) for (const [ex, ey] of mirror(v.engines)) {
-    const flick = still ? 1 : 1 - F.flicker / 2 + F.flicker * Math.abs(Math.sin(t * 37 + ey));
+    const flick = still ? 1 : 1 - F.flicker / 2 + F.flicker * Math.abs(Math.sin(t * F.flickerSpeed + ey));
     const L = (F.base + F.burn * flame) * (1 + F.perSpeed * speed) * flick, w = F.w + F.wPerSpeed * speed;
     d.poly([[ex, ey - w], [ex - L, ey], [ex, ey + w]], {f: SKY.thruster, fa: 0.7});
     d.poly([[ex, ey - w * 0.5], [ex - L * 0.55, ey], [ex, ey + w * 0.5]], {f: WHITE, fa: 0.9});
@@ -171,27 +171,28 @@ export function drawShip(g, key, {x, y, h, ta, flame, up, t, still, dead}, K) {
   // armour (idea 27): plates on the flanks
   const plate = mix(c.hull, WHITE, 0.25), [pw, ph] = K.plate;
   for (let i = 0; i < armour; i++) {
-    const [px, py] = v.plates[Math.min(i, 1)], dx = i === 2 ? -4 : 0;
+    const [px, py] = v.plates[Math.min(i, 1)], dx = i === 2 ? -K.plateBack : 0;   // the third sits behind the second
     for (const k of [1, -1]) d.poly(rect(px + dx - pw / 2, k * py - ph / 2, pw, ph), {f: vec ? null : plate, s: c.trim, lw: 0.6});
   }
   // nav lights (idea 29): at the tips, blinking in turn; with reduced motion both hold still, lit
-  const on = Math.floor(t * K.blink) % 2;
+  const N = K.nav, on = Math.floor(t * N.blink) % 2;
   for (const [lx, ly] of v.lights) for (const [k, n] of [[1, 0], [-1, 1]]) {
     const lit = still || n === on ? 1 : 0.25, col = c.nav[n];
-    d.circ(lx, k * ly, 2.4, {f: col, fa: 0.22 * lit}); d.circ(lx, k * ly, 1.4, {f: col, fa: 0.35 * lit});
-    d.circ(lx, k * ly, 0.8, {f: col, fa: 0.5 + 0.5 * lit});
+    d.circ(lx, k * ly, N.r, {f: col, fa: 0.22 * lit}); d.circ(lx, k * ly, N.r * 0.6, {f: col, fa: 0.35 * lit});
+    d.circ(lx, k * ly, N.dot, {f: col, fa: 0.5 + 0.5 * lit});
   }
   // the turret (ideas 25 and 27): it aims; spread adds barrels, damage thickens them and the turret, pierce lengthens them
-  // with a point, fire rate adds amber lights. The dead gun (idea 45) is grey and points along the nose (ta is h then).
-  const B = K.barrel, tp = d.P(...v.turret), n = 1 + spread, len = B.len + pierce * B.perPierce, wd = B.w + damage * B.perDamage;
-  const outer = dead ? C.deadGunDk : vec ? c.trim : c.dark, inner = dead ? C.deadGun : vec ? c.hull : mix(c.hull, WHITE, 0.3);
-  const tip = dead ? C.deadGun : c.trim;
+  // with a point, fire rate adds amber lights. The dead gun (idea 45) is grey and points along the nose (aim is h then).
+  const B = K.barrel, at = d.P(...v.turret), n = 1 + spread, len = B.len + pierce * B.perPierce, wd = B.w + damage * B.perDamage;
+  const gun = dead ? {outer: C.deadGunDk, inner: C.deadGun, tip: C.deadGun, base: C.deadGunDk, rim: C.deadGun, lights: C.deadGun}
+    : {outer: vec ? c.trim : c.dark, inner: vec ? c.hull : mix(c.hull, WHITE, 0.3), tip: c.trim, base: vec ? c.hull : c.dark,
+      rim: c.trim, lights: C.amber};
   for (let i = 0; i < n; i++) {
-    const b = pen(g, tp.x, tp.y, ta + (i - (n - 1) / 2) * B.spread);
-    b.line(0, 0, len, 0, outer, wd + 0.8); b.line(0, 0, len, 0, inner, wd); b.circ(len, 0, wd * 0.45, {f: tip});
-    if (pierce) b.poly([[len, -wd / 2], [len + 1 + pierce * 0.3, 0], [len, wd / 2]], {f: tip});
+    const b = pen(g, at.x, at.y, aim + (i - (n - 1) / 2) * B.spread);
+    b.line(0, 0, len, 0, gun.outer, wd + 0.8); b.line(0, 0, len, 0, gun.inner, wd); b.circ(len, 0, wd * 0.45, {f: gun.tip});
+    if (pierce) b.poly([[len, -wd / 2], [len + B.point + pierce * B.pointPerPierce, 0], [len, wd / 2]], {f: gun.tip});
   }
-  const tr = pen(g, tp.x, tp.y, ta);
-  tr.circ(0, 0, B.base + damage * B.basePerDamage, {f: dead ? C.deadGunDk : vec ? c.hull : c.dark, s: dead ? C.deadGun : c.trim, lw: 0.8});
-  for (let i = 0; i < rate; i++) tr.circ(-0.8 + i * 0.8, 0, 0.4, {f: dead ? C.deadGun : C.amber});
+  const turret = pen(g, at.x, at.y, aim);
+  turret.circ(0, 0, B.base + damage * B.basePerDamage, {f: gun.base, s: gun.rim, lw: 0.8});
+  for (let i = 0; i < rate; i++) turret.circ((i - 1) * B.lightGap, 0, B.light, {f: gun.lights});
 }
