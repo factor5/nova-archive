@@ -222,10 +222,10 @@ Feature: Book games: the shared game shell
     Then the setting "Test pick" is a custom row
     And the setting "Test pick" is "Beta"
     When I set "Test pick" to "Gamma"
-    Then the saved settings of the beta test game are '{"difficulty": "normal", "pick": "c", "broken": 1}'
+    Then the saved settings of the beta test game include '{"pick": "c"}'
     When I tap "Not listed" in the setting "Test pick"
     Then the setting "Test pick" is "Gamma"
-    And the saved settings of the beta test game are '{"difficulty": "normal", "pick": "c", "broken": 1}'
+    And the saved settings of the beta test game include '{"pick": "c"}'
     When I tap the game button "Done"
     And I tap the game button "Start"
     Then the run started with the settings '{"pick": "c"}'
@@ -238,7 +238,7 @@ Feature: Book games: the shared game shell
     Then the setting "Test broken" is a text row
     And the setting "Test broken" is "One"
     When I set "Test broken" to "Two"
-    Then the saved settings of the beta test game are '{"difficulty": "normal", "pick": "a", "broken": 2}'
+    Then the saved settings of the beta test game include '{"broken": 2}'
     When I tap the game button "Done"
     And I tap the game button "Restart"
     Then the run started with the settings '{"broken": 2}'

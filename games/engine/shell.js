@@ -148,21 +148,32 @@ export async function open(g,opts){
      current choice in data-choice. */
   let setFrom='start';
   const choiceLabel=(options,cur)=>{const o=options.find(o=>o[0]===cur);return o?String(o[1]):''};
+  const rowShell=(cls,name,options,cur,more,inner)=>
+    `<div class="${cls}" role="group" aria-label="${esc(name)}" data-choice="${esc(choiceLabel(options,cur))}"${more}><span class="gsetl">${esc(name)}</span>${inner}</div>`;
   function row(id,name,options,cur){
-    return `<div class="gset" role="group" aria-label="${esc(name)}" data-choice="${esc(choiceLabel(options,cur))}"><span class="gsetl">${esc(name)}</span><span class="gseg">${options.map(([v,l])=>
-      `<button type="button" class="gbtn${v===cur?'':' ghost'}" data-g="set" data-k="${esc(id)}" data-v="${esc(JSON.stringify(v))}" aria-pressed="${v===cur}">${esc(l)}</button>`).join('')}</span></div>`;
+    return rowShell('gset',name,options,cur,'',`<span class="gseg">${options.map(([v,l])=>
+      `<button type="button" class="gbtn${v===cur?'':' ghost'}" data-g="set" data-k="${esc(id)}" data-v="${esc(JSON.stringify(v))}" aria-pressed="${v===cur}">${esc(l)}</button>`).join('')}</span>`);
+  }
+  /* After a choice on a text row (or the sound button, or M), only that row changes: the panel is not drawn again, so custom rows
+     live on and focus stays on the tapped button. */
+  function refreshRow(key){
+    const v=key==='sound'?audio.sound:key==='vibrate'?audio.vibration:cfg[key];
+    const btns=panel.querySelectorAll(`[data-g=set][data-k="${CSS.escape(key)}"]`);if(!btns.length)return;
+    for(const b of btns){const on=b.dataset.v===JSON.stringify(v);b.classList.toggle('ghost',!on);b.setAttribute('aria-pressed',String(on));
+      if(on)b.closest('.gset').dataset.choice=b.textContent}
   }
   const ONOFF=[[true,'On'],[false,'Off']];
   const isShared=d=>d.id==='difficulty';   // Difficulty is the one shared setting in defs (Sound and Vibration are the engine's own); the rest are the game's
   const customFn=d=>d.row==='custom'&&mod.rows&&typeof mod.rows[d.id]==='function'?mod.rows[d.id]:null;
-  /* Custom rows live from the panel's drawing to its next drawing or closing: then each one's cleanup runs and its element goes. */
+  for(const d of defs)if(d.row==='custom'&&!customFn(d))console.warn(`Settings row "${d.id}" is marked custom but game.js has no rows.${d.id}; shown as a text row`);
+  /* Custom rows live while the panel is open: when it closes, each one's cleanup runs and its element goes. */
   let rowsOpen=[];
   function closeRows(){
     for(const r of rowsOpen){r.live=false;try{if(typeof r.cleanup==='function')r.cleanup()}catch(e){console.warn(`Settings row "${r.d.id}":`,e)}}
     rowsOpen=[];
   }
   function customRow(d){
-    return `<div class="gset gcustom" role="group" aria-label="${esc(d.label||d.id)}" data-choice="${esc(choiceLabel(d.options,cfg[d.id]))}" data-custom="${esc(d.id)}"><span class="gsetl">${esc(d.label||d.id)}</span><div class="gcrow"></div></div>`;
+    return rowShell('gset gcustom',d.label||d.id,d.options,cfg[d.id],` data-custom="${esc(d.id)}"`,'<div class="gcrow"></div>');
   }
   /* Calls rows[id](el, {value, choices, choose}) for each custom row; one that throws is drawn as a text row instead. choose(v) saves
      a listed choice at once and ignores anything else; it does not redraw the row, so focus stays where the row put it. */
@@ -178,7 +189,7 @@ export async function open(g,opts){
       catch(e){r.live=false;console.warn(`Settings row "${d.id}" failed to draw; shown as a text row:`,e);box.outerHTML=row(d.id,d.label||d.id,d.options,cfg[d.id])}
     }
   }
-  function showSettings(focus){
+  function showSettings(){
     closeRows();
     const gameDefs=defs.filter(d=>!isShared(d)),defRow=d=>customFn(d)?customRow(d):row(d.id,d.label||d.id,d.options,cfg[d.id]);
     panel.innerHTML=`<h2>Settings</h2><div class="gsets"><div class="gpane gshared">${row('sound','Sound',ONOFF,audio.sound)}${audio.canVibrate?row('vibrate','Vibration',ONOFF,audio.vibration):''}${defs.filter(isShared).map(defRow).join('')}</div>${
@@ -186,8 +197,7 @@ export async function open(g,opts){
       <div class="gacts"><button type="button" class="gbtn big" data-g="done">Done</button></div>`;
     root.dataset.panel='settings';
     drawCustomRows();
-    const f=focus&&panel.querySelector(`[data-k="${CSS.escape(focus.k)}"][data-v="${CSS.escape(focus.v)}"]`)||panel.querySelector('button');
-    if(f)f.focus({preventScroll:true});
+    const f=panel.querySelector('button');if(f)f.focus({preventScroll:true});
   }
   function setOne(key,v){
     if(key==='sound'){if(v!==audio.sound)setSound(v);return}
@@ -227,22 +237,24 @@ export async function open(g,opts){
     else if(a==='resume'){ui.resume();play()}
     else if(a==='pause')pause();
     else if(a==='restart'||a==='again'){ui.start();newGame();play()}
-    else if(a==='sound'){setSound(!audio.sound);if(root.dataset.panel==='settings')showSettings({k:'sound',v:JSON.stringify(audio.sound)})}
+    else if(a==='sound'){setSound(!audio.sound);refreshRow('sound')}
     else if(a==='settings'){ui.click();setFrom=phase;showSettings()}
     else if(a==='done'){ui.click();settingsDone()}
-    else if(a==='set'){let v;try{v=JSON.parse(b.dataset.v)}catch(x){return}setOne(b.dataset.k,v);showSettings({k:b.dataset.k,v:b.dataset.v})}
+    else if(a==='set'){let v;try{v=JSON.parse(b.dataset.v)}catch(x){return}setOne(b.dataset.k,v);refreshRow(b.dataset.k)}
   });
   // browsers start audio only after a tap or key press
   const unlock=()=>audio.unlock();
   root.addEventListener('pointerdown',unlock,true);root.addEventListener('keydown',unlock,true);
   const onKey=e=>{
-    if(e.key==='Escape'&&root.dataset.panel==='settings'){ui.click();settingsDone();e.preventDefault()}
-    else if(e.key==='Escape'||e.key==='p'||e.key==='P'){if(phase==='play'){pause();e.preventDefault()}else if(phase==='paused'&&e.key!=='Escape'){ui.resume();play()}}
-    else if((e.key==='m'||e.key==='M')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){unlock();setSound(!audio.sound);if(root.dataset.panel==='settings')showSettings({k:'sound',v:JSON.stringify(audio.sound)})}
+    if(e.key==='Escape'||e.key==='p'||e.key==='P'){if(phase==='play'){pause();e.preventDefault()}else if(phase==='paused'&&e.key!=='Escape'){ui.resume();play()}}
+    else if((e.key==='m'||e.key==='M')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){unlock();setSound(!audio.sound);refreshRow('sound')}
   };
+  /* Escape closes Settings, read in the capture phase so a custom row cannot keep it (README.md, Settings). */
+  const onEsc=e=>{if(e.key==='Escape'&&root.dataset.panel==='settings'){ui.click();settingsDone();e.preventDefault();e.stopPropagation()}};
   const onHide=()=>{if(document.hidden)pause();runAudio()};
   const onBlur=()=>pause();
-  document.addEventListener('keydown',onKey,true);   // capture: a custom row cannot keep Escape from closing the panel
+  document.addEventListener('keydown',onEsc,true);
+  document.addEventListener('keydown',onKey);
   document.addEventListener('visibilitychange',onHide);
   window.addEventListener('blur',onBlur);
 
@@ -261,7 +273,8 @@ export async function open(g,opts){
 
   return {close(){
     if(closed)return;closed=true;
-    document.removeEventListener('keydown',onKey,true);
+    document.removeEventListener('keydown',onEsc,true);
+    document.removeEventListener('keydown',onKey);
     document.removeEventListener('visibilitychange',onHide);
     window.removeEventListener('blur',onBlur);
     clearTimeout(quietT);
