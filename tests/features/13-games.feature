@@ -148,7 +148,7 @@ Feature: Book games: the shared game shell
     Given I am playing the beta test game from its book page
     When I tap the game button "Pause"
     And I tap the game button "Settings"
-    Then the settings offer only "Sound, Vibration"
+    Then the settings offer only "Sound, Vibration, Test pick, Test broken"
     When I set "Sound" to "Off"
     Then the sound is off
     When I tap the game button "Done"
@@ -211,6 +211,37 @@ Feature: Book games: the shared game shell
     And I tap the game button "Settings"
     And I set "Difficulty" to "Hard"
     Then the saved settings of the released test game are '{"difficulty": "hard"}'
+
+  @GM-117
+  Scenario: A custom row shows the saved choice, saves a choice for the next run and ignores a value that is not listed
+    Given I am playing the beta test game from its book page
+    And the beta test game has the saved settings '{"pick": "b"}'
+    When I tap the game button "← Book"
+    And I tap Play
+    And I tap the game button "Settings"
+    Then the setting "Test pick" is a custom row
+    And the setting "Test pick" is "Beta"
+    When I set "Test pick" to "Gamma"
+    Then the saved settings of the beta test game are '{"difficulty": "normal", "pick": "c", "broken": 1}'
+    When I tap "Not listed" in the setting "Test pick"
+    Then the setting "Test pick" is "Gamma"
+    And the saved settings of the beta test game are '{"difficulty": "normal", "pick": "c", "broken": 1}'
+    When I tap the game button "Done"
+    And I tap the game button "Start"
+    Then the run started with the settings '{"pick": "c"}'
+
+  @GM-118
+  Scenario: A custom row that fails to draw is offered as a text row and still works
+    Given I am playing the beta test game from its book page
+    When I tap the game button "Pause"
+    And I tap the game button "Settings"
+    Then the setting "Test broken" is a text row
+    And the setting "Test broken" is "One"
+    When I set "Test broken" to "Two"
+    Then the saved settings of the beta test game are '{"difficulty": "normal", "pick": "a", "broken": 2}'
+    When I tap the game button "Done"
+    And I tap the game button "Restart"
+    Then the run started with the settings '{"broken": 2}'
 
   @GM-23
   Scenario: A book card shows a game icon that opens the book page at its Game panel

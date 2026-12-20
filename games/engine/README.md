@@ -44,7 +44,7 @@ A game lives in `games/<slug>/` (the slug is the folder name).
 | `help` | no | How-to-play lines on the start screen |
 | `tips` | no | `{reason: line}`: shown on the game-over screen for that reason |
 | `difficulty` | no | `true` to offer Easy / Normal / Hard in Settings |
-| `settings` | no | The game's own options in Settings: `[{id, label, options: [[value, label], …], default, playtest}]`. Values are strings, numbers or `true`/`false` (an on/off switch is `[[true, "On"], [false, "Off"]]`). `"playtest": true` marks a setting for testing, offered only while the host's playtest tools are on. `"row": "custom"` marks a custom row that `game.js` draws (see Settings); without it the setting is a text row. `default` must be one of the values, and the ids `sound`, `vibrate` and `difficulty` are reserved (repo checks; decided 2026-12-20, built in the Settings data and custom-rows PRs) |
+| `settings` | no | The game's own options in Settings: `[{id, label, options: [[value, label], …], default, playtest}]`. Values are strings, numbers or `true`/`false` (an on/off switch is `[[true, "On"], [false, "Off"]]`). `"playtest": true` marks a setting for testing, offered only while the host's playtest tools are on. `"row": "custom"` marks a custom row that `game.js` draws (see Settings); without it the setting is a text row. `default` must be one of the values, and the ids `sound`, `vibrate` and `difficulty` are reserved (repo checks DI-21 to DI-23) |
 
 ### `game.js`
 ```js
@@ -64,7 +64,7 @@ export default function start(k, {seed, canvas, layer, reducedMotion, audio, set
 - `phase(p)`: optional, called on every phase change (`start`, `play`, `paused`, `over`): start or fade the game's continuous sounds.
 - `destroy()`: remove anything you added, such as pointer listeners on `canvas`, and stop your sound layers.
 - `state()`: optional, for tests only.
-- `export const rows = {<setting id>: …}`: optional named export, the drawing of the game's custom rows (see Settings); only for settings marked `"row": "custom"`. The row's code may live in its own module that `game.js` imports.
+- `export const rows = {<setting id>(el, {value, choices, choose}) {…}}`: optional named export, the game's custom rows (see Settings); one for each setting marked `"row": "custom"` and no others (repo check DI-23). The row's code may live in its own module that `game.js` imports.
 - `test`: test-only options from the test hook (`window.__gameTest.game`, below); `{}` in normal use. A game may read its own keys from it, for example Spice Run's `tuning` (overrides for `tuning.js`: one spice per level and a worm that stays still) and `level` (the level the run starts at), so a test reaches a later level without playing it out.
 - Resizing: check `k.width()` and `k.height()` each frame. KAPLAY resizes the canvas after the window's resize event.
 - Imports: only from your own package.
@@ -125,12 +125,12 @@ Scope every rule with `.game-<slug>`. Hooks:
 | `.gpanel`, `.gintro`, `.gtip`, `.gacts` | Start, settings, pause and game-over panels |
 | `.gdetail` | The game-over detail line under the score (`onGameOver`'s `detail`) |
 | `.gsets`, `.gpane.gshared`, `.gpane.ggame` | The Settings panel's two panes: the shared settings and the game settings (only if the game has any) |
-| `.gset`, `.gsetl`, `.gseg`, `.gnote` | Settings rows, their labels, the choices (the chosen button is `.gbtn`, the others `.gbtn.ghost`; they wrap onto more lines if they do not fit; the agent's choice, for the author to confirm: `../README.md` 4.8), the pause screen's note |
+| `.gset`, `.gsetl`, `.gseg`, `.gset.gcustom .gcrow`, `.gnote` | Settings rows, their labels, a text row's choices, a custom row's space (the chosen button is `.gbtn`, the others `.gbtn.ghost`; they wrap onto more lines if they do not fit; the agent's choice, for the author to confirm: `../README.md` 4.8), the pause screen's note |
 
 Rules: CSS and inline SVG only; leave the play area at least the screen width minus 80 px; panels must fit a landscape phone without scrolling. On the Settings panel's hooks a game restyles the look only: colours, fonts, borders, backgrounds and button styles; where the panes and rows sit, their order and widths stay the engine's (decided 2026-12-20; no automatic check). Inside its own custom rows a game styles anything. A game that hides its `.gpanel::before` ornament in landscape says so in its own `frame.css`.
 
 ## Settings
-Decided 2026-12-20 on the wayfinder map [Game settings panel](https://github.com/factor5/nova-archive/issues/162) ([ADR 0002](../../docs/adr/0002-settings-panel-game-rows-plug-in.md); design and build plan: `../README.md` section 4.8; diagrams: `../../docs/settings-panel-architecture.md`). Built by four pull requests (Settings data, panel layout, custom rows, Long Tour's Ship stepper); until each merges, the code does as section 1 of the diagrams file describes, and each PR brings the lines it builds here up to date.
+Decided 2026-12-20 on the wayfinder map [Game settings panel](https://github.com/factor5/nova-archive/issues/162) ([ADR 0002](../../docs/adr/0002-settings-panel-game-rows-plug-in.md); design and build plan: `../README.md` section 4.8; diagrams: `../../docs/settings-panel-architecture.md`). Built by four pull requests (Settings data, panel layout, custom rows, Long Tour's Ship stepper); the first three are built, and no real game has a custom row until the Ship stepper merges.
 
 **Settings** on the start, pause and game-over screens opens a panel (`#gameRoot[data-panel=settings]`; the phase stays as it was). **Done** or Escape closes it, back to the screen that opened it, with focus on that screen's Settings button; nothing in the panel can block them. From the pause screen the run goes on unchanged and the pause screen says that the new settings start with the next run ("Restart to use them now"); from the start screen a change starts a fresh run, so the screen names the new difficulty; from the game-over screen Play again starts the run with it. Best scores are kept per difficulty; the start and game-over screens name the difficulty when it is not Normal.
 
@@ -138,11 +138,21 @@ Decided 2026-12-20 on the wayfinder map [Game settings panel](https://github.com
 
 **Text row:** the engine draws a group of buttons with `aria-pressed`, one per choice, and handles them, as before.
 
-**Custom row** (`"row": "custom"` in `game.json`): the game draws it in HTML and controls it: its buttons, taps, focus and keys (arrows, Enter) inside its line, at a height it picks; pictures, SVG or a small canvas of its own. Each time the panel opens, the engine calls the game's `rows[<id>]` with an element to fill, the saved value and the choices with their text labels, and a way to report a chosen value; it removes the row when the panel closes, so nothing carries over but the saved value. The exact function shape is set by the custom-rows PR and written here then.
+**Custom row** (`"row": "custom"` in `game.json`): the game draws it in HTML and controls it: its buttons, taps, focus and keys (arrows, Enter) inside its line, at a height it picks; pictures, SVG or a small canvas of its own. Each time the panel is drawn, the engine calls the game's row (shape decided by the author at the custom-rows build, 2026-12-20):
+```js
+export const rows = {
+  ship(el, {value, choices, choose}) {   // el: the empty element to fill, inside the row's line (.gcustom .gcrow)
+    // value: the saved value; choices: [[value, label], …] from game.json; choose(v): report a chosen value
+    return () => {};                     // optional: cleanup, called before the row goes
+  },
+};
+```
+The engine draws the label beside `el`, as on a text row. When the panel closes, or is drawn again (as when another row changes), the engine calls the cleanup and removes the row, so nothing carries over but the saved value. A choice does not redraw the row: the row shows it itself, and focus stays where the row put it.
 - The row reports the chosen value; the engine saves it at once, or ignores it if it is not a listed choice (the saved value stays). One custom row sets one setting.
-- The controls' accessible names are the choices' text labels (stated in the game's README; no test pins it). The engine gives every row, text or custom, its current choice's label, so the test steps "the setting X is Y" and "I set X to Y" work on both kinds.
+- The controls' accessible names are the choices' text labels (stated in the game's README; no test pins it). The engine gives every row, text or custom, its current choice's label (`data-choice` on `.gset`), so the test steps "the setting X is Y" and "I set X to Y" work on both kinds.
 - The panel's focus order is the shared pane, the game pane, then Done; inside its line the row decides.
-- If `rows[<id>]` is missing, or throws while drawing, the engine draws the setting as a text row from the choices' labels, so it stays usable. A repo check fails a PR where a setting is marked custom without a row in `rows`, or `rows` has a row for a setting not marked custom.
+- Escape and Done close the panel whatever the row does with keys and taps (the engine reads keys before the row does).
+- If `rows[<id>]` is missing, or throws while drawing, the engine draws the setting as a text row from the choices' labels (with a console warning), so it stays usable. The repo check DI-23 fails a PR where a setting is marked custom without a row in `rows`, or `rows` has a row for a setting not marked custom.
 
 **Saving** stays with the engine and the host: the engine checks saved values against `game.json`, fills in defaults (the first choice if `default` is not listed) and drops values for settings no longer declared and values that are not listed choices at the next save. A saved playtest value is kept while the playtest tools are off. The three difficulty levels and their names live in one small engine module, which `js/games.js` also imports; the `slug@<difficulty>` key for best scores stays in the app.
 

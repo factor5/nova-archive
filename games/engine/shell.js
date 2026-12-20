@@ -143,20 +143,49 @@ export async function open(g,opts){
     setPhase('paused');
   }
   /* Settings panel, from the start, pause or game-over screen; the phase stays as it was (README.md, Settings). Two panes: the
-     shared settings (Sound, Vibration, Difficulty), then the game's own; shell.css places them. Every choice is a button (aria-pressed). */
+     shared settings (Sound, Vibration, Difficulty), then the game's own; shell.css places them. A text row is the engine's buttons
+     (aria-pressed); a custom row ("row": "custom") is drawn and controlled by the game's rows[id]. Every row carries the label of its
+     current choice in data-choice. */
   let setFrom='start';
+  const choiceLabel=(options,cur)=>{const o=options.find(o=>o[0]===cur);return o?String(o[1]):''};
   function row(id,name,options,cur){
-    return `<div class="gset" role="group" aria-label="${esc(name)}"><span class="gsetl">${esc(name)}</span><span class="gseg">${options.map(([v,l])=>
+    return `<div class="gset" role="group" aria-label="${esc(name)}" data-choice="${esc(choiceLabel(options,cur))}"><span class="gsetl">${esc(name)}</span><span class="gseg">${options.map(([v,l])=>
       `<button type="button" class="gbtn${v===cur?'':' ghost'}" data-g="set" data-k="${esc(id)}" data-v="${esc(JSON.stringify(v))}" aria-pressed="${v===cur}">${esc(l)}</button>`).join('')}</span></div>`;
   }
   const ONOFF=[[true,'On'],[false,'Off']];
   const isShared=d=>d.id==='difficulty';   // Difficulty is the one shared setting in defs (Sound and Vibration are the engine's own); the rest are the game's
+  const customFn=d=>d.row==='custom'&&mod.rows&&typeof mod.rows[d.id]==='function'?mod.rows[d.id]:null;
+  /* Custom rows live from the panel's drawing to its next drawing or closing: then each one's cleanup runs and its element goes. */
+  let rowsOpen=[];
+  function closeRows(){
+    for(const r of rowsOpen){r.live=false;try{if(typeof r.cleanup==='function')r.cleanup()}catch(e){console.warn(`Settings row "${r.d.id}":`,e)}}
+    rowsOpen=[];
+  }
+  function customRow(d){
+    return `<div class="gset gcustom" role="group" aria-label="${esc(d.label||d.id)}" data-choice="${esc(choiceLabel(d.options,cfg[d.id]))}" data-custom="${esc(d.id)}"><span class="gsetl">${esc(d.label||d.id)}</span><div class="gcrow"></div></div>`;
+  }
+  /* Calls rows[id](el, {value, choices, choose}) for each custom row; one that throws is drawn as a text row instead. choose(v) saves
+     a listed choice at once and ignores anything else; it does not redraw the row, so focus stays where the row put it. */
+  function drawCustomRows(){
+    for(const d of defs.filter(customFn)){
+      const box=panel.querySelector(`[data-custom="${CSS.escape(d.id)}"]`);if(!box)continue;
+      const r={d,live:true,cleanup:null};
+      const choose=v=>{
+        if(!r.live||!listed(d,v))return;
+        setOne(d.id,v);box.dataset.choice=choiceLabel(d.options,v);
+      };
+      try{r.cleanup=customFn(d)(box.querySelector('.gcrow'),{value:cfg[d.id],choices:d.options.map(o=>[o[0],o[1]]),choose});rowsOpen.push(r)}
+      catch(e){r.live=false;console.warn(`Settings row "${d.id}" failed to draw; shown as a text row:`,e);box.outerHTML=row(d.id,d.label||d.id,d.options,cfg[d.id])}
+    }
+  }
   function showSettings(focus){
-    const gameDefs=defs.filter(d=>!isShared(d)),defRow=d=>row(d.id,d.label||d.id,d.options,cfg[d.id]);
+    closeRows();
+    const gameDefs=defs.filter(d=>!isShared(d)),defRow=d=>customFn(d)?customRow(d):row(d.id,d.label||d.id,d.options,cfg[d.id]);
     panel.innerHTML=`<h2>Settings</h2><div class="gsets"><div class="gpane gshared">${row('sound','Sound',ONOFF,audio.sound)}${audio.canVibrate?row('vibrate','Vibration',ONOFF,audio.vibration):''}${defs.filter(isShared).map(defRow).join('')}</div>${
       gameDefs.length?`<div class="gpane ggame">${gameDefs.map(defRow).join('')}</div>`:''}</div>
       <div class="gacts"><button type="button" class="gbtn big" data-g="done">Done</button></div>`;
     root.dataset.panel='settings';
+    drawCustomRows();
     const f=focus&&panel.querySelector(`[data-k="${CSS.escape(focus.k)}"][data-v="${CSS.escape(focus.v)}"]`)||panel.querySelector('button');
     if(f)f.focus({preventScroll:true});
   }
@@ -169,6 +198,7 @@ export async function open(g,opts){
   /* Done or Escape: back to the screen that opened Settings, focus on its Settings button. From the start screen a change starts a
      fresh run (the screen names its difficulty); from the game-over screen Play again starts one; from the pause screen the run goes on. */
   function settingsDone(){
+    closeRows();
     if(setFrom==='paused')showPause();
     else if(setFrom==='over')showOver();
     else{if(changed())newGame();showStart()}
@@ -212,7 +242,7 @@ export async function open(g,opts){
   };
   const onHide=()=>{if(document.hidden)pause();runAudio()};
   const onBlur=()=>pause();
-  document.addEventListener('keydown',onKey);
+  document.addEventListener('keydown',onKey,true);   // capture: a custom row cannot keep Escape from closing the panel
   document.addEventListener('visibilitychange',onHide);
   window.addEventListener('blur',onBlur);
 
@@ -231,10 +261,11 @@ export async function open(g,opts){
 
   return {close(){
     if(closed)return;closed=true;
-    document.removeEventListener('keydown',onKey);
+    document.removeEventListener('keydown',onKey,true);
     document.removeEventListener('visibilitychange',onHide);
     window.removeEventListener('blur',onBlur);
     clearTimeout(quietT);
+    closeRows();
     try{if(game)game.destroy()}catch(e){}
     audio.close();
     view.close();

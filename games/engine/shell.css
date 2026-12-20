@@ -36,7 +36,7 @@ html.game-open{overflow:hidden}
 .gpane.ggame{border-top:1px solid currentColor;padding-top:12px}
 .gset{display:flex;align-items:center;gap:10px}.gsetl{flex:0 0 84px;font-size:14px;font-weight:600}
 /* the choices: as many to a line as fit, equal widths on each line, more lines if needed */
-.gseg{flex:1;display:flex;flex-wrap:wrap;gap:6px;min-width:0}.gseg .gbtn{flex:1 0 0;min-width:max(44px,min-content);padding:8px 6px;font-size:14px}
+.gseg{flex:1;display:flex;flex-wrap:wrap;gap:6px;min-width:0}.gcrow{flex:1;min-width:0}.gseg .gbtn{flex:1 0 0;min-width:max(44px,min-content);padding:8px 6px;font-size:14px}
 .gnote,.gdiff{font-size:14px;font-weight:600}
 @media (max-width:480px){.gbar{gap:6px;padding:6px}.gbl{display:none}.gscore{gap:8px}}   /* phone: leave room for the title */
 @media (max-height:520px){   /* landscape phone: keep panels short enough to need no scrolling */

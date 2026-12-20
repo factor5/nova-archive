@@ -334,17 +334,38 @@ Given(/^the Game panel is in view$/, async ({ env }) => {
 });
 
 // ---------------------------------------------------------------- settings panel
-// One row per setting (GM-21, GM-44 and the games' own settings scenarios); choices are buttons with aria-pressed.
+// One row per setting (GM-21, GM-44 and the games' own settings scenarios). Text and custom rows alike carry the label of their
+// current choice in data-choice (the engine sets it), and their controls are named by the choices' labels (GM-117, GM-118).
 const setting = name => `#gPanel .gset[aria-label="${name}"]`;
 
 Given(/^the setting "([^"]+)" is "([^"]+)"$/, async ({ env }, name, v) => {
   await expect(env.page.locator(`${GAME}[data-panel=settings]`)).toHaveCount(1);
-  await expect(env.page.locator(`${setting(name)} button[aria-pressed=true]`)).toHaveText(v);
+  await expect(env.page.locator(setting(name))).toHaveAttribute('data-choice', v);
 });
 
 Given(/^I set "([^"]+)" to "([^"]+)"$/, async ({ env }, name, v) => {
-  await env.page.click(`${setting(name)} button:text-is("${v}")`);
-  await expect(env.page.locator(`${setting(name)} button[aria-pressed=true]`)).toHaveText(v);
+  const row = env.page.locator(setting(name));
+  await row.getByRole('button', { name: v, exact: true }).click();
+  await expect(row).toHaveAttribute('data-choice', v);
+});
+
+Given(/^I tap "([^"]+)" in the setting "([^"]+)"$/, async ({ env }, b, name) => {
+  await env.page.locator(setting(name)).getByRole('button', { name: b, exact: true }).click();
+});
+
+/** A custom row is drawn by the game (.gcustom); a text row is the engine's buttons with aria-pressed. */
+Given(/^the setting "([^"]+)" is a (custom|text) row$/, async ({ env }, name, kind) => {
+  const row = env.page.locator(setting(name));
+  await expect(row).toHaveCount(1);
+  if (kind === 'custom') await expect(row).toHaveClass(/\bgcustom\b/);
+  else { await expect(row).not.toHaveClass(/\bgcustom\b/); await expect(row.locator('.gseg button[aria-pressed]').first()).toBeVisible(); }
+});
+
+/** The settings the current run started with, as the test game reports them in state() (GM-117, GM-118). */
+Given(/^the run started with the settings '([^']*)'$/, async ({ env }, json) => {
+  await phase(env, 'play');
+  const s = await state(env);
+  expect(s && s.settings, JSON.stringify(s)).toMatchObject(JSON.parse(json));
 });
 
 Given(/^the settings offer only "([^"]+)"$/, async ({ env }, names) => {

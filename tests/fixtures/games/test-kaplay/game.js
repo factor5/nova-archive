@@ -1,6 +1,26 @@
 /* Test game on KAPLAY for the shell scenarios (tests/fixtures/games/README.md): never shipped. A line of text, a tap adds a point
-   (sound and vibration "point"), the key X ends the run. Implements the engine contract (games/engine/README.md); imports nothing. */
-export default function start(k,{canvas,audio,onScore,onGameOver}){
+   (sound and vibration "point"), the key X ends the run. Implements the engine contract (games/engine/README.md); imports nothing.
+   Two custom rows for GM-117 and GM-118: "pick" draws a button per choice plus "Not listed", which reports a value the game does
+   not list (the row itself does not filter it, so the engine must); "broken" throws while drawing, so the engine offers it as a text row. */
+export const rows = {
+  pick(el, {value, choices, choose}) {
+    let cur = value;
+    const draw = () => {
+      el.innerHTML = '';
+      [...choices, ['zz', 'Not listed']].forEach(([v, label], i) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'tpick'; b.textContent = label; b.setAttribute('aria-pressed', String(v === cur));
+        b.onclick = () => { cur = v; choose(v); draw(); el.children[i].focus(); };
+        el.appendChild(b);
+      });
+    };
+    draw();
+    return () => { el.innerHTML = ''; };
+  },
+  broken() { throw new Error('test row that fails to draw'); },
+};
+
+export default function start(k,{canvas,audio,settings,onScore,onGameOver}){
   let t=0,score=0,playing=false;
   const tap=()=>{
     if(!playing)return;
@@ -15,7 +35,7 @@ export default function start(k,{canvas,audio,onScore,onGameOver}){
     update(dt){t+=dt},
     draw(){k.drawText({text:'Tap to score',pos:k.vec2(k.width()/2,k.height()/2),size:24,anchor:'center',color:k.rgb(230,230,230)})},
     phase(p){playing=p==='play'},
-    state(){return {t,score}},
+    state(){return {t,score,settings}},
     destroy(){canvas.removeEventListener('pointerdown',tap);canvas.removeEventListener('keydown',key)},
   };
 }
