@@ -171,13 +171,13 @@ Decided in a Q&A with the author on 2026-12-19 and 2026-12-20, from the visual i
 - **Glow (28):** a soft glow in each ship's colour (amber or pale blue), so the ship is always easy to find.
 - **Nav lights (29):** small lights at the tips, blinking in turn; with reduced motion they hold still (the agent's choice, confirmed by the author).
 - **Colours:** each ship's own, from the prototype; never the enemy teal, and the strikes' amber and the enemy shots' red only as small details.
-- **Stasis tour:** the ship looks as anywhere else; the swing ring stays as today. A dead-gun look (idea 45) waits in `POSTPONED.md`.
+- **Stasis tour, the dead gun (45):** the turret and its barrels point forward along the nose, stop aiming and turn grey; no cross (author, 2026-12-20, moved from `POSTPONED.md` into the first build). Otherwise the ship looks as anywhere else, and the swing ring stays as today.
 - **Hurt:** the ship blinks during the hurt grace, as the disc does.
 - **Which ship (Settings):** a "Ship" row in Settings: **Random** (the default) and the ten ships by name, text only. Random picks a new ship for each run from the run's seed, through the looks generator, so the same seed always flies the same ship. A ship the player picks stays until they change it. Like every game option, it applies from the next run (`../README.md` 4.8). Pictures of the ships on the settings buttons wait in `POSTPONED.md`.
 - **Its name:** the tour 1 banner names the ship ("TOUR 1 · DART"), so a player on Random can find it in Settings later.
 - **Best score:** one for all ships; a ship changes only the look.
 - **Tests:** a Node test that Random gives the same ship for the same seed and only ever one of the ten; a browser scenario that a ship picked in Settings is the ship of the next run, and one that Random is the default. No tests on how the ships look or on their sizes.
-- **Build:** two pull requests. First the ten ships with Random per run, the facing, flame, upgrade parts, glow, nav lights and the travel turn; the author plays it. Then the Settings row and the banner name. The settings panel itself may change first (`../README.md` 4.8, "Planned: the settings panel"); the second pull request uses whichever panel is there then.
+- **Build:** two pull requests. First the ten ships with Random per run, the facing, flame, upgrade parts, glow, nav lights, the travel turn and the dead gun in stasis; the author plays it. Then the Settings row and the banner name. The settings panel itself may change first (`../README.md` 4.8, "Planned: the settings panel"); the second pull request uses whichever panel is there then.
 
 ## 5. Decorative frame
 `frame.css`, loaded only when the game opens. CSS and inline SVG only.
