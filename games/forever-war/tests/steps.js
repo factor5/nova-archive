@@ -6,7 +6,7 @@
 // "fast" and "very fast" both run at test speed 30: each Phaser frame is costly in the test browser, so fewer frames per run.
 import { expect } from '@playwright/test';
 import { Given } from '../../../tests/fixtures.js';
-import { state, phase, startPlaying, frames, waitGame, FAST, FRAME } from '../../../tests/steps/games.js';
+import { state, phase, startPlaying, frames, waitGame, setting, FAST, FRAME } from '../../../tests/steps/games.js';
 import T from '../sim/tuning.js';
 import { shipFor } from '../scenes/ships.js';
 
@@ -196,7 +196,7 @@ Given(/^the run flies the ship "([^"]+)"$/, async ({ env }, name) => {
 /** GM-119: the Ship stepper (README 4.10). "Next ship" steps through every choice once and back to the first; each choice shows
  *  in the row (data-choice) and its picture canvas is not blank. The wiring to scenes/ships.js, not how a ship looks. */
 Given(/^stepping through every "([^"]+)" choice shows each one with a picture$/, async ({ env }, name) => {
-  const row = env.page.locator(`#gPanel .gset[aria-label="${name}"]`);
+  const row = env.page.locator(setting(name));
   const count = await row.locator('.lts-dots button').count();
   expect(count, 'a dot per choice').toBeGreaterThan(1);
   const first = await row.getAttribute('data-choice');

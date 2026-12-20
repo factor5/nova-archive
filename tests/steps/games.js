@@ -336,7 +336,7 @@ Given(/^the Game panel is in view$/, async ({ env }) => {
 // ---------------------------------------------------------------- settings panel
 // One row per setting (GM-21, GM-44 and the games' own settings scenarios). Text and custom rows alike carry the label of their
 // current choice in data-choice (the engine sets it), and their controls are named by the choices' labels (GM-117, GM-118).
-const setting = name => `#gPanel .gset[aria-label="${name}"]`;
+export const setting = name => `#gPanel .gset[aria-label="${name}"]`;
 
 Given(/^the setting "([^"]+)" is "([^"]+)"$/, async ({ env }, name, v) => {
   await expect(env.page.locator(`${GAME}[data-panel=settings]`)).toHaveCount(1);
