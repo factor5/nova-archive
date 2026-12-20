@@ -102,11 +102,11 @@ flowchart TB
 - **Any number of custom rows:** one per setting marked custom.
 - **Values stay listed choices;** the engine checks every value against `game.json` and every choice keeps its text label (accessible name, fallback, book page, tests).
 - **Safety nets:** a repo check fails a PR where the `"row": "custom"` mark and the exported rows disagree; at run time a missing or throwing custom row is drawn as a text row.
-- **Layout (variant C):** two panes (shared left, game right in landscape; stacked upright), Done beside the heading in landscape, one game row per line, no row sizes. `.gsets.many` and `.gset.gwrap` go. A custom row picks its own height.
+- **Layout (variant C):** two panes (shared left, game right in landscape; stacked upright), Done beside the heading in landscape, one game row per line, no row sizes. `.gsets.many` and `.gset.gwrap` go. A custom row picks its own height. (Landscape changed 2026-12-20 after the author's playtest: the panes stay stacked and Done at the bottom on a phone on its side too.)
 - **Long Tour's Ship** is a custom row: a stepper with one big ship picture, arrows, a dot per choice, each ship drawn into a small canvas from the same designs in `games/forever-war/scenes/ships.js`.
 - **One custom row sets one setting;** it cannot block Done or Escape.
-- **Fitting is the game's job:** each game's panel must fit a landscape phone, checked by a scenario; the engine's scrolling is only a safety net.
-- **`frame.css` restyles the look only** (colours, fonts, borders, backgrounds, buttons); the panes' and rows' placement stays the engine's. The landscape rule hiding `.gpanel::before` moves from `shell.css` into each game's `frame.css`.
+- **Fitting is the game's job:** each game's panel must fit a landscape phone, checked by a scenario; the engine's scrolling is only a safety net. (Changed 2026-12-20: fitting is checked upright only; on its side the panel may scroll.)
+- **`frame.css` restyles the look only** (colours, fonts, borders, backgrounds, buttons); the panes' and rows' placement stays the engine's. The landscape rule hiding `.gpanel::before` moves from `shell.css` into each game's `frame.css` (removed altogether 2026-12-20: the ornament shows on its side too).
 - **Done returns to the screen that opened Settings**, focus back on its Settings button; saved playtest values are kept while the tools are off; one difficulty module serves the engine and the app.
 
 ### The life of a custom row
@@ -142,9 +142,9 @@ sequenceDiagram
 | Text row | Engine | Engine |
 | A row with pictures | impossible | Game (custom row) |
 | Taps and keys inside that row | n/a | Game |
-| Placing the rows | Engine (two panes, one row per line; built in PR 2) | Engine (two panes, one row per line) |
-| Fitting a landscape phone | Game (checked by a scenario; built in PR 2); engine scrolls as a safety net | Game (checked by a scenario); engine scrolls as a safety net |
-| `.gpanel::before` in landscape | Each game's `frame.css` (built in PR 2) | Each game's `frame.css` |
+| Placing the rows | Engine (two panes stacked, one row per line; built in PR 2, stacked on its side too since 2026-12-20) | Engine (two panes stacked, one row per line) |
+| Fitting the phone | Game, upright (checked by a scenario); on its side the panel scrolls (2026-12-20) | Game, upright (checked by a scenario); on its side the panel scrolls |
+| `.gpanel::before` in landscape | Shown as upright; no game hides it (2026-12-20) | Shown as upright |
 | Difficulty levels and names | One engine module, imported by the app (built in PR 1) | One engine module, imported by the app |
 | "From the next run", test runs, best per difficulty | Engine | Engine |
 | Using the values in play | Game | Game |

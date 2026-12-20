@@ -45,7 +45,7 @@ export function shipRow(el, {value, choices, choose}) {
   };
   el.addEventListener('click', click);
   el.addEventListener('keydown', onKey);
-  const resized = new ResizeObserver(show);   // the picture's size can change (a wider or narrower panel): draw it sharp again
+  const resized = new ResizeObserver(show);   // drawn sharp once the panel lays the picture out, and again if its size ever changes
   resized.observe(cv);
   show();
   return () => {

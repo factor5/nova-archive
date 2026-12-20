@@ -401,7 +401,7 @@ Given(/^the game panel fits without scrolling$/, async ({ env }) => {
   expect(d[0] <= 1 && d[1] <= 1, JSON.stringify({ d, viewport: env.page.viewportSize() })).toBe(true);
 });
 
-// a Settings panel on a phone on its side looks as upright (../games/README.md 4.6): the panes stacked, shared first, Done below them
+// a Settings panel on a phone on its side looks as upright (../../games/README.md 4.6): the panes stacked, shared first, Done below them
 Given(/^the Settings panes are stacked with Done below them$/, async ({ env }) => {
   const r = await env.page.evaluate(() => {
     const box = (q) => { const e = document.querySelector('#gPanel ' + q); return e && e.getBoundingClientRect(); };
@@ -419,6 +419,13 @@ Given(/^the game panel stays on the screen and scrolls to Done$/, async ({ env }
   const done = env.page.locator('#gPanel .gacts .gbtn', { hasText: 'Done' });
   await done.scrollIntoViewIfNeeded();
   await expect(done).toBeInViewport();
+});
+
+// a start, pause or game-over panel on a phone on its side keeps its buttons in a column, as upright (../../games/README.md 4.6)
+Given(/^the game panel's buttons are in a column$/, async ({ env }) => {
+  const tops = await env.page.evaluate(() => [...document.querySelectorAll('#gPanel .gacts .gbtn')]
+    .filter((b) => b.offsetParent).map((b) => b.getBoundingClientRect().top));
+  expect(tops.length > 1 && tops.every((t, i) => i === 0 || t > tops[i - 1]), JSON.stringify(tops)).toBe(true);
 });
 
 // ---------------------------------------------------------------- playtest tools (About page): the games' extra settings for testing
