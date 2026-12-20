@@ -46,6 +46,11 @@ _Avoid_: Level, map, stage, background
 
 ### In play
 
+**Ship**:
+What the soldier flies in fights and in **travel**: one of ten designs (Dart to Vector), the same for the whole **run**. The Settings row **Ship** picks one, or **Random**, a new one for each **run** from its seed. Looks only.
+_Avoid_: Player, avatar, suit, disc
+
+
 **Strike**:
 An enemy bombardment of one circle of the field: first a harmless warning, then live for a moment, when it costs armour to be inside. None in a **stasis tour**.
 _Avoid_: Hazard, bomb, zone, airstrike
@@ -55,7 +60,7 @@ The strikes that show together: one aimed near the soldier, plus random ones as 
 _Avoid_: Wave, salvo, barrage
 
 **Tour banner**:
-The words that name a **tour** as it starts ("TOUR 3", or the stasis field's warning) and fade soon after.
+The words that name a **tour** as it starts ("TOUR 3", or the stasis field's warning) and fade soon after; the first names the **ship** too ("TOUR 1 · DART").
 _Avoid_: Title card, announcement, splash
 
 **HUD**:
