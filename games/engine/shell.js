@@ -150,11 +150,11 @@ export async function open(g,opts){
       `<button type="button" class="gbtn${v===cur?'':' ghost'}" data-g="set" data-k="${esc(id)}" data-v="${esc(JSON.stringify(v))}" aria-pressed="${v===cur}">${esc(l)}</button>`).join('')}</span></div>`;
   }
   const ONOFF=[[true,'On'],[false,'Off']];
-  const shared=d=>d.id==='difficulty';   // the shared settings the engine adds to defs; the rest are the game's
+  const isShared=d=>d.id==='difficulty';   // Difficulty is the one shared setting in defs (Sound and Vibration are the engine's own); the rest are the game's
   function showSettings(focus){
-    const own=defs.filter(d=>!shared(d)),rowOf=d=>row(d.id,d.label||d.id,d.options,cfg[d.id]);
-    panel.innerHTML=`<h2>Settings</h2><div class="gsets"><div class="gpane gshared">${row('sound','Sound',ONOFF,audio.sound)}${audio.canVibrate?row('vibrate','Vibration',ONOFF,audio.vibration):''}${defs.filter(shared).map(rowOf).join('')}</div>${
-      own.length?`<div class="gpane ggame">${own.map(rowOf).join('')}</div>`:''}</div>
+    const gameDefs=defs.filter(d=>!isShared(d)),defRow=d=>row(d.id,d.label||d.id,d.options,cfg[d.id]);
+    panel.innerHTML=`<h2>Settings</h2><div class="gsets"><div class="gpane gshared">${row('sound','Sound',ONOFF,audio.sound)}${audio.canVibrate?row('vibrate','Vibration',ONOFF,audio.vibration):''}${defs.filter(isShared).map(defRow).join('')}</div>${
+      gameDefs.length?`<div class="gpane ggame">${gameDefs.map(defRow).join('')}</div>`:''}</div>
       <div class="gacts"><button type="button" class="gbtn big" data-g="done">Done</button></div>`;
     root.dataset.panel='settings';
     const f=focus&&panel.querySelector(`[data-k="${CSS.escape(focus.k)}"][data-v="${CSS.escape(focus.v)}"]`)||panel.querySelector('button');
