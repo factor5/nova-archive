@@ -1,6 +1,6 @@
 # Games' Settings panel: architecture
 
-A reference for how the games' Settings panel is built today and how the design decided so far changes it (2026-12-20). The decisions and their reasons live on the wayfinder map [Game settings panel](https://github.com/factor5/nova-archive/issues/162); this file only draws them. Once the map reaches its destination, the current-state rules are in `games/README.md` 4.8 and `games/engine/README.md` ("Settings"), and this file is updated with the build.
+A reference for how the games' Settings panel is built today and how the decided design changes it (2026-12-20). The decisions and their reasons live on the wayfinder map [Game settings panel](https://github.com/factor5/nova-archive/issues/162) and in [ADR 0002](adr/0002-settings-panel-game-rows-plug-in.md); the rules are in `games/README.md` 4.8 (with the build plan) and `games/engine/README.md` ("Settings"). This file only draws them; each build PR updates section 1 as it changes today's panel, and once the four have merged section 1 goes.
 
 Three layers, as everywhere in the games (`docs/adr/0001-phaser-and-three-layers.md`): the **app** (`js/games.js`, the only bridge), the **engine** (`games/engine/`), and one **game package** (`games/<slug>/`). Imports go one way: app → engine → game.
 
@@ -69,7 +69,7 @@ Rows affect the layout only on the engine's side: more than six rows gives a wid
 
 ## 2. The decided design
 
-Decided on the map's tickets: [Who draws the Settings panel](https://github.com/factor5/nova-archive/issues/164), [What a settings row can be beyond a text choice list](https://github.com/factor5/nova-archive/issues/165), [Where a game declares its settings](https://github.com/factor5/nova-archive/issues/166), [How the new Settings panel looks](https://github.com/factor5/nova-archive/issues/167).
+Decided on the map's tickets: [Who draws the Settings panel](https://github.com/factor5/nova-archive/issues/164), [What a settings row can be beyond a text choice list](https://github.com/factor5/nova-archive/issues/165), [Where a game declares its settings](https://github.com/factor5/nova-archive/issues/166), [How the new Settings panel looks](https://github.com/factor5/nova-archive/issues/167), [Which of today's Settings surprises the new contract keeps](https://github.com/factor5/nova-archive/issues/168).
 
 The layers and the storage stay. The engine keeps the panel; a game plugs **custom rows** into it. The one new link is the engine calling the game's row code.
 
@@ -101,7 +101,11 @@ flowchart TB
 - **Values stay listed choices;** the engine checks every value against `game.json` and every choice keeps its text label (accessible name, fallback, book page, tests).
 - **Safety nets:** a repo check fails a PR where the `"row": "custom"` mark and the exported rows disagree; at run time a missing or throwing custom row is drawn as a text row.
 - **Layout (variant C):** two panes (shared left, game right in landscape; stacked upright), Done beside the heading in landscape, one game row per line, no row sizes. `.gsets.many` and `.gset.gwrap` go. A custom row picks its own height.
-- **Long Tour's Ship** is a custom row: a stepper with one big ship picture, arrows, a dot per choice.
+- **Long Tour's Ship** is a custom row: a stepper with one big ship picture, arrows, a dot per choice, each ship drawn into a small canvas from the same designs in `games/forever-war/scenes/ships.js`.
+- **One custom row sets one setting;** it cannot block Done or Escape.
+- **Fitting is the game's job:** each game's panel must fit a landscape phone, checked by a scenario; the engine's scrolling is only a safety net.
+- **`frame.css` restyles the look only** (colours, fonts, borders, backgrounds, buttons); the panes' and rows' placement stays the engine's. The landscape rule hiding `.gpanel::before` moves from `shell.css` into each game's `frame.css`.
+- **Done returns to the screen that opened Settings**, focus back on its Settings button; saved playtest values are kept while the tools are off; one difficulty module serves the engine and the app.
 
 ### The life of a custom row
 
@@ -137,6 +141,9 @@ sequenceDiagram
 | A row with pictures | impossible | Game (custom row) |
 | Taps and keys inside that row | n/a | Game |
 | Placing the rows | Engine (grid, 6+ rows, wrap rule) | Engine (two panes, one row per line) |
+| Fitting a landscape phone | Engine (grid, scrolling) | Game (checked by a scenario); engine scrolls as a safety net |
+| `.gpanel::before` in landscape | Engine hides every game's | Each game's `frame.css` |
+| Difficulty levels and names | Engine and app, written twice | One engine module, imported by the app |
 | "From the next run", test runs, best per difficulty | Engine | Engine |
 | Using the values in play | Game | Game |
 
@@ -148,6 +155,6 @@ The author's idea (2026-12-20): "Each game should implement the settings and com
 - **B. The engine's panel, the game plugs in rows** (engine → a small row contract). **Chosen.** The engine knows nothing of ships, only the row interface.
 - **C. The game may take over the whole panel.** Turned down for the same reason as A.
 
-## 3. Still open
+## 3. Build
 
-On [Which of today's Settings surprises the new contract keeps](https://github.com/factor5/nova-archive/issues/168): today's quirks (saved playtest values, Done from game over, Escape on pause, focus after Done, the hidden-Vibration row count, the `.gpanel::before` rule, reserved ids and defaults, the difficulty list written twice), what happens when a game's rows don't fit, whether one custom row may set more than one setting, and what a game's `frame.css` may restyle in the panel. Moving each game and the tests are still unspecified on the map.
+Four pull requests, in order: Settings data (nothing on screen changes), panel layout (all four games move here), custom rows (proved on a test game), Long Tour's Ship stepper. The plan and the scenarios each adds are in `games/README.md` 4.8, "Build plan".
