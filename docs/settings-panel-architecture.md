@@ -62,7 +62,7 @@ sequenceDiagram
 
 Two stylesheets, the game's on top of the engine's:
 
-- `games/engine/shell.css` (engine, loaded once): the structure and a default look: the panel's place and width, rows, choice buttons, the landscape grid, the brown and gold default colours.
+- `games/engine/shell.css` (engine, loaded once): the structure and a default look: the panel's place and width, rows, choice buttons, the two panes and their landscape placement, the brown and gold default colours.
 - `games/<slug>/frame.css` (game, loaded if `game.json` has `frame`): the engine puts `game-<slug>` on the game layer, and every rule in the game's file starts with `.game-<slug>`, so it wins and touches only that game.
 
 A game styles the panel only by overriding the engine's class names. The hooks are listed in `games/engine/README.md` ("`frame.css`: decorative frame"), including the Settings parts (`.gsets`, `.gpane`, `.gset`, `.gsetl`, `.gseg`, `.gnote`, `.gbtn`); `games/README.md` 4.6 lists fewer. In practice games restyle colours and buttons (Long Tour's amber buttons, `games/forever-war/frame.css:38-39`), never the row layout. Nothing enforces that boundary; it is a convention. Each game that has a `.gpanel::before` ornament hides it in landscape in its own `frame.css` (PR 2; before, `shell.css` hid every game's).

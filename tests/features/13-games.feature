@@ -164,18 +164,18 @@ Feature: Book games: the shared game shell
     Then the game shows its start screen with "Start" and "Back to book"
 
   @GM-115
-  Scenario: Done and Escape go back to the screen that opened Settings, with focus on its Settings button
+  Scenario: Escape and Done go back to the screen that opened Settings, with focus on its Settings button
     Given I am playing the beta test game from its book page
     When I tap the game button "Pause"
     And I tap the game button "Settings"
-    And I tap the game button "Done"
+    And I press the key "Escape"
     Then the game is paused
     And the game button "Settings" has focus
     When I tap the game button "Resume"
     And I press the key "X"
     Then the game over screen shows the score and "Play again"
     When I tap the game button "Settings"
-    And I press the key "Escape"
+    And I tap the game button "Done"
     Then the game over screen shows the score and "Play again"
     And the game button "Settings" has focus
     When I tap the game button "← Book"
