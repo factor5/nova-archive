@@ -15,6 +15,15 @@ export const C = {
   blastHot: 0xfff4e0,  // the white-hot heart of every blast
   deadGun: 0x8a909a, deadGunDk: 0x4a4f58,   // the ship's dead gun in a stasis tour (README 4.10, idea 45): grey
 };
+/* The enemies' colours (README 4.11, idea 53), the same in every family: body, its dark, and the glowing core, at each of
+   the drift's years (C.enemy.drift in ../tuning.js), blended in between. hi is how far the body's highlight is mixed to
+   white. Never the ship's or the strikes' amber; red (C.warn) only for the ranged warning and the enemy shots. */
+export const ENEMY = {
+  stops: [{body: 0x60d6c4, dk: 0x1e5a54, core: 0xaaf0ff},    // teal, today's
+    {body: 0x5cc4ee, dk: 0x1a4766, core: 0xd0f6ff},          // cyan
+    {body: 0xb8acff, dk: 0x3a3070, core: 0xffffff}],         // white-violet
+  hi: 0.45,
+};
 export const css = n => '#' + n.toString(16).padStart(6, '0');
 /* A colour f of the way from a to b. */
 export const mix = (a, b, f) => {

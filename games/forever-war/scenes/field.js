@@ -1,7 +1,9 @@
 /* Long Tour: the field, as a Phaser scene (README 4.7 and 10.6). It only draws: the state comes from the glue (view.get()),
    and nothing here works out a rule. The camera shows the world with its shorter side 360 units (the engine's fit()), the
    same world the simulation plays in. Phaser is passed in by the engine, never imported (DI-17).
-   Enemy traits are shown by shape as well as colour: diamond, arrowhead, ring, pulsing core, double body.
+   The enemies (README 4.11, scenes/enemies.js): the run's family, its stage and colour drift by the years; each warps in, the
+   ranged one turns its barrel and warns with a red sight line, the shield cracks. Worked out here from frame to frame by the
+   enemy's id (marks), never in the simulation.
    The stars, the skies and the screen shake are looks only, from their own seeded generator (look.js), never the rules' streams.
    Skies (README 4.9): each tour's system (star, planets, nebulae) behind the field, in three depths that shift a
    little against the player (none with reduced motion or in a stasis tour, whose sky is drained to violet and frozen). While
@@ -19,6 +21,7 @@
 import * as S from '../sim/index.js';
 import {C, SKY, looks, mix, system, stage, war} from './look.js';
 import {drawShip, glowOf} from './ships.js';
+import {drawEnemy, palette, stageOf} from './enemies.js';
 
 const T = S.tuning;
 const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
@@ -84,6 +87,8 @@ export function fieldScene(Phaser, view) {
       this.shipGlow = this.add.image(0, 0, 'lt-glow').setVisible(false);
       this.shipG = this.add.graphics();
       this.helm = {h: -Math.PI / 2, aim: -Math.PI / 2, flame: 0};   // nose up at the start of a run
+      this.marks = new Map();   // each enemy's looks by its id: {born, x, y, hd, aim, at, crack, seen}
+      this.frame = 0;
       this.shake = 0; this.shakes = view.shakes;
       this.refit = () => view.fit(this.cameras.main);
       this.refit();
@@ -123,7 +128,10 @@ export function fieldScene(Phaser, view) {
         g.fillStyle(C.warn, 0.25); g.fillCircle(b.x, b.y, 7);
         g.fillStyle(C.warn, 1); g.fillCircle(b.x, b.y, 3.5);
       }
-      for (const e of s.enemies) this.enemy(g, s, e, t);
+      this.frame++;
+      const EK = view.look.enemy, look = {mk: stageOf(s.years, EK), P: palette(s.years, EK)};
+      for (const e of s.enemies) this.enemy(g, s, e, t, look);
+      for (const [id, m] of this.marks) if (m.seen !== this.frame) this.marks.delete(id);
       g.lineStyle(2.5, C.amber, 1);
       for (const b of s.shots) {
         const l = Math.hypot(b.vx, b.vy) || 1;
@@ -480,31 +488,46 @@ export function fieldScene(Phaser, view) {
       }
     }
 
-    enemy(g, s, e, t) {
-      const r = e.r, a = Math.atan2(s.player.y - e.y, s.player.x - e.x);
-      const shape = (pts, fill, line) => {
-        g.fillStyle(fill, 1); g.fillPoints(pts, true);
-        g.lineStyle(1.5, line, 1); g.strokePoints(pts, true, true);
-      };
-      const disc = (x, y, rr, fill, line) => {
-        g.fillStyle(fill, 1); g.fillCircle(x, y, rr);
-        g.lineStyle(1.5, line, 1); g.strokeCircle(x, y, rr);
-      };
-      const at = (ang, d) => ({x: e.x + Math.cos(ang) * d, y: e.y + Math.sin(ang) * d});
-      if (e.kind === 'fast') shape([at(a, r * 1.5), at(a + 2.5, r), at(a - 2.5, r)], C.enemy, C.ink);
-      else if (e.kind === 'shielded') {
-        disc(e.x, e.y, r, C.enemyDk, C.enemy);
-        if (e.hp > 1) { g.lineStyle(2.5, C.shield, 1); g.strokeCircle(e.x, e.y, r + 4); }
-      } else if (e.kind === 'ranged') {
-        shape([0, 1, 2, 3, 4, 5].map(i => at(i * 1.047, r)), C.enemyDk, C.enemy);
-        const warn = !s.stasis && e.fireT < T.ranged.warn;   // a pulsing red core before a shot
-        g.fillStyle(warn ? C.warn : C.enemy, 1);
-        g.fillCircle(e.x, e.y, warn ? 3 + 3 * (1 - e.fireT / T.ranged.warn) + Math.sin(t * 30) : 3);
-      } else if (e.kind === 'splitter') {
-        disc(e.x - r * 0.35, e.y, r * 0.7, C.enemy, C.ink);
-        disc(e.x + r * 0.35, e.y, r * 0.7, C.enemy, C.ink);
-      } else if (e.kind === 'piece') disc(e.x, e.y, r, C.enemy, C.ink);
-      else shape([{x: e.x, y: e.y - r * 1.2}, {x: e.x + r, y: e.y}, {x: e.x, y: e.y + r * 1.2}, {x: e.x - r, y: e.y}], C.enemy, C.ink);
+    /* One enemy (README 4.11): the run's family at the years' stage and colour (look). Its marks, kept by its id: when and where it
+       came in (the warp-in grows its drawing and shows a ripple there; a splitter's piece comes from a kill and shows at once),
+       a ranged one's hull heading (the way it came in) and barrel angle (turned to the player at C.enemy.barrelTurn), and when
+       its shield cracked. The rules do not wait for the warp-in: the enemy can be shot from its first frame. */
+    enemy(g, s, e, t, {mk, P}) {
+      const K = view.look.enemy, still = view.reducedMotion, a = Math.atan2(s.player.y - e.y, s.player.x - e.x);
+      let m = this.marks.get(e.id);
+      if (!m) { m = {born: e.kind === 'piece' ? -Infinity : t, x: e.x, y: e.y, hd: a, aim: a, at: t, crack: null}; this.marks.set(e.id, m); }
+      m.seen = this.frame;
+      if (e.kind === 'shielded' && e.hp < e.maxHp && m.crack == null) m.crack = t;
+      const age = t - m.born, k = still ? 1 : clamp01(age / K.warpIn);
+      if (!still && age < K.ripple.seconds) {   // the warp ripple: two rings in its colour where it came in
+        const R = K.ripple, f = age / R.seconds;
+        for (const lag of [0, R.gap]) {
+          const ff = f - lag;
+          if (ff > 0 && ff < 1) { g.lineStyle(R.lw, P.core, 0.7 * (1 - ff)); g.strokeCircle(m.x, m.y, R.from + R.grow * ff); }
+        }
+      }
+      let face = a, aim = 0, warn = 0;
+      if (e.kind === 'ranged') {
+        m.aim = turn(m.aim, a, K.barrelTurn * Math.max(0, t - m.at));
+        face = m.hd; aim = m.aim - m.hd;
+        if (!s.stasis && e.fireT < T.ranged.warn) {   // the warning: a red dashed sight line to the player
+          warn = 1 - e.fireT / T.ranged.warn;
+          this.dashed(g, e.x, e.y, s.player.x, s.player.y, C.warn, 0.15 + 0.5 * warn, K.sight);
+        }
+      }
+      m.at = t;
+      drawEnemy(g, view.family, e.kind, {r: e.r, x: e.x, y: e.y, a: face, k, mk, P, t, seed: (e.id * 2.399) % 9, still, aim, warn,
+        shield: e.kind === 'shielded' ? e.hp : 0, crackAge: m.crack == null ? 9 : t - m.crack}, K);
+    }
+
+    /* A dashed line from (x1, y1) to (x2, y2): dashes and gaps D.dash long. */
+    dashed(g, x1, y1, x2, y2, c, al, D) {
+      const L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / (L || 1), uy = (y2 - y1) / (L || 1);
+      g.lineStyle(D.lw, c, al);
+      for (let u = 0; u < L; u += D.dash * 2) {
+        const v = Math.min(L, u + D.dash);
+        g.lineBetween(x1 + ux * u, y1 + uy * u, x1 + ux * v, y1 + uy * v);
+      }
     }
   };
 }

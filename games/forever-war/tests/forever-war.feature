@@ -98,6 +98,11 @@ Feature: Long Tour (The Forever War)
     Then the setting "Ship" is a custom row
     And stepping through every "Ship" choice shows each one with a picture
 
+  @GM-121
+  Scenario: A run meets one enemy family, picked from the seed
+    Given I am playing "Long Tour" from the The Forever War book page
+    Then the run meets the enemy family its seed picks
+
   @GM-32 @manual
   Scenario: Playtest on the phone (Motorola Edge 30)
     Given the installed app with games (beta) switched on

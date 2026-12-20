@@ -7,8 +7,9 @@
    and the places the extras hang from: engines and nav lights (top half, mirrored), the turret, the fins' root (rear x, half
    width) and two armour plate spots (top half, mirrored). Sizes of the extras (flame, barrels, fins, plates, glow, blink)
    are in ../tuning.js (C.ship); first guesses for the author's playtests, not tested. Phaser is never imported here: the
-   field passes in its Graphics. */
+   field passes in its Graphics, drawn on with the shared pen (pen.js). */
 import {C, SKY, looks, mix} from './look.js';
+import {pen} from './pen.js';
 
 const WHITE = 0xffffff;
 /* Mirror a top half (points from the nose round to the tail, y >= 0) into a whole outline. */
@@ -115,34 +116,6 @@ export const shipFor = seed => SHIPS[Math.floor(looks((seed ^ SHIP_SALT) | 0)() 
 
 /* The ship's colour for its glow (the field draws the glow as an image under the ship). */
 export const glowOf = key => BY_KEY[key].c.glow;
-
-/* A pen that draws in ship units on Graphics g: placed at (ox, oy) and turned by a. Styles: f fill, fa its alpha, s line,
-   lw its width, sa its alpha. */
-function pen(g, ox, oy, a) {
-  const cs = Math.cos(a), sn = Math.sin(a);
-  const P = (x, y) => ({x: ox + x * cs - y * sn, y: oy + x * sn + y * cs});
-  const paint = (pts, {f, fa = 1, s, lw = 1, sa = 1}) => {
-    if (f != null) { g.fillStyle(f, fa); g.fillPoints(pts, true); }
-    if (s != null) { g.lineStyle(lw, s, sa); g.strokePoints(pts, true, true); }
-  };
-  return {
-    P,
-    poly: (pts, st) => paint(pts.map(([x, y]) => P(x, y)), st),
-    ell: (x, y, rx, ry, st) => paint(Array.from({length: 20}, (_, i) => {
-      const u = i / 20 * Math.PI * 2;
-      return P(x + Math.cos(u) * rx, y + Math.sin(u) * ry);
-    }), st),
-    circ(x, y, r, {f, fa = 1, s, lw = 1, sa = 1}) {
-      const p = P(x, y);
-      if (f != null) { g.fillStyle(f, fa); g.fillCircle(p.x, p.y, r); }
-      if (s != null) { g.lineStyle(lw, s, sa); g.strokeCircle(p.x, p.y, r); }
-    },
-    line(x1, y1, x2, y2, c, lw, al = 1) {
-      const p = P(x1, y1), q = P(x2, y2);
-      g.lineStyle(lw, c, al); g.lineBetween(p.x, p.y, q.x, q.y);
-    },
-  };
-}
 
 /* Draw ship key on g at (x, y). h: the nose's heading; aim: the turret's angle; flame: 0 to 1 (the move amount, or travel's
    braking); up: upgrade counts by the simulation's keys; t: play time (the flame's flicker and the nav lights' blink);
