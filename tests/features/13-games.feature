@@ -186,7 +186,7 @@ Feature: Book games: the shared game shell
     And the game button "Settings" has focus
 
   @GM-120 @mobile
-  Scenario: A Settings panel with only the shared rows fits a phone upright, and on its side looks the same
+  Scenario: A Settings panel with only the shared rows fits a phone upright, and on its side it and the pause screen look the same
     Given I am playing the released test game from its book page
     When I tap the game button "Pause"
     And I tap the game button "Settings"
@@ -195,6 +195,8 @@ Feature: Book games: the shared game shell
     When I turn the phone to landscape
     Then the Settings panes are stacked with Done below them
     And the game panel stays on the screen and scrolls to Done
+    When I tap the game button "Done"
+    Then the game panel's buttons are in a column
 
   @GM-116
   Scenario: With the playtest tools off, a change in Settings keeps a saved playtest value and drops values the game does not offer
