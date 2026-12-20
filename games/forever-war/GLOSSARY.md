@@ -50,6 +50,13 @@ _Avoid_: Level, map, stage, background
 What the soldier flies in fights and in **travel**: one of ten designs (Dart to Vector), the same for the whole **run**. The Settings row **Ship** picks one, or **Random**, a new one for each **run** from its seed. Looks only.
 _Avoid_: Player, avatar, suit, disc
 
+**Enemy family**:
+One of four designs of all the enemies (hard geometry, carapace, drones, crystal), the same for the whole **run**, picked from its seed. Never named to the player and never a setting. Looks only.
+_Avoid_: Faction, race, skin, theme
+
+**Mark**:
+How advanced the enemies look, Mk I, Mk II or Mk III, by the **years** of the **run**; each **mark** adds parts, lights and a brighter core. Looks only.
+_Avoid_: Stage (the sky's age), tier, level, version
 
 **Strike**:
 An enemy bombardment of one circle of the field: first a harmless warning, then live for a moment, when it costs armour to be inside. None in a **stasis tour**.

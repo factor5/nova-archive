@@ -95,7 +95,7 @@ The panel layout is the shared shell's (`engine/shell.js`) and the same for ever
 47. **DONE** **S** One clear silhouette per trait: basic a triangle, fast a thin dart, shielded a hexagon, ranged a turret with a barrel, splitter two halves joined at a seam.
 48. **DONE** **S** Shields as a hex bubble that cracks after the first hit.
 49. **DONE** **S** The ranged enemy's barrel turns to aim, with a sight line during the warning.
-50. **DONE** **S** The splitter's seam glows and widens as it takes damage.
+50. **DONE** **S** The splitter's seam glows and widens as it takes damage. Built as a seam that glows and pulses, brighter at later marks; it never widens, as a splitter has one hit point (`README.md` 4.11).
 51. **DONE** **S** Enemies arrive through a small warp ripple at the edge instead of just appearing.
 52. **DONE** **S** A slight wobble, or blinking lights, so they look alive.
 53. **DONE** **M** Enemy colour drifts with the years (teal, then cyan, then white-violet), so every jump visibly changes them.

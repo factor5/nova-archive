@@ -21,7 +21,7 @@
 import * as S from '../sim/index.js';
 import {C, SKY, looks, mix, system, stage, war} from './look.js';
 import {drawShip, glowOf} from './ships.js';
-import {drawEnemy, palette, stageOf} from './enemies.js';
+import {drawEnemy, palette, markOf} from './enemies.js';
 
 const T = S.tuning;
 const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
@@ -129,7 +129,7 @@ export function fieldScene(Phaser, view) {
         g.fillStyle(C.warn, 1); g.fillCircle(b.x, b.y, 3.5);
       }
       this.frame++;
-      const EK = view.look.enemy, look = {mk: stageOf(s.years, EK), P: palette(s.years, EK)};
+      const EK = view.look.enemy, look = {mk: markOf(s.years, EK), P: palette(s.years, EK)};
       for (const e of s.enemies) this.enemy(g, s, e, t, look);
       for (const [id, m] of this.marks) if (m.seen !== this.frame) this.marks.delete(id);
       g.lineStyle(2.5, C.amber, 1);
@@ -516,8 +516,9 @@ export function fieldScene(Phaser, view) {
         }
       }
       m.at = t;
-      drawEnemy(g, view.family, e.kind, {r: e.r, x: e.x, y: e.y, a: face, k, mk, P, t, seed: (e.id * 2.399) % 9, still, aim, warn,
-        shield: e.kind === 'shielded' ? e.hp : 0, crackAge: m.crack == null ? 9 : t - m.crack}, K);
+      const seed = (e.id * 2.399) % 9;   // its own phase for the alive motion (the golden angle spreads them apart)
+      drawEnemy(g, view.family, e.kind, {r: e.r, x: e.x, y: e.y, a: face, k, mk, P, t, seed, still, aim, warn,
+        shield: e.kind === 'shielded' ? e.hp : 0, crackAge: m.crack == null ? Infinity : t - m.crack}, K);
     }
 
     /* A dashed line from (x1, y1) to (x2, y2): dashes and gaps D.dash long. */

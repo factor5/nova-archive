@@ -9,7 +9,8 @@
    family: the shield's hex bubble that cracks (idea 48), the ranged enemy's turning barrel and red warning (49), the
    splitter's glowing seam (50) and the alive motion (52): rocking, blinking lights, spinning rotors and rings, beating wings
    and mandibles, a pulsing core. With reduced motion none of it moves and the lights stay lit. Numbers are in ../tuning.js
-   (C.enemy); how they look is checked by the author's playtests, not by tests. Phaser is never imported: the field passes
+   (C.enemy), the shared parts' rates included; each family's own motion (a rotor's spin, a wing's beat) is part of its
+   drawing, like its shapes. How they look is checked by the author's playtests, not by tests. Phaser is never imported: the field passes
    in its Graphics, drawn on with the shared pen (pen.js). */
 import {C, ENEMY, looks, mix} from './look.js';
 import {pen} from './pen.js';
@@ -30,8 +31,8 @@ const quad = ([x0, y0], [cx, cy], [x1, y1], n = 8) => Array.from({length: n + 1}
 const rrect = (x, y, w, h, r) => [[x + w - r, y + r, -Math.PI / 2], [x + w - r, y + h - r, 0], [x + r, y + h - r, Math.PI / 2], [x + r, y + r, Math.PI]]
   .flatMap(([cx, cy, a]) => arc(cx, cy, r, r, a, a + Math.PI / 2, 4));
 
-/* ---------- shared parts. o: {d (the pen), P (palette), mk (stage 0 to 2), live (moves: not reduced motion), t, seed, aim,
-   warn (0 to 1), shield (2 whole, 1 cracked), crackAge (seconds since it cracked), K (C.enemy)} ---------- */
+/* ---------- shared parts. o: {d (the pen), P (palette), mk (mark 0 to 2: Mk I to III), live (moves: not reduced motion), t, seed, aim,
+   warn (0 to 1), shield (2 whole, 1 cracked), crackAge (seconds since it cracked, Infinity if whole), K (C.enemy)} ---------- */
 
 /* A soft glow: three see-through circles, as the prototype's radial gradient (small, so cheap to fill). */
 function glow({d}, x, y, r, c, a) {
@@ -45,7 +46,7 @@ function lamp(o, x, y, c, i, r = 0.9) {
 }
 /* A glowing core that pulses; brighter at later stages; red and bigger while a ranged enemy warns. */
 function core(o, x, y, r) {
-  const w = o.warn, c = w ? mix(o.P.core, C.warn, Math.min(1, w * 1.6)) : o.P.core, pulse = o.live ? 0.85 + 0.15 * Math.sin(o.t * 5 + o.seed) : 1;
+  const w = o.warn, c = w ? mix(o.P.core, C.warn, Math.min(1, w * 1.6)) : o.P.core, pulse = o.live ? 0.85 + 0.15 * Math.sin(o.t * o.K.rate.core + o.seed) : 1;
   glow(o, x, y, r * (2.6 + 1.5 * w), c, 0.55 * pulse);
   o.d.circ(x, y, r * (1 + 0.5 * w), {f: c});
 }
@@ -53,11 +54,15 @@ function core(o, x, y, r) {
 function barrel(o, x, y, len, wd, twin) {
   const b = o.d.sub(x, y, o.aim);
   for (const off of twin ? [-1.3, 1.3] : [0]) { b.line(0, off, len, off, C.ink, wd + 1); b.line(0, off, len, off, o.P.hi, wd); }
+  warnTip(o, b, len);
+}
+/* The red glow at the tip of a ranged enemy's barrel while it warns (b: a pen along the barrel). */
+function warnTip(o, b, len) {
   if (o.warn > 0) b.circ(len, 0, 0.8 + o.warn * 1.4, {f: C.warn});
 }
 /* The splitter's seam (idea 50): it glows and pulses, brighter at later stages. Its one hit point means it never widens. */
 function seam(o, x0, x1, pts = [[x0, 0], [x1, 0]]) {
-  const pulse = o.live ? 0.6 + 0.4 * Math.sin(o.t * 4 + o.seed) : 1, w = 0.8 + o.mk * 0.5;
+  const pulse = o.live ? 0.6 + 0.4 * Math.sin(o.t * o.K.rate.seam + o.seed) : 1, w = 0.8 + o.mk * 0.5;
   o.d.path(pts, o.P.core, w * 3, 0.5 * pulse);
   o.d.path(pts, mix(o.P.core, WHITE, 0.5), w);
 }
@@ -74,7 +79,7 @@ function bubble(o, r) {
     }
     return;
   }
-  const fresh = Math.max(0, 1 - o.crackAge / o.K.crackFlash), fl = o.live ? 0.55 + 0.25 * Math.sin(o.t * 23) : 0.7;
+  const fresh = Math.max(0, 1 - o.crackAge / o.K.crackFlash), fl = o.live ? 0.55 + 0.25 * Math.sin(o.t * o.K.rate.crack) : 0.7;
   if (fresh) glow(o, 0, 0, R + 4, P.core, 0.5 * fresh);
   const lerp = (u, v, f) => [u[0] + (v[0] - u[0]) * f, u[1] + (v[1] - u[1]) * f];
   hexes.forEach((u, i) => {   // two edges broken
@@ -274,7 +279,7 @@ const DESIGNS = [
       const b = d.sub(0, 0, o.aim);   // its barrel is a shard
       b.poly([[11, 0], [3, 1.8], [-1, 0], [3, -1.8]], {f: P.core, fa: 0.75, s: P.hi, lw: 0.6});
       if (mk >= 2) b.poly([[9, 0], [5, 0.9], [3, 0], [5, -0.9]], {f: P.core});
-      if (o.warn > 0) b.circ(11, 0, 0.8 + o.warn * 1.4, {f: C.warn});
+      warnTip(o, b, 11);
       core(o, 0, 0, mk >= 1 ? 1.6 : 1.1);
     },
     splitter(o) {   // cracked along a zigzag
@@ -302,8 +307,8 @@ const BY_KEY = Object.fromEntries(DESIGNS.map(d => [d.key, d]));
 const FAMILY_SALT = 0x6a09e667;
 export const familyFor = seed => FAMILIES[Math.floor(looks((seed ^ FAMILY_SALT) | 0)() * FAMILIES.length)];
 
-/* The stage (idea 46): 0, 1 or 2 (Mk I, II, III) by the run's total years. */
-export const stageOf = (years, K) => years < K.stages[0] ? 0 : years < K.stages[1] ? 1 : 2;
+/* The mark (idea 46): 0, 1 or 2 (Mk I, II, III) by the run's total years. */
+export const markOf = (years, K) => years < K.marks[0] ? 0 : years < K.marks[1] ? 1 : 2;
 
 /* The enemies' colours at years (idea 53): blended between the drift's stops. */
 export function palette(years, K) {
@@ -317,15 +322,16 @@ export function palette(years, K) {
 
 /* Draw one enemy of family on g. kind: the simulation's (basic, fast, shielded, ranged, splitter, piece); r its hit circle
    (the shield's bubble sits round it); x, y its place; a the way it faces; k its size (warping in, 0 to 1, also its alpha);
-   mk its stage and P its palette (stageOf, palette); t play time; seed its own, for the alive motion; still: reduced motion;
+   mk its mark and P its palette (markOf, palette); t play time; seed its own, for the alive motion; still: reduced motion;
    aim: a ranged enemy's barrel, in its own frame; warn: its warning, 0 to 1; shield: hit points left of a shielded one;
-   crackAge: seconds since its shield cracked. K: C.enemy from ../tuning.js. */
-export function drawEnemy(g, family, kind, {r, x, y, a, k = 1, mk, P, t, seed, still, aim = 0, warn = 0, shield = 0, crackAge = 9}, K) {
+   crackAge: seconds since its shield cracked (Infinity while whole). K: C.enemy from ../tuning.js. */
+export function drawEnemy(g, family, kind, {r, x, y, a, k = 1, mk, P, t, seed, still, aim = 0, warn = 0, shield = 0, crackAge = Infinity}, K) {
   if (k <= 0) return;
   const live = !still;
   if (live) {   // alive (idea 52): a slight rock and drift
-    a += Math.sin(t * 2.3 + seed) * K.wobble.turn;
-    x += Math.sin(t * 1.7 + seed) * K.wobble.drift * k; y += Math.cos(t * 1.3 + seed) * K.wobble.drift * k;
+    const W = K.wobble;
+    a += Math.sin(t * W.rates[0] + seed) * W.turn;
+    x += Math.sin(t * W.rates[1] + seed) * W.drift * k; y += Math.cos(t * W.rates[2] + seed) * W.drift * k;
   }
   const o = {d: pen(g, x, y, a, k, k), P, mk, live, t, seed, aim, warn, shield, crackAge, K};
   BY_KEY[family][kind](o);
