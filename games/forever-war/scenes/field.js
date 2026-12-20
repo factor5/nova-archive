@@ -12,12 +12,21 @@
    along one side.
    Round 2, a colourful sky: rich colours under a dark veil, so the sky always stays darker than gameplay; planets lit from
    the star's side, a big planet in some systems, burning planets late in the war, a planet's or a base's edge, and a red
-   tint as the jump card shows. */
+   tint as the jump card shows.
+   The player's ship (README 4.10, scenes/ships.js): the run's ship, its nose turned the way it moves and its turret aimed at
+   the rifle's target (worked out here, not in the simulation), a flame with the move amount, its upgrades on it, a glow and
+   nav lights; in travel it turns tail to the new star and brakes; in a stasis tour its gun is dead. */
 import * as S from '../sim/index.js';
 import {C, SKY, looks, mix, system, stage, war} from './look.js';
+import {drawShip, glowOf} from './ships.js';
 
 const T = S.tuning;
 const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+/* Angle a turned towards b by at most max (radians), the short way round. */
+const turn = (a, b, max) => {
+  const d = ((b - a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+  return a + Math.max(-max, Math.min(max, d));
+};
 /* Glows (stars, the collapsar, fire, flashes) are one shared radial gradient texture (white at the centre to clear at the
    edge, GLOW_PX across), drawn as tinted images from a pool of GLOW_POOL, under the field's Graphics: one quad each, as
    stacked rings of see-through circles cost too much to fill on a slow GPU. */
@@ -71,6 +80,10 @@ export function fieldScene(Phaser, view) {
         this.skyG[m] = (...args) => { args[last] = veiled(args[last]); return raw(...args); };
       }
       this.g = this.add.graphics();
+      // the ship: its glow over the field (so it is always easy to find), then the ship on its own Graphics
+      this.shipGlow = this.add.image(0, 0, 'lt-glow').setVisible(false);
+      this.shipG = this.add.graphics();
+      this.helm = {h: -Math.PI / 2, ta: -Math.PI / 2, flame: 0};   // nose up at the start of a run
       this.shake = 0; this.shakes = view.shakes;
       this.refit = () => view.fit(this.cameras.main);
       this.refit();
@@ -93,7 +106,7 @@ export function fieldScene(Phaser, view) {
       }
       cam.setScroll(ox, oy);
 
-      g.clear(); this.skyG.clear();
+      g.clear(); this.skyG.clear(); this.shipG.clear();
       this.glowsUsed = 0;
       const fight = s.mode === 'fight';
       if (!(s.stasis && fight) && !view.reducedMotion) this.drift += delta / 1000 * this.time.timeScale;
@@ -121,13 +134,40 @@ export function fieldScene(Phaser, view) {
         const f = 1 - (t - s.swungAt) / view.look.swingShow;
         if (f > 0) { g.lineStyle(3 + 4 * f, C.player, f); g.strokeCircle(p.x, p.y, S.reach(s)); }
       }
-      if (s.mode === 'travel') this.thruster(g, s);
-      // the player: blinks while the armour recovers from a hit; shown in a fight and while travelling
-      if ((fight && !(p.hurtT > 0 && Math.floor(t * 12) % 2)) || s.mode === 'travel') {
-        g.fillStyle(C.amber, 0.25); g.fillCircle(p.x, p.y, T.playerR + 3);
-        g.fillStyle(C.player, 1); g.fillCircle(p.x, p.y, T.playerR);
-        g.lineStyle(2.5, C.amber, 1); g.strokeCircle(p.x, p.y, T.playerR);
+      // the player's ship: blinks while the armour recovers from a hit; shown in a fight and while travelling
+      this.steer(s, delta / 1000 * this.time.timeScale);
+      const shown = (fight && !(p.hurtT > 0 && Math.floor(t * 12) % 2)) || s.mode === 'travel', K = view.look.ship;
+      this.shipGlow.setVisible(shown);
+      if (shown) {
+        this.shipGlow.setPosition(p.x, p.y).setDisplaySize(K.glow.r * 2, K.glow.r * 2).setTint(glowOf(view.ship)).setAlpha(K.glow.a);
+        const H = this.helm;
+        drawShip(this.shipG, view.ship, {x: p.x, y: p.y, h: H.h, ta: H.ta, flame: H.flame, up: s.upgrades, t,
+          still: view.reducedMotion, dead: s.stasis && fight}, K);
       }
+    }
+
+    /* The ship's heading, turret and flame, worked out from frame to frame (dt in game seconds). In a fight the nose turns the
+       way the ship moves and keeps its heading when it stops; the turret turns to the rifle's target, or in a stasis tour
+       points along the nose (the dead gun). In travel the ship turns tail to the new star, braking, its turret along the nose,
+       and its flame dies down as it slows. */
+    steer(s, dt) {
+      const H = this.helm, K = view.look.ship, p = s.player;
+      if (s.mode === 'travel') {
+        const head = this.heading(s), r = K.travelTurn * dt;
+        H.h = turn(H.h, Math.atan2(p.y - head.y, p.x - head.x), r);
+        H.ta = turn(H.ta, H.h, r);
+        H.flame = 1 - this.travel(s).ease;
+        return;
+      }
+      if (s.mode !== 'fight') return;
+      const m = view.move();
+      if (m.amount > 0) H.h = turn(H.h, Math.atan2(m.y, m.x), K.turn * dt);
+      if (s.stasis) H.ta = H.h;
+      else {
+        const e = S.target(s);
+        if (e) H.ta = turn(H.ta, Math.atan2(e.y - p.y, e.x - p.x), K.turretTurn * dt);
+      }
+      H.flame += (m.amount - H.flame) * Math.min(1, dt * K.flameEase);
     }
 
     system(tour) {
@@ -396,16 +436,6 @@ export function fieldScene(Phaser, view) {
         const on = still ? 0.8 : 0.5 + 0.5 * Math.sin(t * (1 + l) * 2 + i);
         g.fillStyle(tint(SKY.baseLights[l < 0.5 ? 0 : 1]), on * a); g.fillCircle(m1.x, m1.y, 2);
       });
-    }
-
-    /* While travelling the ship brakes: its thruster faces the way of travel, towards the new star, and dies down as it slows. */
-    thruster(g, s) {
-      const p = s.player, head = this.heading(s), {ease} = this.travel(s), F = view.look.thruster;
-      const ang = Math.atan2(head.y - p.y, head.x - p.x), ux = Math.cos(ang), uy = Math.sin(ang);
-      const len = T.playerR + F.base + F.burn * (1 - ease) + (view.reducedMotion ? 0 : Math.sin(s.t * 40));   // a flicker, none with reduced motion
-      const bx = p.x + ux * (T.playerR - 2), by = p.y + uy * (T.playerR - 2);
-      g.fillStyle(SKY.thruster, 0.55);
-      g.fillTriangle(bx - uy * 4, by + ux * 4, bx + uy * 4, by - ux * 4, p.x + ux * len, p.y + uy * len);
     }
 
     /* A strike (README 4.8): while warning, a thin amber ring that fills inwards (with reduced motion it only shows); then,

@@ -11,7 +11,19 @@ export const C = {
   travelStream: 0.35,                // travel: how far towards the new star the stars start (a fraction of their distance to it)
   travelFadeOut: 0.3,                // travel: the part of it over which the last tour's system fades out
   nearStar: 1.4,                     // stars bigger than this (world units) are the near depth, the rest the far one
-  thruster: {base: 4, burn: 8},      // travel: the braking thruster's length past the ship, and how much more at full speed
+  /* The player's ship (README 4.10, scenes/ships.js): the prototype's sizes, in world units (the hit circle is 9). */
+  ship: {
+    turn: 9, turretTurn: 14, travelTurn: 5,   // how fast the nose, the turret and the travel turn swing round (rad/s)
+    flameEase: 10,                   // how fast the flame follows the move amount (per second)
+    flame: {base: 3, burn: 11, perSpeed: 0.15, w: 1.6, wPerSpeed: 0.4, flicker: 0.24},   // length base + burn x amount, x (1 +
+                                     // perSpeed per speed step); half width; how much it flickers
+    steps: 3,                        // each upgrade shows on the ship up to this many steps
+    barrel: {len: 5, perPierce: 1.3, w: 1, perDamage: 0.35, spread: 0.18, base: 2.2, basePerDamage: 0.2},   // barrels (spread
+                                     // in radians between them) and the turret's base radius
+    fin: 2.2, plate: [4, 1.8],       // how far each speed fin sits behind the last; an armour plate's length and width
+    glow: {r: 20, a: 0.4},           // the soft glow in the ship's colour (idea 28)
+    blink: 1.6,                      // how many times a second the nav lights swap
+  },
   /* A tour's system (scenes/look.js system()): sizes in world units, places in fractions of the play area, chances 0 to 1. */
   sky: {
     veil: 0.32,                      // round 2: the dark veil over the whole sky, so it stays darker than gameplay
