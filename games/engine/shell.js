@@ -142,19 +142,19 @@ export async function open(g,opts){
       <div class="gacts"><button type="button" class="gbtn big" data-g="resume">Resume</button><button type="button" class="gbtn" data-g="restart">Restart</button>${setBtn}${backBtn}</div>`;
     setPhase('paused');
   }
-  /* Settings panel, from the start, pause or game-over screen; the phase stays as it was. Every choice is a row of buttons (aria-pressed). */
+  /* Settings panel, from the start, pause or game-over screen; the phase stays as it was (README.md, Settings). Two panes: the
+     shared settings (Sound, Vibration, Difficulty), then the game's own; shell.css places them. Every choice is a button (aria-pressed). */
   let setFrom='start';
-  const WRAP=24;   // a row whose choices' labels add up to more characters than this wraps them onto more lines (.gset.gwrap)
   function row(id,name,options,cur){
-    const wrap=options.reduce((n,o)=>n+String(o[1]).length,0)>WRAP;
-    return `<div class="gset${options.length>4?' wide':''}${wrap?' gwrap':''}" role="group" aria-label="${esc(name)}"><span class="gsetl">${esc(name)}</span><span class="gseg">${options.map(([v,l])=>
+    return `<div class="gset" role="group" aria-label="${esc(name)}"><span class="gsetl">${esc(name)}</span><span class="gseg">${options.map(([v,l])=>
       `<button type="button" class="gbtn${v===cur?'':' ghost'}" data-g="set" data-k="${esc(id)}" data-v="${esc(JSON.stringify(v))}" aria-pressed="${v===cur}">${esc(l)}</button>`).join('')}</span></div>`;
   }
   const ONOFF=[[true,'On'],[false,'Off']];
+  const shared=d=>d.id==='difficulty';   // the shared settings the engine adds to defs; the rest are the game's
   function showSettings(focus){
-    const many=2+defs.length>6;   // sound, vibration and the game's settings: more than six rows get a wider layout in landscape
-    panel.innerHTML=`<h2>Settings</h2><div class="gsets${many?' many':''}">${row('sound','Sound',ONOFF,audio.sound)}${audio.canVibrate?row('vibrate','Vibration',ONOFF,audio.vibration):''}
-      ${defs.map(d=>row(d.id,d.label||d.id,d.options,cfg[d.id])).join('')}</div>
+    const own=defs.filter(d=>!shared(d)),rowOf=d=>row(d.id,d.label||d.id,d.options,cfg[d.id]);
+    panel.innerHTML=`<h2>Settings</h2><div class="gsets"><div class="gpane gshared">${row('sound','Sound',ONOFF,audio.sound)}${audio.canVibrate?row('vibrate','Vibration',ONOFF,audio.vibration):''}${defs.filter(shared).map(rowOf).join('')}</div>${
+      own.length?`<div class="gpane ggame">${own.map(rowOf).join('')}</div>`:''}</div>
       <div class="gacts"><button type="button" class="gbtn big" data-g="done">Done</button></div>`;
     root.dataset.panel='settings';
     const f=focus&&panel.querySelector(`[data-k="${CSS.escape(focus.k)}"][data-v="${CSS.escape(focus.v)}"]`)||panel.querySelector('button');
@@ -166,13 +166,22 @@ export async function open(g,opts){
     if(!defs.some(d=>d.id===key))return;
     cfg[key]=v;if(opts.saveSettings)opts.saveSettings(Object.assign({},held,cfg));ui.click();
   }
+  /* Done or Escape: back to the screen that opened Settings, focus on its Settings button. From the start screen a change starts a
+     fresh run (the screen names its difficulty); from the game-over screen Play again starts one; from the pause screen the run goes on. */
   function settingsDone(){
     if(setFrom==='paused')showPause();
-    else{if(setFrom==='over'||changed())newGame();showStart()}   // from the start or game-over screen: a fresh run, with the new settings
+    else if(setFrom==='over')showOver();
+    else{if(changed())newGame();showStart()}
+    const b=panel.querySelector('[data-g=settings]');if(b)b.focus({preventScroll:true});
   }
+  let ended=null;   // the last run's game-over screen: {reason, detail, test, isNew}, drawn again when Settings closes
   function over(reason,detail){
     const test=testRun(),isNew=!test&&opts.saveBest(score,runCfg.difficulty);
     if(isNew){bestNow=score;$('#gBest').textContent=score;ui.newBest()}
+    ended={reason,detail,test,isNew};showOver();
+  }
+  function showOver(){
+    const {reason,detail,test,isNew}=ended;
     const bl=hardness()?`Best (${levelName(runCfg.difficulty)})`:'Best';
     panel.innerHTML=`<h2>${esc(reason||'Game over')}</h2><p class="gbig">${label}: <b id="gFinal">${score}</b></p>${detail?`<p class="gdetail">${esc(detail)}</p>`:''}
       <p>${test?`<span class="gtest">${TESTNOTE}</span>`:isNew?'New best score!':bl+': '+bestNow}</p>${meta.tips&&meta.tips[reason]?`<p class="gtip">${esc(meta.tips[reason])}</p>`:''}

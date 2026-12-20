@@ -71,8 +71,8 @@ Feature: Spice Run (Dune)
     And I wait for the run to end
     And I tap the game button "Settings"
     And I tap the game button "Done"
-    Then the start screen says "Difficulty: Hard"
-    When I tap the game button "Start"
+    Then the game over screen shows the score and "Play again"
+    When I tap the game button "Play again"
     Then the game runs on "hard"
     And the score is 0
 

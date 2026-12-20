@@ -37,3 +37,6 @@
 .game-dune .gpanel .gbtn{background:#8a3f16;color:#fbe9c6;border-color:var(--d-gold)}
 .game-dune .gpanel .gbtn.ghost{background:transparent;color:#3a1f10;border-color:#8a4a1c}
 .game-dune .gbtn:focus-visible{outline-color:var(--d-spice)}
+
+/* landscape phone: no ornament above the panels, so they stay short enough to need no scrolling */
+@media (max-height:520px){.game-dune .gpanel::before{display:none}}

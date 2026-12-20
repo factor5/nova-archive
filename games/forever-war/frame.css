@@ -71,3 +71,6 @@
   .game-forever-war .ltc-line,.game-forever-war .ltc-intel{margin-top:4px}
   .game-forever-war .ltc-up{height:72px}
 }
+
+/* landscape phone: no ornament above the panels, so they stay short enough to need no scrolling */
+@media (max-height:520px){.game-forever-war .gpanel::before{display:none}}

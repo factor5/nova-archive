@@ -42,3 +42,6 @@
 .game-neuromancer .gpanel .gbtn{background:var(--f-cyan);color:var(--f-ink);border-color:var(--f-text)}
 .game-neuromancer .gpanel .gbtn.ghost{background:transparent;color:var(--f-text);border-color:var(--f-mute)}
 .game-neuromancer .gbtn:focus-visible{outline-color:var(--f-mag)}
+
+/* landscape phone: no ornament above the panels, so they stay short enough to need no scrolling */
+@media (max-height:520px){.game-neuromancer .gpanel::before{display:none}}

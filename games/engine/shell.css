@@ -27,23 +27,28 @@ html.game-open{overflow:hidden}
 .gpanel[hidden]{display:none}
 .gpanel h2{margin:0 0 10px;font-size:22px}.gpanel p{margin:8px 0;font-size:15px;line-height:1.4}.gpanel .gbig{font-size:20px}.gpanel .gbig+.gdetail{margin-top:-4px}
 .gacts{display:flex;flex-direction:column;gap:10px;margin-top:14px;align-items:stretch}
-/* settings panel: one row per setting, the choices as a row of buttons (the chosen one filled, aria-pressed) */
-.gsets{display:flex;flex-direction:column;gap:10px;text-align:left}
-.gset{display:flex;flex-direction:column;gap:4px}.gsetl{font-size:14px;font-weight:600}
-.gseg{display:flex;gap:6px}.gseg .gbtn{flex:1;padding:8px 6px;font-size:14px;min-width:0}
-/* a row with long labels (e.g. Long Tour's ten ships): three choices to a line, the row as wide as the panel */
-.gset.gwrap .gseg{flex-wrap:wrap}.gset.gwrap .gseg .gbtn{flex:1 0 calc(33.3% - 6px)}
+/* settings panel (../README.md 4.8): the shared pane (Sound, Vibration, Difficulty), then the game pane (the game's own settings),
+   one row per line, each label beside its choices (the chosen one filled, aria-pressed). Upright the panes are stacked with a line
+   between and Done is at the bottom; in landscape (below) they sit side by side and Done moves up beside the heading.
+   A game's frame.css restyles the look of these hooks, never where the panes and rows sit. */
+.gsets{display:flex;flex-direction:column;gap:12px;text-align:left}
+.gpane{display:flex;flex-direction:column;gap:10px;min-width:0}
+.gpane.ggame{border-top:1px solid currentColor;padding-top:12px}
+.gset{display:flex;align-items:center;gap:10px}.gsetl{flex:0 0 84px;font-size:14px;font-weight:600}
+/* the choices: as many to a line as fit, equal widths on each line, more lines if needed */
+.gseg{flex:1;display:flex;flex-wrap:wrap;gap:6px;min-width:0}.gseg .gbtn{flex:1 0 0;min-width:max(44px,min-content);padding:8px 6px;font-size:14px}
 .gnote,.gdiff{font-size:14px;font-weight:600}
 @media (max-width:480px){.gbar{gap:6px;padding:6px}.gbl{display:none}.gscore{gap:8px}}   /* phone: leave room for the title */
 @media (max-height:520px){   /* landscape phone: keep panels short enough to need no scrolling */
   .gpanel{padding:10px 14px;width:min(460px,calc(100% - 24px))}.gpanel h2{font-size:18px;margin-bottom:4px}.gpanel p{margin:4px 0;font-size:14px}
   .gpanel .gbig{font-size:16px}.gacts{flex-direction:row;flex-wrap:wrap;justify-content:center;margin-top:8px}.gbtn.big{font-size:16px;padding:8px 18px}
-  #gameRoot[data-panel=settings] .gpanel{width:min(640px,calc(100% - 24px))}
-  .gsets{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 12px}.gseg{gap:4px}.gseg .gbtn{min-height:38px;padding:4px 4px;font-size:13px;min-width:0}
-  /* more than six rows (e.g. with playtest settings): four columns on a wider panel, a row with many choices across two */
-  #gameRoot[data-panel=settings] .gpanel:has(.gsets.many){width:min(780px,calc(100% - 24px))}
-  .gsets.many{grid-template-columns:repeat(4,1fr)}.gsets.many .gset.wide{grid-column:span 2}
-  /* long labels: across the panel, the label beside the choices to save height, six choices to a line */
-  .gsets .gset.gwrap{grid-column:1/-1;flex-direction:row;align-items:center;gap:12px}.gset.gwrap .gseg{flex:1}
-  .gset.gwrap .gseg .gbtn{flex-basis:calc(16.6% - 4px)}
-  .gpanel::before{display:none!important}}
+  /* settings: the panes side by side (the wider panel only with a game pane), Done beside the heading, rows a little tighter */
+  #gameRoot[data-panel=settings] .gpanel:has(.ggame){width:min(760px,calc(100% - 24px))}
+  #gameRoot[data-panel=settings] .gpanel h2{text-align:left;padding-right:110px}
+  #gameRoot[data-panel=settings] .gacts{position:absolute;top:8px;right:14px;margin:0}
+  #gameRoot[data-panel=settings] .gacts .gbtn.big{padding:4px 22px;min-height:36px}
+  .gsets{flex-direction:row;gap:16px;margin-top:6px}.gpane{gap:6px}
+  .gpane.gshared{flex:1 1 0}.gpane.gshared:not(:only-child){flex:0 0 42%}
+  .gpane.ggame{flex:1 1 0;border-top:0;border-left:1px solid currentColor;padding:0 0 0 14px}
+  .gshared .gsetl{flex-basis:70px}.ggame .gsetl{flex-basis:96px}
+  .gseg{gap:4px}.gseg .gbtn{min-height:36px;padding:4px;font-size:13px}}

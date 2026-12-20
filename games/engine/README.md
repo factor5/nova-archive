@@ -124,7 +124,8 @@ Scope every rule with `.game-<slug>`. Hooks:
 | `.glayer` | The game's HTML layer over the canvas (see The HTML layer) |
 | `.gpanel`, `.gintro`, `.gtip`, `.gacts` | Start, settings, pause and game-over panels |
 | `.gdetail` | The game-over detail line under the score (`onGameOver`'s `detail`) |
-| `.gsets`, `.gset`, `.gsetl`, `.gseg`, `.gnote` | Settings rows, their labels, the button row (the chosen button is `.gbtn`, the others `.gbtn.ghost`), the pause screen's note |
+| `.gsets`, `.gpane.gshared`, `.gpane.ggame` | The Settings panel's two panes: the shared settings and the game settings (only if the game has any) |
+| `.gset`, `.gsetl`, `.gseg`, `.gnote` | Settings rows, their labels, the choices (the chosen button is `.gbtn`, the others `.gbtn.ghost`; they wrap onto more lines if they do not fit), the pause screen's note |
 
 Rules: CSS and inline SVG only; leave the play area at least the screen width minus 80 px; panels must fit a landscape phone without scrolling. On the Settings panel's hooks a game restyles the look only: colours, fonts, borders, backgrounds and button styles; where the panes and rows sit, their order and widths stay the engine's (decided 2026-12-20; no automatic check). Inside its own custom rows a game styles anything. A game that hides its `.gpanel::before` ornament in landscape says so in its own `frame.css`.
 
