@@ -419,6 +419,18 @@ Given(new RegExp(`^the game screen shows the ${TG} with a play area$`), async ({
 
 Given(new RegExp(`^I am playing the ${TG} from its book page$`), async ({ env }, st) => { await startPlaying(env, testGame(st).title); });
 
+/** A test game's saved settings on the device: js/games.js keeps every game's under one key, by slug (GM-116). */
+const SETS = 'nova-games-settings';
+const savedSettings = (env, slug) => env.page.evaluate(([k, s]) => JSON.parse(localStorage.getItem(k) || '{}')[s], [SETS, slug]);
+Given(new RegExp(`^the ${TG} has the saved settings '([^']*)'$`), async ({ env }, st, json) => {
+  await env.page.evaluate(([k, slug, v]) => {
+    const all = JSON.parse(localStorage.getItem(k) || '{}'); all[slug] = JSON.parse(v); localStorage.setItem(k, JSON.stringify(all));
+  }, [SETS, testGame(st).slug, json]);
+});
+Given(new RegExp(`^the saved settings of the ${TG} are '([^']*)'$`), async ({ env }, st, json) => {
+  await expect.poll(() => savedSettings(env, testGame(st).slug)).toEqual(JSON.parse(json));
+});
+
 Given(new RegExp(`^the card for the book of the ${TG} shows (no|a) game icon$`), async ({ env }, st, no) => {
   const c = await card(env, BOOK_OF[testGame(st).title]);
   await expect(c).toBeVisible();

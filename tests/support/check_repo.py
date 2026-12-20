@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Browser-free checks for 12-data-integrity.feature (DI-01..16) and the repo rules DI-17..20. Exit 1 on any failure."""
+"""Browser-free checks for 12-data-integrity.feature (DI-01..16) and the repo rules DI-17..22. Exit 1 on any failure."""
 import glob, json, os, re, subprocess, sys, tempfile
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 P = lambda *a: os.path.join(R, *a)
@@ -44,6 +44,13 @@ for f in glob.glob(P('css','*.css')) + glob.glob(P('js','*.js')):
     ok(os.path.relpath(f, R).replace(os.sep,'/') in listed, 'DI-11 not precached: %s' % f)
 for f in listed:
     ok(f == './' or os.path.exists(P(f)), 'DI-11 missing file %s' % f)
+# A precached module's static imports are precached too, or the app would not start offline (js/games.js -> games/engine/difficulty.js);
+# import('…') on demand, like the engine on Play, may stay out.
+for f in listed:
+    if f.endswith('.js') and os.path.exists(P(f)):
+        for imp in re.findall(r'''(?:from|import)\s*['"](\.{1,2}/[^'"]+)['"]''', open(P(f), encoding='utf-8').read()):
+            tgt = os.path.relpath(os.path.normpath(os.path.join(os.path.dirname(P(f)), imp)), R).replace(os.sep, '/')
+            ok(tgt in listed, 'DI-11 %s imports %s, which is not precached' % (f, tgt))
 for ref in re.findall(r'(?:href|src)="([^"#:]+?)(?:\?[^"]*)?"', html):
     ok(os.path.exists(P(ref)), 'DI-12 missing %s' % ref)
 mf = json.load(open(P('manifest.webmanifest')))
@@ -118,6 +125,15 @@ for d in glob.glob(P('tests','fixtures','games','*','game.json')):
     ok(all(r.get('bookId') != g.get('bookId') for r in real.values()), 'DI-20 test game %s: its book has a real game' % folder)
     ok(os.path.exists(js) and not imports(open(js).read()) and not re.search(r'\bimport\b', open(js).read()), 'DI-20 test game %s: game.js missing or imports something' % folder)
     if os.path.exists(js) and subprocess.run(['node','--check',js], capture_output=True).returncode: bad.append('DI-20 syntax %s' % js)
+# DI-21 the shared settings' ids (sound, vibrate, difficulty) are reserved: no game declares a setting with one of them.
+# DI-22 every setting's default is one of its listed choices (games/README.md 4.8). Real games and the shell's test games.
+for d in glob.glob(P('games','*','game.json')) + glob.glob(P('tests','fixtures','games','*','game.json')):
+    g = json.load(open(d, encoding='utf-8')); name = os.path.relpath(d, R)
+    for st in g.get('settings', []):
+        ok(st.get('id') not in ('sound', 'vibrate', 'difficulty'), 'DI-21 %s: the setting id %s is reserved for a shared setting' % (name, st.get('id')))
+        vals = [o[0] for o in st.get('options', []) if isinstance(o, list) and o]
+        ok('default' not in st or any(type(v) is type(st['default']) and v == st['default'] for v in vals),
+           'DI-22 %s: the default of %s is not one of its choices' % (name, st.get('id')))
 for f in glob.glob(P('**','*'), recursive=True):
     if os.path.isfile(f) and '.git' not in f and 'node_modules' not in f and not f.endswith('check_repo.py') and f.endswith(('.js','.json','.html','.py','.md','.webmanifest')):
         t = open(f, errors='ignore').read()
