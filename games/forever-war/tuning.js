@@ -10,7 +10,14 @@ export const C = {
   parallax: {far: 3, mid: 10, near: 20},   // skies (README 4.9): how far each depth shifts against the player at most (world units)
   travelStream: 0.35,                // travel: how far towards the new star the stars start (a fraction of their distance to it)
   travelFadeOut: 0.3,                // travel: the part of it over which the last tour's system fades out
-  nearStar: 1.4,                     // stars bigger than this (world units) are the near depth, the rest the far one
+  nearStar: 1.4,
+  /* A live strike's blast (README 4.8, look): a fireball filling the hit circle and sparks thrown out. */
+  blast: {
+    edge: 0.12, points: 20, flicker: 9,   // the fireball's ragged edge: how deep (a fraction of the radius), points round it, flicker speed
+    from: 0.2, grow: 0.35,           // the blast starts at this share of the hit circle and expands to it over this many seconds
+    flash: 0.12,                     // seconds the white flash at the start fades over
+    sparks: 9, sparkOut: 22, sparkLen: 6,   // sparks: how many, how far past the edge they fly, and their length
+  },                     // stars bigger than this (world units) are the near depth, the rest the far one
   /* The player's ship (README 4.10, scenes/ships.js): the prototype's sizes, in world units (the hit circle is 9). */
   ship: {
     turn: 9, turretTurn: 14, travelTurn: 5,   // how fast the nose, the turret and the travel turn swing round (rad/s)

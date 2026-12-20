@@ -9,6 +9,10 @@ export const C = {
   enemy: 0x60d6c4, enemyDk: 0x1e5a54, shield: 0xaaf0ff, warn: 0xff5a5a,
   stasis: 0x6e50a0, stasisLine: 0xb496e6, text: 0xe8eaee, dim: 0x969eaa, card: 0x262c38,
   strike: 0xffb02e,   // strikes: the frame's amber, which stands out against the cold palette (README 4.8)
+  /* A strike's blast colour, one per strike (README 4.8, look): muted warm and plasma tones round the amber, never the enemy
+     teal nor the enemy shots' bright red. */
+  blasts: [0xffb02e, 0xe0803e, 0xe6c47a, 0xd47a6a, 0xc8a0d8],   // amber, burnt orange, pale gold, dusty rose, pale lilac
+  blastHot: 0xfff4e0,  // the white-hot heart of every blast
   deadGun: 0x8a909a, deadGunDk: 0x4a4f58,   // the ship's dead gun in a stasis tour (README 4.10, idea 45): grey
 };
 export const css = n => '#' + n.toString(16).padStart(6, '0');

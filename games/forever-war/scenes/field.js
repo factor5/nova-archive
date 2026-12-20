@@ -437,21 +437,47 @@ export function fieldScene(Phaser, view) {
       });
     }
 
-    /* A strike (README 4.8): while warning, a thin amber ring that fills inwards (with reduced motion it only shows); then,
-       live, a solid glowing amber zone. */
+    /* A strike (README 4.8): while warning, a thin ring in its blast colour that fills inwards (with reduced motion it only
+       shows); then, live, a blast that fills the hit circle: a ragged fireball with a white-hot heart and sparks thrown out, with
+       no round outline (author, 2026-12-20: "Remove the circles around"; with reduced motion a still fireball). The colour is one of a few muted tones, picked from the strike's place
+       (looks only, never the rules' streams). */
     strike(g, k, t) {
-      const K = T.strike, R = K.r;
+      const K = T.strike, R = K.r, B = view.look.blast, still = view.reducedMotion;
+      const h = (Math.imul(Math.round(k.x * 16) ^ 0x9e37, 0x85ebca6b) ^ Math.imul(Math.round(k.y * 16), 0xc2b2ae35)) >>> 0;
+      const col = C.blasts[h % C.blasts.length], seed = (h >>> 8) % 1000;
       if (!S.isLive(k)) {
-        g.lineStyle(1.5, C.strike, 0.9); g.strokeCircle(k.x, k.y, R);
-        if (!view.reducedMotion) {
+        g.lineStyle(1.5, col, 0.9); g.strokeCircle(k.x, k.y, R);
+        if (!still) {
           const w = R * Math.min(1, S.strikeAge(k) / K.warn);   // the filled band grows from the edge to the centre
-          if (w > 0.5) { g.lineStyle(w, C.strike, 0.22); g.strokeCircle(k.x, k.y, R - w / 2); }
+          if (w > 0.5) { g.lineStyle(w, col, 0.22); g.strokeCircle(k.x, k.y, R - w / 2); }
         }
         return;
       }
-      g.fillStyle(C.strike, 0.16); g.fillCircle(k.x, k.y, R + 6);
-      g.fillStyle(C.strike, 0.42); g.fillCircle(k.x, k.y, R);
-      g.lineStyle(2.5, C.strike, 1); g.strokeCircle(k.x, k.y, R);
+      const age = Math.max(0, S.strikeAge(k) - K.warn), f = clamp01(age / K.live);   // seconds live, and the share of it gone
+      const g0 = clamp01(age / B.grow), swell = still ? 1 : B.from + (1 - B.from) * (1 - (1 - g0) * (1 - g0));   // starts small, expands (eases out)
+      const fire = (r, wob) => {   // a ragged circle of radius about r; its points flicker unless reduced motion
+        const pts = [];
+        for (let i = 0; i < B.points; i++) {
+          const a = i / B.points * Math.PI * 2;
+          const n = Math.sin(a * 3 + seed) * 0.5 + Math.sin(a * 7 + seed * 1.7 + (still ? 0 : t * B.flicker)) * 0.5;
+          pts.push({x: k.x + Math.cos(a) * r * (1 - wob + wob * n), y: k.y + Math.sin(a) * r * (1 - wob + wob * n)});
+        }
+        return pts;
+      };
+      g.fillStyle(mix(col, C.space, 0.35), 0.55); g.fillPoints(fire(R * swell, B.edge), true);   // smoke-dark outer fire
+      g.fillStyle(col, 0.85 - 0.35 * f); g.fillPoints(fire(R * swell * 0.74, B.edge * 1.4), true);   // the fireball
+      g.fillStyle(mix(col, C.blastHot, 0.65), 0.95 * (1 - f)); g.fillPoints(fire(R * swell * (0.55 - 0.3 * f), B.edge * 2), true);   // the hot heart, cooling
+      if (still) return;
+      if (age < B.flash) { g.fillStyle(C.blastHot, 0.55 * (1 - age / B.flash)); g.fillPoints(fire(R * swell, B.edge), true); }   // the first flash
+      const u = clamp01(age / (K.live * 0.6));   // sparks thrown out over the first part of the blast
+      if (u < 1) {
+        g.lineStyle(1.5, mix(col, C.blastHot, 0.4), 1 - u);
+        for (let i = 0; i < B.sparks; i++) {
+          const a = (i + ((seed * 0.618 * (i + 1)) % 1) * 0.8) / B.sparks * Math.PI * 2, d = R * swell * 0.8 + B.sparkOut * u;
+          g.lineBetween(k.x + Math.cos(a) * d, k.y + Math.sin(a) * d,
+            k.x + Math.cos(a) * (d + B.sparkLen), k.y + Math.sin(a) * (d + B.sparkLen));
+        }
+      }
     }
 
     enemy(g, s, e, t) {
