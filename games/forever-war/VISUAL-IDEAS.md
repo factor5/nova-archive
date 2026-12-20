@@ -11,7 +11,7 @@ An idea marked **DONE** is built and one marked **DECIDED** is decided but not b
 | Ideas | Status |
 |---|---|
 | L (71 to 78), backgrounds | Decided in the skies Q&A (2026-12-19, `README.md` 4.9). Build 1 (71, 73, 74, 78, and travel with idea 80) and build 2 (72, 75, 76, 77) built 2026-12-19; after the author's playtest, round 2 (a colourful sky, a big planet, the base's edge, fire, the red shift of 80) decided and built 2026-12-19 |
-| D (24 to 29), player ship | Decided in the player's ship Q&A (2026-12-19 to 2026-12-20, `README.md` 4.10): all six, on ten ship designs from a prototype, and 45 (the dead gun in stasis: pointing forward, grey, no cross); the build is next |
+| D (24 to 29), player ship | Decided in the player's ship Q&A (2026-12-19 to 2026-12-20, `README.md` 4.10): all six, on ten ship designs from a prototype, and 45 (the dead gun in stasis: pointing forward, grey, no cross). Build 1 (the ten ships with Random per run, all six ideas and 45) built 2026-12-20; the Settings row and the banner name are next |
 | The nine postponed ideas (below) | Their trigger, the next playtest, has come; the author's call is still open |
 | Everything else | Not picked yet |
 
@@ -60,12 +60,12 @@ The panel layout is the shared shell's (`engine/shell.js`) and the same for ever
 23. **S** At 1 armour, a red edge vignette that beats slowly like a heartbeat.
 
 ## D. Player ship / fighting suit
-24. **DECIDED** **M** A real silhouette instead of the disc: a top-down fighting suit or small ship with a clear nose.
-25. **DECIDED** **S** It faces where it moves, or where the gun aims (a separate turret).
-26. **DECIDED** **S** A small thruster flame that grows with the joystick's speed.
-27. **DECIDED** **M** The suit changes with upgrades: extra barrels for spread, a bigger cannon for damage, fins for speed, thicker plates for armour.
-28. **DECIDED** **S** A soft amber glow around the player, so it is always easy to find.
-29. **DECIDED** **S** Small amber navigation lights at its tips.
+24. **DONE** **M** A real silhouette instead of the disc: a top-down fighting suit or small ship with a clear nose.
+25. **DONE** **S** It faces where it moves, or where the gun aims (a separate turret).
+26. **DONE** **S** A small thruster flame that grows with the joystick's speed.
+27. **DONE** **M** The suit changes with upgrades: extra barrels for spread, a bigger cannon for damage, fins for speed, thicker plates for armour.
+28. **DONE** **S** A soft amber glow around the player, so it is always easy to find.
+29. **DONE** **S** Small amber navigation lights at its tips.
 
 ## E. Armour
 30. **M** Armour as plate segments around the suit; one breaks off with each hit.
@@ -87,7 +87,7 @@ The panel layout is the shared shell's (`engine/shell.js`) and the same for ever
 42. **S** The blade swing as a curved slash arc with a fading tail, instead of a ring.
 43. **S** In stasis, everything less saturated and violet, and the stars stop twinkling.
 44. **S** A slowly pulsing violet border on the field in stasis.
-45. **DECIDED** **S** The gun visibly dead in stasis: grey barrel, a small cross.
+45. **DONE** **S** The gun visibly dead in stasis: grey barrel, a small cross.
 
 ## H. Enemies (the tech gap shown in how they look)
 46. **M** Enemies look more advanced as the years add up: simple shapes early, more parts, finer detail and brighter cores later.

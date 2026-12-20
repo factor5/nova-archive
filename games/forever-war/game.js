@@ -14,6 +14,7 @@ import {sounds} from './sounds.js';
 import {fieldScene} from './scenes/field.js';
 import {hudScene} from './scenes/hud.js';
 import {createCard} from './scenes/card.js';
+import {shipFor} from './scenes/ships.js';
 
 const KEYS = ['lt-field', 'lt-hud'];
 const STILL = {x: 0, y: 0, amount: 0};
@@ -33,9 +34,11 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
   const card = createCard(layer, {onPick: i => pick(i)});
   const view = {
     seed, look: C, dpr, shakes: 0, reducedMotion,
+    ship: shipFor(seed),   // the run's ship (README 4.10): Random, from the seed
     get: () => s,
     fit: cam => fit(cam),
     joystick: () => (playing ? input.joystick() : null),
+    move: () => (playing && s.mode === 'fight' ? input.move() : STILL),   // the ship's nose and flame follow it
   };
   game.scene.add('lt-field', fieldScene(Phaser, view), true);
   game.scene.add('lt-hud', hudScene(Phaser, view), true);

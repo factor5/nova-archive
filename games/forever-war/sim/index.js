@@ -92,6 +92,8 @@ export function step(state, action) {
 export const unlocked = years => TRAITS.filter(tr => years >= T.unlock[tr]);
 export const reach = s => T.reach * (1 + T.reachPerSpread * s.upgrades.spread);
 export const playerSpeed = s => T.speed * Math.pow(T.up.speed, s.upgrades.speed);
+/* What the rifle aims at now: the nearest enemy in range, or null. The scenes turn the ship's turret to it (README 4.10). */
+export const target = s => nearest(s, T.range);
 
 function resize(s, w, h) {
   const sx = w / s.w, sy = h / s.h;

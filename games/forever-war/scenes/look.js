@@ -9,6 +9,7 @@ export const C = {
   enemy: 0x60d6c4, enemyDk: 0x1e5a54, shield: 0xaaf0ff, warn: 0xff5a5a,
   stasis: 0x6e50a0, stasisLine: 0xb496e6, text: 0xe8eaee, dim: 0x969eaa, card: 0x262c38,
   strike: 0xffb02e,   // strikes: the frame's amber, which stands out against the cold palette (README 4.8)
+  deadGun: 0x8a909a, deadGunDk: 0x4a4f58,   // the ship's dead gun in a stasis tour (README 4.10, idea 45): grey
 };
 export const css = n => '#' + n.toString(16).padStart(6, '0');
 /* A colour f of the way from a to b. */
@@ -40,7 +41,7 @@ export const SKY = {
   nebulae: [0x3a5aff, 0x9a3ad0, 0xd04a8a, 0x2a7ad0],   // blue, violet, magenta, deep blue
   blueShift: 0x9cbcff,                       // the stars' colour at the start of travel (idea 80)
   redShift: 0xff3a3a,                        // the tint over the field as the jump card shows (idea 80)
-  thruster: 0xb8d0ff,
+  thruster: 0xb8d0ff,                        // the ship's flame (README 4.10)
   drained: 0x7a64b0,                         // a stasis tour's sky is drained towards this violet (idea 78)
   light: 0xffffff, night: 0x05070b,          // a lit body's highlight, and its night side
   // build 2 (README 4.9)
