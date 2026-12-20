@@ -453,8 +453,10 @@ Given(new RegExp(`^the ${TG} has the saved settings '([^']*)'$`), async ({ env }
     const all = JSON.parse(localStorage.getItem(k) || '{}'); all[slug] = JSON.parse(v); localStorage.setItem(k, JSON.stringify(all));
   }, [SETS, testGame(st).slug, json]);
 });
-Given(new RegExp(`^the saved settings of the ${TG} are '([^']*)'$`), async ({ env }, st, json) => {
-  await expect.poll(() => savedSettings(env, testGame(st).slug)).toEqual(JSON.parse(json));
+/** "are": exactly these; "include": these among others (GM-117 checks only the custom row's own setting). */
+Given(new RegExp(`^the saved settings of the ${TG} (are|include) '([^']*)'$`), async ({ env }, st, how, json) => {
+  if (how === 'are') await expect.poll(() => savedSettings(env, testGame(st).slug)).toEqual(JSON.parse(json));
+  else await expect.poll(() => savedSettings(env, testGame(st).slug)).toMatchObject(JSON.parse(json));
 });
 
 Given(new RegExp(`^the card for the book of the ${TG} shows (no|a) game icon$`), async ({ env }, st, no) => {

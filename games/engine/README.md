@@ -138,7 +138,7 @@ Decided 2026-12-20 on the wayfinder map [Game settings panel](https://github.com
 
 **Text row:** the engine draws a group of buttons with `aria-pressed`, one per choice, and handles them, as before.
 
-**Custom row** (`"row": "custom"` in `game.json`): the game draws it in HTML and controls it: its buttons, taps, focus and keys (arrows, Enter) inside its line, at a height it picks; pictures, SVG or a small canvas of its own. Each time the panel is drawn, the engine calls the game's row (shape decided by the author at the custom-rows build, 2026-12-20):
+**Custom row** (`"row": "custom"` in `game.json`): the game draws it in HTML and controls it: its buttons, taps, focus and keys (arrows, Enter) inside its line, at a height it picks; pictures, SVG or a small canvas of its own. Each time the panel opens, the engine calls the game's row (shape decided by the author at the custom-rows build, 2026-12-20):
 ```js
 export const rows = {
   ship(el, {value, choices, choose}) {   // el: the empty element to fill, inside the row's line (.gcustom .gcrow)
@@ -147,11 +147,11 @@ export const rows = {
   },
 };
 ```
-The engine draws the label beside `el`, as on a text row. When the panel closes, or is drawn again (as when another row changes), the engine calls the cleanup and removes the row, so nothing carries over but the saved value. A choice does not redraw the row: the row shows it itself, and focus stays where the row put it.
+The engine draws the label beside `el`, as on a text row. The row lives while the panel is open (a choice on another row changes only that row); when the panel closes the engine calls the cleanup and removes the row, so nothing carries over but the saved value. A choice does not redraw the row: the row shows it itself, and focus stays where the row put it.
 - The row reports the chosen value; the engine saves it at once, or ignores it if it is not a listed choice (the saved value stays). One custom row sets one setting.
 - The controls' accessible names are the choices' text labels (stated in the game's README; no test pins it). The engine gives every row, text or custom, its current choice's label (`data-choice` on `.gset`), so the test steps "the setting X is Y" and "I set X to Y" work on both kinds.
 - The panel's focus order is the shared pane, the game pane, then Done; inside its line the row decides.
-- Escape and Done close the panel whatever the row does with keys and taps (the engine reads keys before the row does).
+- Escape and Done close the panel whatever the row does with keys and taps (the engine reads Escape before the row does).
 - If `rows[<id>]` is missing, or throws while drawing, the engine draws the setting as a text row from the choices' labels (with a console warning), so it stays usable. The repo check DI-23 fails a PR where a setting is marked custom without a row in `rows`, or `rows` has a row for a setting not marked custom.
 
 **Saving** stays with the engine and the host: the engine checks saved values against `game.json`, fills in defaults (the first choice if `default` is not listed) and drops values for settings no longer declared and values that are not listed choices at the next save. A saved playtest value is kept while the playtest tools are off. The three difficulty levels and their names live in one small engine module, which `js/games.js` also imports; the `slug@<difficulty>` key for best scores stays in the app.
