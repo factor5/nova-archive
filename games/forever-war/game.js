@@ -14,12 +14,12 @@ import {sounds} from './sounds.js';
 import {fieldScene} from './scenes/field.js';
 import {hudScene} from './scenes/hud.js';
 import {createCard} from './scenes/card.js';
-import {shipFor} from './scenes/ships.js';
+import {SHIPS, shipFor} from './scenes/ships.js';
 
 const KEYS = ['lt-field', 'lt-hud'];
 const STILL = {x: 0, y: 0, amount: 0};
 
-export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMotion, audio, onScore, onGameOver}) {
+export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMotion, audio, settings = {}, onScore, onGameOver}) {
   const dpr = () => Math.min(2, window.devicePixelRatio || 1);
   /* The play area in world units: its shorter side is always 360 (README 4.7), the same box the field's camera shows. */
   const area = () => {
@@ -34,7 +34,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
   const card = createCard(layer, {onPick: i => pick(i)});
   const view = {
     seed, look: C, dpr, shakes: 0, reducedMotion,
-    ship: shipFor(seed),   // the run's ship (README 4.10): Random, from the seed
+    ship: SHIPS.includes(settings.ship) ? settings.ship : shipFor(seed),   // the run's ship (README 4.10): the Ship setting, or Random from the seed
     get: () => s,
     fit: cam => fit(cam),
     joystick: () => (playing ? input.joystick() : null),
@@ -100,7 +100,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
       if (p === 'over') input.release();
       else if (!playing) input.letGo();
     },
-    state: () => s,
+    state: () => ({...s, ship: view.ship, seed}),   // for the tests: the simulation's state, the run's ship and seed
     destroy() {
       input.destroy();
       card.destroy();

@@ -50,7 +50,7 @@ export function hudScene(Phaser, view) {
       if (banner && this.bannerFor !== s.tour) {   // set once per tour: changing a text's style redraws its texture
         this.bannerFor = s.tour;
         this.banner.setFontSize(s.stasis ? 20 : 22).setColor(css(s.stasis ? C.stasisLine : C.text));
-        this.set(this.banner, s.stasis ? W.HUD.stasisBanner : W.HUD.banner(s.tour));
+        this.set(this.banner, s.stasis ? W.HUD.stasisBanner : W.HUD.banner(s.tour, s.tour === 1 ? view.ship : null));
       }
       // while travelling (README 4.9): one line, picked by the next tour's system
       const travelling = s.mode === 'travel';

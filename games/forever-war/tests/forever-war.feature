@@ -64,6 +64,31 @@ Feature: Long Tour (The Forever War)
     Then the sound log includes "shot, kill, jump, pick, strike-warn, strike-land, hurt, kia, newbest"
     And the sound log includes "vibrate:hurt, vibrate:kia, vibrate:newbest"
 
+  @GM-113
+  Scenario: Random is the default Ship, and it picks the run's ship from the seed
+    Given I am playing "Long Tour" from the The Forever War book page
+    Then the run flies the ship Random picks for its seed
+    When I tap the game button "Pause"
+    And I tap the game button "Settings"
+    Then the setting "Ship" is "Random"
+
+  @GM-114 @mobile
+  Scenario: A ship picked in Settings is the ship of the next run
+    Given I am playing "Long Tour" from the The Forever War book page
+    When I tap the game button "Pause"
+    And I tap the game button "Settings"
+    Then the game panel fits without scrolling
+    When I set "Ship" to "Needle"
+    And I tap the game button "Done"
+    Then the run flies the ship Random picks for its seed
+    When I tap the game button "Restart"
+    Then the run flies the ship "Needle"
+    When I tap the game button "Pause"
+    And I tap the game button "Settings"
+    Then the setting "Ship" is "Needle"
+    When I turn the phone to landscape
+    Then the game panel fits without scrolling
+
   @GM-32 @manual
   Scenario: Playtest on the phone (Motorola Edge 30)
     Given the installed app with games (beta) switched on
