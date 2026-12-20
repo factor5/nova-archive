@@ -192,3 +192,27 @@ Given(/^the run flies the ship "([^"]+)"$/, async ({ env }, name) => {
   await phase(env, 'play');
   await expect.poll(async () => (await state(env)).ship).toBe(name.toLowerCase());   // the key is the name in lower case
 });
+
+/** GM-119: the Ship stepper (README 4.10). "Next ship" steps through every choice once and back to the first; each choice shows
+ *  in the row (data-choice) and its picture canvas is not blank. The wiring to scenes/ships.js, not how a ship looks. */
+Given(/^stepping through every "([^"]+)" choice shows each one with a picture$/, async ({ env }, name) => {
+  const row = env.page.locator(`#gPanel .gset[aria-label="${name}"]`);
+  const count = await row.locator('.lts-dots button').count();
+  expect(count, 'a dot per choice').toBeGreaterThan(1);
+  const first = await row.getAttribute('data-choice');
+  const seen = new Set();
+  for (let i = 0; i < count; i++) {
+    const label = await row.getAttribute('data-choice');
+    seen.add(label);
+    await expect(row.locator('.lts-name')).toHaveText(label);
+    const inked = await row.locator('canvas').evaluate(c => {
+      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      for (let k = 3; k < d.length; k += 4) if (d[k]) return true;
+      return false;
+    });
+    expect(inked, `the picture of ${label} is not blank`).toBe(true);
+    await row.getByRole('button', { name: 'Next ship', exact: true }).click();
+  }
+  expect(seen.size, 'every choice was shown once').toBe(count);
+  await expect(row).toHaveAttribute('data-choice', first);
+});

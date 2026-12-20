@@ -34,9 +34,9 @@ flowchart TB
   Engine -->|"start(ctx, {settings: {...values}})"| G2
 ```
 
-Built so far: PR 1, Settings data (saved playtest values kept while the tools are off, one difficulty module `games/engine/difficulty.js` for the engine and the app, repo checks DI-21 and DI-22); PR 2, panel layout (two panes, Done beside the heading in landscape, Done back to the screen that opened Settings, each game's `frame.css` hiding its own ornament in landscape); PR 3, custom rows (`"row": "custom"`, `rows[id](el, {value, choices, choose})` from `game.js`, the text-row fallback, repo check DI-23), proved on the beta test game only.
+Built so far: PR 1, Settings data (saved playtest values kept while the tools are off, one difficulty module `games/engine/difficulty.js` for the engine and the app, repo checks DI-21 and DI-22); PR 2, panel layout (two panes, Done beside the heading in landscape, Done back to the screen that opened Settings, each game's `frame.css` hiding its own ornament in landscape); PR 3, custom rows (`"row": "custom"`, `rows[id](el, {value, choices, choose})` from `game.js`, the text-row fallback, repo check DI-23), proved on the beta test game; PR 4, Long Tour's Ship stepper (the first real game's custom row, ships drawn from `games/forever-war/scenes/ships.js` into a small canvas).
 
-The game's code never sees the storage. It can draw a custom row in the panel since PR 3, but no real game does yet: Long Tour's Ship becomes one in PR 4. Spice Run has four rows of its own, Long Tour one (Ship), Doomsday Book and Icebreaker none (only Sound and Vibration).
+The game's code never sees the storage. It can draw a custom row in the panel since PR 3; Long Tour's Ship is one since PR 4 (a stepper with the ships' pictures). Spice Run has four rows of its own, Long Tour one (Ship), Doomsday Book and Icebreaker none (only Sound and Vibration).
 
 ### The path of one setting (Long Tour's Ship)
 

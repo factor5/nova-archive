@@ -169,6 +169,7 @@ export default [
    {
     "id": "ship",
     "label": "Ship",
+    "row": "custom",
     "options": [
      [
       "random",

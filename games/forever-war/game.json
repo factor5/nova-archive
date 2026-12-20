@@ -13,6 +13,7 @@
     {
       "id": "ship",
       "label": "Ship",
+      "row": "custom",
       "options": [
         ["random", "Random"],
         ["dart", "Dart"],

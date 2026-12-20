@@ -15,6 +15,10 @@ import {fieldScene} from './scenes/field.js';
 import {hudScene} from './scenes/hud.js';
 import {createCard} from './scenes/card.js';
 import {SHIPS, shipFor} from './scenes/ships.js';
+import {shipRow} from './shiprow.js';
+
+/* The Ship row in Settings is a custom row the game draws: a stepper with the ships' pictures (README 4.10). */
+export const rows = {ship: shipRow};
 
 const KEYS = ['lt-field', 'lt-hud'];
 const STILL = {x: 0, y: 0, amount: 0};

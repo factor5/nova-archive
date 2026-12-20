@@ -89,6 +89,14 @@ Feature: Long Tour (The Forever War)
     When I turn the phone to landscape
     Then the game panel fits without scrolling
 
+  @GM-119
+  Scenario: Every Ship choice in the stepper draws a picture
+    Given I am playing "Long Tour" from the The Forever War book page
+    When I tap the game button "Pause"
+    And I tap the game button "Settings"
+    Then the setting "Ship" is a custom row
+    And stepping through every "Ship" choice shows each one with a picture
+
   @GM-32 @manual
   Scenario: Playtest on the phone (Motorola Edge 30)
     Given the installed app with games (beta) switched on
