@@ -9,6 +9,26 @@
   "scoreLabel": "Years",
   "background": "#0e121a",
   "frame": true,
+  "settings": [
+    {
+      "id": "ship",
+      "label": "Ship",
+      "options": [
+        ["random", "Random"],
+        ["dart", "Dart"],
+        ["delta", "Delta"],
+        ["wedge", "Wedge"],
+        ["twin", "Twin"],
+        ["needle", "Needle"],
+        ["gunship", "Gunship"],
+        ["swept", "Swept"],
+        ["crescent", "Crescent"],
+        ["pod", "Pod"],
+        ["vector", "Vector"]
+      ],
+      "default": "random"
+    }
+  ],
   "intro": "Drafted, trained and shipped out through the collapsars. Every jump costs the folks back home decades; the enemy uses those years better than we do.",
   "help": [
     "Drag anywhere to move (arrow keys or WASD on a keyboard). Your weapon aims and fires by itself.",

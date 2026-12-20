@@ -136,8 +136,10 @@ export async function open(g,opts){
   }
   /* Settings panel, from the start, pause or game-over screen; the phase stays as it was. Every choice is a row of buttons (aria-pressed). */
   let setFrom='start';
+  const WRAP=24;   // a row whose choices' labels add up to more characters than this wraps them onto more lines (.gset.gwrap)
   function row(id,name,options,cur){
-    return `<div class="gset${options.length>4?' wide':''}" role="group" aria-label="${esc(name)}"><span class="gsetl">${esc(name)}</span><span class="gseg">${options.map(([v,l])=>
+    const wrap=options.reduce((n,o)=>n+String(o[1]).length,0)>WRAP;
+    return `<div class="gset${options.length>4?' wide':''}${wrap?' gwrap':''}" role="group" aria-label="${esc(name)}"><span class="gsetl">${esc(name)}</span><span class="gseg">${options.map(([v,l])=>
       `<button type="button" class="gbtn${v===cur?'':' ghost'}" data-g="set" data-k="${esc(id)}" data-v="${esc(JSON.stringify(v))}" aria-pressed="${v===cur}">${esc(l)}</button>`).join('')}</span></div>`;
   }
   const ONOFF=[[true,'On'],[false,'Off']];

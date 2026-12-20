@@ -31,6 +31,8 @@ html.game-open{overflow:hidden}
 .gsets{display:flex;flex-direction:column;gap:10px;text-align:left}
 .gset{display:flex;flex-direction:column;gap:4px}.gsetl{font-size:14px;font-weight:600}
 .gseg{display:flex;gap:6px}.gseg .gbtn{flex:1;padding:8px 6px;font-size:14px;min-width:0}
+/* a row with long labels (e.g. Long Tour's ten ships): three choices to a line, the row as wide as the panel */
+.gset.gwrap .gseg{flex-wrap:wrap}.gset.gwrap .gseg .gbtn{flex:1 0 calc(33.3% - 6px)}
 .gnote,.gdiff{font-size:14px;font-weight:600}
 @media (max-width:480px){.gbar{gap:6px;padding:6px}.gbl{display:none}.gscore{gap:8px}}   /* phone: leave room for the title */
 @media (max-height:520px){   /* landscape phone: keep panels short enough to need no scrolling */
@@ -41,4 +43,7 @@ html.game-open{overflow:hidden}
   /* more than six rows (e.g. with playtest settings): four columns on a wider panel, a row with many choices across two */
   #gameRoot[data-panel=settings] .gpanel:has(.gsets.many){width:min(780px,calc(100% - 24px))}
   .gsets.many{grid-template-columns:repeat(4,1fr)}.gsets.many .gset.wide{grid-column:span 2}
+  /* long labels: across the panel, the label beside the choices to save height, six choices to a line */
+  .gsets .gset.gwrap{grid-column:1/-1;flex-direction:row;align-items:center;gap:12px}.gset.gwrap .gseg{flex:1}
+  .gset.gwrap .gseg .gbtn{flex-basis:calc(16.6% - 4px)}
   .gpanel::before{display:none!important}}

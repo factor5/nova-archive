@@ -1,6 +1,6 @@
 // Steps for games/forever-war/tests/forever-war.feature (Long Tour), in the game-forever-war project only.
 // Shared helpers and steps (playing, moving, turning the phone, the sound log) come from tests/steps/games.js.
-// window.__gameState() is the simulation's state (games/forever-war/sim/index.js): mode ('fight', 'card', 'pick', 'travel'), tour, years,
+// window.__gameState() is the simulation's state (games/forever-war/sim/index.js) with the run's ship and seed added: mode ('fight', 'card', 'pick', 'travel'), tour, years,
 // stasis, offer, upgrades, player {x, y, armour}, w and h (world units) and, after death, end {by, stasis}. The jump card and
 // the upgrade choice are HTML in the engine's layer: the upgrades are buttons with data-upgrade (README 10.6).
 // "fast" and "very fast" both run at test speed 30: each Phaser frame is costly in the test browser, so fewer frames per run.
@@ -8,6 +8,7 @@ import { expect } from '@playwright/test';
 import { Given } from '../../../tests/fixtures.js';
 import { state, phase, startPlaying, frames, waitGame, FAST, FRAME } from '../../../tests/steps/games.js';
 import T from '../sim/tuning.js';
+import { shipFor } from '../scenes/ships.js';
 
 /** Page time a whole run may take: longer than one condition usually needs. The game runs on the page clock the test owns
  *  (CLOCKED in tests/steps/games.js), so the waits below advance game time as they check. */
@@ -177,4 +178,17 @@ Given(/^the tour goes on with the player on the screen$/, async ({ env }) => {
   expect(s.h, info).toBeCloseTo(360, 3);
   expect(Math.abs(s.w - 360 * c.width / c.height) < 2, info).toBe(true);
   expect(s.player.x >= 0 && s.player.x <= s.w && s.player.y >= 0 && s.player.y <= s.h, info).toBe(true);
+});
+
+// ---------------------------------------------------------------- the player's ship (README 4.10)
+// The run's ship and seed are in window.__gameState() as ship and seed. Random's pick is worked out here with the game's own
+// shipFor, so the check does not depend on which ship a seed happens to give.
+Given(/^the run flies the ship Random picks for its seed$/, async ({ env }) => {
+  const s = await state(env);
+  expect(s.ship, `seed ${s.seed}`).toBe(shipFor(s.seed));
+});
+
+Given(/^the run flies the ship "([^"]+)"$/, async ({ env }, name) => {
+  await phase(env, 'play');
+  await expect.poll(async () => (await state(env)).ship).toBe(name.toLowerCase());   // the key is the name in lower case
 });

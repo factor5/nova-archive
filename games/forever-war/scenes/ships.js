@@ -104,7 +104,8 @@ const DESIGNS = [
     }},
 ];
 
-/* The ten ships' keys, in the prototype's order (Dart to Vector). Their names for the player come with the Settings row. */
+/* The ten ships' keys, in the prototype's order (Dart to Vector). A key is the ship's name in lower case: game.json's Ship
+   setting offers the names, and the tour 1 banner shows the key in capitals. */
 export const SHIPS = DESIGNS.map(d => d.key);
 const BY_KEY = Object.fromEntries(DESIGNS.map(d => [d.key, d]));
 
