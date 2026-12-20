@@ -18,7 +18,7 @@ The second book game. This folder is its self-contained package. General rules a
 | Sound and vibration | `sounds.js` (section 9) |
 | Frame | `frame.css` |
 | Tests | `tests/sim/*.test.js` (Node), `tests/forever-war.feature`, `tests/steps.js` (Playwright Test, project `game-forever-war`) (section 8) |
-| Visual ideas | `VISUAL-IDEAS.md` (numbered list from 2026-12-19; nothing there is decided) |
+| Visual ideas | `VISUAL-IDEAS.md` (numbered list from 2026-12-19; decided ideas are marked there and described in 4.9 and 4.10) |
 | Architecture | Phaser 4 in three layers (section 10), moved from KAPLAY on 2026-12-19 |
 
 ## 2. Plot moments (approved by the author, 2026-11-28)
@@ -158,6 +158,26 @@ Decided in a Q&A with the author on 2026-12-19, from the visual ideas list (grou
 - **Systems:** `system(seed, tour)` also gives each planet a `burn` roll, the edge a `kind` (`planet` or `base`), a colour and a base's lights, and a `big` planet; the sky changes for every seed, as the edge chances and sizes changed.
 - **Field** (`scenes/field.js`), drawn to cost about what build 2 did, as the first round 2 build halved the frame rate and timed out GM-29 and GM-31 in CI: the nebulae are drawn once per system with real radial gradients into a canvas texture shown as an image (`nebulae()`); every other glow (stars, the collapsar, fire, flashes) is one shared gradient texture, tinted (`glow()`); the veil is not a layer but each sky colour darkened towards space as it is drawn (`veiled`, the same pixels); a planet's edge draws only the arc on the field. Planets are a dark disc with a lit half towards the star and a highlight. The sky is on its own Graphics, under the field's; glows sit under it, so a body covers its glow's middle. The stasis tint, travel's blue and the red shift go over the veiled sky, so they show as strongly as before. The red shift is drawn by the field, under the HTML jump card.
 - **Choices the spec left open, made by the agent for the author's playtest to confirm or change:** (1) the red shift also shows with reduced motion, as travel's blue does (a fade, not motion); (2) the big planet is drawn after the small ones, with a pale rim on its lit side; (3) a planet or a base's edge may sit along the top, behind the HUD, as build 2's planet edge could; (4) the base's lights hold still in a stasis tour too.
+
+### 4.10 The player's ship (decided 2026-12-19 to 2026-12-20)
+Decided in a Q&A with the author on 2026-12-19 and 2026-12-20, from the visual ideas list (group D, ideas 24 to 29, "all six") and a throwaway prototype of ten ship designs on the branch `prototype/long-tour-ship` (`games/forever-war/prototype-ship.html`, never merged), which stays as the record of this round. The author: "i like all of them. Make all of them present in the game". Looks only: nothing here changes a rule. Every size is a first guess in a tuning file, checked by the author's playtests, not by tests.
+
+- **A ship, never a suit:** the disc becomes a small ship, in fights and in travel. The author: "the suit is for ground battles in the book, the game is not about that".
+- **Ten ships:** the prototype's ten designs, with their shapes and colours: Dart, Delta, Wedge (the stealth wedge), Twin (twin hull), Needle (needle and ring), Gunship (heavy gunship), Swept (forward-swept), Crescent, Pod (pod and prow), Vector (vector lines). A run flies one ship for the whole run.
+- **Hit circle unchanged:** radius 9, as today; the drawing may reach a little past it (to about 12).
+- **Facing (25):** the nose turns the way the ship moves and keeps its last heading when it stops; a small turret aims at the weapon's target. The heading and the turret's angle are worked out in the drawing, not in the simulation.
+- **Thruster (26):** a flame that grows with the move amount (the joystick's drag), none when standing still, and a little longer with speed upgrades. In travel the ship turns tail to the new star, braking, and its flame dies down as it slows (this replaces build 1's thruster drawn from the disc). With reduced motion the flame does not flicker; only its length changes.
+- **Upgrades on the ship (27):** spread adds barrels, damage thickens the barrel and the turret, pierce lengthens the barrel with a point, fire rate adds small amber lights on the turret, speed adds fins at the rear, armour adds plates on the flanks. Each shows up to 3 steps, then stops growing. The prototype's sizes are the first guesses.
+- **Glow (28):** a soft glow in each ship's colour (amber or pale blue), so the ship is always easy to find.
+- **Nav lights (29):** small lights at the tips, blinking in turn; with reduced motion they hold still (the agent's choice, confirmed by the author).
+- **Colours:** each ship's own, from the prototype; never the enemy teal, and the strikes' amber and the enemy shots' red only as small details.
+- **Stasis tour:** the ship looks as anywhere else; the swing ring stays as today. A dead-gun look (idea 45) waits in `POSTPONED.md`.
+- **Hurt:** the ship blinks during the hurt grace, as the disc does.
+- **Which ship (Settings):** a "Ship" row in Settings: **Random** (the default) and the ten ships by name, text only. Random picks a new ship for each run from the run's seed, through the looks generator, so the same seed always flies the same ship. A ship the player picks stays until they change it. Like every game option, it applies from the next run (`../README.md` 4.8). Pictures of the ships on the settings buttons wait in `POSTPONED.md`.
+- **Its name:** the tour 1 banner names the ship ("TOUR 1 · DART"), so a player on Random can find it in Settings later.
+- **Best score:** one for all ships; a ship changes only the look.
+- **Tests:** a Node test that Random gives the same ship for the same seed and only ever one of the ten; a browser scenario that a ship picked in Settings is the ship of the next run, and one that Random is the default. No tests on how the ships look or on their sizes.
+- **Build:** two pull requests. First the ten ships with Random per run, the facing, flame, upgrade parts, glow, nav lights and the travel turn; the author plays it. Then the Settings row and the banner name. The settings panel itself may change first (`../README.md` 4.8, "Planned: the settings panel"); the second pull request uses whichever panel is there then.
 
 ## 5. Decorative frame
 `frame.css`, loaded only when the game opens. CSS and inline SVG only.

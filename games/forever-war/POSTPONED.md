@@ -23,6 +23,8 @@ Any option turned down "for later" during a Q&A or a wayfinder ticket is added h
 | A weapon tied to movement: fires, or fires better, only while the player moves (still aiming by itself) | [Strikes Q&A](README.md#48-strikes-decided-and-built-2026-12-19) | The author chose strikes as the first way to make the player move (2026-12-19); the others come back after that playtest | Next playtest |
 | Score from play: what the player does in a tour adds to the years (kills, time out of strikes) | [Strikes Q&A](README.md#48-strikes-decided-and-built-2026-12-19) | The author chose strikes as the first way to make the player move (2026-12-19); the others come back after that playtest | Next playtest |
 | Strikes that hurt enemies too, so the player can lure enemies into them | [Strikes Q&A](README.md#48-strikes-decided-and-built-2026-12-19) | The author chose strikes as the first way to make the player move (2026-12-19); the others come back after that playtest | Next playtest |
+| Pictures of the ships on the Settings buttons, instead of their names only | [The player's ship Q&A](README.md#410-the-players-ship-decided-2026-12-19-to-2026-12-20), Q16 | The shared settings panel has text buttons only; a picture needs an engine change, bigger than the ship work (author, 2026-12-20) | When the settings panel discussion is decided (`../README.md` 4.8), or the author's playtest of the Ship row finds the names hard to tell apart |
+| The gun visibly dead in a stasis tour: grey barrel, a small cross (visual idea 45) | [The player's ship Q&A](README.md#410-the-players-ship-decided-2026-12-19-to-2026-12-20), Q11 | The author kept the ship unchanged in stasis for the first ship build (2026-12-19) | Next playtest |
 
 ## Dropped
 
