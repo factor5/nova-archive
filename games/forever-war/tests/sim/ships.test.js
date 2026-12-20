@@ -32,4 +32,5 @@ test('the Ship setting offers Random, the default, then each of the ten by its k
   const row = game.settings.find(d => d.id === 'ship');
   assert.equal(row.default, 'random');
   assert.deepEqual(row.options.map(o => o[0]), ['random', ...SHIPS]);   // a key that differs would fall back to Random unseen
+  for (const [key, name] of row.options) assert.equal(key, name.toLowerCase(), 'the banner shows the key in capitals: it must be the name');
 });

@@ -50,7 +50,7 @@ export const killed = (by, stasis) => KILLED[stasis ? 'stasis' : by];
 export const HUD = {
   tour: (n, secondsLeft) => 'TOUR ' + n + (secondsLeft == null ? '' : '   ' + secondsLeft + ' s'),
   blade: 'STASIS: BLADE',
-  banner: (n, ship) => 'TOUR ' + n + (ship ? ' · ' + ship.toUpperCase() : ''),   // tour 1 names the ship (README 4.10); its key is its name
+  banner: (n, ship) => 'TOUR ' + n + (n === 1 ? ' · ' + ship.toUpperCase() : ''),   // tour 1 names the ship (README 4.10): its key in capitals
   stasisBanner: 'STASIS FIELD\nGuns are dead. Blades only.',
 };
 
