@@ -197,3 +197,44 @@ export function drawShip(g, key, {x, y, h, aim, flame, up, t, still, dead}, K) {
   turret.circ(0, 0, B.base + damage * B.basePerDamage, {f: gun.base, s: gun.rim, lw: 0.8});
   for (let i = 0; i < rate; i++) turret.circ((i - 1) * B.lightGap, 0, B.light, {f: gun.lights});
 }
+
+/* A canvas version of the pen's Graphics (README 4.10, the Ship stepper): the few calls pen() and drawShip() make, on a 2D
+   canvas context, so the Settings picture draws from the same designs as the field. */
+const css = (c, a) => `rgba(${c >> 16 & 255},${c >> 8 & 255},${c & 255},${a})`;
+function canvasGraphics(ctx) {
+  const path = (pts, close) => {
+    ctx.beginPath();
+    pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    if (close) ctx.closePath();
+  };
+  const arc = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); };
+  return {
+    fillStyle(c, a = 1) { ctx.fillStyle = css(c, a); },
+    lineStyle(w, c, a = 1) { ctx.lineWidth = w; ctx.strokeStyle = css(c, a); },
+    fillPoints(pts, close) { path(pts, close); ctx.fill(); },
+    strokePoints(pts, close) { path(pts, close); ctx.stroke(); },
+    fillCircle(x, y, r) { arc(x, y, r); ctx.fill(); },
+    strokeCircle(x, y, r) { arc(x, y, r); ctx.stroke(); },
+    lineBetween(x1, y1, x2, y2) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); },
+  };
+}
+
+/* The Settings picture of ship key on a 2D canvas: nose up, still, no upgrades, filling the canvas (ship units span about
+   26 across). Random is a "?" plate. K: C.ship from ../tuning.js. */
+export function drawShipPicture(cv, key, K) {
+  const ctx = cv.getContext('2d'), s = Math.min(cv.width, cv.height) / 28;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(s, 0, 0, s, cv.width / 2, cv.height / 2);
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  if (!BY_KEY[key]) {   // Random: a faint plate with a question mark (the prototype's)
+    ctx.strokeStyle = css(C.amber, 0.35); ctx.lineWidth = 1.4;
+    ctx.strokeRect(-6, -9, 12, 18);
+    ctx.strokeStyle = css(C.amber, 1);
+    ctx.stroke(new Path2D('M-3.5 -3.5 a3.5 3.5 0 1 1 3.5 3.5 v2.5'));
+    ctx.fillStyle = css(C.amber, 1); ctx.beginPath(); ctx.arc(0, 6, 0.9, 0, Math.PI * 2); ctx.fill();
+    return;
+  }
+  const up = -Math.PI / 2;
+  drawShip(canvasGraphics(ctx), key, {x: 0, y: 0, h: up, aim: up, flame: 0, up: {}, t: 0, still: true, dead: false}, K);
+}
