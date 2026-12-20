@@ -19,7 +19,7 @@ flowchart TB
   subgraph Engine["Engine: games/engine/shell.js + shell.css"]
     E1["whole Settings panel: frame, Done, Escape (back to the screen that opened it)"]
     E2["Sound, Vibration, Difficulty (built in)"]
-    E3["game's rows from game.json, text buttons only"]
+    E3["game's rows from game.json: text rows, or custom rows drawn by game.js's rows (text row if missing or failing)"]
     E4["checks saved values, defaults, playtest rows; keeps saved playtest values while the tools are off"]
     E5["'from the next run' (cfg vs runCfg), test runs, best per difficulty"]
     E6["layout: two panes, shared and game; Done beside the heading in landscape"]
@@ -34,9 +34,9 @@ flowchart TB
   Engine -->|"start(ctx, {settings: {...values}})"| G2
 ```
 
-Built so far: PR 1, Settings data (saved playtest values kept while the tools are off, one difficulty module `games/engine/difficulty.js` for the engine and the app, repo checks DI-21 and DI-22); PR 2, panel layout (two panes, Done beside the heading in landscape, Done back to the screen that opened Settings, each game's `frame.css` hiding its own ornament in landscape).
+Built so far: PR 1, Settings data (saved playtest values kept while the tools are off, one difficulty module `games/engine/difficulty.js` for the engine and the app, repo checks DI-21 and DI-22); PR 2, panel layout (two panes, Done beside the heading in landscape, Done back to the screen that opened Settings, each game's `frame.css` hiding its own ornament in landscape); PR 3, custom rows (`"row": "custom"`, `rows[id](el, {value, choices, choose})` from `game.js`, the text-row fallback, repo check DI-23), proved on the beta test game only.
 
-The game's code never sees the panel or the storage, and it cannot draw in the panel, which is why Long Tour's ship pictures could not exist. Spice Run has four rows of its own, Long Tour one (Ship), Doomsday Book and Icebreaker none (only Sound and Vibration).
+The game's code never sees the storage. It can draw a custom row in the panel since PR 3, but no real game does yet: Long Tour's Ship becomes one in PR 4. Spice Run has four rows of its own, Long Tour one (Ship), Doomsday Book and Icebreaker none (only Sound and Vibration).
 
 ### The path of one setting (Long Tour's Ship)
 

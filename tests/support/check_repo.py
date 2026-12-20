@@ -134,6 +134,23 @@ for d in glob.glob(P('games','*','game.json')) + glob.glob(P('tests','fixtures',
         vals = [o[0] for o in st.get('options', []) if isinstance(o, list) and o]
         ok('default' not in st or any(type(v) is type(st['default']) and v == st['default'] for v in vals),
            'DI-22 %s: the default of %s is not one of its choices' % (name, st.get('id')))
+# DI-23 a setting marked "row": "custom" has a row in game.js's rows export, and rows has one only for settings marked custom
+# (games/engine/README.md, Settings). Node imports each game.js (with what it imports) and lists the keys of its rows.
+PKGS = glob.glob(P('games','*','game.json')) + glob.glob(P('tests','fixtures','games','*','game.json'))
+LIST_ROWS = ("const out={};for(const f of process.argv.slice(1)){try{const m=await import(require('url').pathToFileURL(f).href);"
+             "out[f]=m.rows&&typeof m.rows==='object'?Object.keys(m.rows).filter(k=>typeof m.rows[k]==='function'):[]}catch(e){out[f]=String(e)}}"
+             "console.log(JSON.stringify(out))")
+jss = [os.path.join(os.path.dirname(d), 'game.js') for d in PKGS if os.path.exists(os.path.join(os.path.dirname(d), 'game.js'))]
+run = subprocess.run(['node', '--input-type=commonjs', '-e', '(async()=>{' + LIST_ROWS + '})()', *jss], capture_output=True, text=True)
+rows_of = json.loads(run.stdout) if run.returncode == 0 and run.stdout.strip() else {}
+ok(run.returncode == 0, 'DI-23 could not list the rows exports: %s' % run.stderr.strip()[:300])
+for d in PKGS:
+    g = json.load(open(d, encoding='utf-8')); name = os.path.relpath(d, R); js = os.path.join(os.path.dirname(d), 'game.js')
+    got = rows_of.get(js, [])
+    if isinstance(got, str): ok(False, 'DI-23 %s: game.js does not load in Node: %s' % (name, got)); continue
+    marked = {st.get('id') for st in g.get('settings', []) if st.get('row') == 'custom'}
+    for i in sorted(marked - set(got)): ok(False, 'DI-23 %s: the setting %s is marked "row": "custom" but game.js has no rows.%s' % (name, i, i))
+    for i in sorted(set(got) - marked): ok(False, 'DI-23 %s: game.js has rows.%s but no setting %s is marked "row": "custom"' % (name, i, i))
 for f in glob.glob(P('**','*'), recursive=True):
     if os.path.isfile(f) and '.git' not in f and 'node_modules' not in f and not f.endswith('check_repo.py') and f.endswith(('.js','.json','.html','.py','.md','.webmanifest')):
         t = open(f, errors='ignore').read()
