@@ -1,0 +1,403 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway (wayfinder ticket #167, map #162 "Game settings panel"). Never merged.
+     Three variants of the engine's Settings panel, switchable from the bar at the bottom (or ?variant=A|B|C, arrow keys):
+     A "Rows by size", B "Shared strip + game area", C "Two panes + stepper". Each shows Long Tour (custom Ship row with
+     pictures) and Spice Run (text rows only, Difficulty, one playtest row). Rotate the phone for landscape.
+     The engine's shell.css and the two games' frame.css are inlined by build-settings-prototype.py; only the settings
+     layout below is new. Nothing is saved. -->
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Settings panel prototype</title>
+<style>
+/* Game engine: the full-screen game layer (bar, frame, play area, panels). Loaded by shell.js when a game opens.
+   Fixed sand palette, independent of the host app's theme. A game's frame.css restyles these hooks (see README.md). */
+html.game-open{overflow:hidden}
+.game{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;background:#2b1c10;color:#f6ead4;font-family:system-ui,sans-serif;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);height:100dvh}
+.gbar{display:flex;align-items:center;gap:8px;padding:6px 8px;min-height:48px;box-sizing:border-box}
+.gtitle{flex:1;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gscore{display:flex;gap:10px;font-size:14px}.gscore b{font-variant-numeric:tabular-nums}
+.gbtn{font:inherit;font-weight:600;font-size:15px;min-height:44px;min-width:44px;padding:8px 14px;border-radius:10px;cursor:pointer;
+  color:#2b1c10;background:#f2c97f;border:2px solid #f6ead4}
+.gbtn.ghost{background:transparent;color:#f6ead4}
+.gbtn.big{font-size:18px;padding:12px 26px}
+.gbtn.gicon{display:inline-flex;align-items:center;justify-content:center;padding:8px 10px}.gbtn.gicon svg{display:block}
+.gbtn.gicon[data-on="0"]{opacity:.75}
+.gbtn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.gframe{position:relative;flex:1;min-height:0;display:flex}
+.gstage{position:relative;flex:1;min-width:0;min-height:0}
+.gc{display:none}   /* corner ornaments: a game's css/games/<slug>.css styles them */
+.gintro{font-style:italic}.gtip{font-size:14px;opacity:.9}
+#gCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;-webkit-user-select:none;user-select:none}
+/* the game's HTML layer (README.md, The HTML layer): over the canvas, under the engine's panel, shown only in play. It lets taps
+   through to the canvas; a game sets pointer-events:auto on its own panels inside it. */
+.glayer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.glayer[hidden]{display:none}
+.gpanel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,calc(100% - 32px));max-height:calc(100% - 24px);overflow:auto;box-sizing:border-box;
+  background:rgba(43,28,16,.94);border:2px solid #f2c97f;border-radius:14px;padding:18px;text-align:center}
+.gpanel[hidden]{display:none}
+.gpanel h2{margin:0 0 10px;font-size:22px}.gpanel p{margin:8px 0;font-size:15px;line-height:1.4}.gpanel .gbig{font-size:20px}.gpanel .gbig+.gdetail{margin-top:-4px}
+.gacts{display:flex;flex-direction:column;gap:10px;margin-top:14px;align-items:stretch}
+/* settings panel: one row per setting, the choices as a row of buttons (the chosen one filled, aria-pressed) */
+.gsets{display:flex;flex-direction:column;gap:10px;text-align:left}
+.gset{display:flex;flex-direction:column;gap:4px}.gsetl{font-size:14px;font-weight:600}
+.gseg{display:flex;gap:6px}.gseg .gbtn{flex:1;padding:8px 6px;font-size:14px;min-width:0}
+/* a row with long labels (e.g. Long Tour's ten ships): three choices to a line, the row as wide as the panel */
+.gset.gwrap .gseg{flex-wrap:wrap}.gset.gwrap .gseg .gbtn{flex:1 0 calc(33.3% - 6px)}
+.gnote,.gdiff{font-size:14px;font-weight:600}
+@media (max-width:480px){.gbar{gap:6px;padding:6px}.gbl{display:none}.gscore{gap:8px}}   /* phone: leave room for the title */
+@media (max-height:520px){   /* landscape phone: keep panels short enough to need no scrolling */
+  .gpanel{padding:10px 14px;width:min(460px,calc(100% - 24px))}.gpanel h2{font-size:18px;margin-bottom:4px}.gpanel p{margin:4px 0;font-size:14px}
+  .gpanel .gbig{font-size:16px}.gacts{flex-direction:row;flex-wrap:wrap;justify-content:center;margin-top:8px}.gbtn.big{font-size:16px;padding:8px 18px}
+  #gameRoot[data-panel=settings] .gpanel{width:min(640px,calc(100% - 24px))}
+  .gsets{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 12px}.gseg{gap:4px}.gseg .gbtn{min-height:38px;padding:4px 4px;font-size:13px;min-width:0}
+  /* more than six rows (e.g. with playtest settings): four columns on a wider panel, a row with many choices across two */
+  #gameRoot[data-panel=settings] .gpanel:has(.gsets.many){width:min(780px,calc(100% - 24px))}
+  .gsets.many{grid-template-columns:repeat(4,1fr)}.gsets.many .gset.wide{grid-column:span 2}
+  /* long labels: across the panel, the label beside the choices to save height, six choices to a line */
+  .gsets .gset.gwrap{grid-column:1/-1;flex-direction:row;align-items:center;gap:12px}.gset.gwrap .gseg{flex:1}
+  .gset.gwrap .gseg .gbtn{flex-basis:calc(16.6% - 4px)}
+  .gpanel::before{display:none!important}}
+
+/* Long Tour (The Forever War): decorative frame. Loaded by the game shell only when this game opens (meta.frame).
+   Cold military look: gunmetal grey, amber hazard stripes, stencil capitals, a rivet-plate border, collapsar spirals in the corners,
+   steel-plate panels. All ornaments are drawn here (CSS and inline SVG), no image files. */
+.game-forever-war{
+  --f-ink:#07090d; --f-steel:#2a3039; --f-steel2:#3b434f; --f-rivet:#6b7684; --f-amber:#ffb02e; --f-white:#e8eaee;
+  --f-dim:#969eaa; --f-warn:#ff5a5a; --f-card:#262c38;   /* the canvas palette's (scenes/look.js) colours the jump card uses */
+  background:var(--f-steel) linear-gradient(180deg,rgba(255,255,255,.04),rgba(0,0,0,.18));color:var(--f-white)}
+
+/* top bar: amber and black hazard stripes along the bottom edge; stencil-style capitals */
+.game-forever-war .gbar{position:relative;background:linear-gradient(180deg,var(--f-steel2),var(--f-steel));margin-bottom:10px}
+.game-forever-war .gbar::after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:8px;pointer-events:none;
+  background:repeating-linear-gradient(135deg,var(--f-amber) 0 8px,var(--f-ink) 8px 16px)}
+.game-forever-war .gtitle{font-family:'Stencil','Impact','Arial Narrow Bold','Arial Black',sans-serif;text-transform:uppercase;letter-spacing:.18em;color:var(--f-amber);text-align:center}
+.game-forever-war .gbar .gbtn{background:transparent;color:var(--f-amber);border-color:var(--f-amber)}
+.game-forever-war .gscore{color:var(--f-white)}
+@media (max-width:480px){.game-forever-war .gtitle{letter-spacing:.08em}}
+
+/* frame around the play area: riveted steel plate */
+.game-forever-war .gframe{margin:0 6px 6px;padding:10px;border-radius:3px;
+  background:var(--f-steel2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Crect width='24' height='24' fill='%233b434f'/%3E%3Cpath d='M0 23.5H24M23.5 0V24' stroke='%232a3039' stroke-width='1'/%3E%3Ccircle cx='12' cy='12' r='2.2' fill='%236b7684' stroke='%2307090d' stroke-width='.8'/%3E%3C/svg%3E") repeat;
+  box-shadow:inset 0 0 0 1px var(--f-ink),0 0 0 1px var(--f-rivet)}
+.game-forever-war .gstage{box-shadow:0 0 0 2px var(--f-amber),0 0 0 4px var(--f-ink),inset 0 0 24px rgba(0,0,0,.6)}
+
+/* corners: a small collapsar spiral */
+.game-forever-war .gc{display:block;position:absolute;width:30px;height:30px;z-index:2;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Ccircle cx='15' cy='15' r='13' fill='%2307090d' stroke='%23ffb02e' stroke-width='1.4'/%3E%3Cpath d='M15 15 m0 -2 a2 2 0 1 1 -2 2 a4 4 0 0 1 4 -4 a6 6 0 0 1 6 6 a8 8 0 0 1 -8 8 a10 10 0 0 1 -10 -10' fill='none' stroke='%23e8eaee' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
+.game-forever-war .gc.tl{left:-6px;top:-6px}.game-forever-war .gc.tr{right:-6px;top:-6px}
+.game-forever-war .gc.bl{left:-6px;bottom:-6px}.game-forever-war .gc.br{right:-6px;bottom:-6px}
+
+/* panels: steel plate with an amber rule */
+.game-forever-war .gpanel{background:linear-gradient(180deg,#363d48,#262b33);color:var(--f-white);border:2px solid var(--f-amber);border-radius:4px;
+  box-shadow:0 0 0 4px var(--f-ink),0 12px 30px rgba(0,0,0,.6)}
+.game-forever-war .gpanel::before{content:"";display:block;height:6px;margin:-6px -6px 10px;border-radius:2px;
+  background:repeating-linear-gradient(135deg,var(--f-amber) 0 6px,var(--f-ink) 6px 12px)}
+.game-forever-war .gpanel h2{font-family:'Stencil','Impact','Arial Narrow Bold','Arial Black',sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--f-amber)}
+.game-forever-war .gpanel .gintro{color:#cfd4dc}
+.game-forever-war .gpanel .gtip{border-top:1px solid rgba(255,176,46,.35);padding-top:8px;opacity:1}
+.game-forever-war .gpanel .gbtn{background:var(--f-amber);color:var(--f-ink);border-color:var(--f-white)}
+.game-forever-war .gpanel .gbtn.ghost{background:transparent;color:var(--f-white);border-color:var(--f-rivet)}
+.game-forever-war .gbtn:focus-visible{outline-color:var(--f-amber)}
+
+/* the jump card and the upgrade choice: HTML in the engine's layer (README 10.6), the look of the canvas-drawn card it replaces:
+   a dark veil over the field, monospace text centred, two steel cards with an amber edge */
+.game-forever-war .ltc{position:absolute;inset:0;pointer-events:auto;background:rgba(8,10,14,.72);color:var(--f-white);
+  font-family:monospace;text-align:center;display:flex;flex-direction:column;align-items:center;
+  padding:max(18px,14vh) 24px 16px;box-sizing:border-box;overflow:hidden;container-type:size}
+.game-forever-war .ltc[hidden]{display:none}
+.game-forever-war .ltc p{margin:0}
+.game-forever-war .ltc-jump{max-width:520px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.game-forever-war .ltc-title{font-size:16px;color:var(--f-amber)}
+.game-forever-war .ltc-years{font-size:26px}
+.game-forever-war .ltc-total{font-size:14px;color:var(--f-dim);margin-top:-4px}
+.game-forever-war .ltc-line{font-size:15px;margin-top:8px}
+.game-forever-war .ltc-intel{font-size:14px;color:var(--f-warn);margin-top:10px}
+.game-forever-war .ltc-pick{margin-top:auto;padding-bottom:4px}
+/* as on the canvas-drawn card: the choice at 62% of the height, or just above the bottom on a short screen */
+@media (min-height:481px){.game-forever-war .ltc-pick{position:absolute;left:0;right:0;padding:0;top:calc(min(62%,100% - 112px) - 26px)}}
+.game-forever-war .ltc-head{font-size:13px;color:var(--f-dim);margin-bottom:8px}
+.game-forever-war .ltc-ups{display:flex;gap:12px;justify-content:center}
+.game-forever-war .ltc-up{width:min(170px,calc((100cqw + 12px)/2));height:96px;border-radius:8px;background:var(--f-card);border:2px solid var(--f-amber);
+  color:var(--f-white);font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;padding:6px 8px;cursor:pointer;
+  touch-action:manipulation}
+.game-forever-war .ltc-up b{font-size:16px;font-weight:normal;color:var(--f-amber)}
+.game-forever-war .ltc-up span{font-size:12px}
+.game-forever-war .ltc-up:focus-visible{outline:2px solid var(--f-white);outline-offset:2px}
+/* a landscape phone: squeeze the card so the upgrade choice still fits */
+@media (max-height:480px){
+  .game-forever-war .ltc{padding-top:14px}
+  .game-forever-war .ltc-jump{gap:4px}
+  .game-forever-war .ltc-years{font-size:20px}
+  .game-forever-war .ltc-line,.game-forever-war .ltc-intel{margin-top:4px}
+  .game-forever-war .ltc-up{height:72px}
+}
+
+/* Spice Run (Dune): decorative frame. Loaded by the game shell only when this game opens (meta.frame).
+   Sandstone and spice palette; a diamond-chain border, eight-point star corners, a banner top bar, parchment panels.
+   All ornaments are drawn here (CSS and inline SVG), no image files. */
+.game-dune{
+  --d-ink:#1c0f07; --d-rust:#3a1f10; --d-rust2:#5a2e14; --d-spice:#d9772b; --d-gold:#e8b45a; --d-sand:#f3e2bd;
+  background:var(--d-rust) repeating-linear-gradient(135deg,rgba(0,0,0,.18) 0 6px,transparent 6px 14px);color:var(--d-sand)}
+
+/* top bar: a banner with a gold rule and a dune-wave edge */
+.game-dune .gbar{position:relative;background:linear-gradient(180deg,var(--d-rust2),var(--d-rust));border-bottom:2px solid var(--d-gold);margin-bottom:8px}
+.game-dune .gbar::after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:6px;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='6'%3E%3Cpath d='M0 1 Q6 6 12 1 T24 1' fill='none' stroke='%23e8b45a' stroke-width='1.5'/%3E%3C/svg%3E") repeat-x}
+.game-dune .gtitle{font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;text-transform:uppercase;letter-spacing:.14em;color:var(--d-gold);text-align:center}
+.game-dune .gtitle::before,.game-dune .gtitle::after{content:"◆";color:var(--d-spice);font-size:10px;vertical-align:middle;margin:0 .5em}
+.game-dune .gbar .gbtn{background:transparent;color:var(--d-gold);border-color:var(--d-gold)}
+.game-dune .gscore{color:var(--d-sand)}
+@media (max-width:480px){.game-dune .gtitle{letter-spacing:.06em}.game-dune .gtitle::before,.game-dune .gtitle::after{display:none}}
+
+/* frame around the play area: a diamond chain on dark rust, with a gold inner rule */
+.game-dune .gframe{margin:0 6px 6px;padding:10px;border-radius:4px;
+  background:var(--d-rust) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Crect width='20' height='20' fill='%233a1f10'/%3E%3Cpath d='M10 3 L17 10 L10 17 L3 10 Z' fill='none' stroke='%23e8b45a' stroke-width='1.3'/%3E%3Ccircle cx='10' cy='10' r='2' fill='%23d9772b'/%3E%3C/svg%3E") repeat;
+  box-shadow:inset 0 0 0 1px var(--d-ink),0 0 0 1px var(--d-gold)}
+.game-dune .gstage{box-shadow:0 0 0 2px var(--d-gold),0 0 0 4px var(--d-ink),inset 0 0 18px rgba(58,31,16,.45)}
+
+/* corners: eight-point star with a spice centre */
+.game-dune .gc{display:block;position:absolute;width:30px;height:30px;z-index:2;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Crect x='6' y='6' width='18' height='18' fill='%23e8b45a' stroke='%231c0f07' stroke-width='1.2'/%3E%3Crect x='6' y='6' width='18' height='18' fill='%23e8b45a' stroke='%231c0f07' stroke-width='1.2' transform='rotate(45 15 15)'/%3E%3Ccircle cx='15' cy='15' r='4.5' fill='%23d9772b' stroke='%231c0f07' stroke-width='1.2'/%3E%3C/svg%3E") center/contain no-repeat}
+.game-dune .gc.tl{left:-6px;top:-6px}.game-dune .gc.tr{right:-6px;top:-6px}
+.game-dune .gc.bl{left:-6px;bottom:-6px}.game-dune .gc.br{right:-6px;bottom:-6px}
+
+/* panels: parchment with a gold and rust double rule */
+.game-dune .gpanel{background:radial-gradient(120% 90% at 50% 0%,#f8ebcd,#e7c991);color:#2b170a;border:2px solid #8a4a1c;border-radius:6px;
+  box-shadow:0 0 0 4px var(--d-gold),0 0 0 6px var(--d-rust),0 12px 30px rgba(0,0,0,.5)}
+.game-dune .gpanel::before{content:"◆  ◆  ◆";display:block;color:#a8501c;font-size:11px;letter-spacing:.3em;margin-bottom:6px}
+.game-dune .gpanel h2{font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;color:#5a2410;letter-spacing:.04em}
+.game-dune .gpanel .gintro{color:#4a2410}
+.game-dune .gpanel .gtip{border-top:1px solid rgba(138,74,28,.4);padding-top:8px;opacity:1}
+.game-dune .gpanel .gbtn{background:#8a3f16;color:#fbe9c6;border-color:var(--d-gold)}
+.game-dune .gpanel .gbtn.ghost{background:transparent;color:#3a1f10;border-color:#8a4a1c}
+.game-dune .gbtn:focus-visible{outline-color:var(--d-spice)}
+
+
+/* ---------- prototype: the stand-in play area ---------- */
+body{margin:0}
+.gstage{background:#0e121a radial-gradient(1px 1px at 20% 30%,#fff8 50%,transparent 51%),radial-gradient(1px 1px at 70% 60%,#fff6 50%,transparent 51%),radial-gradient(1px 1px at 40% 80%,#fff5 50%,transparent 51%)}
+.game-dune .gstage{background:#d9a35b}
+.gpanel{z-index:3}
+/* the engine's old settings layout is replaced per variant below: reset it */
+#gameRoot .gsets{display:block;text-align:left}
+#gameRoot .gset{display:flex;flex-direction:column;gap:4px;min-width:0}
+#gameRoot .gseg{display:flex;gap:6px}
+#gameRoot .gseg .gbtn{flex:1;padding:6px 4px;font-size:14px;min-width:0;min-height:40px}
+
+/* ---------- the ship tiles (Long Tour's custom row, drawn in HTML by the game) ---------- */
+.ships{display:grid;gap:6px}
+.ship{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;
+  border:2px solid var(--f-rivet);border-radius:6px;background:rgba(7,9,13,.55);color:var(--f-white);font:600 11px system-ui,sans-serif;
+  padding:4px 2px;min-height:44px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.ship svg{width:34px;height:34px;display:block}
+.ship[aria-pressed=true]{border-color:var(--f-amber);background:rgba(255,176,46,.18);box-shadow:0 0 0 1px var(--f-amber) inset;color:var(--f-amber)}
+.ship:focus-visible{outline:2px solid var(--f-white);outline-offset:2px}
+.ship .sn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+
+/* ===== Variant A: rows by size. The engine lays rows on a grid; each row asks for normal, wide or full. =====
+   Upright: 2 columns (normal = half, wide and full = whole). Landscape: 4 columns (normal 1, wide 2, full 4). */
+[data-v=A] .gsets{display:grid!important;grid-template-columns:1fr 1fr;gap:10px 12px}
+[data-v=A] .gset.s-wide,[data-v=A] .gset.s-full,[data-v=A] .gset.s-auto-wide{grid-column:1/-1}
+[data-v=A] .ships{grid-template-columns:repeat(4,1fr)}
+[data-v=A] .ship:first-child{grid-column:span 1}
+@media (max-height:520px){
+  [data-v=A] #gameRoot .gpanel{width:min(780px,calc(100% - 24px))}
+  [data-v=A] .gsets{grid-template-columns:repeat(4,1fr);gap:6px 12px}
+  [data-v=A] .gset.s-wide{grid-column:span 2}[data-v=A] .gset.s-auto-wide{grid-column:span 1}
+  [data-v=A] .ships{grid-template-columns:repeat(11,1fr);gap:4px}
+  [data-v=A] .ship svg{width:28px;height:28px}
+  [data-v=A] .ship .sn{font-size:10px}
+}
+
+/* ===== Variant B: the shared settings as one compact strip at the top, the same in every game; below a rule the
+   game's own area, where a row is normal (half) or full. Ship row: the chosen ship large, the rest a strip that scrolls. ===== */
+[data-v=B] .shared{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+[data-v=B] .shared .tog{flex:1 1 0;min-width:96px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px}
+[data-v=B] .shared .tog.diff{flex:2 1 0;min-width:180px}
+[data-v=B] .shared .tog .gseg{width:100%}
+[data-v=B] .garea{margin-top:10px;padding-top:8px;border-top:1px dashed currentColor;display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+[data-v=B] .garea h3{grid-column:1/-1;margin:0;font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.8}
+[data-v=B] .gset.s-wide,[data-v=B] .gset.s-full,[data-v=B] .gset.s-auto-wide{grid-column:1/-1}
+[data-v=B] .shipb{display:flex;gap:10px;align-items:center}
+[data-v=B] .shipb .big{flex:none;width:84px;height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid var(--f-amber);border-radius:8px;background:rgba(7,9,13,.6);color:var(--f-amber);font:700 12px system-ui}
+[data-v=B] .shipb .big svg{width:60px;height:60px}
+[data-v=B] .ships{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;flex:1;min-width:0}
+[data-v=B] .ship{flex:none;width:58px;scroll-snap-align:start}
+@media (max-height:520px){
+  [data-v=B] #gameRoot .gpanel{width:min(720px,calc(100% - 24px))}
+  [data-v=B] .garea{grid-template-columns:repeat(3,1fr);margin-top:6px;padding-top:4px;gap:4px 12px}[data-v=B] .gset.s-auto-wide{grid-column:span 1}
+  [data-v=B] .shipb .big{width:64px;height:64px}[data-v=B] .shipb .big svg{width:44px;height:44px}
+}
+
+/* ===== Variant C: two panes. Landscape: shared settings in a narrow left pane, the game's rows in the right pane with the
+   panel's full height. Upright: stacked. Ship row as a stepper: one big picture, arrows and a dot per ship. ===== */
+[data-v=C] .panes{display:flex;flex-direction:column;gap:12px}
+[data-v=C] .pane{display:flex;flex-direction:column;gap:10px}
+[data-v=C] #gameRoot .pane.shared .gset{flex-direction:row;align-items:center;gap:10px}
+[data-v=C] .pane.shared .gsetl{flex:0 0 78px}
+[data-v=C] .pane.shared .gseg{flex:1}
+[data-v=C] .pane.gp{border-top:1px solid currentColor;padding-top:10px}
+[data-v=C] .step{display:flex;align-items:center;gap:8px}
+[data-v=C] .step .arr{flex:none;width:48px}
+[data-v=C] .step .face{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;border:2px solid var(--f-amber);border-radius:8px;padding:6px;background:rgba(7,9,13,.55)}
+[data-v=C] .step .face svg{width:76px;height:76px}
+[data-v=C] .step .face b{color:var(--f-amber);font-size:15px;letter-spacing:.1em;text-transform:uppercase}
+[data-v=C] .dots{display:flex;justify-content:center;gap:5px;margin-top:4px}
+[data-v=C] .dots i{width:7px;height:7px;border-radius:50%;background:var(--f-rivet)}[data-v=C] .dots i.on{background:var(--f-amber)}
+@media (max-height:520px){
+  [data-v=C] #gameRoot .gpanel{width:min(760px,calc(100% - 24px))}
+  [data-v=C] .panes{flex-direction:row;gap:16px;margin-top:10px}
+  [data-v=C] .pane.shared{flex:0 0 42%}
+  [data-v=C] .pane.gp{flex:1;border-top:0;border-left:1px solid currentColor;padding:0 0 0 14px}
+  [data-v=C] .pane.shared .gsetl{flex-basis:70px}
+  [data-v=C] #gameRoot .pane.gp .gset:not(.s-full){flex-direction:row;align-items:center;gap:10px}[data-v=C] .pane.gp .gset:not(.s-full) .gsetl{flex:0 0 96px}[data-v=C] .pane.gp .gset .gseg{flex:1}
+  [data-v=C] .pane{gap:6px}
+  [data-v=C] .step .face svg{width:54px;height:54px}
+}
+
+/* landscape, all variants: Done moves up beside the heading, rows a little tighter, so the panel fits a phone on its side */
+@media (max-height:520px){
+  #gameRoot .gpanel{position:absolute}
+  #gameRoot .gpanel h2{text-align:left;padding-right:110px}
+  #gameRoot .gpanel .gacts{position:absolute;top:8px;right:14px;margin:0}
+  #gameRoot .gpanel .gacts .gbtn.big{padding:4px 22px;min-height:36px}
+  #gameRoot .gset{gap:2px}#gameRoot .gseg .gbtn{min-height:36px}
+}
+/* ---------- prototype switcher: not part of the design ---------- */
+.pbar{position:fixed;left:50%;bottom:calc(6px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:999;display:flex;gap:4px;align-items:center;
+  background:#fff;color:#111;border-radius:999px;padding:3px;box-shadow:0 2px 10px #0008;font:600 12px system-ui;white-space:nowrap}
+.pbar button{all:unset;cursor:pointer;padding:6px 9px;border-radius:999px;background:#eee}
+.pbar button.on{background:#111;color:#fff}
+.pbar .lab{padding:0 4px;min-width:118px;text-align:center}
+.pstate{position:fixed;left:6px;right:6px;bottom:calc(44px + env(safe-area-inset-bottom));z-index:999;text-align:center;font:11px ui-monospace,monospace;color:#fff;text-shadow:0 1px 2px #000;pointer-events:none}
+@media (max-height:520px){.pstate{display:none}.pbar{bottom:auto;top:calc(8px + env(safe-area-inset-top))}}
+</style></head>
+<body>
+<div class="game" id="gameRoot" data-panel="settings" data-phase="start">
+  <div class="gbar"><button class="gbtn ghost">&larr;</button><div class="gtitle" id="title"></div><div class="gscore">Best <b>0</b></div></div>
+  <div class="gframe"><span class="gc tl"></span><span class="gc tr"></span><span class="gc bl"></span><span class="gc br"></span>
+    <div class="gstage"><div class="gpanel" id="panel"></div></div></div>
+</div>
+<div class="pstate" id="pstate"></div>
+<div class="pbar">
+  <button id="prev" aria-label="Previous variant">&#9664;</button><span class="lab" id="vlab"></span><button id="next" aria-label="Next variant">&#9654;</button>
+  <button id="gLT">Long Tour</button><button id="gSR">Spice Run</button><button id="pt">Playtest</button>
+</div>
+<script>
+/* ---- the two games' settings, as game.json declares them (plus the proposed "row" mark and size) ---- */
+const GAMES = {
+  lt: {slug: 'forever-war', title: 'Long Tour', difficulty: false, settings: [
+    {id: 'ship', label: 'Ship', row: 'custom', size: 'full', default: 'random', options: [['random','Random'],['dart','Dart'],['delta','Delta'],['wedge','Wedge'],['twin','Twin'],['needle','Needle'],['gunship','Gunship'],['swept','Swept'],['crescent','Crescent'],['pod','Pod'],['vector','Vector']]}]},
+  sr: {slug: 'dune', title: 'Spice Run', difficulty: true, settings: [
+    {id: 'joystick', label: 'Joystick size', default: 'normal', options: [['small','Small'],['normal','Normal'],['large','Large']]},
+    {id: 'ring', label: 'Silent ring', default: true, options: [[true,'On'],[false,'Off']]},
+    {id: 'mark', label: 'Hunting mark', default: 'auto', options: [['auto','Auto'],[true,'On'],[false,'Off']]},
+    {id: 'start', label: 'Start at level', playtest: true, size: 'wide', default: 1, options: [1,2,3,4,5,6,7,8,9,10].map(n => [n, String(n)])}]},
+};
+const VARIANTS = [['A', 'Rows by size'], ['B', 'Shared strip + game area'], ['C', 'Two panes + stepper']];
+const q = new URLSearchParams(location.search);
+const S = {v: q.get('variant') || 'A', game: q.get('game') || 'lt', playtest: q.get('pt') === '1',
+  vals: {sound: true, vibrate: true, difficulty: 'normal'}};
+for (const g of Object.values(GAMES)) for (const s of g.settings) S.vals[s.id] = s.default;
+
+/* ---- ship pictures: an SVG port of games/forever-war/scenes/ships.js (hulls only, nose up) ---- */
+const W = 0xffffff, AMB = 0xffb02e;
+const sym = t => [...t, ...t.slice().reverse().filter(([, y]) => y !== 0).map(([x, y]) => [x, -y])];
+const rect = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+const hex = n => '#' + n.toString(16).padStart(6, '0');
+function svgPen() {
+  let out = '';
+  const st = ({f, fa = 1, s, lw = 1, sa = 1}) => `fill="${f == null ? 'none' : hex(f)}" fill-opacity="${fa}"` + (s == null ? '' : ` stroke="${hex(s)}" stroke-width="${lw}" stroke-opacity="${sa}" stroke-linejoin="round"`);
+  return {
+    poly: (p, o) => out += `<polygon points="${p.map(a => a.join(',')).join(' ')}" ${st(o)}/>`,
+    ell: (x, y, rx, ry, o) => out += `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" ${st(o)}/>`,
+    circ: (x, y, r, o) => out += `<circle cx="${x}" cy="${y}" r="${r}" ${st(o)}/>`,
+    line: (x1, y1, x2, y2, c, lw, al = 1) => out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${hex(c)}" stroke-width="${lw}" stroke-opacity="${al}" stroke-linecap="round"/>`,
+    get out() { return out; }};
+}
+const HULLS = {
+  dart: [{hull: 0xf0ece2, dark: 0x9a968e, trim: AMB, glass: 0x24303f}, (d, c) => { d.poly(sym([[12, 0], [4, 2.6], [-4, 6.5], [-8, 8.5], [-9.5, 8], [-8, 3], [-9, 0]]), {f: c.hull, s: c.dark, lw: 0.8}); d.line(10, 0, -8, 0, c.trim, 1.2); d.ell(5, 0, 2.8, 1.4, {f: c.glass}); }],
+  delta: [{hull: 0x5a6474, dark: 0x2e3540, trim: 0xd8dde6, glass: 0xb8d0ff}, (d, c) => { d.poly(sym([[12, 0], [-8.5, 11.5], [-9.5, 10], [-7, 4], [-8, 0]]), {f: c.hull, s: c.trim, lw: 1}); d.line(11, 0, -6, 0, c.dark, 2); d.ell(5, 0, 2.6, 1.3, {f: c.glass}); }],
+  wedge: [{hull: 0x2c323c, dark: 0x1a1e25, trim: 0xa8c4ec, glass: 0xa8c4ec}, (d, c) => { d.poly(sym([[12, 0], [-3, 8], [-10, 10], [-7, 4], [-9, 0]]), {f: c.hull, s: c.trim, lw: 1}); d.line(12, 0, -3, 4.5, c.trim, 0.6, 0.7); d.line(12, 0, -3, -4.5, c.trim, 0.6, 0.7); d.line(-3, 4.5, -3, -4.5, c.trim, 0.6, 0.7); d.poly([[7, 0], [3, 1.6], [3, -1.6]], {f: c.glass}); }],
+  twin: [{hull: 0xdfe8f4, dark: 0x7a8aa0, trim: AMB, glass: 0x24303f}, (d, c) => { d.poly(rect(-6, -6, 9, 12), {f: c.dark}); for (const y of [6, -6]) d.ell(0, y, 10, 2.8, {f: c.hull, s: c.dark, lw: 0.8}); d.ell(3, 0, 5, 2.4, {f: c.hull, s: c.dark, lw: 0.8}); d.ell(5, 0, 2, 1.2, {f: c.glass}); d.line(9, 6, 7, 6, c.trim, 1.4); d.line(9, -6, 7, -6, c.trim, 1.4); }],
+  needle: [{hull: 0xeef2f8, dark: 0x8c98aa, trim: AMB, glass: 0x24303f}, (d, c) => { d.poly([[13, 0], [9, 1.6], [-10, 1.8], [-10, -1.8], [9, -1.6]], {f: c.hull, s: c.dark, lw: 0.7}); d.poly(rect(-4.5, -9, 3, 18), {f: c.dark}); d.poly(rect(-4, -8.5, 2, 17), {f: c.hull}); d.line(-3, 1.8, -3, -1.8, c.trim, 2); d.ell(10, 0, 1.6, 0.9, {f: c.glass}); }],
+  gunship: [{hull: 0xd6cbb0, dark: 0x6e6658, trim: AMB, glass: 0x1e2630}, (d, c) => { d.poly(sym([[11, 0], [11, 3], [6, 5], [6, 9], [-8, 9], [-10, 6], [-10, 0]]), {f: c.hull, s: c.dark, lw: 1}); for (let x = -7.6; x + 2 <= 6; x += 2.4) for (const k of [1, -1]) d.line(x + 1 / 3, 9 * k, x + 2, 6.5 * k, c.trim, 0.9); d.poly(rect(6.5, -1.6, 3, 3.2), {f: c.glass}); }],
+  swept: [{hull: 0xf0ece2, dark: 0x8a867e, trim: AMB, glass: 0x24303f}, (d, c) => { for (const k of [1, -1]) { d.poly([[-6, 2 * k], [2.5, 11 * k], [0, 11.5 * k], [-9, 3 * k]], {f: c.hull, s: c.dark, lw: 0.8}); d.line(2.5, 11 * k, 0.5, 11.4 * k, c.trim, 1.4); } d.poly(sym([[12, 0], [7, 2], [-9, 2.2], [-10, 0]]), {f: c.hull, s: c.dark, lw: 0.8}); d.ell(7, 0, 2.4, 1.1, {f: c.glass}); }],
+  crescent: [{hull: 0xa8c4e8, dark: 0x4a6080, trim: W, glass: 0x1e2a3a}, (d, c) => { d.poly(sym([[11, 0], [8, 2.5], [4, 4.5], [-1, 7.5], [-6, 11], [-8.5, 11.5], [-6, 7], [-4, 3], [-5, 0]]), {f: c.hull, s: c.trim, lw: 0.9}); d.ell(6, 0, 2.4, 1.3, {f: c.glass}); }],
+  pod: [{hull: 0x4c5666, dark: 0x262c36, trim: 0xe8ecf2}, (d, c) => { d.poly([[13, 0], [5, 3], [5, -3]], {f: c.trim, s: c.dark, lw: 0.8}); d.circ(-1, 0, 8, {f: c.hull, s: c.trim, lw: 1}); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.5, x = Math.cos(a), y = Math.sin(a); d.line(-1 + x * 4, y * 4, -1 + x * 7.5, y * 7.5, c.dark, 1); } d.circ(11.5, 0, 0.9, {f: AMB}); }],
+  vector: [{hull: 0x0e121a, trim: 0xf0ece2}, (d, c) => { const s = sym([[12, 0], [-9, 9.5], [-6, 3], [-8, 0]]); d.poly(s, {s: c.trim, lw: 3, sa: 0.25}); d.poly(s, {f: c.hull, fa: 0.85, s: c.trim, lw: 1.3}); d.line(12, 0, -6, 3, c.trim, 0.6); d.line(12, 0, -6, -3, c.trim, 0.6); }],
+};
+function shipSVG(key) {
+  if (key === 'random') return `<svg viewBox="-13 -14 26 27" aria-hidden="true"><g fill="none" stroke="#ffb02e" stroke-width="1.4" stroke-linecap="round"><path d="M-6 -9 L6 -9 M-6 -9 L-6 9 M6 -9 L6 9 M-6 9 L6 9" opacity=".35"/><path d="M-3.5 -3.5 a3.5 3.5 0 1 1 3.5 3.5 v2.5"/><circle cx="0" cy="6" r=".4" fill="#ffb02e"/></g></svg>`;
+  const [c, f] = HULLS[key], d = svgPen(); f(d, c);
+  return `<svg viewBox="-13 -14 26 27" aria-hidden="true"><g transform="rotate(-90)">${d.out}</g></svg>`;
+}
+
+/* ---- building blocks ---- */
+const esc = s => String(s);
+const sharedDefs = g => [
+  {id: 'sound', label: 'Sound', options: [[true, 'On'], [false, 'Off']]},
+  {id: 'vibrate', label: 'Vibration', options: [[true, 'On'], [false, 'Off']]},
+  ...(g.difficulty ? [{id: 'difficulty', label: 'Difficulty', size: 'wide', options: [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']]}] : [])];
+const gameDefs = g => g.settings.filter(s => !s.playtest || S.playtest);
+const seg = s => `<div class="gseg" role="group" aria-label="${s.label}">` + s.options.map(([v, l]) =>
+  `<button class="gbtn${S.vals[s.id] === v ? '' : ' ghost'}" aria-pressed="${S.vals[s.id] === v}" data-set="${s.id}" data-val='${JSON.stringify(v)}'>${l}</button>`).join('') + '</div>';
+const textRow = s => `<div class="gset s-${s.size || (s.options.length > 2 ? 'auto-wide' : 'normal')}"><span class="gsetl">${s.label}</span>${seg(s)}</div>`;
+const tiles = s => `<div class="ships" role="group" aria-label="${s.label}">` + s.options.map(([v, l]) =>
+  `<button class="ship" aria-pressed="${S.vals[s.id] === v}" aria-label="${l}" data-set="${s.id}" data-val='${JSON.stringify(v)}'>${shipSVG(v)}<span class="sn">${l}</span></button>`).join('') + '</div>';
+/* the custom Ship row, drawn differently per variant (it is the game's code in the real design) */
+function customRow(s) {
+  const cur = S.vals[s.id], i = s.options.findIndex(o => o[0] === cur), lab = s.options[i][1];
+  if (S.v === 'B') return `<div class="gset s-full"><span class="gsetl">${s.label}</span><div class="shipb"><div class="big">${shipSVG(cur)}${lab}</div>${tiles(s)}</div></div>`;
+  if (S.v === 'C') return `<div class="gset s-full"><span class="gsetl">${s.label}</span><div class="step">
+      <button class="gbtn ghost arr" aria-label="Previous ship" data-step="${s.id}" data-d="-1">&#9664;</button>
+      <div class="face" role="status" aria-label="Ship: ${lab}">${shipSVG(cur)}<b>${lab}</b></div>
+      <button class="gbtn ghost arr" aria-label="Next ship" data-step="${s.id}" data-d="1">&#9654;</button></div>
+      <div class="dots">${s.options.map((o, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div></div>`;
+  return `<div class="gset s-${s.size}"><span class="gsetl">${s.label}</span>${tiles(s)}</div>`;
+}
+const row = s => s.row === 'custom' ? customRow(s) : textRow(s);
+const done = `<div class="gacts"><button class="gbtn big">Done</button></div>`;
+
+function render() {
+  const g = GAMES[S.game], root = document.getElementById('gameRoot');
+  document.body.dataset.v = S.v;
+  root.className = 'game game-' + g.slug;
+  document.getElementById('title').textContent = g.title;
+  const sh = sharedDefs(g), gm = gameDefs(g);
+  let body;
+  if (S.v === 'A') body = `<div class="gsets">${[...sh, ...gm].map(row).join('')}</div>`;
+  else if (S.v === 'B') body = `<div class="gsets"><div class="shared">${sh.map(s => `<div class="tog${s.id === 'difficulty' ? ' diff' : ''}"><span>${s.label}</span>${seg(s)}</div>`).join('')}</div>
+      <div class="garea"><h3>${g.title}</h3>${gm.map(row).join('')}</div></div>`;
+  else body = `<div class="gsets"><div class="panes"><div class="pane shared">${sh.map(textRow).join('')}</div><div class="pane gp">${gm.map(row).join('')}</div></div></div>`;
+  document.getElementById('panel').innerHTML = `<h2>Settings</h2>${body}${done}`;
+  const [k, n] = VARIANTS.find(v => v[0] === S.v);
+  document.getElementById('vlab').textContent = `${k} (${n})`;
+  document.getElementById('gLT').classList.toggle('on', S.game === 'lt');
+  document.getElementById('gSR').classList.toggle('on', S.game === 'sr');
+  document.getElementById('pt').classList.toggle('on', S.playtest);
+  const rows = [...sh, ...gm].map(s => `${s.id}=${S.vals[s.id]}${s.size ? `(${s.size})` : ''}`).join(' ');
+  document.getElementById('pstate').textContent = `${S.v} · ${rows}`;
+  const u = new URL(location); u.searchParams.set('variant', S.v); u.searchParams.set('game', S.game); u.searchParams.set('pt', S.playtest ? 1 : 0);
+  try { history.replaceState(null, '', u); } catch (e) {}
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-set]'), st = e.target.closest('[data-step]');
+  if (b) { S.vals[b.dataset.set] = JSON.parse(b.dataset.val); render(); document.querySelector(`[data-set="${b.dataset.set}"][data-val='${b.dataset.val}']`)?.focus(); }
+  if (st) { const s = GAMES[S.game].settings.find(x => x.id === st.dataset.step), o = s.options, i = o.findIndex(x => x[0] === S.vals[s.id]);
+    S.vals[s.id] = o[(i + +st.dataset.d + o.length) % o.length][0]; render(); document.querySelector(`[data-step][data-d="${st.dataset.d}"]`)?.focus(); }
+});
+const cycle = d => { const i = VARIANTS.findIndex(v => v[0] === S.v); S.v = VARIANTS[(i + d + VARIANTS.length) % VARIANTS.length][0]; render(); };
+document.getElementById('prev').onclick = () => cycle(-1);
+document.getElementById('next').onclick = () => cycle(1);
+document.getElementById('gLT').onclick = () => { S.game = 'lt'; render(); };
+document.getElementById('gSR').onclick = () => { S.game = 'sr'; render(); };
+document.getElementById('pt').onclick = () => { S.playtest = !S.playtest; render(); };
+document.addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('.gpanel')) return;   // inside the panel the rows own the arrows
+  if (e.key === 'ArrowLeft') cycle(-1); if (e.key === 'ArrowRight') cycle(1);
+});
+render();
+</script>
+</body></html>
