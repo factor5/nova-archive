@@ -78,7 +78,7 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Years" via `scor
 
 ### 4.7 World and art
 - Same world rule as Spice Run: the shorter side of the play area is always 360 units, and positions scale with the screen when the phone turns.
-- Shapes drawn in code on a cold palette; enemy traits shown by shape and motion as well as colour (for example a ring for shields, a pulsing core before a ranged shot).
+- Shapes drawn in code on a cold palette; enemy traits shown by shape and motion as well as colour (for example a ring for shields, a pulsing core before a ranged shot). Decided 2026-12-20: four enemy families, one per run, with stages and a colour drift by the years (4.11).
 - No screen shake with reduced motion.
 
 ### 4.8 Strikes (decided and built 2026-12-19)
@@ -186,6 +186,31 @@ Decided in a Q&A with the author on 2026-12-19 and 2026-12-20, from the visual i
 - **Build 2** (built 2026-12-20): `game.json` lists the Ship setting (`ship`: `random`, the default, then the ten ships' keys with their names); `game.js` flies the chosen ship, or Random's when it is `random`; the tour 1 banner adds the ship's name in capitals (`scenes/text.js`, `HUD.banner`). The settings panel is the shared one of `../README.md` 4.8: eleven names did not fit one line of buttons, so the engine now wraps a row whose labels are long (`.gset.gwrap`, `../engine/README.md`): three to a line on an upright phone, six in landscape with the label beside them. This engine change is the agent's, made before the planned settings-panel Q&A (`../README.md` 4.8), for the author to confirm, change or move to its own pull request. (Replaced 2026-12-20 by the panel layout of `../README.md` 4.8: the Ship row's names wrap onto more lines in the game pane, until the Ship stepper.)
 - **Choices build 2 left open, made by the agent for the author's playtest to confirm or change:** (1) the Ship choices in the order of the prototype after Random; (2) the banner reads "TOUR 1 · DART" in one line, at the banner's size; (3) replaced by the panel layout (2026-12-20): a row's choices wrap onto more lines only when they do not fit its line.
 - **Choices the spec left open, made by the agent for the author's playtest to confirm or change:** (1) in the hurt blink only the ship blinks and its glow stays, as in the prototype, so the ship is always easy to find; (2) with reduced motion both nav lights stay lit; (3) the armour plates count the armour upgrades picked, not the armour points left; (4) with no target in range the turret keeps its last angle; (5) the dead gun's amber fire-rate lights turn grey with it; (6) every run starts nose up; (7) the ship is not drawn on the jump card and the choice, as the disc was not; (8) the gunship's hazard stripes are kept inside its hull by hand, as Phaser's Graphics cannot clip, and the vector ship's bloom is a wide faint line under its outline.
+
+### 4.11 The enemies' looks (decided 2026-12-20, not built yet)
+Decided by the author on 2026-12-20 from the visual ideas list (group H, ideas 46 to 53: the tech gap shown in how they look) and a throwaway prototype of four design families on the branch `prototype/long-tour-enemies` (`games/forever-war/prototype-enemies.html`, never merged), which stays as the record of this round. The author: "i like all the families. Can you put them all in the game. Chose random family for each new game. The rest look good." Looks only: nothing here changes a rule, a hit circle or a number in `sim/tuning.js`. Every size is a first guess, checked by the author's playtests, not by tests.
+
+- **Four families, one per run:** the prototype's four, with their shapes: **Hard geometry** (basic a triangle, fast a thin dart, shielded a hexagon, ranged an octagon turret with a barrel, splitter two halves at a seam), **Carapace** (living shells with mandibles and glowing eyes; the splitter a dividing cell), **Drones** (rotors, a turning ring with shield nodes, a three-legged turret, two capsules clamped together) and **Crystal** (see-through faceted shards lit from inside; today's diamond becomes the basic shard; the splitter cracked along a zigzag). Each draws all five types and the splitter's piece. A new run picks one at random from the run's seed through the looks generator (its own salt), so the same seed always meets the same family; the whole run keeps it.
+- **Hit circles unchanged:** basic 9, fast 7, shielded 10, ranged 9, splitter 11, piece 6 (`sim/tuning.js`); the drawings stay close to them, as in the prototype.
+- **Stages (46):** every type has three stages, Mk I, Mk II and Mk III, by the run's total years: Mk I below 300, Mk II from 300, Mk III from 700. Each stage adds parts, inner lines, lights and a brighter core, as in the prototype.
+- **Colour drift (53):** the enemies' colours drift with the total years: today's teal at 0, cyan at 500, white-violet from 1,000, blended in between. Never the ship's or the strikes' amber; red only for the ranged warning and the enemy shots, which stay as today.
+- **Shield (48):** a hex bubble with a faint honeycomb around the shielded enemy while it has both hit points; after the first hit it cracks: two broken edges, cracks from the hit, a flash for a moment and a flicker.
+- **Ranged (49):** its hull keeps the heading it came in on, and its barrel turns towards the player; during the warning a red dashed sight line runs to the player and the core and the barrel's tip glow red.
+- **Splitter's seam (50):** the seam glows and pulses, brighter at later stages. It has one hit point, so it does not widen with damage.
+- **Warp-in (51):** a new enemy appears through a small ripple of two rings in its colour and grows to full size in about half a second.
+- **Alive (52):** a slight wobble and drift, blinking lights, turning rotors and rings, beating wings and mandibles, a pulsing core.
+- **Reduced motion:** no wobble, ripple, spin, beat or blink: the lights stay lit and new enemies show at full size.
+
+Choices the author's words left open, made by the agent for the author's playtest to confirm or change:
+1. The stage follows the run's total years, as in the prototype, so a splitter (from 700 years) is always Mk III and a ranged enemy (from 450) never Mk I.
+2. The warp-in is looks only: the enemy is there, moving and can be shot from its first frame, as today; only its drawing grows in.
+3. The family is not named anywhere (not in the banner, not in Settings) and is not a Settings choice: "random family for each new game".
+4. In a stasis tour the enemies look as anywhere else; the ranged enemy does not fire there today, so it shows no warning.
+5. Today's death look stays (group I is not picked); the prototype's kill ring is not part of this.
+6. The ranged barrel turns at 3 rad/s, the drift and stage numbers above are in `tuning.js` (`enemy`), the families' colours in `scenes/look.js`.
+
+- **Tests:** a Node test that a seed always gives the same family and only ever one of the four; a browser scenario that a run reports its family in `__gameState()` (like `ship`) and that it is one of the four. No tests on how the enemies look or on their sizes.
+- **Build:** one pull request: the four families with their stages, the colour drift and ideas 48 to 52, the family per run from the seed; the author plays it.
 
 ## 5. Decorative frame
 `frame.css`, loaded only when the game opens. CSS and inline SVG only.

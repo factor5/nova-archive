@@ -12,6 +12,7 @@ An idea marked **DONE** is built and one marked **DECIDED** is decided but not b
 |---|---|
 | L (71 to 78), backgrounds | Decided in the skies Q&A (2026-12-19, `README.md` 4.9). Build 1 (71, 73, 74, 78, and travel with idea 80) and build 2 (72, 75, 76, 77) built 2026-12-19; after the author's playtest, round 2 (a colourful sky, a big planet, the base's edge, fire, the red shift of 80) decided and built 2026-12-19 |
 | D (24 to 29), player ship | Decided in the player's ship Q&A (2026-12-19 to 2026-12-20, `README.md` 4.10): all six, on ten ship designs from a prototype, and 45 (the dead gun in stasis: pointing forward, grey, no cross). Build 1 (the ten ships with Random per run, all six ideas and 45) built 2026-12-20; the Settings row and the banner name are next |
+| H (46 to 53), enemies | Decided 2026-12-20 (`README.md` 4.11): all eight, on four enemy families from a prototype, one family per run at random from the seed; the build is next |
 | The nine postponed ideas (below) | Their trigger, the next playtest, has come; the author's call is still open |
 | Everything else | Not picked yet |
 
@@ -90,14 +91,14 @@ The panel layout is the shared shell's (`engine/shell.js`) and the same for ever
 45. **DONE** **S** The gun visibly dead in stasis: grey barrel, a small cross.
 
 ## H. Enemies (the tech gap shown in how they look)
-46. **M** Enemies look more advanced as the years add up: simple shapes early, more parts, finer detail and brighter cores later.
-47. **S** One clear silhouette per trait: basic a triangle, fast a thin dart, shielded a hexagon, ranged a turret with a barrel, splitter two halves joined at a seam.
-48. **S** Shields as a hex bubble that cracks after the first hit.
-49. **S** The ranged enemy's barrel turns to aim, with a sight line during the warning.
-50. **S** The splitter's seam glows and widens as it takes damage.
-51. **S** Enemies arrive through a small warp ripple at the edge instead of just appearing.
-52. **S** A slight wobble, or blinking lights, so they look alive.
-53. **M** Enemy colour drifts with the years (teal, then cyan, then white-violet), so every jump visibly changes them.
+46. **DECIDED** **M** Enemies look more advanced as the years add up: simple shapes early, more parts, finer detail and brighter cores later.
+47. **DECIDED** **S** One clear silhouette per trait: basic a triangle, fast a thin dart, shielded a hexagon, ranged a turret with a barrel, splitter two halves joined at a seam.
+48. **DECIDED** **S** Shields as a hex bubble that cracks after the first hit.
+49. **DECIDED** **S** The ranged enemy's barrel turns to aim, with a sight line during the warning.
+50. **DECIDED** **S** The splitter's seam glows and widens as it takes damage.
+51. **DECIDED** **S** Enemies arrive through a small warp ripple at the edge instead of just appearing.
+52. **DECIDED** **S** A slight wobble, or blinking lights, so they look alive.
+53. **DECIDED** **M** Enemy colour drifts with the years (teal, then cyan, then white-violet), so every jump visibly changes them.
 
 ## I. Enemy hits and deaths
 54. **S** A short white flash on an enemy when it is hit.
