@@ -1,6 +1,6 @@
 // Steps for games/forever-war/tests/forever-war.feature (Long Tour), in the game-forever-war project only.
 // Shared helpers and steps (playing, moving, turning the phone, the sound log) come from tests/steps/games.js.
-// window.__gameState() is the simulation's state (games/forever-war/sim/index.js) with the run's ship and seed added: mode ('fight', 'card', 'pick', 'travel'), tour, years,
+// window.__gameState() is the simulation's state (games/forever-war/sim/index.js) with the run's ship, enemy family and seed added: mode ('fight', 'card', 'pick', 'travel'), tour, years,
 // stasis, offer, upgrades, player {x, y, armour}, w and h (world units) and, after death, end {by, stasis}. The jump card and
 // the upgrade choice are HTML in the engine's layer: the upgrades are buttons with data-upgrade (README 10.6).
 // "fast" and "very fast" both run at test speed 30: each Phaser frame is costly in the test browser, so fewer frames per run.
@@ -9,6 +9,7 @@ import { Given } from '../../../tests/fixtures.js';
 import { state, phase, startPlaying, frames, waitGame, setting, FAST, FRAME } from '../../../tests/steps/games.js';
 import T from '../sim/tuning.js';
 import { shipFor } from '../scenes/ships.js';
+import { FAMILIES, familyFor } from '../scenes/enemies.js';
 
 /** Page time a whole run may take: longer than one condition usually needs. The game runs on the page clock the test owns
  *  (CLOCKED in tests/steps/games.js), so the waits below advance game time as they check. */
@@ -215,4 +216,13 @@ Given(/^stepping through every "([^"]+)" choice shows each one with a picture$/,
   }
   expect(seen.size, 'every choice was shown once').toBe(count);
   await expect(row).toHaveAttribute('data-choice', first);
+});
+
+// ---------------------------------------------------------------- the enemies' looks (README 4.11)
+// The run's enemy family is in window.__gameState() as family. Its pick is worked out here with the game's own familyFor, so
+// the check does not depend on which family a seed happens to give. How the enemies look is not tested.
+Given(/^the run meets the enemy family its seed picks$/, async ({ env }) => {
+  const s = await state(env);
+  expect(FAMILIES, `seed ${s.seed}`).toContain(s.family);
+  expect(s.family, `seed ${s.seed}`).toBe(familyFor(s.seed));
 });

@@ -15,6 +15,7 @@ import {fieldScene} from './scenes/field.js';
 import {hudScene} from './scenes/hud.js';
 import {createCard} from './scenes/card.js';
 import {SHIPS, shipFor} from './scenes/ships.js';
+import {familyFor} from './scenes/enemies.js';
 import {shipRow} from './shiprow.js';
 
 /* The Ship row in Settings is a custom row the game draws: a stepper with the ships' pictures (README 4.10). */
@@ -39,6 +40,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
   const view = {
     seed, look: C, dpr, shakes: 0, reducedMotion,
     ship: SHIPS.includes(settings.ship) ? settings.ship : shipFor(seed),   // the run's ship (README 4.10): the Ship setting, or Random from the seed
+    family: familyFor(seed),   // the run's enemy family (README 4.11): from the seed, never a setting
     get: () => s,
     fit: cam => fit(cam),
     joystick: () => (playing ? input.joystick() : null),
@@ -104,7 +106,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
       if (p === 'over') input.release();
       else if (!playing) input.letGo();
     },
-    state: () => ({...s, ship: view.ship, seed}),   // for the tests: the simulation's state, the run's ship and seed
+    state: () => ({...s, ship: view.ship, family: view.family, seed}),   // for the tests: the simulation's state, the run's ship, enemy family and seed
     destroy() {
       input.destroy();
       card.destroy();
