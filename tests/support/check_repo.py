@@ -44,13 +44,6 @@ for f in glob.glob(P('css','*.css')) + glob.glob(P('js','*.js')):
     ok(os.path.relpath(f, R).replace(os.sep,'/') in listed, 'DI-11 not precached: %s' % f)
 for f in listed:
     ok(f == './' or os.path.exists(P(f)), 'DI-11 missing file %s' % f)
-# A precached module's static imports are precached too, or the app would not start offline (js/games.js -> games/engine/difficulty.js);
-# import('…') on demand, like the engine on Play, may stay out.
-for f in listed:
-    if f.endswith('.js') and os.path.exists(P(f)):
-        for imp in re.findall(r'''(?:from|import)\s*['"](\.{1,2}/[^'"]+)['"]''', open(P(f), encoding='utf-8').read()):
-            tgt = os.path.relpath(os.path.normpath(os.path.join(os.path.dirname(P(f)), imp)), R).replace(os.sep, '/')
-            ok(tgt in listed, 'DI-11 %s imports %s, which is not precached' % (f, tgt))
 for ref in re.findall(r'(?:href|src)="([^"#:]+?)(?:\?[^"]*)?"', html):
     ok(os.path.exists(P(ref)), 'DI-12 missing %s' % ref)
 mf = json.load(open(P('manifest.webmanifest')))
@@ -65,6 +58,13 @@ def imports(src):
     for m in DYN.finditer(src):
         found += [x[1] for x in re.findall(r"""(['"])(\.[^'"]+)\1""", m.group(1))]
     return found
+# A precached module's static imports are precached too, or the app would not start offline (js/games.js -> games/engine/difficulty.js);
+# import('…') on demand, like the engine on Play, may stay out.
+for f in listed:
+    if f.endswith('.js') and os.path.exists(P(f)):
+        for imp in (m.group(2) for m in IMP.finditer(open(P(f), encoding='utf-8').read())):
+            tgt = os.path.relpath(os.path.normpath(os.path.join(os.path.dirname(P(f)), imp)), R).replace(os.sep, '/')
+            ok(tgt in listed, 'DI-11 %s imports %s, which is not precached' % (f, tgt))
 for f in glob.glob(P('js','*.js')) + GAME_JS:
     src = open(f).read()
     for imp in imports(src):

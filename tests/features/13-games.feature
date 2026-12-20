@@ -174,7 +174,7 @@ Feature: Book games: the shared game shell
     When I set "Difficulty" to "Hard"
     Then the saved settings of the released test game are '{"difficulty": "hard", "stage": 3}'
     When the released test game has the saved settings '{"stage": 9, "difficulty": "easy"}'
-    When I tap the game button "← Book"
+    And I tap the game button "← Book"
     And I tap Play
     And I tap the game button "Settings"
     And I set "Difficulty" to "Hard"
