@@ -214,7 +214,7 @@ Decided in the author's Q&A on 2026-12-13. **Build plan replaced on 2026-12-14:*
 ## Browser-free checks
 
 `python3 tests/support/check_repo.py` implements the scenarios in `12-data-integrity.feature`
-(plus the version/precache consistency in `10-offline-and-updates.feature` PW-11) and the repo rules for games: DI-17 (layering, `games/README.md` 4.0), DI-18 (the catalog and each package's files), DI-19 (a game's `sim/` stays plain JavaScript) and DI-20 (each game has a `@smoke` scenario; the shell's test games keep their own slugs and books and import nothing).
+(plus the version/precache consistency in `10-offline-and-updates.feature` PW-11) and the repo rules for games: DI-17 (layering, `games/README.md` 4.0), DI-18 (the catalog and each package's files), DI-19 (a game's `sim/` stays plain JavaScript) DI-20 (each game has a `@smoke` scenario; the shell's test games keep their own slugs and books and import nothing), DI-21 (no game declares a setting with a shared setting's id: `sound`, `vibrate`, `difficulty`) and DI-22 (every setting's default is one of its choices). DI-11 also fails when a precached module imports, statically, a file that is not precached.
 `python3 tests/support/gen_facts.py --check` confirms `tests/fixtures/facts.json` matches `data.json`.
 `check_waits.py` is the fixed-wait ratchet (both languages). `check_affected.py` pins the scenario selection rules of `tools/affected.py`. `check_bump.py [BASE]` fails when a branch changes served files without a version bump,
 and `check_commits.py [BASE]` rejects merge commits, leftover fixup/WIP commits and subjects outside the house style (BASE defaults to `origin/main`;

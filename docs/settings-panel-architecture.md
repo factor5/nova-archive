@@ -13,14 +13,14 @@ flowchart TB
   subgraph App["App: js/games.js"]
     A1["reads and writes device storage"]
     A2["calls shell.open(game.json, opts)"]
-    A3["book page best line"]
+    A3["book page best line (difficulty names from engine/difficulty.js)"]
   end
   S[("Device storage<br/>prefs: sound, vibration (all games)<br/>settings per game<br/>best per game and difficulty<br/>playtest switch")]
   subgraph Engine["Engine: games/engine/shell.js + shell.css"]
     E1["whole Settings panel: frame, Done, Escape"]
     E2["Sound, Vibration, Difficulty (built in)"]
     E3["game's rows from game.json, text buttons only"]
-    E4["checks saved values, defaults, playtest rows"]
+    E4["checks saved values, defaults, playtest rows; keeps saved playtest values while the tools are off"]
     E5["'from the next run' (cfg vs runCfg), test runs, best per difficulty"]
     E6["layout: portrait, landscape, 6+ rows, wrap rule"]
   end
@@ -33,6 +33,8 @@ flowchart TB
   App -->|"open(manifest, {settings, saveSettings, prefs, savePrefs, playtest, best, saveBest})"| Engine
   Engine -->|"start(ctx, {settings: {...values}})"| G2
 ```
+
+Built so far: PR 1, Settings data (saved playtest values kept while the tools are off, one difficulty module `games/engine/difficulty.js` for the engine and the app, repo checks DI-21 and DI-22).
 
 The game's code never sees the panel or the storage, and it cannot draw in the panel, which is why Long Tour's ship pictures could not exist. Spice Run has four rows of its own, Long Tour one (Ship), Doomsday Book and Icebreaker none (only Sound and Vibration).
 
@@ -143,7 +145,7 @@ sequenceDiagram
 | Placing the rows | Engine (grid, 6+ rows, wrap rule) | Engine (two panes, one row per line) |
 | Fitting a landscape phone | Engine (grid, scrolling) | Game (checked by a scenario); engine scrolls as a safety net |
 | `.gpanel::before` in landscape | Engine hides every game's | Each game's `frame.css` |
-| Difficulty levels and names | Engine and app, written twice | One engine module, imported by the app |
+| Difficulty levels and names | One engine module, imported by the app (built in PR 1) | One engine module, imported by the app |
 | "From the next run", test runs, best per difficulty | Engine | Engine |
 | Using the values in play | Game | Game |
 

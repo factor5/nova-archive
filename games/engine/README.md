@@ -5,6 +5,7 @@ The layer every book game runs in: the full-screen game screen, the loop, sound 
 | File | What |
 |---|---|
 | `shell.js` | Opens and closes the game screen, runs the loop, shows the panels, handles pause and auto-pause |
+| `difficulty.js` | The three difficulty levels and their names, imported by the engine and by `js/games.js` (so it is precached; no imports of its own) |
 | `audio.js` | Sound and vibration service (Web Audio, no sound files), plus the sounds every game shares |
 | `shell.css` | Default look of the game screen (loaded by `shell.js` on first open) |
 | `vendor/kaplay.mjs` | KAPLAY 3001.0.19, MIT ([`vendor/kaplay.LICENSE.md`](vendor/kaplay.LICENSE.md)), unchanged except the source map line and one export: the font cache as `_fonts` (see Behaviour) |

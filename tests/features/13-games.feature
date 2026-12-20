@@ -163,6 +163,23 @@ Feature: Book games: the shared game shell
     When I press the key "Escape"
     Then the game shows its start screen with "Start" and "Back to book"
 
+  @GM-116
+  Scenario: With the playtest tools off, a change in Settings keeps a saved playtest value and drops values the game does not offer
+    Given the released test game has the saved settings '{"stage": 3, "gone": "x", "difficulty": "brutal"}'
+    When I open the book page of the released test game
+    And I tap Play
+    And I tap the game button "Settings"
+    Then the settings offer only "Sound, Vibration, Difficulty"
+    And the setting "Difficulty" is "Normal"
+    When I set "Difficulty" to "Hard"
+    Then the saved settings of the released test game are '{"difficulty": "hard", "stage": 3}'
+    When the released test game has the saved settings '{"stage": 9, "difficulty": "easy"}'
+    When I tap the game button "← Book"
+    And I tap Play
+    And I tap the game button "Settings"
+    And I set "Difficulty" to "Hard"
+    Then the saved settings of the released test game are '{"difficulty": "hard"}'
+
   @GM-23
   Scenario: A book card shows a game icon that opens the book page at its Game panel
     Then the card for the book of the beta test game shows no game icon

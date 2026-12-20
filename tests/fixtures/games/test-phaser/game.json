@@ -10,5 +10,9 @@
   "background": "#181410",
   "frame": true,
   "intro": "A test game, never shipped.",
-  "help": ["Tap the play area to score. X ends the run."]
+  "help": ["Tap the play area to score. X ends the run."],
+  "difficulty": true,
+  "settings": [
+    {"id": "stage", "label": "Test stage", "options": [[1, "1"], [2, "2"], [3, "3"]], "default": 1, "playtest": true}
+  ]
 }
