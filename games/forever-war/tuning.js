@@ -36,7 +36,7 @@ export const C = {
   },
   /* The enemies' looks (README 4.11, scenes/enemies.js): the prototype's numbers. Sizes of the shapes are in their drawings. */
   enemy: {
-    stages: [300, 700],              // total years from which the enemies are Mk II and Mk III (Mk I below)
+    marks: [300, 700],               // total years from which the enemies are Mk II and Mk III (Mk I below)
     drift: [0, 500, 1000],           // total years at which their colours are teal, cyan, white-violet (scenes/look.js ENEMY)
     barrelTurn: 3,                   // how fast a ranged enemy's barrel turns to the player (rad/s)
     warpIn: 0.45,                    // seconds a new enemy's drawing grows to full size over
@@ -44,7 +44,9 @@ export const C = {
                                      // start and how far they grow, the second ring's delay (a share of seconds), line width
     crackFlash: 0.4,                 // seconds the cracked shield's flash fades over
     blink: 2,                        // the lights' blinks a second
-    wobble: {turn: 0.07, drift: 0.4},   // alive: how far they rock (radians) and drift (world units)
+    wobble: {turn: 0.07, drift: 0.4, rates: [2.3, 1.7, 1.3]},   // alive: how far they rock (radians) and drift (world
+                                     // units), and how fast (the rock's, then the drift's across and down)
+    rate: {core: 5, seam: 4, crack: 23},   // how fast the core and the seam pulse and the cracked shield flickers
     sight: {dash: 3, lw: 0.8},       // the ranged warning's dashed red sight line
   },
   /* A tour's system (scenes/look.js system()): sizes in world units, places in fractions of the play area, chances 0 to 1. */
