@@ -15,14 +15,17 @@ export const C = {
   ship: {
     turn: 9, turretTurn: 14, travelTurn: 5,   // how fast the nose, the turret and the travel turn swing round (rad/s)
     flameEase: 10,                   // how fast the flame follows the move amount (per second)
-    flame: {base: 3, burn: 11, perSpeed: 0.15, w: 1.6, wPerSpeed: 0.4, flicker: 0.24},   // length base + burn x amount, x (1 +
-                                     // perSpeed per speed step); half width; how much it flickers
+    flame: {base: 3, burn: 11, perSpeed: 0.15, w: 1.6, wPerSpeed: 0.4, flicker: 0.24, flickerSpeed: 37},   // length base +
+                                     // burn x amount, x (1 + perSpeed per speed step); half width; how much and how fast it
+                                     // flickers
     steps: 3,                        // each upgrade shows on the ship up to this many steps
-    barrel: {len: 5, perPierce: 1.3, w: 1, perDamage: 0.35, spread: 0.18, base: 2.2, basePerDamage: 0.2},   // barrels (spread
-                                     // in radians between them) and the turret's base radius
-    fin: 2.2, plate: [4, 1.8],       // how far each speed fin sits behind the last; an armour plate's length and width
-    glow: {r: 20, a: 0.4},           // the soft glow in the ship's colour (idea 28)
-    blink: 1.6,                      // how many times a second the nav lights swap
+    barrel: {len: 5, perPierce: 1.3, w: 1, perDamage: 0.35, spread: 0.18, base: 2.2, basePerDamage: 0.2,   // barrels (spread
+             point: 1, pointPerPierce: 0.3, light: 0.4, lightGap: 0.8},   // in radians between them), the turret's base
+                                     // radius, pierce's point past the barrel, the fire-rate lights' radius and spacing
+    fin: 2.2,                        // how far each speed fin sits behind the last
+    plate: [4, 1.8], plateBack: 4,   // an armour plate's length and width; how far the third sits behind the second
+    glow: {r: 20, a: 0.4},           // the soft glow in the ship's colour (idea 28): its radius and alpha
+    nav: {blink: 1.6, r: 2.4, dot: 0.8},   // the nav lights: how many times a second they swap, their glow's and dot's radius
   },
   /* A tour's system (scenes/look.js system()): sizes in world units, places in fractions of the play area, chances 0 to 1. */
   sky: {
