@@ -124,13 +124,14 @@ Feature: Spice Run (Dune)
     And the game shows the hunting mark "on"
 
   @GM-48 @mobile
-  Scenario: The settings panel fits a phone in portrait and landscape
+  Scenario: The settings panel fits a phone upright, and on its side looks the same and scrolls
     Given I am playing "Spice Run" from the Dune book page
     When I tap the game button "Pause"
     And I tap the game button "Settings"
     Then the game panel fits without scrolling
     When I turn the phone to landscape
-    Then the game panel fits without scrolling
+    Then the Settings panes are stacked with Done below them
+    And the game panel stays on the screen and scrolls to Done
 
   @GM-49
   Scenario: Reaching a level's spice target shows the vision card, and a tap starts the next level
@@ -434,14 +435,15 @@ Feature: Spice Run (Dune)
     Then I ride the worm, sitting on its head
 
   @GM-63 @mobile
-  Scenario: With the playtest tools on, the settings panel still fits a phone in portrait and landscape
+  Scenario: With the playtest tools on, the settings panel still fits a phone upright, and on its side looks the same and scrolls
     Given the playtest tools are switched on
     And I am playing "Spice Run" from the Dune book page
     When I tap the game button "Pause"
     And I tap the game button "Settings"
     Then the game panel fits without scrolling
     When I turn the phone to landscape
-    Then the game panel fits without scrolling
+    Then the Settings panes are stacked with Done below them
+    And the game panel stays on the screen and scrolls to Done
 
   @GM-14 @manual
   Scenario: Playtest on the phone (Motorola Edge 30)

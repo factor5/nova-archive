@@ -72,9 +72,6 @@
   .game-forever-war .ltc-up{height:72px}
 }
 
-/* landscape phone: no ornament above the panels, so they stay short enough to need no scrolling */
-@media (max-height:520px){.game-forever-war .gpanel::before{display:none}}
-
 /* The Ship stepper in Settings (README 4.10, shiprow.js): the game's own custom row, so it styles everything inside it */
 .game-forever-war .lts{display:flex;align-items:center;gap:8px}
 .game-forever-war .lts .lts-arr{flex:none;width:48px;min-height:44px}
@@ -86,8 +83,3 @@
 .game-forever-war .lts-dots button{width:16px;height:18px;padding:0;border:0;background:none;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .game-forever-war .lts-dots button::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--f-rivet)}
 .game-forever-war .lts-dots button[aria-pressed=true]::before{background:var(--f-amber)}
-@media (max-height:520px){
-  .game-forever-war .lts-face{padding:3px}
-  .game-forever-war .lts-face canvas{width:54px;height:54px}
-  .game-forever-war .lts-name{font-size:13px}
-}

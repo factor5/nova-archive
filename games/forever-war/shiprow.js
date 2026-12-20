@@ -45,7 +45,7 @@ export function shipRow(el, {value, choices, choose}) {
   };
   el.addEventListener('click', click);
   el.addEventListener('keydown', onKey);
-  const resized = new ResizeObserver(show);   // turning the phone changes the picture's size: draw it sharp again
+  const resized = new ResizeObserver(show);   // the picture's size can change (a wider or narrower panel): draw it sharp again
   resized.observe(cv);
   show();
   return () => {

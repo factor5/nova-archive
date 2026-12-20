@@ -22,7 +22,7 @@ flowchart TB
     E3["game's rows from game.json: text rows, or custom rows drawn by game.js's rows (text row if missing or failing)"]
     E4["checks saved values, defaults, playtest rows; keeps saved playtest values while the tools are off"]
     E5["'from the next run' (cfg vs runCfg), test runs, best per difficulty"]
-    E6["layout: two panes, shared and game; Done beside the heading in landscape"]
+    E6["layout: two panes, shared and game, stacked; Done at the bottom"]
   end
   subgraph Game["Game package: games/&lt;slug&gt;/"]
     G1["game.json: lists its settings (ids, labels, choices, default)"]
@@ -34,7 +34,7 @@ flowchart TB
   Engine -->|"start(ctx, {settings: {...values}})"| G2
 ```
 
-Built so far: PR 1, Settings data (saved playtest values kept while the tools are off, one difficulty module `games/engine/difficulty.js` for the engine and the app, repo checks DI-21 and DI-22); PR 2, panel layout (two panes, Done beside the heading in landscape, Done back to the screen that opened Settings, each game's `frame.css` hiding its own ornament in landscape); PR 3, custom rows (`"row": "custom"`, `rows[id](el, {value, choices, choose})` from `game.js`, the text-row fallback, repo check DI-23), proved on the beta test game; PR 4, Long Tour's Ship stepper (the first real game's custom row, ships drawn from `games/forever-war/scenes/ships.js` into a small canvas).
+Built so far: PR 1, Settings data (saved playtest values kept while the tools are off, one difficulty module `games/engine/difficulty.js` for the engine and the app, repo checks DI-21 and DI-22); PR 2, panel layout (two panes, Done beside the heading in landscape, Done back to the screen that opened Settings, each game's `frame.css` hiding its own ornament in landscape); PR 3, custom rows (`"row": "custom"`, `rows[id](el, {value, choices, choose})` from `game.js`, the text-row fallback, repo check DI-23), proved on the beta test game; PR 4, Long Tour's Ship stepper (the first real game's custom row, ships drawn from `games/forever-war/scenes/ships.js` into a small canvas). After the author's playtest the same day, panels look the same on a phone on its side as upright: the panes stay stacked with Done at the bottom, and the panel scrolls if too tall.
 
 The game's code never sees the storage. It can draw a custom row in the panel since PR 3; Long Tour's Ship is one since PR 4 (a stepper with the ships' pictures). Spice Run has four rows of its own, Long Tour one (Ship), Doomsday Book and Icebreaker none (only Sound and Vibration).
 
@@ -62,12 +62,12 @@ sequenceDiagram
 
 Two stylesheets, the game's on top of the engine's:
 
-- `games/engine/shell.css` (engine, loaded once): the structure and a default look: the panel's place and width, rows, choice buttons, the two panes and their landscape placement, the brown and gold default colours.
+- `games/engine/shell.css` (engine, loaded once): the structure and a default look: the panel's place and width, rows, choice buttons, the two panes (stacked upright and on its side alike since 2026-12-20), the brown and gold default colours.
 - `games/<slug>/frame.css` (game, loaded if `game.json` has `frame`): the engine puts `game-<slug>` on the game layer, and every rule in the game's file starts with `.game-<slug>`, so it wins and touches only that game.
 
-A game styles the panel only by overriding the engine's class names. The hooks are listed in `games/engine/README.md` ("`frame.css`: decorative frame"), including the Settings parts (`.gsets`, `.gpane`, `.gset`, `.gsetl`, `.gseg`, `.gnote`, `.gbtn`); `games/README.md` 4.6 lists fewer. In practice games restyle colours and buttons (Long Tour's amber buttons, `games/forever-war/frame.css:38-39`), never the row layout. Nothing enforces that boundary; it is a convention. Each game that has a `.gpanel::before` ornament hides it in landscape in its own `frame.css` (PR 2; before, `shell.css` hid every game's).
+A game styles the panel only by overriding the engine's class names. The hooks are listed in `games/engine/README.md` ("`frame.css`: decorative frame"), including the Settings parts (`.gsets`, `.gpane`, `.gset`, `.gsetl`, `.gseg`, `.gnote`, `.gbtn`); `games/README.md` 4.6 lists fewer. In practice games restyle colours and buttons (Long Tour's amber buttons, `games/forever-war/frame.css:38-39`), never the row layout. Nothing enforces that boundary; it is a convention. Since 2026-12-20 no game hides its `.gpanel::before` ornament in landscape: panels look the same on their side as upright and may scroll there (`games/README.md` 4.8, "Landscape same as upright").
 
-Rows affect the layout only on the engine's side: the shared settings fill the shared pane and the game's own the game pane (shown, and the landscape panel widened, only if the game has any), one row per line, a row's choices wrapping onto more lines if they do not fit (PR 2 replaced the six-row grid, `.gsets.many`, and the wrap rule, `.gset.gwrap`, of PR #161).
+Rows affect the layout only on the engine's side: the shared settings fill the shared pane and the game's own the game pane (shown only if the game has any), one row per line, a row's choices wrapping onto more lines if they do not fit (PR 2 replaced the six-row grid, `.gsets.many`, and the wrap rule, `.gset.gwrap`, of PR #161).
 
 ## 2. The decided design
 

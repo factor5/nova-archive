@@ -87,7 +87,8 @@ Feature: Long Tour (The Forever War)
     And I tap the game button "Settings"
     Then the setting "Ship" is "Needle"
     When I turn the phone to landscape
-    Then the game panel fits without scrolling
+    Then the Settings panes are stacked with Done below them
+    And the game panel stays on the screen and scrolls to Done
 
   @GM-119
   Scenario: Every Ship choice in the stepper draws a picture
