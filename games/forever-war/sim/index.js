@@ -253,7 +253,10 @@ function tick(s, move, ev) {
 
   // spawning: more of them as the years add up
   s.spawnT -= dt;
-  if (s.spawnT <= 0) { spawnEdge(s, r); s.spawnT = Math.max(T.spawnMin, T.spawnEvery / (1 + s.years / T.spawnYears)); }
+  if (s.spawnT <= 0) {   // a stasis tour spawns stasisSpawn times more slowly: the blade only reaches enemies at close quarters
+    spawnEdge(s, r);
+    s.spawnT = Math.max(T.spawnMin, T.spawnEvery / (1 + s.years / T.spawnYears)) * (s.stasis ? T.stasisSpawn : 1);
+  }
 
   // enemies close in; ranged ones hold their distance, circle round you and fire (not in a stasis field)
   for (const e of s.enemies) {

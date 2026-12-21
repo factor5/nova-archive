@@ -67,7 +67,7 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Years" via `scor
 - **Upgrades** (two offered at random, pick one): fire rate, damage, move speed, +1 armour, piercing shots, wider spread.
 
 ### 4.5 Stasis tour
-- From tour 3 on, a tour has a 1 in 4 chance of being a **stasis field**: guns do not work. You swing a blade automatically at short range; enemies come at you hand to hand.
+- From tour 3 on, a tour has a 1 in 4 chance of being a **stasis field**: guns do not work. You swing a blade automatically at short range; enemies come at you hand to hand. Half as many enemies come as in a rifle tour at the same years (`stasisSpawn`; author's playtest, 2026-12-21: too hard from about tour 4).
 - Shown clearly at the start of the tour (a field tint and a label), so the rule is understandable without explanation.
 - Easy to cut if it does not play well.
 
@@ -262,7 +262,7 @@ The rule values are in `sim/tuning.js` (world units and seconds); the joystick (
 | Tours | `tourSeconds` 45, `graceSeconds` 1.5 (no spawns at the start of a tour), `cardSeconds` 2.6, jump 20–300 years |
 | Rifle | `fireEvery` 0.42 s, `range` 230, `shotSpeed` 330, `spreadAngle` 0.2 |
 | Blade | `swingEvery` 0.6 s, `reach` 36 (+15% per spread upgrade) |
-| Spawning | every 1.35 s / (1 + years/420), never below 0.32 s; enemy speed × (1 + years/2400) |
+| Spawning | every 1.35 s / (1 + years/420), never below 0.32 s, and twice as long apart in a stasis tour (`stasisSpawn` 2); enemy speed × (1 + years/2400) |
 | Traits unlock at | fast 100 years, shielded 250, ranged 450, splitter 700 |
 | Enemies | basic 36 u/s; fast 72; shielded 32, two hits; ranged 34, keeps 140 away, fires every 2.6 s (0.7 s warning); splitter 30, splits into two pieces at 52 |
 | Upgrades | fire and swing rate ×0.8 interval, +1 damage, move ×1.15, +1 pierce, +1 shot |
@@ -294,6 +294,7 @@ Checked before the first playtest only with a bot that stands still: it gets thr
 | — | (the player's ship, build 2, 2026-12-20) | A Ship row in Settings (Random, the default, and the ten by name), and the tour 1 banner names the run's ship (4.10); the author plays it next | Long Tour ship build 2 PR |
 | — | (Ship stepper, 2026-12-20, the settings panel's PR 4) | The Ship row becomes a stepper with a picture of each ship, arrows and a dot per choice (4.10); the author plays it next | Long Tour Ship stepper PR |
 | — | Author: "for the long tour change the look of the enemy strikes. I want them to appear like circular blast, like something that explodes, with different colors, but not too colorfull" (2026-12-20) | Strikes drawn as blasts in five muted colours: flash, ragged fireball, hot heart, sparks, no round outline (4.8); rules unchanged; the author plays it next | Long Tour blast strikes PR |
+| — | Author: "i need to change something in the stasis level in the long tour game. I is an interested idea, but it is too hard, especially after the 4-5 run where it it leads almost every time to game over." (2026-12-21) | Half as many enemies in a stasis tour (`stasisSpawn` 2, 4.5), chosen by the author from four options measured in the simulation: at 400 to 600 years a still or circling bot took 9 to 11 hits in a stasis tour against 1 to 9 in a rifle tour, and takes 3 to 4 now; a stronger blade or slower enemies made standing still safe. The nine postponed ideas keep waiting, the author's call; the author plays it next | Long Tour stasis fewer enemies PR |
 | — | "It doesn't sit well on landscape mode. Better make it look one and the same like in the portrait mode" (2026-12-20, all games, after the new Settings panel) | Every panel (start, pause, game over, Settings) looks the same on a phone on its side as upright: Settings panes stacked with Done at the bottom, buttons in a column; a panel too tall scrolls; the ornament above a panel shows on its side too and the Ship picture keeps its upright size (`../README.md` 4.8) | this PR |
 | — | (shot looks, 2026-12-21, from the visual ideas 35 to 37 and the author's idea, style A from the prototype) | Shots amber to white-hot by the shot upgrades taken, thicker with damage (a plasma bolt at 3), longer with a white tip with pierce, a soft glow, a muzzle flash at each barrel tip (4.12); the author plays it next | Long Tour shot looks PR |
 | — | Author: "They look pretty unnatural, starting with circle, then changing background, then the flame like shape starts to grow to the same size, with clean stroke lines between layers instead of some smoot gradient." (2026-12-21, on the blast strikes); from the prototype: "i chose C" | Strikes drawn as soft billows, style C (4.8): a pulsing glow and four short arcs while warning, then a flash, a heat glow and nine soft fire puffs cooling into rising smoke, all soft tinted glows, the fire additive; colours and rules unchanged; the author plays it next | Long Tour strike billows PR |
