@@ -63,7 +63,7 @@ An enemy bombardment of one circle of the field: first a harmless warning, then 
 _Avoid_: Hazard, bomb, zone, airstrike
 
 **Volley**:
-The strikes that show together: one aimed near the soldier, plus random ones as the **years** add up.
+The strikes that show together: one aimed near the soldier, plus random ones as the **tours** go on, up to a cap.
 _Avoid_: Wave, salvo, barrage
 
 **Tour banner**:

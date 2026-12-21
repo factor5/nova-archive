@@ -10,7 +10,7 @@ export default {
   travelSeconds: 2.5,                  // after the upgrade choice, before the tour (README 4.9); cannot be skipped
   jumpMin: 20, jumpMax: 300,
   stasisFrom: 3, stasisChance: 0.25,   // from this tour on (1-based), each tour has this chance of being a stasis field
-  stasisSpawn: 2,                      // a stasis tour's spawn interval is this many times longer (author's playtest, 2026-12-21)
+  stasisSpawn: 3,                      // a stasis tour's spawn interval is this many times longer (author's playtests, 2026-12-21; README 4.15)
 
   // rifle: aims at the nearest enemy and fires by itself
   fireEvery: 0.42, range: 230, shotSpeed: 330, shotR: 3, spreadAngle: 0.2,
@@ -29,12 +29,12 @@ export default {
   splitter: {r: 11, speed: 30, hp: 1, pieces: 2, scatter: 8},
   piece: {r: 6, speed: 52, hp: 1},
 
-  // strikes (README 4.8): volleys of circles that warn, then go live; one aimed near the player, random ones as the years add up
+  // strikes (README 4.8, 4.15): volleys of circles that warn, then go live; one aimed near the player, random ones as the tours go on
   strike: {
     r: 34, warn: 1.2, live: 1,            // radius; seconds warning, then seconds live
-    first: 4, every: 8, min: 2.5,         // first volley this far into a tour; then every / (1 + years/fasterYears), never below min
-    fasterYears: 600,                     // volleys come twice as often at this many years
-    perYears: 250, randomMax: 4,          // one random strike per this many years, at most randomMax
+    first: 4, every: 8, min: 3.5,         // first volley this far into a tour; then every / (1 + years/fasterYears), never below min
+    fasterYears: 1200,                    // volleys come twice as often at this many years
+    perTours: 3, max: 4,                  // one more strike a volley every perTours tours, at most max (the aimed one counts)
     scatter: 90,                          // the aimed strike's centre lands up to this far from the player
   },
 
