@@ -50,6 +50,7 @@ export function newRun(seed, {w, h} = {}) {
     player: {x: w / 2, y: h / 2, armour: T.armour, hurtT: 0},
     upgrades: Object.fromEntries(UPGRADES.map(u => [u, 0])),
     spawnT: T.graceSeconds, fireT: 0, swingT: 0,
+    spreadSide: 1,                 // the side of the odd one out with an even shot count; swaps every volley (README 4.15)
     swungAt: null,                 // play time of the last blade swing (the scenes draw its ring from it)
     nextId: 1,
     enemies: [],                   // {id, kind, x, y, r, speed, hp, maxHp, fireT, side}
@@ -311,11 +312,12 @@ function tick(s, move, ev) {
     if (target) {
       s.fireT = T.fireEvery * rate;
       const base = Math.atan2(target.y - p.y, target.x - p.x), n = 1 + s.upgrades.spread * T.up.spread;
-      for (let i = 0; i < n; i++) {
-        const a = base + (i - (n - 1) / 2) * T.spreadAngle;
+      for (let i = 0; i < n; i++) {   // the first straight at the target, the others fanned out round it (README 4.15)
+        const a = base + Math.ceil(i / 2) * (i % 2 ? s.spreadSide : -s.spreadSide) * T.spreadAngle;
         s.shots.push({x: p.x, y: p.y, vx: Math.cos(a) * T.shotSpeed, vy: Math.sin(a) * T.shotSpeed,
           pierce: s.upgrades.pierce * T.up.pierce, hit: []});
       }
+      s.spreadSide = -s.spreadSide;
       ev.push({type: 'fired', shots: n, target: target.id});
     } else if (s.fireT < 0) s.fireT = 0;
   }

@@ -19,6 +19,20 @@ test('the rifle fires at the nearest enemy within range, and not beyond', () => 
   assert.ok(r.state.shots[0].vx < 0, 'towards the nearer one');
 });
 
+test('one shot always flies straight at the target, whatever the shot count, volley after volley (README 4.15)', () => {
+  for (let spread = 0; spread <= 4; spread++) {
+    let s = withEnemy(withUpgrade(base(), 'spread', spread), 'basic', P().x + T.range * 0.6, P().y + T.range * 0.3);
+    for (let volley = 0; volley < 3; volley++) {
+      const r = until(s, x => x.fireT > 0 && x.shots.length > 0);
+      const e = r.state.enemies[0], p = r.state.player, aim = Math.atan2(e.y - p.y, e.x - p.x);
+      const straight = r.state.shots.filter(b => Math.abs(Math.atan2(b.vy, b.vx) - aim) < 1e-9);
+      assert.equal(r.state.shots.length, 1 + spread * T.up.spread, `${spread} spread upgrades`);
+      assert.equal(straight.length, 1, `${spread} spread upgrades, volley ${volley + 1}: one shot at the target`);
+      s = change(r.state, c => { c.shots = []; c.fireT = 0; });   // the next volley on the next tick
+    }
+  }
+});
+
 test('one fired event per volley, and a kill once the shot lands', () => {
   const s = withEnemy(withUpgrade(base(), 'spread', 2), 'basic', P().x + T.range / 2, P().y);
   const r = until(s, x => x.enemies.length === 0);
