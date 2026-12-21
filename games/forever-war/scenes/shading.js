@@ -1,5 +1,5 @@
 /* Long Tour: the ships' photographic shading (README 4.10 round 2, style B from the prototype on the branch
-   prototype/long-tour-ship-depth): a pen with the same calls as pen.js (poly, ell, circ, line, sub, P), which paints each
+   prototype/long-tour-ship-depth): a pen with the drawing calls of pen.js that the designs use (poly, ell, circ, line), which paints each
    shape on a 2D canvas context with a metallic sheen, roundness, a sharp highlight, darkening inside the edge, a lit rim,
    panel lines and a lit outline; the canopy as glass and small lights glowing. The field paints the hull with it once into a
    texture per ship and upgrade steps (scenes/ships.js); the Settings picture paints with it directly. Numbers: K, C.ship.shade
@@ -16,12 +16,9 @@ const bw = v => v ? WHITE : NIGHT;   // a stop's colour in tuning: 1 white, 0 ni
 export function shadedPen(ctx, c, light, K, pxu) {
   const vec = !!c.vector;
   const at = (ox, oy, a) => {
-    const la = light - a, L = [Math.cos(la), Math.sin(la)], cs = Math.cos(a), sn = Math.sin(a);
-    const P = (x, y) => ({x: ox + x * cs - y * sn, y: oy + x * sn + y * cs});
+    const la = light - a, L = [Math.cos(la), Math.sin(la)];
     const local = f => { ctx.save(); ctx.translate(ox, oy); ctx.rotate(a); f(); ctx.restore(); };
     return {
-      P,
-      sub(x, y, da) { const p = P(x, y); return at(p.x, p.y, a + da); },
       poly: (pts, st) => local(() => {
         const p = new Path2D();
         pts.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y)));
