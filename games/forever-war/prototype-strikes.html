@@ -1,0 +1,230 @@
+<title>Long Tour strike blasts</title>
+<meta name="claude:search" content="A throwaway prototype of explosion effects for a space shooter: strikes warn on the field, then blast. Switch between today's look and three softer styles at the bottom, slow them down or turn motion off. Dark starfield with a small ship in the middle.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* PROTOTYPE, throwaway, never merged (branch prototype/long-tour-strikes). The question: how should a Long Tour strike
+   (README 4.8) warn and blast so it looks natural, after the author's note (2026-12-21): "They look pretty unnatural,
+   starting with circle, then changing background, then the flame like shape starts to grow to the same size, with clean
+   stroke lines between layers instead of some smooth gradient." Now = today's drawing; A, B, C = three soft styles, all
+   built only from what Phaser can do cheaply: a soft radial gradient texture drawn as tinted images, normal or additive. */
+:root{color-scheme:dark}
+html,body{height:100%;margin:0;background:#0e121a;color:#e8eaee;font:15px/1.4 system-ui,sans-serif;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:10px max(16px,env(safe-area-inset-left,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-right,0px));background:rgba(14,18,26,.92);border-top:1px solid #262c38}
+#row{display:flex;flex-wrap:wrap;gap:8px}
+button{flex:1 1 0;min-width:0;min-height:44px;border-radius:8px;border:1px solid #3a4250;background:#1a1f29;color:#e8eaee;font:600 15px system-ui,sans-serif}
+button[aria-pressed=true]{background:#ffb02e;border-color:#ffb02e;color:#14110a}
+button:focus-visible{outline:2px solid #fff4e0;outline-offset:2px}
+#note{margin:8px 0 0;color:#a9b0bc;font-size:14px;min-height:2.8em}
+</style>
+<canvas id="cv"></canvas>
+<div id="bar">
+  <div id="row">
+    <button id="v0">Now</button><button id="v1">A</button><button id="v2">B</button><button id="v3">C</button>
+    <button id="slow">Slow</button><button id="still">Still</button>
+  </div>
+  <p id="note"></p>
+</div>
+<script>
+{
+const NOTES = [
+  "Now: today's look. A hard ring, a band filling inwards, then flat layered shapes with hard edges over a darkened disc.",
+  "A. Soft fireball: a faint glow pools where it will hit, inside a soft rim that brightens. Then a white flash and a billowing fireball of soft puffs that cools from white to the strike's colour, sparks, and smoke that thins out.",
+  "B. Shock ring: a soft ring closes in onto the strike's edge. Then a flash, a hot core that cools, a soft shock ring racing out, and a scorch mark with embers that fades.",
+  "C. Billow: a pulsing glow and four short marks at the edge. Then a cluster of fire puffs going off one after another, each cooling into smoke that rises.",
+];
+const BLASTS = [0xffb02e, 0xe0803e, 0xe6c47a, 0xd47a6a, 0xc8a0d8], HOT = 0xfff4e0, SPACE = 0x0e121a;
+const R = 34, WARN = 1.2, LIVE = 1, AFTER = 0.9;
+const cv = document.getElementById('cv'), g = cv.getContext('2d');
+const S = {v: 1, slow: false, still: false, t: 0, strikes: [], next: 0.3, stars: []};
+try { const q = new URLSearchParams(location.search).get('variant'); if (q) S.v = Math.max(0, 'NABC'.indexOf(q.toUpperCase())); } catch (e) {}
+
+const mix = (a, b, f) => { const c = s => Math.round((a >> s & 255) + ((b >> s & 255) - (a >> s & 255)) * f); return c(16) << 16 | c(8) << 8 | c(0); };
+const rgba = (c, a) => `rgba(${c >> 16 & 255},${c >> 8 & 255},${c & 255},${Math.max(0, Math.min(1, a))})`;
+const cl = v => v < 0 ? 0 : v > 1 ? 1 : v;
+const easeOut = u => 1 - (1 - u) * (1 - u);
+const hash = (i, s) => { const x = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return x - Math.floor(x); };
+/* the one texture the game would add: a soft round glow (white centre to clear edge), drawn tinted */
+function soft(x, y, r, c, a) {
+  if (r <= 0 || a <= 0) return;
+  const gr = g.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, rgba(c, a)); gr.addColorStop(0.5, rgba(c, a * 0.45)); gr.addColorStop(1, rgba(c, 0));
+  g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+}
+/* a soft ring (a second texture: a ring with soft inner and outer edges) */
+function ring(x, y, r, w, c, a) {
+  if (r <= 0 || a <= 0) return;
+  const r0 = Math.max(0, r - w), r1 = r + w, gr = g.createRadialGradient(x, y, r0, x, y, r1);
+  gr.addColorStop(0, rgba(c, 0)); gr.addColorStop(0.5, rgba(c, a)); gr.addColorStop(1, rgba(c, 0));
+  g.fillStyle = gr; g.beginPath(); g.arc(x, y, r1, 0, 7); g.fill();
+}
+const add = on => { g.globalCompositeOperation = on ? 'lighter' : 'source-over'; };
+/* fire cooling: 0 white-hot, 0.35 the strike's colour, 1 dark smoke */
+const heat = (c, u) => u < 0.35 ? mix(HOT, c, u / 0.35) : mix(c, mix(c, SPACE, 0.7), (u - 0.35) / 0.65);
+
+function spawn(w, h) {
+  const n = 3, px = w / 2, py = h / 2;
+  for (let i = 0; i < n; i++) {
+    const near = i === 0, a = Math.random() * 7, d = near ? Math.random() * 70 : 60 + Math.random() * Math.min(w, h) * 0.4;
+    S.strikes.push({x: Math.max(R, Math.min(w - R, px + Math.cos(a) * d)), y: Math.max(R, Math.min(h - R, py + Math.sin(a) * d)),
+      age: -i * 0.15, c: BLASTS[Math.floor(Math.random() * BLASTS.length)], seed: Math.random() * 100});
+  }
+}
+
+/* ---------- Now: today's drawing (scenes/field.js strike()) ---------- */
+function now(k, t) {
+  const c = k.c;
+  if (k.age < WARN) {
+    g.lineWidth = 1.5; g.strokeStyle = rgba(c, 0.9); g.beginPath(); g.arc(k.x, k.y, R, 0, 7); g.stroke();
+    if (!S.still) { const w = R * Math.min(1, k.age / WARN); if (w > 0.5) { g.lineWidth = w; g.strokeStyle = rgba(c, 0.22); g.beginPath(); g.arc(k.x, k.y, R - w / 2, 0, 7); g.stroke(); } }
+    return;
+  }
+  const age = k.age - WARN; if (age > LIVE) return;
+  const f = age / LIVE, g0 = cl(age / 0.35), sw = S.still ? 1 : 0.2 + 0.8 * easeOut(g0);
+  const fire = (r, wob) => { g.beginPath(); for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2;
+    const n = Math.sin(a * 3 + k.seed) * 0.5 + Math.sin(a * 7 + k.seed * 1.7 + (S.still ? 0 : t * 9)) * 0.5, rr = r * (1 - wob + wob * n);
+    i ? g.lineTo(k.x + Math.cos(a) * rr, k.y + Math.sin(a) * rr) : g.moveTo(k.x + Math.cos(a) * rr, k.y + Math.sin(a) * rr); } g.closePath(); g.fill(); };
+  g.fillStyle = rgba(mix(c, SPACE, 0.35), 0.55); fire(R * sw, 0.12);
+  g.fillStyle = rgba(c, 0.85 - 0.35 * f); fire(R * sw * 0.74, 0.17);
+  g.fillStyle = rgba(mix(c, HOT, 0.65), 0.95 * (1 - f)); fire(R * sw * (0.55 - 0.3 * f), 0.24);
+  if (S.still) return;
+  if (age < 0.12) { g.fillStyle = rgba(HOT, 0.55 * (1 - age / 0.12)); fire(R * sw, 0.12); }
+  const u = cl(age / 0.6);
+  if (u < 1) { g.lineWidth = 1.5; g.strokeStyle = rgba(mix(c, HOT, 0.4), 1 - u);
+    for (let i = 0; i < 9; i++) { const a = (i + ((k.seed * 0.618 * (i + 1)) % 1) * 0.8) / 9 * Math.PI * 2, d = R * sw * 0.8 + 22 * u;
+      g.beginPath(); g.moveTo(k.x + Math.cos(a) * d, k.y + Math.sin(a) * d); g.lineTo(k.x + Math.cos(a) * (d + 6), k.y + Math.sin(a) * (d + 6)); g.stroke(); } }
+}
+
+/* ---------- A: soft fireball ---------- */
+function A(k, t) {
+  const c = k.c;
+  if (k.age < WARN) {
+    const p = S.still ? 1 : k.age / WARN;
+    soft(k.x, k.y, R * 1.05, c, 0.06 + 0.14 * p);                  // a glow pooling where it will hit
+    ring(k.x, k.y, R, 4, c, 0.2 + 0.45 * p);                        // a soft rim that brightens
+    return;
+  }
+  const age = k.age - WARN, f = age / LIVE;
+  if (S.still) { if (f > 1) return; add(true); soft(k.x, k.y, R * 1.1, c, 0.55); soft(k.x, k.y, R * 0.6, mix(c, HOT, 0.6), 0.7); add(false); return; }
+  const grow = 0.25 + 0.75 * easeOut(cl(age / 0.3));
+  // smoke first (normal blend, under the fire): it thins out after the blast
+  const sm = cl(age / (LIVE + AFTER));
+  if (sm < 1) for (let i = 0; i < 6; i++) {
+    const a = k.seed + i * 1.05, d = R * (0.35 + 0.45 * sm) * grow;
+    soft(k.x + Math.cos(a) * d, k.y + Math.sin(a) * d - 8 * sm, R * (0.55 + 0.35 * sm) * grow, mix(c, SPACE, 0.78), 0.32 * Math.sin(Math.PI * Math.min(1, sm * 1.6 + 0.15)));
+  }
+  if (f > 1) return;
+  add(true);
+  if (age < 0.15) soft(k.x, k.y, R * 1.3 * grow, HOT, 0.9 * (1 - age / 0.15));   // the flash
+  for (let i = 0; i < 7; i++) {                                  // puffs billowing out, cooling
+    const h = hash(i, k.seed), a = k.seed * 2 + i * 2.4, d = R * 0.5 * grow * (0.6 + 0.4 * h);
+    const r = R * (0.62 + 0.15 * h) * grow * (1 + 0.07 * Math.sin(t * 11 + i * 2));
+    soft(k.x + Math.cos(a) * d, k.y + Math.sin(a) * d, r, heat(c, cl(f * 1.1 + 0.15 * h)), 0.55 * Math.pow(1 - f, 1.3));
+  }
+  soft(k.x, k.y, R * 1.15 * grow, c, 0.3 * (1 - f));                     // heat over the whole circle
+  soft(k.x, k.y, R * 0.8 * grow, heat(c, f * 0.6), 0.85 * (1 - f) * (1 - f));   // the hot heart
+  const u = cl(age / 0.6);                                       // sparks
+  if (u < 1) { g.lineCap = 'round'; g.lineWidth = 1.4; g.strokeStyle = rgba(mix(c, HOT, 0.5), 1 - u);
+    for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 + hash(i, k.seed) * 0.5, d = R * grow * 0.55 + 34 * easeOut(u), l = 7 * (1 - u) + 1;
+      g.beginPath(); g.moveTo(k.x + Math.cos(a) * d, k.y + Math.sin(a) * d); g.lineTo(k.x + Math.cos(a) * (d + l), k.y + Math.sin(a) * (d + l)); g.stroke(); } }
+  add(false);
+}
+
+/* ---------- B: shock ring ---------- */
+function B(k, t) {
+  const c = k.c;
+  if (k.age < WARN) {
+    const p = S.still ? 1 : k.age / WARN;
+    soft(k.x, k.y, R, c, 0.05 + 0.1 * p);
+    ring(k.x, k.y, R * (1 + 0.5 * (1 - easeOut(p))), 3, c, 0.15 + 0.5 * p + (p > 0.85 ? 0.3 * (p - 0.85) / 0.15 : 0));   // closes in onto the edge
+    return;
+  }
+  const age = k.age - WARN, f = age / LIVE;
+  const sc = cl(age / (LIVE + AFTER));                           // the scorch, under it all
+  if (sc < 1) soft(k.x, k.y, R * 0.9, mix(c, SPACE, 0.85), 0.45 * (1 - sc));
+  if (S.still) { if (f > 1) return; add(true); soft(k.x, k.y, R, c, 0.5); soft(k.x, k.y, R * 0.5, HOT, 0.6); add(false); return; }
+  add(true);
+  if (sc < 1) for (let i = 0; i < 8; i++) {                     // embers in the scorch
+    const h = hash(i, k.seed), a = h * 6.283, d = R * 0.7 * hash(i + 9, k.seed), tw = 0.6 + 0.4 * Math.sin(t * 7 + i * 3);
+    soft(k.x + Math.cos(a) * d, k.y + Math.sin(a) * d, 3.5, mix(c, HOT, 0.3), 0.8 * (1 - sc) * tw);
+  }
+  if (f <= 1) {
+    if (age < 0.12) soft(k.x, k.y, R * 1.2, HOT, 0.95 * (1 - age / 0.12));
+    soft(k.x, k.y, R * (0.5 + 0.5 * easeOut(cl(age / 0.25))), heat(c, f * 0.8), 0.8 * Math.pow(1 - f, 1.5));   // the core
+    soft(k.x, k.y, R * 1.05, c, 0.3 * (1 - f));                   // heat over the whole circle
+    const s = cl(age / 0.5);
+    if (s < 1) ring(k.x, k.y, R * (0.3 + 1.0 * easeOut(s)), 7 * (1 - s) + 2, mix(c, HOT, 0.5), 0.75 * (1 - s));   // the shock ring
+  }
+  add(false);
+}
+
+/* ---------- C: billow ---------- */
+function C(k, t) {
+  const c = k.c;
+  if (k.age < WARN) {
+    const p = S.still ? 1 : k.age / WARN, pulse = S.still ? 1 : 0.7 + 0.3 * Math.sin(k.age * 6 * (1 + p));
+    soft(k.x, k.y, R * 1.1, c, (0.1 + 0.2 * p) * pulse);
+    g.lineCap = 'round'; g.lineWidth = 2; g.strokeStyle = rgba(c, 0.3 + 0.5 * p);
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; g.beginPath(); g.arc(k.x, k.y, R, a - 0.22, a + 0.22); g.stroke(); }
+    return;
+  }
+  const age = k.age - WARN, f = age / LIVE;
+  if (S.still) { if (f > 1) return; add(true); for (let i = 0; i < 6; i++) { const a = i * 1.05 + k.seed, d = R * 0.45; soft(k.x + Math.cos(a) * d, k.y + Math.sin(a) * d, R * 0.5, c, 0.4); } soft(k.x, k.y, R * 0.5, HOT, 0.5); add(false); return; }
+  const N = 9;
+  for (let pass = 0; pass < 2; pass++) {                         // smoke (normal) under, then fire (additive)
+    add(pass === 1);
+    for (let i = 0; i < N; i++) {
+      const h = hash(i, k.seed), start = i * 0.035, life = 0.7 + 0.5 * h, u = (age - start) / life;
+      if (u <= 0 || u >= 1) continue;
+      const a = h * 6.283 + i, d = i === 0 ? 0 : R * (0.3 + 0.4 * hash(i + 5, k.seed)), r = R * (0.55 + 0.2 * h) * easeOut(cl(u / 0.3)) * (1 + 0.3 * u);
+      const x = k.x + Math.cos(a) * d, y = k.y + Math.sin(a) * d - 14 * u * u;   // smoke rises
+      if (pass === 0) soft(x, y, r * 1.25, mix(c, SPACE, 0.75), 0.4 * Math.sin(Math.PI * u));
+      else soft(x, y, r, heat(c, u), 0.75 * Math.pow(1 - u, 1.6));
+    }
+  }
+  add(true); if (f < 1) soft(k.x, k.y, R * 1.15, c, 0.25 * (1 - f)); if (age < 0.1) soft(k.x, k.y, R * 1.2, HOT, 0.8 * (1 - age / 0.1)); add(false);
+}
+
+const DRAW = [now, A, B, C];
+let W = 0, H = 0, k = 1;
+function fit() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1), bar = document.getElementById('bar').offsetHeight;
+  W = innerWidth; H = innerHeight - bar; cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+  k = Math.min(W, H) / 360; S.dpr = dpr;
+  if (!S.stars.length) S.stars = Array.from({length: 90}, () => ({x: Math.random(), y: Math.random(), s: 0.5 + Math.random() * 1.3}));
+}
+addEventListener('resize', fit); fit();
+
+let last = performance.now();
+function frame(now) {
+  let dt = Math.min(0.05, (now - last) / 1000); last = now; if (S.slow) dt *= 0.25;
+  const w = W / k, h = H / k;
+  S.t += dt; S.next -= dt; if (S.next <= 0) { spawn(w, h); S.next = 2.6; }
+  for (const s of S.strikes) s.age += dt;
+  S.strikes = S.strikes.filter(s => s.age < WARN + LIVE + AFTER);
+  g.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
+  g.fillStyle = '#0e121a'; g.fillRect(0, 0, W, H);
+  g.setTransform(S.dpr * k, 0, 0, S.dpr * k, 0, 0);
+  // a quiet sky: a nebula and stars, so a change of background shows
+  soft(w * 0.28, h * 0.3, 160, 0x3a3070, 0.35); soft(w * 0.75, h * 0.7, 140, 0x1a4766, 0.35);
+  for (const st of S.stars) { g.fillStyle = 'rgba(220,228,240,0.7)'; g.fillRect(st.x * w, st.y * h, st.s, st.s); }
+  for (const s of S.strikes) if (s.age >= 0) DRAW[S.v](s, S.t);
+  g.globalCompositeOperation = 'source-over';
+  // the ship, for scale (hit circle 9)
+  const px = w / 2, py = h / 2;
+  soft(px, py, 20, 0xffb02e, 0.25);
+  g.fillStyle = '#f0ece2'; g.beginPath(); g.moveTo(px, py - 10); g.lineTo(px + 7, py + 7); g.lineTo(px, py + 3); g.lineTo(px - 7, py + 7); g.closePath(); g.fill();
+  requestAnimationFrame(frame);
+}
+function sync() {
+  for (let i = 0; i < 4; i++) document.getElementById('v' + i).setAttribute('aria-pressed', S.v === i);
+  document.getElementById('slow').setAttribute('aria-pressed', S.slow);
+  document.getElementById('still').setAttribute('aria-pressed', S.still);
+  document.getElementById('note').textContent = NOTES[S.v] + (S.still ? ' (Still: reduced motion.)' : '');
+}
+for (let i = 0; i < 4; i++) document.getElementById('v' + i).onclick = () => { S.v = i; sync(); };
+document.getElementById('slow').onclick = () => { S.slow = !S.slow; sync(); };
+document.getElementById('still').onclick = () => { S.still = !S.still; sync(); };
+sync(); fit(); requestAnimationFrame(frame);
+}
+</script>
