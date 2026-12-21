@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {C} from '../../tuning.js';
-import {hitStop} from '../../scenes/deaths.js';
+import {hitStop} from '../../hitstop.js';
 
 const K = C.death.hitStop;
 /* Feed dt to the controller in small steps; the game time it lets through. */

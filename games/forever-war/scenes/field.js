@@ -115,7 +115,7 @@ export function fieldScene(Phaser, view) {
       this.shipGlow = this.add.image(0, 0, 'lt-glow').setVisible(false);
       this.shipG = this.add.graphics();
       this.helm = {h: -Math.PI / 2, aim: -Math.PI / 2, flame: 0};   // nose up at the start of a run
-      this.marks = new Map();   // each enemy's looks by its id: {born, x, y, hd, aim, at, crack, seen}
+      this.marks = new Map();   // each enemy's looks by its id: {born, x, y, hd, aim, at, crack, seen, showAt (a splitter's piece)}
       this.frame = 0;
       this.shake = 0; this.shakes = view.shakes;
       this.refit = () => view.fit(this.cameras.main);
@@ -603,18 +603,24 @@ export function fieldScene(Phaser, view) {
       m.at = t;
       const seed = (e.id * 2.399) % 9;   // its own phase for the alive motion (the golden angle spreads them apart)
       drawEnemy(g, view.family, e.kind, {r: e.r, x: e.x, y: e.y, a: face, k, mk, P, t, seed, still, aim, warn,
-        shield: e.kind === 'shielded' ? e.hp : 0, crackAge: m.crack == null ? Infinity : t - m.crack}, K);
+        shield: e.kind === 'shielded' ? e.hp : 0, crackAge: m.crack == null ? Infinity : t - m.crack, fade: t < (m.showAt ?? -Infinity) ? 0 : 1}, K);
     }
 
     /* The kills since the last frame (the glue's killed events, with the play time each came at) become deaths, each from its
-       enemy's marks as it died: the way it faced and a ranged one's barrel, and whether its shield had cracked. */
+       enemy's marks as it died: the way it faced and a ranged one's barrel, and whether its shield had cracked; a splitter's
+       death also gets where its pieces appear, whose marks are made here so they show only once its halves reach them. */
     died(s, kills, {mk, P}) {
+      const K = view.look.death;
       for (const e of kills) {
-        const m = this.marks.get(e.enemy), a = m && e.kind === 'ranged' ? m.hd : Math.atan2(s.player.y - e.y, s.player.x - e.x);
-        this.deaths.push(makeDeath({id: e.enemy, kind: e.kind, family: view.family, r: T[e.kind].r, x: e.x, y: e.y, a,
-          aim: m && e.kind === 'ranged' ? m.aim - m.hd : 0, mk, P, seed: view.seed,
-          shield: e.kind === 'shielded' ? (m && m.crack != null ? 1 : 2) : 0, crackAge: m && m.crack != null ? e.t - m.crack : Infinity},
-        e.t, view.look.death));
+        const m = this.marks.get(e.enemy) || {}, ranged = e.kind === 'ranged' && m.hd != null, cracked = m.crack != null;
+        // a splitter's pieces: where they appear, and held back until its halves reach them (shown at once with reduced motion)
+        const pieces = (e.pieces || []).map(id => s.enemies.find(q => q.id === id)).filter(Boolean);
+        for (const q of pieces) this.marks.set(q.id, {born: -Infinity, x: q.x, y: q.y, hd: 0, aim: 0, at: e.t, crack: null,
+          showAt: view.reducedMotion ? -Infinity : e.t + K.split.seconds * K.split.pieces});
+        this.deaths.push(makeDeath({id: e.enemy, kind: e.kind, family: view.family, r: T[e.kind].r, x: e.x, y: e.y,
+          a: ranged ? m.hd : Math.atan2(s.player.y - e.y, s.player.x - e.x), aim: ranged ? m.aim - m.hd : 0, mk, P, seed: view.seed,
+          shield: e.kind === 'shielded' ? (cracked ? 1 : 2) : 0, crackAge: cracked ? e.t - m.crack : Infinity,
+          to: pieces.map(q => [q.x, q.y])}, e.t, K));
       }
     }
 
