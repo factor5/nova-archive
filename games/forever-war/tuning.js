@@ -10,14 +10,26 @@ export const C = {
   parallax: {far: 3, mid: 10, near: 20},   // skies (README 4.9): how far each depth shifts against the player at most (world units)
   travelStream: 0.35,                // travel: how far towards the new star the stars start (a fraction of their distance to it)
   travelFadeOut: 0.3,                // travel: the part of it over which the last tour's system fades out
-  nearStar: 1.4,
-  /* A live strike's blast (README 4.8, look): a fireball filling the hit circle and sparks thrown out. */
+  nearStar: 1.4,                     // stars bigger than this (world units) are the near depth, the rest the far one
+  /* A strike's look as soft billows (README 4.8, style C from the prototype): soft tinted glows only. Sizes are shares of
+     the strike's radius (sim/tuning.js), times in seconds; colours in scenes/look.js. Looks only: the hit is the rules'. */
   blast: {
-    edge: 0.12, points: 20, flicker: 9,   // the fireball's ragged edge: how deep (a fraction of the radius), points round it, flicker speed
-    from: 0.2, grow: 0.35,           // the blast starts at this share of the hit circle and expands to it over this many seconds
-    flash: 0.12,                     // seconds the white flash at the start fades over
-    sparks: 9, sparkOut: 22, sparkLen: 6,   // sparks: how many, how far past the edge they fly, and their length
-  },                     // stars bigger than this (world units) are the near depth, the rest the far one
+    warn: {r: 1.1, a: [0.1, 0.3], pulse: 6,   // the warning's glow: its radius, its alpha rising from to, the pulse's speed
+           arc: 0.44, arcW: 2, arcA: [0.3, 0.8]},   // the four arcs at the diagonals: length (rad), width (world units), alpha
+    flash: {r: 1.2, a: 0.8, seconds: 0.1},   // the white flash as it goes live
+    heat: {r: 1.15, a: 0.25},        // the faint heat glow, fading over the live second
+    puffs: 9, gap: 0.035,            // fire puffs, going off this far apart; the first at the centre
+    out: [0.3, 0.7],                 // how far out the others sit
+    life: [0.7, 1.2],                // how long each lasts
+    size: [0.55, 0.75], grow: 0.3, swell: 0.3,   // its size, reached over the first grow share of its life, then swelling by swell
+    fireA: 0.75, fade: 1.6, hot: 0.35,   // the fire's alpha, how sharply it fades (a power), and the share of its life it cools
+                                     // from white-hot to the strike's colour (then on to smoke)
+    smoke: {r: 1.25, a: 0.4, dark: 0.75, rise: 14},   // the smoke under each puff: size (x the puff's), alpha, how far its
+                                     // colour is darkened towards space, how far it rises (world units)
+    ember: 0.7,                      // how far the cooled fire is darkened towards space at the end of a puff
+    still: {puffs: 6, out: 0.45, r: 0.5, a: 0.4, heart: 0.5, heartA: 0.5},   // reduced motion: the still billow's puffs (how
+                                     // many, how far out, size, alpha) and its white-hot heart (size, alpha)
+  },
   /* The player's ship (README 4.10, scenes/ships.js): the prototype's sizes, in world units (the hit circle is 9). */
   ship: {
     turn: 9, turretTurn: 14, travelTurn: 5,   // how fast the nose, the turret and the travel turn swing round (rad/s)

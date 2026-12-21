@@ -9,10 +9,10 @@ export const C = {
   warn: 0xff5a5a,   // the enemy shots and the ranged enemy's warning; the enemies' own colours are ENEMY below
   stasis: 0x6e50a0, stasisLine: 0xb496e6, text: 0xe8eaee, dim: 0x969eaa, card: 0x262c38,
   strike: 0xffb02e,   // strikes: the frame's amber, which stands out against the cold palette (README 4.8)
-  /* A strike's blast colour, one per strike (README 4.8, look): muted warm and plasma tones round the amber, never the enemy
-     teal nor the enemy shots' bright red. */
+  /* A strike's colour, one per strike (README 4.8, look): muted warm and plasma tones round the amber, never the enemy
+     teal nor the enemy shots' bright red. Its glows, fire and smoke are tinted from it (the smoke darkened towards space). */
   blasts: [0xffb02e, 0xe0803e, 0xe6c47a, 0xd47a6a, 0xc8a0d8],   // amber, burnt orange, pale gold, dusty rose, pale lilac
-  blastHot: 0xfff4e0,  // the white-hot heart of every blast
+  blastHot: 0xfff4e0,  // white-hot: every strike's flash, and its fire puffs as they start
   deadGun: 0x8a909a, deadGunDk: 0x4a4f58,   // the ship's dead gun in a stasis tour (README 4.10, idea 45): grey
 };
 /* The enemies' colours (README 4.11, idea 53), the same in every family: body, its dark, and the glowing core, at each of
