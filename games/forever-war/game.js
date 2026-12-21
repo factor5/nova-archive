@@ -1,6 +1,7 @@
 /* Long Tour (The Forever War): the glue between the three layers (README 10.2). The only file that knows the simulation
    (sim/), the scenes (scenes/), the input (input.js), the frame's instruments (frame.js) and the engine. It runs the fixed-tick accumulator, sends actions to step,
-   hands each frame's events to the scenes and sounds.js, and reports the score and the end to the engine.
+   hands each frame's events to the scenes and sounds.js, and reports the score and the end to the engine. On a kill it holds
+   the whole game still for a moment (hit-stop, README 4.14), which changes nothing that happens in it.
    Survive 45 s tours while enemies come in from the edges; the rifle aims and fires by itself; one thumb moves you. After each
    tour a collapsar jump adds 20 to 300 years at home (the score), the enemy's tech moves ahead with the years, and you pick one
    of two upgrades. Strikes land in volleys, one aimed near you, so standing still costs armour. From tour 3 a tour may be a
@@ -18,6 +19,7 @@ import {SHIPS, shipFor} from './scenes/ships.js';
 import {familyFor} from './scenes/enemies.js';
 import {shipRow} from './shiprow.js';
 import {createFrame} from './frame.js';
+import {hitStop} from './scenes/deaths.js';
 
 /* The Ship row in Settings is a custom row the game draws: a stepper with the ships' pictures (README 4.10). */
 export const rows = {ship: shipRow};
@@ -25,7 +27,7 @@ export const rows = {ship: shipRow};
 const KEYS = ['lt-field', 'lt-hud'];
 const STILL = {x: 0, y: 0, amount: 0};
 
-export default function start(game, {Phaser, fit, seed, canvas, layer, frame, reducedMotion, audio, settings = {}, onScore, onGameOver}) {
+export default function start(game, {Phaser, fit, seed, canvas, layer, frame, reducedMotion, audio, settings = {}, onScore, onGameOver, test = {}}) {
   const dpr = () => Math.min(2, window.devicePixelRatio || 1);
   /* The play area in world units: its shorter side is always 360 (README 4.7), the same box the field's camera shows. */
   const area = () => {
@@ -39,11 +41,16 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, frame, re
   const input = makeInput(canvas, C, {onPick: card => pick(card)});
   const card = createCard(layer, {onPick: i => pick(i)});
   const instruments = createFrame(frame, {reducedMotion});   // the frame's lamps, counter, gauge and marks (README 4.13)
+  // hit-stop on a kill (README 4.14): none with reduced motion, nor under the test hook (test.hitStop false), so scenarios keep
+  // their timings
+  const stop = hitStop(C.death.hitStop, !reducedMotion && test.hitStop !== false);
   const view = {
     seed, look: C, dpr, shakes: 0, firedAt: null, reducedMotion,
     ship: SHIPS.includes(settings.ship) ? settings.ship : shipFor(seed),   // the run's ship (README 4.10): the Ship setting, or Random from the seed
     family: familyFor(seed),   // the run's enemy family (README 4.11): from the seed, never a setting
     get: () => s,
+    kills: [],                 // killed events since the field last drew, each with its play time t; the field takes them
+    stopped: () => stop.stopped(),   // in a hit-stop: the field turns and drifts nothing
     fit: cam => fit(cam),
     joystick: () => (playing ? input.joystick() : null),
     move: () => (playing && s.mode === 'fight' ? input.move() : STILL),   // the ship's nose and flame follow it
@@ -55,6 +62,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, frame, re
     const r = S.step(s, a);
     s = r.state;
     pending.push(...r.events);
+    for (const e of r.events) if (e.type === 'killed') { view.kills.push({...e, t: s.t}); stop.kill(s.t); }
   }
 
   /* A card picked by a tap or by key 1 or 2: only in play, while the upgrade choice shows. */
@@ -93,7 +101,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, frame, re
     update(dt) {
       if (s.end) return;
       resize();
-      acc += dt;
+      acc += stop.take(dt);   // a hit-stop holds the rules' clock still
       while (acc >= S.TICK && !s.end) {
         acc -= S.TICK;
         send({type: 'tick', move: s.mode === 'fight' ? input.move() : STILL});

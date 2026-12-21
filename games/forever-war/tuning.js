@@ -78,6 +78,27 @@ export const C = {
     flash: {seconds: 0.05, r: 7, a: 0.85, fwd: 5, side: 2.6, dot: 1.8},   // the muzzle flash: how long it fades, its glow,
                                      // its spikes' lengths (forward, to each side) and its core dot
   },
+  /* Enemy deaths (README 4.14, style B, the soft burst, scenes/deaths.js): the prototype's first guesses, in world units and
+     seconds; sc is the enemy's hit circle / 9 (a basic enemy is 1). Colours in scenes/look.js (DEATH). Looks only: hit-stop
+     pauses the game without changing what happens in it. */
+  death: {
+    life: 0.75,                      // the whole death
+    fade: 0.2,                       // reduced motion: the killed enemy only fades out over this
+    flash: {seconds: 0.14, r: 2.6, a: 0.9, dot: 0.45},   // the white core flash: its glow and dot (x the hit circle)
+    puff: {n: 6, r: [3, 6], v: [10, 24], drag: 3, grow: 1.2, a: 0.55, seconds: 0.6},   // soft glows in the enemy's colour:
+                                     // how many, start radius and speed (x sc), drag, growth (to 1 + grow), alpha, how long
+    ring: {seconds: 0.4, grow: 1.8, lw: [2.6, 0.4], a: 0.85,   // from the hit circle out to 1 + grow times it; its line (x sc)
+           glow: [1.2, 3], glowA: 0.25},                       // thinning, alpha; the soft glow under it (x the hit circle)
+    frag: {n: 4, size: [1.8, 3.8], v: [35, 80], drag: 4, spin: 14, life: [0.6, 1]},   // fragments in the family's look:
+                                     // how many (a splitter keeps half), size and speed (x sc), drag, spin (rad/s at most),
+                                     // life (x life)
+    shield: {v: [35, 65], drag: 5, spin: 6, cells: 7, cellR: 2.2, cellOut: 8, cellV: [20, 55], seconds: 0.6},   // the bubble's
+                                     // six edges fly out; its small hex cells drift with them
+    split: {seconds: 0.25, apart: 8, glow: 14, fadeBy: 0.4},   // the splitter's halves move apart (its pieces' scatter), the
+                                     // seam's flash glow, all gone by fadeBy
+    mark: 0.15,                      // every alpha x (1 + this per mark above Mk I)
+    hitStop: {seconds: 2 / 60, gap: 0.3},   // the whole game freezes this long on a kill; none within gap of the last one
+  },
   /* The frame (README 4.13, frame.js): how long its reactions last and the gauge's steps. Its sizes, colours and the speeds
      of its belt and spirals are in frame.css. */
   frame: {
