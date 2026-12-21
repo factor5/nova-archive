@@ -15,7 +15,7 @@ An idea marked **DONE** is built and one marked **DECIDED** is decided but not b
 | H (46 to 53), enemies | Decided 2026-12-20 (`README.md` 4.11): all eight, on four enemy families from a prototype, one family per run at random from the seed; built 2026-12-20 |
 | F (35 to 37), shots | Decided 2026-12-21 (`README.md` 4.12): glow, muzzle flash, and colour and shape by the shot upgrades (37 widened by the author to all shot upgrades); from a prototype of three shot styles the author picked A (amber → gold → white-hot); built 2026-12-21 |
 | A (1 to 9), frame | Decided 2026-12-21 (`README.md` 4.13): all nine, layout C from a prototype (a row under the top bar: lamps, counter, bar gauge); lamps replace the HUD's armour squares, the counter replaces the top bar's years; an engine hook first, then the build. **Built** 2026-12-21 |
-| I (54 to 60), enemy hits and deaths | Decided 2026-12-21 (`README.md` 4.14): 55, 56, 57 and 60 taken; 54 folded into the shield's crack flash; 59 dropped; 58 postponed. From a prototype of three death styles the author picked B (soft burst); built 2026-12-21, for the author to play |
+| I (54 to 60), enemy hits and deaths | Decided 2026-12-21 (`README.md` 4.14): 55, 56, 57 and 60 taken; 54 folded into the shield's crack flash; 59 dropped; 58 postponed. From a prototype of three death styles the author picked B (soft burst); **Built** 2026-12-21 (55, 56, 57 and 60) |
 | The postponed ideas (below) | Their trigger, the next playtest, has come; the author's call is still open, except P2 and P3, taken out of waiting on 2026-12-21 (35, 55) |
 | Everything else | Not picked yet |
 
@@ -23,8 +23,8 @@ An idea marked **DONE** is built and one marked **DECIDED** is decided but not b
 Listed in `POSTPONED.md` (P2 and P3 taken out on 2026-12-21; 58 added on 2026-12-21), waiting for the next playtest. Repeated here so the whole list is in one place; `POSTPONED.md` stays the record.
 
 - P1. Read the movement keys by position (`e.code`), so WASD also works on keyboard layouts other than US English
-- P2. Glow on shots (same as 35): taken out of waiting and **DECIDED** 2026-12-21 (`README.md` 4.12); no longer in `POSTPONED.md`
-- P3. A burst when an enemy dies (same as 55): taken out of waiting and **DECIDED** 2026-12-21 (`README.md` 4.14); no longer in `POSTPONED.md`
+- P2. Glow on shots (same as 35): taken out of waiting, **DECIDED** and built 2026-12-21 (`README.md` 4.12, now **DONE**); no longer in `POSTPONED.md`
+- P3. A burst when an enemy dies (same as 55): taken out of waiting, **DECIDED** and built 2026-12-21 (`README.md` 4.14, now **DONE**); no longer in `POSTPONED.md`
 - P4. Trails behind moving things, shots and enemies (same as 66 to 68)
 - P5. Enemy pressure: a shorter weapon range and enemies that come from all sides at once and close in
 - P6. Pickups: kills drop something the player flies over to collect
@@ -105,12 +105,12 @@ The panel layout is the shared shell's (`engine/shell.js`) and the same for ever
 53. **DONE** **M** Enemy colour drifts with the years (teal, then cyan, then white-violet), so every jump visibly changes them.
 
 ## I. Enemy hits and deaths
-54. **DECIDED** **S** Folded into the shield's crack flash (4.11), the only hit an enemy survives (`README.md` 4.14). A short white flash on an enemy when it is hit.
-55. **DECIDED** **S** A death burst: fragments in the enemy's colour fly out and fade (P3).
-56. **DECIDED** **S** A shockwave ring that grows and fades on death.
-57. **DECIDED** **S** Deaths by type: the shielded one's bubble shatters, the splitter cracks open into its pieces.
+54. **DONE** **S** Folded into the shield's crack flash (4.11), the only hit an enemy survives (`README.md` 4.14). A short white flash on an enemy when it is hit.
+55. **DONE** **S** A death burst: fragments in the enemy's colour fly out and fade (P3).
+56. **DONE** **S** A shockwave ring that grows and fades on death.
+57. **DONE** **S** Deaths by type: the shielded one's bubble shatters, the splitter cracks open into its pieces.
 58. **S** Wrecks or scorch marks that fade after a few seconds. Postponed 2026-12-21 (`POSTPONED.md`).
-60. **DECIDED** **S** Hit-stop: a pause of a frame or two on a kill (none in tests or with reduced motion).
+60. **DONE** **S** Hit-stop: a pause of a frame or two on a kill (none in tests or with reduced motion).
 
 ## J. Strikes
 61. **S** The warning ring gets crosshair ticks and a targeting marker.
