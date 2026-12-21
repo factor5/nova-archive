@@ -1,0 +1,312 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway, never merged (branch prototype/long-tour-frame). Long Tour's frame, visual ideas A 1 to 9 (README 4.13):
+     three layouts for the armour lamps, the split-flap years counter and the tech-gap gauge, switchable with ?variant=A|B|C.
+     The field is a fake: only the frame is being judged. -->
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Long Tour frame prototype</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#07090d;overflow:hidden;font-family:system-ui,sans-serif}
+:root{--ink:#07090d;--steel:#2a3039;--steel2:#3b434f;--rivet:#6b7684;--amber:#ffb02e;--white:#e8eaee;--dim:#969eaa;--warn:#ff5a5a;--violet:#a77bff}
+.stencil{font-family:'Stencil','Impact','Arial Narrow Bold','Arial Black',sans-serif;text-transform:uppercase}
+
+/* ---------- the shell, as the engine lays it out ---------- */
+.game{position:fixed;inset:0;display:flex;flex-direction:column;color:var(--white);
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background:var(--steel) linear-gradient(180deg,rgba(255,255,255,.04),rgba(0,0,0,.18))}
+.gbar{position:relative;display:flex;align-items:center;gap:8px;padding:6px 8px;min-height:48px;
+  background:linear-gradient(180deg,var(--steel2),var(--steel));margin-bottom:10px;z-index:3}
+/* idea 1: the stripes scroll */
+.gbar::after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:8px;pointer-events:none;
+  background:repeating-linear-gradient(135deg,var(--amber) 0 8px,var(--ink) 8px 16px);background-size:22.63px 8px;
+  animation:belt 3s linear infinite}
+@keyframes belt{to{background-position:22.63px 0}}
+.gtitle{flex:1;font-size:15px;letter-spacing:.08em;color:var(--amber);text-align:center;white-space:nowrap;overflow:hidden}
+.gscore{display:flex;gap:10px;font-size:14px;align-items:center}.gscore b{font-variant-numeric:tabular-nums}
+.gbtn{font:inherit;font-weight:600;font-size:15px;min-height:44px;min-width:44px;padding:8px 10px;border-radius:10px;
+  background:transparent;color:var(--amber);border:2px solid var(--amber)}
+.gframe{position:relative;flex:1;min-height:0;display:flex;margin:0 6px 6px;padding:10px;border-radius:3px;
+  background:var(--steel2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Crect width='24' height='24' fill='%233b434f'/%3E%3Cpath d='M0 23.5H24M23.5 0V24' stroke='%232a3039' stroke-width='1'/%3E%3Ccircle cx='12' cy='12' r='2.2' fill='%236b7684' stroke='%2307090d' stroke-width='.8'/%3E%3C/svg%3E") repeat;
+  box-shadow:inset 0 0 0 1px var(--ink),0 0 0 1px var(--rivet)}
+.gstage{position:relative;z-index:2;flex:1;min-width:0;min-height:0;transition:box-shadow .15s;
+  box-shadow:0 0 0 2px var(--amber),0 0 0 4px var(--ink),inset 0 0 24px rgba(0,0,0,.6)}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+/* idea 2: corner spirals rotate, spin fast at a jump */
+.gc{position:absolute;width:30px;height:30px;z-index:4;pointer-events:none}
+.gc i{display:block;width:100%;height:100%;animation:turn 14s linear infinite;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Ccircle cx='15' cy='15' r='13' fill='%2307090d' stroke='%23ffb02e' stroke-width='1.4'/%3E%3Cpath d='M15 15 m0 -2 a2 2 0 1 1 -2 2 a4 4 0 0 1 4 -4 a6 6 0 0 1 6 6 a8 8 0 0 1 -8 8 a10 10 0 0 1 -10 -10' fill='none' stroke='%23e8eaee' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
+.gc.tl{left:-6px;top:-6px}.gc.tr{right:-6px;top:-6px}.gc.bl{left:-6px;bottom:-6px}.gc.br{right:-6px;bottom:-6px}
+@keyframes turn{to{transform:rotate(360deg)}}
+.gc.spin{animation:spin .9s cubic-bezier(.2,.7,.3,1)}
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(1080deg)}}
+
+/* only while playing; still with reduced motion */
+.game:not([data-phase=play]) .gbar::after,.game:not([data-phase=play]) .gc i,.game[data-rm] .gbar::after,.game[data-rm] .gc i{animation-play-state:paused}
+.game[data-rm] .gc.spin{animation:none}
+
+/* idea 3: stencilled serials on the steel */
+.serial{position:absolute;font-size:7px;letter-spacing:.18em;color:rgba(7,9,13,.55);text-shadow:0 1px 0 rgba(255,255,255,.12);
+  pointer-events:none;z-index:2;white-space:nowrap}
+
+/* idea 5: the edge flashes red on a hit */
+.game[data-hit] .gstage{box-shadow:0 0 0 2px var(--warn),0 0 0 4px var(--ink),0 0 14px 3px rgba(255,90,90,.7),inset 0 0 24px rgba(0,0,0,.6)}
+.game[data-hit][data-rm] .gstage{box-shadow:0 0 0 2px var(--warn),0 0 0 4px var(--ink),inset 0 0 24px rgba(0,0,0,.6)}
+
+/* idea 6: violet in a stasis tour */
+.gframe::before{content:"";position:absolute;inset:0;border-radius:3px;background:var(--violet);mix-blend-mode:color;opacity:0;
+  transition:opacity .6s;pointer-events:none;z-index:1}
+.game[data-stasis] .gframe::before{opacity:.75}
+.game[data-stasis] .gstage{box-shadow:0 0 0 2px var(--violet),0 0 0 4px var(--ink),inset 0 0 24px rgba(0,0,0,.6)}
+.game[data-stasis] .gbar::after{background-image:repeating-linear-gradient(135deg,var(--violet) 0 8px,var(--ink) 8px 16px)}
+.game[data-stasis][data-hit] .gstage{box-shadow:0 0 0 2px var(--warn),0 0 0 4px var(--ink),0 0 14px 3px rgba(255,90,90,.7),inset 0 0 24px rgba(0,0,0,.6)}
+
+/* idea 8: wear */
+.wear{position:absolute;inset:0;pointer-events:none;z-index:1;border-radius:3px;overflow:hidden}
+.wear svg{width:100%;height:100%;display:block}
+
+/* ---------- instruments ---------- */
+/* idea 4: armour lamps */
+.lamps{display:flex;gap:6px;align-items:center}
+.lamp{width:13px;height:13px;border-radius:50%;border:1.5px solid var(--ink);background:#2a2014;
+  box-shadow:inset 0 2px 3px rgba(0,0,0,.6);transition:background .25s,box-shadow .25s}
+.lamp.on{background:radial-gradient(circle at 40% 35%,#fff2c8,var(--amber) 55%,#b66d00);box-shadow:0 0 7px 1px rgba(255,176,46,.75)}
+.lamp.lost{animation:lost .6s steps(1) forwards}
+@keyframes lost{0%,40%{background:var(--warn);box-shadow:0 0 8px 2px rgba(255,90,90,.9)}20%,60%{background:#3a1010}100%{background:#2a2014}}
+.game[data-rm] .lamp.lost{animation:none}
+.game[data-stasis] .lamp.on{background:radial-gradient(circle at 40% 35%,#f1e7ff,var(--violet) 55%,#5a2fb0);box-shadow:0 0 7px 1px rgba(167,123,255,.75)}
+
+/* idea 7: split-flap counter */
+.flap{display:flex;gap:2px;align-items:center}
+.flap .cell{position:relative;width:13px;height:20px;border-radius:2px;background:linear-gradient(180deg,#1b1f26 50%,#13161b 50%);
+  color:var(--white);font:700 14px/20px ui-monospace,monospace;text-align:center;box-shadow:0 0 0 1px var(--ink);overflow:hidden}
+.flap .cell::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(0,0,0,.8)}
+.flap .cell.tick{animation:flip .07s linear}
+@keyframes flip{0%{transform:scaleY(1)}50%{transform:scaleY(.15)}100%{transform:scaleY(1)}}
+.flap .lab{font-size:8px;letter-spacing:.14em;color:var(--amber);margin-right:4px;line-height:1.1;text-align:right}
+
+/* idea 9: tech-gap gauge, bars or needle */
+.gauge{display:flex;align-items:center;gap:5px;font-size:8px;letter-spacing:.12em;color:var(--dim)}
+.bars{display:flex;flex-direction:column;gap:3px}
+.bar{display:flex;gap:2px;align-items:center}
+.bar span{width:7px;height:7px;background:#1b1f26;box-shadow:0 0 0 1px var(--ink)}
+.bar.you span.on{background:var(--amber)}
+.bar.foe span.on{background:#3fd6c6}
+.bar b{font-weight:normal;width:24px}
+.needle{position:relative;width:54px;height:30px}
+.needle svg{width:100%;height:100%;overflow:visible}
+.needle .hand{transition:transform .5s cubic-bezier(.3,1.4,.5,1);transform-origin:27px 27px}
+.game[data-rm] .needle .hand{transition:none}
+
+/* ---------- layout A: a bottom strip ---------- */
+.v-A .gframe{flex-direction:column}
+.strip{display:flex;align-items:center;justify-content:space-between;gap:8px;position:relative;z-index:3}
+.v-A .strip{margin-top:10px;padding:6px 8px;background:rgba(7,9,13,.55);border-radius:3px;box-shadow:inset 0 0 0 1px var(--ink),0 0 0 1px var(--rivet)}
+
+/* ---------- layout B: rails at the sides, counter in the bar ---------- */
+.v-B .gframe{padding:6px 4px}
+.rail{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:30px;position:relative;z-index:3}
+.v-B .rail.l{margin-right:4px}.v-B .rail.r{margin-left:4px}
+.v-B .rail .lamps{flex-direction:column-reverse}
+.v-B .rail .gauge{flex-direction:column}
+.v-B .rail .bars{flex-direction:row;gap:3px}
+.v-B .rail .bar{flex-direction:column-reverse}
+.v-B .rail .bar b{width:auto;writing-mode:vertical-rl;transform:rotate(180deg)}
+.v-B .rail .needle{width:30px;height:60px}
+.v-B .rail .needle svg{transform:rotate(-90deg)}
+
+/* ---------- layout C: a second row in the top bar ---------- */
+.v-C .gframe{padding:6px}
+.gbar2{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 10px 6px;background:var(--steel);position:relative;z-index:3}
+.v-C .gbar{margin-bottom:0}
+.v-C .gbar::after{display:none}
+.v-C .gbar2{margin-bottom:10px}
+.v-C .gbar2::after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:8px;pointer-events:none;
+  background:repeating-linear-gradient(135deg,var(--amber) 0 8px,var(--ink) 8px 16px);background-size:22.63px 8px;animation:belt 3s linear infinite}
+.game:not([data-phase=play]) .gbar2::after,.game[data-rm] .gbar2::after{animation-play-state:paused}
+.game[data-stasis] .gbar2::after{background-image:repeating-linear-gradient(135deg,var(--violet) 0 8px,var(--ink) 8px 16px)}
+
+/* the counter replaces the years in the top bar (decided); in B it sits there itself */
+.gscore .years{display:none}
+
+/* ---------- a phone on its side: strips move to the sides ---------- */
+@media (orientation:landscape) and (max-height:520px){
+  .gbar{min-height:40px;padding:2px 8px}.gbtn{min-height:36px}
+  .v-A .gframe{flex-direction:row}
+  .v-A .strip{margin:0 0 0 10px;flex-direction:column;justify-content:center;width:96px}
+  .v-A .strip .lamps{flex-wrap:wrap;justify-content:center}
+  .v-C .gbar2{display:none}
+  .v-C .gbar{margin-bottom:10px}.v-C .gbar::after{display:block}
+  .v-A .strip .flap,.side .flap{flex-wrap:wrap;justify-content:center;row-gap:3px}
+  .v-A .strip .flap .lab,.side .flap .lab{width:100%;text-align:center;margin:0}
+  .v-A .strip .lab br,.side .lab br{display:none}
+  .v-C .gframe{flex-direction:row}
+  .v-C .side{display:flex!important}
+}
+.side{display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:96px;margin-left:8px;position:relative;z-index:3}
+
+/* ---------- prototype controls (not part of the design) ---------- */
+.proto{position:absolute;left:6px;right:6px;bottom:6px;z-index:20;font:12px system-ui,sans-serif;color:#fff}
+.proto .row{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+.proto button{font:inherit;min-height:34px;padding:4px 8px;border-radius:17px;border:1px solid #fff;background:rgba(20,20,30,.85);color:#fff}
+.proto button.on{background:#fff;color:#111}
+.proto .sw{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:5px}
+.proto .sw span{background:#fff;color:#111;border-radius:14px;padding:6px 12px;font-weight:700}
+.proto .tog{position:absolute;right:0;top:-40px}
+.proto.min .row,.proto.min .sw{display:none}
+.state{position:absolute;left:50%;transform:translateX(-50%);top:45%;z-index:20;font:10px/1.35 ui-monospace,monospace;color:#9fb;background:rgba(0,0,0,.55);padding:4px 6px;border-radius:4px;pointer-events:none}
+.paused{position:absolute;inset:0;display:none;align-items:center;justify-content:center;z-index:10;background:rgba(7,9,13,.55);color:var(--amber);font-size:22px;letter-spacing:.2em}
+.game:not([data-phase=play]) .paused{display:flex}
+</style></head><body>
+<div id="app"></div>
+<script>
+const VARIANTS={A:'Bottom strip',B:'Side rails',C:'Top bar row'};
+const q=new URLSearchParams(location.search);
+let variant=VARIANTS[q.get('variant')]?q.get('variant'):'A';
+const S={armour:3,maxArmour:3,years:0,best:1240,tour:1,ups:0,stasis:false,phase:'play',gauge:q.get('gauge')==='needle'?'needle':'bars',rm:matchMedia('(prefers-reduced-motion: reduce)').matches,showState:true};
+const UNLOCK=[100,250,450,700];
+const traits=()=>UNLOCK.filter(y=>S.years>=y).length;
+
+// seeded scratches for the wear (idea 8)
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const SCR=(()=>{const r=rng(7),out=[];for(let i=0;i<60;i++){const x=r()*100,y=r()*100,a=r()*Math.PI,l=3+r()*9;
+  out.push({x,y,x2:x+Math.cos(a)*l,y2:y+Math.sin(a)*l*.6,w:.15+r()*.35,o:.25+r()*.4,dent:r()<.15})}return out})();
+function wearSvg(){const n=Math.min(60,(S.tour-1)*8);let s='<svg viewBox="0 0 100 100" preserveAspectRatio="none">';
+  // grime that darkens the edges a little more each tour
+  s+=`<rect width="100" height="100" fill="url(#g)" opacity="${Math.min(.7,(S.tour-1)*.1)}"/><defs><radialGradient id="g"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#1a1208" stop-opacity=".9"/></radialGradient></defs>`;
+  for(let i=0;i<n;i++){const c=SCR[i];
+    s+=c.dent?`<ellipse cx="${c.x}" cy="${c.y}" rx="1.2" ry=".7" fill="#11151b" opacity="${c.o}"/>`
+      :`<line x1="${c.x}" y1="${c.y}" x2="${c.x2}" y2="${c.y2}" stroke="#c9d0da" stroke-width="${c.w}" opacity="${c.o}" vector-effect="non-scaling-stroke"/>`}
+  return s+'</svg>'}
+
+const corners='<i class="gc tl"><i></i></i><i class="gc tr"><i></i></i><i class="gc bl"><i></i></i><i class="gc br"><i></i></i>';
+const lamps=()=>'<div class="lamps" id="lamps"></div>';
+const flap=(lab=true)=>`<div class="flap" data-flap>${lab?'<div class="lab stencil">Years <br>at home</div>':''}${'<div class="cell">0</div>'.repeat(5)}</div>`;
+const gauge=()=>'<div class="gauge" data-gauge></div>';
+const serials=`<div class="serial stencil" style="left:30px;bottom:1px">LT-0417 · HULL 3B</div><div class="serial stencil" style="right:30px;top:1px">CL-7 ▲ 22-K</div>`;
+
+function render(){
+  const bar=`<div class="gbar"><button class="gbtn">←</button><div class="gtitle stencil">Long Tour</div>
+    <div class="gscore"><span class="years">Years <b>0</b></span>${variant==='B'?flap(false):''}<span>Best <b>${S.best}</b></span></div>
+    <button class="gbtn" id="pause">❚❚</button></div>`;
+  const stage=`<div class="gstage"><canvas id="cv"></canvas><div class="paused stencil">Paused</div></div>`;
+  let body;
+  if(variant==='A')body=`<div class="gframe"><div class="wear"></div>${serials}${stage}<div class="strip">${lamps()}${flap()}${gauge()}</div>${corners}</div>`;
+  if(variant==='B')body=`<div class="gframe"><div class="wear"></div>${serials}<div class="rail l">${lamps()}</div>${stage}<div class="rail r">${gauge()}</div>${corners}</div>`;
+  if(variant==='C')body=`<div class="gbar2">${lamps()}${flap()}${gauge()}</div><div class="gframe"><div class="wear"></div>${serials}${stage}
+    <div class="side" data-side></div>${corners}</div>`;
+  document.getElementById('app').innerHTML=`<div class="game v-${variant}" id="g">${bar}${body}</div>
+   <div class="state" id="st"></div>
+   <div class="proto" id="proto"><button class="tog">⚙</button>
+    <div class="row"><button data-a="hit">Hit</button><button data-a="armour">+1 armour</button><button data-a="jump">Jump</button>
+     <button data-a="stasis">Stasis</button><button data-a="gauge">Gauge: ${S.gauge}</button><button data-a="rm">Reduced motion</button><button data-a="reset">New run</button><button data-a="st">State</button></div>
+    <div class="sw"><button data-a="prev">◀</button><span>${variant} (${VARIANTS[variant]})</span><button data-a="next">▶</button></div></div>`;
+  // layout C on its side: the instruments move into a side column (built from the same parts)
+  const side=document.querySelector('[data-side]');
+  if(side){side.innerHTML=`<div class="lamps" data-lamps2></div>${flap()}${gauge()}`}
+  document.getElementById('pause').onclick=()=>{S.phase=S.phase==='play'?'paused':'play';sync()};
+  flapShown=null;sync(true);startField();
+}
+
+let flapShown=null;
+function setFlap(val,instant){
+  const digits=String(Math.min(99999,val)).padStart(5,'0');
+  document.querySelectorAll('[data-flap]').forEach(f=>{
+    [...f.querySelectorAll('.cell')].forEach((c,i)=>{
+      const to=+digits[i];let cur=+c.textContent;
+      if(instant||S.rm||cur===to){c.textContent=to;return}
+      // roll forward through the digits, one flap at a time, later digits waiting for earlier ones a little
+      const step=()=>{cur=(cur+1)%10;c.textContent=cur;c.classList.remove('tick');void c.offsetWidth;c.classList.add('tick');
+        if(cur!==to)setTimeout(step,70)};
+      setTimeout(step,i*90);
+    })});
+  flapShown=val;
+}
+
+function sync(instant){
+  const g=document.getElementById('g');
+  g.dataset.phase=S.phase;
+  S.rm?g.dataset.rm='':delete g.dataset.rm;
+  S.stasis?g.dataset.stasis='':delete g.dataset.stasis;
+  g.querySelector('.years b').textContent=S.years;
+  g.querySelectorAll('.wear').forEach(w=>w.innerHTML=wearSvg());
+  drawLamps();drawGauge();
+  if(flapShown!==S.years)setFlap(S.years,instant);
+  document.querySelectorAll('[data-a=stasis]').forEach(b=>b.classList.toggle('on',S.stasis));
+  document.querySelectorAll('[data-a=rm]').forEach(b=>b.classList.toggle('on',S.rm));
+  const st=document.getElementById('st');st.style.display=S.showState?'block':'none';
+  st.textContent=`variant ${variant} · ${S.phase}\narmour ${S.armour}/${S.maxArmour}\nyears ${S.years} · tour ${S.tour}\nupgrades ${S.ups} · traits ${traits()}\nstasis ${S.stasis} · rm ${S.rm}`;
+  st.style.whiteSpace='pre';
+}
+function drawLamps(lost){
+  document.querySelectorAll('#lamps,[data-lamps2]').forEach(box=>{
+    box.innerHTML='';
+    for(let i=0;i<S.maxArmour;i++){const l=document.createElement('i');l.className='lamp'+(i<S.armour?' on':'')+(i===lost?' lost':'');box.appendChild(l)}
+  });
+}
+function drawGauge(){
+  const you=S.ups,foe=traits();
+  document.querySelectorAll('[data-gauge]').forEach(el=>{
+    if(S.gauge==='bars'){
+      const seg=(n,max)=>Array.from({length:max},(_,i)=>`<span class="${i<n?'on':''}"></span>`).join('');
+      el.innerHTML=`<div class="bars"><div class="bar you"><b class="stencil">You</b>${seg(Math.min(you,6),6)}</div><div class="bar foe"><b class="stencil">Foe</b>${seg(foe,6)}</div></div>`;
+    }else{
+      const gap=Math.max(-4,Math.min(4,you-foe)),ang=gap/4*70;
+      el.innerHTML=`<div class="needle"><svg viewBox="0 0 54 30">
+        <path d="M5 27 A22 22 0 0 1 27 5" fill="none" stroke="#3fd6c6" stroke-width="3"/>
+        <path d="M27 5 A22 22 0 0 1 49 27" fill="none" stroke="#ffb02e" stroke-width="3"/>
+        <line class="hand" x1="27" y1="27" x2="27" y2="7" stroke="#e8eaee" stroke-width="2" stroke-linecap="round" style="transform:rotate(${ang}deg)"/>
+        <circle cx="27" cy="27" r="3" fill="#e8eaee"/>
+        <text x="2" y="30" font-size="6" fill="#3fd6c6" font-family="Impact,sans-serif">FOE</text><text x="41" y="30" font-size="6" fill="#ffb02e" font-family="Impact,sans-serif">YOU</text></svg></div>`;
+    }
+  });
+}
+
+function act(a){
+  const g=document.getElementById('g');
+  if(a==='hit'&&S.armour>0){S.armour--;drawLamps(S.armour);g.dataset.hit='';clearTimeout(act.h);act.h=setTimeout(()=>{delete g.dataset.hit},S.rm?350:350);
+    if(S.armour===0)setTimeout(()=>{alert('Killed in action (prototype): a new run starts');act('reset')},400);
+    const st=document.getElementById('st');return void(st.textContent=st.textContent.replace(/armour \d+/,'armour '+S.armour))}
+  if(a==='armour'){S.maxArmour=Math.min(5,Math.max(S.maxArmour,S.armour+1));S.armour=Math.min(5,S.armour+1)}
+  if(a==='jump'){S.years+=20+Math.floor(Math.random()*281);S.tour++;S.ups++;S.stasis=S.tour>=3&&Math.random()<.25;
+    if(!S.rm)document.querySelectorAll('.gc').forEach(c=>{c.classList.remove('spin');void c.offsetWidth;c.classList.add('spin')})}
+  if(a==='stasis')S.stasis=!S.stasis;
+  if(a==='gauge'){S.gauge=S.gauge==='bars'?'needle':'bars';const u=new URL(location);u.searchParams.set('gauge',S.gauge);history.replaceState(null,'',u);return render()}
+  if(a==='rm')S.rm=!S.rm;
+  if(a==='st')S.showState=!S.showState;
+  if(a==='reset'){Object.assign(S,{armour:3,maxArmour:3,best:Math.max(S.best,S.years),years:0,tour:1,ups:0,stasis:false,phase:'play'});return render()}
+  if(a==='prev'||a==='next'){const k=Object.keys(VARIANTS);variant=k[(k.indexOf(variant)+(a==='next'?1:k.length-1))%k.length];
+    const u=new URL(location);u.searchParams.set('variant',variant);history.replaceState(null,'',u);return render()}
+  sync();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)act(b.dataset.a);
+  if(e.target.closest('.tog'))document.getElementById('proto').classList.toggle('min')});
+document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')act('prev');if(e.key==='ArrowRight')act('next')});
+document.addEventListener('animationend',e=>{if(e.target.classList.contains('spin'))e.target.classList.remove('spin')});
+
+// the fake field: stars, a ship, a few enemies, the HUD's tour line (no armour squares: the lamps replace them)
+let raf;
+function startField(){
+  cancelAnimationFrame(raf);const cv=document.getElementById('cv'),r=rng(3);
+  const stars=Array.from({length:90},()=>({x:r(),y:r(),z:.3+r()*.7}));const foes=Array.from({length:5},()=>({a:r()*6.28,d:.25+r()*.2}));
+  let t=0,last=performance.now();
+  const loop=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;if(S.phase==='play')t+=dt;
+    const dpr=Math.min(2,devicePixelRatio),w=cv.clientWidth,h=cv.clientHeight;
+    if(cv.width!==w*dpr||cv.height!==h*dpr){cv.width=w*dpr;cv.height=h*dpr}
+    const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
+    c.fillStyle=S.stasis?'#120c22':'#0a0d14';c.fillRect(0,0,w,h);
+    for(const s of stars){c.fillStyle=`rgba(232,234,238,${.25+s.z*.5})`;c.fillRect(s.x*w,((s.y+t*.01*s.z)%1)*h,s.z*1.6,s.z*1.6)}
+    const cx=w/2+Math.sin(t*.7)*w*.15,cy=h*.55+Math.cos(t*.5)*h*.08;
+    for(const f of foes){const a=f.a+t*.3,x=w/2+Math.cos(a)*Math.min(w,h)*f.d,y=h*.5+Math.sin(a)*Math.min(w,h)*f.d;
+      c.fillStyle='#3fd6c6';c.beginPath();c.arc(x,y,6,0,7);c.fill()}
+    c.save();c.translate(cx,cy);c.fillStyle='#e8eaee';c.beginPath();c.moveTo(0,-10);c.lineTo(7,8);c.lineTo(0,4);c.lineTo(-7,8);c.closePath();c.fill();c.restore();
+    c.fillStyle=S.stasis?'#c9a8ff':'#e8eaee';c.font='13px monospace';c.textAlign='right';
+    c.fillText(`TOUR ${S.tour}  ${Math.max(0,45-Math.floor(t)%45)}s`,w-10,20);
+    if(S.stasis){c.textAlign='left';c.fillText('BLADE',10,20)}
+    raf=requestAnimationFrame(loop)};
+  raf=requestAnimationFrame(loop);
+}
+render();
+</script>
+</body></html>
