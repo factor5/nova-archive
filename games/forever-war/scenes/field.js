@@ -15,6 +15,8 @@
    Round 2, a colourful sky: rich colours under a dark veil, so the sky always stays darker than gameplay; planets lit from
    the star's side, a big planet in some systems, burning planets late in the war, a planet's or a base's edge, and a red
    tint as the jump card shows.
+   Round 3, soft skies (style B, photographic): the star, the planets with their rings and moons, the collapsar and a planet's
+   edge are smooth gradients (scenes/bodies.js), each painted once per system into a canvas texture and shown as an image.
    The player's ship (README 4.10, scenes/ships.js): the run's ship, its nose turned the way it moves and its turret aimed at
    the rifle's target (worked out here, not in the simulation), a flame with the move amount, its upgrades on it, a glow and
    nav lights; in travel it turns tail to the new star and brakes; in a stasis tour its gun is dead.
@@ -24,7 +26,8 @@
    enemies and shots, from the enemy's marks as it died (the way it faced, its barrel, its shield); they run on play time, so
    they freeze on pause and in a hit-stop, and finish under the jump card. */
 import * as S from '../sim/index.js';
-import {C, SKY, looks, mix, system, stage, war} from './look.js';
+import {C, SKY, looks, mix, toned, system, stage, war} from './look.js';
+import {paintStar, starExtent, paintPlanet, planetExtent, paintCollapsar, collapsarExtent, paintEdge} from './bodies.js';
 import {drawShip, glowOf, barrelTips} from './ships.js';
 import {shotLook, drawShot, drawFlash} from './shots.js';
 import {drawEnemy, palette, markOf} from './enemies.js';
@@ -56,20 +59,17 @@ const easeOut = u => 1 - (1 - u) * (1 - u);
 const lerp = ([a, b], f) => a + (b - a) * f;
 /* How far past the field a planet's edge is drawn (world units), so the parallax never shows where it stops. */
 const EDGE_ROOM = 30;
+/* The soft bodies' images (README 4.9 round 3): two systems (the last and this one, in travel) of a star, a collapsar, three
+   planets and a big one; and two planet edges. */
+const BODY_POOL = 12, EDGE_POOL = 2;
+/* A body's texture is at most this many pixels across (the GPU's limit on phones); past it, it is painted coarser. */
+const TEX_MAX = 4096;
+/* A body's square box round its centre, E from it (world units). */
+const centred = E => ({x: -E, y: -E, w: 2 * E, h: 2 * E});
 /* The nebulae's texture reaches this far past the play area (world units), so the parallax never shows its edge. */
 const NEBULA_MARGIN = 24;
 /* A colour number as a CSS colour with alpha a, for the nebulae's canvas. */
 const rgba = (c, a) => `rgba(${c >> 16 & 255},${c >> 8 & 255},${c & 255},${a})`;
-/* Points along a tilted ellipse (radii rx, ry, turned by tilt) from angle from to angle to. */
-function ellipse(x, y, rx, ry, tilt, from, to, n = 24) {
-  const pts = [], ct = Math.cos(tilt), st = Math.sin(tilt);
-  for (let i = 0; i <= n; i++) {
-    const u = from + (to - from) * i / n, ex = Math.cos(u) * rx, ey = Math.sin(u) * ry;
-    pts.push({x: x + ex * ct - ey * st, y: y + ex * st + ey * ct});
-  }
-  return pts;
-}
-
 export function fieldScene(Phaser, view) {
   /* A sky colour under the veil (README 4.9 round 2): darkened towards space, so the sky stays darker than gameplay. */
   const veiled = c => mix(c, C.space, view.look.sky.veil);
@@ -94,6 +94,10 @@ export function fieldScene(Phaser, view) {
         tex.refresh();
       }
       this.glows = Array.from({length: GLOW_POOL}, () => this.add.image(0, 0, 'lt-glow').setVisible(false));
+      // the soft bodies, over their glows and under the sky's Graphics (wreckage, debris and stars show over them); a body's
+      // texture is painted once per system (bake()) and kept for this tour and the last
+      this.baked = new Map();   // texture key: its tour
+      this.bodyImgs = Array.from({length: BODY_POOL}, () => this.add.image(0, 0, '__DEFAULT').setVisible(false));
       // the sky draws on its own Graphics, under the field's: each colour set on it is darkened towards space by the veil
       // (C.sky.veil). Blending is linear over a background of space, so this gives the same pixels as a veil drawn over the
       // whole sky, without filling the screen once more.
@@ -102,6 +106,8 @@ export function fieldScene(Phaser, view) {
         const raw = this.skyG[m].bind(this.skyG), last = m === 'fillStyle' ? 0 : 1;   // the colour's place in the arguments
         this.skyG[m] = (...args) => { args[last] = veiled(args[last]); return raw(...args); };
       }
+      // the planet edges are the nearest thing in the sky: over the stars
+      this.edgeImgs = Array.from({length: EDGE_POOL}, () => this.add.image(0, 0, '__DEFAULT').setOrigin(0).setVisible(false));
       // the strikes' glows, over the sky and under the field's Graphics (so enemies and shots show over them)
       this.strikeGlows = Array.from({length: STRIKE_POOL}, () => this.add.image(0, 0, 'lt-glow').setVisible(false));
       this.strikeLo = 0; this.strikeHi = STRIKE_POOL; this.strikeTick = 0;   // the pool's smoke from the bottom, fire from the top
@@ -124,6 +130,7 @@ export function fieldScene(Phaser, view) {
       this.events.once('shutdown', () => {
         this.scale.off('resize', this.refit);
         for (const k of this.nebulaKeys) this.textures.remove(k);
+        for (const k of this.baked.keys()) this.textures.remove(k);
       });
     }
 
@@ -245,13 +252,16 @@ export function fieldScene(Phaser, view) {
       const tint = c => frozen ? mix(c, SKY.drained, 0.75) : c;
       const depth = {mid: off('mid'), near: off('near')};
       for (const img of this.nebulaImgs) img.setVisible(false);
+      for (const img of [...this.bodyImgs, ...this.edgeImgs]) img.setVisible(false);
+      this.bodiesUsed = 0; this.edgesUsed = 0;
+      this.texAt = {tour: s.tour, size: `${Math.round(s.w)}x${Math.round(s.h)}@${this.cameras.main.zoom.toFixed(3)}`};
       if (travelling && s.tour > 1) {   // the last tour's system goes as the new one comes
         const a = still ? 1 - f : 1 - f / L.travelFadeOut;
         const last = this.system(s.tour - 1);
         if (a > 0) {
           this.nebulae(this.nebulaImgs[0], s, s.tour - 1, a, frozen, depth.mid);
-          this.drawSystem(g, s, last, {a, starA: a, grow: 1, hole: 1, years: before, tint, depth});
-          if (last.edge) edges.push([last.edge, a]);
+          this.drawSystem(g, s, last, {tour: s.tour - 1, a, starA: a, grow: 1, hole: 1, years: before, tint, frozen, depth});
+          if (last.edge) edges.push([last.edge, a, s.tour - 1]);
         }
       }
       const a = travelling ? (still ? f : ease) : 1;
@@ -259,9 +269,16 @@ export function fieldScene(Phaser, view) {
       const hole = travelling || frozen ? 0 : fight ? clamp01(s.tourT / T.tourSeconds) : 1;
       const sys = this.system(s.tour);
       this.nebulae(this.nebulaImgs[1], s, s.tour, a, frozen, depth.mid);
-      this.drawSystem(g, s, sys, {a, starA: travelling && !still ? 1 : a, grow: travelling && !still ? 0.04 + 0.96 * ease : 1,
-        hole, years: shownYears, tint, depth});
-      if (sys.edge) edges.push([sys.edge, a]);
+      this.drawSystem(g, s, sys, {tour: s.tour, a, starA: travelling && !still ? 1 : a, grow: travelling && !still ? 0.04 + 0.96 * ease : 1,
+        hole, years: shownYears, tint, frozen, depth});
+      if (sys.edge) edges.push([sys.edge, a, s.tour]);
+      // the next tour's system, painted unseen while the upgrade choice shows (the field is still then), so travel starts
+      // without a slow frame; a stasis tour's drained sky is painted as its fight starts, where the whole sky changes anyway
+      if (s.mode === 'pick') {
+        const next = this.system(s.tour + 1);
+        this.drawSystem(g, s, next, {tour: s.tour + 1, a: 0, starA: 0, grow: 1, hole: 0, years: s.years, tint: c => c, frozen: false, depth});
+        if (next.edge && next.edge.kind === 'planet') this.planetEdge(g, s, next.edge, 0, c => c, depth.near, false, s.tour + 1);
+      }
       if (fight && !s.stasis && !still) this.distantWar(g, s, off('far'));
       // the stars: twinkling (not in a stasis tour); while travelling they stream out from the heading, slow and stop, and
       // their blue shift fades
@@ -280,7 +297,7 @@ export function fieldScene(Phaser, view) {
         g.fillCircle(x, y, st.s);
       }
       // the edges are the nearest thing in the sky: over the stars, under the field
-      for (const [e, al] of edges) (e.kind === 'base' ? this.baseEdge : this.planetEdge).call(this, g, s, e, al, tint, depth.near, frozen);
+      for (const [e, al, tour] of edges) (e.kind === 'base' ? this.baseEdge : this.planetEdge).call(this, g, s, e, al, tint, depth.near, frozen, tour);
       // over the veiled sky, on the field's Graphics: travel's blue shift
       const top = this.g;
       if (travelling && ease < 1) { top.fillStyle(SKY.blueShift, 0.05 * (1 - ease)); top.fillRect(0, 0, s.w, s.h); }
@@ -296,6 +313,31 @@ export function fieldScene(Phaser, view) {
       if (a <= 0 || r1 <= 0 || this.glowsUsed >= GLOW_POOL) return;
       this.glows[this.glowsUsed++].setPosition(x, y).setDisplaySize(r1 * 2, r1 * 2).setTint(veiled(c))
         .setAlpha(Math.min(1, a / Math.max(0.2, 1 - r0 / r1))).setVisible(true);
+    }
+
+    /* The texture of one soft body (README 4.9 round 3), named name in tour: painted once by paint into a canvas the size of
+       box (world units, at the camera's pixels per unit) and kept while its tour is the last, this or the next one and the
+       field keeps its size. paint gets the canvas's context in world units (box's corner at box.x, box.y). Returns the texture's key. */
+    bake(name, tour, box, paint) {
+      const {tour: now, size} = this.texAt, key = `lt-sky-${tour}-${name}-${size}`;
+      if (this.textures.exists(key)) return key;
+      for (const [k, t] of this.baked) if (Math.abs(t - now) > 1 || !k.endsWith(size)) {
+        this.textures.remove(k); this.baked.delete(k);
+      }
+      const px = Math.min(this.cameras.main.zoom, TEX_MAX / Math.max(box.w, box.h));
+      const tex = this.textures.createCanvas(key, Math.max(1, Math.ceil(box.w * px)), Math.max(1, Math.ceil(box.h * px))), ctx = tex.getContext();
+      ctx.setTransform(px, 0, 0, px, -box.x * px, -box.y * px);
+      paint(ctx);
+      tex.refresh();
+      this.baked.set(key, tour);
+      return key;
+    }
+
+    /* Shows a baked texture from a pool (images, and the count of them used this frame in used) at (x, y), w by h world units,
+       with alpha a; none once the pool is used up. */
+    shown(pool, used, key, x, y, w, h, a) {
+      if (a <= 0 || this[used] >= pool.length) return;
+      pool[this[used]++].setTexture(key).setPosition(x, y).setDisplaySize(w, h).setAlpha(Math.min(1, a)).setVisible(true);
     }
 
     /* A system's nebulae (idea 73), shown on img: soft clouds with real radial gradients, drawn once per tour, drained or
@@ -325,23 +367,26 @@ export function fieldScene(Phaser, view) {
       img.setTexture(key).setPosition(o.x - M, o.y - M).setDisplaySize(w + 2 * M, h + 2 * M).setAlpha(a).setVisible(true);
     }
 
-    /* One system (its nebulae are in nebulae()): the star, the collapsar, the planets, the big planet, the wreckage. a fades the whole, starA the
-       star, grow its size (travel), hole the collapsar's growth; years (the tour's) give the sky's age. */
-    drawSystem(g, s, sys, {a, starA, grow, hole, years, tint, depth}) {
-      const aged = stage(years), K = view.look.sky, o = depth.mid;
-      const st = sys.star, sx = st.x * s.w + o.x, sy = st.y * s.h + o.y, r = Math.max(1, st.r * grow), c = tint(SKY.stars[st.kind]);
-      this.glow(sx, sy, r * 0.5, r * 3.2, c, 0.45 * starA);
-      g.fillStyle(c, 0.95 * starA); g.fillCircle(sx, sy, r);
-      g.fillStyle(SKY.light, 0.35 * starA); g.fillCircle(sx, sy, r * 0.6);
-      this.collapsar(g, s, sys.collapsar, hole, a, tint, o);
+    /* One system of tour (its nebulae are in nebulae()): the star, the collapsar, the planets, the big planet, the wreckage. a
+       fades the whole, starA the star, grow its size (travel), hole the collapsar's growth; years (the tour's) give the sky's age;
+       frozen: a stasis tour's drained sky. */
+    drawSystem(g, s, sys, {tour, a, starA, grow, hole, years, tint, frozen, depth}) {
+      const aged = stage(years), K = view.look.sky, SK = K.soft, o = depth.mid, F = frozen ? 1 : 0;
+      // the star: a soft corona (the shared glow) under its painting, which grows with it in travel
+      const st = sys.star, sx = st.x * s.w + o.x, sy = st.y * s.h + o.y, r = Math.max(1, st.r * grow);
+      const c = tint(toned(SKY.stars[st.kind], SK.tone)), E = starExtent(st.r, SK);
+      this.glow(sx, sy, r * SK.star.corona[0], r * SK.star.corona[1], c, SK.star.coronaA * starA);
+      const star = this.bake(`star-${F}`, tour, centred(E), ctx => paintStar(ctx, st.r, c, veiled, SK));
+      this.shown(this.bodyImgs, 'bodiesUsed', star, sx, sy, 2 * E * r / st.r, 2 * E * r / st.r, starA);
+      this.collapsar(s, sys.collapsar, hole, a, tint, o, tour, F);
       const lightFrom = (x, y) => Math.atan2(st.y * s.h - y, st.x * s.w - x);   // planets are lit from the star's side
-      for (const p of sys.planets)
-        this.planet(g, {...p, x: p.x * s.w + o.x, y: p.y * s.h + o.y}, lightFrom(p.x * s.w, p.y * s.h), aged, a, tint);
+      sys.planets.forEach((p, i) =>
+        this.planet(g, {...p, x: p.x * s.w + o.x, y: p.y * s.h + o.y}, lightFrom(p.x * s.w, p.y * s.h), aged, a, tint, tour, `planet${i}-${F}`));
       if (sys.big) {   // the big planet, on the near depth
         const b = sys.big, n = depth.near;
-        this.planet(g, {...b, x: b.x * s.w + n.x, y: b.y * s.h + n.y}, lightFrom(b.x * s.w, b.y * s.h), aged, a, tint, true);
+        this.planet(g, {...b, x: b.x * s.w + n.x, y: b.y * s.h + n.y}, lightFrom(b.x * s.w, b.y * s.h), aged, a, tint, tour, `big-${F}`);
       }
-      if (aged >= 1) {   // drifting wreckage: metal shards with a lit edge, wrapping round the field
+      if (aged >= 1 && a > 0) {   // drifting wreckage: metal shards with a lit edge, wrapping round the field
         for (const w of sys.wreckage) {
           const x = ((w.x * s.w + w.vx * this.drift) % s.w + s.w) % s.w + o.x, y = ((w.y * s.h + w.vy * this.drift) % s.h + s.h) % s.h + o.y;
           const ang = w.a + w.spin * this.drift, pt = (u, d) => ({x: x + Math.cos(ang + u) * w.s * d, y: y + Math.sin(ang + u) * w.s * d});
@@ -352,43 +397,18 @@ export function fieldScene(Phaser, view) {
       }
     }
 
-    /* A planet lit from the star's side (light, an angle): its night side dark, a lit half with a soft terminator, a
-       highlight; a tilted ring behind and in front, a moon. From stage 2 it is scorched with a debris ring, and some burn:
-       muted orange cracks on the night side and a faint glow. The big one has a pale rim on its lit side. */
-    planet(g, p, light, aged, a, tint, big) {
-      const K = view.look.sky, {x, y, r} = p, c = tint(aged >= 2 ? mix(p.color, SKY.scorched, 0.55) : p.color);
-      const ex = Math.cos(light), ey = Math.sin(light);
-      const ring = back => {
-        if (p.ring == null) return;
-        g.lineStyle(Math.max(1, r * 0.12), mix(c, SKY.light, 0.35), 0.7 * a);
-        g.strokePoints(ellipse(x, y, r * 1.9, r * 0.5, p.ring, back ? Math.PI : 0, back ? Math.PI * 2 : Math.PI), false);
-      };
-      ring(true);
-      g.fillStyle(mix(c, SKY.night, 0.7), 0.95 * a); g.fillCircle(x, y, r);   // the night side
-      const lit = [];   // the lit half and the terminator, which bulges a little into the night side
-      for (let i = 0; i <= 32; i++) {
-        const th = -Math.PI / 2 + i / 32 * Math.PI * 2, k = Math.cos(th) < 0 ? 0.3 : 1;
-        const u = Math.cos(th) * r * k, v = Math.sin(th) * r;
-        lit.push({x: x + u * ex - v * ey, y: y + u * ey + v * ex});
-      }
-      g.fillStyle(c, 0.95 * a); g.fillPoints(lit, true);
-      g.fillStyle(mix(c, SKY.light, 0.35), 0.6 * a); g.fillCircle(x + ex * r * 0.4, y + ey * r * 0.4, r * 0.45);
-      if (big) { g.lineStyle(2, mix(c, SKY.light, 0.5), 0.35 * a); g.strokePoints(ellipse(x, y, r + 1, r + 1, 0, light - 1.2, light + 1.2), false); }
-      if (aged >= 2 && p.burn < K.burn) {   // burning: glowing cracks on the night side, darker than the strikes' amber
-        const fire = tint(SKY.fire), rr = looks(Math.round(r * 1000) ^ p.color);   // the same cracks each frame
-        g.lineStyle(Math.max(0.8, r * 0.06), fire, 0.85 * a);
-        for (let i = 0; i < 5; i++) {
-          const an = light + Math.PI + (rr() - 0.5) * 2, d0 = r * rr() * 0.4, d1 = r * (0.6 + rr() * 0.35);
-          g.lineBetween(x + Math.cos(an) * d0, y + Math.sin(an) * d0, x + Math.cos(an + 0.3) * d1, y + Math.sin(an + 0.3) * d1);
-        }
-        this.glow(x, y, r * 0.8, r * 1.4, fire, 0.25 * a);
-      }
-      ring(false);
-      if (p.moon) {
-        g.fillStyle(mix(c, SKY.light, 0.2), 0.85 * a);
-        g.fillCircle(x + Math.cos(p.moon.a) * p.moon.d * r, y + Math.sin(p.moon.a) * p.moon.d * r, p.moon.r);
-      }
-      if (aged >= 2) {   // a debris ring: a broken ring of specks around the scorched planet
+    /* A planet lit from the star's side (light, an angle), painted once into its texture (scenes/bodies.js): smooth shading
+       from day to night with limb darkening and a thin atmosphere on the lit side, a soft see-through ring with the planet's
+       shadow on its far half, a shaded moon. From stage 2 it is scorched with a debris ring, and some burn: soft glowing cracks
+       on the night side and a faint glow. name: the texture's, with its stasis. */
+    planet(g, p, light, aged, a, tint, tour, name) {
+      const K = view.look.sky, SK = K.soft, {x, y, r} = p, scorched = aged >= 2, burning = scorched && p.burn < K.burn;
+      const base = toned(p.color, SK.tone), c = tint(scorched ? mix(base, SKY.scorched, 0.55) : base);
+      if (burning) this.glow(x, y, r * 0.8, r * 1.4, tint(SKY.fire), SK.burn.glowA * a);
+      const E = planetExtent(p, SK), col = {c, moon: mix(c, SKY.light, 0.2), limb: tint(SKY.limb), fire: burning ? tint(SKY.fire) : null};
+      const key = this.bake(`${name}-${scorched ? 2 : 0}`, tour, centred(E), ctx => paintPlanet(ctx, p, light, col, veiled, SK));
+      this.shown(this.bodyImgs, 'bodiesUsed', key, x, y, 2 * E, 2 * E, a);
+      if (scorched && a > 0) {   // a debris ring: a broken ring of specks around the scorched planet
         const D = K.debris;
         g.fillStyle(tint(SKY.wreck), 0.6 * a);
         for (let i = 0; i < D.specks; i++) {
@@ -399,22 +419,15 @@ export function fieldScene(Phaser, view) {
       }
     }
 
-    /* The collapsar the ship heads for (idea 72): a dark disc in a bright ring of glowing matter with a glow, f of the way
-       through its growth. */
-    collapsar(g, s, cs, f, a, tint, o) {
-      const R = view.look.sky.collapsar.r, r = R[0] + (R[1] - R[0]) * f, x = cs.x * s.w + o.x, y = cs.y * s.h + o.y;
-      const ring = tint(SKY.collapsar), hot = tint(SKY.collapsarHot), tilt = -0.35;
+    /* The collapsar the ship heads for (idea 72), f of the way through its growth: a dark hole in a smooth glowing band of
+       matter, brightest at its inner edge, with one soft line of light round the hole, and a glow. Painted once at its full
+       size (scenes/bodies.js) and shown smaller as it grows. */
+    collapsar(s, cs, f, a, tint, o, tour, F) {
+      const K = view.look.sky, R = K.collapsar.r, r = R[0] + (R[1] - R[0]) * f, x = cs.x * s.w + o.x, y = cs.y * s.h + o.y;
+      const ring = tint(SKY.collapsar), hot = tint(SKY.collapsarHot), E = collapsarExtent(R[1], K.soft);
       this.glow(x, y, r, r * 3, hot, 0.35 * a);
-      const disc = back => {
-        for (const [w, cl, al] of [[r * 0.5, hot, 0.5], [r * 0.22, ring, 0.95]]) {
-          g.lineStyle(w, cl, al * a);
-          g.strokePoints(ellipse(x, y, r * 2.1, r * 0.6, tilt, back ? Math.PI : 0, back ? Math.PI * 2 : Math.PI), false);
-        }
-      };
-      disc(true);                                                          // the disc's far side
-      g.fillStyle(SKY.hole, a); g.fillCircle(x, y, r);
-      g.lineStyle(1.5, ring, 0.9 * a); g.strokeCircle(x, y, r * 1.06);    // the bright rim of light round the hole
-      disc(false);                                                         // its near side, over the hole
+      const key = this.bake(`collapsar-${F}`, tour, centred(E), ctx => paintCollapsar(ctx, R[1], ring, hot, veiled, K.soft));
+      this.shown(this.bodyImgs, 'bodiesUsed', key, x, y, 2 * E * r / R[1], 2 * E * r / R[1], a);
     }
 
     /* The distant war (idea 76): far-off flashes and tracers, more often as the years add up. Each moment of the tour is the
@@ -437,25 +450,18 @@ export function fieldScene(Phaser, view) {
       }
     }
 
-    /* A planet's edge along one side (idea 77): part of a big circle that reaches in by depth, a lit, banded surface with a
-       pale line of air. */
-    planetEdge(g, s, e, a, tint, o) {
-      const short = Math.min(s.w, s.h), R = e.R * short, d = e.depth * short, c = tint(e.color);
-      const x = (e.side === 0 ? d - R : e.side === 1 ? s.w - d + R : s.w / 2) + o.x;
-      const y = (e.side === 2 ? d - R : e.side === 3 ? s.h - d + R : s.h / 2) + o.y;
-      // only the arc that reaches the field is drawn: the circle is far bigger than the screen, and filling all of it costs
-      const dir = [0, Math.PI, Math.PI * 0.5, Math.PI * 1.5][e.side];   // from the circle's centre towards the field
-      const half = (e.side < 2 ? s.h : s.w) / 2 + EDGE_ROOM, span = Math.min(Math.PI / 2, Math.asin(Math.min(1, half / R)) * 1.05);
-      const arc = r => ellipse(x, y, r, r, 0, dir - span, dir + span, 64);
-      const outer = arc(R), back = d + EDGE_ROOM, bx = -Math.cos(dir) * back, by = -Math.sin(dir) * back;   // behind the side
-      const body = [...outer, {x: outer[outer.length - 1].x + bx, y: outer[outer.length - 1].y + by}, {x: outer[0].x + bx, y: outer[0].y + by}];
-      g.fillStyle(mix(c, SKY.night, 0.5), 0.97 * a); g.fillPoints(body, true);
-      g.lineStyle(d * 0.35, mix(c, SKY.light, 0.15), 0.6 * a); g.strokePoints(arc(R - d * 0.175), false);   // lit towards its rim
-      for (let i = 1; i < 5; i++) {   // bands
-        g.lineStyle(d * 0.08, mix(c, i % 2 ? SKY.light : SKY.night, 0.25), 0.35 * a); g.strokePoints(arc(R - d * 0.18 * i), false);
-      }
-      g.lineStyle(3, tint(SKY.limb), 0.7 * a); g.strokePoints(arc(R + 1.5), false);
-      g.lineStyle(10, tint(SKY.limb), 0.2 * a); g.strokePoints(arc(R + 6), false);
+    /* A planet's edge along one side (idea 77): part of a big circle that reaches in by depth, in soft blended cloud bands, lit
+       towards its rim, with a soft glow of air. Painted once into a texture of the strip it covers (scenes/bodies.js), moved
+       with the near depth. */
+    planetEdge(g, s, e, a, tint, o, frozen, tour) {
+      const SK = view.look.sky.soft, short = Math.min(s.w, s.h), R = e.R * short, d = e.depth * short, M = EDGE_ROOM;
+      const x = e.side === 0 ? d - R : e.side === 1 ? s.w - d + R : s.w / 2, y = e.side === 2 ? d - R : e.side === 3 ? s.h - d + R : s.h / 2;
+      const reach = d + SK.edge.air[1] + 1;   // how far into the field it shows, its air included
+      const box = [{x: -M, y: -M, w: M + reach, h: s.h + 2 * M}, {x: s.w - reach, y: -M, w: reach + M, h: s.h + 2 * M},
+        {x: -M, y: -M, w: s.w + 2 * M, h: M + reach}, {x: -M, y: s.h - reach, w: s.w + 2 * M, h: reach + M}][e.side];
+      const c = tint(toned(e.color, SK.tone)), air = tint(SKY.limb);
+      const key = this.bake(`edge-${frozen ? 1 : 0}`, tour, box, ctx => paintEdge(ctx, x, y, R, d, M, c, air, veiled, SK));
+      this.shown(this.edgeImgs, 'edgesUsed', key, box.x + o.x, box.y + o.y, box.w, box.h, a);
     }
 
     /* A base's edge along one side (idea 77): a steel band with panels, masts and slow pale blue and white lights (never
