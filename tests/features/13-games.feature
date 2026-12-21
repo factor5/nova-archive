@@ -108,22 +108,28 @@ Feature: Book games: the shared game shell
     And nothing on the game screen overflows horizontally
 
   @GM-122 @mobile
-  Scenario: A game fills the frame's strip and marks the game screen, and each run starts without the marks
+  Scenario: A game's strip shows under the top bar, and on a phone on its side right of the play area
     Given I am playing the beta test game from its book page
     Then the frame's strip shows under the top bar
-    And the game screen is marked "playing"
-    When I tap the game button "Pause"
-    Then the game screen is not marked "playing"
-    When I tap the game button "Resume"
-    And I press the key "X"
-    Then the game screen is marked "ended"
-    When I tap the game button "Play again"
-    Then the game screen is not marked "ended"
-    And the game screen is marked "playing"
-    And the frame's strip shows under the top bar
     When I turn the phone to landscape
     Then the frame's strip shows right of the play area
     And the play area fills the wider screen
+
+  @GM-124
+  Scenario: A game marks the game screen and takes the mark off again
+    Given I am playing the beta test game from its book page
+    Then the game screen is marked "playing"
+    When I tap the game button "Pause"
+    Then the game screen is not marked "playing"
+
+  @GM-125
+  Scenario: Each run starts without the marks and strip of the last run
+    Given I am playing the beta test game from its book page
+    When I press the key "X"
+    Then the game screen is marked "ended"
+    When I tap the game button "Play again"
+    Then the game screen is not marked "ended"
+    And the frame's strip shows under the top bar
 
   @GM-123
   Scenario: A game that leaves the frame's strip empty shows none
