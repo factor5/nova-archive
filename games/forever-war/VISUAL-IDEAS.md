@@ -4,7 +4,7 @@ A list of visual ideas for Long Tour, drafted by the agent on 2026-12-19 after t
 
 Nothing here is decided. Each idea the author picks goes through a spec Q&A first (decisions in `README.md`), then its own build PR (`../README.md`, "No code before decisions"). An idea the author puts off goes to `POSTPONED.md`; one they turn down moves to **Dropped** below with the reason.
 
-An idea marked **DONE** is built and one marked **DECIDED** is decided but not built yet; `README.md` says how (the skies in 4.9, the ship in 4.10, the enemies in 4.11, the shots in 4.12, the frame in 4.13). Size is the agent's rough guess: **S** small, **M** medium, **L** large. Reduced motion applies to everything that moves: it stays still, or shows its end state.
+An idea marked **DONE** is built and one marked **DECIDED** is decided but not built yet; `README.md` says how (the skies in 4.9, the ship in 4.10, the enemies in 4.11, the shots in 4.12, the frame in 4.13, enemy hits and deaths in 4.14). Size is the agent's rough guess: **S** small, **M** medium, **L** large. Reduced motion applies to everything that moves: it stays still, or shows its end state.
 
 ## Status
 
@@ -15,21 +15,23 @@ An idea marked **DONE** is built and one marked **DECIDED** is decided but not b
 | H (46 to 53), enemies | Decided 2026-12-20 (`README.md` 4.11): all eight, on four enemy families from a prototype, one family per run at random from the seed; built 2026-12-20 |
 | F (35 to 37), shots | Decided 2026-12-21 (`README.md` 4.12): glow, muzzle flash, and colour and shape by the shot upgrades (37 widened by the author to all shot upgrades); from a prototype of three shot styles the author picked A (amber → gold → white-hot); built 2026-12-21 |
 | A (1 to 9), frame | Decided 2026-12-21 (`README.md` 4.13): all nine, layout C from a prototype (a row under the top bar: lamps, counter, bar gauge); lamps replace the HUD's armour squares, the counter replaces the top bar's years; an engine hook first, then the build. **Built** 2026-12-21 |
-| The postponed ideas (below) | Their trigger, the next playtest, has come; the author's call is still open, except P2, taken out of waiting on 2026-12-21 (35) |
+| I (54 to 60), enemy hits and deaths | Decided 2026-12-21 (`README.md` 4.14): 55, 56, 57 and 60 taken; 54 folded into the shield's crack flash; 59 dropped; 58 postponed. A prototype of three death styles comes first, then one build |
+| The postponed ideas (below) | Their trigger, the next playtest, has come; the author's call is still open, except P2 and P3, taken out of waiting on 2026-12-21 (35, 55) |
 | Everything else | Not picked yet |
 
 ## The postponed ideas
-Listed in `POSTPONED.md` (P2 taken out on 2026-12-21), waiting for the next playtest. Repeated here so the whole list is in one place; `POSTPONED.md` stays the record.
+Listed in `POSTPONED.md` (P2 and P3 taken out on 2026-12-21; 58 added on 2026-12-21), waiting for the next playtest. Repeated here so the whole list is in one place; `POSTPONED.md` stays the record.
 
 - P1. Read the movement keys by position (`e.code`), so WASD also works on keyboard layouts other than US English
 - P2. Glow on shots (same as 35): taken out of waiting and **DECIDED** 2026-12-21 (`README.md` 4.12); no longer in `POSTPONED.md`
-- P3. A burst when an enemy dies (same as 55)
+- P3. A burst when an enemy dies (same as 55): taken out of waiting and **DECIDED** 2026-12-21 (`README.md` 4.14); no longer in `POSTPONED.md`
 - P4. Trails behind moving things, shots and enemies (same as 66 to 68)
 - P5. Enemy pressure: a shorter weapon range and enemies that come from all sides at once and close in
 - P6. Pickups: kills drop something the player flies over to collect
 - P7. A weapon tied to movement: fires, or fires better, only while the player moves
 - P8. Score from play: kills or time out of strikes add to the years
 - P9. Strikes that hurt enemies too, so the player can lure enemies into them
+- P10. Wrecks or scorch marks where enemies die (same as 58), postponed 2026-12-21 with group I (`README.md` 4.14)
 
 ## A. Frame around the play area (`frame.css`)
 1. **DONE** **S** The top bar's hazard stripes slowly scroll, like a moving belt.
@@ -103,13 +105,12 @@ The panel layout is the shared shell's (`engine/shell.js`) and the same for ever
 53. **DONE** **M** Enemy colour drifts with the years (teal, then cyan, then white-violet), so every jump visibly changes them.
 
 ## I. Enemy hits and deaths
-54. **S** A short white flash on an enemy when it is hit.
-55. **S** A death burst: fragments in the enemy's colour fly out and fade (P3).
-56. **S** A shockwave ring that grows and fades on death.
-57. **S** Deaths by type: the shielded one's bubble shatters, the splitter cracks open into its pieces.
-58. **S** Wrecks or scorch marks that fade after a few seconds.
-59. **S** A small "+1" or a faint kill-counter flash.
-60. **S** Hit-stop: a pause of a frame or two on a kill (none in tests or with reduced motion).
+54. **DECIDED** **S** Folded into the shield's crack flash (4.11), the only hit an enemy survives (`README.md` 4.14). A short white flash on an enemy when it is hit.
+55. **DECIDED** **S** A death burst: fragments in the enemy's colour fly out and fade (P3).
+56. **DECIDED** **S** A shockwave ring that grows and fades on death.
+57. **DECIDED** **S** Deaths by type: the shielded one's bubble shatters, the splitter cracks open into its pieces.
+58. **S** Wrecks or scorch marks that fade after a few seconds. Postponed 2026-12-21 (`POSTPONED.md`).
+60. **DECIDED** **S** Hit-stop: a pause of a frame or two on a kill (none in tests or with reduced motion).
 
 ## J. Strikes
 61. **S** The warning ring gets crosshair ticks and a targeting marker.
@@ -164,3 +165,4 @@ The panel layout is the shared shell's (`engine/shell.js`) and the same for ever
 
 | Idea | Dropped | Reason |
 |---|---|---|
+| 59. **S** A small "+1" or a faint kill-counter flash | 2026-12-21 | Nothing counts kills (the score is years), so a "+1" would suggest kills score, which is the postponed "score from play"; decided with group I (`README.md` 4.14) |
