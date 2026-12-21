@@ -19,12 +19,16 @@
    the rifle's target (worked out here, not in the simulation), a flame with the move amount, its upgrades on it, a glow and
    nav lights; in travel it turns tail to the new star and brakes; in a stasis tour its gun is dead.
    The shots (README 4.12, scenes/shots.js): amber to white-hot by the shot upgrades taken, thicker with damage, longer with
-   pierce, each with a soft glow, and a muzzle flash at each barrel tip when the rifle fires. */
+   pierce, each with a soft glow, and a muzzle flash at each barrel tip when the rifle fires.
+   Enemy deaths (README 4.14, scenes/deaths.js): each kill the glue hands over (view.kills) becomes a soft burst drawn over the
+   enemies and shots, from the enemy's marks as it died (the way it faced, its barrel, its shield); they run on play time, so
+   they freeze on pause and in a hit-stop, and finish under the jump card. */
 import * as S from '../sim/index.js';
 import {C, SKY, looks, mix, system, stage, war} from './look.js';
 import {drawShip, glowOf, barrelTips} from './ships.js';
 import {shotLook, drawShot, drawFlash} from './shots.js';
 import {drawEnemy, palette, markOf} from './enemies.js';
+import {makeDeath, drawDeath} from './deaths.js';
 
 const T = S.tuning;
 const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
@@ -40,6 +44,9 @@ const GLOW_PX = 128, GLOW_POOL = 24;
 /* The strikes (README 4.8, soft billows) draw with the same texture from a pool of their own, between the sky and the field's
    Graphics: a live strike takes about 20 (9 fire puffs, their smoke, the heat and the flash), and two volleys can overlap. */
 const STRIKE_POOL = 160;
+/* Enemy deaths (README 4.14) draw their soft glows from a pool of their own, over the enemies and shots: a death takes up to 9
+   (its flash, the ring's glow, 6 puffs, a splitter's seam), so this holds about seven at once; past it a glow is skipped. */
+const DEATH_POOL = 64;
 /* A warning's arc is drawn as this many straight steps. */
 const ARC_STEPS = 3;
 /* A number from 0 to 1 for puff i of a strike with this seed, the same every frame (looks only). */
@@ -100,6 +107,10 @@ export function fieldScene(Phaser, view) {
       this.strikeLo = 0; this.strikeHi = STRIKE_POOL; this.strikeTick = 0;   // the pool's smoke from the bottom, fire from the top
       this.strikeMarks = new Map();   // each strike's looks by when it showed: colour, seed, place and age, kept while its smoke fades
       this.g = this.add.graphics();
+      // enemy deaths, over the field's Graphics: their glows, then their rings and fragments
+      this.deathGlows = Array.from({length: DEATH_POOL}, () => this.add.image(0, 0, 'lt-glow').setVisible(false));
+      this.deathG = this.add.graphics();
+      this.deaths = [];
       // the ship: its glow over the field (so it is always easy to find), then the ship on its own Graphics
       this.shipGlow = this.add.image(0, 0, 'lt-glow').setVisible(false);
       this.shipG = this.add.graphics();
@@ -128,10 +139,10 @@ export function fieldScene(Phaser, view) {
       }
       cam.setScroll(ox, oy);
 
-      g.clear(); this.skyG.clear(); this.shipG.clear();
+      g.clear(); this.skyG.clear(); this.shipG.clear(); this.deathG.clear();
       this.glowsUsed = 0;
-      const fight = s.mode === 'fight';
-      if (!(s.stasis && fight) && !view.reducedMotion) this.drift += delta / 1000 * this.time.timeScale;
+      const fight = s.mode === 'fight', dt = view.stopped() ? 0 : delta / 1000 * this.time.timeScale;   // nothing turns in a hit-stop
+      if (!(s.stasis && fight) && !view.reducedMotion) this.drift += dt;
       this.sky(this.skyG, s, fight);
       for (let i = this.glowsUsed; i < GLOW_POOL; i++) this.glows[i].setVisible(false);
       if (s.stasis && fight) {
@@ -147,18 +158,23 @@ export function fieldScene(Phaser, view) {
       }
       this.frame++;
       const EK = view.look.enemy, look = {mk: markOf(s.years, EK), P: palette(s.years, EK)};
+      this.died(s, view.kills.splice(0), look);   // before the marks of the enemies gone this frame are dropped
       for (const e of s.enemies) this.enemy(g, s, e, t, look);
       for (const [id, m] of this.marks) if (m.seen !== this.frame) this.marks.delete(id);
       // the shots (README 4.12): coloured by the shot upgrades taken, shaped by damage and pierce, each with a soft glow
       const SK = view.look.shot, shot = shotLook(s.upgrades, SK);
       for (const b of s.shots) drawShot(g, b.x, b.y, b.vx, b.vy, shot, SK);
+      this.deathGlowsUsed = 0;
+      const glow = (x, y, r, c, a) => this.deathGlow(x, y, r, c, a);
+      this.deaths = this.deaths.filter(d => drawDeath(this.deathG, d, t, glow, view.reducedMotion, view.look.death, EK));
+      for (let i = this.deathGlowsUsed; i < DEATH_POOL; i++) this.deathGlows[i].setVisible(false);
       const p = s.player;
       if (s.swungAt != null) {
         const f = 1 - (t - s.swungAt) / view.look.swingShow;
         if (f > 0) { g.lineStyle(3 + 4 * f, C.player, f); g.strokeCircle(p.x, p.y, S.reach(s)); }
       }
       // the player's ship: blinks while the armour recovers from a hit; shown in a fight and while travelling
-      this.steer(s, delta / 1000 * this.time.timeScale);
+      this.steer(s, dt);
       const shown = (fight && !(p.hurtT > 0 && Math.floor(t * 12) % 2)) || s.mode === 'travel', K = view.look.ship;
       // the glow stays through the hurt blink, so the ship is always easy to find (as in the prototype)
       const glowing = fight || s.mode === 'travel';
@@ -588,6 +604,24 @@ export function fieldScene(Phaser, view) {
       const seed = (e.id * 2.399) % 9;   // its own phase for the alive motion (the golden angle spreads them apart)
       drawEnemy(g, view.family, e.kind, {r: e.r, x: e.x, y: e.y, a: face, k, mk, P, t, seed, still, aim, warn,
         shield: e.kind === 'shielded' ? e.hp : 0, crackAge: m.crack == null ? Infinity : t - m.crack}, K);
+    }
+
+    /* The kills since the last frame (the glue's killed events, with the play time each came at) become deaths, each from its
+       enemy's marks as it died: the way it faced and a ranged one's barrel, and whether its shield had cracked. */
+    died(s, kills, {mk, P}) {
+      for (const e of kills) {
+        const m = this.marks.get(e.enemy), a = m && e.kind === 'ranged' ? m.hd : Math.atan2(s.player.y - e.y, s.player.x - e.x);
+        this.deaths.push(makeDeath({id: e.enemy, kind: e.kind, family: view.family, r: T[e.kind].r, x: e.x, y: e.y, a,
+          aim: m && e.kind === 'ranged' ? m.aim - m.hd : 0, mk, P, seed: view.seed,
+          shield: e.kind === 'shielded' ? (m && m.crack != null ? 1 : 2) : 0, crackAge: m && m.crack != null ? e.t - m.crack : Infinity},
+        e.t, view.look.death));
+      }
+    }
+
+    /* One soft glow for the deaths; none once their pool is used up. */
+    deathGlow(x, y, r, c, a) {
+      if (a <= 0 || r <= 0 || this.deathGlowsUsed >= DEATH_POOL) return;
+      this.deathGlows[this.deathGlowsUsed++].setPosition(x, y).setDisplaySize(r * 2, r * 2).setTint(c).setAlpha(Math.min(1, a)).setVisible(true);
     }
 
     /* A dashed line from (x1, y1) to (x2, y2): dashes and gaps D.dash long. */

@@ -31,6 +31,9 @@ export const SHOT = {
   ramp: [C.amber, 0xffbc38, 0xffc846, 0xffd45e, 0xffdf80, 0xffe9a8, 0xfff3d0],
   white: 0xffffff,
 };
+/* Enemy deaths (README 4.14, style B): the burst and the ring take the enemy's own drifting colours (ENEMY) with a white core,
+   never the ship's amber nor the enemy shots' red. ring: how far the ring's core colour is mixed towards white. */
+export const DEATH = {white: 0xffffff, ring: 0.3};
 export const css = n => '#' + n.toString(16).padStart(6, '0');
 /* A colour f of the way from a to b. */
 export const mix = (a, b, f) => {

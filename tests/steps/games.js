@@ -31,6 +31,9 @@ export const state = env => env.page.evaluate(() => window.__gameState && window
 export const playerX = s => (s.player ? s.player.x : s.x);
 /** The test-hook speed of "fast": 3, or a game's own where a Phaser frame's cost needs fewer frames per run. */
 export const FAST = { 'Long Tour': 30 };
+// Test-only options each game gets under the test hook (passed as `test`, games/engine/README.md): Long Tour's hit-stop on a kill
+// is off, so the scenarios keep their timings (games/forever-war/README.md 4.14).
+export const GAME_OPTS = { 'Long Tour': { hitStop: false } };
 export const audio = env => env.page.evaluate(() => window.__gameAudio && window.__gameAudio());
 
 // ---------------------------------------------------------------- the test's own game clock
@@ -110,7 +113,7 @@ export async function betaOn(env) {
 
 export async function startPlaying(env, game, speed = 1, seed = SEED, opts = {}) {
   if (CLOCKED.has(game)) { await env.page.clock.install({ time: CLOCK_START }); env.clock = true; }
-  await hook(env, speed, seed, opts);
+  await hook(env, speed, seed, { ...GAME_OPTS[game], ...opts });
   await betaOn(env);
   await goBook(env, BOOK_OF[game]);
   if (env.clock) await env.page.clock.pauseAt(PLAY_AT);

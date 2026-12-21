@@ -34,6 +34,8 @@ const rrect = (x, y, w, h, r) => [[x + w - r, y + r, -Math.PI / 2], [x + w - r, 
 /* ---------- shared parts. o: {d (the pen), P (palette), mk (mark 0 to 2: Mk I to III), live (moves: not reduced motion), t, seed, aim,
    warn (0 to 1), shield (2 whole, 1 cracked), crackAge (seconds since it cracked, Infinity if whole), K (C.enemy)} ---------- */
 
+/* The sides of a splitter to draw: both, or one half alone (o.half 1 or -1) as its death moves them apart (README 4.14). */
+const sides = o => o.half ? [o.half] : [1, -1];
 /* A soft glow (the pen's). */
 const glow = ({d}, x, y, r, c, a) => d.glow(x, y, r, c, a);
 /* A light that blinks (idea 52), each in its turn (i); with reduced motion it stays lit. */
@@ -60,6 +62,7 @@ function warnTip(o, b, len) {
 }
 /* The splitter's seam (idea 50): it glows and pulses, brighter at later stages. Its one hit point means it never widens. */
 function seam(o, x0, x1, pts = [[x0, 0], [x1, 0]]) {
+  if (o.half) return;
   const pulse = o.live ? 0.6 + 0.4 * Math.sin(o.t * o.K.rate.seam + o.seed) : 1, w = 0.8 + o.mk * 0.5;
   o.d.path(pts, o.P.core, w * 3, 0.5 * pulse);
   o.d.path(pts, mix(o.P.core, WHITE, 0.5), w);
@@ -128,10 +131,12 @@ const DESIGNS = [
     },
     splitter(o) {
       const {d, P, mk} = o, half = k => [[11, 0.6 * k], [5.5, 9.5 * k], [-5.5, 9.5 * k], [-11, 0.6 * k]];
-      d.poly(half(1), {f: P.body, s: C.ink, lw: 1}); d.poly(half(-1), {f: P.body, s: C.ink, lw: 1});
+      for (const k of sides(o)) d.poly(half(k), {f: P.body, s: C.ink, lw: 1});
       seam(o, -10, 10);
-      if (mk >= 1) for (const x of [-6, 0, 6]) { d.circ(x, 3, 0.8, {f: P.dk}); d.circ(x, -3, 0.8, {f: P.dk}); }
-      if (mk >= 2) { lamp(o, 0, 7.5, P.core, 0); lamp(o, 0, -7.5, P.core, 1); }
+      for (const k of sides(o)) {
+        if (mk >= 1) for (const x of [-6, 0, 6]) d.circ(x, 3 * k, 0.8, {f: P.dk});
+        if (mk >= 2) lamp(o, 0, 7.5 * k, P.core, k > 0 ? 0 : 1);
+      }
     },
     piece(o) {
       const {d, P, mk} = o;
@@ -180,12 +185,12 @@ const DESIGNS = [
     },
     splitter(o) {   // a dividing cell
       const {d, P, mk} = o, p = o.live ? Math.sin(o.t * 2.5 + o.seed) * 0.5 : 0;
-      for (const k of [1, -1]) {
+      for (const k of sides(o)) {
         d.ell(0, 4.8 * k, 9.5 + p, 6.2, {f: P.body, fa: 0.9, s: C.ink, lw: 1}); d.circ(1, 4.8 * k, 2.2, {f: P.dk});
         if (mk >= 2) lamp(o, 1, 4.8 * k, P.core, k > 0 ? 0 : 1, 1);
       }
       seam(o, -8, 8);
-      if (mk >= 1) for (const k of [1, -1]) for (const x of [-5, 6]) d.circ(x, 6.5 * k, 0.7, {f: P.dk});
+      if (mk >= 1) for (const k of sides(o)) for (const x of [-5, 6]) d.circ(x, 6.5 * k, 0.7, {f: P.dk});
     },
     piece(o) {
       const {d, P, mk} = o;
@@ -237,13 +242,14 @@ const DESIGNS = [
     },
     splitter(o) {   // two capsules clamped together
       const {d, P, mk} = o;
-      for (const k of [1, -1]) {
+      for (const k of sides(o)) {
         d.poly(rrect(-10, k > 0 ? 1 : -9.5, 20, 8.5, 4), {f: P.body, s: C.ink, lw: 1});
         if (mk >= 1) d.line(-6, 5.3 * k, 6, 5.3 * k, P.dk, 1);
         if (mk >= 2) { lamp(o, 8, 5.3 * k, P.core, k > 0 ? 0 : 1, 0.6); lamp(o, -8, 5.3 * k, P.core, k > 0 ? 1 : 0, 0.6); }
       }
       seam(o, -9, 9);
-      for (const x of [-5, 5]) d.poly([[x - 1.4, -2.6], [x + 1.4, -2.6], [x + 1.4, 2.6], [x - 1.4, 2.6]], {f: P.dk, s: P.hi, lw: 0.6});
+      const top = o.half ? Math.max(0, o.half) * 2.6 : 2.6, bottom = o.half ? Math.min(0, o.half) * 2.6 : -2.6;   // a half keeps half a clamp
+      for (const x of [-5, 5]) d.poly([[x - 1.4, bottom], [x + 1.4, bottom], [x + 1.4, top], [x - 1.4, top]], {f: P.dk, s: P.hi, lw: 0.6});
     },
     piece(o) {
       const {d, P, mk} = o;
@@ -282,7 +288,7 @@ const DESIGNS = [
     },
     splitter(o) {   // cracked along a zigzag
       const {d, P, mk} = o, zig = Array.from({length: 9}, (_, i) => [-10 + i * 2.5, i % 2 ? 0.9 : -0.9]);
-      for (const k of [1, -1]) {
+      for (const k of sides(o)) {
         const shell = [[11, 0], [4, 9.5 * k], [-4, 9.5 * k], [-11, 0]];
         d.poly(shell, {f: P.body, fa: 0.75, s: P.hi, lw: 0.9});
         for (const [x, y] of shell.slice(1, 3)) d.line(0, 0, x, y, P.hi, 0.5, 0.4);
@@ -322,16 +328,18 @@ export function palette(years, K) {
    (the shield's bubble sits round it); x, y its place; a the way it faces; k its size (warping in, 0 to 1, also its alpha);
    mk its mark and P its palette (markOf, palette); t play time; seed its own, for the alive motion; still: reduced motion;
    aim: a ranged enemy's barrel, in its own frame; warn: its warning, 0 to 1; shield: hit points left of a shielded one;
-   crackAge: seconds since its shield cracked (Infinity while whole). K: C.enemy from ../tuning.js. */
-export function drawEnemy(g, family, kind, {r, x, y, a, k = 1, mk, P, t, seed, still, aim = 0, warn = 0, shield = 0, crackAge = Infinity}, K) {
-  if (k <= 0) return;
+   crackAge: seconds since its shield cracked (Infinity while whole); fade: every alpha times this (a death fading out); half:
+   a splitter's one half alone, 1 or -1 (its death, README 4.14). K: C.enemy from ../tuning.js. */
+export function drawEnemy(g, family, kind, {r, x, y, a, k = 1, mk, P, t, seed, still, aim = 0, warn = 0, shield = 0, crackAge = Infinity,
+  fade = 1, half = 0}, K) {
+  if (k <= 0 || fade <= 0) return;
   const live = !still;
   if (live) {   // alive (idea 52): a slight rock and drift
     const W = K.wobble;
     a += Math.sin(t * W.rates[0] + seed) * W.turn;
     x += Math.sin(t * W.rates[1] + seed) * W.drift * k; y += Math.cos(t * W.rates[2] + seed) * W.drift * k;
   }
-  const o = {d: pen(g, x, y, a, k, k), P, mk, live, t, seed, aim, warn, shield, crackAge, K};
+  const o = {d: pen(g, x, y, a, k, k * fade), P, mk, live, t, seed, aim, warn, shield, crackAge, half, K};
   BY_KEY[family][kind](o);
   if (kind === 'shielded' && shield) bubble(o, r);
 }
