@@ -34,10 +34,8 @@ const rrect = (x, y, w, h, r) => [[x + w - r, y + r, -Math.PI / 2], [x + w - r, 
 /* ---------- shared parts. o: {d (the pen), P (palette), mk (mark 0 to 2: Mk I to III), live (moves: not reduced motion), t, seed, aim,
    warn (0 to 1), shield (2 whole, 1 cracked), crackAge (seconds since it cracked, Infinity if whole), K (C.enemy)} ---------- */
 
-/* A soft glow: three see-through circles, as the prototype's radial gradient (small, so cheap to fill). */
-function glow({d}, x, y, r, c, a) {
-  for (const f of [1, 0.66, 0.33]) d.circ(x, y, r * f, {f: c, fa: a / 3});
-}
+/* A soft glow (the pen's). */
+const glow = ({d}, x, y, r, c, a) => d.glow(x, y, r, c, a);
 /* A light that blinks (idea 52), each in its turn (i); with reduced motion it stays lit. */
 function lamp(o, x, y, c, i, r = 0.9) {
   const lit = !o.live || Math.floor(o.t * o.K.blink + i * 0.5 + o.seed) % 2 === 0;
