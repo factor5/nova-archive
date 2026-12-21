@@ -40,6 +40,11 @@ export const mix = (a, b, f) => {
   const ch = (n, sh) => (n >> sh) & 255, m = sh => Math.round(ch(a, sh) + (ch(b, sh) - ch(a, sh)) * f);
   return (m(16) << 16) | (m(8) << 8) | m(0);
 };
+/* A colour toned down: mixed f of the way towards its own grey (the same hue, less saturated; README 4.9 round 3). */
+export const toned = (c, f) => {
+  const l = Math.round(0.3 * (c >> 16 & 255) + 0.59 * (c >> 8 & 255) + 0.11 * (c & 255));
+  return mix(c, (l << 16) | (l << 8) | l, f);
+};
 export const FONT = 'monospace';
 
 /* A small seeded generator for looks only (stars, the screen shake, the skies): seeded from the run's seed, never the rules'

@@ -130,6 +130,39 @@ export const C = {
       flash: 0.35, flashR: 7, tracer: 0.5, tracerLen: 60, tracerSeg: 14},  // a flash: seconds, radius; a tracer: seconds, travel, length
     edge: {planet: 0.2, base: 0.14, depth: [0.07, 0.125], R: [2, 3.5], lights: 9},  // how often a planet's or a base's edge, how
                                      // deep, a planet's circle's radius, a base's masts
+    /* Round 3, soft skies (README 4.9, style B, photographic, from the prototype): the soft bodies (scenes/bodies.js). Sizes
+       are shares of a body's radius r unless said; a: alpha; "mix" how far a colour is mixed towards white (light) or the
+       night colour (scenes/look.js SKY). */
+    soft: {
+      tone: 0.4,                     // planet, moon, planet edge and star colours mixed this far towards their own grey
+      planet: {
+        night: 0.75,                 // the night side: the colour mixed this far towards night
+        mid: 0.44, term: 0.18,       // the day side blends in across term of the diameter, centred mid along the light
+        lit: 0.12,                   // the day side mixed this far to white at the lit limb
+        hl: {at: 0.45, r: 0.95, mix: 0.45, a: 0.18},   // the highlight: how far towards the star, its radius, colour, alpha
+        limb: {from: 0.4, a: 0.85},  // limb darkening: from this radius to the rim, night at alpha a at the rim
+        atm: {from: 0.96, to: 1.06, a: 0.75, limb: 0.55, light: 0.2, side: [0.45, 0.95]},   // the atmosphere: its band, alpha at
+                                     // the rim, its colour (the planet's mixed limb towards the limb blue, then light to
+                                     // white), and the lit side it shows on (none before side[0] of the way across, full at side[1])
+      },
+      ring: {from: 1.3, to: 2.4, light: 0.4, stops: [[0.3, 0.45], [0.5, 0.7], [0.62, 0.35], [0.75, 0.5]],   // a band from to,
+                                     // the colour mixed light to white, alpha at shares of the band (0 at both edges)
+             shadow: {a: 0.8, w: 2.3, soft: 0.2}},   // the planet's shadow on the far half: alpha, width, its soft sides' share
+      moon: 0.8,                     // a moon's shading at this share of the planet's limb darkening (no highlight, no atmosphere)
+      burn: {glows: [[0.22, 0.18], [0.12, 0.35], [0.04, 0.9]], hot: 0.25, glowA: 0.25},   // a crack's glows (width, alpha), the
+                                     // last the crack itself, its fire mixed hot to white; the faint glow round the planet
+      star: {mid: 0.35, light: 0.6, full: 0.9, a: 0.95, fade: 1.2, corona: [0.6, 2.6], coronaA: 0.42},   // white at the centre,
+                                     // mixed light to white at mid of full, its colour at alpha a at full, nothing at fade; the
+                                     // corona's glow from to, its alpha
+      collapsar: {band: [1.1, 3.1], stops: [[0.08, 0.95], [0.22, 0.75], [0.55, 0.3]],   // its disc: a band from to, alpha at
+                                     // shares of it (the ring colour, half way to the hot colour, the hot colour), 0 at both edges
+                  hole: [0.85, 1.02], rim: [0.9, 1.35], rimAt: 0.3, rimA: 0.8},   // the hole fading out; its rim of light,
+                                     // brightest rimAt of the way out
+      edge: {night: 0.6, lit: 0.12, pow: 1.6, bands: 0.176, waves: [[4.5, 0.7, 0.5], [11, 2, 0.2]],   // a planet's edge: darker
+                                     // inwards (mixed night), lit towards the rim (lit to white) by depth to the power pow; soft
+                                     // bands (each wave: how many half turns across, phase, strength) mixed at most bands
+             air: [4, 5], airA: 0.6},   // the air: a glow from air[0] world units inside the rim to air[1] outside, alpha at the rim
+    },
   },
 };
 
