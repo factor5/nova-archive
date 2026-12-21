@@ -14,7 +14,7 @@ An idea marked **DONE** is built and one marked **DECIDED** is decided but not b
 | D (24 to 29), player ship | Decided in the player's ship Q&A (2026-12-19 to 2026-12-20, `README.md` 4.10): all six, on ten ship designs from a prototype, and 45 (the dead gun in stasis: pointing forward, grey, no cross). Build 1 (the ten ships with Random per run, all six ideas and 45) built 2026-12-20; the Settings row and the banner name are next |
 | H (46 to 53), enemies | Decided 2026-12-20 (`README.md` 4.11): all eight, on four enemy families from a prototype, one family per run at random from the seed; built 2026-12-20 |
 | F (35 to 37), shots | Decided 2026-12-21 (`README.md` 4.12): glow, muzzle flash, and colour and shape by the shot upgrades (37 widened by the author to all shot upgrades); from a prototype of three shot styles the author picked A (amber → gold → white-hot); built 2026-12-21 |
-| A (1 to 9), frame | Round 1 of the frame Q&A decided 2026-12-21 (`README.md` 4.13): all nine; lamps replace the HUD's armour squares, the counter replaces the top bar's years; a prototype of three layouts is next |
+| A (1 to 9), frame | Decided 2026-12-21 (`README.md` 4.13): all nine, layout C from a prototype (a row under the top bar: lamps, counter, bar gauge); lamps replace the HUD's armour squares, the counter replaces the top bar's years; an engine hook first, then the build |
 | The postponed ideas (below) | Their trigger, the next playtest, has come; the author's call is still open, except P2, taken out of waiting on 2026-12-21 (35) |
 | Everything else | Not picked yet |
 
