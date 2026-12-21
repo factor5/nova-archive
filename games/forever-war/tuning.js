@@ -49,6 +49,22 @@ export const C = {
     rate: {core: 5, seam: 4, crack: 23},   // how fast the core and the seam pulse and the cracked shield flickers
     sight: {dash: 3, lw: 0.8},       // the ranged warning's dashed red sight line
   },
+  /* The player's shots (README 4.12, style A, scenes/shots.js): the prototype's sizes, in world units; colours in
+     scenes/look.js (SHOT). Looks only: the hit circle is sim/tuning.js's shotR. */
+  shot: {
+    rampMax: 6,                      // the colour stops changing after this many shot upgrades (fire rate, damage, pierce, spread)
+    steps: 3,                        // damage and pierce change the shape up to this many steps
+    w: 2.5, perDamage: 0.7,          // width, and how much each damage step adds
+    len: 8, perPierce: 3,            // length, and how much each pierce step adds
+    core: {w: 0.4, from: 0.25, by: 0.6},   // the core line from 1 upgrade on: its share of the width; its colour mixed to
+                                     // white by from + by x count / rampMax
+    bolt: {at: 3, h: 0.8},           // the plasma bolt from this many damage steps; its half height as a share of the width
+    tip: {r: 0.8, perPierce: 0.35, glow: 3.5, a: 0.6},   // pierce's white tip: radius + per step; its glow's radius (x the
+                                     // tip's) and alpha
+    glow: {r: 9, a: 0.35},           // every shot's soft glow, at its middle
+    flash: {seconds: 0.05, r: 7, a: 0.85, fwd: 5, side: 2.6, dot: 1.8},   // the muzzle flash: how long it fades, its glow,
+                                     // its spikes' lengths (forward, to each side) and its core dot
+  },
   /* A tour's system (scenes/look.js system()): sizes in world units, places in fractions of the play area, chances 0 to 1. */
   sky: {
     veil: 0.32,                      // round 2: the dark veil over the whole sky, so it stays darker than gameplay
