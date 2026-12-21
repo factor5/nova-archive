@@ -10,6 +10,7 @@ export default {
   travelSeconds: 2.5,                  // after the upgrade choice, before the tour (README 4.9); cannot be skipped
   jumpMin: 20, jumpMax: 300,
   stasisFrom: 3, stasisChance: 0.25,   // from this tour on (1-based), each tour has this chance of being a stasis field
+  stasisSpawn: 2,                      // a stasis tour's spawn interval is this many times longer (author's playtest, 2026-12-21)
 
   // rifle: aims at the nearest enemy and fires by itself
   fireEvery: 0.42, range: 230, shotSpeed: 330, shotR: 3, spreadAngle: 0.2,
