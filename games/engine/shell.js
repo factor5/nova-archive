@@ -7,6 +7,8 @@
 import {createAudio,uiSounds} from './audio.js';
 import {LEVELS,levelName} from './difficulty.js';
 
+/* The game screen's own data attributes (shell.js and shell.css read them): a game's frame.set cannot change them. */
+const RESERVED=new Set(['phase','score','panel']);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Test hook (set by the test suite before the page loads): {seed, speed, game}. Never set in normal use. */
 const TEST=(typeof window!=='undefined'&&window.__gameTest)||null;
@@ -70,6 +72,7 @@ export async function open(g,opts){
       <button type="button" class="gbtn gicon" data-g="sound"></button>
       <button type="button" class="gbtn" data-g="pause" aria-label="Pause">❚❚</button>
     </div>
+    <div class="gstrip" id="gStrip"></div>
     <div class="gframe"><div class="gstage"><canvas id="gCanvas" tabindex="0" aria-label="${esc(g.title)} play area"></canvas><div class="glayer" id="gLayer" hidden inert></div><div class="gpanel" id="gPanel"></div></div>
       <i class="gc tl" aria-hidden="true"></i><i class="gc tr" aria-hidden="true"></i><i class="gc bl" aria-hidden="true"></i><i class="gc br" aria-hidden="true"></i></div>`;
   if(!shellCss||!shellCss.isConnected)shellCss=await sheet(new URL('./shell.css',import.meta.url).href,'engine');
@@ -77,7 +80,7 @@ export async function open(g,opts){
   document.body.appendChild(root);
   document.documentElement.classList.add('game-open');
   const $=s=>root.querySelector(s);
-  const canvas=$('#gCanvas'),panel=$('#gPanel'),layer=$('#gLayer'),stage=$('.gstage');
+  const canvas=$('#gCanvas'),panel=$('#gPanel'),layer=$('#gLayer'),stage=$('.gstage'),strip=$('#gStrip');
   const view=phaser?phaserView(lib,canvas,stage,meta):kaplayView(lib,canvas,stage,meta);
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const prefs=Object.assign({sound:true,vibrate:true},opts.prefs||{});
@@ -103,12 +106,24 @@ export async function open(g,opts){
   const TESTNOTE='Test run: the best score is not saved';
   const seed=()=>TEST&&TEST.seed!=null?TEST.seed:(Math.random()*2**31)|0;
 
+  /* The frame's hook (README.md, The frame's strip and marks): strip is a row under the top bar that shows only while the game fills
+     it; set(name, value) puts data-<name> on the game screen for frame.css. Each run starts with an empty strip and no marks. */
+  const marks=new Set();
+  const frame={strip,set(name,value){
+    name=String(name);
+    if(!/^[a-z][a-z0-9-]*$/.test(name)||RESERVED.has(name)){console.warn(`frame.set: "${name}" is not a mark a game may set`);return}
+    if(value==null||value===false){root.removeAttribute('data-'+name);marks.delete(name)}
+    else{root.setAttribute('data-'+name,value===true?'':String(value));marks.add(name)}
+  }};
+  function clearFrame(){for(const m of marks)root.removeAttribute('data-'+m);marks.clear();strip.replaceChildren()}
+
   function newGame(){
     if(game)game.destroy();
+    clearFrame();
     score=0;$('#gScore').textContent='0';
     runCfg=Object.assign({},cfg);bestNow=bestFor(runCfg.difficulty);$('#gBest').textContent=bestNow;
     seedN=seed();bestAtStart=bestNow;bestCued=false;
-    game=mod.default(view.ctx,{...view.extra,seed:seedN,canvas,layer,reducedMotion,audio,settings:Object.assign({},runCfg),best:bestAtStart,
+    game=mod.default(view.ctx,{...view.extra,seed:seedN,canvas,layer,frame,reducedMotion,audio,settings:Object.assign({},runCfg),best:bestAtStart,
       onScore:n=>{score=n;$('#gScore').textContent=n;if(!bestCued&&!testRun()&&bestAtStart>0&&n>bestAtStart){bestCued=true;ui.best()}},
       onGameOver:(n,reason,more)=>{score=n;over(reason,more&&more.detail)},test:TEST&&TEST.game||{}});
   }

@@ -5,3 +5,5 @@
 .game-test-kaplay .gc.tr{right:-4px;top:-4px}
 .game-test-kaplay .gc.bl{left:-4px;bottom:-4px}
 .game-test-kaplay .gc.br{right:-4px;bottom:-4px}
+.game-test-kaplay .gstrip{justify-content:center;padding:2px 6px;font-size:12px;color:#ccc}
+@media (orientation:landscape) and (max-height:520px){.game-test-kaplay .tstrip{writing-mode:vertical-rl}}
