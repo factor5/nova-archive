@@ -14,7 +14,8 @@ export const C = {
   /* A strike's look as soft billows (README 4.8, style C from the prototype): soft tinted glows only. Sizes are shares of
      the strike's radius (sim/tuning.js), times in seconds; colours in scenes/look.js. Looks only: the hit is the rules'. */
   blast: {
-    warn: {r: 1.1, a: [0.1, 0.3], pulse: 6,   // the warning's glow: its radius, its alpha rising from to, the pulse's speed
+    warn: {r: 1.1, a: [0.1, 0.3], pulse: 6, depth: 0.3,   // the warning's glow: its radius, its alpha rising from to, the
+                                     // pulse's speed (doubling as it nears going live) and depth
            arc: 0.44, arcW: 2, arcA: [0.3, 0.8]},   // the four arcs at the diagonals: length (rad), width (world units), alpha
     flash: {r: 1.2, a: 0.8, seconds: 0.1},   // the white flash as it goes live
     heat: {r: 1.15, a: 0.25},        // the faint heat glow, fading over the live second

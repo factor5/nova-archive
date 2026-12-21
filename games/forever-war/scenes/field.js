@@ -45,6 +45,8 @@ const ARC_STEPS = 3;
 /* A number from 0 to 1 for puff i of a strike with this seed, the same every frame (looks only). */
 const rand = (i, seed) => { const x = Math.sin(i * 127.1 + seed * 311.7) * 43758.5453; return x - Math.floor(x); };
 const easeOut = u => 1 - (1 - u) * (1 - u);
+/* The value a share f of the way from a to b. */
+const lerp = ([a, b], f) => a + (b - a) * f;
 /* How far past the field a planet's edge is drawn (world units), so the parallax never shows where it stops. */
 const EDGE_ROOM = 30;
 /* The nebulae's texture reaches this far past the play area (world units), so the parallax never shows its edge. */
@@ -95,7 +97,7 @@ export function fieldScene(Phaser, view) {
       }
       // the strikes' glows, over the sky and under the field's Graphics (so enemies and shots show over them)
       this.strikeGlows = Array.from({length: STRIKE_POOL}, () => this.add.image(0, 0, 'lt-glow').setVisible(false));
-      this.strikeShown = 0; this.strikeTick = 0;
+      this.strikeLo = 0; this.strikeHi = STRIKE_POOL; this.strikeTick = 0;   // the pool's smoke from the bottom, fire from the top
       this.strikeMarks = new Map();   // each strike's looks by when it showed: colour, seed, place and age, kept while its smoke fades
       this.g = this.add.graphics();
       // the ship: its glow over the field (so it is always easy to find), then the ship on its own Graphics
@@ -476,12 +478,12 @@ export function fieldScene(Phaser, view) {
       // the rules clear the strikes at a tour's end (no smoke over the jump card), and a new run starts its ticks again
       if (s.mode !== 'fight' || s.tick < this.strikeTick) M.clear();
       this.strikeTick = s.tick;
-      let born = null, j = 0;
+      let born = null, inVolley = 0;
       for (const k of s.strikes) {
         // the rules clone their state every tick, so a strike is known by the tick it showed on and its place in its volley
         const at = s.tick - k.ticks;
-        j = at === born ? j + 1 : 0; born = at;
-        const key = at + ':' + j;
+        inVolley = at === born ? inVolley + 1 : 0; born = at;
+        const key = at + ':' + inVolley;
         let m = M.get(key);
         if (!m) {
           const h = (Math.imul(Math.round(k.x * 16) ^ 0x9e37, 0x85ebca6b) ^ Math.imul(Math.round(k.y * 16), 0xc2b2ae35)) >>> 0;
@@ -493,22 +495,24 @@ export function fieldScene(Phaser, view) {
       const NORMAL = Phaser.BlendModes.NORMAL, ADD = Phaser.BlendModes.ADD;
       const heat = (c, u) => u < B.hot ? mix(C.blastHot, c, u / B.hot)   // a puff cooling: white-hot, its colour, then embers
         : mix(c, mix(c, C.space, B.ember), (u - B.hot) / (1 - B.hot));
-      const lerp = ([a, b], f) => a + (b - a) * f;
-      this.strikeUsed = 0;
-      for (const pass of [NORMAL, ADD]) {
+      const lo = this.strikeLo, hi = this.strikeHi;
+      this.strikeLo = 0; this.strikeHi = STRIKE_POOL;
+      for (const pass of [ADD, NORMAL]) {   // the fire first, so a full pool drops smoke before fire
         for (const [k, m] of M) {
           const age = m.age + (t - m.at), live = age - K.warn, f = live / K.live;
           if (live < 0) {   // the warning
             if (pass === ADD) continue;
-            const p = still ? 1 : age / K.warn, pulse = still ? 1 : 0.7 + 0.3 * Math.sin(age * B.warn.pulse * (1 + p));
+            const p = still ? 1 : age / K.warn, pulse = still ? 1 : 1 - B.warn.depth + B.warn.depth * Math.sin(age * B.warn.pulse * (1 + p));
             this.soft(m.x, m.y, R * B.warn.r, m.col, lerp(B.warn.a, p) * pulse, NORMAL);
             g.lineStyle(B.warn.arcW, m.col, lerp(B.warn.arcA, p));
             for (let i = 0; i < 4; i++) {
               const a = (i + 0.5) * Math.PI / 2;
-              for (let j = 0; j < ARC_STEPS; j++) {   // a few straight steps: cheaper to stroke than a path
-                const a0 = a + B.warn.arc * (j / ARC_STEPS - 0.5), a1 = a0 + B.warn.arc / ARC_STEPS;
+              for (let step = 0; step < ARC_STEPS; step++) {   // a few straight steps: cheaper to stroke than a path
+                const a0 = a + B.warn.arc * (step / ARC_STEPS - 0.5), a1 = a0 + B.warn.arc / ARC_STEPS;
                 g.lineBetween(m.x + Math.cos(a0) * R, m.y + Math.sin(a0) * R, m.x + Math.cos(a1) * R, m.y + Math.sin(a1) * R);
               }
+              g.fillStyle(m.col, lerp(B.warn.arcA, p));   // round ends
+              for (const e of [-0.5, 0.5]) g.fillCircle(m.x + Math.cos(a + B.warn.arc * e) * R, m.y + Math.sin(a + B.warn.arc * e) * R, B.warn.arcW / 2);
             }
             continue;
           }
@@ -540,14 +544,16 @@ export function fieldScene(Phaser, view) {
           if (live < B.flash.seconds) this.soft(m.x, m.y, R * B.flash.r, C.blastHot, B.flash.a * (1 - live / B.flash.seconds), ADD);
         }
       }
-      for (let i = this.strikeUsed; i < this.strikeShown; i++) this.strikeGlows[i].setVisible(false);
-      this.strikeShown = this.strikeUsed;
+      // hide what showed last frame and not now (the two ends can cross from frame to frame)
+      for (let i = this.strikeLo; i < Math.min(lo, this.strikeHi); i++) this.strikeGlows[i].setVisible(false);
+      for (let i = Math.max(hi, this.strikeLo); i < this.strikeHi; i++) this.strikeGlows[i].setVisible(false);
     }
 
-    /* One soft glow of radius r for the strikes, colour c, alpha a, blending as blend; none once the pool is used up. */
+    /* One soft glow of radius r for the strikes, colour c, alpha a, blending as blend; none once the pool is used up. The
+       additive ones fill the pool from the top, the others from the bottom, so the fire draws over the smoke. */
     soft(x, y, r, c, a, blend) {
-      if (a <= 0 || r <= 0 || this.strikeUsed >= STRIKE_POOL) return;
-      this.strikeGlows[this.strikeUsed++].setPosition(x, y).setDisplaySize(r * 2, r * 2).setTint(c).setAlpha(Math.min(1, a))
+      if (a <= 0 || r <= 0 || this.strikeLo >= this.strikeHi) return;
+      this.strikeGlows[blend === Phaser.BlendModes.ADD ? --this.strikeHi : this.strikeLo++].setPosition(x, y).setDisplaySize(r * 2, r * 2).setTint(c).setAlpha(Math.min(1, a))
         .setBlendMode(blend).setVisible(true);
     }
 
