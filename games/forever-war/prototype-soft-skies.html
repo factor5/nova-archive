@@ -1,0 +1,439 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway (branch prototype/long-tour-soft-skies, never merged). Question: how should Long Tour's sky look once
+     its bodies are soft (README 4.9, round 3)? Today's look and three soft styles on the same systems, switchable with
+     ?variant=T|A|B|C or the bar at the bottom:
+       T  Today:         flat layers with hard edges, as scenes/field.js draws them now
+       A  Gentle:        soft shading, colours toned down about 20 %
+       B  Photographic:  strong limb darkening, a thin sharp atmosphere, colours toned down about 40 %
+       C  Painterly:     a very soft terminator, a wide hazy atmosphere, colours toned down a little
+     Systems come from a copy of scenes/look.js system() with today's numbers (tuning.js C.sky), so a seed and tour show the
+     same sky as the game. Soft planets are drawn once into a small canvas per planet and reused, as the build would (frame
+     cost). The base's edge, the wreckage, the nebulae and the stars are today's in every variant. Canvas 2D, not Phaser; the
+     gameplay on top is fake (it only moves). Drag to move the ship (parallax). Close-up shows each body at 3x, one at a time. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Long Tour soft skies prototype</title>
+<style>
+  html,body{margin:0;height:100%;background:#0e121a;color:#e8eaee;font:12px monospace;overflow:hidden;touch-action:none}
+  #bar{position:fixed;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:4px;padding:6px;background:#1a1f29cc;z-index:2}
+  #bar button{font:12px monospace;background:#262c38;color:#e8eaee;border:1px solid #4a5262;border-radius:6px;padding:6px 8px}
+  #bar button.on{border-color:#e8eaee}
+  #info{position:fixed;bottom:66px;left:8px;right:8px;z-index:2;color:#c8ccd4;text-shadow:0 0 3px #000;pointer-events:none}
+  #sw{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:#f4f4f4;
+      color:#111;border-radius:999px;padding:4px;box-shadow:0 2px 10px #0008;z-index:3;font:bold 13px sans-serif}
+  #sw button{border:0;background:#111;color:#fff;border-radius:999px;width:38px;height:38px;font-size:18px}
+  #sw span{min-width:170px;text-align:center}
+  canvas{display:block;position:fixed;left:0;right:0;bottom:0;width:100vw}
+</style></head><body>
+<div id="bar">
+  <button id="prevSys">‹ System</button><button id="next">System ›</button><button id="years">Years: 0</button>
+  <button id="stasis">Stasis</button><button id="edge">Edge: by seed</button><button id="big">Big: by seed</button>
+  <button id="zoom">Close-up: off</button>
+</div>
+<div id="info"></div>
+<div id="sw"><button id="prev">‹</button><span id="lab"></span><button id="fwd">›</button></div>
+<canvas id="c"></canvas>
+<script>
+/* The four looks. tone: how far planet and star colours are mixed to their own grey. term: the terminator's width (a share of
+   the diameter). limb: [where the darkening starts, a share of the radius; how dark at the rim]. atm: the atmosphere's width
+   (a share of the radius) and alpha. hl: the highlight's strength. starEdge: where a star is its full colour (a share of its
+   radius; past it, it fades out). corona: the star's glow, in radii. bands: the planet edge's band contrast. edgeAtm: the
+   edge's air glow width (world units). */
+const VARIANTS = {
+  T: {name: 'Today', soft: false, tone: 0},
+  A: {name: 'Gentle', soft: true, tone: 0.2, term: 0.4, limb: [0.6, 0.45], atm: [0.14, 0.45], hl: 0.35, starEdge: 0.72, corona: 3.2, bands: 1, edgeAtm: 12},
+  B: {name: 'Photographic', soft: true, tone: 0.4, term: 0.18, limb: [0.4, 0.85], atm: [0.06, 0.75], hl: 0.18, starEdge: 0.9, corona: 2.6, bands: 0.8, edgeAtm: 5},
+  C: {name: 'Painterly', soft: true, tone: 0.2, term: 0.85, limb: [0.75, 0.35], atm: [0.34, 0.3], hl: 0.5, starEdge: 0.45, corona: 4, bands: 0.6, edgeAtm: 26},
+};
+const KEYS = Object.keys(VARIANTS);
+let vk = new URLSearchParams(location.search).get('variant'); if (!VARIANTS[vk]) vk = 'A';
+
+// colours, as in scenes/look.js (C, SKY)
+const SPACE = 0x0e121a, STAR = 0xdce4f0;
+const SKY = {
+  stars: {redDwarf: 0xc8553d, orange: 0xd98a4a, yellow: 0xf0d88a, white: 0xeef3ff, blueGiant: 0x80b0ff},
+  planets: [0x3f7cc4, 0x8a5cc8, 0xb8743e, 0x6e9a3e, 0xc46a8a, 0xd0b070, 0x4a9ad0, 0xa04a4a],
+  nebulae: [0x3a5aff, 0x9a3ad0, 0xd04a8a, 0x2a7ad0],
+  drained: 0x7a64b0, light: 0xffffff, night: 0x05070b,
+  collapsar: 0xe6f0ff, collapsarHot: 0x9cc4ff, hole: 0x000000,
+  wreck: 0x9aa6b8, wreckEdge: 0xdfe6f0, scorched: 0x1c1a1c, fire: 0xc8582a, limb: 0xa8d0ff,
+  base: 0x222a36, steel: 0x3a4656, baseLine: 0x8aa0bc, baseLights: [0xcfe0ff, 0xffffff],
+};
+// today's numbers (tuning.js C.sky, parallax)
+const K = {veil: 0.32, starR: {redDwarf: 16, orange: 26, yellow: 30, white: 36, blueGiant: 56}, starOut: [0.01, 0.05], cornerChance: 0.5,
+  planetsMax: 3, planetR: [5, 13], centreClear: 0.28, ringChance: 0.3, moonChance: 0.35, moonR: [1.5, 3],
+  noNebulaChance: 0.35, nebulaeMax: 2, nebulaR: [110, 200], nebulaA: 0.16, big: {chance: 0.34, r: [38, 62], ringChance: 0.4},
+  collapsar: {inset: 0.08, r: [10, 30]}, wreck: {count: [7, 12], size: [2, 5], drift: [1, 3], spin: 0.5},
+  debris: {specks: 36, wide: 2.3, high: 0.8, speck: 0.9}, burn: 0.6,
+  edge: {planet: 0.2, base: 0.14, depth: [0.07, 0.125], R: [2, 3.5], lights: 9}};
+const PARALLAX = {far: 3, mid: 10, near: 20}, NEAR_STAR = 1.4, EDGE_ROOM = 30;
+
+const rgba = (c, a) => `rgba(${c >> 16 & 255},${c >> 8 & 255},${c & 255},${Math.max(0, Math.min(1, a))})`;
+const mix = (a, b, f) => { const ch = (n, s) => (n >> s) & 255, m = s => Math.round(ch(a, s) + (ch(b, s) - ch(a, s)) * f); return (m(16) << 16) | (m(8) << 8) | m(0); };
+const grey = c => { const l = Math.round(0.3 * (c >> 16 & 255) + 0.59 * (c >> 8 & 255) + 0.11 * (c & 255)); return (l << 16) | (l << 8) | l; };
+const toned = (c, f) => f ? mix(c, grey(c), f) : c;
+function looks(seed) { let a = (seed ^ 0x9e3779b9) >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a;
+  t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+// a copy of scenes/look.js system(), so a seed and tour show the game's sky
+function system(seed, tour) {
+  const rnd = looks((seed + Math.imul(tour, 0x85ebca6b)) | 0), pick = l => l[Math.floor(rnd() * l.length)], between = (a, b) => a + rnd() * (b - a);
+  const kind = pick(Object.keys(SKY.stars)), r = K.starR[kind];
+  const side = Math.floor(rnd() * 4), along = rnd() < K.cornerChance ? between(0, 0.15) + (rnd() < 0.5 ? 0 : 0.85) : between(0.15, 0.85);
+  const out = between(...K.starOut);
+  const star = {kind, r, x: side === 0 ? -out : side === 1 ? 1 + out : along, y: side === 2 ? -out : side === 3 ? 1 + out : along};
+  const planets = [];
+  for (let i = 0, n = Math.floor(rnd() * (K.planetsMax + 1)); i < n; i++) {
+    let x, y; do { x = between(0.08, 0.92); y = between(0.08, 0.92); } while (Math.hypot(x - 0.5, y - 0.5) < K.centreClear);
+    planets.push({x, y, r: between(...K.planetR), color: pick(SKY.planets), ring: rnd() < K.ringChance ? between(-0.6, 0.6) : null,
+      moon: rnd() < K.moonChance ? {a: between(0, 6.28), d: between(1.8, 2.8), r: between(...K.moonR)} : null, burn: rnd()});
+  }
+  const nebulae = [];
+  for (let i = 0, n = rnd() < K.noNebulaChance ? 0 : 1 + Math.floor(rnd() * K.nebulaeMax); i < n; i++) {
+    const x = between(0, 1), y = between(0, 1), nr = between(...K.nebulaR);
+    nebulae.push({x, y, r: nr, color: pick(SKY.nebulae), blobs: Array.from({length: 5}, () => ({x: between(-0.5, 0.5) * nr, y: between(-0.5, 0.5) * nr, r: between(0.4, 0.8) * nr}))});
+  }
+  rnd();   // the travel line
+  let cx = star.x < 0.5 ? 1 : 0, cy = star.y < 0.5 ? 1 : 0;
+  if (!cx && !cy) { if (Math.abs(star.x - 0.5) > Math.abs(star.y - 0.5)) cy = 1; else cx = 1; }
+  const inset = K.collapsar.inset, collapsar = {x: cx ? 1 - inset : inset, y: cy ? 1 - inset : inset};
+  const wreckage = Array.from({length: Math.round(between(...K.wreck.count))}, () => { const ang = between(0, 6.28), v = between(...K.wreck.drift);
+    return {x: rnd(), y: rnd(), s: between(...K.wreck.size), a: between(0, 6.28), spin: between(-K.wreck.spin, K.wreck.spin), vx: Math.cos(ang) * v, vy: Math.sin(ang) * v}; });
+  let edge = null;
+  const edgeRoll = rnd(), edgeKind = edgeRoll < K.edge.planet ? 'planet' : edgeRoll < K.edge.planet + K.edge.base ? 'base' : null;
+  const sides = [0, 1, 2, 3].filter(sd => sd !== side && sd !== (cx ? 1 : 0) && sd !== (cy ? 3 : 2));
+  if (edgeKind) edge = {kind: edgeKind, side: pick(sides), depth: between(...K.edge.depth), R: between(...K.edge.R), color: pick(SKY.planets), lights: Array.from({length: K.edge.lights}, () => rnd())};
+  const big = rnd() < K.big.chance ? {x: star.x < 0.5 ? between(0.75, 1.05) : between(-0.05, 0.25), y: star.y < 0.5 ? between(0.6, 0.85) : between(0.15, 0.4),
+    r: between(...K.big.r), color: pick(SKY.planets), ring: rnd() < K.big.ringChance ? between(-0.5, 0.5) : null, burn: rnd()} : null;
+  // for the Edge and Big buttons: a forced edge or big planet when this system has none
+  const fr = looks(seed * 31 + tour);
+  const anyEdge = {side: sides[Math.floor(fr() * sides.length)], depth: 0.1, R: 2.6, color: SKY.planets[Math.floor(fr() * 8)], lights: Array.from({length: 9}, fr)};
+  const anyBig = {x: star.x < 0.5 ? 0.92 : 0.08, y: star.y < 0.5 ? 0.72 : 0.28, r: 50, color: SKY.planets[Math.floor(fr() * 8)], ring: 0.3, burn: 0.2};
+  return {star, planets, nebulae, collapsar, wreckage, edge, big, anyEdge, anyBig};
+}
+const stage = y => y >= 700 ? 2 : y >= 250 ? 1 : 0;
+
+// --- state ---
+const S = {seed: 271, tour: 3, years: 0, stasis: false, edge: 'seed', big: 'seed', zoom: 0, t: 0, drift: 0, player: {x: 0, y: 0}, target: null, enemies: [], shots: [], fireT: 0};
+const YEARS = [0, 300, 800];
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+let W = 360, H = 640, scale = 1, dpr = 1;
+function fit() { dpr = devicePixelRatio || 1; const top = document.getElementById('bar').offsetHeight, h = innerHeight - top;
+  cv.style.top = top + 'px'; cv.style.height = h + 'px'; cv.width = innerWidth * dpr; cv.height = h * dpr;
+  scale = Math.min(innerWidth, h) / 360; W = innerWidth / scale; H = h / scale; S.player = {x: W / 2, y: H * 0.55}; sprites.clear(); }
+const sprites = new Map();
+addEventListener('resize', fit); fit();
+const sysCache = new Map(), sys = () => { const k = S.seed + ':' + S.tour; if (!sysCache.has(k)) sysCache.set(k, system(S.seed, S.tour)); return sysCache.get(k); };
+
+// --- helpers ---
+const circle = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); };
+function glow(ctx, x, y, r0, r1, c, a) {   // today's shared glow: a soft disc, alpha a inside r0, fading out to r1
+  const gr = ctx.createRadialGradient(x, y, 0, x, y, r1); gr.addColorStop(0, rgba(c, a)); gr.addColorStop(Math.min(0.99, r0 / r1), rgba(c, a)); gr.addColorStop(1, rgba(c, 0));
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r1, 0, Math.PI * 2); ctx.fill();
+}
+function ellipsePts(x, y, rx, ry, tilt, from, to, n = 24) { const pts = [], ct = Math.cos(tilt), st = Math.sin(tilt);
+  for (let i = 0; i <= n; i++) { const u = from + (to - from) * i / n, ex = Math.cos(u) * rx, ey = Math.sin(u) * ry; pts.push([x + ex * ct - ey * st, y + ex * st + ey * ct]); } return pts; }
+const strokePts = (ctx, pts) => { ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); };
+
+// ===================== TODAY (a port of scenes/field.js) =====================
+function starToday(x, y, r, c) {
+  glow(g, x, y, r * 0.5, r * 3.2, c, 0.45);
+  g.fillStyle = rgba(c, 0.95); circle(x, y, r); g.fill();
+  g.fillStyle = rgba(SKY.light, 0.35); circle(x, y, r * 0.6); g.fill();
+}
+function planetToday(p, light, aged, tint, big) {
+  const {x, y, r} = p, c = tint(aged >= 2 ? mix(p.color, SKY.scorched, 0.55) : p.color), ex = Math.cos(light), ey = Math.sin(light);
+  const ring = back => { if (p.ring == null) return; g.strokeStyle = rgba(mix(c, SKY.light, 0.35), 0.7); g.lineWidth = Math.max(1, r * 0.12);
+    strokePts(g, ellipsePts(x, y, r * 1.9, r * 0.5, p.ring, back ? Math.PI : 0, back ? Math.PI * 2 : Math.PI)); };
+  ring(true);
+  g.fillStyle = rgba(mix(c, SKY.night, 0.7), 0.95); circle(x, y, r); g.fill();
+  g.beginPath();
+  for (let i = 0; i <= 32; i++) { const th = -Math.PI / 2 + i / 32 * Math.PI * 2, k = Math.cos(th) < 0 ? 0.3 : 1, u = Math.cos(th) * r * k, v = Math.sin(th) * r;
+    const px = x + u * ex - v * ey, py = y + u * ey + v * ex; i ? g.lineTo(px, py) : g.moveTo(px, py); }
+  g.fillStyle = rgba(c, 0.95); g.fill();
+  g.fillStyle = rgba(mix(c, SKY.light, 0.35), 0.6); circle(x + ex * r * 0.4, y + ey * r * 0.4, r * 0.45); g.fill();
+  if (big) { g.strokeStyle = rgba(mix(c, SKY.light, 0.5), 0.35); g.lineWidth = 2; g.beginPath(); g.arc(x, y, r + 1, light - 1.2, light + 1.2); g.stroke(); }
+  if (aged >= 2 && p.burn < K.burn) {
+    const fire = tint(SKY.fire), rr = looks(Math.round(r * 1000) ^ p.color); g.strokeStyle = rgba(fire, 0.85); g.lineWidth = Math.max(0.8, r * 0.06);
+    for (let i = 0; i < 5; i++) { const an = light + Math.PI + (rr() - 0.5) * 2, d0 = r * rr() * 0.4, d1 = r * (0.6 + rr() * 0.35);
+      g.beginPath(); g.moveTo(x + Math.cos(an) * d0, y + Math.sin(an) * d0); g.lineTo(x + Math.cos(an + 0.3) * d1, y + Math.sin(an + 0.3) * d1); g.stroke(); }
+    glow(g, x, y, r * 0.8, r * 1.4, fire, 0.25);
+  }
+  ring(false);
+  if (p.moon) { g.fillStyle = rgba(mix(c, SKY.light, 0.2), 0.85); circle(x + Math.cos(p.moon.a) * p.moon.d * r, y + Math.sin(p.moon.a) * p.moon.d * r, p.moon.r); g.fill(); }
+}
+function collapsarToday(x, y, r, tint) {
+  const ring = tint(SKY.collapsar), hot = tint(SKY.collapsarHot), tilt = -0.35;
+  glow(g, x, y, r, r * 3, hot, 0.35);
+  const disc = back => { for (const [w, cl, al] of [[r * 0.5, hot, 0.5], [r * 0.22, ring, 0.95]]) { g.strokeStyle = rgba(cl, al); g.lineWidth = w;
+    strokePts(g, ellipsePts(x, y, r * 2.1, r * 0.6, tilt, back ? Math.PI : 0, back ? Math.PI * 2 : Math.PI)); } };
+  disc(true); g.fillStyle = rgba(SKY.hole, 1); circle(x, y, r); g.fill();
+  g.strokeStyle = rgba(ring, 0.9); g.lineWidth = 1.5; circle(x, y, r * 1.06); g.stroke(); disc(false);
+}
+function planetEdgeToday(x, y, R, d, c, tint) {
+  g.fillStyle = rgba(mix(c, SKY.night, 0.5), 0.97); circle(x, y, R); g.fill();
+  g.strokeStyle = rgba(mix(c, SKY.light, 0.15), 0.6); g.lineWidth = d * 0.35; circle(x, y, R - d * 0.175); g.stroke();
+  for (let i = 1; i < 5; i++) { g.strokeStyle = rgba(mix(c, i % 2 ? SKY.light : SKY.night, 0.25), 0.35); g.lineWidth = d * 0.08; circle(x, y, R - d * 0.18 * i); g.stroke(); }
+  g.strokeStyle = rgba(tint(SKY.limb), 0.7); g.lineWidth = 3; circle(x, y, R + 1.5); g.stroke();
+  g.strokeStyle = rgba(tint(SKY.limb), 0.2); g.lineWidth = 10; circle(x, y, R + 6); g.stroke();
+}
+
+// ===================== SOFT (A, B, C) =====================
+/* A soft star: a white-hot centre fading into its colour, no hard edge, in a corona. */
+function starSoft(V, x, y, r, c) {
+  glow(g, x, y, r * 0.6, r * V.corona, c, 0.42);
+  const R = r * 1.2, e = V.starEdge * r / R, gr = g.createRadialGradient(x, y, 0, x, y, R);
+  gr.addColorStop(0, rgba(SKY.light, 1)); gr.addColorStop(e * 0.35, rgba(mix(c, SKY.light, 0.6), 1));
+  gr.addColorStop(e, rgba(c, 0.95)); gr.addColorStop(1, rgba(c, 0));
+  g.fillStyle = gr; circle(x, y, R); g.fill();
+}
+/* One planet drawn once into its own canvas (world units times px): the far half of its ring, the body (night, a soft
+   terminator, a highlight, limb darkening, burning cracks), the atmosphere on its lit side, the near half of the ring. */
+function planetSprite(V, p, light, aged, tint, px) {
+  const r = p.r, E = r * (p.ring != null ? 2.5 : 1 + V.atm[0] + 0.2), size = Math.ceil(2 * E * px);
+  const cv2 = document.createElement('canvas'); cv2.width = cv2.height = size;
+  const o = cv2.getContext('2d'); o.setTransform(px, 0, 0, px, E * px, E * px);
+  const c = tint(toned(aged >= 2 ? mix(p.color, SKY.scorched, 0.55) : p.color, V.tone)), ex = Math.cos(light), ey = Math.sin(light);
+  const lin = (from, to) => o.createLinearGradient(-ex * from, -ey * from, ex * to, ey * to);   // along the light, -from to +to
+  const fill = (st, rr = r) => { o.fillStyle = st; o.beginPath(); o.arc(0, 0, rr, 0, Math.PI * 2); o.fill(); };
+  if (p.ring != null) o.drawImage(ringLayer(V, p, c, light, true, E, px), -E, -E, 2 * E, 2 * E);
+  // the body
+  fill(rgba(mix(c, SKY.night, 0.75), 1));
+  const day = lin(r, r), mid = 0.44;   // the terminator a little into the night side, as today
+  day.addColorStop(0, rgba(c, 0)); day.addColorStop(Math.max(0, mid - V.term / 2), rgba(c, 0));
+  day.addColorStop(Math.min(1, mid + V.term / 2), rgba(c, 1)); day.addColorStop(1, rgba(mix(c, SKY.light, 0.12), 1)); fill(day);
+  const hx = ex * r * 0.45, hy = ey * r * 0.45, hl = o.createRadialGradient(hx, hy, 0, hx, hy, r * 0.95);
+  hl.addColorStop(0, rgba(mix(c, SKY.light, 0.45), V.hl)); hl.addColorStop(1, rgba(mix(c, SKY.light, 0.45), 0)); fill(hl);
+  const limb = o.createRadialGradient(0, 0, r * V.limb[0], 0, 0, r);
+  limb.addColorStop(0, rgba(SKY.night, 0)); limb.addColorStop(1, rgba(SKY.night, V.limb[1])); fill(limb);
+  if (aged >= 2 && p.burn < K.burn) {   // burning: soft glowing cracks on the night side
+    const fire = tint(SKY.fire), rr = looks(Math.round(r * 1000) ^ p.color);
+    o.save(); o.beginPath(); o.arc(0, 0, r, 0, Math.PI * 2); o.clip(); o.lineCap = 'round';
+    const cracks = [];
+    for (let i = 0; i < 5; i++) { const an = light + Math.PI + (rr() - 0.5) * 2, d0 = r * rr() * 0.4, d1 = r * (0.6 + rr() * 0.35);
+      cracks.push([Math.cos(an) * d0, Math.sin(an) * d0, Math.cos(an + 0.3) * d1, Math.sin(an + 0.3) * d1]); }
+    for (const [w, al] of [[r * 0.22, 0.18], [r * 0.12, 0.35], [Math.max(0.5, r * 0.04), 0.9]]) {   // a wide faint glow, then the crack
+      o.strokeStyle = rgba(al > 0.5 ? mix(fire, SKY.light, 0.25) : fire, al); o.lineWidth = w;
+      for (const [a0, b0, a1, b1] of cracks) { o.beginPath(); o.moveTo(a0, b0); o.lineTo(a1, b1); o.stroke(); }
+    }
+    o.restore();
+  }
+  // the atmosphere: a glow round the rim, only on the lit side
+  const [aw, aa] = V.atm, air = mix(mix(c, SKY.limb, 0.55), SKY.light, 0.2);
+  const t2 = document.createElement('canvas'); t2.width = t2.height = size; const q = t2.getContext('2d'); q.setTransform(px, 0, 0, px, E * px, E * px);
+  const ag = q.createRadialGradient(0, 0, r * (1 - aw * 0.6), 0, 0, r * (1 + aw));
+  ag.addColorStop(0, rgba(air, 0)); ag.addColorStop(0.6 / 1.6, rgba(air, aa)); ag.addColorStop(1, rgba(air, 0));
+  q.fillStyle = ag; q.beginPath(); q.arc(0, 0, r * (1 + aw), 0, Math.PI * 2); q.fill();
+  q.globalCompositeOperation = 'destination-in';
+  const side = q.createLinearGradient(-ex * r, -ey * r, ex * r, ey * r); side.addColorStop(0.45, 'rgba(0,0,0,0)'); side.addColorStop(0.95, 'rgba(0,0,0,1)');
+  q.fillStyle = side; q.fillRect(-E, -E, 2 * E, 2 * E);
+  o.setTransform(1, 0, 0, 1, 0, 0); o.drawImage(t2, 0, 0); o.setTransform(px, 0, 0, px, E * px, E * px);
+  if (p.ring != null) o.drawImage(ringLayer(V, p, c, light, false, E, px), -E, -E, 2 * E, 2 * E);
+  return {cv: cv2, E};
+}
+/* Half a soft ring (back: the far half): a see-through band, brightest in the middle, fading to both edges, darkened where
+   the planet's shadow falls. */
+function ringLayer(V, p, c, light, back, E, px) {
+  const r = p.r, size = Math.ceil(2 * E * px), t = document.createElement('canvas'); t.width = t.height = size;
+  const q = t.getContext('2d'); q.setTransform(px, 0, 0, px, E * px, E * px);
+  q.save(); q.rotate(p.ring); q.beginPath(); q.rect(-E, back ? -E : 0, 2 * E, E); q.clip(); q.scale(1, 0.5 / 1.9);
+  const rc = mix(c, SKY.light, 0.4), rg = q.createRadialGradient(0, 0, r * 1.3, 0, 0, r * 2.4);
+  rg.addColorStop(0, rgba(rc, 0)); rg.addColorStop(0.3, rgba(rc, 0.45)); rg.addColorStop(0.5, rgba(rc, 0.7));
+  rg.addColorStop(0.62, rgba(rc, 0.35)); rg.addColorStop(0.75, rgba(rc, 0.5)); rg.addColorStop(1, rgba(rc, 0));
+  q.fillStyle = rg; q.beginPath(); q.arc(0, 0, r * 2.4, 0, Math.PI * 2); q.fill(); q.restore();
+  // the planet's shadow, cast away from the star, with soft sides: on the far half only (the near half is in front of it)
+  if (!back) return t;
+  q.globalCompositeOperation = 'source-atop';
+  q.save(); q.rotate(light + Math.PI);
+  const sh = q.createLinearGradient(0, -r * 1.15, 0, r * 1.15);
+  sh.addColorStop(0, rgba(SKY.night, 0)); sh.addColorStop(0.2, rgba(SKY.night, 0.8)); sh.addColorStop(0.8, rgba(SKY.night, 0.8)); sh.addColorStop(1, rgba(SKY.night, 0));
+  q.fillStyle = sh; q.fillRect(r * 0.2, -r * 1.15, E * 1.5, r * 2.3); q.restore();
+  return t;
+}
+function planetSoft(V, p, light, aged, tint, frozen, big, key) {
+  const px = dpr * scale * (S.zoom ? 3 : 1), k = `${vk}|${key}|${aged}|${frozen}|${light.toFixed(2)}|${px.toFixed(2)}`;
+  if (!sprites.has(k)) { if (sprites.size > 120) sprites.clear(); sprites.set(k, planetSprite(V, p, light, aged, tint, px)); }
+  const s = sprites.get(k);
+  if (aged >= 2 && p.burn < K.burn) glow(g, p.x, p.y, p.r * 0.8, p.r * 1.4, tint(SKY.fire), 0.22);
+  g.drawImage(s.cv, p.x - s.E, p.y - s.E, 2 * s.E, 2 * s.E);
+  if (p.moon) {   // a moon shaded like a tiny planet, lit from the star's side
+    const c = tint(toned(mix(aged >= 2 ? mix(p.color, SKY.scorched, 0.55) : p.color, SKY.light, 0.2), V.tone));
+    const mx = p.x + Math.cos(p.moon.a) * p.moon.d * p.r, my = p.y + Math.sin(p.moon.a) * p.moon.d * p.r, mr = p.moon.r, ex = Math.cos(light), ey = Math.sin(light);
+    g.fillStyle = rgba(mix(c, SKY.night, 0.75), 1); circle(mx, my, mr); g.fill();
+    const d = g.createLinearGradient(mx - ex * mr, my - ey * mr, mx + ex * mr, my + ey * mr);
+    d.addColorStop(0, rgba(c, 0)); d.addColorStop(Math.max(0, 0.45 - V.term / 2), rgba(c, 0)); d.addColorStop(Math.min(1, 0.45 + V.term / 2), rgba(c, 1)); d.addColorStop(1, rgba(c, 1));
+    g.fillStyle = d; circle(mx, my, mr); g.fill();
+    const l = g.createRadialGradient(mx, my, mr * V.limb[0], mx, my, mr); l.addColorStop(0, rgba(SKY.night, 0)); l.addColorStop(1, rgba(SKY.night, V.limb[1] * 0.8));
+    g.fillStyle = l; circle(mx, my, mr); g.fill();
+  }
+}
+/* A soft collapsar: a glowing band brightest at its inner edge and fading outwards, a hole with one soft line of light. */
+function collapsarSoft(x, y, r, tint) {
+  const ring = tint(SKY.collapsar), hot = tint(SKY.collapsarHot), tilt = -0.35;
+  glow(g, x, y, r, r * 3, hot, 0.35);
+  const band = back => { g.save(); g.translate(x, y); g.rotate(tilt); g.beginPath(); g.rect(-r * 4, back ? -r * 4 : 0, r * 8, r * 4); g.clip(); g.scale(1, 0.6 / 2.1);
+    const b = g.createRadialGradient(0, 0, r * 1.1, 0, 0, r * 3.1);
+    b.addColorStop(0, rgba(ring, 0)); b.addColorStop(0.08, rgba(ring, 0.95)); b.addColorStop(0.22, rgba(mix(ring, hot, 0.5), 0.75));
+    b.addColorStop(0.55, rgba(hot, 0.3)); b.addColorStop(1, rgba(hot, 0));
+    g.fillStyle = b; g.beginPath(); g.arc(0, 0, r * 3.1, 0, Math.PI * 2); g.fill(); g.restore(); };
+  band(true);
+  const h = g.createRadialGradient(x, y, r * 0.85, x, y, r * 1.02); h.addColorStop(0, rgba(SKY.hole, 1)); h.addColorStop(1, rgba(SKY.hole, 0));
+  g.fillStyle = h; circle(x, y, r * 1.02); g.fill();
+  const rim = g.createRadialGradient(x, y, r * 0.9, x, y, r * 1.35);
+  rim.addColorStop(0, rgba(ring, 0)); rim.addColorStop(0.3, rgba(ring, 0.8)); rim.addColorStop(1, rgba(ring, 0));
+  g.fillStyle = rim; circle(x, y, r * 1.35); g.fill();
+  band(false);
+}
+/* A soft planet edge: blended cloud bands, lit towards the rim, the air as a soft glow. */
+function planetEdgeSoft(V, x, y, R, d, c, tint) {
+  const inner = R - d - EDGE_ROOM, gr = g.createRadialGradient(x, y, inner, x, y, R), N = 14;
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, base = mix(mix(c, SKY.night, 0.6), mix(c, SKY.light, 0.12), Math.pow(t, 1.6));   // darker inwards, lit towards the rim
+    const w = Math.sin(t * Math.PI * 4.5 + 0.7) * 0.5 + Math.sin(t * Math.PI * 11 + 2) * 0.2;   // soft bands of two widths
+    gr.addColorStop(t, rgba(mix(base, w > 0 ? SKY.light : SKY.night, Math.abs(w) * 0.22 * V.bands), 0.97));
+  }
+  g.fillStyle = gr; circle(x, y, R); g.fill();
+  const air = tint(SKY.limb), A = V.edgeAtm, ag = g.createRadialGradient(x, y, R - 4, x, y, R + A);
+  ag.addColorStop(0, rgba(air, 0)); ag.addColorStop(4 / (4 + A), rgba(air, 0.6)); ag.addColorStop(1, rgba(air, 0));
+  g.fillStyle = ag; circle(x, y, R + A); g.fill();
+}
+
+// ===================== shared (today's in every variant) =====================
+function nebulae(sy, tint, m) {
+  for (const n of sy.nebulae) { const c = tint(n.color);
+    for (const b of n.blobs) { const x = n.x * W + b.x + m.x, y = n.y * H + b.y + m.y, gr = g.createRadialGradient(x, y, 0, x, y, b.r);
+      gr.addColorStop(0, rgba(c, K.nebulaA)); gr.addColorStop(1, rgba(c, 0)); g.fillStyle = gr; circle(x, y, b.r); g.fill(); } }
+}
+function debris(p, tint) { g.fillStyle = rgba(tint(SKY.wreck), 0.6);
+  for (let i = 0; i < K.debris.specks; i++) { if ((i * 7) % 5 === 0) continue; const u = i / K.debris.specks * Math.PI * 2;
+    circle(p.x + Math.cos(u) * p.r * K.debris.wide, p.y + Math.sin(u) * p.r * K.debris.high, K.debris.speck); g.fill(); } }
+function baseEdge(e, d, tint, o, frozen) {
+  const L = e.side < 2 ? H : W, at = (u, v) => e.side === 2 ? [u + o.x, v + o.y] : e.side === 3 ? [W - u + o.x, H - v + o.y] : e.side === 1 ? [W - v + o.x, u + o.y] : [v + o.x, H - u + o.y];
+  const poly = pts => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); };
+  const rect = (u, v, w, h) => [at(u, v), at(u + w, v), at(u + w, v + h), at(u, v + h)], steel = tint(SKY.steel);
+  g.fillStyle = rgba(tint(SKY.base), 0.97); poly(rect(-30, -30, L + 60, d + 30));
+  g.fillStyle = rgba(steel, 0.95); for (let u = 0; u < L; u += 34) poly(rect(u + 2, d * 0.25, 30, d * 0.55));
+  g.strokeStyle = rgba(tint(SKY.baseLine), 0.6); g.lineWidth = 1.5; g.beginPath(); g.moveTo(...at(-30, d)); g.lineTo(...at(L + 30, d)); g.stroke();
+  e.lights.forEach((l, i) => { const u = (i + 0.5) / e.lights.length * L, h = d * (0.3 + l * 0.6);
+    g.strokeStyle = rgba(steel, 0.95); g.lineWidth = 2; g.beginPath(); g.moveTo(...at(u, d)); g.lineTo(...at(u, d + h)); g.stroke();
+    const on = frozen ? 0.8 : 0.5 + 0.5 * Math.sin(S.t * (1 + l) * 2 + i); g.fillStyle = rgba(tint(SKY.baseLights[l < 0.5 ? 0 : 1]), on); circle(...at(u, d + h), 2); g.fill(); });
+}
+const STARS = (() => { const r = looks(42); return Array.from({length: 90}, () => ({x: r(), y: r(), s: 0.6 + r() * 1.6, p: r() * 6.28})); })();
+
+function drawSky(V, o, frozen) {
+  const sy = sys(), aged = stage(S.years), tint = c => frozen ? mix(c, SKY.drained, 0.75) : c, off = d => ({x: o.x * PARALLAX[d], y: o.y * PARALLAX[d]});
+  const m = off('mid'), n = off('near');
+  nebulae(sy, tint, m);
+  const st = sy.star, sx = st.x * W + m.x, sY = st.y * H + m.y, sc = tint(toned(SKY.stars[st.kind], V.tone));
+  V.soft ? starSoft(V, sx, sY, st.r, sc) : starToday(sx, sY, st.r, sc);
+  const hr = K.collapsar.r[0] + (K.collapsar.r[1] - K.collapsar.r[0]) * (frozen ? 0 : 0.6), cx = sy.collapsar.x * W + m.x, cy = sy.collapsar.y * H + m.y;
+  V.soft ? collapsarSoft(cx, cy, hr, tint) : collapsarToday(cx, cy, hr, tint);
+  const lightFrom = (x, y) => Math.atan2(st.y * H - y, st.x * W - x);
+  const bodies = sy.planets.map((p, i) => [{...p, x: p.x * W + m.x, y: p.y * H + m.y}, lightFrom(p.x * W, p.y * H), false, 'p' + i]);
+  const big = S.big === 'on' ? sy.big || sy.anyBig : S.big === 'seed' ? sy.big : null;
+  if (big) bodies.push([{...big, x: big.x * W + n.x, y: big.y * H + n.y}, lightFrom(big.x * W, big.y * H), true, 'big']);
+  for (const [p, light, isBig, key] of bodies) {
+    if (V.soft) planetSoft(V, p, light, aged, tint, frozen, isBig, `${S.seed}:${S.tour}:${key}:${S.big}`);
+    else planetToday({...p, color: toned(p.color, V.tone)}, light, aged, tint, isBig);
+    if (aged >= 2) debris(p, tint);
+  }
+  if (aged >= 1) for (const w of sy.wreckage) {
+    const x = ((w.x * W + w.vx * S.drift) % W + W) % W + m.x, y = ((w.y * H + w.vy * S.drift) % H + H) % H + m.y, an = w.a + w.spin * S.drift;
+    const pt = (u, d) => [x + Math.cos(an + u) * w.s * d, y + Math.sin(an + u) * w.s * d];
+    g.fillStyle = rgba(tint(SKY.wreck), 0.75); g.beginPath(); g.moveTo(...pt(0, 1.4)); g.lineTo(...pt(2.3, 0.8)); g.lineTo(...pt(3.9, 1)); g.fill();
+    g.strokeStyle = rgba(tint(SKY.wreckEdge), 0.5); g.lineWidth = 0.6; g.beginPath(); g.moveTo(...pt(0, 1.4)); g.lineTo(...pt(2.3, 0.8)); g.stroke();
+  }
+  for (const s of STARS) { const ox = s.s > NEAR_STAR ? n : off('far'); g.fillStyle = rgba(tint(STAR), frozen ? 0.6 : 0.4 + 0.35 * Math.sin(S.t * 1.3 + s.p)); circle(s.x * W + ox.x, s.y * H + ox.y, s.s); g.fill(); }
+  // the edge: the nearest thing in the sky
+  const kind = S.edge === 'seed' ? sy.edge && sy.edge.kind : S.edge === 'none' ? null : S.edge;
+  if (kind) {
+    const e = sy.edge || sy.anyEdge, short = Math.min(W, H), d = e.depth * short;
+    if (kind === 'base') baseEdge(e, d, tint, n, frozen);
+    else { const R = e.R * short, x = (e.side === 0 ? d - R : e.side === 1 ? W - d + R : W / 2) + n.x, y = (e.side === 2 ? d - R : e.side === 3 ? H - d + R : H / 2) + n.y;
+      const c = tint(toned(e.color, V.tone)); V.soft ? planetEdgeSoft(V, x, y, R, d, c, tint) : planetEdgeToday(x, y, R, d, c, tint); }
+  }
+}
+
+// --- fake gameplay on top ---
+function gameplay() {
+  for (const e of S.enemies) { const r = 9; g.fillStyle = '#60d6c4'; g.beginPath(); g.moveTo(e.x, e.y - r * 1.2); g.lineTo(e.x + r, e.y); g.lineTo(e.x, e.y + r * 1.2); g.lineTo(e.x - r, e.y); g.fill(); }
+  g.strokeStyle = '#ffb02e'; g.lineWidth = 2.5;
+  for (const b of S.shots) { g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(b.x - b.vx / 330 * 8, b.y - b.vy / 330 * 8); g.stroke(); }
+  const p = S.player; glow(g, p.x, p.y, 6, 16, 0xffb02e, 0.25);
+  g.fillStyle = '#f0ece2'; g.beginPath(); g.moveTo(p.x, p.y - 11); g.lineTo(p.x + 8, p.y + 8); g.lineTo(p.x, p.y + 4); g.lineTo(p.x - 8, p.y + 8); g.fill();
+}
+function stepGame(dt) {
+  const p = S.player, sp = 120 * dt;
+  if (S.target) { const dx = S.target.x - p.x, dy = S.target.y - p.y, l = Math.hypot(dx, dy); if (l > 1) { p.x += dx / l * Math.min(sp, l); p.y += dy / l * Math.min(sp, l); } }
+  while (S.enemies.length < 5) { const a = Math.random() * 6.28, d = 120 + Math.random() * 100; S.enemies.push({x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d}); }
+  for (const e of S.enemies) { const dx = p.x - e.x, dy = p.y - e.y, l = Math.hypot(dx, dy) || 1; e.x += dx / l * 30 * dt; e.y += dy / l * 30 * dt; if (l < 14) e.dead = true; }
+  S.fireT -= dt;
+  if (S.fireT <= 0 && S.enemies.length) { S.fireT = 0.45; const e = S.enemies[0], dx = e.x - p.x, dy = e.y - p.y, l = Math.hypot(dx, dy) || 1; S.shots.push({x: p.x, y: p.y, vx: dx / l * 330, vy: dy / l * 330, t: 0}); }
+  for (const b of S.shots) { b.x += b.vx * dt; b.y += b.vy * dt; b.t += dt; for (const e of S.enemies) if (Math.hypot(b.x - e.x, b.y - e.y) < 10) { e.dead = true; b.t = 9; } }
+  S.enemies = S.enemies.filter(e => !e.dead); S.shots = S.shots.filter(b => b.t < 1);
+}
+
+// --- frame ---
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; S.t += dt;
+  const V = VARIANTS[vk], frozen = S.stasis;
+  if (!frozen) S.drift += dt;
+  stepGame(dt);
+  const f = focus(), z = f ? 3 : 1, fx = f ? f.x : W / 2, fy = f ? f.y : H / 2, k = dpr * scale * z;
+  g.setTransform(k, 0, 0, k, (W / 2 - fx * z) * dpr * scale, (H / 2 - fy * z) * dpr * scale);
+  g.fillStyle = rgba(SPACE, 1); g.fillRect(0, 0, W, H);
+  const o = frozen ? {x: 0, y: 0} : {x: -(S.player.x - W / 2) / (W / 2), y: -(S.player.y - H / 2) / (H / 2)};
+  drawSky(V, o, frozen);
+  g.fillStyle = rgba(SPACE, K.veil); g.fillRect(0, 0, W, H);   // the veil keeps the sky behind gameplay
+  if (frozen) { g.fillStyle = rgba(0x6e50a0, 0.22); g.fillRect(0, 0, W, H); g.strokeStyle = rgba(0xb496e6, 0.18); g.lineWidth = 1;
+    for (let x = ((S.t * 8) % 30) - 30; x < W; x += 30) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } }
+  gameplay();
+  info(V);
+  requestAnimationFrame(frame);
+}
+function info(V) {
+  const sy = sys(), ek = S.edge === 'seed' ? (sy.edge ? sy.edge.kind : 'none') : S.edge, big = S.big === 'on' || (S.big === 'seed' && sy.big);
+  document.getElementById('info').textContent = `${vk} ${V.name} · seed ${S.seed} tour ${S.tour} · ${S.years} years (stage ${stage(S.years)}) · star ${sy.star.kind} · `
+    + `${sy.planets.length} planets${big ? ' + big' : ''} · edge ${ek}${S.stasis ? ' · STASIS' : ''}`;
+  document.getElementById('lab').textContent = `${vk} (${V.name})`;
+}
+// --- controls ---
+const $ = id => document.getElementById(id);
+const setV = d => { vk = KEYS[(KEYS.indexOf(vk) + d + KEYS.length) % KEYS.length]; const u = new URL(location); u.searchParams.set('variant', vk); history.replaceState(null, '', u); };
+$('prev').onclick = () => setV(-1); $('fwd').onclick = () => setV(1);
+addEventListener('keydown', e => { if (e.key === 'ArrowLeft') setV(-1); if (e.key === 'ArrowRight') setV(1); });
+$('next').onclick = () => { S.tour++; S.zoom = 0; zoomLabel(); };
+$('prevSys').onclick = () => { if (S.tour > 1) S.tour--; S.zoom = 0; zoomLabel(); };
+$('years').onclick = () => { S.years = YEARS[(YEARS.indexOf(S.years) + 1) % YEARS.length]; $('years').textContent = 'Years: ' + S.years; };
+$('stasis').onclick = () => { S.stasis = !S.stasis; $('stasis').classList.toggle('on', S.stasis); };
+const EDGES = ['seed', 'planet', 'base', 'none'];
+$('edge').onclick = () => { S.edge = EDGES[(EDGES.indexOf(S.edge) + 1) % 4]; $('edge').textContent = 'Edge: ' + (S.edge === 'seed' ? 'by seed' : S.edge); };
+const BIGS = ['seed', 'on', 'off'];
+$('big').onclick = () => { S.big = BIGS[(BIGS.indexOf(S.big) + 1) % 3]; $('big').textContent = 'Big: ' + (S.big === 'seed' ? 'by seed' : S.big); };
+/* Close-up: 3x on one body at a time, cycling through the star, the planets, the big planet, the edge and the collapsar. */
+function focusList() {
+  const sy = sys(), out = [['star', sy.star.x * W, sy.star.y * H]];
+  sy.planets.forEach((p, i) => out.push(['planet ' + (i + 1), p.x * W, p.y * H]));
+  const big = S.big === 'on' ? sy.big || sy.anyBig : S.big === 'seed' ? sy.big : null;
+  if (big) out.push(['big planet', big.x * W, big.y * H]);
+  const kind = S.edge === 'seed' ? sy.edge && sy.edge.kind : S.edge === 'none' ? null : S.edge;
+  if (kind) { const e = sy.edge || sy.anyEdge; out.push(['edge', e.side === 0 ? 0 : e.side === 1 ? W : W / 2, e.side === 2 ? 0 : e.side === 3 ? H : H / 2]); }
+  out.push(['collapsar', sy.collapsar.x * W, sy.collapsar.y * H]);
+  return out;
+}
+function focus() { if (!S.zoom) return null; const l = focusList(), f = l[(S.zoom - 1) % l.length];
+  const hw = W / 6, hh = H / 6;   // keep the view on the play area
+  return {name: f[0], x: Math.max(hw, Math.min(W - hw, f[1])), y: Math.max(hh, Math.min(H - hh, f[2]))}; }
+const zoomLabel = () => { const f = focus(); $('zoom').textContent = 'Close-up: ' + (f ? f.name : 'off'); };
+$('zoom').onclick = () => { S.zoom = S.zoom >= focusList().length ? 0 : S.zoom + 1; zoomLabel(); };
+const toWorld = e => { const r = cv.getBoundingClientRect(); return {x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale}; };
+cv.addEventListener('pointerdown', e => { S.target = toWorld(e); cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => { if (S.target) S.target = toWorld(e); });
+cv.addEventListener('pointerup', () => { S.target = null; });
+const q = new URLSearchParams(location.search);
+if (q.get('seed')) S.seed = +q.get('seed'); if (q.get('tour')) S.tour = +q.get('tour');
+if (q.get('years')) { S.years = +q.get('years'); $('years').textContent = 'Years: ' + S.years; }
+if (q.get('stasis')) { S.stasis = true; $('stasis').classList.add('on'); }
+if (q.get('zoom')) { S.zoom = +q.get('zoom'); zoomLabel(); }
+requestAnimationFrame(frame);
+</script></body></html>
