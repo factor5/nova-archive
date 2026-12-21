@@ -20,6 +20,10 @@
    The player's ship (README 4.10, scenes/ships.js): the run's ship, its nose turned the way it moves and its turret aimed at
    the rifle's target (worked out here, not in the simulation), a flame with the move amount, its upgrades on it, a glow and
    nav lights; in travel it turns tail to the new star and brakes; in a stasis tour its gun is dead.
+   Round 2, ships with depth (style B, photographic): the hull with its fins and plates, and the turret's base, are each
+   painted once per ship and upgrade steps into a canvas texture (ship()) and turned with the ship; the flame is one shared
+   texture stretched to each flame and added, with the shared glow as its bloom; the nozzles, barrels and lights stay on
+   Graphics.
    The shots (README 4.12, scenes/shots.js): amber to white-hot by the shot upgrades taken, thicker with damage, longer with
    pierce, each with a soft glow, and a muzzle flash at each barrel tip when the rifle fires.
    Enemy deaths (README 4.14, scenes/deaths.js): each kill the glue hands over (view.kills) becomes a soft burst drawn over the
@@ -28,7 +32,8 @@
 import * as S from '../sim/index.js';
 import {C, SKY, looks, mix, toned, system, stage, war} from './look.js';
 import {rgba, paintStar, starExtent, paintPlanet, planetExtent, paintCollapsar, collapsarExtent, paintEdge} from './bodies.js';
-import {drawShip, glowOf, barrelTips} from './ships.js';
+import {glowOf, barrelTips, hullName, paintHull, turretName, paintTurret, turretAt, paintFlame, flames, drawNozzles, drawGuns,
+  drawGunLights, HULL_REACH, TURRET_REACH, FLAME_LEN, FLAME_PAD} from './ships.js';
 import {shotLook, drawShot, drawFlash} from './shots.js';
 import {drawEnemy, palette, markOf} from './enemies.js';
 import {makeDeath, drawDeath} from './deaths.js';
@@ -68,6 +73,8 @@ const TEX_MAX = 4096;
 const centred = E => ({x: -E, y: -E, w: 2 * E, h: 2 * E});
 /* The nebulae's texture reaches this far past the play area (world units), so the parallax never shows its edge. */
 const NEBULA_MARGIN = 24;
+/* The flame's shared texture (scenes/ships.js paintFlame), in pixels: its length and its height, margins included. */
+const FLAME_PX = [128, 64];
 export function fieldScene(Phaser, view) {
   /* A sky colour under the veil (README 4.9 round 2): darkened towards space, so the sky stays darker than gameplay. */
   const veiled = c => mix(c, C.space, view.look.sky.veil);
@@ -115,9 +122,26 @@ export function fieldScene(Phaser, view) {
       this.deathGlows = Array.from({length: DEATH_POOL}, () => this.add.image(0, 0, 'lt-glow').setVisible(false));
       this.deathG = this.add.graphics();
       this.deaths = [];
-      // the ship: its glow over the field (so it is always easy to find), then the ship on its own Graphics
+      // the ship (README 4.10 round 2): its glow over the field (so it is always easy to find), then its flames (each a bloom
+      // and the shared flame texture, added), the nozzles, the hull's painting, the nav lights' halos, the nav lights and
+      // barrels, the turret's base, and over it the fire-rate lights and the muzzle flash
       this.shipGlow = this.add.image(0, 0, 'lt-glow').setVisible(false);
+      if (!this.textures.exists('lt-flame')) {
+        const [w, h] = FLAME_PX, tex = this.textures.createCanvas('lt-flame', w, h), ctx = tex.getContext();
+        ctx.setTransform(w / (FLAME_LEN + FLAME_PAD), 0, 0, h / (2 + 2 * FLAME_PAD), w * FLAME_LEN / (FLAME_LEN + FLAME_PAD), h / 2);
+        paintFlame(ctx, view.look.ship);
+        tex.refresh();
+      }
+      const ADD = Phaser.BlendModes.ADD;
+      this.flameImgs = [0, 1].map(() => ({bloom: this.add.image(0, 0, 'lt-glow').setBlendMode(ADD).setVisible(false),
+        flame: this.add.image(0, 0, 'lt-flame').setOrigin(FLAME_LEN / (FLAME_LEN + FLAME_PAD), 0.5).setBlendMode(ADD).setVisible(false)}));
+      this.shipUnder = this.add.graphics();
+      this.hullImg = this.add.image(0, 0, '__DEFAULT').setVisible(false);
+      this.navHalos = [0, 1].map(() => this.add.image(0, 0, 'lt-glow').setBlendMode(ADD).setVisible(false));
       this.shipG = this.add.graphics();
+      this.turretImg = this.add.image(0, 0, '__DEFAULT').setVisible(false);
+      this.shipTop = this.add.graphics();
+      this.shipKeys = new Set();   // the ship's painted textures (hull and turret base), dropped when the field's size changes
       this.helm = {h: -Math.PI / 2, aim: -Math.PI / 2, flame: 0};   // nose up at the start of a run
       this.marks = new Map();   // each enemy's looks by its id: {born, x, y, hd, aim, at, crack, seen, showAt (a splitter's piece)}
       this.frame = 0;
@@ -129,6 +153,7 @@ export function fieldScene(Phaser, view) {
         this.scale.off('resize', this.refit);
         for (const k of this.nebulaKeys) this.textures.remove(k);
         for (const k of this.baked.keys()) this.textures.remove(k);
+        for (const k of this.shipKeys) this.textures.remove(k);
       });
     }
 
@@ -144,7 +169,7 @@ export function fieldScene(Phaser, view) {
       }
       cam.setScroll(ox, oy);
 
-      g.clear(); this.skyG.clear(); this.shipG.clear(); this.deathG.clear();
+      g.clear(); this.skyG.clear(); this.shipUnder.clear(); this.shipG.clear(); this.shipTop.clear(); this.deathG.clear();
       this.glowsUsed = 0;
       const fight = s.mode === 'fight', dt = view.stopped() ? 0 : delta / 1000 * this.time.timeScale;   // nothing turns in a hit-stop
       if (!(s.stasis && fight) && !view.reducedMotion) this.drift += dt;
@@ -185,13 +210,54 @@ export function fieldScene(Phaser, view) {
       const glowing = fight || s.mode === 'travel';
       this.shipGlow.setVisible(glowing);
       if (glowing) this.shipGlow.setPosition(p.x, p.y).setDisplaySize(K.glow.r * 2, K.glow.r * 2).setTint(glowOf(view.ship)).setAlpha(K.glow.a);
-      if (shown) drawShip(this.shipG, view.ship, {...this.helm, x: p.x, y: p.y, up: s.upgrades, t, still: view.reducedMotion,
-        dead: s.stasis && fight}, K);
+      this.ship(shown, {...this.helm, x: p.x, y: p.y, up: s.upgrades, t, still: view.reducedMotion, dead: s.stasis && fight}, K);
       // the muzzle flash (README 4.12) at each barrel tip, over the ship; never in a stasis tour (no shots) nor with reduced
       // motion (the glue counts no shots then)
       const flash = view.firedAt == null ? 0 : 1 - (t - view.firedAt) / SK.flash.seconds;
       if (shown && fight && flash > 0 && flash <= 1) for (const b of barrelTips(view.ship, {...this.helm, x: p.x, y: p.y, up: s.upgrades}, K))
-        drawFlash(this.shipG, b.x, b.y, b.a, flash, shot, SK);
+        drawFlash(this.shipTop, b.x, b.y, b.a, flash, shot, SK);
+    }
+
+    /* The run's ship (README 4.10 round 2) in state st ({x, y, h, aim, flame, up, t, still, dead}), or none when not shown:
+       its painted hull and turret base as images turned with the ship, its flames, and the rest on its Graphics. */
+    ship(shown, st, K) {
+      const key = view.ship, imgs = [this.hullImg, this.turretImg, ...this.navHalos, ...this.flameImgs.flatMap(f => [f.bloom, f.flame])];
+      for (const img of imgs) img.setVisible(false);
+      if (!shown) return;
+      const fl = flames(key, st, K), F = K.shade.flame;
+      fl.slice(0, 2).forEach(({x, y, L, w}, i) => {
+        const {bloom, flame} = this.flameImgs[i], r = w * F.bloom;
+        bloom.setPosition(x, y).setDisplaySize(r * 2, r * 2).setTint(mix(SKY.light, SKY.thruster, 0.5)).setAlpha(F.bloomA).setVisible(true);
+        flame.setPosition(x, y).setRotation(st.h).setDisplaySize(L * (FLAME_LEN + FLAME_PAD), w * (2 + 2 * FLAME_PAD)).setVisible(true);
+      });
+      drawNozzles(this.shipUnder, key, st, K);
+      const tex = (img, k) => (img.texture.key === k ? img : img.setTexture(k));
+      tex(this.hullImg, this.shipTexture(`hull-${hullName(key, st.up, K)}`, HULL_REACH, (ctx, pxu) => paintHull(ctx, key, st.up, K, pxu)))
+        .setPosition(st.x, st.y).setRotation(st.h).setDisplaySize(HULL_REACH * 2, HULL_REACH * 2).setVisible(true);
+      let halos = 0;
+      drawGuns(this.shipG, key, st, K, (x, y, r, c, a) => {
+        if (a > 0 && halos < this.navHalos.length) this.navHalos[halos++].setPosition(x, y).setDisplaySize(r * 2, r * 2).setTint(c).setAlpha(a).setVisible(true);
+      });
+      const at = turretAt(key, st.x, st.y, st.h);
+      tex(this.turretImg, this.shipTexture(`turret-${turretName(key, st.up, st.dead, K)}`, TURRET_REACH,
+        (ctx, pxu) => paintTurret(ctx, key, st.up, st.dead, K, pxu)))
+        .setPosition(at.x, at.y).setRotation(st.h).setDisplaySize(TURRET_REACH * 2, TURRET_REACH * 2).setVisible(true);
+      drawGunLights(this.shipTop, key, st, K);
+    }
+
+    /* A texture of the ship, named name: painted once by paint into a square canvas reaching E from its centre (ship units,
+       at the camera's pixels per world unit), and kept while the field keeps its size. paint gets the context, with (0, 0)
+       at the centre, and its pixels per unit. Returns the texture's key. */
+    shipTexture(name, E, paint) {
+      const px = this.cameras.main.zoom, size = px.toFixed(3), key = `lt-ship-${name}@${size}`;
+      if (this.textures.exists(key)) return key;
+      for (const k of this.shipKeys) if (!k.endsWith(`@${size}`)) { this.textures.remove(k); this.shipKeys.delete(k); }
+      const n = Math.max(1, Math.ceil(2 * E * px)), tex = this.textures.createCanvas(key, n, n), ctx = tex.getContext();
+      ctx.setTransform(n / (2 * E), 0, 0, n / (2 * E), n / 2, n / 2);
+      paint(ctx, n / (2 * E));
+      tex.refresh();
+      this.shipKeys.add(key);
+      return key;
     }
 
     /* The ship's heading, turret and flame, worked out from frame to frame (dt in game seconds). In a fight the nose turns the

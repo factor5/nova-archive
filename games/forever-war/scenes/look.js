@@ -70,6 +70,7 @@ export const SKY = {
   blueShift: 0x9cbcff,                       // the stars' colour at the start of travel (idea 80)
   redShift: 0xff3a3a,                        // the tint over the field as the jump card shows (idea 80)
   thruster: 0xb8d0ff,                        // the ship's flame (README 4.10)
+  flameDeep: 0x6f8fff,                       // the deeper blue the flame's outer teardrop fades to (4.10 round 2)
   drained: 0x7a64b0,                         // a stasis tour's sky is drained towards this violet (idea 78)
   light: 0xffffff, night: 0x05070b,          // a lit body's highlight, and its night side
   // build 2 (README 4.9)
