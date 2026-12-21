@@ -6,7 +6,8 @@
 import {SKY, mix, looks} from './look.js';
 
 const TAU = Math.PI * 2;
-const rgba = (c, a) => `rgba(${c >> 16 & 255},${c >> 8 & 255},${c & 255},${a < 0 ? 0 : a > 1 ? 1 : a})`;
+/* A colour number as a CSS colour with alpha a (kept to 0 to 1), for canvas painting. */
+export const rgba = (c, a) => `rgba(${c >> 16 & 255},${c >> 8 & 255},${c & 255},${a < 0 ? 0 : a > 1 ? 1 : a})`;
 const disc = (ctx, x, y, r, style) => { ctx.fillStyle = style; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); };
 /* A radial gradient from r0 to r1 round (x, y) with stops [at, colour, alpha]. */
 function radial(ctx, x, y, r0, r1, stops, v) {
@@ -24,6 +25,15 @@ function layer(ctx) {
   return q;
 }
 const put = (ctx, q) => { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(q.canvas, 0, 0); ctx.restore(); };
+/* Half of a flat glowing band round (0, 0) (back: the far half), tilted by tilt and flattened by flat: a disc of radius out
+   filled with style (a radial gradient from the context, so it is flattened with it). */
+function halfBand(ctx, out, tilt, flat, back, style) {
+  ctx.save(); ctx.rotate(tilt);
+  ctx.beginPath(); ctx.rect(-out, back ? -out : 0, 2 * out, out); ctx.clip();
+  ctx.scale(1, flat);
+  disc(ctx, 0, 0, out, style(ctx));
+  ctx.restore();
+}
 
 /* How far a star's painting reaches from its centre (its corona is the field's shared glow). */
 export const starExtent = (r, K) => r * K.star.fade;
@@ -91,11 +101,8 @@ function atmosphere(ctx, r, c, light, limb, v, A) {
    fading to both edges; the far half darkened where the planet's shadow falls, away from the star, with soft sides. */
 function ring(ctx, p, c, light, back, v, K) {
   const R = K.ring, r = p.r, out = r * R.to + 1, rc = mix(c, SKY.light, R.light), q = layer(ctx);
-  q.save(); q.rotate(p.ring);
-  q.beginPath(); q.rect(-out, back ? -out : 0, 2 * out, out); q.clip();
-  q.scale(1, 0.5 / 1.9);
-  disc(q, 0, 0, r * R.to, radial(q, 0, 0, r * R.from, r * R.to, [[0, rc, 0], ...R.stops.map(([at, a]) => [at, rc, a]), [1, rc, 0]], v));
-  q.restore();
+  halfBand(q, out, p.ring, 0.5 / 1.9, back,
+    c2 => radial(c2, 0, 0, r * R.from, r * R.to, [[0, rc, 0], ...R.stops.map(([at, a]) => [at, rc, a]), [1, rc, 0]], v));
   if (back) {
     const S = R.shadow, w = r * S.w / 2;
     q.globalCompositeOperation = 'source-atop';
@@ -132,14 +139,8 @@ export const collapsarExtent = (r, K) => r * K.collapsar.band[1];
 export function paintCollapsar(ctx, r, ring, hot, v, K) {
   const Q = K.collapsar, out = r * Q.band[1], tilt = -0.35;
   const [s0, s1, s2] = Q.stops, colours = [ring, mix(ring, hot, 0.5), hot];
-  const half = back => {
-    ctx.save(); ctx.rotate(tilt);
-    ctx.beginPath(); ctx.rect(-out, back ? -out : 0, 2 * out, out); ctx.clip();
-    ctx.scale(1, 0.6 / 2.1);
-    disc(ctx, 0, 0, out, radial(ctx, 0, 0, r * Q.band[0], out,
-      [[0, ring, 0], [s0[0], colours[0], s0[1]], [s1[0], colours[1], s1[1]], [s2[0], colours[2], s2[1]], [1, hot, 0]], v));
-    ctx.restore();
-  };
+  const half = back => halfBand(ctx, out, tilt, 0.6 / 2.1, back, c2 => radial(c2, 0, 0, r * Q.band[0], out,
+    [[0, ring, 0], [s0[0], colours[0], s0[1]], [s1[0], colours[1], s1[1]], [s2[0], colours[2], s2[1]], [1, hot, 0]], v));
   half(true);
   disc(ctx, 0, 0, r * Q.hole[1], radial(ctx, 0, 0, r * Q.hole[0], r * Q.hole[1], [[0, SKY.hole, 1], [1, SKY.hole, 0]], v));
   disc(ctx, 0, 0, r * Q.rim[1], radial(ctx, 0, 0, r * Q.rim[0], r * Q.rim[1], [[0, ring, 0], [Q.rimAt, ring, Q.rimA], [1, ring, 0]], v));
