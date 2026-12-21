@@ -108,22 +108,23 @@ export async function open(g,opts){
 
   /* The frame's hook (README.md, The frame's strip and marks): strip is a row under the top bar that shows only while the game fills
      it; set(name, value) puts data-<name> on the game screen for frame.css. Each run starts with an empty strip and no marks. */
-  const marks=new Set();
-  const frame={strip,set(name,value){
+  const marks=new Set();let runN=0;
+  const frameFor=n=>({strip,set(name,value){
+    if(n!==runN)return;   // a finished run's late call
     name=String(name);
     if(!/^[a-z][a-z0-9-]*$/.test(name)||RESERVED.has(name)){console.warn(`frame.set: "${name}" is not a mark a game may set`);return}
     if(value==null||value===false){root.removeAttribute('data-'+name);marks.delete(name)}
     else{root.setAttribute('data-'+name,value===true?'':String(value));marks.add(name)}
-  }};
+  }});
   function clearFrame(){for(const m of marks)root.removeAttribute('data-'+m);marks.clear();strip.replaceChildren()}
 
   function newGame(){
     if(game)game.destroy();
-    clearFrame();
+    clearFrame();runN++;
     score=0;$('#gScore').textContent='0';
     runCfg=Object.assign({},cfg);bestNow=bestFor(runCfg.difficulty);$('#gBest').textContent=bestNow;
     seedN=seed();bestAtStart=bestNow;bestCued=false;
-    game=mod.default(view.ctx,{...view.extra,seed:seedN,canvas,layer,frame,reducedMotion,audio,settings:Object.assign({},runCfg),best:bestAtStart,
+    game=mod.default(view.ctx,{...view.extra,seed:seedN,canvas,layer,frame:frameFor(runN),reducedMotion,audio,settings:Object.assign({},runCfg),best:bestAtStart,
       onScore:n=>{score=n;$('#gScore').textContent=n;if(!bestCued&&!testRun()&&bestAtStart>0&&n>bestAtStart){bestCued=true;ui.best()}},
       onGameOver:(n,reason,more)=>{score=n;over(reason,more&&more.detail)},test:TEST&&TEST.game||{}});
   }
