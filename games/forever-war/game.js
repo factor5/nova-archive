@@ -38,7 +38,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
   const input = makeInput(canvas, C, {onPick: card => pick(card)});
   const card = createCard(layer, {onPick: i => pick(i)});
   const view = {
-    seed, look: C, dpr, shakes: 0, reducedMotion,
+    seed, look: C, dpr, shakes: 0, firedAt: null, reducedMotion,
     ship: SHIPS.includes(settings.ship) ? settings.ship : shipFor(seed),   // the run's ship (README 4.10): the Ship setting, or Random from the seed
     family: familyFor(seed),   // the run's enemy family (README 4.11): from the seed, never a setting
     get: () => s,
@@ -80,6 +80,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
     for (const e of events) {
       if (e.type === 'jumped') { onScore(e.total); input.letGo(); }
       else if (e.type === 'hurt' && !reducedMotion) view.shakes++;
+      else if (e.type === 'fired' && !reducedMotion) view.firedAt = s.t;   // the muzzle flash (README 4.12); none with reduced motion
       else if (e.type === 'died') onGameOver(e.total, W.killed(e.by, e.stasis));
     }
   }

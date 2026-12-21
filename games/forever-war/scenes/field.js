@@ -17,10 +17,13 @@
    tint as the jump card shows.
    The player's ship (README 4.10, scenes/ships.js): the run's ship, its nose turned the way it moves and its turret aimed at
    the rifle's target (worked out here, not in the simulation), a flame with the move amount, its upgrades on it, a glow and
-   nav lights; in travel it turns tail to the new star and brakes; in a stasis tour its gun is dead. */
+   nav lights; in travel it turns tail to the new star and brakes; in a stasis tour its gun is dead.
+   The shots (README 4.12, scenes/shots.js): amber to white-hot by the shot upgrades taken, thicker with damage, longer with
+   pierce, each with a soft glow, and a muzzle flash at each barrel tip when the rifle fires. */
 import * as S from '../sim/index.js';
 import {C, SKY, looks, mix, system, stage, war} from './look.js';
-import {drawShip, glowOf} from './ships.js';
+import {drawShip, glowOf, barrelTips} from './ships.js';
+import {shotLook, drawShot, drawFlash} from './shots.js';
 import {drawEnemy, palette, markOf} from './enemies.js';
 
 const T = S.tuning;
@@ -132,11 +135,9 @@ export function fieldScene(Phaser, view) {
       const EK = view.look.enemy, look = {mk: markOf(s.years, EK), P: palette(s.years, EK)};
       for (const e of s.enemies) this.enemy(g, s, e, t, look);
       for (const [id, m] of this.marks) if (m.seen !== this.frame) this.marks.delete(id);
-      g.lineStyle(2.5, C.amber, 1);
-      for (const b of s.shots) {
-        const l = Math.hypot(b.vx, b.vy) || 1;
-        g.lineBetween(b.x, b.y, b.x - b.vx / l * 8, b.y - b.vy / l * 8);
-      }
+      // the shots (README 4.12): coloured by the shot upgrades taken, shaped by damage and pierce, each with a soft glow
+      const SK = view.look.shot, shot = shotLook(s.upgrades, SK);
+      for (const b of s.shots) drawShot(g, b.x, b.y, b.vx, b.vy, shot, SK);
       const p = s.player;
       if (s.swungAt != null) {
         const f = 1 - (t - s.swungAt) / view.look.swingShow;
@@ -151,6 +152,11 @@ export function fieldScene(Phaser, view) {
       if (glowing) this.shipGlow.setPosition(p.x, p.y).setDisplaySize(K.glow.r * 2, K.glow.r * 2).setTint(glowOf(view.ship)).setAlpha(K.glow.a);
       if (shown) drawShip(this.shipG, view.ship, {...this.helm, x: p.x, y: p.y, up: s.upgrades, t, still: view.reducedMotion,
         dead: s.stasis && fight}, K);
+      // the muzzle flash (README 4.12) at each barrel tip, over the ship; never in a stasis tour (no shots) nor with reduced
+      // motion (the glue counts no shots then)
+      const flash = view.firedAt == null ? 0 : 1 - (t - view.firedAt) / SK.flash.seconds;
+      if (shown && fight && flash > 0 && flash <= 1) for (const b of barrelTips(view.ship, {...this.helm, x: p.x, y: p.y, up: s.upgrades}, K))
+        drawFlash(this.shipG, b.x, b.y, b.a, flash, shot, SK);
     }
 
     /* The ship's heading, turret and flame, worked out from frame to frame (dt in game seconds). In a fight the nose turns the

@@ -171,6 +171,18 @@ export function drawShip(g, key, {x, y, h, aim, flame, up, t, still, dead}, K) {
   for (let i = 0; i < rate; i++) turret.circ((i - 1) * B.lightGap, 0, B.light, {f: gun.lights});
 }
 
+/* Where ship key's barrel tips are, drawn at (x, y) with heading h, turret angle aim and upgrade counts up, as drawShip()
+   draws them (past pierce's point): [{x, y, a}], a the barrel's angle. For the muzzle flash (README 4.12). */
+export function barrelTips(key, {x, y, h, aim, up}, K) {
+  const B = K.barrel, u = k => Math.min(K.steps, up[k] || 0), spread = u('spread'), pierce = u('pierce');
+  const at = pen(null, x, y, h).P(...BY_KEY[key].turret), n = 1 + spread;
+  const len = B.len + pierce * B.perPierce + (pierce ? B.point + pierce * B.pointPerPierce : 0);
+  return Array.from({length: n}, (_, i) => {
+    const a = aim + (i - (n - 1) / 2) * B.spread;
+    return {x: at.x + Math.cos(a) * len, y: at.y + Math.sin(a) * len, a};
+  });
+}
+
 /* A canvas version of the pen's Graphics (README 4.10, the Ship stepper): the few calls pen() and drawShip() make, on a 2D
    canvas context, so the Settings picture draws from the same designs as the field. */
 const css = (c, a) => `rgba(${c >> 16 & 255},${c >> 8 & 255},${c & 255},${a})`;

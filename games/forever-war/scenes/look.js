@@ -24,6 +24,13 @@ export const ENEMY = {
     {body: 0xb8acff, dk: 0x3a3070, core: 0xffffff}],         // white-violet
   hi: 0.45,
 };
+/* The player's shots (README 4.12, style A): the colour ramp by the count of shot upgrades, 0 to C.shot.rampMax in
+   ../tuning.js: today's amber, gold, pale gold, white-hot. Never the enemy teal (nor its drift), the enemy shots' red or the
+   stasis violet. white: what the core is mixed towards, and the pierce tip. */
+export const SHOT = {
+  ramp: [0xffb02e, 0xffbc38, 0xffc846, 0xffd45e, 0xffdf80, 0xffe9a8, 0xfff3d0],
+  white: 0xffffff,
+};
 export const css = n => '#' + n.toString(16).padStart(6, '0');
 /* A colour f of the way from a to b. */
 export const mix = (a, b, f) => {
