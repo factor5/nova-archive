@@ -1,6 +1,6 @@
 /* Strikes (README 4.8): volleys of circles that first warn, then go live; a live strike costs the player one armour point (with
    the hurt grace), never harms enemies, and never comes in a stasis tour. Each volley has one strike aimed near the player and
-   random ones as the years add up. Numbers come from sim/tuning.js; how often and how big are not tested. */
+   random ones as the tours go on, up to a cap (README 4.15). Numbers come from sim/tuning.js; how often and how big are not tested. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {S, T, run, ticks, until, change, noSpawns, holdFire, inStasis, withYears, withEnemy, toPick, ticksFor, SEEDS} from './helpers.js';
@@ -25,25 +25,30 @@ test('the first volley of a tour comes after strike.first seconds, not before', 
   assert.ok(r.events.some(e => e.type === 'volleyShown'));
 });
 
-test('a volley has one aimed strike near the player and no random ones at 0 years', () => {
+const aimed = v => { const k = v.strikes[0], p = v.player; return Math.hypot(k.x - p.x, k.y - p.y) <= K.scatter + 1e-9; };
+const inTour = (s, tour) => change(s, c => { c.tour = tour; });
+
+test('a volley in the first tour has one strike, aimed near the player, however many years have passed', () => {
   for (const seed of SEEDS) {
-    const {state, shown} = volley(holdFire(noSpawns(run(seed))));
-    assert.equal(shown.length, 1);
-    assert.equal(state.strikes.length, 1, `seed ${seed}`);
-    const k = state.strikes[0], p = state.player;
-    assert.ok(Math.hypot(k.x - p.x, k.y - p.y) <= K.scatter + 1e-9, 'within scatter of the player');
+    for (const years of [0, 1e5]) {
+      const {state, shown} = volley(withYears(holdFire(noSpawns(run(seed))), years));
+      assert.equal(shown.length, 1);
+      assert.equal(state.strikes.length, 1, `seed ${seed}, ${years} years`);
+      assert.ok(aimed(state), 'within scatter of the player');
+    }
   }
 });
 
-test('random strikes join the volley as the years add up, up to the maximum', () => {
-  const few = volley(withYears(base(), K.perYears)).state;
-  const many = volley(withYears(base(), K.perYears * (K.randomMax + 5))).state;
-  assert.equal(few.strikes.length, 2);
-  assert.equal(many.strikes.length, 1 + K.randomMax);
-  for (const v of [few, many]) {   // the first is still the aimed one
-    const k = v.strikes[0], p = v.player;
-    assert.ok(Math.hypot(k.x - p.x, k.y - p.y) <= K.scatter + 1e-9, 'one strike aimed near the player');
+test('more strikes join the volley as the tours go on, up to the cap, and the first is still the aimed one (README 4.15)', () => {
+  const counts = [];
+  for (let tour = 1; tour <= 40; tour++) {
+    const v = volley(inTour(base(), tour)).state;
+    assert.ok(aimed(v), `tour ${tour}: one strike aimed near the player`);
+    counts.push(v.strikes.length);
   }
+  for (let i = 1; i < counts.length; i++) assert.ok(counts[i] >= counts[i - 1], 'never fewer in a later tour');
+  assert.ok(counts.some(n => n > 1), 'more strikes come');
+  assert.ok(Math.max(...counts) === K.max && counts.at(-1) === K.max, 'up to the cap, and never more');
 });
 
 test('a strike warns first: no harm while warning, even on the player', () => {
