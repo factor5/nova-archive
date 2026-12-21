@@ -18,7 +18,7 @@ The second book game. This folder is its self-contained package. General rules a
 | Sound and vibration | `sounds.js` (section 9) |
 | Frame | `frame.css` |
 | Tests | `tests/sim/*.test.js` (Node), `tests/forever-war.feature`, `tests/steps.js` (Playwright Test, project `game-forever-war`) (section 8) |
-| Visual ideas | `VISUAL-IDEAS.md` (numbered list from 2026-12-19; decided ideas are marked there and described in 4.9 and 4.10) |
+| Visual ideas | `VISUAL-IDEAS.md` (numbered list from 2026-12-19; decided ideas are marked there and described in 4.9 to 4.13) |
 | Architecture | Phaser 4 in three layers (section 10), moved from KAPLAY on 2026-12-19 |
 
 ## 2. Plot moments (approved by the author, 2026-11-28)
@@ -245,6 +245,18 @@ Decided in a Q&A with the author on 2026-12-21, from the visual ideas list (grou
 - **Build:** one pull request, style A; sizes in `tuning.js`, colours in `scenes/look.js`. The author plays it.
 - **Built** (2026-12-21): `scenes/shots.js` draws the shots with the shared pen: `shotLook` works out the frame's colour, core, width, length, bolt and tip from the upgrade counts, `drawShot` draws one shot and `drawFlash` the muzzle flash. The glows are three see-through circles each, as the enemies' are, so the field's pool of 24 glow images is not used up. The glue keeps the time of the last `fired` event (`view.firedAt`, not counted with reduced motion), and the field draws the flash over the ship at each barrel tip, which `ships.js` works out as it draws the barrels (`barrelTips`). Sizes in `tuning.js` (`shot`), the ramp in `scenes/look.js` (`SHOT`). After the two-axis review: the soft glow is the pen's (`pen.js` `glow`), shared with the enemies; the ship draws its barrels and finds their tips from one list (`barrels` in `ships.js`); the ramp starts at `C.amber`; a Node test checks that the shot upgrades are the simulation's keys.
 - **Choices this build left open, made by the agent for the author's playtest to confirm or change:** (1) the flash shows at the barrels drawn on the ship, so at most four with spread (the ship's barrels stop at 3 steps), even when more shots fly; (2) the flash points along the ship's barrels, whose spread angle is the ship's (0.18), not the shots' (0.2); (3) a shot already in flight changes colour and shape at once when an upgrade is picked, as every shot of a frame is drawn alike (there are no shots in flight between tours, so it does not show).
+
+### 4.13 The frame's looks (Q&A in progress, round 1 decided 2026-12-21, prototype next)
+Decided in a Q&A with the author on 2026-12-21, from the visual ideas list (group A, ideas 1 to 9, the frame around the play area): "all of them, and yes, prototype first". Looks only: nothing here changes a rule. Today the frame (section 5, `frame.css`) is fixed CSS: a top bar with an amber hazard stripe, a riveted steel border 10 px thick, an amber outline on the play area and a collapsar spiral in each corner; nothing in it reacts to play.
+
+- **All nine ideas:** (1) the top bar's hazard stripes scroll slowly; (2) the corner spirals rotate slowly and spin fast for a moment at each jump; (3) small stencilled serial numbers and markings on the steel (made-up codes, no book names); (4) armour lamps, one per point, a lamp going dark on a hit; (5) the amber edge flashes red on a hit; (6) the frame tints violet in a stasis tour; (7) a split-flap "years at home" counter rolling over at each jump; (8) scratches and wear that grow with each tour; (9) a tech-gap gauge.
+- **Armour lamps (4) replace the HUD's armour squares**, so armour shows only in the frame.
+- **The split-flap counter (7) replaces the years in the top bar** for this game only (hidden by `frame.css`); the best score stays in the bar.
+- **The tech-gap gauge (9)** sets the player's upgrades taken (one per tour) against the enemy traits unlocked (fast 100, shielded 250, ranged 450, splitter 700 years); the prototype draws it two ways, two bars side by side and one needle leaning towards whoever is ahead.
+- **Motion:** the stripes (1) and spirals (2) move only while playing, stop on pause and the other panels, and stay still with reduced motion. The wear (8) builds up over the tours of one run and is clean again at the start of each run.
+- **How the game reaches the frame (build):** the engine gives every game a small official hook, a `frame` element passed to `start()`; the game sets data attributes on it (such as `data-hit`, `data-stasis`, `data-armour`) and `frame.css` styles them. An engine change with a shell test, not Long Tour finding the frame in the page by itself.
+- **Prototype first:** a throwaway page on the branch `prototype/long-tour-frame` (`games/forever-war/prototype-frame.html`, never merged), at phone size, with buttons to fake a hit, a stasis tour, a jump and the next tour, and three layouts for the lamps, the counter and the gauge: **A** a thicker bottom strip under the play area holding all three; **B** lamps down the left side, the gauge down the right, the counter in the top bar; **C** everything in the top bar, the sides kept thin. On a phone on its side each layout moves its strips to the sides.
+- **Still open, after the prototype:** the layout and gauge style the author picks, the hook's exact attributes, the tests (wiring only, `../README.md` 9.1) and how many PRs the build takes.
 
 ## 5. Decorative frame
 `frame.css`, loaded only when the game opens. CSS and inline SVG only.
