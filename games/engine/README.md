@@ -48,12 +48,13 @@ A game lives in `games/<slug>/` (the slug is the folder name).
 
 ### `game.js`
 ```js
-export default function start(k, {seed, canvas, layer, reducedMotion, audio, settings, best, onScore, onGameOver, test}) {
+export default function start(k, {seed, canvas, layer, frame, reducedMotion, audio, settings, best, onScore, onGameOver, test}) {
   return {update(dt) {}, draw() {}, destroy() {}, phase(p) {}, state() {}};
 }
 ```
 - `k`: the KAPLAY context on the engine's canvas: drawing, `dt`, keys. A Phaser game gets the engine's `Phaser.Game` instead (see Phaser).
 - `layer`: an empty element over the canvas for the game's own HTML (see The HTML layer).
+- `frame`: `{strip, set(name, value)}`, the frame's strip and marks, for a frame that reacts to play (see The frame's strip and marks).
 - `seed`: use it for all randomness, so tests can repeat a run.
 - `best`: the best score for this run's difficulty when the run started (`0` if none), for a game that shows it in its own HUD; the engine's top bar shows it too.
 - `onScore(n)`: report the running score. `onGameOver(score, reason, {detail})`: end the run; `reason` is shown as the heading and picks the tip; `detail` (optional) is one line shown under the score, for example "Reached level 3".
@@ -73,7 +74,7 @@ export default function start(k, {seed, canvas, layer, reducedMotion, audio, set
 A game with `"renderer": "phaser"` in `game.json` runs on Phaser 4 instead of KAPLAY:
 
 ```js
-export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMotion, audio, settings, best, onScore, onGameOver, test}) {
+export default function start(game, {Phaser, fit, seed, canvas, layer, frame, reducedMotion, audio, settings, best, onScore, onGameOver, test}) {
   game.scene.add('main', MainScene, true);
   return {destroy() {}, phase(p) {}, state() {}};   // update(dt) and draw() are optional
 }
@@ -94,6 +95,12 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
 - It lets taps through to the canvas (`pointer-events: none`); set `pointer-events: auto` on your own panels. Style it in your `frame.css`, scoped with `.game-<slug>`.
 - Never use `data-g` inside it: the engine acts on any click on a `data-g` element. Give buttons their own data attributes, which tests can click.
 - The engine empties nothing in it: your `destroy()` removes what you added. The element itself goes when the game screen closes.
+
+### The frame's strip and marks
+Decided 2026-12-21 in Long Tour's frame Q&A (`../forever-war/README.md` 4.13), built first in the engine so any game can use it. `frame` lets a game's frame show gauges and react to play:
+- `frame.strip`: an empty element (`#gStrip`, `.gstrip`) under the top bar. It shows only while the game fills it (`.gstrip:empty` is hidden), as a row; on a phone on its side (landscape, at most 520 px tall) the engine moves it to a column right of the play area. Fill it with your own HTML, such as lamps, a counter or a gauge, and style it in your `frame.css`; the engine places it and nothing more. Unlike the HTML layer it shows on every screen, not only in play. Mind the frame rule (play area at least the screen width minus 80 px): a column on its side counts against it.
+- `frame.set(name, value)`: puts `data-<name>` on the game screen (`#gameRoot`) for `frame.css`, for example `frame.set('hit', true)` and `.game-<slug>[data-hit] .gstage {…}`. `true` sets it empty, a number or string sets that value, `null` or `false` removes it. Names are lowercase letters, digits and hyphens; `phase`, `score` and `panel` are the engine's own and are refused (with a warning), as is any other name.
+- **Each run starts clean:** before every `start()` (the first run, Restart and Play again) the engine empties the strip and removes every mark the last run set, so `destroy()` need not, and `start()` fills the strip afresh.
 
 ### Sound and vibration (`audio`)
 Sound effects are made in code with the Web Audio API; there are no sound files.
@@ -120,6 +127,7 @@ Scope every rule with `.game-<slug>`. Hooks:
 | `.gbar`, `.gtitle`, `.gscore`, `.gbtn` | Top bar and buttons (`.gbtn.gicon`: the sound button) |
 | `.gframe` | Frame around the play area (padding, border pattern) |
 | `.gc.tl`, `.gc.tr`, `.gc.bl`, `.gc.br` | Corner ornaments (hidden unless styled) |
+| `.gstrip`, `[data-<name>]` on `.game-<slug>` | The frame's strip and the marks a game sets (see The frame's strip and marks) |
 | `.gstage` | The play area |
 | `.glayer` | The game's HTML layer over the canvas (see The HTML layer) |
 | `.gpanel`, `.gintro`, `.gtip`, `.gacts` | Start, settings, pause and game-over panels |

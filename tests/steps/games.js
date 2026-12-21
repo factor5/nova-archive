@@ -263,6 +263,28 @@ Given(/^nothing on the game screen overflows horizontally$/, async ({ env }) => 
   expect(d.every(x => x <= 0), JSON.stringify(d)).toBe(true);
 });
 
+// ---------------------------------------------------------------- the frame's strip and marks (games/engine/README.md, GM-122, GM-123)
+Given(/^the frame's strip shows (under the top bar|right of the play area)$/, async ({ env }, where) => {
+  const strip = env.page.locator(`${GAME} .gstrip`);
+  await expect(strip).toBeVisible();
+  await expect.poll(async () => {
+    const [s, bar, c] = await Promise.all([strip, env.page.locator(`${GAME} .gbar`), env.page.locator('#gCanvas')].map(l => l.boundingBox()));
+    return where === 'under the top bar'
+      ? s.y >= bar.y + bar.height - 1 && s.y + s.height <= c.y + 1
+      : s.x >= c.x + c.width - 1 && s.y >= bar.y + bar.height - 1;
+  }, { timeout: T }).toBe(true);
+});
+
+Given(/^the game screen shows no frame strip$/, async ({ env }) => {
+  await expect(env.page.locator(`${GAME} .gstrip`)).toBeHidden();
+});
+
+Given(/^the game screen is (not )?marked "([a-z-]+)"$/, async ({ env }, not, name) => {
+  const root = env.page.locator(GAME);
+  if (not) await expect(root).not.toHaveAttribute('data-' + name);
+  else await expect(root).toHaveAttribute('data-' + name);
+});
+
 // ---------------------------------------------------------------- moving and turning (any game: they need only x in the game state)
 Given(/^I hold the right arrow key for a moment$/, async ({ env }) => {
   env.x0 = playerX(await state(env));

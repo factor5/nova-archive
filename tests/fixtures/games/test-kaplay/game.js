@@ -1,7 +1,9 @@
 /* Test game on KAPLAY for the shell scenarios (tests/fixtures/games/README.md): never shipped. A line of text, a tap adds a point
    (sound and vibration "point"), the key X ends the run. Implements the engine contract (games/engine/README.md); imports nothing.
    Two custom rows for GM-117 and GM-118: "pick" draws a button per choice plus "Not listed", which reports a value the game does
-   not list (the row itself does not filter it, so the engine must); "broken" throws while drawing, so the engine offers it as a text row. */
+   not list (the row itself does not filter it, so the engine must); "broken" throws while drawing, so the engine offers it as a text row.
+   The frame's hook for GM-122: fills the strip, marks the game screen "playing" while in play and "ended" when X ends the run (it
+   never removes "ended": the engine clears the marks for the next run). */
 export const rows = {
   pick(el, {value, choices, choose}) {
     let cur = value;
@@ -20,21 +22,22 @@ export const rows = {
   broken() { throw new Error('test row that fails to draw'); },
 };
 
-export default function start(k,{canvas,audio,settings,onScore,onGameOver}){
+export default function start(k,{canvas,frame,audio,settings,onScore,onGameOver}){
   let t=0,score=0,playing=false;
+  frame.strip.innerHTML='<span class="tstrip">Test strip</span>';
   const tap=()=>{
     if(!playing)return;
     onScore(++score);
     audio.play('point',()=>audio.tone({f:660,dur:0.08,gain:0.1,type:'triangle'}));
     audio.vibrate('point',20);
   };
-  const key=e=>{if(playing&&(e.key==='x'||e.key==='X'))onGameOver(score,'Ended')};
+  const key=e=>{if(playing&&(e.key==='x'||e.key==='X')){frame.set('ended',true);onGameOver(score,'Ended')}};
   canvas.addEventListener('pointerdown',tap);
   canvas.addEventListener('keydown',key);
   return {
     update(dt){t+=dt},
     draw(){k.drawText({text:'Tap to score',pos:k.vec2(k.width()/2,k.height()/2),size:24,anchor:'center',color:k.rgb(230,230,230)})},
-    phase(p){playing=p==='play'},
+    phase(p){playing=p==='play';frame.set('playing',playing)},
     state(){return {t,score,settings}},
     destroy(){canvas.removeEventListener('pointerdown',tap);canvas.removeEventListener('keydown',key)},
   };
