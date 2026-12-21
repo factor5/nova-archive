@@ -19,7 +19,7 @@ import {SHIPS, shipFor} from './scenes/ships.js';
 import {familyFor} from './scenes/enemies.js';
 import {shipRow} from './shiprow.js';
 import {createFrame} from './frame.js';
-import {hitStop} from './scenes/deaths.js';
+import {hitStop} from './hitstop.js';
 
 /* The Ship row in Settings is a custom row the game draws: a stepper with the ships' pictures (README 4.10). */
 export const rows = {ship: shipRow};
@@ -102,7 +102,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, frame, re
       if (s.end) return;
       resize();
       acc += stop.take(dt);   // a hit-stop holds the rules' clock still
-      while (acc >= S.TICK && !s.end) {
+      while (acc >= S.TICK && !s.end && !stop.stopped()) {   // a kill's hit-stop starts at once, not after this frame's ticks
         acc -= S.TICK;
         send({type: 'tick', move: s.mode === 'fight' ? input.move() : STILL});
       }

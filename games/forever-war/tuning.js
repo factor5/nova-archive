@@ -92,10 +92,13 @@ export const C = {
     frag: {n: 4, size: [1.8, 3.8], v: [35, 80], drag: 4, spin: 14, life: [0.6, 1]},   // fragments in the family's look:
                                      // how many (a splitter keeps half), size and speed (x sc), drag, spin (rad/s at most),
                                      // life (x life)
-    shield: {v: [35, 65], drag: 5, spin: 6, cells: 7, cellR: 2.2, cellOut: 8, cellV: [20, 55], seconds: 0.6},   // the bubble's
-                                     // six edges fly out; its small hex cells drift with them
-    split: {seconds: 0.25, apart: 8, glow: 14, fadeBy: 0.4},   // the splitter's halves move apart (its pieces' scatter), the
-                                     // seam's flash glow, all gone by fadeBy
+    shield: {v: [35, 65], drag: 5, spin: 6, lw: 1.2, a: 0.9,   // the bubble's six edges fly out (speed, drag, spin, line, alpha)
+             cells: 7, cellR: 2.2, cellOut: 8, cellV: [20, 55], cellSpin: 8, cellFill: 0.12, cellA: 0.7, cellLw: 0.6,   // its
+             seconds: 0.6},          // small hex cells drift with them (how many, radius, start spread, speed, spin, fill and
+                                     // line alpha, line width); all gone by seconds
+    split: {seconds: 0.25, apart: 8, glow: 14, glowA: 0.7, lw: 1.5, fadeBy: 0.4, pieces: 0.7},   // the splitter's halves move to
+                                     // its pieces over seconds (apart along the seam if a piece is not known), the seam's flash
+                                     // glow and white line, all gone by fadeBy; its pieces show after this share of seconds
     mark: 0.15,                      // every alpha x (1 + this per mark above Mk I)
     hitStop: {seconds: 2 / 60, gap: 0.3},   // the whole game freezes this long on a kill; none within gap of the last one
   },

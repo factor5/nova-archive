@@ -67,10 +67,12 @@ function seam(o, x0, x1, pts = [[x0, 0], [x1, 0]]) {
   o.d.path(pts, o.P.core, w * 3, 0.5 * pulse);
   o.d.path(pts, mix(o.P.core, WHITE, 0.5), w);
 }
+/* How far the shield's hex bubble sits out from the hit circle (its death shatters the same bubble, deaths.js). */
+export const BUBBLE = 5;
 /* The shield (idea 48), the same in every family: a hex bubble with a faint honeycomb while it is whole; after the first hit it
    cracks: two broken edges, cracks from where it was hit, a flash for a moment and a flicker. */
 function bubble(o, r) {
-  const {d, P} = o, R = r + 5, hexes = ngon(6, R, 0.52);
+  const {d, P} = o, R = r + BUBBLE, hexes = ngon(6, R, 0.52);
   if (o.shield >= 2) {
     d.poly(hexes, {f: P.core, fa: 0.08, s: P.core, sa: 0.75, lw: 1.2});
     // the honeycomb: the cells that lie wholly inside the bubble (Graphics cannot clip, as the prototype did)
