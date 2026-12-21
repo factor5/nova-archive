@@ -18,8 +18,9 @@ export function gaugeCounts(upgradesTaken, years, f = C.frame) {
   return {you: Math.max(0, you - over), foe: Math.max(0, foe - over)};   // a gap wider than a bar: the behind bar is empty
 }
 
-const taken = s => Object.values(s.upgrades).reduce((a, b) => a + b, 0);
-const digitsOf = n => String(Math.min(10 ** DIGITS - 1, Math.max(0, n))).padStart(DIGITS, '0');
+/* The upgrades taken (the gauge's YOU) and the counter's digits; the tests use them too. */
+export const taken = s => Object.values(s.upgrades).reduce((a, b) => a + b, 0);
+export const digitsOf = n => String(Math.min(10 ** DIGITS - 1, Math.max(0, n))).padStart(DIGITS, '0');
 
 export function createFrame({strip, set}, {reducedMotion}) {
   const f = C.frame;
@@ -39,8 +40,7 @@ export function createFrame({strip, set}, {reducedMotion}) {
   const years = el('div', 'ltf-years');
   years.setAttribute('role', 'img');
   const lab = el('span', 'ltf-lab', years);
-  const [w1, ...rest] = FRAME.years.split(' ');
-  lab.append(w1, el('br'), rest.join(' '));
+  lab.append(FRAME.years[0], el('br'), FRAME.years[1]);
   const cellBox = el('span', 'ltf-cells', years);
   const cells = Array.from({length: DIGITS}, () => ({el: el('b', 'ltf-cell', cellBox, '0'), cur: 0, to: 0, next: 0}));
   // the tech-gap gauge: YOU above FOE

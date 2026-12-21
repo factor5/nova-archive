@@ -129,51 +129,42 @@
 .game-forever-war .ltf-bar.you i.on{background:var(--f-amber)}
 .game-forever-war .ltf-bar.foe i.on{background:var(--f-teal)}
 
-/* the play area's edge flashes red on a hit (idea 5) */
-.game-forever-war[data-hit] .gstage{box-shadow:0 0 0 2px var(--f-warn),0 0 0 4px var(--f-ink),0 0 14px 3px rgba(255,90,90,.7),inset 0 0 24px rgba(0,0,0,.6)}
-
 /* a stasis tour tints the frame, its stripes, edge and lamps violet (idea 6) */
 .game-forever-war .gframe::before{content:"";position:absolute;inset:0;z-index:1;border-radius:3px;background:var(--f-violet);mix-blend-mode:color;
   opacity:0;transition:opacity .6s;pointer-events:none}
 .game-forever-war[data-stasis] .gframe::before{opacity:.75}
 .game-forever-war[data-stasis] .gstage{box-shadow:0 0 0 2px var(--f-violet),0 0 0 4px var(--f-ink),inset 0 0 24px rgba(0,0,0,.6)}
+.game-forever-war[data-stasis] .gc::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Ccircle cx='15' cy='15' r='13' fill='%2307090d' stroke='%23b496e6' stroke-width='1.4'/%3E%3Cpath d='M15 15 m0 -2 a2 2 0 1 1 -2 2 a4 4 0 0 1 4 -4 a6 6 0 0 1 6 6 a8 8 0 0 1 -8 8 a10 10 0 0 1 -10 -10' fill='none' stroke='%23e8eaee' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E")}
 .game-forever-war[data-stasis] .gbar::after,.game-forever-war[data-stasis] .gstrip::after{background-image:repeating-linear-gradient(135deg,var(--f-violet) 0 8px,var(--f-ink) 8px 16px)}
 .game-forever-war[data-stasis] .ltf-lamp[data-lamp=on]{background:radial-gradient(circle at 40% 35%,#f1e7ff,var(--f-violet) 55%,#5a2fb0);box-shadow:0 0 7px 1px rgba(180,150,230,.75)}
-.game-forever-war[data-stasis][data-hit] .gstage{box-shadow:0 0 0 2px var(--f-warn),0 0 0 4px var(--f-ink),0 0 14px 3px rgba(255,90,90,.7),inset 0 0 24px rgba(0,0,0,.6)}
+/* the play area's edge flashes red on a hit (idea 5); after the stasis rules, so a hit in a stasis tour shows red */
+.game-forever-war[data-hit] .gstage{box-shadow:0 0 0 2px var(--f-warn),0 0 0 4px var(--f-ink),0 0 14px 3px rgba(255,90,90,.7),inset 0 0 24px rgba(0,0,0,.6)}
 
 /* wear on the steel (idea 8): scratches, dents and grime, one more layer each tour from tour 2 to tour 6, then it stays.
    Each run starts clean (the engine removes the marks, and tour 1 has none). The tiles' odd sizes keep the marks from lining up. */
+/* the wear's five scratch tiles, one more layered on each tour */
+.game-forever-war{--ltf-w1:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='97' height='83'%3E%3Cg stroke='%23c9d0da' stroke-linecap='round'%3E%3Cpath d='M10 12l9 3' stroke-width='.6' opacity='.45'/%3E%3Cpath d='M60 50l6 8' stroke-width='.4' opacity='.35'/%3E%3Cpath d='M80 20l8-2' stroke-width='.5' opacity='.4'/%3E%3C/g%3E%3C/svg%3E");
+--ltf-w2:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='131' height='71'%3E%3Cpath d='M20 40l11-4M100 10l6 7' stroke='%23c9d0da' stroke-width='.5' stroke-linecap='round' opacity='.4'/%3E%3Cellipse cx='70' cy='55' rx='1.6' ry='1' fill='%2311151b' opacity='.6'/%3E%3C/svg%3E");
+--ltf-w3:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='89' height='113'%3E%3Cpath d='M40 80l12 4M15 20l3 8' stroke='%23c9d0da' stroke-width='.7' stroke-linecap='round' opacity='.35'/%3E%3Cellipse cx='70' cy='95' rx='1.4' ry='.9' fill='%2311151b' opacity='.6'/%3E%3C/svg%3E");
+--ltf-w4:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='151' height='97'%3E%3Cpath d='M120 60l13-3M30 15l11 5M90 80l6-6' stroke='%23c9d0da' stroke-width='.6' stroke-linecap='round' opacity='.4'/%3E%3C/svg%3E");
+--ltf-w5:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='73' height='127'%3E%3Cpath d='M12 30l7 9M50 100l10-1' stroke='%23c9d0da' stroke-width='.8' stroke-linecap='round' opacity='.35'/%3E%3Cellipse cx='35' cy='70' rx='1.8' ry='1.1' fill='%2311151b' opacity='.65'/%3E%3C/svg%3E");}
 .game-forever-war .gframe::after{content:"";position:absolute;inset:0;z-index:1;border-radius:3px;pointer-events:none}
-.game-forever-war[data-tour]:not([data-tour="1"]) .gframe::after{box-shadow:inset 0 0 14px 2px rgba(26,18,8,.25);
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='97' height='83'%3E%3Cg stroke='%23c9d0da' stroke-linecap='round'%3E%3Cpath d='M10 12l9 3' stroke-width='.6' opacity='.45'/%3E%3Cpath d='M60 50l6 8' stroke-width='.4' opacity='.35'/%3E%3Cpath d='M80 20l8-2' stroke-width='.5' opacity='.4'/%3E%3C/g%3E%3C/svg%3E")}
-.game-forever-war[data-tour]:not([data-tour="1"]):not([data-tour="2"]) .gframe::after{box-shadow:inset 0 0 18px 4px rgba(26,18,8,.35);
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='131' height='71'%3E%3Cpath d='M20 40l11-4M100 10l6 7' stroke='%23c9d0da' stroke-width='.5' stroke-linecap='round' opacity='.4'/%3E%3Cellipse cx='70' cy='55' rx='1.6' ry='1' fill='%2311151b' opacity='.6'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='97' height='83'%3E%3Cg stroke='%23c9d0da' stroke-linecap='round'%3E%3Cpath d='M10 12l9 3' stroke-width='.6' opacity='.45'/%3E%3Cpath d='M60 50l6 8' stroke-width='.4' opacity='.35'/%3E%3Cpath d='M80 20l8-2' stroke-width='.5' opacity='.4'/%3E%3C/g%3E%3C/svg%3E")}
-.game-forever-war[data-tour]:not([data-tour="1"]):not([data-tour="2"]):not([data-tour="3"]) .gframe::after{box-shadow:inset 0 0 22px 6px rgba(26,18,8,.45);
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='89' height='113'%3E%3Cpath d='M40 80l12 4M15 20l3 8' stroke='%23c9d0da' stroke-width='.7' stroke-linecap='round' opacity='.35'/%3E%3Cellipse cx='70' cy='95' rx='1.4' ry='.9' fill='%2311151b' opacity='.6'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='131' height='71'%3E%3Cpath d='M20 40l11-4M100 10l6 7' stroke='%23c9d0da' stroke-width='.5' stroke-linecap='round' opacity='.4'/%3E%3Cellipse cx='70' cy='55' rx='1.6' ry='1' fill='%2311151b' opacity='.6'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='97' height='83'%3E%3Cg stroke='%23c9d0da' stroke-linecap='round'%3E%3Cpath d='M10 12l9 3' stroke-width='.6' opacity='.45'/%3E%3Cpath d='M60 50l6 8' stroke-width='.4' opacity='.35'/%3E%3Cpath d='M80 20l8-2' stroke-width='.5' opacity='.4'/%3E%3C/g%3E%3C/svg%3E")}
-.game-forever-war[data-tour]:not([data-tour="1"]):not([data-tour="2"]):not([data-tour="3"]):not([data-tour="4"]) .gframe::after{box-shadow:inset 0 0 26px 8px rgba(26,18,8,.55);
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='151' height='97'%3E%3Cpath d='M120 60l13-3M30 15l11 5M90 80l6-6' stroke='%23c9d0da' stroke-width='.6' stroke-linecap='round' opacity='.4'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='89' height='113'%3E%3Cpath d='M40 80l12 4M15 20l3 8' stroke='%23c9d0da' stroke-width='.7' stroke-linecap='round' opacity='.35'/%3E%3Cellipse cx='70' cy='95' rx='1.4' ry='.9' fill='%2311151b' opacity='.6'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='131' height='71'%3E%3Cpath d='M20 40l11-4M100 10l6 7' stroke='%23c9d0da' stroke-width='.5' stroke-linecap='round' opacity='.4'/%3E%3Cellipse cx='70' cy='55' rx='1.6' ry='1' fill='%2311151b' opacity='.6'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='97' height='83'%3E%3Cg stroke='%23c9d0da' stroke-linecap='round'%3E%3Cpath d='M10 12l9 3' stroke-width='.6' opacity='.45'/%3E%3Cpath d='M60 50l6 8' stroke-width='.4' opacity='.35'/%3E%3Cpath d='M80 20l8-2' stroke-width='.5' opacity='.4'/%3E%3C/g%3E%3C/svg%3E")}
-.game-forever-war[data-tour]:not([data-tour="1"]):not([data-tour="2"]):not([data-tour="3"]):not([data-tour="4"]):not([data-tour="5"]) .gframe::after{box-shadow:inset 0 0 30px 10px rgba(26,18,8,.65);
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='73' height='127'%3E%3Cpath d='M12 30l7 9M50 100l10-1' stroke='%23c9d0da' stroke-width='.8' stroke-linecap='round' opacity='.35'/%3E%3Cellipse cx='35' cy='70' rx='1.8' ry='1.1' fill='%2311151b' opacity='.65'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='151' height='97'%3E%3Cpath d='M120 60l13-3M30 15l11 5M90 80l6-6' stroke='%23c9d0da' stroke-width='.6' stroke-linecap='round' opacity='.4'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='89' height='113'%3E%3Cpath d='M40 80l12 4M15 20l3 8' stroke='%23c9d0da' stroke-width='.7' stroke-linecap='round' opacity='.35'/%3E%3Cellipse cx='70' cy='95' rx='1.4' ry='.9' fill='%2311151b' opacity='.6'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='131' height='71'%3E%3Cpath d='M20 40l11-4M100 10l6 7' stroke='%23c9d0da' stroke-width='.5' stroke-linecap='round' opacity='.4'/%3E%3Cellipse cx='70' cy='55' rx='1.6' ry='1' fill='%2311151b' opacity='.6'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='97' height='83'%3E%3Cg stroke='%23c9d0da' stroke-linecap='round'%3E%3Cpath d='M10 12l9 3' stroke-width='.6' opacity='.45'/%3E%3Cpath d='M60 50l6 8' stroke-width='.4' opacity='.35'/%3E%3Cpath d='M80 20l8-2' stroke-width='.5' opacity='.4'/%3E%3C/g%3E%3C/svg%3E")}
+.game-forever-war[data-tour]:not([data-tour="1"]) .gframe::after{box-shadow:inset 0 0 14px 2px rgba(26,18,8,.25);background:var(--ltf-w1)}
+.game-forever-war[data-tour]:not([data-tour="1"]):not([data-tour="2"]) .gframe::after{box-shadow:inset 0 0 18px 4px rgba(26,18,8,.35);background:var(--ltf-w2),var(--ltf-w1)}
+.game-forever-war[data-tour]:not([data-tour="1"]):not([data-tour="2"]):not([data-tour="3"]) .gframe::after{box-shadow:inset 0 0 22px 6px rgba(26,18,8,.45);background:var(--ltf-w3),var(--ltf-w2),var(--ltf-w1)}
+.game-forever-war[data-tour]:not([data-tour="1"]):not([data-tour="2"]):not([data-tour="3"]):not([data-tour="4"]) .gframe::after{box-shadow:inset 0 0 26px 8px rgba(26,18,8,.55);background:var(--ltf-w4),var(--ltf-w3),var(--ltf-w2),var(--ltf-w1)}
+.game-forever-war[data-tour]:not([data-tour="1"]):not([data-tour="2"]):not([data-tour="3"]):not([data-tour="4"]):not([data-tour="5"]) .gframe::after{box-shadow:inset 0 0 30px 10px rgba(26,18,8,.65);background:var(--ltf-w5),var(--ltf-w4),var(--ltf-w3),var(--ltf-w2),var(--ltf-w1)}
 
-/* motion only while playing: the belt and the spirals stop on pause and the other panels */
+/* motion only while playing: the belt, the spirals (turn and spin) and a lamp's flicker stop on pause and the other panels */
 .game-forever-war:not([data-phase=play]) .gbar::after,.game-forever-war:not([data-phase=play]) .gstrip::after,
-.game-forever-war:not([data-phase=play]) .gc::before{animation-play-state:paused}
+.game-forever-war:not([data-phase=play]) .gc::before,.game-forever-war:not([data-phase=play]) .gc,
+.game-forever-war:not([data-phase=play]) .ltf-lamp.lost{animation-play-state:paused}
 /* reduced motion: the belt and spirals stay still, no spin, no flicker, no red glow (the edge still turns red) */
 @media (prefers-reduced-motion:reduce){
   .game-forever-war .gbar::after,.game-forever-war .gstrip::after,.game-forever-war .gc::before,.game-forever-war[data-jump] .gc,
   .game-forever-war .ltf-lamp.lost{animation:none}
   .game-forever-war .gstage{transition:none}
-  .game-forever-war[data-hit] .gstage,.game-forever-war[data-stasis][data-hit] .gstage{box-shadow:0 0 0 2px var(--f-warn),0 0 0 4px var(--f-ink),inset 0 0 24px rgba(0,0,0,.6)}
+  .game-forever-war[data-hit] .gstage{box-shadow:0 0 0 2px var(--f-warn),0 0 0 4px var(--f-ink),inset 0 0 24px rgba(0,0,0,.6)}
 }
 
 /* a phone on its side: the engine moves the strip to a column right of the play area. The frame rule leaves the play area at
