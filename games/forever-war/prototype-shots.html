@@ -1,0 +1,403 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway (branch prototype/long-tour-shots, never merged). Question: what should Long Tour's shots look like
+     (README 4.12: visual ideas 35 glow, 36 muzzle flash, 37 colour and shape by the shot upgrades)? Three styles, switchable
+     with ?variant=A..C or the pill at the bottom:
+       A  amber -> gold -> white-hot
+       B  a pale yellow-white body with an amber edge, running to white
+       C  amber -> orange plasma, the bolt fatter and rounder sooner
+     Decided rules shown in every style: one colour ramp by the count of fire rate, damage, pierce and spread upgrades (stops
+     at 6); damage thickens the shot, at 3 a plasma bolt with a bright core; pierce lengthens it with a bright tip (stops at 3);
+     a soft glow of the same size at every level; a muzzle flash at each barrel tip, none with reduced motion.
+     Two views: Compare (all three styles side by side, zoomed x3 with the game size beside each) and Field (one style at game
+     size: the ship fires at enemies of all four families, with a strike and red enemy shots, and upgrade steppers).
+     The enemy drawings are copied from prototype/long-tour-enemies. Canvas 2D, not Phaser. Nothing here is decided. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Long Tour shots prototype</title>
+<style>
+  html,body{margin:0;height:100%;background:#0e121a;color:#e8eaee;font:12px monospace;overflow:hidden;touch-action:none}
+  #bar{position:fixed;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:4px;padding:6px;background:#1a1f29ee;z-index:2;align-items:center}
+  #bar button{font:12px monospace;background:#262c38;color:#e8eaee;border:1px solid #4a5262;border-radius:6px;padding:6px 7px;min-height:32px}
+  #bar button.on{border-color:#ffb02e;color:#ffb02e}
+  #ups{display:flex;flex-wrap:wrap;gap:4px;width:100%}
+  .up{display:flex;align-items:center;gap:2px;background:#262c38;border:1px solid #4a5262;border-radius:6px;padding:0 2px}
+  .up b{min-width:52px;text-align:center;font-weight:normal}
+  #bar .up button{border:0;background:#353c4a;min-width:30px;padding:4px}
+  #info{position:fixed;bottom:62px;font-size:11px;left:8px;right:8px;z-index:2;color:#c8ccd4;text-shadow:0 0 3px #000;pointer-events:none;line-height:1.35}
+  #sw{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:#f4f4f4;
+      color:#111;border-radius:999px;padding:4px;box-shadow:0 2px 10px #0008;z-index:3;font:bold 13px sans-serif}
+  #sw button{border:0;background:#111;color:#fff;border-radius:999px;width:38px;height:38px;font-size:18px}
+  #sw span{min-width:190px;text-align:center}
+  canvas{display:block;position:fixed;left:0;right:0;bottom:0;width:100vw}
+</style></head><body>
+<div id="bar">
+  <button id="view">Compare</button><button id="rm">Reduced motion</button><button id="slow">Speed 1×</button><button id="yrs">Years 0</button>
+  <div id="ups"></div>
+</div>
+<div id="info"></div>
+<div id="sw"><button id="prev">‹</button><span id="lab"></span><button id="fwd">›</button></div>
+<canvas id="c"></canvas>
+<script>
+const G = {space: '#0e121a', amber: '#ffb02e', red: '#ff5a5a', star: '#dce4f0', hull: '#f0ece2', hullDk: '#9a968e', text: '#e8eaee', dim: '#969eaa'};
+const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+const rgba = (c, a) => { const [r, gg, b] = hex(c); return `rgba(${r},${gg},${b},${Math.max(0, Math.min(1, a))})`; };
+const mix = (a, b, f) => { const x = hex(a), y = hex(b); f = Math.max(0, Math.min(1, f)); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * f).toString(16).padStart(2, '0')).join(''); };
+// Idea 53: the enemy's colour drifts with the years: teal, then cyan, then white-violet. With the drift off, always today's teal.
+const STOPS = [[0, {body: '#60d6c4', dk: '#1e5a54', core: '#aaf0ff'}], [500, {body: '#5cc4ee', dk: '#1a4766', core: '#d0f6ff'}],
+  [1000, {body: '#b8acff', dk: '#3a3070', core: '#ffffff'}]];
+function pal(years) {
+  if (!S.drift) years = 0;
+  let i = 0; while (i < STOPS.length - 1 && years >= STOPS[i + 1][0]) i++;
+  const [y0, a] = STOPS[i], nx = STOPS[i + 1];
+  const f = nx ? (years - y0) / (nx[0] - y0) : 0, b = nx ? nx[1] : a;
+  const P = {body: mix(a.body, b.body, f), dk: mix(a.dk, b.dk, f), core: mix(a.core, b.core, f)};
+  P.hi = mix(P.body, '#ffffff', 0.45); P.ink = '#080a0e'; return P;
+}
+// Idea 46: the tech stage follows the years: Mk I to 299, Mk II 300 to 699, Mk III from 700.
+const mkOf = y => y < 300 ? 0 : y < 700 ? 1 : 2;
+const MK = ['Mk I', 'Mk II', 'Mk III'], MKYEARS = [0, 450, 1000];
+
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+
+// ---------- drawing helpers, in enemy units: the nose along +x (towards the player) ----------
+const path = pts => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); };
+const sym = top => [...top, ...top.slice().reverse().filter(([, y]) => y !== 0).map(([x, y]) => [x, -y])];
+function poly(pts, fill, stroke, lw) { path(pts); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw || 1; g.lineJoin = 'round'; g.stroke(); } }
+function circ(x, y, r, fill, stroke, lw) { g.beginPath(); g.arc(x, y, r, 0, 7); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw || 1; g.stroke(); } }
+function ell(x, y, rx, ry, fill, stroke, lw, rot) { g.beginPath(); g.ellipse(x, y, rx, ry, rot || 0, 0, 7); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw || 1; g.stroke(); } }
+function line(x1, y1, x2, y2, c, lw) { g.strokeStyle = c; g.lineWidth = lw; g.lineCap = 'round'; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }
+function glow(x, y, r, c, a) { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, rgba(c, a)); gr.addColorStop(1, rgba(c, 0)); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+const ngon = (n, r, rot = 0, cx = 0, cy = 0) => Array.from({length: n}, (_, i) => [cx + Math.cos(rot + i / n * 6.2832) * r, cy + Math.sin(rot + i / n * 6.2832) * r]);
+// Idea 52: blinking lights; with Alive off they hold still, lit.
+const on = (s, i) => !S.alive || (Math.floor(s.t * 2 + i * 0.5 + s.seed) % 2 === 0);
+function lamp(x, y, c, s, i, r = 0.9) { const lit = on(s, i); if (lit) glow(x, y, r * 3, c, 0.55); circ(x, y, r, lit ? c : rgba(c, 0.3)); }
+function core(P, x, y, r, s, warnCol) {   // a glowing core; brighter at later stages; red while a ranged enemy warns
+  const w = s.warn > 0 ? s.warn : 0, c = w ? mix(P.core, warnCol || G.red, Math.min(1, w * 1.6)) : P.core, pulse = S.alive ? 0.85 + 0.15 * Math.sin(s.t * 5 + s.seed) : 1;
+  glow(x, y, r * (2.6 + 1.5 * w), c, 0.55 * pulse); circ(x, y, r * (1 + 0.5 * w), c);
+}
+// the barrel of a ranged enemy: s.aim is its angle in the enemy's frame (idea 49: it turns to aim)
+function barrel(x, y, s, len, wd, P, twin) {
+  g.save(); g.translate(x, y); g.rotate(s.aim);
+  for (const o of twin ? [-1.3, 1.3] : [0]) { line(0, o, len, o, P.ink, wd + 1); line(0, o, len, o, P.hi, wd); }
+  if (s.warn > 0) circ(len, 0, 0.8 + s.warn * 1.4, G.red);
+  g.restore();
+}
+
+// ---------- the four families. Each type: f(P, mk, s), s = {t, seed, aim, warn (0..1, or 0), shield (2 whole, 1 cracked), crackT, seam} ----------
+const FAM = [
+ {name: 'A. Hard geometry', note: 'idea 47 as written: a triangle, a thin dart, a hexagon, a turret with a barrel, two halves at a seam. Flat and crisp; later stages add inner lines, lights and a core.',
+  basic(P, mk, s) { const t = [[11, 0], [-7, 8.5], [-4.5, 0], [-7, -8.5]]; poly(mk ? t : [[11, 0], [-7, 8.5], [-7, -8.5]], P.body, P.ink, 1);
+    if (mk >= 1) { poly([[6, 0], [-3, 3.8], [-3, -3.8]], null, P.dk, 1); lamp(-6, 7.2, P.core, s, 0); lamp(-6, -7.2, P.core, s, 1); }
+    if (mk >= 2) { line(11, 0, -7, 8.5, P.hi, 0.6); line(11, 0, -7, -8.5, P.hi, 0.6); core(P, 1, 0, 1.6, s); } },
+  fast(P, mk, s) { poly(mk ? [[13, 0], [-6, 3.6], [-9, 5.5], [-6, 0], [-9, -5.5], [-6, -3.6]] : [[13, 0], [-8, 3.4], [-5, 0], [-8, -3.4]], P.body, P.ink, 0.9);
+    if (mk >= 1) line(10, 0, -5, 0, P.dk, 1);
+    if (mk >= 2) { glow(-7, 0, 6, P.core, 0.5); line(-6, 0, -12, 0, rgba(P.core, 0.6), 1.4); lamp(-8.5, 5, P.core, s, 0, 0.7); lamp(-8.5, -5, P.core, s, 1, 0.7); } },
+  shielded(P, mk, s) { poly(ngon(6, 10, s.t * (S.alive ? 0.3 : 0)), P.dk, P.body, 1.6);
+    if (mk >= 1) poly(ngon(6, 5.5, -s.t * (S.alive ? 0.5 : 0)), null, P.body, 1);
+    if (mk >= 2) { core(P, 0, 0, 1.8, s); ngon(6, 8.2, s.t * (S.alive ? 0.3 : 0)).forEach(([x, y], i) => lamp(x, y, P.core, s, i, 0.6)); } else circ(0, 0, 2.2, P.body); },
+  ranged(P, mk, s) { poly(ngon(8, 8.5, 0.39), P.dk, P.body, 1.2);
+    if (mk >= 1) for (const a of [2.2, 3.14, 4.08]) line(Math.cos(a) * 8.5, Math.sin(a) * 8.5, Math.cos(a) * 11, Math.sin(a) * 11, P.body, 1.6);
+    barrel(0, 0, s, 10, 2.2, P, mk >= 2); circ(0, 0, 4.2, P.body, P.ink, 0.8); core(P, 0, 0, mk >= 2 ? 1.8 : 1.3, s); },
+  splitter(P, mk, s) { const half = k => [[11, 0.6 * k], [5.5, 9.5 * k], [-5.5, 9.5 * k], [-11, 0.6 * k]];
+    poly(half(1), P.body, P.ink, 1); poly(half(-1), P.body, P.ink, 1); seam(P, mk, s, -10, 10);
+    if (mk >= 1) for (const x of [-6, 0, 6]) { circ(x, 3, 0.8, P.dk); circ(x, -3, 0.8, P.dk); }
+    if (mk >= 2) { lamp(0, 7.5, P.core, s, 0); lamp(0, -7.5, P.core, s, 1); } },
+  piece(P, mk, s) { poly([[6, 0], [3, -5.5], [-3, -5.5], [-6, 0]], P.body, P.ink, 0.9); line(-5.5, 0, 5.5, 0, P.core, 1.4); if (mk >= 2) lamp(0, -3.5, P.core, s, 0, 0.6); }},
+
+ {name: 'B. Carapace', note: 'living ships: shells, mandibles, glowing eyes. Later stages grow plates, more eyes and a lit underbelly.',
+  basic(P, mk, s) { const m = S.alive ? Math.sin(s.t * 6 + s.seed) * 0.6 : 0;
+    for (const k of [1, -1]) { g.beginPath(); g.moveTo(7, 3.5 * k); g.quadraticCurveTo(13, (2.5 + m) * k, 11.5, (0.6 + m * 0.4) * k); g.strokeStyle = P.body; g.lineWidth = 1.6; g.lineCap = 'round'; g.stroke(); }
+    ell(-1, 0, 9, 7.5, P.body, P.ink, 1);
+    if (mk >= 1) { line(7.5, 0, -9.5, 0, P.dk, 0.9); for (const x of [-2, -6]) { g.beginPath(); g.ellipse(x + 3, 0, 2.5, 7, 0, 1.75, 4.53, true); g.strokeStyle = P.dk; g.lineWidth = 0.7; g.stroke(); } }
+    if (mk >= 2) { lamp(5.5, 2.4, P.core, s, 0, 0.8); lamp(5.5, -2.4, P.core, s, 0, 0.8); lamp(-4, 5.6, P.core, s, 1, 0.5); lamp(-4, -5.6, P.core, s, 1, 0.5); }
+    else circ(6, 0, 1, P.ink); },
+  fast(P, mk, s) { const f = S.alive ? Math.sin(s.t * 14 + s.seed) * 0.8 : 0;
+    for (const k of [1, -1]) { g.beginPath(); g.moveTo(4, 1.2 * k); g.quadraticCurveTo(-2, (8 + f) * k, -9, (6.5 + f) * k); g.quadraticCurveTo(-4, 2.5 * k, -6, 0.8 * k); g.closePath();
+      g.fillStyle = mk >= 1 ? rgba(P.body, 0.75) : P.body; g.fill(); g.strokeStyle = P.ink; g.lineWidth = 0.7; g.stroke(); }
+    ell(1, 0, 10, 2.2, P.body, P.ink, 0.8);
+    if (mk >= 1) for (const x of [-2, -5]) line(x, 1.8, x, -1.8, P.dk, 0.6);
+    if (mk >= 2) { glow(-9, 0, 6, P.core, 0.55); circ(-9, 0, 1.1, P.core); lamp(8, 0, P.core, s, 0, 0.6); } },
+  shielded(P, mk, s) { circ(0, 0, 10, P.dk, P.ink, 1); const bands = mk >= 1 ? 4 : 3;
+    for (let i = 0; i < bands; i++) { const x = 6 - i * (14 / bands); g.beginPath(); g.ellipse(x, 0, 3.5, Math.sqrt(Math.max(0, 100 - x * x)) * 0.98, 0, -1.57, 1.57); g.strokeStyle = P.body; g.lineWidth = 1.6; g.stroke(); }
+    if (mk >= 2) { core(P, 7, 0, 1.2, s); lamp(-2, 7, P.core, s, 0, 0.6); lamp(-2, -7, P.core, s, 1, 0.6); } else circ(7.5, 0, 1.1, P.ink); },
+  ranged(P, mk, s) { const sw = S.alive ? Math.sin(s.t * 3 + s.seed) * 0.3 : 0;
+    for (const k of [1, -1]) line(-3, 4 * k, -8, (8 + sw) * k, P.dk, 1.6);
+    ell(-2, 0, 7.5, 6.5, P.body, P.ink, 1);
+    if (mk >= 1) { ell(-3, 0, 4.5, 3.8, null, P.dk, 0.8); }
+    barrel(2, 0, s, 10, mk >= 2 ? 1.8 : 1.4, P, false);
+    core(P, -3, 0, mk >= 2 ? 2.4 : 1.6, s); },
+  splitter(P, mk, s) { const p = S.alive ? Math.sin(s.t * 2.5 + s.seed) * 0.5 : 0;
+    for (const k of [1, -1]) { ell(0, 4.8 * k, 9.5 + p, 6.2, rgba(P.body, 0.9), P.ink, 1); circ(1, 4.8 * k, 2.2, P.dk); if (mk >= 2) lamp(1, 4.8 * k, P.core, s, k > 0 ? 0 : 1, 1); }
+    seam(P, mk, s, -8, 8);
+    if (mk >= 1) for (const k of [1, -1]) for (const x of [-5, 6]) circ(x, 6.5 * k, 0.7, P.dk); },
+  piece(P, mk, s) { ell(0, 0, 6, 4.8, rgba(P.body, 0.9), P.ink, 0.9); circ(0.5, 0, 1.6, mk >= 2 ? P.core : P.dk); line(-5, 3.6, 5, 3.6, P.core, 1.1); }},
+
+ {name: 'C. Drones', note: 'machines with moving parts: rotors, a turning ring, clamps. Later stages add lights, a lens eye and more rotors.',
+  basic(P, mk, s) { const r = S.alive ? s.t * 18 : 0.4, n = mk >= 2 ? 4 : 2, arms = n === 4 ? [0.785, 2.356, 3.927, 5.498] : [1.571, 4.712];
+    for (const a of arms) { const x = Math.cos(a) * 7, y = Math.sin(a) * 7; line(0, 0, x, y, P.dk, 1.6); circ(x, y, 3, rgba(P.body, 0.25), P.body, 0.7); line(x - Math.cos(r) * 3, y - Math.sin(r) * 3, x + Math.cos(r) * 3, y + Math.sin(r) * 3, P.hi, 0.7); }
+    poly([[8, 0], [0, 5], [-6, 0], [0, -5]], P.body, P.ink, 1);
+    if (mk >= 1) { lamp(-5, 0, P.core, s, 0, 0.6); circ(3, 0, 1.6, P.ink); }
+    if (mk >= 2) core(P, 3, 0, 1.1, s); },
+  fast(P, mk, s) { poly([[12, 0], [2, 2], [-8, 2.2], [-8, -2.2], [2, -2]], P.body, P.ink, 0.8);
+    for (const k of [1, -1]) poly([[-2, 2 * k], [-8, 6 * k], [-9, 6 * k], [-7, 2 * k]], P.dk, P.body, 0.6);
+    glow(-9, 0, 5, P.core, 0.6); circ(-8.5, 0, 1.2, P.core);
+    if (mk >= 1) line(9, 0, -6, 0, P.dk, 0.8);
+    if (mk >= 2) { lamp(-8.5, 6, P.core, s, 0, 0.6); lamp(-8.5, -6, P.core, s, 1, 0.6); lamp(10, 0, P.core, s, 2, 0.5); } },
+  shielded(P, mk, s) { const r = S.alive ? s.t * 0.8 : 0; circ(0, 0, 8, null, P.body, 4); circ(0, 0, 8, null, P.ink, 0.6);
+    for (let i = 0; i < (mk >= 1 ? 6 : 3); i++) { const a = r + i / (mk >= 1 ? 6 : 3) * 6.283; poly(ngon(4, 2, a, Math.cos(a) * 9.5, Math.sin(a) * 9.5), P.dk, P.body, 0.7); }
+    circ(0, 0, 3.5, P.dk, P.body, 0.8);
+    if (mk >= 2) core(P, 0, 0, 1.6, s); else circ(0, 0, 1.3, P.body); },
+  ranged(P, mk, s) { for (const a of [2.1, 4.18, 0]) { const x = Math.cos(a) * 9, y = Math.sin(a) * 9; line(0, 0, x, y, P.dk, 2); circ(x, y, 1.6, P.body); if (mk >= 1) lamp(x, y, P.core, s, a | 0, 0.5); }
+    poly(ngon(3, 6.5, 3.14), P.body, P.ink, 1);
+    barrel(0, 0, s, 11, 1.8, P, mk >= 2); circ(0, 0, 3.6, P.dk, P.body, 0.8); core(P, 0, 0, 1.2, s); },
+  splitter(P, mk, s) { for (const k of [1, -1]) { g.fillStyle = P.body; g.strokeStyle = P.ink; g.lineWidth = 1; g.beginPath(); g.roundRect(-10, k > 0 ? 1 : -9.5, 20, 8.5, 4); g.fill(); g.stroke();
+      if (mk >= 1) line(-6, 5.3 * k, 6, 5.3 * k, P.dk, 1); if (mk >= 2) { lamp(8, 5.3 * k, P.core, s, k > 0 ? 0 : 1, 0.6); lamp(-8, 5.3 * k, P.core, s, k > 0 ? 1 : 0, 0.6); } }
+    seam(P, mk, s, -9, 9);
+    for (const x of [-5, 5]) poly([[x - 1.4, -2.6], [x + 1.4, -2.6], [x + 1.4, 2.6], [x - 1.4, 2.6]], P.dk, P.hi, 0.6); },
+  piece(P, mk, s) { g.fillStyle = P.body; g.strokeStyle = P.ink; g.lineWidth = 0.9; g.beginPath(); g.roundRect(-6.5, -4.5, 13, 7, 3); g.fill(); g.stroke(); line(-5, 3, 5, 3, P.core, 1.2); if (mk >= 2) lamp(4.5, -1, P.core, s, 0, 0.5); }},
+
+ {name: 'D. Crystal', note: 'grown, not built: faceted shards, see-through, lit from inside. Today\'s diamond becomes the basic shard; later stages add facets and a bright heart.',
+  basic(P, mk, s) { const pts = mk ? [[11, 0], [2, 6.5], [-3, 7], [-8, 0], [-3, -7], [2, -6.5]] : [[11, 0], [0, 7], [-8, 0], [0, -7]];
+    poly(pts, rgba(P.body, 0.8), P.hi, 0.9); if (mk >= 2) core(P, 0.5, 0, 1.6, s);
+    for (const [x, y] of pts) line(mk >= 2 ? 0.5 : 0, 0, x, y, rgba(P.hi, mk ? 0.7 : 0.4), 0.5); },
+  fast(P, mk, s) { const pts = [[14, 0], [-1, 2.6], [-9, 0], [-1, -2.6]]; poly(pts, rgba(P.body, 0.8), P.hi, 0.8); line(14, 0, -9, 0, rgba(P.hi, 0.6), 0.5);
+    if (mk >= 1) for (const k of [1, -1]) poly([[-3, 2 * k], [-10, 4.5 * k], [-6, 1 * k]], rgba(P.body, 0.6), P.hi, 0.5);
+    if (mk >= 2) { glow(2, 0, 5, P.core, 0.6); circ(2, 0, 0.9, P.core); } },
+  shielded(P, mk, s) { const n = mk >= 1 ? 5 : 3, r = S.alive ? s.t * 0.4 : 0;
+    for (let i = 0; i < n; i++) { const a = r + i / n * 6.283; g.save(); g.rotate(a); poly([[10.5, 0], [5, 2.6], [3, 0], [5, -2.6]], rgba(P.body, 0.7), P.hi, 0.6); g.restore(); }
+    poly(ngon(6, 5, 0.5), rgba(P.dk, 0.9), P.hi, 0.9);
+    if (mk >= 2) core(P, 0, 0, 1.6, s); },
+  ranged(P, mk, s) { poly(ngon(3, 8.5, 3.14), rgba(P.body, 0.7), P.hi, 0.9); for (const [x, y] of ngon(3, 8.5, 3.14)) line(0, 0, x, y, rgba(P.hi, 0.5), 0.5);
+    g.save(); g.rotate(s.aim); poly([[11, 0], [3, 1.8], [-1, 0], [3, -1.8]], rgba(P.core, 0.75), P.hi, 0.6); if (mk >= 2) poly([[9, 0], [5, 0.9], [3, 0], [5, -0.9]], P.core); if (s.warn > 0) circ(11, 0, 0.8 + s.warn * 1.4, G.red); g.restore();
+    core(P, 0, 0, mk >= 1 ? 1.6 : 1.1, s); },
+  splitter(P, mk, s) { const zig = []; for (let i = 0; i <= 8; i++) zig.push([-10 + i * 2.5, i % 2 ? 0.9 : -0.9]);
+    for (const k of [1, -1]) { const shell = [[11, 0], [4, 9.5 * k], [-4, 9.5 * k], [-11, 0]]; poly(shell, rgba(P.body, 0.75), P.hi, 0.9);
+      for (const [x, y] of shell.slice(1, 3)) line(0, 0, x, y, rgba(P.hi, 0.4), 0.5); if (mk >= 2) lamp(0, 5.5 * k, P.core, s, k > 0 ? 0 : 1, 0.7); }
+    seam(P, mk, s, -10, 10, zig); },
+  piece(P, mk, s) { poly([[6, 0], [2, -5.5], [-2, -5.5], [-6, 0]], rgba(P.body, 0.75), P.hi, 0.8); line(-5.5, 0, 5.5, 0, P.core, 1.2); if (mk >= 2) circ(0, -2.5, 0.8, P.core); }},
+];
+// The splitter's seam (idea 50): it glows; Mk II and III glow brighter. Its hit points are 1 today, so "widens as it takes damage"
+// is shown as a seam that opens and pulses when Alive is on; s.seam > 0 opens it further (the moment before it splits).
+function seam(P, mk, s, x0, x1, pts) {
+  const pulse = S.alive ? 0.6 + 0.4 * Math.sin(s.t * 4 + s.seed) : 1, w = 0.8 + mk * 0.5 + (s.seam || 0) * 2.5;
+  g.save(); g.globalAlpha *= 0.5 * pulse; g.strokeStyle = P.core; g.lineWidth = w * 3; g.lineCap = 'round'; g.beginPath();
+  (pts || [[x0, 0], [x1, 0]]).forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); g.restore();
+  g.strokeStyle = mix(P.core, '#ffffff', 0.5); g.lineWidth = w; g.beginPath(); (pts || [[x0, 0], [x1, 0]]).forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
+}
+// Idea 48: the shield as a hex bubble that cracks after the first hit (the same in every family).
+function bubble(P, r, s) {
+  if (!s.shield) return;
+  const R = r + 5, hexes = ngon(6, R, 0.52);
+  if (s.shield === 2) {
+    poly(hexes, rgba(P.core, 0.08), rgba(P.core, 0.75), 1.2);
+    g.save(); path(hexes); g.clip(); g.strokeStyle = rgba(P.core, 0.18); g.lineWidth = 0.5;   // a honeycomb inside the bubble
+    for (let q = -3; q <= 3; q++) for (let k = -3; k <= 3; k++) { const x = q * 4.5, y = k * 5.2 + (q & 1) * 2.6; path(ngon(6, 2.6, 0, x, y)); g.stroke(); }
+    g.restore();
+  } else {   // cracked: broken edges, a few crack lines, and it flickers for a moment after the hit
+    const fresh = Math.max(0, 1 - (s.crackT || 9) / 0.4), fl = S.alive ? 0.55 + 0.25 * Math.sin(s.t * 23) : 0.7;
+    if (fresh) glow(0, 0, R + 4, P.core, 0.5 * fresh);
+    g.strokeStyle = rgba(P.core, fl); g.lineWidth = 1; g.lineCap = 'round';
+    const lerp = (u, v, f) => [u[0] + (v[0] - u[0]) * f, u[1] + (v[1] - u[1]) * f];
+    hexes.forEach((u, i) => { const v = hexes[(i + 1) % 6], [g0, g1] = i === 0 ? [0.2, 0.8] : i === 3 ? [0.45, 0.6] : [1, 1];   // two edges broken
+      g.beginPath(); g.moveTo(...u); g.lineTo(...lerp(u, v, g0)); if (g1 < 1) { g.moveTo(...lerp(u, v, g1)); g.lineTo(...v); } g.stroke(); });
+    const hitAt = lerp(hexes[0], hexes[1], 0.5); g.lineWidth = 0.6;   // cracks running from where the hit broke the bubble
+    const inA = Math.atan2(-hitAt[1], -hitAt[0]);
+    for (const [da, l] of [[0, 0.55], [-0.6, 0.4], [0.55, 0.35]]) { const a = inA + da; g.beginPath(); g.moveTo(...hitAt);
+      g.lineTo(hitAt[0] + Math.cos(a + 0.3) * R * l * 0.5, hitAt[1] + Math.sin(a + 0.3) * R * l * 0.5); g.lineTo(hitAt[0] + Math.cos(a) * R * l, hitAt[1] + Math.sin(a) * R * l); g.stroke(); }
+  }
+}
+
+const R = {basic: 9, fast: 7, shielded: 10, ranged: 9, splitter: 11, piece: 6};
+const TYPES = ['basic', 'fast', 'shielded', 'ranged', 'splitter', 'piece'];
+const TNAME = {basic: 'Basic', fast: 'Fast', shielded: 'Shielded', ranged: 'Ranged', splitter: 'Splitter', piece: 'Piece'};
+// draw one enemy of the family at (x, y), facing angle a (towards the player), size k
+function enemy(fam, type, x, y, a, k, mk, P, s) {
+  g.save(); g.translate(x, y); g.scale(k, k);
+  if (S.alive) { const w = Math.sin(s.t * 2.3 + s.seed) * 0.07; a += w; g.translate(Math.sin(s.t * 1.7 + s.seed) * 0.4, Math.cos(s.t * 1.3 + s.seed) * 0.4); }
+  g.rotate(a); fam[type](P, mk, s); if (type === 'shielded') bubble(P, R.shielded, s);
+  g.restore();
+  if (S.hit) { g.save(); g.translate(x, y); g.scale(k, k); circ(0, 0, R[type], null, rgba('#ffffff', 0.8), 0.6 / k * 1.5); g.restore(); }
+}
+
+// ---------- the player ship (Dart, as in the game), for scale in the field ----------
+function dart(x, y, h) { g.save(); g.translate(x, y); glow(0, 0, 20, G.amber, 0.3); g.rotate(h);
+  poly(sym([[12, 0], [4, 2.6], [-4, 6.5], [-8, 8.5], [-9.5, 8], [-8, 3], [-9, 0]]), G.hull, G.hullDk, 0.8); line(10, 0, -8, 0, G.amber, 1.2); ell(5, 0, 2.8, 1.4, '#24303f');
+  circ(0, 0, 2.2, G.hullDk, G.amber, 0.8); g.restore(); }
+
+
+// ---------- the shot styles ----------
+const MAXN = 6, MAXS = 3;
+const STYLE = [
+ {name: 'A. Amber to white-hot', note: 'the ramp of 4.12 as written: amber, gold, pale gold, white-hot; the core whitens as the count grows.',
+  look(n, d, p) { const f = n / MAXN, col = ['#ffb02e', '#ffbc38', '#ffc846', '#ffd45e', '#ffdf80', '#ffe9a8', '#fff3d0'][n];
+    return {col, core: mix(col, '#ffffff', 0.25 + 0.6 * f), edge: null, w: 2.5 + d * 0.7, bolt: d >= 3}; }},
+ {name: 'B. Pale with amber edge', note: 'a pale yellow-white body with a thin amber edge; the body goes white and the edge gold as the count grows.',
+  look(n, d, p) { const f = n / MAXN, edge = mix('#ffb02e', '#ffd870', f);
+    return {col: mix('#fff0b8', '#ffffff', f), core: '#ffffff', edge, glowCol: edge, w: 2.3 + d * 0.7, bolt: d >= 3}; }},
+ {name: 'C. Amber to orange plasma', note: 'amber deepens to orange (never as red as the enemy shots) with a white-hot core; thicker per damage step, a bolt already from 2.',
+  look(n, d, p) { const f = n / MAXN, col = mix('#ffb02e', '#ff8a1e', f);
+    return {col, core: mix(col, '#fff4e0', n ? 0.4 + 0.5 * f : 0), edge: null, w: 2.5 + d * 1.1, bolt: d >= 2}; }},
+];
+const GLOW_R = 9, GLOW_A = 0.35;
+// one shot, its head at (x, y), flying at angle a; n the ramp count (0..6), d damage and p pierce (0..3)
+function shot(st, x, y, a, n, d, p) {
+  n = Math.min(MAXN, n); d = Math.min(MAXS, d); p = Math.min(MAXS, p);
+  const L = STYLE[st].look(n, d, p), len = 8 + p * 3;
+  glow(x - Math.cos(a) * len / 2, y - Math.sin(a) * len / 2, GLOW_R, L.glowCol || L.col, GLOW_A);   // the same size at every level
+  g.save(); g.translate(x, y); g.rotate(a);
+  if (L.bolt) {   // a rounded plasma bolt with a bright core
+    const ry = L.w * 0.8;
+    if (L.edge) ell(-len / 2, 0, len / 2 + 0.7, ry + 0.7, L.edge);
+    ell(-len / 2, 0, len / 2, ry, L.col); ell(-len / 2 + len * 0.1, 0, len * 0.32, ry * 0.5, L.core);
+  } else {
+    if (L.edge) line(0, 0, -len, 0, L.edge, L.w + 1.4);
+    line(0, 0, -len, 0, L.col, L.w);
+    if (n || L.edge) line(-0.5, 0, -len + 1, 0, L.core, L.w * 0.4);
+  }
+  if (p) { const r = 0.8 + 0.35 * p; glow(0.5, 0, r * 3.5, L.core, 0.6); circ(0.5, 0, r, '#ffffff'); }   // pierce: a bright tip
+  g.restore();
+}
+function flash(st, x, y, a, n, d, f) {   // the muzzle flash, f from 1 (just fired) to 0
+  const L = STYLE[st].look(Math.min(MAXN, n), Math.min(MAXS, d), 0), c = L.glowCol || L.col;
+  g.save(); g.translate(x, y); g.rotate(a); g.globalAlpha = f;
+  glow(1, 0, 7, c, 0.85);
+  for (const [dx, dy, l] of [[1, 0, 5], [0.5, 0.8, 2.6], [0.5, -0.8, 2.6]]) line(0, 0, dx * l, dy * l, L.core, 1);
+  circ(0.5, 0, 1.8, L.core); g.restore();
+}
+
+// ---------- state ----------
+const S = {t: 0, view: 'compare', st: 0, rm: false, slow: false, years: 0, drift: true, alive: true, hit: false,
+  up: {fire: 0, damage: 0, pierce: 0, spread: 0}};
+const q = new URLSearchParams(location.search);
+S.st = Math.max(0, 'ABC'.indexOf((q.get('variant') || 'A').toUpperCase()));
+if (q.get('view') === 'field') S.view = 'field';
+if (q.get('ups')) q.get('ups').split(',').forEach((v, i) => S.up[['fire', 'damage', 'pierce', 'spread'][i]] = +v || 0);
+if (q.get('years')) S.years = +q.get('years');
+let dpr = 1, W = 0, H = 0, barH = 0;
+function fit() { dpr = devicePixelRatio || 1; barH = document.getElementById('bar').offsetHeight; W = innerWidth; H = innerHeight - barH;
+  cv.style.height = H + 'px'; cv.width = W * dpr; cv.height = H * dpr; }
+const count = () => S.up.fire + S.up.damage + S.up.pierce + S.up.spread;
+
+// ---------- compare view ----------
+const ROWS = [...Array.from({length: 7}, (_, n) => ({lab: 'n ' + n, n, d: 0, p: 0})),
+  ...[1, 2, 3].map(d => ({lab: 'dmg ' + d, n: d, d, p: 0})), ...[1, 2, 3].map(p => ({lab: 'prc ' + p, n: p, d: 0, p})),
+  {lab: 'max', n: 6, d: 3, p: 3}];
+function compare() {
+  g.fillStyle = G.space; g.fillRect(0, 0, W, H);
+  const k = Math.min(W, H) / 360, top = 74, bottom = 128, labW = 40, colW = (W - labW) / 3, rowH = (H - top - bottom) / ROWS.length, Z = Math.min(3, rowH / 6.5);
+  // the colours to stay clear of, at the same zoom: enemy teal, cyan, white-violet, a red enemy shot, a strike ring
+  g.font = '10px monospace'; g.fillStyle = G.dim; g.fillText('stay clear of:', 6, 14);
+  const P0 = pal(0), P1 = pal(500), P2 = pal(1000);
+  [[P0.body, 'teal'], [P1.body, 'cyan'], [P2.body, 'violet']].forEach(([c, l], i) => { const x = 18 + i * 52; circ(x, 32, 8, c); g.fillStyle = G.dim; g.fillText(l, x - 12, 54); });
+  glow(180, 32, 12, G.red, 0.5); circ(180, 32, 6, G.red); g.fillStyle = G.dim; g.fillText('enemy shot', 152, 54);
+  g.strokeStyle = G.amber; g.lineWidth = 2; g.setLineDash([5, 4]); g.beginPath(); g.arc(250, 32, 13, 0, 7); g.stroke(); g.setLineDash([]); g.fillText('strike', 234, 54);
+  for (let s = 0; s < 3; s++) {
+    const x0 = labW + s * colW;
+    g.fillStyle = s === S.st ? G.amber : G.text; g.font = 'bold 11px monospace'; g.fillText(STYLE[s].name.split('.')[0] + (s === S.st ? ' ◂' : ''), x0 + 6, top - 4);
+    ROWS.forEach((r, i) => {
+      const cy = top + rowH * (i + 0.5);
+      g.save(); g.translate(x0 + colW * 0.45, cy); g.scale(Z, Z); shot(s, 10, 0, 0, r.n, r.d, r.p); g.restore();   // zoomed
+      g.save(); g.translate(x0 + colW - 12, cy); g.scale(k, k); shot(s, 6, 0, 0, r.n, r.d, r.p); g.restore();      // game size
+    });
+  }
+  g.font = '10px monospace'; g.fillStyle = G.dim;
+  ROWS.forEach((r, i) => g.fillText(r.lab, 4, top + rowH * (i + 0.5) + 3));
+  g.strokeStyle = '#ffffff14'; g.lineWidth = 1; for (let s = 1; s < 3; s++) { g.beginPath(); g.moveTo(labW + s * colW, top - 14); g.lineTo(labW + s * colW, H - bottom); g.stroke(); }
+}
+
+// ---------- field view: the ship at game size fires at enemies of all four families ----------
+const F = {en: [], shots: [], eshots: [], flashes: [], cool: 0, spawnT: 0, id: 0, strike: null, strikeT: 2, aim: 0};
+const HP = {basic: 1, fast: 1, shielded: 2, ranged: 1, splitter: 1, piece: 1}, SPEED = {basic: 36, fast: 72, shielded: 32, ranged: 34, splitter: 30, piece: 52};
+const world = () => { const k = Math.min(W, H - 170) / 360; return {k, w: W / k, h: (H - 170) / k, oy: 0}; };
+function spawnEnemy(w, h, type, x, y) {
+  const types = ['basic', 'fast', 'shielded', 'ranged', 'splitter'];
+  type = type || types[Math.floor(Math.random() * types.length)];
+  if (x == null) { const side = Math.floor(Math.random() * 4), u = Math.random();
+    [x, y] = side === 0 ? [u * w, -14] : side === 1 ? [w + 14, u * h] : side === 2 ? [u * w, h + 14] : [-14, u * h]; }
+  F.en.push({id: F.id++, type, x, y, hp: HP[type], fam: Math.floor(Math.random() * 4), seed: Math.random() * 9, crackT: 9, fireT: 2 + Math.random() * 2});
+}
+function stepField(dt, w, h) {
+  const px = w / 2, py = h / 2;
+  F.spawnT -= dt; if (F.spawnT <= 0 && F.en.length < 8) { spawnEnemy(w, h); F.spawnT = 0.7; }
+  for (const e of F.en) { const a = Math.atan2(py - e.y, px - e.x), dist = Math.hypot(px - e.x, py - e.y);
+    if (dist > 70) { e.x += Math.cos(a) * SPEED[e.type] * dt; e.y += Math.sin(a) * SPEED[e.type] * dt; }
+    e.crackT += dt;
+    if (e.type === 'ranged') { e.fireT -= dt; if (e.fireT <= 0) { e.fireT = 3; F.eshots.push({x: e.x, y: e.y, vx: Math.cos(a) * 90, vy: Math.sin(a) * 90}); } } }
+  for (const b of F.eshots) { b.x += b.vx * dt; b.y += b.vy * dt; }
+  F.eshots = F.eshots.filter(b => Math.hypot(b.x - px, b.y - py) > 12);
+  // fire at the nearest enemy in range
+  let tgt = null, best = 230; for (const e of F.en) { const d = Math.hypot(e.x - px, e.y - py); if (d < best) { best = d; tgt = e; } }
+  if (tgt) F.aim = Math.atan2(tgt.y - py, tgt.x - px);
+  F.cool -= dt;
+  if (tgt && F.cool <= 0) {
+    F.cool = 0.42 * Math.pow(0.8, S.up.fire); const nB = 1 + S.up.spread;
+    for (let i = 0; i < nB; i++) { const a = F.aim + (i - (nB - 1) / 2) * 0.2, tx = px + Math.cos(a) * 9, ty = py + Math.sin(a) * 9;
+      F.shots.push({x: tx, y: ty, vx: Math.cos(a) * 330, vy: Math.sin(a) * 330, life: 230 / 330, pierce: S.up.pierce, hit: []});
+      F.flashes.push({x: tx, y: ty, a, t: 0}); }
+  }
+  for (const f of F.flashes) f.t += dt; F.flashes = F.flashes.filter(f => f.t < 0.05);
+  for (const b of F.shots) { b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
+    for (const e of F.en) { if (e.hp <= 0 || b.hit.includes(e.id) || Math.hypot(e.x - b.x, e.y - b.y) > R[e.type] + 3) continue;
+      b.hit.push(e.id); e.hp -= 1 + S.up.damage; e.crackT = 0;
+      if (e.hp <= 0 && e.type === 'splitter') { spawnEnemy(w, h, 'piece', e.x + 6, e.y); spawnEnemy(w, h, 'piece', e.x - 6, e.y); }
+      if (b.pierce-- <= 0) { b.life = 0; break; } } }
+  F.en = F.en.filter(e => e.hp > 0); F.shots = F.shots.filter(b => b.life > 0);
+  F.strikeT -= dt; if (F.strikeT <= 0) { F.strike = {x: px + (Math.random() - 0.5) * 220, y: py + (Math.random() - 0.5) * 220, t: 0}; F.strikeT = 4; }
+  if (F.strike) { F.strike.t += dt; if (F.strike.t > 2.2) F.strike = null; }
+}
+const STARS = (() => { let a = 7; const r = () => (a = (a * 16807) % 2147483647) / 2147483647; return Array.from({length: 90}, () => ({x: r(), y: r(), s: 0.5 + r() * 1.4})); })();
+function field(dt) {
+  const {k, w, h} = world();
+  stepField(dt, w, h);
+  g.fillStyle = G.space; g.fillRect(0, 0, W, H);
+  g.save(); g.scale(k, k);
+  for (const st of STARS) { g.fillStyle = rgba(G.star, S.rm ? 0.5 : 0.35 + 0.25 * Math.sin(S.t * 2 + st.x * 40)); g.fillRect(st.x * w, st.y * h, st.s, st.s); }
+  if (F.strike) { const s = F.strike;   // warning ring, then the blast
+    if (s.t < 1.5) { g.strokeStyle = rgba(G.amber, 0.5 + 0.4 * Math.sin(s.t * 12)); g.lineWidth = 1.5; g.setLineDash([5, 4]); g.beginPath(); g.arc(s.x, s.y, 34, 0, 7); g.stroke(); g.setLineDash([]); }
+    else { const f = 1 - (s.t - 1.5) / 0.7; glow(s.x, s.y, 46, G.amber, 0.6 * f); circ(s.x, s.y, 34, rgba(G.amber, 0.3 * f), rgba('#fff4e0', f), 2); } }
+  for (const b of F.eshots) { glow(b.x, b.y, 7, G.red, 0.4); circ(b.x, b.y, 3.5, G.red); }
+  const P = pal(S.years), mk = mkOf(S.years);
+  for (const e of F.en) enemy(FAM[e.fam], e.type, e.x, e.y, Math.atan2(h / 2 - e.y, w / 2 - e.x), 1, mk, P,
+    {t: S.t, seed: e.seed, aim: 0, warn: e.type === 'ranged' && e.fireT < 0.6 ? 1 - e.fireT / 0.6 : 0, shield: e.type === 'shielded' ? (e.hp >= 2 ? 2 : 1) : 0, crackT: e.crackT, seam: 0});
+  const n = count();
+  for (const b of F.shots) shot(S.st, b.x, b.y, Math.atan2(b.vy, b.vx), n, S.up.damage, S.up.pierce);
+  // the ship (Dart) with its barrels along the aim
+  dart(w / 2, h / 2, -Math.PI / 2);
+  const nB = 1 + S.up.spread;
+  for (let i = 0; i < nB; i++) { const a = F.aim + (i - (nB - 1) / 2) * 0.2; line(w / 2, h / 2, w / 2 + Math.cos(a) * 9, h / 2 + Math.sin(a) * 9, '#9a968e', 1.6 + S.up.damage * 0.4); }
+  if (!S.rm) for (const f of F.flashes) flash(S.st, f.x, f.y, f.a, n, S.up.damage, 1 - f.t / 0.05);
+  g.restore();
+  // the game-size preview strip under the field, zoomed x3, of the current upgrades
+  const y0 = H - 150; g.fillStyle = '#141924'; g.fillRect(0, y0 - 14, W, 52);
+  g.fillStyle = G.dim; g.font = '10px monospace'; g.fillText('these upgrades, x3:', 6, y0 + 4);
+  g.save(); g.translate(W * 0.62, y0 + 18); g.scale(3, 3); shot(S.st, 10, 0, 0, n, S.up.damage, S.up.pierce); if (!S.rm) flash(S.st, -12, 0, 0, n, S.up.damage, 0.9); g.restore();
+}
+
+// ---------- frame ----------
+let last = performance.now();
+function frame(now) { const dt = Math.min(0.05, (now - last) / 1000) * (S.slow ? 0.25 : 1); last = now; S.t += dt;
+  S.alive = !S.rm; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (S.view === 'compare') compare(); else field(dt);
+  info(); requestAnimationFrame(frame); }
+const $ = id => document.getElementById(id);
+function info() {
+  const n = count(), L = STYLE[S.st].look(Math.min(MAXN, n), Math.min(MAXS, S.up.damage), 0);
+  $('lab').textContent = STYLE[S.st].name;
+  $('info').textContent = (S.view === 'field' ? `count ${n} (ramp ${Math.min(MAXN, n)}/6), colour ${L.col}, width ${L.w.toFixed(1)}, length ${8 + Math.min(3, S.up.pierce) * 3}${L.bolt ? ', bolt' : ''}, years ${S.years}` : STYLE[S.st].note);
+}
+
+// ---------- controls ----------
+const UPN = {fire: 'Fire', damage: 'Dmg', pierce: 'Pierce', spread: 'Spread'};
+$('ups').innerHTML = Object.keys(UPN).map(u => `<span class="up"><button data-u="${u}" data-d="-1">−</button><b id="u-${u}"></b><button data-u="${u}" data-d="1">+</button></span>`).join('') + '<button id="reset">Reset</button>';
+const showUps = () => { for (const u in UPN) $('u-' + u).textContent = `${UPN[u]} ${S.up[u]}`; };
+$('ups').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'reset') for (const u in S.up) S.up[u] = 0; else S.up[b.dataset.u] = Math.max(0, Math.min(6, S.up[b.dataset.u] + +b.dataset.d)); showUps(); };
+const setS = d => { S.st = (S.st + d + 3) % 3; const url = new URL(location); url.searchParams.set('variant', 'ABC'[S.st]); history.replaceState(null, '', url); };
+$('prev').onclick = () => setS(-1); $('fwd').onclick = () => setS(1);
+const showView = () => { $('view').textContent = S.view === 'compare' ? 'View: Compare' : 'View: Field'; $('ups').style.display = S.view === 'field' ? '' : 'none'; $('yrs').style.display = S.view === 'field' ? '' : 'none'; fit(); };
+$('view').onclick = () => { S.view = S.view === 'compare' ? 'field' : 'compare'; showView(); };
+$('rm').onclick = () => { S.rm = !S.rm; $('rm').classList.toggle('on', S.rm); };
+$('slow').onclick = () => { S.slow = !S.slow; $('slow').textContent = S.slow ? 'Speed ¼×' : 'Speed 1×'; $('slow').classList.toggle('on', S.slow); };
+$('yrs').onclick = () => { S.years = S.years === 0 ? 500 : S.years === 500 ? 1000 : 0; $('yrs').textContent = 'Years ' + S.years; };
+$('yrs').textContent = 'Years ' + S.years;
+addEventListener('resize', fit); showUps(); showView(); requestAnimationFrame(frame);
+</script></body></html>
