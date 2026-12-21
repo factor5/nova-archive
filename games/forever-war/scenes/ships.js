@@ -157,30 +157,34 @@ export function drawShip(g, key, {x, y, h, aim, flame, up, t, still, dead}, K) {
   }
   // the turret (ideas 25 and 27): it aims; spread adds barrels, damage thickens them and the turret, pierce lengthens them
   // with a point, fire rate adds amber lights. The dead gun (idea 45) is grey and points along the nose (aim is h then).
-  const B = K.barrel, at = d.P(...v.turret), n = 1 + spread, len = B.len + pierce * B.perPierce, wd = B.w + damage * B.perDamage;
+  const B = K.barrel, at = d.P(...v.turret), wd = B.w + damage * B.perDamage;
   const gun = dead ? {outer: C.deadGunDk, inner: C.deadGun, tip: C.deadGun, base: C.deadGunDk, rim: C.deadGun, lights: C.deadGun}
     : {outer: vec ? c.trim : c.dark, inner: vec ? c.hull : mix(c.hull, WHITE, 0.3), tip: c.trim, base: vec ? c.hull : c.dark,
       rim: c.trim, lights: C.amber};
-  for (let i = 0; i < n; i++) {
-    const b = pen(g, at.x, at.y, aim + (i - (n - 1) / 2) * B.spread);
+  for (const {a, len, point} of barrels(spread, pierce, aim, B)) {
+    const b = pen(g, at.x, at.y, a);
     b.line(0, 0, len, 0, gun.outer, wd + 0.8); b.line(0, 0, len, 0, gun.inner, wd); b.circ(len, 0, wd * 0.45, {f: gun.tip});
-    if (pierce) b.poly([[len, -wd / 2], [len + B.point + pierce * B.pointPerPierce, 0], [len, wd / 2]], {f: gun.tip});
+    if (point) b.poly([[len, -wd / 2], [len + point, 0], [len, wd / 2]], {f: gun.tip});
   }
   const turret = pen(g, at.x, at.y, aim);
   turret.circ(0, 0, B.base + damage * B.basePerDamage, {f: gun.base, s: gun.rim, lw: 0.8});
   for (let i = 0; i < rate; i++) turret.circ((i - 1) * B.lightGap, 0, B.light, {f: gun.lights});
 }
 
+/* The turret's barrels with spread and pierce steps (already capped at K.steps), aimed at aim: [{a, len, point}], a the
+   barrel's angle, len its length, point the length of pierce's point past it (0: none). B: K.barrel. drawShip() draws them
+   and barrelTips() finds their tips from the same list, so the muzzle flash stays on the barrels. */
+function barrels(spread, pierce, aim, B) {
+  const n = 1 + spread, len = B.len + pierce * B.perPierce, point = pierce ? B.point + pierce * B.pointPerPierce : 0;
+  return Array.from({length: n}, (_, i) => ({a: aim + (i - (n - 1) / 2) * B.spread, len, point}));
+}
+
 /* Where ship key's barrel tips are, drawn at (x, y) with heading h, turret angle aim and upgrade counts up, as drawShip()
    draws them (past pierce's point): [{x, y, a}], a the barrel's angle. For the muzzle flash (README 4.12). */
 export function barrelTips(key, {x, y, h, aim, up}, K) {
-  const B = K.barrel, u = k => Math.min(K.steps, up[k] || 0), spread = u('spread'), pierce = u('pierce');
-  const at = pen(null, x, y, h).P(...BY_KEY[key].turret), n = 1 + spread;
-  const len = B.len + pierce * B.perPierce + (pierce ? B.point + pierce * B.pointPerPierce : 0);
-  return Array.from({length: n}, (_, i) => {
-    const a = aim + (i - (n - 1) / 2) * B.spread;
-    return {x: at.x + Math.cos(a) * len, y: at.y + Math.sin(a) * len, a};
-  });
+  const u = k => Math.min(K.steps, up[k] || 0), at = pen(null, x, y, h).P(...BY_KEY[key].turret);
+  return barrels(u('spread'), u('pierce'), aim, K.barrel).map(({a, len, point}) =>
+    ({x: at.x + Math.cos(a) * (len + point), y: at.y + Math.sin(a) * (len + point), a}));
 }
 
 /* A canvas version of the pen's Graphics (README 4.10, the Ship stepper): the few calls pen() and drawShip() make, on a 2D

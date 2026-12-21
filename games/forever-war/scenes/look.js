@@ -28,7 +28,7 @@ export const ENEMY = {
    ../tuning.js: today's amber, gold, pale gold, white-hot. Never the enemy teal (nor its drift), the enemy shots' red or the
    stasis violet. white: what the core is mixed towards, and the pierce tip. */
 export const SHOT = {
-  ramp: [0xffb02e, 0xffbc38, 0xffc846, 0xffd45e, 0xffdf80, 0xffe9a8, 0xfff3d0],
+  ramp: [C.amber, 0xffbc38, 0xffc846, 0xffd45e, 0xffdf80, 0xffe9a8, 0xfff3d0],
   white: 0xffffff,
 };
 export const css = n => '#' + n.toString(16).padStart(6, '0');

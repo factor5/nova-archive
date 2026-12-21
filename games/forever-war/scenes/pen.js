@@ -28,6 +28,13 @@ export function pen(g, ox, oy, a, k = 1, al = 1) {
       const p = P(x1, y1), q = P(x2, y2);
       g.lineStyle(lw * k, c, sa * al); g.lineBetween(p.x, p.y, q.x, q.y);
     },
+    /* A soft glow of radius r: three see-through circles, about alpha a at the middle (the prototypes' radial gradient;
+       small, so cheap to fill, and no glow image from the field's pool). */
+    glow(x, y, r, c, a) {
+      const p = P(x, y);
+      g.fillStyle(c, a / 3 * al);
+      for (const f of [1, 0.66, 0.33]) g.fillCircle(p.x, p.y, r * f * k);
+    },
     /* An open line through pts. */
     path(pts, c, lw, sa = 1) {
       g.lineStyle(lw * k, c, sa * al); g.strokePoints(pts.map(([x, y]) => P(x, y)), false);
