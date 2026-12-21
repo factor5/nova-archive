@@ -227,7 +227,7 @@ export function fieldScene(Phaser, view) {
       const fl = flames(key, st, K), F = K.shade.flame;
       fl.slice(0, 2).forEach(({x, y, L, w}, i) => {
         const {bloom, flame} = this.flameImgs[i], r = w * F.bloom;
-        bloom.setPosition(x, y).setDisplaySize(r * 2, r * 2).setTint(mix(SKY.light, SKY.thruster, 0.5)).setAlpha(F.bloomA).setVisible(true);
+        bloom.setPosition(x, y).setDisplaySize(r * 2, r * 2).setTint(SKY.light).setAlpha(F.bloomA).setVisible(true);
         flame.setPosition(x, y).setRotation(st.h).setDisplaySize(L * (FLAME_LEN + FLAME_PAD), w * (2 + 2 * FLAME_PAD)).setVisible(true);
       });
       drawNozzles(this.shipUnder, key, st, K);

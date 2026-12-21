@@ -307,7 +307,6 @@ export function barrelTips(key, {x, y, h, aim, up}, K) {
 
 /* A canvas version of the pen's Graphics (README 4.10, the Ship stepper): the few calls pen() and the per-frame drawing make, on a 2D
    canvas context, so the Settings picture draws from the same designs as the field. */
-const css = rgba;
 function canvasGraphics(ctx) {
   const path = (pts, close) => {
     ctx.beginPath();
@@ -316,8 +315,8 @@ function canvasGraphics(ctx) {
   };
   const arc = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); };
   return {
-    fillStyle(c, a = 1) { ctx.fillStyle = css(c, a); },
-    lineStyle(w, c, a = 1) { ctx.lineWidth = w; ctx.strokeStyle = css(c, a); },
+    fillStyle(c, a = 1) { ctx.fillStyle = rgba(c, a); },
+    lineStyle(w, c, a = 1) { ctx.lineWidth = w; ctx.strokeStyle = rgba(c, a); },
     fillPoints(pts, close) { path(pts, close); ctx.fill(); },
     strokePoints(pts, close) { path(pts, close); ctx.stroke(); },
     fillCircle(x, y, r) { arc(x, y, r); ctx.fill(); },
@@ -335,11 +334,11 @@ export function drawShipPicture(cv, key, K) {
   ctx.setTransform(s, 0, 0, s, cv.width / 2, cv.height / 2);
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   if (!BY_KEY[key]) {   // Random: a faint plate with a question mark (the prototype's)
-    ctx.strokeStyle = css(C.amber, 0.35); ctx.lineWidth = 1.4;
+    ctx.strokeStyle = rgba(C.amber, 0.35); ctx.lineWidth = 1.4;
     ctx.strokeRect(-6, -9, 12, 18);
-    ctx.strokeStyle = css(C.amber, 1);
+    ctx.strokeStyle = rgba(C.amber, 1);
     ctx.stroke(new Path2D('M-3.5 -3.5 a3.5 3.5 0 1 1 3.5 3.5 v2.5'));
-    ctx.fillStyle = css(C.amber, 1); ctx.beginPath(); ctx.arc(0, 6, 0.9, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = rgba(C.amber, 1); ctx.beginPath(); ctx.arc(0, 6, 0.9, 0, Math.PI * 2); ctx.fill();
     return;
   }
   // the same parts as the field, in its order, painted straight onto the canvas (s: canvas pixels per ship unit)
@@ -348,7 +347,7 @@ export function drawShipPicture(cv, key, K) {
   ctx.save(); ctx.rotate(up); paintHull(ctx, key, {}, K, s); ctx.restore();
   drawGuns(g, key, st, K, (x, y, r, c, a) => {   // the nav lights' halos, added
     const gr = ctx.createRadialGradient(x, y, 0, x, y, r);
-    gr.addColorStop(0, css(c, a)); gr.addColorStop(1, css(c, 0));
+    gr.addColorStop(0, rgba(c, a)); gr.addColorStop(1, rgba(c, 0));
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gr; ctx.fillRect(x - r, y - r, 2 * r, 2 * r); ctx.restore();
   });
   const at = turretAt(key, 0, 0, up);
