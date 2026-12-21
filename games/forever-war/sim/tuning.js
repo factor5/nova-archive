@@ -34,7 +34,7 @@ export default {
     r: 34, warn: 1.2, live: 1,            // radius; seconds warning, then seconds live
     first: 4, every: 8, min: 3.5,         // first volley this far into a tour; then every / (1 + years/fasterYears), never below min
     fasterYears: 1200,                    // volleys come twice as often at this many years
-    perTours: 3, max: 4,                  // one more strike a volley every perTours tours, at most max (the aimed one counts)
+    perTours: 3, maxStrikes: 4,           // one more strike a volley every perTours tours, at most maxStrikes (the aimed one counts)
     scatter: 90,                          // the aimed strike's centre lands up to this far from the player
   },
 

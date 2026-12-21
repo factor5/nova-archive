@@ -41,14 +41,14 @@ test('a volley in the first tour has one strike, aimed near the player, however 
 
 test('more strikes join the volley as the tours go on, up to the cap, and the first is still the aimed one (README 4.15)', () => {
   const counts = [];
-  for (let tour = 1; tour <= 40; tour++) {
+  for (let tour = 1; tour <= K.perTours * K.maxStrikes + 3; tour++) {   // past the tour where the cap is reached
     const v = volley(inTour(base(), tour)).state;
     assert.ok(aimed(v), `tour ${tour}: one strike aimed near the player`);
     counts.push(v.strikes.length);
   }
   for (let i = 1; i < counts.length; i++) assert.ok(counts[i] >= counts[i - 1], 'never fewer in a later tour');
   assert.ok(counts.some(n => n > 1), 'more strikes come');
-  assert.ok(Math.max(...counts) === K.max && counts.at(-1) === K.max, 'up to the cap, and never more');
+  assert.ok(Math.max(...counts) === K.maxStrikes && counts.at(-1) === K.maxStrikes, 'up to the cap, and never more');
 });
 
 test('a strike warns first: no harm while warning, even on the player', () => {

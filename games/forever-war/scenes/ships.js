@@ -176,6 +176,7 @@ export function drawShip(g, key, {x, y, h, aim, flame, up, t, still, dead}, K) {
    and barrelTips() finds their tips from the same list, so the muzzle flash stays on the barrels. */
 function barrels(spread, pierce, aim, B) {
   const n = 1 + spread, len = B.len + pierce * B.perPierce, point = pierce ? B.point + pierce * B.pointPerPierce : 0;
+  // fanned evenly round the aim on purpose: the shots fly straight first (sim), the barrels stay as they were (README 4.15)
   return Array.from({length: n}, (_, i) => ({a: aim + (i - (n - 1) / 2) * B.spread, len, point}));
 }
 

@@ -201,13 +201,13 @@ const WARN_TICKS = Math.round(T.strike.warn / TICK), END_TICKS = WARN_TICKS + Ma
 export const isLive = k => k.ticks >= WARN_TICKS;
 export const strikeAge = k => k.ticks * TICK;   // seconds since the strike showed (the scenes draw the warning from it)
 
-/* A volley: one strike aimed near the player, plus one random strike for every perTours tours passed, max in all (README 4.15). */
+/* A volley: one strike aimed near the player, plus one random strike for every perTours tours passed, maxStrikes in all (README 4.15). */
 function volley(s, r, ev) {
   const K = T.strike, p = s.player;
   const a = r.float() * Math.PI * 2, d = K.scatter * Math.sqrt(r.float());   // evenly over the disc round the player
   const at = [{x: clamp(p.x + Math.cos(a) * d, 0, s.w), y: clamp(p.y + Math.sin(a) * d, 0, s.h)}];
-  const n = Math.min(K.max, 1 + Math.floor((s.tour - 1) / K.perTours)) - 1;
-  for (let i = 0; i < n; i++) at.push({x: r.float() * s.w, y: r.float() * s.h});
+  const total = Math.min(K.maxStrikes, 1 + Math.floor((s.tour - 1) / K.perTours));
+  for (let i = 1; i < total; i++) at.push({x: r.float() * s.w, y: r.float() * s.h});
   for (const k of at) s.strikes.push({x: k.x, y: k.y, ticks: 0});
   ev.push({type: 'volleyShown', strikes: at.length});
 }
