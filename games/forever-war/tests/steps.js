@@ -10,6 +10,7 @@ import { state, phase, startPlaying, frames, waitGame, setting, FAST, FRAME } fr
 import T from '../sim/tuning.js';
 import { shipFor } from '../scenes/ships.js';
 import { FAMILIES, familyFor } from '../scenes/enemies.js';
+import { gaugeCounts } from '../frame.js';
 
 /** Page time a whole run may take: longer than one condition usually needs. The game runs on the page clock the test owns
  *  (CLOCKED in tests/steps/games.js), so the waits below advance game time as they check. */
@@ -225,4 +226,52 @@ Given(/^the run meets the enemy family its seed picks$/, async ({ env }) => {
   const s = await state(env);
   expect(FAMILIES, `seed ${s.seed}`).toContain(s.family);
   expect(s.family, `seed ${s.seed}`).toBe(familyFor(s.seed));
+});
+
+// ---------------------------------------------------------------- the frame that reacts to play (README 4.13)
+// frame.js fills the engine's strip: lamps (.ltf-lamp, data-lamp on, off or socket), the counter's digits (.ltf-cell) and the
+// gauge's segments (.ltf-bar.you i.on, .ltf-bar.foe i.on). The wiring to the state, not how any of it looks.
+const lit = env => env.page.locator('#gStrip .ltf-lamp[data-lamp=on]').count();
+
+Given(/^the armour lamps show the player's armour(, one fewer than before)?$/, async ({ env }, fewer) => {
+  const s = await state(env);
+  await expect(env.page.locator('#gStrip .ltf-lamp')).toHaveCount(T.armourMax);
+  expect(await lit(env), JSON.stringify(brief(s))).toBe(s.player.armour);
+  if (fewer) expect(s.player.armour, JSON.stringify(brief(s))).toBe(env.lit0 - 1);
+  env.lit0 = s.player.armour;
+});
+
+/** Normal speed: the red edge lasts a moment of play time, which one frame at test speed 30 would step over. A player standing
+ *  still may get through a tour untouched, so the test player walks into the nearest strike (README 4.8) until it is hit. */
+Given(/^I walk into a strike until an armour hit$/, async ({ env }) => {
+  const hitShown = () => document.getElementById('gameRoot').hasAttribute('data-hit');
+  for (const end = Date.now() + RUN; Date.now() < end;) {
+    const ok = await waitGame(env, () => document.getElementById('gameRoot').hasAttribute('data-hit')
+      || (window.__gameState().strikes || []).length > 0, null, RUN, FRAME);
+    if (await env.page.evaluate(hitShown)) return;
+    const s = await state(env);
+    expect(ok && !s.end, `no strike and no hit: ${JSON.stringify(brief(s))}`).toBe(true);
+    const p = s.player, k = s.strikes.reduce((a, b) => (Math.hypot(b.x - p.x, b.y - p.y) < Math.hypot(a.x - p.x, a.y - p.y) ? b : a));
+    const d = Math.hypot(k.x - p.x, k.y - p.y), keys = d > 4 ? KEYS((k.x - p.x) / d, (k.y - p.y) / d) : [];
+    for (const key of keys) await env.page.keyboard.down(key);
+    await frames(env, 2);
+    for (const key of keys) await env.page.keyboard.up(key);
+  }
+  throw new Error(`no armour hit: ${JSON.stringify(brief(await state(env)))}`);
+});
+
+/** The digits roll a flap at a time (page time), so wait for them to settle on the score. */
+Given(/^the years counter in the frame rolls to the score$/, async ({ env }) => {
+  const years = (await state(env)).years;
+  const want = String(years).padStart(5, '0');
+  const ok = await waitGame(env, want => [...document.querySelectorAll('#gStrip .ltf-cell')].map(c => c.textContent).join('') === want, want);
+  const got = await env.page.locator('#gStrip .ltf-cell').allTextContents();
+  expect(ok, `counter ${got.join('')}, years ${years}`).toBe(true);
+});
+
+Given(/^the tech-gap gauge shows the upgrades taken and the years$/, async ({ env }) => {
+  const s = await state(env);
+  const want = gaugeCounts(Object.values(s.upgrades).reduce((a, b) => a + b, 0), s.years);
+  await expect(env.page.locator('#gStrip .ltf-bar.you i.on')).toHaveCount(want.you);
+  await expect(env.page.locator('#gStrip .ltf-bar.foe i.on')).toHaveCount(want.foe);
 });

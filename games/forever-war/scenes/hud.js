@@ -17,8 +17,8 @@ export function hudScene(Phaser, view) {
       const d = view.dpr();
       const text = (x, y, size, color) => this.add.text(x, y, '', {fontFamily: FONT, fontSize: size + 'px', color: css(color), resolution: d});
       this.g = this.add.graphics();
-      this.tourText = text(EDGE, EDGE + 18, 12, C.dim);
-      this.bladeText = text(EDGE, EDGE + 34, 12, C.stasisLine).setText(W.HUD.blade);
+      this.tourText = text(EDGE, EDGE, 12, C.dim);
+      this.bladeText = text(EDGE, EDGE + 16, 12, C.stasisLine).setText(W.HUD.blade);
       this.banner = text(0, 0, 22, C.text).setOrigin(0.5, 0.5).setAlign('center');
       this.travelText = text(0, 0, 14, C.dim).setOrigin(0.5, 0.5).setAlign('center');
       this.refit = () => {
@@ -37,11 +37,7 @@ export function hudScene(Phaser, view) {
     update() {
       const s = view.get(), g = this.g, fight = s.mode === 'fight';
       g.clear();
-      // armour, tour and time left, the weapon
-      for (let i = 0; i < Math.max(s.player.armour, 0); i++) {
-        g.fillStyle(C.amber, 1); g.fillRoundedRect(EDGE + i * 16, EDGE, 12, 12, 2);
-        g.lineStyle(1.5, C.ink, 1); g.strokeRoundedRect(EDGE + i * 16, EDGE, 12, 12, 2);
-      }
+      // tour and time left, the weapon (the armour shows only in the frame's lamps, README 4.13)
       this.set(this.tourText, W.HUD.tour(s.tour, fight ? Math.max(0, Math.ceil(T.tourSeconds - s.tourT)) : null));
       this.bladeText.setVisible(fight && s.stasis);
       // the tour banner at the start of each tour

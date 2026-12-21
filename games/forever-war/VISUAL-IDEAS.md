@@ -14,7 +14,7 @@ An idea marked **DONE** is built and one marked **DECIDED** is decided but not b
 | D (24 to 29), player ship | Decided in the player's ship Q&A (2026-12-19 to 2026-12-20, `README.md` 4.10): all six, on ten ship designs from a prototype, and 45 (the dead gun in stasis: pointing forward, grey, no cross). Build 1 (the ten ships with Random per run, all six ideas and 45) built 2026-12-20; the Settings row and the banner name are next |
 | H (46 to 53), enemies | Decided 2026-12-20 (`README.md` 4.11): all eight, on four enemy families from a prototype, one family per run at random from the seed; built 2026-12-20 |
 | F (35 to 37), shots | Decided 2026-12-21 (`README.md` 4.12): glow, muzzle flash, and colour and shape by the shot upgrades (37 widened by the author to all shot upgrades); from a prototype of three shot styles the author picked A (amber → gold → white-hot); built 2026-12-21 |
-| A (1 to 9), frame | Decided 2026-12-21 (`README.md` 4.13): all nine, layout C from a prototype (a row under the top bar: lamps, counter, bar gauge); lamps replace the HUD's armour squares, the counter replaces the top bar's years; an engine hook first, then the build |
+| A (1 to 9), frame | Decided 2026-12-21 (`README.md` 4.13): all nine, layout C from a prototype (a row under the top bar: lamps, counter, bar gauge); lamps replace the HUD's armour squares, the counter replaces the top bar's years; an engine hook first, then the build. **Built** 2026-12-21 |
 | The postponed ideas (below) | Their trigger, the next playtest, has come; the author's call is still open, except P2, taken out of waiting on 2026-12-21 (35) |
 | Everything else | Not picked yet |
 
@@ -32,15 +32,15 @@ Listed in `POSTPONED.md` (P2 taken out on 2026-12-21), waiting for the next play
 - P9. Strikes that hurt enemies too, so the player can lure enemies into them
 
 ## A. Frame around the play area (`frame.css`)
-1. **S** The top bar's hazard stripes slowly scroll, like a moving belt.
-2. **S** The collapsar spirals in the corners slowly rotate, and spin fast for a moment at each jump.
-3. **S** Small stencilled serial numbers and markings on the steel plate (made-up codes, no book names).
-4. **M** Lamps in the frame show the armour: one per point, and a lamp goes dark on a hit.
-5. **S** The frame's amber edge flashes red when the player is hit.
-6. **S** The frame tints violet in a stasis tour, so the rule shows outside the field too.
-7. **M** A "years at home" counter in the frame, like an old split-flap display, rolling over at each jump.
-8. **S** Scratches and wear on the steel that grow with each tour.
-9. **M** A tech-gap gauge in the frame: the player's tier against the enemy's.
+1. **DONE** **S** The top bar's hazard stripes slowly scroll, like a moving belt.
+2. **DONE** **S** The collapsar spirals in the corners slowly rotate, and spin fast for a moment at each jump.
+3. **DONE** **S** Small stencilled serial numbers and markings on the steel plate (made-up codes, no book names).
+4. **DONE** **M** Lamps in the frame show the armour: one per point, and a lamp goes dark on a hit.
+5. **DONE** **S** The frame's amber edge flashes red when the player is hit.
+6. **DONE** **S** The frame tints violet in a stasis tour, so the rule shows outside the field too.
+7. **DONE** **M** A "years at home" counter in the frame, like an old split-flap display, rolling over at each jump.
+8. **DONE** **S** Scratches and wear on the steel that grow with each tour.
+9. **DONE** **M** A tech-gap gauge in the frame: the player's tier against the enemy's.
 
 ## B. Menus and panels (start, pause, settings, game over)
 The panel layout is the shared shell's (`engine/shell.js`) and the same for every game; these change only the look, through this game's `frame.css`.

@@ -27,6 +27,7 @@ Feature: Long Tour (The Forever War)
     Given I am playing "Long Tour" fast from the The Forever War book page
     When I survive the first tour
     Then the jump card adds between 20 and 300 years to the score
+    And the years counter in the frame rolls to the score
     When I pick upgrade 1
     And I hold my ground until the run ends
     Then the game over screen shows the score and "Play again"
@@ -41,12 +42,14 @@ Feature: Long Tour (The Forever War)
     And I tap the second upgrade card
     Then that upgrade is applied
     And tour 2 is under way
+    And the tech-gap gauge shows the upgrades taken and the years
 
   @GM-29
   Scenario: A stasis tour swaps the rifle for the blade
     Given I am playing "Long Tour" very fast with seed 6 from the The Forever War book page
     When I survive until tour 3
     Then tour 3 is a stasis field and the weapon is the blade
+    And the game screen is marked "stasis"
 
   @GM-30 @mobile
   Scenario: Turning the phone during a run keeps the game going
@@ -54,6 +57,7 @@ Feature: Long Tour (The Forever War)
     When I turn the phone to landscape
     Then the tour goes on with the player on the screen
     And the play area fills the wider screen
+    And the frame's strip shows right of the play area
 
   @GM-31
   Scenario: Key moments play their sound and vibrate
@@ -102,6 +106,15 @@ Feature: Long Tour (The Forever War)
   Scenario: A run meets one enemy family, picked from the seed
     Given I am playing "Long Tour" from the The Forever War book page
     Then the run meets the enemy family its seed picks
+
+  @GM-126 @mobile
+  Scenario: An armour hit puts out a lamp in the frame and marks it
+    Given I am playing "Long Tour" from the The Forever War book page
+    Then the frame's strip shows under the top bar
+    And the armour lamps show the player's armour
+    When I walk into a strike until an armour hit
+    Then the armour lamps show the player's armour, one fewer than before
+    And the game screen is marked "hit"
 
   @GM-32 @manual
   Scenario: Playtest on the phone (Motorola Edge 30)

@@ -4,26 +4,37 @@
 .game-forever-war{
   --f-ink:#07090d; --f-steel:#2a3039; --f-steel2:#3b434f; --f-rivet:#6b7684; --f-amber:#ffb02e; --f-white:#e8eaee;
   --f-dim:#969eaa; --f-warn:#ff5a5a; --f-card:#262c38;   /* the canvas palette's (scenes/look.js) colours the jump card uses */
+  --f-violet:#b496e6; --f-teal:#60d6c4;   /* the stasis line and the enemy teal (scenes/look.js), for the frame's instruments */
   background:var(--f-steel) linear-gradient(180deg,rgba(255,255,255,.04),rgba(0,0,0,.18));color:var(--f-white)}
 
-/* top bar: amber and black hazard stripes along the bottom edge; stencil-style capitals */
-.game-forever-war .gbar{position:relative;background:linear-gradient(180deg,var(--f-steel2),var(--f-steel));margin-bottom:10px}
-.game-forever-war .gbar::after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:8px;pointer-events:none;
-  background:repeating-linear-gradient(135deg,var(--f-amber) 0 8px,var(--f-ink) 8px 16px)}
+/* top bar: amber and black hazard stripes along the bottom edge; stencil-style capitals. The stripes scroll slowly like a moving
+   belt (README 4.13, idea 1); with the instrument row filled they run under the row instead (see the frame's instruments below). */
+.game-forever-war .gbar{position:relative;background:linear-gradient(180deg,var(--f-steel2),var(--f-steel));margin-bottom:10px;z-index:3}
+.game-forever-war .gbar::after,.game-forever-war .gstrip::after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:8px;pointer-events:none;
+  background:repeating-linear-gradient(135deg,var(--f-amber) 0 8px,var(--f-ink) 8px 16px);background-size:22.63px 8px;   /* one stripe pair along the row */
+  animation:ltf-belt 3s linear infinite}
+@keyframes ltf-belt{to{background-position:22.63px 0}}
+.game-forever-war .gscore>span:first-child{display:none}   /* the years: the frame's split-flap counter shows them (README 4.13) */
 .game-forever-war .gtitle{font-family:'Stencil','Impact','Arial Narrow Bold','Arial Black',sans-serif;text-transform:uppercase;letter-spacing:.18em;color:var(--f-amber);text-align:center}
 .game-forever-war .gbar .gbtn{background:transparent;color:var(--f-amber);border-color:var(--f-amber)}
 .game-forever-war .gscore{color:var(--f-white)}
 @media (max-width:480px){.game-forever-war .gtitle{letter-spacing:.08em}}
 
-/* frame around the play area: riveted steel plate */
+/* frame around the play area: riveted steel plate, with stencilled serials on the steel (idea 3: made-up codes) */
 .game-forever-war .gframe{margin:0 6px 6px;padding:10px;border-radius:3px;
-  background:var(--f-steel2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Crect width='24' height='24' fill='%233b434f'/%3E%3Cpath d='M0 23.5H24M23.5 0V24' stroke='%232a3039' stroke-width='1'/%3E%3Ccircle cx='12' cy='12' r='2.2' fill='%236b7684' stroke='%2307090d' stroke-width='.8'/%3E%3C/svg%3E") repeat;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='9'%3E%3Ctext x='0' y='7.5' font-family='Impact,Arial Narrow,sans-serif' font-size='7' letter-spacing='1.3' fill='%2307090d' fill-opacity='.6'%3EHX-0417 / HULL 3B%3C/text%3E%3C/svg%3E") left 34px bottom 0 no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='9'%3E%3Ctext x='80' y='7.5' text-anchor='end' font-family='Impact,Arial Narrow,sans-serif' font-size='7' letter-spacing='1.3' fill='%2307090d' fill-opacity='.6'%3ECL-7 / 22-K%3C/text%3E%3C/svg%3E") right 34px top 1px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Crect width='24' height='24' fill='%233b434f'/%3E%3Cpath d='M0 23.5H24M23.5 0V24' stroke='%232a3039' stroke-width='1'/%3E%3Ccircle cx='12' cy='12' r='2.2' fill='%236b7684' stroke='%2307090d' stroke-width='.8'/%3E%3C/svg%3E") repeat,var(--f-steel2);
   box-shadow:inset 0 0 0 1px var(--f-ink),0 0 0 1px var(--f-rivet)}
-.game-forever-war .gstage{box-shadow:0 0 0 2px var(--f-amber),0 0 0 4px var(--f-ink),inset 0 0 24px rgba(0,0,0,.6)}
+.game-forever-war .gstage{z-index:2;box-shadow:0 0 0 2px var(--f-amber),0 0 0 4px var(--f-ink),inset 0 0 24px rgba(0,0,0,.6);transition:box-shadow .15s}
 
-/* corners: a small collapsar spiral */
-.game-forever-war .gc{display:block;position:absolute;width:30px;height:30px;z-index:2;pointer-events:none;
+/* corners: a small collapsar spiral, turning slowly and spinning fast for a moment at each jump (idea 2) */
+.game-forever-war .gc{display:block;position:absolute;width:30px;height:30px;z-index:3;pointer-events:none}
+.game-forever-war[data-jump] .gc{animation:ltf-spin .9s cubic-bezier(.2,.7,.3,1)}   /* as long as tuning.js frame.jumpSeconds */
+.game-forever-war .gc::before{content:"";display:block;width:100%;height:100%;animation:ltf-turn 14s linear infinite;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Ccircle cx='15' cy='15' r='13' fill='%2307090d' stroke='%23ffb02e' stroke-width='1.4'/%3E%3Cpath d='M15 15 m0 -2 a2 2 0 1 1 -2 2 a4 4 0 0 1 4 -4 a6 6 0 0 1 6 6 a8 8 0 0 1 -8 8 a10 10 0 0 1 -10 -10' fill='none' stroke='%23e8eaee' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
+@keyframes ltf-turn{to{transform:rotate(360deg)}}
+@keyframes ltf-spin{to{transform:rotate(1080deg)}}
 .game-forever-war .gc.tl{left:-6px;top:-6px}.game-forever-war .gc.tr{right:-6px;top:-6px}
 .game-forever-war .gc.bl{left:-6px;bottom:-6px}.game-forever-war .gc.br{right:-6px;bottom:-6px}
 
@@ -83,3 +94,104 @@
 .game-forever-war .lts-dots button{width:16px;height:18px;padding:0;border:0;background:none;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .game-forever-war .lts-dots button::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--f-rivet)}
 .game-forever-war .lts-dots button[aria-pressed=true]::before{background:var(--f-amber)}
+
+/* ---------------------------------------------------------------- the frame that reacts to play (README 4.13, frame.js)
+   Layout C: an instrument row under the top bar (the engine's strip), the lamps on the left, the counter in the middle and the
+   gauge on the right, with the moving stripes under it; on a phone on its side a narrow column right of the play area. The
+   marks frame.js sets: data-hit, data-stasis, data-jump, data-tour, data-armour. Every size and speed is a first guess. */
+.game-forever-war .gbar:has(+.gstrip:not(:empty)){margin-bottom:0}
+.game-forever-war .gbar:has(+.gstrip:not(:empty))::after{display:none}
+.game-forever-war .gstrip{position:relative;z-index:3;justify-content:space-between;gap:8px;padding:3px 12px 5px;margin-bottom:10px;
+  background:var(--f-steel)}
+
+/* the armour lamps (idea 4): a fixed slot for five; lit, dark once lost, or an empty socket beyond the most armour so far */
+.game-forever-war .ltf-lamps{display:flex;gap:6px;align-items:center}
+.game-forever-war .ltf-lamp{width:13px;height:13px;box-sizing:border-box;border-radius:50%;border:1.5px solid var(--f-ink);background:#2a2014;
+  box-shadow:inset 0 2px 3px rgba(0,0,0,.6);transition:background .25s,box-shadow .25s}
+.game-forever-war .ltf-lamp[data-lamp=on]{background:radial-gradient(circle at 40% 35%,#fff2c8,var(--f-amber) 55%,#b66d00);box-shadow:0 0 7px 1px rgba(255,176,46,.75)}
+.game-forever-war .ltf-lamp[data-lamp=socket]{background:transparent;border:1.5px dashed var(--f-rivet);box-shadow:inset 0 1px 2px rgba(0,0,0,.45)}
+.game-forever-war .ltf-lamp.lost{animation:ltf-lost .6s steps(1) forwards}   /* flickers red and goes dark */
+@keyframes ltf-lost{0%,40%{background:var(--f-warn);box-shadow:0 0 8px 2px rgba(255,90,90,.9)}20%,60%{background:#3a1010}100%{background:#2a2014}}
+
+/* the split-flap "years at home" counter (idea 7): frame.js rolls each digit forward a flap at a time */
+.game-forever-war .ltf-years{display:flex;align-items:center;gap:4px}
+.game-forever-war .ltf-lab{font:8px/1.1 'Stencil','Impact','Arial Narrow Bold',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--f-amber);text-align:right}
+.game-forever-war .ltf-cells{display:flex;gap:2px}
+.game-forever-war .ltf-cell{position:relative;width:13px;height:20px;border-radius:2px;background:linear-gradient(180deg,#1b1f26 50%,#13161b 50%);
+  color:var(--f-white);font:700 14px/20px ui-monospace,monospace;text-align:center;box-shadow:0 0 0 1px var(--f-ink);overflow:hidden}
+.game-forever-war .ltf-cell::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(0,0,0,.8)}
+
+/* the tech-gap gauge (idea 9): YOU (amber) above FOE (the enemy teal), a segment per upgrade and per 150 years */
+.game-forever-war .ltf-gauge{display:flex;flex-direction:column;gap:3px}
+.game-forever-war .ltf-bar{display:flex;align-items:center;gap:2px}
+.game-forever-war .ltf-bl{width:24px;font:8px 'Stencil','Impact','Arial Narrow Bold',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--f-dim)}
+.game-forever-war .ltf-bar i{width:7px;height:7px;background:#1b1f26;box-shadow:0 0 0 1px var(--f-ink);transition:background .3s}
+.game-forever-war .ltf-bar.you i.on{background:var(--f-amber)}
+.game-forever-war .ltf-bar.foe i.on{background:var(--f-teal)}
+
+/* the play area's edge flashes red on a hit (idea 5) */
+.game-forever-war[data-hit] .gstage{box-shadow:0 0 0 2px var(--f-warn),0 0 0 4px var(--f-ink),0 0 14px 3px rgba(255,90,90,.7),inset 0 0 24px rgba(0,0,0,.6)}
+
+/* a stasis tour tints the frame, its stripes, edge and lamps violet (idea 6) */
+.game-forever-war .gframe::before{content:"";position:absolute;inset:0;z-index:1;border-radius:3px;background:var(--f-violet);mix-blend-mode:color;
+  opacity:0;transition:opacity .6s;pointer-events:none}
+.game-forever-war[data-stasis] .gframe::before{opacity:.75}
+.game-forever-war[data-stasis] .gstage{box-shadow:0 0 0 2px var(--f-violet),0 0 0 4px var(--f-ink),inset 0 0 24px rgba(0,0,0,.6)}
+.game-forever-war[data-stasis] .gbar::after,.game-forever-war[data-stasis] .gstrip::after{background-image:repeating-linear-gradient(135deg,var(--f-violet) 0 8px,var(--f-ink) 8px 16px)}
+.game-forever-war[data-stasis] .ltf-lamp[data-lamp=on]{background:radial-gradient(circle at 40% 35%,#f1e7ff,var(--f-violet) 55%,#5a2fb0);box-shadow:0 0 7px 1px rgba(180,150,230,.75)}
+.game-forever-war[data-stasis][data-hit] .gstage{box-shadow:0 0 0 2px var(--f-warn),0 0 0 4px var(--f-ink),0 0 14px 3px rgba(255,90,90,.7),inset 0 0 24px rgba(0,0,0,.6)}
+
+/* wear on the steel (idea 8): scratches, dents and grime, one more layer each tour from tour 2 to tour 6, then it stays.
+   Each run starts clean (the engine removes the marks, and tour 1 has none). The tiles' odd sizes keep the marks from lining up. */
+.game-forever-war .gframe::after{content:"";position:absolute;inset:0;z-index:1;border-radius:3px;pointer-events:none}
+.game-forever-war[data-tour]:not([data-tour="1"]) .gframe::after{box-shadow:inset 0 0 14px 2px rgba(26,18,8,.25);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='97' height='83'%3E%3Cg stroke='%23c9d0da' stroke-linecap='round'%3E%3Cpath d='M10 12l9 3' stroke-width='.6' opacity='.45'/%3E%3Cpath d='M60 50l6 8' stroke-width='.4' opacity='.35'/%3E%3Cpath d='M80 20l8-2' stroke-width='.5' opacity='.4'/%3E%3C/g%3E%3C/svg%3E")}
+.game-forever-war[data-tour]:not([data-tour="1"]):not([data-tour="2"]) .gframe::after{box-shadow:inset 0 0 18px 4px rgba(26,18,8,.35);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='131' height='71'%3E%3Cpath d='M20 40l11-4M100 10l6 7' stroke='%23c9d0da' stroke-width='.5' stroke-linecap='round' opacity='.4'/%3E%3Cellipse cx='70' cy='55' rx='1.6' ry='1' fill='%2311151b' opacity='.6'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='97' height='83'%3E%3Cg stroke='%23c9d0da' stroke-linecap='round'%3E%3Cpath d='M10 12l9 3' stroke-width='.6' opacity='.45'/%3E%3Cpath d='M60 50l6 8' stroke-width='.4' opacity='.35'/%3E%3Cpath d='M80 20l8-2' stroke-width='.5' opacity='.4'/%3E%3C/g%3E%3C/svg%3E")}
+.game-forever-war[data-tour]:not([data-tour="1"]):not([data-tour="2"]):not([data-tour="3"]) .gframe::after{box-shadow:inset 0 0 22px 6px rgba(26,18,8,.45);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='89' height='113'%3E%3Cpath d='M40 80l12 4M15 20l3 8' stroke='%23c9d0da' stroke-width='.7' stroke-linecap='round' opacity='.35'/%3E%3Cellipse cx='70' cy='95' rx='1.4' ry='.9' fill='%2311151b' opacity='.6'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='131' height='71'%3E%3Cpath d='M20 40l11-4M100 10l6 7' stroke='%23c9d0da' stroke-width='.5' stroke-linecap='round' opacity='.4'/%3E%3Cellipse cx='70' cy='55' rx='1.6' ry='1' fill='%2311151b' opacity='.6'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='97' height='83'%3E%3Cg stroke='%23c9d0da' stroke-linecap='round'%3E%3Cpath d='M10 12l9 3' stroke-width='.6' opacity='.45'/%3E%3Cpath d='M60 50l6 8' stroke-width='.4' opacity='.35'/%3E%3Cpath d='M80 20l8-2' stroke-width='.5' opacity='.4'/%3E%3C/g%3E%3C/svg%3E")}
+.game-forever-war[data-tour]:not([data-tour="1"]):not([data-tour="2"]):not([data-tour="3"]):not([data-tour="4"]) .gframe::after{box-shadow:inset 0 0 26px 8px rgba(26,18,8,.55);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='151' height='97'%3E%3Cpath d='M120 60l13-3M30 15l11 5M90 80l6-6' stroke='%23c9d0da' stroke-width='.6' stroke-linecap='round' opacity='.4'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='89' height='113'%3E%3Cpath d='M40 80l12 4M15 20l3 8' stroke='%23c9d0da' stroke-width='.7' stroke-linecap='round' opacity='.35'/%3E%3Cellipse cx='70' cy='95' rx='1.4' ry='.9' fill='%2311151b' opacity='.6'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='131' height='71'%3E%3Cpath d='M20 40l11-4M100 10l6 7' stroke='%23c9d0da' stroke-width='.5' stroke-linecap='round' opacity='.4'/%3E%3Cellipse cx='70' cy='55' rx='1.6' ry='1' fill='%2311151b' opacity='.6'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='97' height='83'%3E%3Cg stroke='%23c9d0da' stroke-linecap='round'%3E%3Cpath d='M10 12l9 3' stroke-width='.6' opacity='.45'/%3E%3Cpath d='M60 50l6 8' stroke-width='.4' opacity='.35'/%3E%3Cpath d='M80 20l8-2' stroke-width='.5' opacity='.4'/%3E%3C/g%3E%3C/svg%3E")}
+.game-forever-war[data-tour]:not([data-tour="1"]):not([data-tour="2"]):not([data-tour="3"]):not([data-tour="4"]):not([data-tour="5"]) .gframe::after{box-shadow:inset 0 0 30px 10px rgba(26,18,8,.65);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='73' height='127'%3E%3Cpath d='M12 30l7 9M50 100l10-1' stroke='%23c9d0da' stroke-width='.8' stroke-linecap='round' opacity='.35'/%3E%3Cellipse cx='35' cy='70' rx='1.8' ry='1.1' fill='%2311151b' opacity='.65'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='151' height='97'%3E%3Cpath d='M120 60l13-3M30 15l11 5M90 80l6-6' stroke='%23c9d0da' stroke-width='.6' stroke-linecap='round' opacity='.4'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='89' height='113'%3E%3Cpath d='M40 80l12 4M15 20l3 8' stroke='%23c9d0da' stroke-width='.7' stroke-linecap='round' opacity='.35'/%3E%3Cellipse cx='70' cy='95' rx='1.4' ry='.9' fill='%2311151b' opacity='.6'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='131' height='71'%3E%3Cpath d='M20 40l11-4M100 10l6 7' stroke='%23c9d0da' stroke-width='.5' stroke-linecap='round' opacity='.4'/%3E%3Cellipse cx='70' cy='55' rx='1.6' ry='1' fill='%2311151b' opacity='.6'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='97' height='83'%3E%3Cg stroke='%23c9d0da' stroke-linecap='round'%3E%3Cpath d='M10 12l9 3' stroke-width='.6' opacity='.45'/%3E%3Cpath d='M60 50l6 8' stroke-width='.4' opacity='.35'/%3E%3Cpath d='M80 20l8-2' stroke-width='.5' opacity='.4'/%3E%3C/g%3E%3C/svg%3E")}
+
+/* motion only while playing: the belt and the spirals stop on pause and the other panels */
+.game-forever-war:not([data-phase=play]) .gbar::after,.game-forever-war:not([data-phase=play]) .gstrip::after,
+.game-forever-war:not([data-phase=play]) .gc::before{animation-play-state:paused}
+/* reduced motion: the belt and spirals stay still, no spin, no flicker, no red glow (the edge still turns red) */
+@media (prefers-reduced-motion:reduce){
+  .game-forever-war .gbar::after,.game-forever-war .gstrip::after,.game-forever-war .gc::before,.game-forever-war[data-jump] .gc,
+  .game-forever-war .ltf-lamp.lost{animation:none}
+  .game-forever-war .gstage{transition:none}
+  .game-forever-war[data-hit] .gstage,.game-forever-war[data-stasis][data-hit] .gstage{box-shadow:0 0 0 2px var(--f-warn),0 0 0 4px var(--f-ink),inset 0 0 24px rgba(0,0,0,.6)}
+}
+
+/* a phone on its side: the engine moves the strip to a column right of the play area. The frame rule leaves the play area at
+   least the screen width minus 80 px; the frame's margins and padding take 32, so the column and its gap stay at 40 (author,
+   2026-12-21: "make the column narrower" than the prototype's 96 px). The stripes go back under the top bar. */
+@media (orientation:landscape) and (max-height:520px){
+  .game-forever-war .gbar:has(+.gstrip:not(:empty)){margin-bottom:10px}
+  .game-forever-war .gbar:has(+.gstrip:not(:empty))::after{display:block}
+  .game-forever-war .gstrip{width:36px;box-sizing:border-box;padding:6px 0;margin:0 4px 6px 0;gap:12px;background:none}
+  .game-forever-war .gstrip::after{display:none}
+  .game-forever-war .ltf-lamps{flex-direction:column-reverse;gap:4px}
+  .game-forever-war .ltf-lamp{width:11px;height:11px}
+  .game-forever-war .ltf-years{flex-direction:column;gap:3px}
+  .game-forever-war .ltf-lab{font-size:6px;letter-spacing:.04em;text-align:center}
+  .game-forever-war .ltf-cells{flex-direction:column}
+  .game-forever-war .ltf-cell{width:14px;height:16px;font-size:12px;line-height:16px}
+  .game-forever-war .ltf-gauge{flex-direction:row;gap:5px}
+  .game-forever-war .ltf-bar{flex-direction:column-reverse;gap:2px}
+  .game-forever-war .ltf-bl{width:auto;font-size:7px;writing-mode:vertical-rl;transform:rotate(180deg);margin-top:2px}
+  .game-forever-war .ltf-bar i{width:7px;height:6px}
+}

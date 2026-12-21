@@ -1,5 +1,5 @@
 /* Long Tour (The Forever War): the glue between the three layers (README 10.2). The only file that knows the simulation
-   (sim/), the scenes (scenes/), the input (input.js) and the engine. It runs the fixed-tick accumulator, sends actions to step,
+   (sim/), the scenes (scenes/), the input (input.js), the frame's instruments (frame.js) and the engine. It runs the fixed-tick accumulator, sends actions to step,
    hands each frame's events to the scenes and sounds.js, and reports the score and the end to the engine.
    Survive 45 s tours while enemies come in from the edges; the rifle aims and fires by itself; one thumb moves you. After each
    tour a collapsar jump adds 20 to 300 years at home (the score), the enemy's tech moves ahead with the years, and you pick one
@@ -17,6 +17,7 @@ import {createCard} from './scenes/card.js';
 import {SHIPS, shipFor} from './scenes/ships.js';
 import {familyFor} from './scenes/enemies.js';
 import {shipRow} from './shiprow.js';
+import {createFrame} from './frame.js';
 
 /* The Ship row in Settings is a custom row the game draws: a stepper with the ships' pictures (README 4.10). */
 export const rows = {ship: shipRow};
@@ -24,7 +25,7 @@ export const rows = {ship: shipRow};
 const KEYS = ['lt-field', 'lt-hud'];
 const STILL = {x: 0, y: 0, amount: 0};
 
-export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMotion, audio, settings = {}, onScore, onGameOver}) {
+export default function start(game, {Phaser, fit, seed, canvas, layer, frame, reducedMotion, audio, settings = {}, onScore, onGameOver}) {
   const dpr = () => Math.min(2, window.devicePixelRatio || 1);
   /* The play area in world units: its shorter side is always 360 (README 4.7), the same box the field's camera shows. */
   const area = () => {
@@ -37,6 +38,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
   const snd = sounds(audio);
   const input = makeInput(canvas, C, {onPick: card => pick(card)});
   const card = createCard(layer, {onPick: i => pick(i)});
+  const instruments = createFrame(frame, {reducedMotion});   // the frame's lamps, counter, gauge and marks (README 4.13)
   const view = {
     seed, look: C, dpr, shakes: 0, firedAt: null, reducedMotion,
     ship: SHIPS.includes(settings.ship) ? settings.ship : shipFor(seed),   // the run's ship (README 4.10): the Ship setting, or Random from the seed
@@ -77,6 +79,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
     const events = pending;
     pending = [];
     snd.events(events);
+    instruments.events(events, s);
     for (const e of events) {
       if (e.type === 'jumped') { onScore(e.total); input.letGo(); }
       else if (e.type === 'hurt' && !reducedMotion) view.shakes++;
@@ -100,6 +103,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
       resize();
       flush();
       card.render(s);
+      instruments.draw(s);
     },
     phase(p) {
       playing = p === 'play';
