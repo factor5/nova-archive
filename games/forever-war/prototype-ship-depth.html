@@ -1,0 +1,565 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway (branch prototype/long-tour-ship-depth, never merged). Question: how should Long Tour's ten ships look
+     once they have depth (README 4.10, round 2)? The same ten outlines and hues (copied from scenes/ships.js) in today's look
+     and three styles, switchable with ?variant=T|A|B|C or the switch at the bottom:
+       T  Today:         flat fills and hard outlines, as scenes/ships.js draws them now
+       A  Clean:         soft shading, a light-to-shadow gradient, a glossy canopy, colours toned down about 20 %
+       B  Photographic:  a metallic sheen, fine panel lines, a sharp highlight and rim, a white-hot flame core, toned down 40 %
+       C  Painterly:     very soft volume, a wide rim glow, few lines, toned down about 20 %
+     Views: Compare (one ship in all four looks, close-up with a game-size copy in each corner), Fleet (all ten in one look)
+     and Flight (one ship flying over a field at game size among fake enemies; drag to steer). The light is fixed to the ship
+     (lit from the nose side, so the build can paint each ship once and turn it) or, for comparison, comes from the tour's
+     star (top right). Size: game size or 1.25 times. Canvas 2D, not Phaser; nothing here is the game's code. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Long Tour ships with depth prototype</title>
+<style>
+  html,body{margin:0;height:100%;background:#0e121a;color:#e8eaee;font:12px monospace;overflow:hidden;touch-action:none}
+  #bar{position:fixed;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:4px;padding:6px;background:#1a1f29cc;z-index:2}
+  #bar button{font:12px monospace;background:#262c38;color:#e8eaee;border:1px solid #4a5262;border-radius:6px;padding:6px 6px}
+  #bar button.on{border-color:#ffb02e;color:#ffd890}
+  #info{flex-basis:100%;color:#c8ccd4;padding:2px 2px 0}
+  #sw{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:#f4f4f4;
+      color:#111;border-radius:999px;padding:4px;box-shadow:0 2px 10px #0008;z-index:3;font:bold 13px sans-serif}
+  #sw button{border:0;background:#111;color:#fff;border-radius:999px;width:38px;height:38px;font-size:18px}
+  #sw span{min-width:170px;text-align:center}
+  canvas{display:block;position:fixed;left:0;right:0;width:100vw}
+</style></head><body>
+<div id="bar">
+  <button id="view"></button><button id="shipB"></button><button id="size"></button><button id="ups"></button>
+  <button id="light"></button><button id="spin"></button><button id="stasis">Stasis</button><button id="still">Still</button>
+  <button id="hit">Hit</button><div id="info"></div>
+</div>
+<div id="sw"><button id="prev">‹</button><span id="lab"></span><button id="fwd">›</button></div>
+<canvas id="c"></canvas>
+<script>
+/* ---------- colours (scenes/look.js) and sizes (tuning.js C.ship), today's ---------- */
+const WHITE = 0xffffff, NIGHT = 0x05070b, SPACE = 0x0e121a, AMBER = 0xffb02e, THRUSTER = 0xb8d0ff, TEAL = 0x3ad6c0;
+const DEAD = 0x8a909a, DEAD_DK = 0x4a4f58;
+const K = {
+  flame: {base: 3, burn: 11, perSpeed: 0.15, w: 1.6, wPerSpeed: 0.4, flicker: 0.24, flickerSpeed: 37}, steps: 3,
+  barrel: {len: 5, perPierce: 1.3, w: 1, perDamage: 0.35, spread: 0.18, base: 2.2, basePerDamage: 0.2, point: 1, pointPerPierce: 0.3,
+           light: 0.4, lightGap: 0.8},
+  fin: 2.2, plate: [4, 1.8], plateBack: 4, glow: {r: 20, a: 0.4}, nav: {blink: 1.6, r: 2.4, dot: 0.8},
+};
+const rgb = c => [c >> 16 & 255, c >> 8 & 255, c & 255];
+const css = (c, a = 1) => { const [r, g, b] = rgb(c); return `rgba(${r},${g},${b},${a})`; };
+const mix = (a, b, t) => { const p = rgb(a), q = rgb(b); return p.reduce((s, v, i) => s << 8 | Math.round(v + (q[i] - v) * t), 0); };
+const grey = c => { const [r, g, b] = rgb(c), l = Math.round(0.3 * r + 0.59 * g + 0.11 * b); return l << 16 | l << 8 | l; };
+const toned = (c, k) => k ? mix(c, grey(c), k) : c;
+
+/* ---------- the four looks ----------
+   tone: how far hull colours are mixed to their own grey (trim, amber, glass and lights keep theirs). lit: the light-to-shadow
+   gradient across a shape, along the light ([position, colour, alpha]). round: a fuselage's roundness across its width (dark
+   at the sides, a ridge towards the light). edge: dark bands inside a shape's edge ([width, alpha] in world units). spec:
+   the highlight ([radius as a share of the shape, alpha]). rim: the lit-side edge light ([width, alpha]). panels: panel
+   lines. lineHi: the highlight on barrels and trim. outline: the design's own outline ([width share, alpha]). glow: the
+   ship's glow. */
+const VARIANTS = {
+  T: {name: 'Today', flat: true, info: 'flat fills and hard outlines, as the game draws them now'},
+  A: {name: 'A · Clean', tone: 0.2, lit: [[0, WHITE, 0.3], [0.5, WHITE, 0], [1, NIGHT, 0.45]], round: [0.25, 0.12],
+      edge: [[0.7, 0.22]], spec: [0.5, 0.22], rim: [0.7, 0.45], panels: false, lineHi: 0.25, outline: [0.75, 0.85],
+      glow: {r: 20, a: 0.35}, info: 'soft shading, a light-to-shadow gradient, a glossy canopy, toned down about 20 %'},
+  B: {name: 'B · Photographic', tone: 0.4,
+      lit: [[0, WHITE, 0.38], [0.22, WHITE, 0.06], [0.42, NIGHT, 0.12], [0.55, WHITE, 0.1], [1, NIGHT, 0.62]], round: [0.4, 0.2],
+      edge: [[1.2, 0.18], [0.5, 0.3]], spec: [0.28, 0.5], rim: [0.45, 0.75], panels: true, lineHi: 0.4, outline: [0.55, 0.65],
+      glow: {r: 16, a: 0.3}, info: 'metallic sheen, panel lines, a sharp highlight and rim, a white-hot flame, toned down 40 %'},
+  C: {name: 'C · Painterly', tone: 0.2, lit: [[0, WHITE, 0.22], [1, NIGHT, 0.3]], round: [0.15, 0.08],
+      edge: [[1.8, 0.1]], spec: [0.8, 0.18], rim: [1.6, 0.5], panels: false, lineHi: 0.15, outline: [0.8, 0.35], soft: true,
+      glow: {r: 26, a: 0.45}, info: 'very soft volume, a wide rim glow, few lines, toned down about 20 %'},
+};
+const VK = Object.keys(VARIANTS);
+
+/* ---------- the ten designs, copied from scenes/ships.js (nose along +x, hit circle radius 9) ---------- */
+const sym = top => [...top, ...top.slice().reverse().filter(([, y]) => y !== 0).map(([x, y]) => [x, -y])];
+const mirror = pts => pts.flatMap(([x, y]) => y ? [[x, y], [x, -y]] : [[x, y]]);
+const rect = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+const DESIGNS = [
+  {key: 'dart', name: 'Dart',
+    c: {hull: 0xf0ece2, dark: 0x9a968e, trim: 0xffb02e, glass: 0x24303f, glow: 0xffb02e, nav: [0xffb02e, WHITE]},
+    engines: [[-8, 3]], turret: [0, 0], lights: [[-8, 8]], fin: [-7, 6], plates: [[2, 3.6], [-3, 5.8]],
+    hull(d, c) {
+      d.poly(sym([[12, 0], [4, 2.6], [-4, 6.5], [-8, 8.5], [-9.5, 8], [-8, 3], [-9, 0]]), {f: c.hull, s: c.dark, lw: 0.8});
+      d.line(10, 0, -8, 0, c.trim, 1.2); d.ell(5, 0, 2.8, 1.4, {f: c.glass});
+    }},
+  {key: 'delta', name: 'Delta',
+    c: {hull: 0x5a6474, dark: 0x2e3540, trim: 0xd8dde6, glass: 0xb8d0ff, glow: 0xb8d0ff, nav: [0xffb02e, WHITE]},
+    engines: [[-7, 4]], turret: [-1, 0], lights: [[-8.5, 11]], fin: [-6, 4], plates: [[-1, 4], [-5, 7]],
+    hull(d, c) {
+      d.poly(sym([[12, 0], [-8.5, 11.5], [-9.5, 10], [-7, 4], [-8, 0]]), {f: c.hull, s: c.trim, lw: 1});
+      d.line(11, 0, -6, 0, c.dark, 2); d.ell(5, 0, 2.6, 1.3, {f: c.glass});
+    }},
+  {key: 'wedge', name: 'Wedge',
+    c: {hull: 0x2c323c, dark: 0x1a1e25, trim: 0xa8c4ec, glass: 0xa8c4ec, glow: 0x9cc4ff, nav: [WHITE, WHITE]},
+    engines: [[-8, 2.5]], turret: [0, 0], lights: [[-9, 9.5]], fin: [-6, 7], plates: [[1, 4], [-4, 6.5]],
+    hull(d, c) {
+      d.poly(sym([[12, 0], [-3, 8], [-10, 10], [-7, 4], [-9, 0]]), {f: c.hull, s: c.trim, lw: 1});
+      d.line(12, 0, -3, 4.5, c.trim, 0.6, 0.7); d.line(12, 0, -3, -4.5, c.trim, 0.6, 0.7); d.line(-3, 4.5, -3, -4.5, c.trim, 0.6, 0.7);
+      d.poly([[7, 0], [3, 1.6], [3, -1.6]], {f: c.glass});
+    }},
+  {key: 'twin', name: 'Twin',
+    c: {hull: 0xdfe8f4, dark: 0x7a8aa0, trim: 0xffb02e, glass: 0x24303f, glow: 0xb8d0ff, nav: [0xffb02e, WHITE]},
+    engines: [[-10, 6]], turret: [1, 0], lights: [[10, 6]], fin: [-8, 9], plates: [[3, 9], [-3, 9]],
+    hull(d, c) {
+      d.poly(rect(-6, -6, 9, 12), {f: c.dark});
+      for (const y of [6, -6]) d.ell(0, y, 10, 2.8, {f: c.hull, s: c.dark, lw: 0.8});
+      d.ell(3, 0, 5, 2.4, {f: c.hull, s: c.dark, lw: 0.8}); d.ell(5, 0, 2, 1.2, {f: c.glass});
+      d.line(9, 6, 7, 6, c.trim, 1.4); d.line(9, -6, 7, -6, c.trim, 1.4);
+    }},
+  {key: 'needle', name: 'Needle',
+    c: {hull: 0xeef2f8, dark: 0x8c98aa, trim: 0xffb02e, glass: 0x24303f, glow: WHITE, nav: [0xffb02e, WHITE]},
+    engines: [[-11, 0]], turret: [5, 0], lights: [[-3, 9]], fin: [-9, 2], plates: [[1, 1.8], [-6, 1.8]],
+    hull(d, c) {
+      d.poly([[13, 0], [9, 1.6], [-10, 1.8], [-10, -1.8], [9, -1.6]], {f: c.hull, s: c.dark, lw: 0.7});
+      d.poly(rect(-4.5, -9, 3, 18), {f: c.dark}); d.poly(rect(-4, -8.5, 2, 17), {f: c.hull});
+      d.line(-3, 1.8, -3, -1.8, c.trim, 2); d.ell(10, 0, 1.6, 0.9, {f: c.glass});
+    }},
+  {key: 'gunship', name: 'Gunship',
+    c: {hull: 0xd6cbb0, dark: 0x6e6658, trim: 0xffb02e, glass: 0x1e2630, glow: 0xffb02e, nav: [0xffb02e, WHITE]},
+    engines: [[-10, 4.5]], turret: [-1, 0], lights: [[-9, 9]], fin: [-9, 9], plates: [[3, 6.2], [-3, 9.2]],
+    hull(d, c) {
+      d.poly(sym([[11, 0], [11, 3], [6, 5], [6, 9], [-8, 9], [-10, 6], [-10, 0]]), {f: c.hull, s: c.dark, lw: 1});
+      for (let x = -7.6; x + 2 <= 6; x += 2.4) for (const k of [1, -1]) d.line(x + 1 / 3, 9 * k, x + 2, 6.5 * k, c.trim, 0.9);
+      d.poly(rect(6.5, -1.6, 3, 3.2), {f: c.glass});
+    }},
+  {key: 'swept', name: 'Swept',
+    c: {hull: 0xf0ece2, dark: 0x8a867e, trim: 0xffb02e, glass: 0x24303f, glow: 0xffb02e, nav: [0xffb02e, WHITE]},
+    engines: [[-9, 1.8]], turret: [3, 0], lights: [[3, 10.5]], fin: [-8, 3], plates: [[6, 2.2], [-2, 2.6]],
+    hull(d, c) {
+      for (const k of [1, -1]) {
+        d.poly([[-6, 2 * k], [2.5, 11 * k], [0, 11.5 * k], [-9, 3 * k]], {f: c.hull, s: c.dark, lw: 0.8});
+        d.line(2.5, 11 * k, 0.5, 11.4 * k, c.trim, 1.4);
+      }
+      d.poly(sym([[12, 0], [7, 2], [-9, 2.2], [-10, 0]]), {f: c.hull, s: c.dark, lw: 0.8}); d.ell(7, 0, 2.4, 1.1, {f: c.glass});
+    }},
+  {key: 'crescent', name: 'Crescent',
+    c: {hull: 0xa8c4e8, dark: 0x4a6080, trim: WHITE, glass: 0x1e2a3a, glow: 0xb8d0ff, nav: [0xffb02e, WHITE]},
+    engines: [[-4.5, 3]], turret: [2, 0], lights: [[-8, 11]], fin: [-5, 6], plates: [[0, 5.5], [-4, 8.5]],
+    hull(d, c) {
+      d.poly(sym([[11, 0], [8, 2.5], [4, 4.5], [-1, 7.5], [-6, 11], [-8.5, 11.5], [-6, 7], [-4, 3], [-5, 0]]), {f: c.hull, s: c.trim, lw: 0.9});
+      d.ell(6, 0, 2.4, 1.3, {f: c.glass});
+    }},
+  {key: 'pod', name: 'Pod',
+    c: {hull: 0x4c5666, dark: 0x262c36, trim: 0xe8ecf2, glass: 0xb8d0ff, glow: 0xffb02e, nav: [0xffb02e, WHITE]},
+    engines: [[-8, 3.5]], turret: [-1, 0], lights: [[-5, 7.8]], fin: [-6, 6], plates: [[3, 7.4], [-3, 7.8]],
+    hull(d, c) {
+      d.poly([[13, 0], [5, 3], [5, -3]], {f: c.trim, s: c.dark, lw: 0.8}); d.circ(-1, 0, 8, {f: c.hull, s: c.trim, lw: 1});
+      for (let i = 0; i < 6; i++) {
+        const a = i / 6 * Math.PI * 2 + 0.5, x = Math.cos(a), y = Math.sin(a);
+        d.line(-1 + x * 4, y * 4, -1 + x * 7.5, y * 7.5, c.dark, 1);
+      }
+      d.circ(11.5, 0, 0.9, {f: AMBER});
+    }},
+  {key: 'vector', name: 'Vector',
+    c: {hull: 0x0e121a, dark: 0x0e121a, trim: 0xf0ece2, glass: 0xffb02e, glow: 0xf0ece2, nav: [0xffb02e, WHITE], vector: true},
+    engines: [[-8, 3]], turret: [0, 0], lights: [[-9, 9]], fin: [-7, 6], plates: [[2, 4], [-3, 6.5]],
+    hull(d, c) {
+      const s = sym([[12, 0], [-9, 9.5], [-6, 3], [-8, 0]]);
+      d.poly(s, {s: c.trim, lw: 3, sa: 0.25});
+      d.poly(s, {f: c.hull, fa: 0.85, s: c.trim, lw: 1.3});
+      d.line(12, 0, -6, 3, c.trim, 0.6); d.line(12, 0, -6, -3, c.trim, 0.6);
+    }},
+];
+
+/* ---------- the styled pen: the same calls as scenes/pen.js, painted in look V ----------
+   ctx is already in world units with the ship's origin at (0, 0). Each pen sits at (ox, oy) turned by a; light is the world
+   angle the light comes from, so inside a pen the light's direction is light - a. pxu: canvas pixels per world unit (for
+   blurs, which canvas does not scale). */
+function stylePen(ctx, V, c, light, pxu) {
+  const at = (ox, oy, a) => {
+    const la = light - a, L = [Math.cos(la), Math.sin(la)];
+    const cs = Math.cos(a), sn = Math.sin(a);
+    const P = (x, y) => ({x: ox + x * cs - y * sn, y: oy + x * sn + y * cs});
+    const local = f => { ctx.save(); ctx.translate(ox, oy); ctx.rotate(a); f(); ctx.restore(); };
+    const polyPath = pts => { const p = new Path2D(); pts.forEach(([x, y], i) => i ? p.lineTo(x, y) : p.moveTo(x, y)); p.closePath(); return p; };
+    const bbox = pts => pts.reduce(([a, b, c2, d], [x, y]) => [Math.min(a, x), Math.min(b, y), Math.max(c2, x), Math.max(d, y)], [1e9, 1e9, -1e9, -1e9]);
+    return {
+      P, L, local,
+      sub(x, y, da) { const p = P(x, y); return at(p.x, p.y, a + da); },
+      poly: (pts, st) => local(() => shape(polyPath(pts), bbox(pts), st, L)),
+      ell: (x, y, rx, ry, st) => local(() => { const p = new Path2D(); p.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); shape(p, [x - rx, y - ry, x + rx, y + ry], st, L, true); }),
+      circ: (x, y, r, st) => local(() => { const p = new Path2D(); p.arc(x, y, r, 0, Math.PI * 2); shape(p, [x - r, y - r, x + r, y + r], st, L, true); }),
+      line: (x1, y1, x2, y2, col, lw, sa = 1) => local(() => line(x1, y1, x2, y2, col, lw, sa, L)),
+    };
+  };
+  const tone = col => (col === c.trim || col === AMBER || col === WHITE || col === c.glass) ? col : toned(col, V.tone || 0);
+  const grad = (x0, y0, x1, y1, stops) => {
+    const g = ctx.createLinearGradient(x0, y0, x1, y1);
+    for (const [p, col, al] of stops) g.addColorStop(p, css(col, al));
+    return g;
+  };
+
+  function shape(path, [x0, y0, x1, y1], {f, fa = 1, s, lw = 1, sa = 1}, L, round) {
+    const w = x1 - x0, h = y1 - y0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, e = Math.hypot(w, h) / 2;
+    if (V.flat) {
+      if (f != null) { ctx.fillStyle = css(f, fa); ctx.fill(path); }
+      if (s != null) { ctx.lineWidth = lw; ctx.strokeStyle = css(s, sa); ctx.stroke(path); }
+      return;
+    }
+    if (f != null) {
+      const small = Math.max(w, h) < 2;
+      if (small && (f === AMBER || f === c.trim)) {   // a tiny light (fire-rate lights, the pod's nose): emissive
+        const r = Math.max(w, h) / 2, g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 2.6);
+        g.addColorStop(0, css(mix(f, WHITE, 0.4), 0.5)); g.addColorStop(1, css(f, 0));
+        ctx.fillStyle = g; ctx.fillRect(cx - r * 3, cy - r * 3, r * 6, r * 6);
+        ctx.fillStyle = css(mix(f, WHITE, V.key === 'B' ? 0.35 : 0.15), fa); ctx.fill(path);
+      } else if (f === c.glass && !c.vector) {
+        glass(path, cx, cy, w, h, L, f, fa);
+      } else {
+        const base = tone(f);
+        ctx.fillStyle = css(base, fa); ctx.fill(path);
+        if (fa > 0.9 && !c.vector) {
+          ctx.save(); ctx.clip(path);
+          // light to shadow along the light
+          ctx.fillStyle = grad(cx + L[0] * e, cy + L[1] * e, cx - L[0] * e, cy - L[1] * e, V.lit);
+          ctx.fillRect(x0 - 1, y0 - 1, w + 2, h + 2);
+          // roundness across the width: dark sides, a ridge towards the light
+          if (h > 1.2 && !small) {
+            const ridge = 0.5 - L[1] * 0.18;
+            ctx.fillStyle = grad(0, y0, 0, y1, [[0, NIGHT, V.round[0]], [Math.max(0.05, ridge - 0.25), NIGHT, 0],
+              [ridge, WHITE, V.round[1]], [Math.min(0.95, ridge + 0.25), NIGHT, 0], [1, NIGHT, V.round[0]]]);
+            ctx.fillRect(x0 - 1, y0 - 1, w + 2, h + 2);
+          }
+          // panel lines (B): cuts across the hull and a seam along it, each with a lit lip
+          if (V.panels && w > 5) {
+            ctx.lineWidth = 0.22;
+            for (let x = x0 + 3.6; x < x1 - 1.8; x += 4.2) {
+              ctx.strokeStyle = css(NIGHT, 0.38); ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x - 0.8, y1); ctx.stroke();
+              ctx.strokeStyle = css(WHITE, 0.14); ctx.beginPath(); ctx.moveTo(x + 0.28, y0); ctx.lineTo(x - 0.52, y1); ctx.stroke();
+            }
+            if (y0 < -1.5 && y1 > 1.5 && !round) {
+              ctx.strokeStyle = css(NIGHT, 0.3); ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(x1, 0); ctx.stroke();
+            }
+            // a few small hull details near the rear
+            ctx.fillStyle = css(NIGHT, 0.3);
+            if (w > 8 && h > 4) for (const k of [1, -1]) ctx.fillRect(x0 + w * 0.18, k * h * 0.18 - 0.35, 1.4, 0.7);
+          }
+          // the highlight
+          const sx = cx + L[0] * e * 0.45, sy = cy + L[1] * e * 0.45, sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, e * V.spec[0] + 0.3);
+          sg.addColorStop(0, css(WHITE, V.spec[1])); sg.addColorStop(1, css(WHITE, 0));
+          ctx.fillStyle = sg; ctx.fillRect(x0 - 1, y0 - 1, w + 2, h + 2);
+          // darkening inside the edge
+          for (const [ew, ea] of V.edge) { ctx.lineWidth = ew * 2; ctx.strokeStyle = css(NIGHT, ea); ctx.stroke(path); }
+          // the lit-side rim
+          ctx.lineWidth = V.rim[0] * 2;
+          const rimCol = V.soft ? mix(c.glow, WHITE, 0.5) : WHITE;
+          ctx.strokeStyle = grad(cx + L[0] * e, cy + L[1] * e, cx, cy, [[0, rimCol, V.rim[1]], [1, rimCol, 0]]);
+          ctx.stroke(path);
+          ctx.restore();
+        }
+      }
+    }
+    if (s != null) outline(path, s, lw, sa, cx, cy, e, L);
+  }
+
+  function glass(path, cx, cy, w, h, L, f, fa) {
+    const r = Math.max(w, h) / 2, gx = cx + L[0] * r * 0.35, gy = cy + L[1] * r * 0.35;
+    const g = ctx.createRadialGradient(gx, gy, 0, cx, cy, r);
+    g.addColorStop(0, css(mix(f, WHITE, V.soft ? 0.45 : 0.3), fa)); g.addColorStop(0.6, css(f, fa)); g.addColorStop(1, css(mix(f, NIGHT, 0.55), fa));
+    ctx.fillStyle = g; ctx.fill(path);
+    ctx.save(); ctx.clip(path);
+    const hx = cx + L[0] * w * 0.22, hy = cy + L[1] * h * 0.3;   // the reflection
+    const hg = ctx.createRadialGradient(hx, hy, 0, hx, hy, Math.min(w, h) * (V.key === 'B' ? 0.32 : 0.5));
+    hg.addColorStop(0, css(WHITE, V.key === 'B' ? 0.9 : V.soft ? 0.4 : 0.65)); hg.addColorStop(V.key === 'B' ? 0.5 : 0.2, css(WHITE, V.key === 'B' ? 0.5 : 0.25)); hg.addColorStop(1, css(WHITE, 0));
+    ctx.fillStyle = hg; ctx.fillRect(cx - w, cy - h, w * 2, h * 2);
+    ctx.restore();
+    ctx.lineWidth = 0.25; ctx.strokeStyle = css(NIGHT, 0.5); ctx.stroke(path);
+  }
+
+  function outline(path, s, lw, sa, cx, cy, e, L) {
+    const col = s === c.dark ? tone(s) : s;
+    if (c.vector) {   // the vector ship: its lines glow like an old screen
+      ctx.save(); ctx.shadowColor = css(s, 0.9); ctx.shadowBlur = (V.key === 'B' ? 1.4 : V.soft ? 3 : 2) * pxu;
+      ctx.lineWidth = lw; ctx.strokeStyle = css(col, sa); ctx.stroke(path); ctx.restore();
+      return;
+    }
+    ctx.save();
+    if (V.key === 'B') {   // a dark edge, then the design's line lit on the light's side
+      ctx.lineWidth = lw * 0.5 + 0.35; ctx.strokeStyle = css(NIGHT, 0.45 * sa); ctx.stroke(path);
+      ctx.lineWidth = lw * V.outline[0];
+      ctx.strokeStyle = grad(cx + L[0] * e, cy + L[1] * e, cx - L[0] * e, cy - L[1] * e, [[0, col, V.outline[1] * sa], [1, col, 0.25 * sa]]);
+    } else {
+      if (V.soft) { ctx.shadowColor = css(s, 0.6); ctx.shadowBlur = 1.5 * pxu; }
+      ctx.lineWidth = lw * V.outline[0]; ctx.strokeStyle = css(col, V.outline[1] * sa);
+    }
+    ctx.stroke(path); ctx.restore();
+  }
+
+  function line(x1, y1, x2, y2, col, lw, sa, L) {
+    const c0 = col === c.dark ? tone(col) : col;
+    ctx.lineCap = 'round';
+    if (V.flat) { ctx.lineCap = 'butt'; ctx.lineWidth = lw; ctx.strokeStyle = css(col, sa); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); return; }
+    ctx.save();
+    if ((V.soft || c.vector) && col !== c.dark) { ctx.shadowColor = css(col, 0.7); ctx.shadowBlur = (c.vector ? (V.key === 'B' ? 1.4 : V.soft ? 3 : 2) : 1.6) * pxu; }
+    ctx.lineWidth = lw; ctx.strokeStyle = css(c0, sa);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.restore();
+    if (lw >= 0.9) {   // a cylinder's highlight on the light's side (and, in B, a shadow on the other)
+      const dx = x2 - x1, dy = y2 - y1, n = Math.hypot(dx, dy) || 1, nx = -dy / n, ny = dx / n;
+      const side = Math.sign(nx * L[0] + ny * L[1]) || 1, o = lw * 0.22 * side;
+      ctx.lineWidth = lw * 0.3; ctx.strokeStyle = css(WHITE, V.lineHi * sa);
+      ctx.beginPath(); ctx.moveTo(x1 + nx * o, y1 + ny * o); ctx.lineTo(x2 + nx * o, y2 + ny * o); ctx.stroke();
+      if (V.key === 'B') {
+        ctx.strokeStyle = css(NIGHT, 0.35 * sa);
+        ctx.beginPath(); ctx.moveTo(x1 - nx * o, y1 - ny * o); ctx.lineTo(x2 - nx * o, y2 - ny * o); ctx.stroke();
+      }
+    }
+  }
+  return at;
+}
+
+/* ---------- a whole ship: drawShip() of scenes/ships.js, its flame, glow and nav lights per look ----------
+   ctx in world units with (0, 0) at the ship. h: heading; aim: the turret's angle; flame 0 to 1; up: upgrade steps (all
+   the same here); light: the world angle the light comes from; pxu: canvas pixels per world unit. */
+function drawShip(ctx, V, v, {h, aim, flame, up, t, still, dead, light, pxu, k = 1}) {
+  const c = v.c, vec = !!c.vector;
+  ctx.save(); ctx.scale(k, k); ctx.lineJoin = 'round';
+  const P = stylePen(ctx, V, c, light, pxu * k);
+  // the glow (idea 28)
+  const G = V.flat ? K.glow : V.glow, gg = ctx.createRadialGradient(0, 0, 0, 0, 0, G.r);
+  gg.addColorStop(0, css(c.glow, G.a)); gg.addColorStop(0.45, css(c.glow, G.a * 0.35)); gg.addColorStop(1, css(c.glow, 0));
+  ctx.fillStyle = gg; ctx.fillRect(-G.r, -G.r, G.r * 2, G.r * 2);
+
+  const u = n => Math.min(K.steps, up);
+  const spread = u(), damage = u(), pierce = u(), rate = u(), speed = u(), armour = u();
+  const d = P(0, 0, h);
+  // the thruster (idea 26)
+  const F = K.flame;
+  if (flame > 0.02) for (const [ex, ey] of mirror(v.engines)) {
+    const flick = still ? 1 : 1 - F.flicker / 2 + F.flicker * Math.abs(Math.sin(t * F.flickerSpeed + ey));
+    const L = (F.base + F.burn * flame) * (1 + F.perSpeed * speed) * flick, w = F.w + F.wPerSpeed * speed;
+    d.local(() => drawFlame(ctx, V, ex, ey, L, w, pxu * k));
+  }
+  // engine nozzles (A to C): a dark bell with a hot mouth while the flame burns
+  if (!V.flat && !vec) for (const [ex, ey] of mirror(v.engines)) d.local(() => {
+    const w = K.flame.w + K.flame.wPerSpeed * speed;
+    ctx.fillStyle = css(mix(toned(c.dark, V.tone), NIGHT, 0.4)); ctx.beginPath(); ctx.roundRect(ex - 0.6, ey - w * 0.75, 1.6, w * 1.5, 0.4); ctx.fill();
+    ctx.fillStyle = css(mix(THRUSTER, WHITE, 0.5), 0.25 + 0.6 * Math.min(1, flame)); ctx.fillRect(ex - 0.6, ey - w * 0.5, 0.35, w);
+  });
+  // speed: fins at the rear
+  for (let i = 0; i < speed; i++) for (const s of [1, -1]) {
+    const [fx, fy] = v.fin, b = i * K.fin * 0.6;
+    d.poly([[fx + 1.5 - b, s * fy], [fx - 2.5 - b, s * (fy + 1.8 + i * 0.4)], [fx - 1.5 - b, s * fy * 0.85]], {f: vec ? null : c.dark, s: c.trim, lw: 0.6});
+  }
+  v.hull(d, c);
+  // armour: plates on the flanks
+  const plate = mix(c.hull, WHITE, 0.25), [pw, ph] = K.plate;
+  for (let i = 0; i < armour; i++) {
+    const [px, py] = v.plates[Math.min(i, 1)], dx = i === 2 ? -K.plateBack : 0;
+    for (const s of [1, -1]) d.poly(rect(px + dx - pw / 2, s * py - ph / 2, pw, ph), {f: vec ? null : plate, s: c.trim, lw: 0.6});
+  }
+  // nav lights (idea 29)
+  const N = K.nav, on = Math.floor(t * N.blink) % 2;
+  for (const [lx, ly] of v.lights) for (const [s, n] of [[1, 0], [-1, 1]]) {
+    const lit = still || n === on ? 1 : 0.25, p = d.P(lx, s * ly);
+    drawNav(ctx, V, p.x, p.y, c.nav[n], lit, N);
+  }
+  // the turret and barrels; the dead gun is grey and points along the nose
+  const B = K.barrel, at = d.P(...v.turret), wd = B.w + damage * B.perDamage;
+  const gun = dead ? {outer: DEAD_DK, inner: DEAD, tip: DEAD, base: DEAD_DK, rim: DEAD, lights: DEAD}
+    : {outer: vec ? c.trim : c.dark, inner: vec ? c.hull : mix(c.hull, WHITE, 0.3), tip: c.trim, base: vec ? c.hull : c.dark, rim: c.trim, lights: AMBER};
+  const n = 1 + spread, len = B.len + pierce * B.perPierce, point = pierce ? B.point + pierce * B.pointPerPierce : 0;
+  for (let i = 0; i < n; i++) {
+    const b = P(at.x, at.y, aim + (i - (n - 1) / 2) * B.spread);
+    b.line(0, 0, len, 0, gun.outer, wd + 0.8); b.line(0, 0, len, 0, gun.inner, wd); b.circ(len, 0, wd * 0.45, {f: gun.tip});
+    if (point) b.poly([[len, -wd / 2], [len + point, 0], [len, wd / 2]], {f: gun.tip});
+  }
+  const tu = P(at.x, at.y, aim);
+  tu.circ(0, 0, B.base + damage * B.basePerDamage, {f: gun.base, s: gun.rim, lw: 0.8});
+  for (let i = 0; i < rate; i++) tu.circ((i - 1) * B.lightGap, 0, B.light, {f: gun.lights});
+  ctx.restore();
+}
+
+function drawFlame(ctx, V, ex, ey, L, w, pxu) {
+  if (V.flat) {
+    ctx.fillStyle = css(THRUSTER, 0.7); ctx.beginPath(); ctx.moveTo(ex, ey - w); ctx.lineTo(ex - L, ey); ctx.lineTo(ex, ey + w); ctx.fill();
+    ctx.fillStyle = css(WHITE, 0.9); ctx.beginPath(); ctx.moveTo(ex, ey - w / 2); ctx.lineTo(ex - L * 0.55, ey); ctx.lineTo(ex, ey + w / 2); ctx.fill();
+    return;
+  }
+  const drop = (len, ww) => { ctx.beginPath(); ctx.moveTo(ex, ey - ww); ctx.quadraticCurveTo(ex - len * 0.35, ey - ww * 1.05, ex - len, ey); ctx.quadraticCurveTo(ex - len * 0.35, ey + ww * 1.05, ex, ey + ww); ctx.closePath(); };
+  const lin = (len, stops) => { const g = ctx.createLinearGradient(ex, ey, ex - len, ey); for (const [p, col, a] of stops) g.addColorStop(p, css(col, a)); return g; };
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  if (V.key === 'A') {
+    drop(L, w); ctx.fillStyle = lin(L, [[0, mix(THRUSTER, WHITE, 0.4), 0.85], [0.6, THRUSTER, 0.45], [1, THRUSTER, 0]]); ctx.fill();
+    drop(L * 0.5, w * 0.45); ctx.fillStyle = lin(L * 0.5, [[0, WHITE, 0.9], [1, WHITE, 0]]); ctx.fill();
+  } else if (V.key === 'B') {
+    const bg = ctx.createRadialGradient(ex, ey, 0, ex, ey, w * 2);   // the nozzle's bloom
+    bg.addColorStop(0, css(WHITE, 0.55)); bg.addColorStop(1, css(THRUSTER, 0)); ctx.fillStyle = bg; ctx.fillRect(ex - w * 2, ey - w * 2, w * 4, w * 4);
+    drop(L * 1.05, w * 0.95); ctx.fillStyle = lin(L * 1.05, [[0, THRUSTER, 0.7], [0.5, mix(THRUSTER, 0x6f8fff, 0.4), 0.3], [1, 0x6f8fff, 0]]); ctx.fill();
+    drop(L * 0.62, w * 0.42); ctx.fillStyle = lin(L * 0.62, [[0, WHITE, 1], [0.4, mix(THRUSTER, WHITE, 0.7), 0.75], [1, THRUSTER, 0]]); ctx.fill();
+  } else {
+    ctx.shadowColor = css(THRUSTER, 0.8); ctx.shadowBlur = 3 * pxu;
+    drop(L * 1.1, w * 1.4); ctx.fillStyle = lin(L * 1.1, [[0, mix(THRUSTER, WHITE, 0.3), 0.6], [1, THRUSTER, 0]]); ctx.fill();
+    ctx.shadowBlur = 0; drop(L * 0.55, w * 0.6); ctx.fillStyle = lin(L * 0.55, [[0, WHITE, 0.7], [1, WHITE, 0]]); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawNav(ctx, V, x, y, col, lit, N) {
+  const disc = (r, c2, a) => { ctx.fillStyle = css(c2, a); ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); };
+  if (V.flat) { disc(N.r, col, 0.22 * lit); disc(N.r * 0.6, col, 0.35 * lit); disc(N.dot, col, 0.5 + 0.5 * lit); return; }
+  const R = N.r * (V.soft ? 1.6 : 1), g = ctx.createRadialGradient(x, y, 0, x, y, R);
+  g.addColorStop(0, css(col, (V.soft ? 0.45 : 0.5) * lit)); g.addColorStop(1, css(col, 0));
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = g; ctx.fillRect(x - R, y - R, R * 2, R * 2);
+  if (V.key === 'B' && lit > 0.5) {   // a small lens flare
+    ctx.strokeStyle = css(mix(col, WHITE, 0.5), 0.45); ctx.lineWidth = 0.18;
+    ctx.beginPath(); ctx.moveTo(x - 2.6, y); ctx.lineTo(x + 2.6, y); ctx.moveTo(x, y - 1.6); ctx.lineTo(x, y + 1.6); ctx.stroke();
+  }
+  ctx.restore();
+  disc(N.dot, col, 0.5 + 0.5 * lit);
+  if (!V.soft) disc(N.dot * 0.45, WHITE, 0.4 + 0.5 * lit);
+}
+
+/* ---------- the page ---------- */
+const $ = id => document.getElementById(id), cv = $('c'), ctx = cv.getContext('2d');
+const VIEWS = ['Compare', 'Fleet', 'Flight'];
+const q = new URLSearchParams(location.search);
+const S = {view: VIEWS.includes(q.get('view')) ? q.get('view') : 'Compare', vk: VARIANTS[q.get('variant')] ? q.get('variant') : 'B', ship: 0, size: 1, up: 0, light: 'ship',
+  spin: true, stasis: false, still: false, hit: false, t: 0, drag: null, pos: {x: 180, y: 420}, vel: {x: 0, y: 0}, h: -Math.PI / 2, aimA: -Math.PI / 2, flame: 0};
+for (const k of VK) VARIANTS[k].key = k;
+const LIGHT_SHIP = -0.55;   // the light fixed to the ship: from the nose side, a little to the left of the nose
+let W = 0, H = 0, dpr = 1, topY = 0;
+const stars = (() => { let s = 7; const r = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; return Array.from({length: 160}, () => [r(), r(), r() * 1.1 + 0.3, r()]); })();
+
+function resize() {
+  dpr = Math.min(3, devicePixelRatio || 1); topY = $('bar').offsetHeight;
+  W = innerWidth; H = innerHeight - topY;
+  cv.style.top = topY + 'px'; cv.style.height = H + 'px'; cv.width = W * dpr; cv.height = H * dpr;
+}
+addEventListener('resize', resize);
+
+const sizeName = () => ['game', '1.25×'][S.size - 1] || 'game';
+const sizeK = () => S.size === 2 ? 1.25 : 1;
+const ui = () => {
+  $('view').textContent = S.view + ' ›'; $('shipB').textContent = DESIGNS[S.ship].name + ' ›';
+  $('size').textContent = sizeName() === 'game' ? 'Game size' : '1.25× size'; $('ups').textContent = 'Upgrades ' + S.up;
+  $('light').textContent = S.light === 'ship' ? 'Light: ship' : 'Light: star'; $('spin').textContent = S.spin ? 'Turning' : 'Holding';
+  $('stasis').classList.toggle('on', S.stasis); $('still').classList.toggle('on', S.still); $('hit').classList.toggle('on', S.hit);
+  $('size').classList.toggle('on', S.size === 2); $('light').classList.toggle('on', S.light === 'star');
+  const V = VARIANTS[S.vk];
+  $('lab').textContent = S.view === 'Compare' ? DESIGNS[S.ship].name : V.name;
+  $('info').textContent = S.view === 'Compare'
+    ? 'All four looks, close-up and at ' + sizeName() + ' size (corner). Below: the ship.'
+    : V.name + ': ' + V.info + '.' + (S.view === 'Flight' ? ' Drag to fly.' : '');
+  resize();
+  const u = new URL(location); u.searchParams.set('variant', S.vk); u.searchParams.set('view', S.view); history.replaceState(null, '', u);
+};
+$('view').onclick = () => { S.view = VIEWS[(VIEWS.indexOf(S.view) + 1) % VIEWS.length]; ui(); };
+$('shipB').onclick = () => { S.ship = (S.ship + 1) % DESIGNS.length; ui(); };
+$('size').onclick = () => { S.size = S.size === 1 ? 2 : 1; ui(); };
+$('ups').onclick = () => { S.up = (S.up + 1) % 4; ui(); };
+$('light').onclick = () => { S.light = S.light === 'ship' ? 'star' : 'ship'; ui(); };
+$('spin').onclick = () => { S.spin = !S.spin; ui(); };
+$('stasis').onclick = () => { S.stasis = !S.stasis; ui(); };
+$('still').onclick = () => { S.still = !S.still; ui(); };
+$('hit').onclick = () => { S.hit = !S.hit; ui(); };
+const step = d => {
+  if (S.view === 'Compare') S.ship = (S.ship + d + DESIGNS.length) % DESIGNS.length;
+  else S.vk = VK[(VK.indexOf(S.vk) + d + VK.length) % VK.length];
+  ui();
+};
+$('prev').onclick = () => step(-1); $('fwd').onclick = () => step(1);
+addEventListener('keydown', e => { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); });
+cv.addEventListener('pointerdown', e => { S.drag = {x: e.clientX, y: e.clientY - topY}; });
+cv.addEventListener('pointermove', e => { if (S.drag) S.drag = {x: e.clientX, y: e.clientY - topY}; });
+addEventListener('pointerup', () => { S.drag = null; });
+
+function sky(starX, starY, starR) {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = css(SPACE); ctx.fillRect(0, 0, W, H);
+  const ng = ctx.createRadialGradient(W * 0.25, H * 0.7, 0, W * 0.25, H * 0.7, W * 0.9);
+  ng.addColorStop(0, css(0x3a5aff, 0.07)); ng.addColorStop(1, css(0x3a5aff, 0)); ctx.fillStyle = ng; ctx.fillRect(0, 0, W, H);
+  for (const [x, y, r, a] of stars) { ctx.fillStyle = css(0xdce4f0, 0.25 + a * 0.5); ctx.beginPath(); ctx.arc(x * W, y * H, r * 0.6, 0, 7); ctx.fill(); }
+  if (S.light === 'star' && starX != null) {   // the tour's star, where the light comes from
+    const g = ctx.createRadialGradient(starX, starY, 0, starX, starY, starR * 2.6);
+    g.addColorStop(0, css(WHITE, 0.95)); g.addColorStop(0.15, css(0xf0d88a, 0.8)); g.addColorStop(0.35, css(0xf0d88a, 0.2)); g.addColorStop(1, css(0xf0d88a, 0));
+    ctx.fillStyle = g; ctx.fillRect(starX - starR * 3, starY - starR * 3, starR * 6, starR * 6);
+  }
+}
+
+/* One ship at screen (x, y) css px, s css px per world unit. */
+function ship(V, v, x, y, s, st) {
+  const pxu = s * dpr;
+  ctx.setTransform(pxu, 0, 0, pxu, x * dpr, y * dpr);
+  const light = S.light === 'ship' ? st.h + LIGHT_SHIP : Math.atan2(st.sy - y, st.sx - x);
+  drawShip(ctx, V, v, {...st, light, pxu, still: S.still, dead: S.stasis, up: S.up});
+  if (S.hit) { ctx.setTransform(pxu, 0, 0, pxu, x * dpr, y * dpr); ctx.strokeStyle = css(0xff5050, 0.8); ctx.lineWidth = 0.4; ctx.setLineDash([1, 1]); ctx.beginPath(); ctx.arc(0, 0, 9, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+}
+const label = (txt, x, y, al = 'left') => { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.font = '12px monospace'; ctx.textAlign = al; ctx.fillStyle = '#c8ccd4'; ctx.fillText(txt, x, y); };
+const gameScale = () => Math.min(W / 360, (H - 66) / 640);   // the game's field, 360 by 640 world units, fitted to the screen
+const pose = (i, t) => {
+  const h = -Math.PI / 2 + (S.spin ? 0.8 * Math.sin(t * 0.45 + i) : 0);
+  const aim = S.stasis ? h : h + 1.1 * Math.sin(t * 0.8 + i * 1.3);
+  const flame = S.spin ? 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * 0.9 + i)) : 0.7;
+  return {h, aim, flame, t};
+};
+
+function compare(t) {
+  sky(W - 18, 18, 12);
+  const v = DESIGNS[S.ship], cw = W / 2, ch = (H - 66) / 2, gs = gameScale() * sizeK();
+  VK.forEach((k, i) => {
+    const cx = (i % 2) * cw, cy = Math.floor(i / 2) * ch, V = VARIANTS[k], p = pose(0, t);
+    const big = Math.min(cw, ch) / 34;
+    ship(V, v, cx + cw / 2, cy + ch / 2 + 6, big, {...p, sx: W - 18, sy: 18});
+    ship(V, v, cx + cw - 22, cy + ch - 22, gs, {...p, sx: W - 18, sy: 18});
+    label(V.name, cx + 8, cy + 16);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.strokeRect(cx + 0.5, cy + 0.5, cw - 1, ch - 1);
+  });
+}
+
+function fleet(t) {
+  sky(W - 18, 18, 12);
+  const V = VARIANTS[S.vk], cw = W / 2, ch = (H - 66) / 5, s = Math.min(cw, ch) / 34;
+  DESIGNS.forEach((v, i) => {
+    const cx = (i % 2) * cw, cy = Math.floor(i / 2) * ch, p = pose(i, t);
+    ship(V, v, cx + cw * 0.42, cy + ch / 2 + 4, s, {...p, sx: W - 18, sy: 18});
+    ship(V, v, cx + cw * 0.85, cy + ch / 2 + 4, gameScale() * sizeK(), {...p, sx: W - 18, sy: 18});
+    label(v.name, cx + 6, cy + 14);
+  });
+}
+
+const enemies = Array.from({length: 5}, (_, i) => ({a: i * 1.3, r: 120 + i * 20, sp: 0.15 + i * 0.03}));
+function flight(t, dt) {
+  const s = gameScale(), fw = 360 * s, fh = 640 * s, ox = (W - fw) / 2, oy = Math.max(0, (H - 66 - fh) / 2);
+  const toS = (x, y) => [ox + x * s, oy + y * s], star = toS(330, 40);
+  sky(star[0], star[1], 16 * s);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.strokeStyle = 'rgba(255,176,46,0.35)'; ctx.strokeRect(ox + 0.5, oy + 0.5, fw - 1, fh - 1);
+  // a soft planet for scale and colour
+  const [px, py] = toS(70, 520), pr = 46 * s, pg = ctx.createRadialGradient(px + pr * 0.4, py - pr * 0.4, 0, px, py, pr);
+  pg.addColorStop(0, css(toned(0x4a9ad0, 0.4), 0.9)); pg.addColorStop(0.7, css(mix(toned(0x4a9ad0, 0.4), NIGHT, 0.6), 0.9)); pg.addColorStop(1, css(NIGHT, 0.9));
+  ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(px, py, pr, 0, 7); ctx.fill();
+  // the ship: drag to fly, else an autopilot loop
+  let tx, ty;
+  if (S.drag) { tx = (S.drag.x - ox) / s; ty = (S.drag.y - oy) / s; }
+  else { tx = 180 + 120 * Math.sin(t * 0.37); ty = 360 + 200 * Math.sin(t * 0.23); }
+  const dx = tx - S.pos.x, dy = ty - S.pos.y, dist = Math.hypot(dx, dy), sp = Math.min(150, dist * 3);
+  S.vel = dist > 1 ? {x: dx / dist * sp, y: dy / dist * sp} : {x: 0, y: 0};
+  S.pos.x += S.vel.x * dt; S.pos.y += S.vel.y * dt;
+  const amt = Math.min(1, sp / 150);
+  S.flame += (amt - S.flame) * Math.min(1, dt * 10);
+  if (amt > 0.05) { const want = Math.atan2(S.vel.y, S.vel.x); let d = want - S.h; d = Math.atan2(Math.sin(d), Math.cos(d)); S.h += Math.sign(d) * Math.min(Math.abs(d), 9 * dt); }
+  // fake enemies, and the turret aims at the nearest
+  let best = null, bd = 1e9;
+  for (const e of enemies) {
+    const ex = 180 + Math.cos(t * e.sp + e.a) * e.r, ey = 300 + Math.sin(t * e.sp * 1.3 + e.a) * e.r * 1.4;
+    const [sx, sy] = toS(ex, ey), a = t * 2 + e.a;
+    ctx.setTransform(dpr * s, 0, 0, dpr * s, sx * dpr, sy * dpr); ctx.rotate(a);
+    ctx.fillStyle = css(TEAL, 0.9); ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(-6, 6); ctx.lineTo(-3, 0); ctx.lineTo(-6, -6); ctx.closePath(); ctx.fill();
+    const d = Math.hypot(ex - S.pos.x, ey - S.pos.y); if (d < bd) { bd = d; best = [ex, ey]; }
+  }
+  const want = S.stasis ? S.h : Math.atan2(best[1] - S.pos.y, best[0] - S.pos.x);
+  let da = want - S.aimA; da = Math.atan2(Math.sin(da), Math.cos(da)); S.aimA += Math.sign(da) * Math.min(Math.abs(da), 14 * dt);
+  const [sx, sy] = toS(S.pos.x, S.pos.y);
+  ship(VARIANTS[S.vk], DESIGNS[S.ship], sx, sy, s * sizeK(), {h: S.h, aim: S.aimA, flame: S.flame, t, sx: star[0], sy: star[1]});
+}
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; S.t += dt;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+  if (S.view === 'Compare') compare(S.t); else if (S.view === 'Fleet') fleet(S.t); else flight(S.t, dt);
+  requestAnimationFrame(frame);
+}
+resize(); ui(); requestAnimationFrame(frame);
+</script>
+</body></html>
