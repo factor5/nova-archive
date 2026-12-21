@@ -56,7 +56,7 @@ export const HUD = {
 
 /* The frame's instruments (README 4.13, frame.js): the armour lamps, the years counter and the tech-gap gauge in the strip. */
 export const FRAME = {
-  years: 'Years at home',
+  years: ['Years', 'at home'],   // the counter's label, on two lines
   you: 'You', foe: 'Foe',
   lamps: (armour, max) => 'Armour ' + armour + ' of ' + max,
   counter: n => n + ' years at home',

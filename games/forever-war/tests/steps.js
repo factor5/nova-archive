@@ -10,7 +10,7 @@ import { state, phase, startPlaying, frames, waitGame, setting, FAST, FRAME } fr
 import T from '../sim/tuning.js';
 import { shipFor } from '../scenes/ships.js';
 import { FAMILIES, familyFor } from '../scenes/enemies.js';
-import { gaugeCounts } from '../frame.js';
+import { gaugeCounts, taken, digitsOf } from '../frame.js';
 
 /** Page time a whole run may take: longer than one condition usually needs. The game runs on the page clock the test owns
  *  (CLOCKED in tests/steps/games.js), so the waits below advance game time as they check. */
@@ -263,7 +263,7 @@ Given(/^I walk into a strike until an armour hit$/, async ({ env }) => {
 /** The digits roll a flap at a time (page time), so wait for them to settle on the score. */
 Given(/^the years counter in the frame rolls to the score$/, async ({ env }) => {
   const years = (await state(env)).years;
-  const want = String(years).padStart(5, '0');
+  const want = digitsOf(years);
   const ok = await waitGame(env, want => [...document.querySelectorAll('#gStrip .ltf-cell')].map(c => c.textContent).join('') === want, want);
   const got = await env.page.locator('#gStrip .ltf-cell').allTextContents();
   expect(ok, `counter ${got.join('')}, years ${years}`).toBe(true);
@@ -271,7 +271,7 @@ Given(/^the years counter in the frame rolls to the score$/, async ({ env }) => 
 
 Given(/^the tech-gap gauge shows the upgrades taken and the years$/, async ({ env }) => {
   const s = await state(env);
-  const want = gaugeCounts(Object.values(s.upgrades).reduce((a, b) => a + b, 0), s.years);
+  const want = gaugeCounts(taken(s), s.years);
   await expect(env.page.locator('#gStrip .ltf-bar.you i.on')).toHaveCount(want.you);
   await expect(env.page.locator('#gStrip .ltf-bar.foe i.on')).toHaveCount(want.foe);
 });
