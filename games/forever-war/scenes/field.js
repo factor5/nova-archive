@@ -37,6 +37,14 @@ const turn = (a, b, max) => {
    edge, GLOW_PX across), drawn as tinted images from a pool of GLOW_POOL, under the field's Graphics: one quad each, as
    stacked rings of see-through circles cost too much to fill on a slow GPU. */
 const GLOW_PX = 128, GLOW_POOL = 24;
+/* The strikes (README 4.8, soft billows) draw with the same texture from a pool of their own, between the sky and the field's
+   Graphics: a live strike takes about 20 (9 fire puffs, their smoke, the heat and the flash), and two volleys can overlap. */
+const STRIKE_POOL = 160;
+/* A warning's arc is drawn as this many straight steps. */
+const ARC_STEPS = 3;
+/* A number from 0 to 1 for puff i of a strike with this seed, the same every frame (looks only). */
+const rand = (i, seed) => { const x = Math.sin(i * 127.1 + seed * 311.7) * 43758.5453; return x - Math.floor(x); };
+const easeOut = u => 1 - (1 - u) * (1 - u);
 /* How far past the field a planet's edge is drawn (world units), so the parallax never shows where it stops. */
 const EDGE_ROOM = 30;
 /* The nebulae's texture reaches this far past the play area (world units), so the parallax never shows its edge. */
@@ -85,6 +93,10 @@ export function fieldScene(Phaser, view) {
         const raw = this.skyG[m].bind(this.skyG), last = m === 'fillStyle' ? 0 : 1;   // the colour's place in the arguments
         this.skyG[m] = (...args) => { args[last] = veiled(args[last]); return raw(...args); };
       }
+      // the strikes' glows, over the sky and under the field's Graphics (so enemies and shots show over them)
+      this.strikeGlows = Array.from({length: STRIKE_POOL}, () => this.add.image(0, 0, 'lt-glow').setVisible(false));
+      this.strikeShown = 0; this.strikeTick = 0;
+      this.strikeMarks = new Map();   // each strike's looks by when it showed: colour, seed, place and age, kept while its smoke fades
       this.g = this.add.graphics();
       // the ship: its glow over the field (so it is always easy to find), then the ship on its own Graphics
       this.shipGlow = this.add.image(0, 0, 'lt-glow').setVisible(false);
@@ -126,7 +138,7 @@ export function fieldScene(Phaser, view) {
         g.lineStyle(1, C.stasisLine, 0.18);
         for (let x = ((t * 8) % 30) - 30; x < s.w; x += 30) g.lineBetween(x, 0, x, s.h);
       }
-      for (const k of s.strikes) this.strike(g, k, t);
+      this.strikes(g, s, t);
       for (const b of s.enemyShots) {
         g.fillStyle(C.warn, 0.25); g.fillCircle(b.x, b.y, 7);
         g.fillStyle(C.warn, 1); g.fillCircle(b.x, b.y, 3.5);
@@ -451,47 +463,92 @@ export function fieldScene(Phaser, view) {
       });
     }
 
-    /* A strike (README 4.8): while warning, a thin ring in its blast colour that fills inwards (with reduced motion it only
-       shows); then, live, a blast that fills the hit circle: a ragged fireball with a white-hot heart and sparks thrown out, with
-       no round outline (author, 2026-12-20: "Remove the circles around"; with reduced motion a still fireball). The colour is one of a few muted tones, picked from the strike's place
-       (looks only, never the rules' streams). */
-    strike(g, k, t) {
-      const K = T.strike, R = K.r, B = view.look.blast, still = view.reducedMotion;
-      const h = (Math.imul(Math.round(k.x * 16) ^ 0x9e37, 0x85ebca6b) ^ Math.imul(Math.round(k.y * 16), 0xc2b2ae35)) >>> 0;
-      const col = C.blasts[h % C.blasts.length], seed = (h >>> 8) % 1000;
-      if (!S.isLive(k)) {
-        g.lineStyle(1.5, col, 0.9); g.strokeCircle(k.x, k.y, R);
-        if (!still) {
-          const w = R * Math.min(1, S.strikeAge(k) / K.warn);   // the filled band grows from the edge to the centre
-          if (w > 0.5) { g.lineStyle(w, col, 0.22); g.strokeCircle(k.x, k.y, R - w / 2); }
+    /* The strikes (README 4.8, soft billows, style C): every part a soft round glow from the strikes' pool, never a flat shape
+       or a full ring. While warning, a glow over the circle that pulses faster and brighter as it nears going live, and four
+       short arcs at the diagonals so its edge still reads. Live, a white flash, a faint heat glow, and fire puffs going off one
+       after another, each cooling from white-hot to the strike's colour and on to smoke, the fire additive, over a dark smoke
+       glow that swells and rises; the last puffs fade a little after the strike stops being live (looks only: it hurts for its
+       live second). With reduced motion: the warning still at full strength, and a still billow while live. Each strike's
+       colour and seed come from its place when it first shows (looks only, never the rules' streams). Drawn in two passes, the
+       normal glows then the additive ones, so the blending changes twice a frame however many strikes there are. */
+    strikes(g, s, t) {
+      const K = T.strike, R = K.r, B = view.look.blast, still = view.reducedMotion, M = this.strikeMarks;
+      // the rules clear the strikes at a tour's end (no smoke over the jump card), and a new run starts its ticks again
+      if (s.mode !== 'fight' || s.tick < this.strikeTick) M.clear();
+      this.strikeTick = s.tick;
+      let born = null, j = 0;
+      for (const k of s.strikes) {
+        // the rules clone their state every tick, so a strike is known by the tick it showed on and its place in its volley
+        const at = s.tick - k.ticks;
+        j = at === born ? j + 1 : 0; born = at;
+        const key = at + ':' + j;
+        let m = M.get(key);
+        if (!m) {
+          const h = (Math.imul(Math.round(k.x * 16) ^ 0x9e37, 0x85ebca6b) ^ Math.imul(Math.round(k.y * 16), 0xc2b2ae35)) >>> 0;
+          m = {col: C.blasts[h % C.blasts.length], seed: (h >>> 8) % 1000};
+          M.set(key, m);
         }
-        return;
+        m.x = k.x; m.y = k.y; m.age = S.strikeAge(k); m.at = t;
       }
-      const age = Math.max(0, S.strikeAge(k) - K.warn), f = clamp01(age / K.live);   // seconds live, and the share of it gone
-      const g0 = clamp01(age / B.grow), swell = still ? 1 : B.from + (1 - B.from) * (1 - (1 - g0) * (1 - g0));   // starts small, expands (eases out)
-      const fire = (r, wob) => {   // a ragged circle of radius about r; its points flicker unless reduced motion
-        const pts = [];
-        for (let i = 0; i < B.points; i++) {
-          const a = i / B.points * Math.PI * 2;
-          const n = Math.sin(a * 3 + seed) * 0.5 + Math.sin(a * 7 + seed * 1.7 + (still ? 0 : t * B.flicker)) * 0.5;
-          pts.push({x: k.x + Math.cos(a) * r * (1 - wob + wob * n), y: k.y + Math.sin(a) * r * (1 - wob + wob * n)});
-        }
-        return pts;
-      };
-      g.fillStyle(mix(col, C.space, 0.35), 0.55); g.fillPoints(fire(R * swell, B.edge), true);   // smoke-dark outer fire
-      g.fillStyle(col, 0.85 - 0.35 * f); g.fillPoints(fire(R * swell * 0.74, B.edge * 1.4), true);   // the fireball
-      g.fillStyle(mix(col, C.blastHot, 0.65), 0.95 * (1 - f)); g.fillPoints(fire(R * swell * (0.55 - 0.3 * f), B.edge * 2), true);   // the hot heart, cooling
-      if (still) return;
-      if (age < B.flash) { g.fillStyle(C.blastHot, 0.55 * (1 - age / B.flash)); g.fillPoints(fire(R * swell, B.edge), true); }   // the first flash
-      const u = clamp01(age / (K.live * 0.6));   // sparks thrown out over the first part of the blast
-      if (u < 1) {
-        g.lineStyle(1.5, mix(col, C.blastHot, 0.4), 1 - u);
-        for (let i = 0; i < B.sparks; i++) {
-          const a = (i + ((seed * 0.618 * (i + 1)) % 1) * 0.8) / B.sparks * Math.PI * 2, d = R * swell * 0.8 + B.sparkOut * u;
-          g.lineBetween(k.x + Math.cos(a) * d, k.y + Math.sin(a) * d,
-            k.x + Math.cos(a) * (d + B.sparkLen), k.y + Math.sin(a) * (d + B.sparkLen));
+      const NORMAL = Phaser.BlendModes.NORMAL, ADD = Phaser.BlendModes.ADD;
+      const heat = (c, u) => u < B.hot ? mix(C.blastHot, c, u / B.hot)   // a puff cooling: white-hot, its colour, then embers
+        : mix(c, mix(c, C.space, B.ember), (u - B.hot) / (1 - B.hot));
+      const lerp = ([a, b], f) => a + (b - a) * f;
+      this.strikeUsed = 0;
+      for (const pass of [NORMAL, ADD]) {
+        for (const [k, m] of M) {
+          const age = m.age + (t - m.at), live = age - K.warn, f = live / K.live;
+          if (live < 0) {   // the warning
+            if (pass === ADD) continue;
+            const p = still ? 1 : age / K.warn, pulse = still ? 1 : 0.7 + 0.3 * Math.sin(age * B.warn.pulse * (1 + p));
+            this.soft(m.x, m.y, R * B.warn.r, m.col, lerp(B.warn.a, p) * pulse, NORMAL);
+            g.lineStyle(B.warn.arcW, m.col, lerp(B.warn.arcA, p));
+            for (let i = 0; i < 4; i++) {
+              const a = (i + 0.5) * Math.PI / 2;
+              for (let j = 0; j < ARC_STEPS; j++) {   // a few straight steps: cheaper to stroke than a path
+                const a0 = a + B.warn.arc * (j / ARC_STEPS - 0.5), a1 = a0 + B.warn.arc / ARC_STEPS;
+                g.lineBetween(m.x + Math.cos(a0) * R, m.y + Math.sin(a0) * R, m.x + Math.cos(a1) * R, m.y + Math.sin(a1) * R);
+              }
+            }
+            continue;
+          }
+          if (still) {   // a still billow while live
+            if (f > 1) { M.delete(k); continue; }
+            if (pass === NORMAL) continue;
+            const V = B.still;
+            for (let i = 0; i < V.puffs; i++) {
+              const a = i * 2 * Math.PI / V.puffs + m.seed;
+              this.soft(m.x + Math.cos(a) * R * V.out, m.y + Math.sin(a) * R * V.out, R * V.r, m.col, V.a, ADD);
+            }
+            this.soft(m.x, m.y, R * V.heart, C.blastHot, V.heartA, ADD);
+            continue;
+          }
+          let going = f < 1;
+          for (let i = 0; i < B.puffs; i++) {
+            const h = rand(i, m.seed), u = (live - i * B.gap) / lerp(B.life, h);
+            if (u < 1) going = true;
+            if (u <= 0 || u >= 1) continue;
+            const a = h * 2 * Math.PI + i, d = i === 0 ? 0 : R * lerp(B.out, rand(i + 5, m.seed));
+            const r = R * lerp(B.size, h) * easeOut(clamp01(u / B.grow)) * (1 + B.swell * u);
+            const x = m.x + Math.cos(a) * d, y = m.y + Math.sin(a) * d - B.smoke.rise * u * u;   // the smoke rises
+            if (pass === NORMAL) this.soft(x, y, r * B.smoke.r, mix(m.col, C.space, B.smoke.dark), B.smoke.a * Math.sin(Math.PI * u), NORMAL);
+            else this.soft(x, y, r, heat(m.col, u), B.fireA * Math.pow(1 - u, B.fade), ADD);
+          }
+          if (!going) { M.delete(k); continue; }
+          if (pass === NORMAL) continue;
+          if (f < 1) this.soft(m.x, m.y, R * B.heat.r, m.col, B.heat.a * (1 - f), ADD);
+          if (live < B.flash.seconds) this.soft(m.x, m.y, R * B.flash.r, C.blastHot, B.flash.a * (1 - live / B.flash.seconds), ADD);
         }
       }
+      for (let i = this.strikeUsed; i < this.strikeShown; i++) this.strikeGlows[i].setVisible(false);
+      this.strikeShown = this.strikeUsed;
+    }
+
+    /* One soft glow of radius r for the strikes, colour c, alpha a, blending as blend; none once the pool is used up. */
+    soft(x, y, r, c, a, blend) {
+      if (a <= 0 || r <= 0 || this.strikeUsed >= STRIKE_POOL) return;
+      this.strikeGlows[this.strikeUsed++].setPosition(x, y).setDisplaySize(r * 2, r * 2).setTint(c).setAlpha(Math.min(1, a))
+        .setBlendMode(blend).setVisible(true);
     }
 
     /* One enemy (README 4.11): the run's family at the years' stage and colour (look). Its marks, kept by its id: when and where it
