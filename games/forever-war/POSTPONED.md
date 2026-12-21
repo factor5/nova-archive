@@ -15,13 +15,13 @@ Any option turned down "for later" during a Q&A or a wayfinder ticket is added h
 | Idea | From | Why it waits | Return trigger |
 |---|---|---|---|
 | Read the movement keys by position (`e.code`), so WASD also works on keyboard layouts other than US English | [Joystick and keyboard under the engine's Phaser config](https://github.com/factor5/nova-archive/issues/138) | The Phaser port changes nothing about how the game plays: keys are read by name (`e.key`), as KAPLAY does today | Next playtest |
-| A burst when an enemy dies | [How far the look may change in the port](https://github.com/factor5/nova-archive/issues/139) | The first Phaser build keeps today's look ("same look", author, 2026-12-19), so the playtest before release compares like with like | Next playtest |
 | Trails behind moving things (shots, enemies) | [How far the look may change in the port](https://github.com/factor5/nova-archive/issues/139) | The first Phaser build keeps today's look ("same look", author, 2026-12-19), so the playtest before release compares like with like | Next playtest |
 | Enemy pressure: a shorter weapon range and enemies that come from all sides at once and close in | [Strikes Q&A](README.md#48-strikes-decided-and-built-2026-12-19) | The author chose strikes as the first way to make the player move (2026-12-19); the others come back after that playtest | Next playtest |
 | Pickups: kills drop something the player flies over to collect | [Strikes Q&A](README.md#48-strikes-decided-and-built-2026-12-19) | The author chose strikes as the first way to make the player move (2026-12-19); the others come back after that playtest | Next playtest |
 | A weapon tied to movement: fires, or fires better, only while the player moves (still aiming by itself) | [Strikes Q&A](README.md#48-strikes-decided-and-built-2026-12-19) | The author chose strikes as the first way to make the player move (2026-12-19); the others come back after that playtest | Next playtest |
 | Score from play: what the player does in a tour adds to the years (kills, time out of strikes) | [Strikes Q&A](README.md#48-strikes-decided-and-built-2026-12-19) | The author chose strikes as the first way to make the player move (2026-12-19); the others come back after that playtest | Next playtest |
 | Strikes that hurt enemies too, so the player can lure enemies into them | [Strikes Q&A](README.md#48-strikes-decided-and-built-2026-12-19) | The author chose strikes as the first way to make the player move (2026-12-19); the others come back after that playtest | Next playtest |
+| Wrecks or scorch marks where enemies die, fading after a few seconds (visual idea 58) | [Enemy hits and deaths Q&A](README.md#414-enemy-hits-and-deaths-decided-2026-12-21-prototype-next) | Field clutter beside the strikes' smoke; the deaths' burst and ring come first (2026-12-21) | Next playtest |
 
 ## Dropped
 
