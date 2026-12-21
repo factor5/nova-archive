@@ -4,7 +4,7 @@ A list of visual ideas for Long Tour, drafted by the agent on 2026-12-19 after t
 
 Nothing here is decided. Each idea the author picks goes through a spec Q&A first (decisions in `README.md`), then its own build PR (`../README.md`, "No code before decisions"). An idea the author puts off goes to `POSTPONED.md`; one they turn down moves to **Dropped** below with the reason.
 
-An idea marked **DONE** is built and one marked **DECIDED** is decided but not built yet; `README.md` says how (the skies in 4.9, the ship in 4.10, the enemies in 4.11). Size is the agent's rough guess: **S** small, **M** medium, **L** large. Reduced motion applies to everything that moves: it stays still, or shows its end state.
+An idea marked **DONE** is built and one marked **DECIDED** is decided but not built yet; `README.md` says how (the skies in 4.9, the ship in 4.10, the enemies in 4.11, the shots in 4.12). Size is the agent's rough guess: **S** small, **M** medium, **L** large. Reduced motion applies to everything that moves: it stays still, or shows its end state.
 
 ## Status
 
@@ -13,14 +13,15 @@ An idea marked **DONE** is built and one marked **DECIDED** is decided but not b
 | L (71 to 78), backgrounds | Decided in the skies Q&A (2026-12-19, `README.md` 4.9). Build 1 (71, 73, 74, 78, and travel with idea 80) and build 2 (72, 75, 76, 77) built 2026-12-19; after the author's playtest, round 2 (a colourful sky, a big planet, the base's edge, fire, the red shift of 80) decided and built 2026-12-19 |
 | D (24 to 29), player ship | Decided in the player's ship Q&A (2026-12-19 to 2026-12-20, `README.md` 4.10): all six, on ten ship designs from a prototype, and 45 (the dead gun in stasis: pointing forward, grey, no cross). Build 1 (the ten ships with Random per run, all six ideas and 45) built 2026-12-20; the Settings row and the banner name are next |
 | H (46 to 53), enemies | Decided 2026-12-20 (`README.md` 4.11): all eight, on four enemy families from a prototype, one family per run at random from the seed; built 2026-12-20 |
-| The nine postponed ideas (below) | Their trigger, the next playtest, has come; the author's call is still open |
+| F (35 to 37), shots | Decided 2026-12-21 (`README.md` 4.12): glow, muzzle flash, and colour and shape by the shot upgrades (37 widened by the author to all shot upgrades); a prototype of three shot styles comes first, then one build |
+| The postponed ideas (below) | Their trigger, the next playtest, has come; the author's call is still open, except P2, taken out of waiting on 2026-12-21 (35) |
 | Everything else | Not picked yet |
 
-## The nine postponed ideas
-Already in `POSTPONED.md`, waiting for the next playtest. Repeated here so the whole list is in one place; `POSTPONED.md` stays the record.
+## The postponed ideas
+Listed in `POSTPONED.md` (P2 taken out on 2026-12-21), waiting for the next playtest. Repeated here so the whole list is in one place; `POSTPONED.md` stays the record.
 
 - P1. Read the movement keys by position (`e.code`), so WASD also works on keyboard layouts other than US English
-- P2. Glow on shots (same as 35)
+- P2. Glow on shots (same as 35): taken out of waiting and **DECIDED** 2026-12-21 (`README.md` 4.12); no longer in `POSTPONED.md`
 - P3. A burst when an enemy dies (same as 55)
 - P4. Trails behind moving things, shots and enemies (same as 66 to 68)
 - P5. Enemy pressure: a shorter weapon range and enemies that come from all sides at once and close in
@@ -76,9 +77,9 @@ The panel layout is the shared shell's (`engine/shell.js`) and the same for ever
 34. **S** Taking +1 armour: a new plate locks on with a flash.
 
 ## F. Guns and shots
-35. **S** Glow on shots, and longer-looking shots (P2).
-36. **S** A muzzle flash at the gun on each shot.
-37. **S** Shot colour or shape follows the damage level: thin, then thicker, then a plasma bolt.
+35. **DECIDED** **S** Glow on shots, and longer-looking shots (P2).
+36. **DECIDED** **S** A muzzle flash at the gun on each shot.
+37. **DECIDED** **S** Shot colour or shape follows the damage level: thin, then thicker, then a plasma bolt. Widened by the author: the colour follows all shot upgrades (fire rate, damage, pierce, spread).
 38. **S** Piercing shots leave a short streak through each enemy they pass.
 39. **S** A small spark where a shot hits, thrown back the way the shot came.
 40. **S** Missed shots fade out at the end of their range instead of vanishing.
