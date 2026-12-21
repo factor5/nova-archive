@@ -78,6 +78,15 @@ export const C = {
     flash: {seconds: 0.05, r: 7, a: 0.85, fwd: 5, side: 2.6, dot: 1.8},   // the muzzle flash: how long it fades, its glow,
                                      // its spikes' lengths (forward, to each side) and its core dot
   },
+  /* The frame (README 4.13, frame.js): how long its reactions last and the gauge's steps. Its sizes, colours and the speeds
+     of its belt and spirals are in frame.css. */
+  frame: {
+    hitSeconds: 0.35,                // the red edge after an armour hit (play time)
+    jumpSeconds: 0.9,                // the spirals' fast spin at a jump (play time; frame.css's spin lasts as long)
+    segments: 8,                     // the gauge's segments per bar
+    foeYears: 150,                   // FOE gains a segment per this many years at home (YOU: one per upgrade taken)
+    flapMs: 70, flapStagger: 90,     // the counter: one flap per digit step, each digit starting this much after the one before
+  },
   /* A tour's system (scenes/look.js system()): sizes in world units, places in fractions of the play area, chances 0 to 1. */
   sky: {
     veil: 0.32,                      // round 2: the dark veil over the whole sky, so it stays darker than gameplay

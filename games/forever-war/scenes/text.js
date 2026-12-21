@@ -54,6 +54,15 @@ export const HUD = {
   stasisBanner: 'STASIS FIELD\nGuns are dead. Blades only.',
 };
 
+/* The frame's instruments (README 4.13, frame.js): the armour lamps, the years counter and the tech-gap gauge in the strip. */
+export const FRAME = {
+  years: 'Years at home',
+  you: 'You', foe: 'Foe',
+  lamps: (armour, max) => 'Armour ' + armour + ' of ' + max,
+  counter: n => n + ' years at home',
+  gauge: (you, foe) => 'Tech gap: you ' + you + ', foe ' + foe,
+};
+
 /* The jump card and the upgrade choice (HTML in the engine's layer). */
 export const CARD = {
   title: 'COLLAPSAR JUMP',
