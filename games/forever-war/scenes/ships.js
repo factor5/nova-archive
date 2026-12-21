@@ -7,9 +7,12 @@
    and the places the extras hang from: engines and nav lights (top half, mirrored), the turret, the fins' root (rear x, half
    width) and two armour plate spots (top half, mirrored). Sizes of the extras (flame, barrels, fins, plates, glow, blink)
    are in ../tuning.js (C.ship); first guesses for the author's playtests, not tested. Phaser is never imported here: the
-   field passes in its Graphics, drawn on with the shared pen (pen.js). */
-import {C, SKY, looks, mix} from './look.js';
+   field passes in its Graphics, drawn on with the shared pen (pen.js), and the 2D canvases it paints textures on, painted
+   with the shaded pen (shading.js, round 2). */
+import {C, SKY, looks, mix, toned} from './look.js';
 import {pen} from './pen.js';
+import {shadedPen} from './shading.js';
+import {rgba} from './bodies.js';
 
 const WHITE = 0xffffff;
 /* Mirror a top half (points from the nose round to the tail, y >= 0) into a whole outline. */
@@ -117,62 +120,176 @@ export const shipFor = seed => SHIPS[Math.floor(looks((seed ^ SHIP_SALT) | 0)() 
 /* The ship's colour for its glow (the field draws the glow as an image under the ship). */
 export const glowOf = key => BY_KEY[key].c.glow;
 
-/* Draw ship key on g at (x, y). h: the nose's heading; aim: the turret's angle; flame: 0 to 1 (the move amount, or travel's
-   braking); up: upgrade counts by the simulation's keys; t: play time (the flame's flicker and the nav lights' blink);
-   still: reduced motion (no flicker, the nav lights hold still); dead: a stasis tour's dead gun (the turret points along
-   the nose, grey). K: C.ship from ../tuning.js. */
-export function drawShip(g, key, {x, y, h, aim, flame, up, t, still, dead}, K) {
-  const v = BY_KEY[key], c = v.c, vec = !!c.vector;
-  const u = k => Math.min(K.steps, up[k] || 0);   // each upgrade shows up to K.steps steps, then stops growing
-  const spread = u('spread'), damage = u('damage'), pierce = u('pierce'), rate = u('fire'), speed = u('speed'), armour = u('armour');
-  const d = pen(g, x, y, h);
+/* Ships with depth (README 4.10 round 2, style B, photographic). The hull, its speed fins and armour plates are painted once
+   per ship and upgrade steps into a texture (paintHull) and turned with the ship, as the light is fixed to it; the turret's
+   base likewise (paintTurret), turned with the ship too. The flame is one shared texture (paintFlame), stretched to each
+   engine's flame. Each frame the field draws on its Graphics the nozzles (under the hull), then the nav lights and barrels,
+   then over the turret's base its fire-rate lights. The Settings picture paints the same parts on its canvas. */
 
-  // the thruster (idea 26): longer with the move amount and a little with speed upgrades; a flicker, none with reduced motion
-  const F = K.flame;
-  if (flame > 0.02) for (const [ex, ey] of mirror(v.engines)) {
-    const flick = still ? 1 : 1 - F.flicker / 2 + F.flicker * Math.abs(Math.sin(t * F.flickerSpeed + ey));
-    const L = (F.base + F.burn * flame) * (1 + F.perSpeed * speed) * flick, w = F.w + F.wPerSpeed * speed;
-    d.poly([[ex, ey - w], [ex - L, ey], [ex, ey + w]], {f: SKY.thruster, fa: 0.7});
-    d.poly([[ex, ey - w * 0.5], [ex - L * 0.55, ey], [ex, ey + w * 0.5]], {f: WHITE, fa: 0.9});
-  }
-  // speed (idea 27): fins at the rear
-  for (let i = 0; i < speed; i++) for (const k of [1, -1]) {
+/* How far the hull's and the turret's paintings reach from their centres (ship units): their textures' half sizes. */
+export const HULL_REACH = 16, TURRET_REACH = 5;
+/* The flame's texture spans x from -FLAME_LEN to FLAME_PAD and y from -1 - FLAME_PAD to 1 + FLAME_PAD, for a flame of length
+   1 and half width 1: the clear margin keeps the hot nozzle end from bleeding onto the tip where a GPU wraps the texture. */
+export const FLAME_LEN = 1.1, FLAME_PAD = 0.1;
+
+/* The upgrade steps the ship shows, each capped at K.steps (by the simulation's keys). */
+function steps(up, K) {
+  const u = k => Math.min(K.steps, up[k] || 0);
+  return {spread: u('spread'), damage: u('damage'), pierce: u('pierce'), rate: u('fire'), speed: u('speed'), armour: u('armour')};
+}
+/* The gun's colours: the dead gun (idea 45) is grey. */
+const gunOf = (c, dead) => dead
+  ? {outer: C.deadGunDk, inner: C.deadGun, tip: C.deadGun, base: C.deadGunDk, rim: C.deadGun, lights: C.deadGun}
+  : {outer: c.vector ? c.trim : c.dark, inner: c.vector ? c.hull : mix(c.hull, WHITE, 0.3), tip: c.trim, base: c.vector ? c.hull : c.dark,
+    rim: c.trim, lights: C.amber};
+
+/* The name of ship key's hull painting with these upgrades: one texture each. */
+export const hullName = (key, up, K) => { const u = steps(up, K); return `${key}-${u.speed}-${u.armour}`; };
+
+/* Paints ship key's hull with its speed fins (idea 27) and armour plates on ctx, in ship units with the ship's centre at (0, 0)
+   and its nose along +x, lit from K.shade.light. pxu: canvas pixels per ship unit. */
+export function paintHull(ctx, key, up, K, pxu) {
+  const v = BY_KEY[key], c = v.c, vec = !!c.vector, {speed, armour} = steps(up, K);
+  ctx.save(); ctx.lineJoin = 'round';
+  const d = shadedPen(ctx, c, K.shade.light, K.shade, pxu)(0, 0, 0);
+  for (let i = 0; i < speed; i++) for (const k of [1, -1]) {   // speed: fins at the rear
     const [fx, fy] = v.fin, b = i * K.fin * 0.6;
     d.poly([[fx + 1.5 - b, k * fy], [fx - 2.5 - b, k * (fy + 1.8 + i * 0.4)], [fx - 1.5 - b, k * fy * 0.85]],
       {f: vec ? null : c.dark, s: c.trim, lw: 0.6});
   }
   v.hull(d, c);
-  // armour (idea 27): plates on the flanks
-  const plate = mix(c.hull, WHITE, 0.25), [pw, ph] = K.plate;
+  const plate = mix(c.hull, WHITE, 0.25), [pw, ph] = K.plate;   // armour: plates on the flanks
   for (let i = 0; i < armour; i++) {
     const [px, py] = v.plates[Math.min(i, 1)], dx = i === 2 ? -K.plateBack : 0;   // the third sits behind the second
     for (const k of [1, -1]) d.poly(rect(px + dx - pw / 2, k * py - ph / 2, pw, ph), {f: vec ? null : plate, s: c.trim, lw: 0.6});
   }
-  // nav lights (idea 29): at the tips, blinking in turn; with reduced motion both hold still, lit
-  const N = K.nav, on = Math.floor(t * N.blink) % 2;
+  ctx.restore();
+}
+
+/* The name of ship key's turret base painting: damage thickens it, and the dead gun is grey. */
+export const turretName = (key, up, dead, K) => `${key}-${steps(up, K).damage}-${dead ? 1 : 0}`;
+
+/* Paints ship key's turret base on ctx at (0, 0), in the hull's frame and light (ship units). */
+export function paintTurret(ctx, key, up, dead, K, pxu) {
+  const c = BY_KEY[key].c, B = K.barrel, gun = gunOf(c, dead);
+  ctx.save();
+  shadedPen(ctx, c, K.shade.light, K.shade, pxu)(0, 0, 0)
+    .circ(0, 0, B.base + steps(up, K).damage * B.basePerDamage, {f: gun.base, s: gun.rim, lw: 0.8});
+  ctx.restore();
+}
+
+/* Where ship key's turret sits, drawn at (x, y) with heading h. */
+export const turretAt = (key, x, y, h) => pen(null, x, y, h).P(...BY_KEY[key].turret);
+
+/* Paints the flame (idea 26) on ctx for a flame of length 1 and half width 1 from (0, 0) back along -x: an outer teardrop
+   of the thruster colour fading to a deeper blue, and a white-hot core, added together. The field stretches it to each
+   engine's flame; its bloom at the nozzle is the field's shared glow. */
+export function paintFlame(ctx, K) {
+  const F = K.shade.flame;
+  const drop = (len, w) => {
+    ctx.beginPath(); ctx.moveTo(0, -w);
+    ctx.quadraticCurveTo(-len * 0.35, -w * 1.05, -len, 0); ctx.quadraticCurveTo(-len * 0.35, w * 1.05, 0, w); ctx.closePath();
+  };
+  const along = (len, stops) => {
+    const g = ctx.createLinearGradient(0, 0, -len, 0);
+    for (const [at, c, a] of stops) g.addColorStop(at, rgba(c, a));
+    return g;
+  };
+  const [ol, ow, oa] = F.outer, [cl, cw] = F.core;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  drop(ol, ow); ctx.fillStyle = along(ol, [[0, SKY.thruster, oa], [0.5, mix(SKY.thruster, SKY.flameDeep, 0.4), 0.3], [1, SKY.flameDeep, 0]]); ctx.fill();
+  drop(cl, cw); ctx.fillStyle = along(cl, [[0, WHITE, 1], [0.4, mix(SKY.thruster, WHITE, 0.7), 0.75], [1, SKY.thruster, 0]]); ctx.fill();
+  ctx.restore();
+}
+
+/* Ship key's flames drawn at (x, y) with heading h: one per engine, [{x, y, L, w}], the nozzle's place, the flame's length
+   and half width; none below a flame of 0.02. Longer with the move amount (flame, 0 to 1) and a little with speed steps; a
+   flicker on play time t, none with reduced motion (still). */
+export function flames(key, {x, y, h, flame, up, t, still}, K) {
+  if (flame <= 0.02) return [];
+  const v = BY_KEY[key], F = K.flame, speed = steps(up, K).speed, d = pen(null, x, y, h);
+  return mirror(v.engines).map(([ex, ey]) => {
+    const flick = still ? 1 : 1 - F.flicker / 2 + F.flicker * Math.abs(Math.sin(t * F.flickerSpeed + ey));
+    return {...d.P(ex, ey), L: (F.base + F.burn * flame) * (1 + F.perSpeed * speed) * flick, w: F.w + F.wPerSpeed * speed};
+  });
+}
+
+/* Draws ship key's engine nozzles on g (under the hull): a dark nozzle at each engine, its mouth lit while the flame burns.
+   The vector ship has none. */
+export function drawNozzles(g, key, {x, y, h, flame, up}, K) {
+  const v = BY_KEY[key], c = v.c, Z = K.shade.nozzle;
+  if (c.vector) return;
+  const d = pen(g, x, y, h), w = K.flame.w + K.flame.wPerSpeed * steps(up, K).speed;
+  const dark = mix(toned(c.dark, K.shade.tone), SKY.night, Z.dark), mouth = mix(SKY.thruster, WHITE, 0.5);
+  for (const [ex, ey] of mirror(v.engines)) {
+    d.poly(rect(ex - Z.back, ey - w * Z.w / 2, Z.len, w * Z.w), {f: dark});
+    d.poly(rect(ex - Z.back, ey - w / 2, Z.mouth, w), {f: mouth, fa: Z.lit[0] + Z.lit[1] * Math.min(1, flame)});
+  }
+}
+
+/* A small light (barrel tips, fire-rate lights) of colour col and radius r at (x, y) of pen d: a soft halo, the colour mixed
+   towards white. */
+function small(d, x, y, r, col, S) {
+  d.glow(x, y, r * S.halo, mix(col, WHITE, S.haloMix), S.haloA);
+  d.circ(x, y, r, {f: mix(col, WHITE, S.white)});
+}
+
+/* A barrel's line along +x of pen d from 0 to len, lw wide, round ended, lit from la (an angle in d's frame): a highlight on
+   the light's side and a shadow on the other. The vector ship's bright lines get a faint wide bloom. */
+function gunLine(d, len, col, lw, la, K, bloom) {
+  const Ln = K.shade.line;
+  if (bloom) d.line(0, 0, len, 0, col, lw + K.shade.vectorBlur, 0.3);
+  d.line(0, 0, len, 0, col, lw); d.circ(0, 0, lw / 2, {f: col}); d.circ(len, 0, lw / 2, {f: col});
+  if (lw < 0.9) return;
+  const o = lw * 0.22 * (Math.sin(la) < 0 ? -1 : 1);
+  d.line(0, o, len, o, WHITE, lw * Ln.w, Ln.a); d.line(0, -o, len, -o, SKY.night, lw * Ln.w, Ln.shadow);
+}
+
+/* Draws ship key's nav lights (idea 29) and barrels (ideas 25 and 27) on g at (x, y): h the nose's heading, aim the turret's
+   angle (along the nose for the dead gun), up the upgrade counts, t play time (the nav lights blink in turn; with reduced
+   motion, still, both hold lit). halo(x, y, r, c, a): an added soft glow, the nav lights' halo. */
+export function drawGuns(g, key, {x, y, h, aim, up, t, still, dead}, K, halo) {
+  const v = BY_KEY[key], c = v.c, d = pen(g, x, y, h), N = K.nav, Fl = K.shade.navFlare, on = Math.floor(t * N.blink) % 2;
   for (const [lx, ly] of v.lights) for (const [k, n] of [[1, 0], [-1, 1]]) {
-    const lit = still || n === on ? 1 : 0.25, col = c.nav[n];
-    d.circ(lx, k * ly, N.r, {f: col, fa: 0.22 * lit}); d.circ(lx, k * ly, N.r * 0.6, {f: col, fa: 0.35 * lit});
-    d.circ(lx, k * ly, N.dot, {f: col, fa: 0.5 + 0.5 * lit});
+    const lit = still || n === on ? 1 : 0.25, col = c.nav[n], p = d.P(lx, k * ly);
+    halo(p.x, p.y, N.r, col, 0.5 * lit);
+    if (lit > 0.5) {   // a small cross flare, square to the screen
+      g.lineStyle(Fl.lw, mix(col, WHITE, 0.5), Fl.a);
+      g.lineBetween(p.x - Fl.w, p.y, p.x + Fl.w, p.y); g.lineBetween(p.x, p.y - Fl.h, p.x, p.y + Fl.h);
+    }
+    g.fillStyle(col, 0.5 + 0.5 * lit); g.fillCircle(p.x, p.y, N.dot);
+    g.fillStyle(WHITE, 0.4 + 0.5 * lit); g.fillCircle(p.x, p.y, N.dot * 0.45);
   }
-  // the turret (ideas 25 and 27): it aims; spread adds barrels, damage thickens them and the turret, pierce lengthens them
-  // with a point, fire rate adds amber lights. The dead gun (idea 45) is grey and points along the nose (aim is h then).
-  const B = K.barrel, at = d.P(...v.turret), wd = B.w + damage * B.perDamage;
-  const gun = dead ? {outer: C.deadGunDk, inner: C.deadGun, tip: C.deadGun, base: C.deadGunDk, rim: C.deadGun, lights: C.deadGun}
-    : {outer: vec ? c.trim : c.dark, inner: vec ? c.hull : mix(c.hull, WHITE, 0.3), tip: c.trim, base: vec ? c.hull : c.dark,
-      rim: c.trim, lights: C.amber};
-  for (const {a, len, point} of barrels(spread, pierce, aim, B)) {
-    const b = pen(g, at.x, at.y, a);
-    b.line(0, 0, len, 0, gun.outer, wd + 0.8); b.line(0, 0, len, 0, gun.inner, wd); b.circ(len, 0, wd * 0.45, {f: gun.tip});
-    if (point) b.poly([[len, -wd / 2], [len + point, 0], [len, wd / 2]], {f: gun.tip});
+  const u = steps(up, K), B = K.barrel, at = d.P(...v.turret), wd = B.w + u.damage * B.perDamage, gun = gunOf(c, dead);
+  const light = h + K.shade.light, outer = gun.outer === c.dark ? toned(c.dark, K.shade.tone) : gun.outer;
+  for (const {a, len, point} of barrels(u.spread, u.pierce, aim, B)) {
+    const b = pen(g, at.x, at.y, a), la = light - a;
+    gunLine(b, len, outer, wd + 0.8, la, K, !!c.vector && !dead);
+    gunLine(b, len, gun.inner, wd, la, K, false);
+    if (dead) {
+      b.circ(len, 0, wd * 0.45, {f: gun.tip});
+      if (point) b.poly([[len, -wd / 2], [len + point, 0], [len, wd / 2]], {f: gun.tip});
+      continue;
+    }
+    small(b, len, 0, wd * 0.45, gun.tip, K.shade.small);
+    if (point) {
+      b.glow(len + point / 2, 0, Math.max(point, wd) / 2 * K.shade.small.halo, mix(gun.tip, WHITE, K.shade.small.haloMix), K.shade.small.haloA);
+      b.poly([[len, -wd / 2], [len + point, 0], [len, wd / 2]], {f: mix(gun.tip, WHITE, K.shade.small.white)});
+    }
   }
-  const turret = pen(g, at.x, at.y, aim);
-  turret.circ(0, 0, B.base + damage * B.basePerDamage, {f: gun.base, s: gun.rim, lw: 0.8});
-  for (let i = 0; i < rate; i++) turret.circ((i - 1) * B.lightGap, 0, B.light, {f: gun.lights});
+}
+
+/* Draws ship key's fire-rate lights (idea 27) on g, over the turret's base: amber, grey on the dead gun. */
+export function drawGunLights(g, key, {x, y, h, aim, up, dead}, K) {
+  const c = BY_KEY[key].c, B = K.barrel, at = turretAt(key, x, y, h), tu = pen(g, at.x, at.y, aim), rate = steps(up, K).rate;
+  for (let i = 0; i < rate; i++) {
+    if (dead) tu.circ((i - 1) * B.lightGap, 0, B.light, {f: gunOf(c, true).lights});
+    else small(tu, (i - 1) * B.lightGap, 0, B.light, C.amber, K.shade.small);
+  }
 }
 
 /* The turret's barrels with spread and pierce steps (already capped at K.steps), aimed at aim: [{a, len, point}], a the
-   barrel's angle, len its length, point the length of pierce's point past it (0: none). B: K.barrel. drawShip() draws them
+   barrel's angle, len its length, point the length of pierce's point past it (0: none). B: K.barrel. drawGuns() draws them
    and barrelTips() finds their tips from the same list, so the muzzle flash stays on the barrels. */
 function barrels(spread, pierce, aim, B) {
   const n = 1 + spread, len = B.len + pierce * B.perPierce, point = pierce ? B.point + pierce * B.pointPerPierce : 0;
@@ -180,17 +297,17 @@ function barrels(spread, pierce, aim, B) {
   return Array.from({length: n}, (_, i) => ({a: aim + (i - (n - 1) / 2) * B.spread, len, point}));
 }
 
-/* Where ship key's barrel tips are, drawn at (x, y) with heading h, turret angle aim and upgrade counts up, as drawShip()
+/* Where ship key's barrel tips are, drawn at (x, y) with heading h, turret angle aim and upgrade counts up, as drawGuns()
    draws them (past pierce's point): [{x, y, a}], a the barrel's angle. For the muzzle flash (README 4.12). */
 export function barrelTips(key, {x, y, h, aim, up}, K) {
-  const u = k => Math.min(K.steps, up[k] || 0), at = pen(null, x, y, h).P(...BY_KEY[key].turret);
-  return barrels(u('spread'), u('pierce'), aim, K.barrel).map(({a, len, point}) =>
+  const u = steps(up, K), at = turretAt(key, x, y, h);
+  return barrels(u.spread, u.pierce, aim, K.barrel).map(({a, len, point}) =>
     ({x: at.x + Math.cos(a) * (len + point), y: at.y + Math.sin(a) * (len + point), a}));
 }
 
-/* A canvas version of the pen's Graphics (README 4.10, the Ship stepper): the few calls pen() and drawShip() make, on a 2D
+/* A canvas version of the pen's Graphics (README 4.10, the Ship stepper): the few calls pen() and the per-frame drawing make, on a 2D
    canvas context, so the Settings picture draws from the same designs as the field. */
-const css = (c, a) => `rgba(${c >> 16 & 255},${c >> 8 & 255},${c & 255},${a})`;
+const css = rgba;
 function canvasGraphics(ctx) {
   const path = (pts, close) => {
     ctx.beginPath();
@@ -225,6 +342,16 @@ export function drawShipPicture(cv, key, K) {
     ctx.fillStyle = css(C.amber, 1); ctx.beginPath(); ctx.arc(0, 6, 0.9, 0, Math.PI * 2); ctx.fill();
     return;
   }
-  const up = -Math.PI / 2;
-  drawShip(canvasGraphics(ctx), key, {x: 0, y: 0, h: up, aim: up, flame: 0, up: {}, t: 0, still: true, dead: false}, K);
+  // the same parts as the field, in its order, painted straight onto the canvas (s: canvas pixels per ship unit)
+  const up = -Math.PI / 2, st = {x: 0, y: 0, h: up, aim: up, flame: 0, up: {}, t: 0, still: true, dead: false}, g = canvasGraphics(ctx);
+  drawNozzles(g, key, st, K);
+  ctx.save(); ctx.rotate(up); paintHull(ctx, key, {}, K, s); ctx.restore();
+  drawGuns(g, key, st, K, (x, y, r, c, a) => {   // the nav lights' halos, added
+    const gr = ctx.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, css(c, a)); gr.addColorStop(1, css(c, 0));
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gr; ctx.fillRect(x - r, y - r, 2 * r, 2 * r); ctx.restore();
+  });
+  const at = turretAt(key, 0, 0, up);
+  ctx.save(); ctx.translate(at.x, at.y); ctx.rotate(up); paintTurret(ctx, key, {}, false, K, s); ctx.restore();
+  drawGunLights(g, key, st, K);
 }

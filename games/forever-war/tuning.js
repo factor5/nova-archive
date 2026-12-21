@@ -44,8 +44,41 @@ export const C = {
                                      // radius, pierce's point past the barrel, the fire-rate lights' radius and spacing
     fin: 2.2,                        // how far each speed fin sits behind the last
     plate: [4, 1.8], plateBack: 4,   // an armour plate's length and width; how far the third sits behind the second
-    glow: {r: 20, a: 0.4},           // the soft glow in the ship's colour (idea 28): its radius and alpha
+    glow: {r: 16, a: 0.3},           // the soft glow in the ship's colour (idea 28): its radius and alpha
     nav: {blink: 1.6, r: 2.4, dot: 0.8},   // the nav lights: how many times a second they swap, their glow's and dot's radius
+    /* Ships with depth (README 4.10 round 2), style B, photographic: the prototype's first guesses, in ship units. In the
+       gradients' stops, 1 is white and 0 night (scenes/look.js SKY.light and SKY.night). */
+    shade: {
+      light: -0.55,                  // the light, fixed to the ship: from the nose side, this many radians off the nose
+      tone: 0.4,                     // hull and dark colours mixed this far towards their own grey (trim, amber, white, glass,
+                                     // lights keep theirs)
+      lit: [[0, 1, 0.38], [0.22, 1, 0.06], [0.42, 0, 0.12], [0.55, 1, 0.1], [1, 0, 0.62]],   // each filled shape: [at, white or
+                                     // night, alpha] along the light, from the lit end
+      round: {side: 0.4, ridge: 0.2, toLight: 0.18, spread: 0.25},   // roundness across a shape: night at both sides, a white
+                                     // ridge moved toLight towards the light, fading over spread either side
+      spec: {at: 0.45, r: 0.28, a: 0.5},   // the highlight: how far towards the lit end, its radius (a share of the half
+                                     // diagonal), its alpha
+      edge: [[1.2, 0.18], [0.5, 0.3]],   // darkening inside the edge: [width, alpha] of night
+      rim: {w: 0.45, a: 0.75},       // the lit rim inside the edge on the light's side, fading to the middle
+      panels: {min: 5, gap: 4.2, first: 3.6, slant: 0.8, w: 0.22, a: 0.38, lip: 0.14, seam: 0.3, detail: 0.3},   // on shapes
+                                     // longer than min: a cut every gap (night a, w wide, slanted, a white lip beside it),
+                                     // a seam along the middle (night), two small dark details near the rear
+      outline: {dark: 0.45, w: 0.55, a: 0.65, far: 0.25},   // a thin dark edge (night alpha), then the design's own line at w of
+                                     // its width, alpha a on the light's side falling to far
+      glass: {lit: 0.3, edge: 0.55, refl: 0.9, rim: 0.5},   // the canopy: mixed lit to white towards the light, edge to night
+                                     // at its edge, a white reflection, a dark rim (alpha)
+      line: {w: 0.3, a: 0.4, shadow: 0.35},   // barrels and trim lines: a white highlight w of the width on the light's side,
+                                     // a night shadow on the other
+      small: {halo: 2.6, haloMix: 0.4, haloA: 0.5, white: 0.35},   // small lights (fire rate, the pod's nose, barrel tips): a
+                                     // halo this many times their radius, the colour mixed white to white
+      nozzle: {len: 1.6, w: 1.5, back: 0.6, mouth: 0.35, dark: 0.4, lit: [0.25, 0.6]},   // a dark nozzle at each engine (len
+                                     // by w times the flame's half width, back behind it, mixed dark to night), its mouth lit
+                                     // lit[0] + lit[1] times the flame
+      flame: {bloom: 2, bloomA: 0.55, outer: [1.05, 0.95, 0.7], core: [0.62, 0.42]},   // a bloom at the nozzle (radius in
+                                     // half widths, alpha); the outer teardrop (length, width, alpha); the white-hot core
+      navFlare: {w: 2.6, h: 1.6, a: 0.45, lw: 0.18},   // a small cross flare on a lit nav light
+      vectorBlur: 1.4,               // the vector ship's glowing lines
+    },
   },
   /* The enemies' looks (README 4.11, scenes/enemies.js): the prototype's numbers. Sizes of the shapes are in their drawings. */
   enemy: {
