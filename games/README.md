@@ -194,11 +194,11 @@ Each game is a folder `games/<slug>/`:
 | `sounds.js` | Sounds and vibration (optional) |
 | `frame.css` | Decorative frame (if `frame` is set) |
 | `README.md` | The game's spec: plot moments, text, design, frame, tuning, difficulty and settings, playtest log, tests |
-| `POSTPONED.md` | Postponed ideas, each with where it came from, why it waits and its return trigger (see below) |
+| `POSTPONED.md` | Postponed ideas, each with where it came from, why it waits and its return trigger (see below). A game with an `IDEAS.md` (Long Tour) keeps them in its **Postponed** table instead |
 | `tests/<slug>.feature`, `tests/steps.js` | Game-specific scenarios and steps (Playwright Test, project `game-<slug>`) |
 | `assets/` | Files the game needs, if any |
 
-**Postponed ideas** (author, 2026-12-12): an idea the author puts off rather than drops is never lost. It goes into the game's `POSTPONED.md` in the same commit as the decision, with where it came from, why it waits and its return trigger: *Next playtest*, *After playtest 2* (the scope rule, 9.3) or *When <decision> is made*. At each playtest `/playtest-notes` lists the ideas whose trigger has come and the author decides for each: keep waiting, drop it, or start on it now. Returning is the author's choice; a dropped idea moves to the file's **Dropped** table with the reason and is never deleted.
+**Postponed ideas** (author, 2026-12-12): an idea the author puts off rather than drops is never lost. It goes into the game's postponed list (`POSTPONED.md`, or the **Postponed** table of its `IDEAS.md`) in the same commit as the decision, with where it came from, why it waits and its return trigger: *Next playtest*, *After playtest 2* (the scope rule, 9.3) or *When <decision> is made*. At each playtest `/playtest-notes` lists the ideas whose trigger has come and the author decides for each: keep waiting, drop it, or start on it now. Returning is the author's choice; a dropped idea moves to the file's **Dropped** table with the reason and is never deleted.
 
 **Adding a game:** create the folder with the files above, run `python3 tools/bump.py` (rebuilds the catalog and precache list), and run the repo check and tests. Removing a game is deleting its folder and bumping again.
 

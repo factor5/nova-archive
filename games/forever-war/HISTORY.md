@@ -2,7 +2,7 @@
 
 The full record of how Long Tour's features were decided and built: the author's words, the prototypes and their picks, the first-guess numbers, what each build did and the choices it left open for the author's playtest, and the frame-cost probes. Moved here unchanged from `README.md` on 2026-12-22, so the README can describe the game as it is now. Newer rounds replace older ones where they differ; `README.md` says what holds today.
 
-Code comments cite `README` sections (for example "README 4.10 round 2"); the README keeps those numbers, and the same numbers head the sections here.
+`VISUAL-IDEAS.md` and `POSTPONED.md`, named below, were merged into `IDEAS.md` on 2026-12-22 (visual ideas keep their numbers; the postponed ideas now have numbers there too). Code comments cite `README` sections (for example "README 4.10 round 2"); the README keeps those numbers, and the same numbers head the sections here.
 
 ## 4. Design decisions, round by round
 
