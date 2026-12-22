@@ -614,7 +614,7 @@ const ui = () => {
   $('lab').textContent = S.view === 'Compare' ? DESIGNS[S.ship].name : STYLES[S.style].name;
   field.style = S.style;
   info(); resize();
-  const u = new URL(location); u.searchParams.set('variant', S.style); u.searchParams.set('view', S.view); history.replaceState(null, '', u);
+  try { const u = new URL(location); u.searchParams.set('variant', S.style); u.searchParams.set('view', S.view); history.replaceState(null, '', u); } catch (e) {}   // not allowed in a sandboxed preview (about:srcdoc)
 };
 $('hit').onclick = () => { hit(); info(); };
 $('plus').onclick = () => { plus(); info(); };
