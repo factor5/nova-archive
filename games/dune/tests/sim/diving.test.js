@@ -2,7 +2,7 @@
    hunts. Under the sand it cannot take you. It rises with a warning ring first, never closer to you than surfaceAway, never on rock. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {S, T, SEEDS, calmRun, ticks, wormAt, noRocks, loud, playerAt, dist, ticksFor} from './helpers.js';
+import {S, T, SEEDS, STILL, calmRun, ticks, wormAt, noRocks, loud, playerAt, dist, ticksFor} from './helpers.js';
 
 /* The worm due to dive now, far below you, with a far place to head for. */
 const dueWorm = (level, state) => {
@@ -49,7 +49,7 @@ test('it rises with a warning first, never closer than surfaceAway, never on roc
     s = playerAt(s, s.rocks[0].x, s.rocks[0].y);   // safe on a rock, silent, while the worm roams and dives round you
     const seen = [];
     for (let i = 0; i < ticksFor(60); i++) {
-      const r = S.step(s, {type: 'tick', move: {x: 0, y: 0, amount: 0}});
+      const r = S.step(s, {type: 'tick', move: STILL});
       const before = s.worms[0];
       s = r.state;
       for (const e of r.events) {

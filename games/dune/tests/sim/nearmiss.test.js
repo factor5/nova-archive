@@ -2,10 +2,12 @@
    nearPast away from its closest point without taking you, counts once; it must go back beyond nearRearm times the range first. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {S, T, calmRun, play, change, wormAt} from './helpers.js';
+import {S, T, STILL, calmRun, play, change, wormAt} from './helpers.js';
 
-/* The worm held still (no speed) at a spot on open sand, hunting a far place; you are moved round it. */
-const still = {wormRoam: 0, wormHunt: 0, wormHuntLoud: 0, wormAccel: 0};
+/* The worm held still (no speed) at a spot on open sand, hunting a far place; you are moved round it. nearPast is set to fit inside the
+   range whatever the playtests make of it, so the test is about the rule, not the numbers. */
+const caught = T.wormR + T.playerR, range = caught * T.nearMiss;
+const still = {wormRoam: 0, wormHunt: 0, wormHuntLoud: 0, wormAccel: 0, nearPast: (range - caught) / 4};
 function setup(state = 'hunt') {
   const s = calmRun(1, {tuning: still});
   const o = s.rocks[0];
@@ -16,14 +18,13 @@ function at(s, d, {rock = false} = {}) {
   const w = s.worms[0], o = s.rocks[0];
   const x = rock ? o.x + o.r - 1 : w.x + d;
   const n = change(s, c => { c.player.x = x; c.player.y = w.y; if (rock) { c.worms[0].x = x - d; } });
-  return play(n, {type: 'tick', move: {x: 0, y: 0, amount: 0}});
+  return play(n, {type: 'tick', move: STILL});
 }
 /* Distances for one pass: armed far away, closest, then nearPast beyond the closest, still inside the range. */
 function pass(s) {
-  const near = S.nearRange(s), caught = T.wormR + T.playerR;
-  assert.ok(near - caught > T.nearPast, 'a near miss fits between the catch distance and the range');
-  const best = caught + (near - caught - T.nearPast) / 4;
-  return [near * T.nearRearm * 1.1, best + (near - best) / 2, best, best + T.nearPast + (near - best - T.nearPast) / 2];
+  const near = S.nearRange(s), past = s.tuning.nearPast;
+  const best = caught + (near - caught - past) / 4;
+  return [near * T.nearRearm * 1.1, best + (near - best) / 2, best, best + past + (near - best - past) / 2];
 }
 function walk(s, ds, opts) {
   const events = [];

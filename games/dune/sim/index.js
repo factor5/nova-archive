@@ -81,14 +81,17 @@ export const waveLeft = s => { const p = wavePhase(s); return p === 'steady' ? 0
   : lullLast(s.tuning) - s.wave; };
 /* The speed of time: 1 until visions come (second pull request). */
 export const timeScale = () => 1;
-const keepOff = C => C.wormR * 0.7;   // a worm's head stays this far outside a rock's edge
+/* How far outside a rock's edge a worm's head stays. */
+export const keepOff = C => C.wormR * 0.7;
+/* The highest a roaming worm heads for: a little below the storm's front. */
+export const roamTop = s => Math.max(s.storm, 0) + 40;
 const canUse = s => s.mode === 'play' && !s.end && !onRock(s);
 
 /* ---- starting a run ---- */
-export function newRun(seed, {w, h} = {}, {difficulty = 'normal', level = 1, tuning = {}} = {}) {
+export function newRun(seed, {w, h} = {}, {difficulty, level = 1, tuning = {}} = {}) {
   if (!Number.isInteger(seed)) throw new Error('newRun: seed must be an integer');
   if (!area(w, h)) throw new Error('newRun: w and h must be positive numbers');
-  if (!Object.hasOwn(D, difficulty)) throw new Error(`newRun: unknown difficulty ${difficulty}`);
+  if (!Object.hasOwn(D, difficulty)) difficulty = 'normal';   // as the KAPLAY game: anything else plays Normal
   if (!Number.isInteger(level) || level < 1) throw new Error('newRun: level must be a whole number from 1');
   for (const k of Object.keys(tuning)) if (!Object.hasOwn(T, k)) throw new Error(`newRun: unknown tuning key ${k}`);
   const C = structuredClone({...T, ...D[difficulty], ...tuning});
@@ -159,7 +162,7 @@ function wormStart(s, r) {
 function roamTo(s, w, r) {
   const C = s.tuning;
   for (let i = 0; i < 20; i++) {
-    w.tx = r.range(20, s.w - 20); w.ty = r.range(Math.max(s.storm, 0) + 40, s.h - 20);
+    w.tx = r.range(20, s.w - 20); w.ty = r.range(roamTop(s), s.h - 20);
     if (!rockAt(s, w.tx, w.ty, keepOff(C) + 16)) return;
   }
 }

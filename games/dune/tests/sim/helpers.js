@@ -52,10 +52,3 @@ export const noRocks = s => change(s, c => { c.rocks = []; });
 export const loud = s => change(s, c => { c.noise = 1; });
 /* A spice lying where you stand. */
 export const spiceUnderfoot = s => change(s, c => { c.spice[0] = {x: c.player.x, y: c.player.y}; });
-
-/* A point on sand, off every rock by pad, in the middle band of the play area, for the run's own rocks. */
-export function sandSpot(s, pad = 0) {
-  for (let y = s.h * 0.5; y < s.h - 20; y += 7)
-    for (let x = 20; x < s.w - 20; x += 7) if (!S.rockAt(s, x, y, pad)) return {x, y};
-  throw new Error('no sand');
-}
