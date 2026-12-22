@@ -1,0 +1,792 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway (branch prototype/long-tour-enemy-depth, never merged). Question: how should Long Tour's enemies look
+     once they have depth (README 4.11, round 2)? The four families' shapes, marks and colour drift are copied from
+     scenes/enemies.js; only the painting changes. Each family has its own material, in two strengths:
+       T  Today:   flat fills and hard outlines, as the game draws them now
+       S  Subtle:  soft depth, close to today's clean shapes
+       X  Strong:  full photographic: sharp highlights, panel lines, bright glass
+     Materials: Geometry polished metal; Carapace glossy chitin with wet highlights; Drones matte painted machinery with metal
+     parts; Crystal glass lit from inside. The light is fixed to each enemy, from its nose side (0.55 rad to the left of
+     the nose, as on the player's ship), so the build can paint each one once and turn it. Glows are smooth and a little
+     dimmer than today's three see-through circles.
+     Views: Compare (one family and kind: Today, Subtle and Strong by Mk I to III, close-up with a game-size copy in each
+     corner), Family (all six kinds of one family in one look) and Field (a field at game size with the family's enemies
+     coming in, warping in, warning and cracking shields, round a stand-in for the player's ship). Canvas 2D, not Phaser;
+     nothing here is the game's code. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Long Tour enemy depth</title>
+<meta name="claude:search" content="A throwaway prototype comparing looks for the four enemy families of a top-down space shooter: today's flat drawing and two shaded strengths, subtle and strong, with a material per family: polished metal, glossy chitin, painted machinery and glass lit from inside. Switch families, kinds, marks, colour drift, shields and warnings, and watch them in a field. A dark canvas sprite comparison.">
+<style>
+  :root{color-scheme:dark;--bg:#0e121a}
+  html,body{margin:0;height:100%;background:var(--bg);color:#e8eaee;font:12px monospace;overflow:hidden;touch-action:none}
+  #bar{position:fixed;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:4px;padding:calc(6px + env(safe-area-inset-top,0px)) 6px 6px;background:#1a1f29cc;z-index:2}
+  #bar button{font:12px monospace;background:#262c38;color:#e8eaee;border:1px solid #4a5262;border-radius:6px;padding:6px 6px}
+  #bar button.on{border-color:#ffb02e;color:#ffd890}
+  #info{flex-basis:100%;color:#c8ccd4;padding:2px 2px 0}
+  #sw{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:#f4f4f4;
+      color:#111;border-radius:999px;padding:4px;box-shadow:0 2px 10px #0008;z-index:3;font:bold 13px sans-serif}
+  #sw button{border:0;background:#111;color:#fff;border-radius:999px;width:38px;height:38px;font-size:18px}
+  #sw span{min-width:150px;text-align:center}
+  canvas{display:block;position:fixed;left:0;right:0;width:100vw}
+</style></head><body>
+<div id="bar">
+  <button id="view"></button><button id="fam"></button><button id="kind"></button><button id="years"></button>
+  <button id="shield"></button><button id="warn">Warn</button><button id="still">Still</button><button id="hit">Hit</button>
+  <div id="info"></div>
+</div>
+<div id="sw"><button id="prev">‹</button><span id="lab"></span><button id="fwd">›</button></div>
+<canvas id="c"></canvas>
+<script>
+/* ---------- colours (scenes/look.js) and numbers (tuning.js C.enemy), today's ---------- */
+const WHITE = 0xffffff, NIGHT = 0x05070b, SPACE = 0x0e121a, AMBER = 0xffb02e, TAU = Math.PI * 2;
+const C = {ink: 0x080a0e, warn: 0xff5a5a, amber: AMBER};
+const ENEMY = {stops: [{body: 0x60d6c4, dk: 0x1e5a54, core: 0xaaf0ff}, {body: 0x5cc4ee, dk: 0x1a4766, core: 0xd0f6ff},
+  {body: 0xb8acff, dk: 0x3a3070, core: 0xffffff}], hi: 0.45};
+const K = {marks: [300, 700], drift: [0, 500, 1000], barrelTurn: 3, warpIn: 0.45, ripple: {seconds: 0.6, from: 4, grow: 22, gap: 0.25, lw: 1.4},
+  crackFlash: 0.4, blink: 2, wobble: {turn: 0.07, drift: 0.4, rates: [2.3, 1.7, 1.3]}, rate: {core: 5, seam: 4, crack: 23}, sight: {dash: 3, lw: 0.8}};
+const R = {basic: 9, fast: 7, shielded: 10, ranged: 9, splitter: 11, piece: 6};
+const KINDS = Object.keys(R);
+const rgb = c => [c >> 16 & 255, c >> 8 & 255, c & 255];
+const css = (c, a = 1) => { const [r, g, b] = rgb(c); return `rgba(${r},${g},${b},${Math.max(0, Math.min(1, a))})`; };
+const mix = (a, b, t) => { const p = rgb(a), q = rgb(b); return p.reduce((s, v, i) => s << 8 | Math.round(v + (q[i] - v) * t), 0); };
+const grey = c => { const [r, g, b] = rgb(c), l = Math.round(0.3 * r + 0.59 * g + 0.11 * b); return l << 16 | l << 8 | l; };
+const toned = (c, k) => k ? mix(c, grey(c), k) : c;
+const markOf = years => years < K.marks[0] ? 0 : years < K.marks[1] ? 1 : 2;
+function palette(years) {
+  const Y = K.drift, S = ENEMY.stops;
+  let i = 0;
+  while (i < Y.length - 1 && years >= Y[i + 1]) i++;
+  const a = S[i], b = S[i + 1] || a, f = S[i + 1] ? (years - Y[i]) / (Y[i + 1] - Y[i]) : 0;
+  const body = mix(a.body, b.body, f);
+  return {body, dk: mix(a.dk, b.dk, f), core: mix(a.core, b.core, f), hi: mix(body, WHITE, ENEMY.hi)};
+}
+
+/* ---------- the three looks, and each family's material in the two strengths ---------- */
+const LOOKS = {
+  T: {name: 'Today', flat: true},
+  S: {name: 'Subtle', strong: false, tone: 0.2, dim: 0.85},
+  X: {name: 'Strong', strong: true, tone: 0.3, dim: 0.75},
+};
+const LK = Object.keys(LOOKS);
+for (const k of LK) LOOKS[k].key = k;
+const MATERIAL = {
+  geometry: ['polished metal', 'a soft sheen and highlight, a lit rim', 'bevelled facets, a sharp highlight, panel lines, a bright rim'],
+  carapace: ['glossy chitin', 'a domed shell, a soft wet highlight, a faint inner glow at the edge', 'a domed shell with growth rings, sharp wet streaks, glinting eyes, a living glow at the edge'],
+  drones: ['matte painted machinery, metal parts', 'flat paint with soft shadow, gunmetal arms and joints', 'painted plates with rivets, panel lines and worn edges, polished gunmetal parts'],
+  crystal: ['glass lit from inside', 'light from the heart, soft glowing edges', 'lit facets, a refraction band, glowing edges, a sparkle on the lit point'],
+};
+const LIGHT = -0.55;   // the light fixed to the enemy: from the nose side, 0.55 rad to the left of the nose
+
+/* ---------- the shaded pen: the calls of scenes/pen.js (poly, ell, circ, line, glow, path, sub), painted in a look and a
+   family's material. ctx is in the enemy's own units, nose along +x; light: the angle the light comes from in that frame;
+   pxu: canvas pixels per unit (for blurs, which the canvas does not scale). Colours are recognised by their part of the
+   palette (body, dark, core, highlight, ink, warning); e marks a part that gives light (a lamp, a core, the seam). ---------- */
+function makePen(ctx, look, fam, P, light, pxu) {
+  const flat = look.flat, strong = !!look.strong, tone = look.tone || 0;
+  const role = c => c === P.body ? 'body' : c === P.dk ? 'dark' : c === P.core ? 'core' : c === P.hi ? 'hi' : c === C.ink ? 'ink' : c === C.warn ? 'warn' : 'other';
+  const lin = (x0, y0, x1, y1, stops) => { const g = ctx.createLinearGradient(x0, y0, x1, y1); for (const [p, c, a] of stops) g.addColorStop(p, css(c, a)); return g; };
+  const rad = (x0, y0, r0, x1, y1, r1, stops) => { const g = ctx.createRadialGradient(x0, y0, r0, x1, y1, r1); for (const [p, c, a] of stops) g.addColorStop(p, css(c, a)); return g; };
+
+  const at = (ox, oy, a) => {
+    const la = light - a, L = [Math.cos(la), Math.sin(la)], cs = Math.cos(a), sn = Math.sin(a);
+    const P2 = (x, y) => ({x: ox + x * cs - y * sn, y: oy + x * sn + y * cs});
+    const local = f => { ctx.save(); ctx.translate(ox, oy); ctx.rotate(a); f(); ctx.restore(); };
+    const polyPath = (pts, close = true) => { const p = new Path2D(); pts.forEach(([x, y], i) => i ? p.lineTo(x, y) : p.moveTo(x, y)); if (close) p.closePath(); return p; };
+    return {
+      P: P2, sub(x, y, da) { const p = P2(x, y); return at(p.x, p.y, a + da); },
+      poly: (pts, st) => local(() => shape(polyPath(pts), pts, st, L, false)),
+      ell: (x, y, rx, ry, st) => local(() => {
+        const p = new Path2D(); p.ellipse(x, y, rx, ry, 0, 0, TAU);
+        shape(p, Array.from({length: 16}, (_, i) => [x + Math.cos(i / 16 * TAU) * rx, y + Math.sin(i / 16 * TAU) * ry]), st, L, true);
+      }),
+      circ: (x, y, r, st) => local(() => {
+        const p = new Path2D(); p.arc(x, y, r, 0, TAU);
+        shape(p, Array.from({length: 16}, (_, i) => [x + Math.cos(i / 16 * TAU) * r, y + Math.sin(i / 16 * TAU) * r]), st, L, true);
+      }),
+      line: (x1, y1, x2, y2, c, lw, sa = 1, e) => local(() => stroke([[x1, y1], [x2, y2]], c, lw, sa, e, L)),
+      path: (pts, c, lw, sa = 1, e) => local(() => stroke(pts, c, lw, sa, e, L)),
+      glow: (x, y, r, c, al) => local(() => glow(x, y, r, c, al)),
+    };
+  };
+
+  function glow(x, y, r, c, al) {
+    if (flat) { ctx.fillStyle = css(c, al / 3); for (const f of [1, 0.66, 0.33]) { ctx.beginPath(); ctx.arc(x, y, r * f, 0, TAU); ctx.fill(); } return; }
+    const a = al * look.dim;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = rad(x, y, 0, x, y, r, [[0, mix(c, WHITE, 0.2), a], [0.35, c, a * 0.5], [1, c, 0]]);
+    ctx.fillRect(x - r, y - r, r * 2, r * 2); ctx.restore();
+  }
+
+  function shape(path, pts, {f, fa = 1, s, lw = 1, sa = 1, e}, L, round) {
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    const box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    const w = box[2] - box[0], h = box[3] - box[1], cx = (box[0] + box[2]) / 2, cy = (box[1] + box[3]) / 2, ext = Math.hypot(w, h) / 2;
+    const G = {path, pts, box, w, h, cx, cy, ext, L, round};
+    if (flat) {
+      if (f != null) { ctx.fillStyle = css(f, fa); ctx.fill(path); }
+      if (s != null) { ctx.lineWidth = lw; ctx.strokeStyle = css(s, sa); ctx.stroke(path); }
+      return;
+    }
+    if (f != null) {
+      const r = role(f);
+      if (r === 'core' && fa < 0.3) film(G, f, fa);
+      else if (e || r === 'core' || r === 'warn' || (r === 'hi' && fam !== 'crystal')) emissive(G, f, fa);
+      else if (r === 'ink') eye(G, fa);
+      else MAT[fam](G, f, fa, r);
+    }
+    if (s != null) outline(G, s, lw, sa);
+  }
+
+  /* overlays: clipped to the shape, at its alpha */
+  const over = (G, fa, fn) => { ctx.save(); ctx.clip(G.path); ctx.globalAlpha *= fa; fn(); ctx.restore(); };
+  const fillBox = (G, style) => { ctx.fillStyle = style; ctx.fillRect(G.box[0] - 1, G.box[1] - 1, G.w + 2, G.h + 2); };
+  const along = (G, stops) => lin(G.cx + G.L[0] * G.ext, G.cy + G.L[1] * G.ext, G.cx - G.L[0] * G.ext, G.cy - G.L[1] * G.ext, stops);
+  const spec = (G, r, a, at = 0.45, col = WHITE) => {
+    const x = G.cx + G.L[0] * G.ext * at, y = G.cy + G.L[1] * G.ext * at;
+    fillBox(G, rad(x, y, 0, x, y, G.ext * r + 0.3, [[0, col, a], [1, col, 0]]));
+  };
+  const edge = (G, list, col = NIGHT) => { for (const [ew, ea] of list) { ctx.lineWidth = ew * 2; ctx.strokeStyle = css(col, ea); ctx.stroke(G.path); } };
+  const rim = (G, wd, a, col = WHITE) => {
+    ctx.lineWidth = wd * 2;
+    ctx.strokeStyle = lin(G.cx + G.L[0] * G.ext, G.cy + G.L[1] * G.ext, G.cx, G.cy, [[0, col, a], [1, col, 0]]); ctx.stroke(G.path);
+  };
+  const farRim = (G, wd, a, col) => {
+    ctx.lineWidth = wd * 2;
+    ctx.strokeStyle = lin(G.cx - G.L[0] * G.ext, G.cy - G.L[1] * G.ext, G.cx, G.cy, [[0, col, a], [1, col, 0]]); ctx.stroke(G.path);
+  };
+  const roundness = (G, a0, a1) => {   // dark at the sides, a ridge towards the light (across the shape's width)
+    if (G.h < 1.2) return;
+    const ridge = 0.5 - G.L[1] * 0.18;
+    fillBox(G, lin(0, G.box[1], 0, G.box[3], [[0, NIGHT, a0], [Math.max(0.05, ridge - 0.25), NIGHT, 0], [ridge, WHITE, a1],
+      [Math.min(0.95, ridge + 0.25), NIGHT, 0], [1, NIGHT, a0]]));
+  };
+  const centroid = pts => pts.reduce(([x, y], p) => [x + p[0] / pts.length, y + p[1] / pts.length], [0, 0]);
+  const facets = (G, a) => {   // a bevel: each edge's triangle to the middle, lit by how it faces the light
+    if (G.round || G.pts.length < 3) return;
+    const [mx, my] = centroid(G.pts);
+    G.pts.forEach((p, i) => {
+      const q = G.pts[(i + 1) % G.pts.length], ex = q[0] - p[0], ey = q[1] - p[1], n = Math.hypot(ex, ey) || 1;
+      let nx = ey / n, ny = -ex / n;
+      if (nx * ((p[0] + q[0]) / 2 - mx) + ny * ((p[1] + q[1]) / 2 - my) < 0) { nx = -nx; ny = -ny; }
+      const d = nx * G.L[0] + ny * G.L[1];
+      ctx.fillStyle = d > 0 ? css(WHITE, d * a) : css(NIGHT, -d * a * 1.3);
+      ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.closePath(); ctx.fill();
+    });
+  };
+  const panels = G => {   // fine cuts across the hull with a lit lip, and a seam along it
+    if (G.w <= 7) return;
+    ctx.lineWidth = 0.22;
+    for (let x = G.box[0] + 3.6; x < G.box[2] - 1.8; x += 4.2) {
+      ctx.strokeStyle = css(NIGHT, 0.38); ctx.beginPath(); ctx.moveTo(x, G.box[1]); ctx.lineTo(x - 0.8, G.box[3]); ctx.stroke();
+      ctx.strokeStyle = css(WHITE, 0.14); ctx.beginPath(); ctx.moveTo(x + 0.28, G.box[1]); ctx.lineTo(x - 0.52, G.box[3]); ctx.stroke();
+    }
+    if (G.box[1] < -1.5 && G.box[3] > 1.5 && !G.round) { ctx.strokeStyle = css(NIGHT, 0.3); ctx.beginPath(); ctx.moveTo(G.box[0], 0); ctx.lineTo(G.box[2], 0); ctx.stroke(); }
+  };
+  const rivets = G => {
+    const [mx, my] = centroid(G.pts), step = Math.max(1, Math.floor(G.pts.length / 6));
+    for (let i = 0; i < G.pts.length; i += step) {
+      const [px, py] = G.pts[i], dx = mx - px, dy = my - py, n = Math.hypot(dx, dy) || 1;
+      if (n < 2.5) continue;
+      const x = px + dx / n * 1.3, y = py + dy / n * 1.3;
+      ctx.fillStyle = css(NIGHT, 0.45); ctx.beginPath(); ctx.arc(x, y, 0.3, 0, TAU); ctx.fill();
+      ctx.fillStyle = css(WHITE, 0.3); ctx.beginPath(); ctx.arc(x + G.L[0] * 0.1, y + G.L[1] * 0.1, 0.13, 0, TAU); ctx.fill();
+    }
+  };
+
+  /* metal: the player ship's style B, crisper; subtle is soft */
+  function metal(G, f, fa, dark) {
+    const base = toned(f, tone);
+    ctx.fillStyle = css(base, fa); ctx.fill(G.path);
+    over(G, fa, () => {
+      if (strong) {
+        fillBox(G, along(G, [[0, WHITE, 0.38], [0.22, WHITE, 0.06], [0.42, NIGHT, 0.12], [0.55, WHITE, 0.1], [1, NIGHT, 0.62]]));
+        if (G.round) roundness(G, 0.4, 0.2); else facets(G, 0.22);
+        if (!dark) panels(G);
+        spec(G, 0.28, 0.5);
+        edge(G, [[1.2, 0.18], [0.5, 0.3]]); rim(G, 0.45, 0.75);
+      } else {
+        fillBox(G, along(G, [[0, WHITE, 0.28], [0.5, WHITE, 0], [1, NIGHT, 0.42]]));
+        if (G.round) roundness(G, 0.22, 0.1);
+        spec(G, 0.45, 0.25);
+        edge(G, [[0.7, 0.22]]); rim(G, 0.6, 0.45);
+      }
+    });
+  }
+  const MAT = {
+    geometry: (G, f, fa, r) => metal(G, f, fa, r === 'dark'),
+    carapace(G, f, fa) {   // glossy chitin: a dome, wet highlights, a living glow inside the edge
+      const base = toned(f, tone), x = G.cx + G.L[0] * G.ext * 0.4, y = G.cy + G.L[1] * G.ext * 0.4;
+      ctx.fillStyle = rad(x, y, 0, G.cx, G.cy, G.ext, [[0, mix(base, WHITE, strong ? 0.35 : 0.22), fa], [0.5, base, fa], [1, mix(base, NIGHT, strong ? 0.7 : 0.5), fa]]);
+      ctx.fill(G.path);
+      over(G, fa, () => {
+        if (strong) for (const sc of [0.72, 0.46]) {   // growth rings
+          ctx.save(); ctx.translate(G.cx, G.cy); ctx.scale(sc, sc); ctx.translate(-G.cx, -G.cy);
+          ctx.lineWidth = 0.35 / sc; ctx.strokeStyle = css(NIGHT, 0.2); ctx.stroke(G.path); ctx.restore();
+        }
+        farRim(G, strong ? 0.9 : 0.7, strong ? 0.4 : 0.22, P.core);   // the living glow on the shadow side
+        edge(G, strong ? [[1.4, 0.3]] : [[1, 0.2]]);
+        if (strong) {   // a sharp wet streak and a glint
+          const a = Math.atan2(G.L[1], G.L[0]) + Math.PI / 2, sx = G.cx + G.L[0] * G.ext * 0.42, sy = G.cy + G.L[1] * G.ext * 0.42;
+          ctx.fillStyle = css(WHITE, 0.7); ctx.beginPath(); ctx.ellipse(sx, sy, Math.max(0.5, G.ext * 0.3), Math.max(0.18, G.ext * 0.06), a, 0, TAU); ctx.fill();
+          ctx.fillStyle = css(WHITE, 0.55); ctx.beginPath(); ctx.arc(G.cx + G.L[0] * G.ext * 0.12, G.cy + G.L[1] * G.ext * 0.12, Math.max(0.2, G.ext * 0.05), 0, TAU); ctx.fill();
+        } else spec(G, 0.4, 0.3, 0.4);
+      });
+    },
+    drones(G, f, fa, r) {   // matte paint on the body; the dark parts are gunmetal
+      if (r === 'dark' || r === 'other') return metal(G, f, fa, true);
+      const base = toned(f, tone);
+      ctx.fillStyle = css(base, fa); ctx.fill(G.path);
+      over(G, fa, () => {
+        fillBox(G, along(G, [[0, WHITE, strong ? 0.14 : 0.12], [1, NIGHT, strong ? 0.42 : 0.36]]));
+        if (strong) {
+          panels(G); rivets(G);
+          edge(G, [[1.2, 0.3], [0.4, 0.3]]);
+          ctx.setLineDash([0.6, 1.4]); rim(G, 0.35, 0.5); ctx.setLineDash([]);   // worn paint at the lit edge
+        } else { edge(G, [[1, 0.25]]); rim(G, 0.5, 0.3); }
+      });
+    },
+    crystal(G, f, fa) {   // glass lit from its heart
+      const [mx, my] = G.round ? [G.cx, G.cy] : centroid(G.pts);
+      ctx.fillStyle = rad(mx, my, 0, mx, my, G.ext, [[0, mix(P.core, WHITE, 0.2), fa * (strong ? 0.95 : 0.85)],
+        [0.5, mix(f, P.core, 0.35), fa * 0.75], [1, mix(f, NIGHT, 0.45), fa * 0.6]]);
+      ctx.fill(G.path);
+      over(G, 1, () => {
+        facets(G, strong ? 0.28 : 0.1);
+        if (strong) {   // a refraction band across it
+          ctx.save(); ctx.translate(G.cx, G.cy); ctx.rotate(Math.atan2(G.L[1], G.L[0]) + 0.6);
+          ctx.fillStyle = lin(0, -G.ext * 0.35, 0, G.ext * 0.05, [[0, WHITE, 0], [0.5, WHITE, 0.2], [1, WHITE, 0]]);
+          ctx.fillRect(-G.ext, -G.ext * 0.35, G.ext * 2, G.ext * 0.4); ctx.restore();
+        }
+      });
+      if (strong && !G.round) {   // a sparkle on the most lit point
+        let best = G.pts[0], bd = -1e9;
+        for (const p of G.pts) { const d = (p[0] - mx) * G.L[0] + (p[1] - my) * G.L[1]; if (d > bd) { bd = d; best = p; } }
+        if (G.ext > 3) sparkle(best[0], best[1], 1.8, 0.8);
+      }
+    },
+  };
+  function sparkle(x, y, s, a) {
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = rad(x, y, 0, x, y, s * 0.6, [[0, WHITE, a], [1, WHITE, 0]]); ctx.fillRect(x - s, y - s, s * 2, s * 2);
+    ctx.strokeStyle = css(WHITE, a * 0.6); ctx.lineWidth = 0.16;
+    ctx.beginPath(); ctx.moveTo(x - s, y); ctx.lineTo(x + s, y); ctx.moveTo(x, y - s * 0.7); ctx.lineTo(x, y + s * 0.7); ctx.stroke();
+    ctx.restore();
+  }
+  function emissive(G, f, fa) {   // a part that gives light: hot in the middle
+    ctx.fillStyle = rad(G.cx, G.cy, 0, G.cx, G.cy, G.ext, [[0, mix(f, WHITE, strong ? 0.65 : 0.4), fa], [0.7, f, fa], [1, mix(f, NIGHT, 0.15), fa]]);
+    ctx.fill(G.path);
+  }
+  function eye(G, fa) {   // a small dark part (an eye, a lens): wet in the strong look
+    ctx.fillStyle = css(mix(C.ink, P.dk, 0.3), fa); ctx.fill(G.path);
+    const r = Math.min(G.w, G.h) / 2;
+    ctx.fillStyle = css(WHITE, strong ? 0.8 : 0.35);
+    ctx.beginPath(); ctx.arc(G.cx + G.L[0] * r * 0.35, G.cy + G.L[1] * r * 0.35, r * (strong ? 0.32 : 0.25), 0, TAU); ctx.fill();
+  }
+  function film(G, f, fa) {   // the shield's bubble: an energy film, brighter towards its edge
+    ctx.fillStyle = rad(G.cx, G.cy, 0, G.cx, G.cy, G.ext, [[0, f, fa * 0.3], [0.75, f, fa * 1.2], [1, f, fa * 3]]); ctx.fill(G.path);
+    if (strong) over(G, 1, () => spec(G, 0.5, 0.14, 0.55));
+  }
+  function outline(G, s, lw, sa) {
+    const r = role(s);
+    ctx.save(); ctx.lineJoin = 'round';
+    if (fam === 'crystal' && r !== 'ink') {   // glowing glass edges
+      ctx.shadowColor = css(P.hi, 0.9); ctx.shadowBlur = (strong ? 1.2 : 0.8) * pxu;
+      ctx.lineWidth = lw * 0.85; ctx.strokeStyle = css(mix(s, WHITE, strong ? 0.45 : 0.25), sa); ctx.stroke(G.path);
+    } else if (r === 'core') {   // an energy edge
+      ctx.shadowColor = css(s, 0.9 * sa); ctx.shadowBlur = 1 * pxu;
+      ctx.lineWidth = lw * 0.8; ctx.strokeStyle = strong ? along(G, [[0, mix(s, WHITE, 0.5), sa], [1, s, sa * 0.45]]) : css(s, sa * 0.85);
+      ctx.stroke(G.path);
+    } else if (r === 'ink') {   // a thin dark edge
+      ctx.lineWidth = lw * 0.6 + 0.25; ctx.strokeStyle = css(NIGHT, (fam === 'carapace' ? 0.6 : 0.45) * sa); ctx.stroke(G.path);
+    } else {   // a part's own line, lit on the light's side
+      const col = toned(s, tone);
+      ctx.lineWidth = lw * 0.5 + 0.3; ctx.strokeStyle = css(NIGHT, 0.4 * sa); ctx.stroke(G.path);
+      ctx.lineWidth = lw * 0.8;
+      ctx.strokeStyle = along(G, [[0, mix(col, WHITE, strong ? 0.3 : 0.15), sa], [1, col, sa * 0.45]]); ctx.stroke(G.path);
+    }
+    ctx.restore();
+  }
+  function stroke(pts, c, lw, sa, e, L) {
+    const r = role(c), p = new Path2D();
+    pts.forEach(([x, y], i) => i ? p.lineTo(x, y) : p.moveTo(x, y));
+    ctx.save();
+    if (flat) { ctx.lineWidth = lw; ctx.strokeStyle = css(c, sa); ctx.stroke(p); ctx.restore(); return; }
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (e || r === 'core' || r === 'warn' || (fam === 'crystal' && r === 'hi')) {   // a line that gives light
+      ctx.shadowColor = css(c, 0.8 * sa); ctx.shadowBlur = (strong ? 1.4 : 1) * pxu;
+      ctx.lineWidth = lw; ctx.strokeStyle = css(mix(c, WHITE, strong ? 0.2 : 0.1), sa * (fam === 'crystal' && r === 'hi' ? 0.8 : 1)); ctx.stroke(p);
+      ctx.restore(); return;
+    }
+    const col = r === 'hi' ? c : toned(c, tone);
+    ctx.lineWidth = lw; ctx.strokeStyle = css(col, sa); ctx.stroke(p);
+    if (lw >= 0.9) {   // a rod's highlight on the light's side and, strong, its shadow on the other
+      const [x1, y1] = pts[0], [x2, y2] = pts[pts.length - 1], dx = x2 - x1, dy = y2 - y1, n = Math.hypot(dx, dy) || 1;
+      const nx = -dy / n, ny = dx / n, side = Math.sign(nx * L[0] + ny * L[1]) || 1, o = lw * 0.22 * side;
+      const hi = fam === 'carapace' ? (strong ? 0.55 : 0.3) : fam === 'drones' && r === 'body' ? 0.15 : (strong ? 0.4 : 0.25);
+      ctx.lineWidth = lw * 0.3;
+      ctx.translate(nx * o, ny * o); ctx.strokeStyle = css(WHITE, hi * sa); ctx.stroke(p);
+      if (strong) { ctx.translate(-2 * nx * o, -2 * ny * o); ctx.strokeStyle = css(NIGHT, 0.35 * sa); ctx.stroke(p); }
+    }
+    ctx.restore();
+  }
+  return at;
+}
+
+/* ---------- geometry helpers and shared parts, as in scenes/enemies.js (lights, cores and the seam marked as giving light) ---------- */
+const ngon = (n, r, rot = 0, cx = 0, cy = 0) => Array.from({length: n}, (_, i) => [cx + Math.cos(rot + i / n * TAU) * r, cy + Math.sin(rot + i / n * TAU) * r]);
+const arc = (x, y, rx, ry, from = 0, to = TAU, n = 16) => Array.from({length: n + 1}, (_, i) => {
+  const u = from + (to - from) * i / n;
+  return [x + Math.cos(u) * rx, y + Math.sin(u) * ry];
+});
+const quad = ([x0, y0], [cx, cy], [x1, y1], n = 8) => Array.from({length: n + 1}, (_, i) => {
+  const u = i / n, v = 1 - u;
+  return [v * v * x0 + 2 * v * u * cx + u * u * x1, v * v * y0 + 2 * v * u * cy + u * u * y1];
+});
+const rrect = (x, y, w, h, r) => [[x + w - r, y + r, -Math.PI / 2], [x + w - r, y + h - r, 0], [x + r, y + h - r, Math.PI / 2], [x + r, y + r, Math.PI]]
+  .flatMap(([cx, cy, a]) => arc(cx, cy, r, r, a, a + Math.PI / 2, 4));
+const sides = o => o.half ? [o.half] : [1, -1];
+const glow = ({d}, x, y, r, c, a) => d.glow(x, y, r, c, a);
+function lamp(o, x, y, c, i, r = 0.9) {
+  const lit = !o.live || Math.floor(o.t * o.K.blink + i * 0.5 + o.seed) % 2 === 0;
+  if (lit) glow(o, x, y, r * 3, c, 0.55);
+  o.d.circ(x, y, r, {f: c, fa: lit ? 1 : 0.3, e: 1});
+}
+function core(o, x, y, r) {
+  const w = o.warn, c = w ? mix(o.P.core, C.warn, Math.min(1, w * 1.6)) : o.P.core, pulse = o.live ? 0.85 + 0.15 * Math.sin(o.t * o.K.rate.core + o.seed) : 1;
+  glow(o, x, y, r * (2.6 + 1.5 * w), c, 0.55 * pulse);
+  o.d.circ(x, y, r * (1 + 0.5 * w), {f: c, e: 1});
+}
+function barrel(o, x, y, len, wd, twin) {
+  const b = o.d.sub(x, y, o.aim);
+  for (const off of twin ? [-1.3, 1.3] : [0]) { b.line(0, off, len, off, C.ink, wd + 1); b.line(0, off, len, off, o.P.hi, wd); }
+  warnTip(o, b, len);
+}
+function warnTip(o, b, len) {
+  if (o.warn > 0) b.circ(len, 0, 0.8 + o.warn * 1.4, {f: C.warn, e: 1});
+}
+function seam(o, x0, x1, pts = [[x0, 0], [x1, 0]]) {
+  if (o.half) return;
+  const pulse = o.live ? 0.6 + 0.4 * Math.sin(o.t * o.K.rate.seam + o.seed) : 1, w = 0.8 + o.mk * 0.5;
+  o.d.path(pts, o.P.core, w * 3, 0.5 * pulse, 1);
+  o.d.path(pts, mix(o.P.core, WHITE, 0.5), w, 1, 1);
+}
+const BUBBLE = 5;
+function bubble(o, r) {
+  const {d, P} = o, Rr = r + BUBBLE, hexes = ngon(6, Rr, 0.52);
+  if (o.shield >= 2) {
+    d.poly(hexes, {f: P.core, fa: 0.08, s: P.core, sa: 0.75, lw: 1.2});
+    for (let q = -3; q <= 3; q++) for (let k = -3; k <= 3; k++) {
+      const x = q * 4.5, y = k * 5.2 + (q & 1) * 2.6;
+      if (Math.hypot(x, y) + 2.6 <= Rr * 0.866) d.poly(ngon(6, 2.6, 0, x, y), {s: P.core, sa: 0.18, lw: 0.5});
+    }
+    return;
+  }
+  const fresh = Math.max(0, 1 - o.crackAge / o.K.crackFlash), fl = o.live ? 0.55 + 0.25 * Math.sin(o.t * o.K.rate.crack) : 0.7;
+  if (fresh) glow(o, 0, 0, Rr + 4, P.core, 0.5 * fresh);
+  const lerp = (u, v, f) => [u[0] + (v[0] - u[0]) * f, u[1] + (v[1] - u[1]) * f];
+  hexes.forEach((u, i) => {
+    const v = hexes[(i + 1) % 6], [g0, g1] = i === 0 ? [0.2, 0.8] : i === 3 ? [0.45, 0.6] : [1, 1];
+    d.path([u, lerp(u, v, g0)], P.core, 1, fl, 1);
+    if (g1 < 1) d.path([lerp(u, v, g1), v], P.core, 1, fl, 1);
+  });
+  const hitAt = lerp(hexes[0], hexes[1], 0.5), inA = Math.atan2(-hitAt[1], -hitAt[0]);
+  for (const [da, l] of [[0, 0.55], [-0.6, 0.4], [0.55, 0.35]]) {
+    const a = inA + da;
+    d.path([hitAt, [hitAt[0] + Math.cos(a + 0.3) * Rr * l * 0.5, hitAt[1] + Math.sin(a + 0.3) * Rr * l * 0.5],
+      [hitAt[0] + Math.cos(a) * Rr * l, hitAt[1] + Math.sin(a) * Rr * l]], P.core, 0.6, fl, 1);
+  }
+}
+
+/* ---------- the four families, copied from scenes/enemies.js ---------- */
+const DESIGNS = [
+  {key: 'geometry',   // hard geometry (idea 47 as written): flat and crisp; later stages add inner lines, lights and a core
+    basic(o) {
+      const {d, P, mk} = o;
+      d.poly(mk ? [[11, 0], [-7, 8.5], [-4.5, 0], [-7, -8.5]] : [[11, 0], [-7, 8.5], [-7, -8.5]], {f: P.body, s: C.ink, lw: 1});
+      if (mk >= 1) { d.poly([[6, 0], [-3, 3.8], [-3, -3.8]], {s: P.dk, lw: 1}); lamp(o, -6, 7.2, P.core, 0); lamp(o, -6, -7.2, P.core, 1); }
+      if (mk >= 2) { d.line(11, 0, -7, 8.5, P.hi, 0.6); d.line(11, 0, -7, -8.5, P.hi, 0.6); core(o, 1, 0, 1.6); }
+    },
+    fast(o) {
+      const {d, P, mk} = o;
+      d.poly(mk ? [[13, 0], [-6, 3.6], [-9, 5.5], [-6, 0], [-9, -5.5], [-6, -3.6]] : [[13, 0], [-8, 3.4], [-5, 0], [-8, -3.4]],
+        {f: P.body, s: C.ink, lw: 0.9});
+      if (mk >= 1) d.line(10, 0, -5, 0, P.dk, 1);
+      if (mk >= 2) {
+        glow(o, -7, 0, 6, P.core, 0.5); d.line(-6, 0, -12, 0, P.core, 1.4, 0.6);
+        lamp(o, -8.5, 5, P.core, 0, 0.7); lamp(o, -8.5, -5, P.core, 1, 0.7);
+      }
+    },
+    shielded(o) {
+      const {d, P, mk} = o, spin = o.live ? o.t * 0.3 : 0;
+      d.poly(ngon(6, 10, spin), {f: P.dk, s: P.body, lw: 1.6});
+      if (mk >= 1) d.poly(ngon(6, 5.5, o.live ? -o.t * 0.5 : 0), {s: P.body, lw: 1});
+      if (mk >= 2) { core(o, 0, 0, 1.8); ngon(6, 8.2, spin).forEach(([x, y], i) => lamp(o, x, y, P.core, i, 0.6)); }
+      else d.circ(0, 0, 2.2, {f: P.body});
+    },
+    ranged(o) {
+      const {d, P, mk} = o;
+      d.poly(ngon(8, 8.5, 0.39), {f: P.dk, s: P.body, lw: 1.2});
+      if (mk >= 1) for (const a of [2.2, 3.14, 4.08]) d.line(Math.cos(a) * 8.5, Math.sin(a) * 8.5, Math.cos(a) * 11, Math.sin(a) * 11, P.body, 1.6);
+      barrel(o, 0, 0, 10, 2.2, mk >= 2);
+      d.circ(0, 0, 4.2, {f: P.body, s: C.ink, lw: 0.8}); core(o, 0, 0, mk >= 2 ? 1.8 : 1.3);
+    },
+    splitter(o) {
+      const {d, P, mk} = o, half = k => [[11, 0.6 * k], [5.5, 9.5 * k], [-5.5, 9.5 * k], [-11, 0.6 * k]];
+      for (const k of sides(o)) d.poly(half(k), {f: P.body, s: C.ink, lw: 1});
+      seam(o, -10, 10);
+      for (const k of sides(o)) {
+        if (mk >= 1) for (const x of [-6, 0, 6]) d.circ(x, 3 * k, 0.8, {f: P.dk});
+        if (mk >= 2) lamp(o, 0, 7.5 * k, P.core, k > 0 ? 0 : 1);
+      }
+    },
+    piece(o) {
+      const {d, P, mk} = o;
+      d.poly([[6, 0], [3, -5.5], [-3, -5.5], [-6, 0]], {f: P.body, s: C.ink, lw: 0.9}); d.line(-5.5, 0, 5.5, 0, P.core, 1.4);
+      if (mk >= 2) lamp(o, 0, -3.5, P.core, 0, 0.6);
+    }},
+
+  {key: 'carapace',   // living ships: shells, mandibles, glowing eyes; later stages grow plates, more eyes, a lit underbelly
+    basic(o) {
+      const {d, P, mk} = o, m = o.live ? Math.sin(o.t * 6 + o.seed) * 0.6 : 0;
+      for (const k of [1, -1]) d.path(quad([7, 3.5 * k], [13, (2.5 + m) * k], [11.5, (0.6 + m * 0.4) * k]), P.body, 1.6);   // mandibles
+      d.ell(-1, 0, 9, 7.5, {f: P.body, s: C.ink, lw: 1});
+      if (mk >= 1) { d.line(7.5, 0, -9.5, 0, P.dk, 0.9); for (const x of [-2, -6]) d.path(arc(x + 3, 0, 2.5, 7, 1.75, -1.75), P.dk, 0.7); }
+      if (mk >= 2) {
+        lamp(o, 5.5, 2.4, P.core, 0, 0.8); lamp(o, 5.5, -2.4, P.core, 0, 0.8);
+        lamp(o, -4, 5.6, P.core, 1, 0.5); lamp(o, -4, -5.6, P.core, 1, 0.5);
+      } else d.circ(6, 0, 1, {f: C.ink});
+    },
+    fast(o) {
+      const {d, P, mk} = o, f = o.live ? Math.sin(o.t * 14 + o.seed) * 0.8 : 0;   // beating wings
+      for (const k of [1, -1]) {
+        const out = quad([4, 1.2 * k], [-2, (8 + f) * k], [-9, (6.5 + f) * k]), back = quad([-9, (6.5 + f) * k], [-4, 2.5 * k], [-6, 0.8 * k]);
+        d.poly([...out, ...back.slice(1)], {f: P.body, fa: mk >= 1 ? 0.75 : 1, s: C.ink, lw: 0.7});
+      }
+      d.ell(1, 0, 10, 2.2, {f: P.body, s: C.ink, lw: 0.8});
+      if (mk >= 1) for (const x of [-2, -5]) d.line(x, 1.8, x, -1.8, P.dk, 0.6);
+      if (mk >= 2) { glow(o, -9, 0, 6, P.core, 0.55); d.circ(-9, 0, 1.1, {f: P.core}); lamp(o, 8, 0, P.core, 0, 0.6); }
+    },
+    shielded(o) {
+      const {d, P, mk} = o, bands = mk >= 1 ? 4 : 3;
+      d.circ(0, 0, 10, {f: P.dk, s: C.ink, lw: 1});
+      for (let i = 0; i < bands; i++) {
+        const x = 6 - i * (14 / bands);
+        d.path(arc(x, 0, 3.5, Math.sqrt(Math.max(0, 100 - x * x)) * 0.98, -Math.PI / 2, Math.PI / 2), P.body, 1.6);
+      }
+      if (mk >= 2) { core(o, 7, 0, 1.2); lamp(o, -2, 7, P.core, 0, 0.6); lamp(o, -2, -7, P.core, 1, 0.6); }
+      else d.circ(7.5, 0, 1.1, {f: C.ink});
+    },
+    ranged(o) {
+      const {d, P, mk} = o, sw = o.live ? Math.sin(o.t * 3 + o.seed) * 0.3 : 0;
+      for (const k of [1, -1]) d.line(-3, 4 * k, -8, (8 + sw) * k, P.dk, 1.6);
+      d.ell(-2, 0, 7.5, 6.5, {f: P.body, s: C.ink, lw: 1});
+      if (mk >= 1) d.ell(-3, 0, 4.5, 3.8, {s: P.dk, lw: 0.8});
+      barrel(o, 2, 0, 10, mk >= 2 ? 1.8 : 1.4, false);
+      core(o, -3, 0, mk >= 2 ? 2.4 : 1.6);
+    },
+    splitter(o) {   // a dividing cell
+      const {d, P, mk} = o, p = o.live ? Math.sin(o.t * 2.5 + o.seed) * 0.5 : 0;
+      for (const k of sides(o)) {
+        d.ell(0, 4.8 * k, 9.5 + p, 6.2, {f: P.body, fa: 0.9, s: C.ink, lw: 1}); d.circ(1, 4.8 * k, 2.2, {f: P.dk});
+        if (mk >= 2) lamp(o, 1, 4.8 * k, P.core, k > 0 ? 0 : 1, 1);
+      }
+      seam(o, -8, 8);
+      if (mk >= 1) for (const k of sides(o)) for (const x of [-5, 6]) d.circ(x, 6.5 * k, 0.7, {f: P.dk});
+    },
+    piece(o) {
+      const {d, P, mk} = o;
+      d.ell(0, 0, 6, 4.8, {f: P.body, fa: 0.9, s: C.ink, lw: 0.9}); d.circ(0.5, 0, 1.6, {f: mk >= 2 ? P.core : P.dk});
+      d.line(-5, 3.6, 5, 3.6, P.core, 1.1);
+    }},
+
+  {key: 'drones',   // machines with moving parts: rotors, a turning ring, clamps; later stages add lights, a lens eye, rotors
+    basic(o) {
+      const {d, P, mk} = o, r = o.live ? o.t * 18 : 0.4;
+      const arms = mk >= 2 ? [0.785, 2.356, 3.927, 5.498] : [1.571, 4.712];
+      for (const a of arms) {
+        const x = Math.cos(a) * 7, y = Math.sin(a) * 7;
+        d.line(0, 0, x, y, P.dk, 1.6); d.circ(x, y, 3, {f: P.body, fa: 0.25, s: P.body, lw: 0.7});
+        d.line(x - Math.cos(r) * 3, y - Math.sin(r) * 3, x + Math.cos(r) * 3, y + Math.sin(r) * 3, P.hi, 0.7);   // the rotor
+      }
+      d.poly([[8, 0], [0, 5], [-6, 0], [0, -5]], {f: P.body, s: C.ink, lw: 1});
+      if (mk >= 1) { lamp(o, -5, 0, P.core, 0, 0.6); d.circ(3, 0, 1.6, {f: C.ink}); }
+      if (mk >= 2) core(o, 3, 0, 1.1);
+    },
+    fast(o) {
+      const {d, P, mk} = o;
+      d.poly([[12, 0], [2, 2], [-8, 2.2], [-8, -2.2], [2, -2]], {f: P.body, s: C.ink, lw: 0.8});
+      for (const k of [1, -1]) d.poly([[-2, 2 * k], [-8, 6 * k], [-9, 6 * k], [-7, 2 * k]], {f: P.dk, s: P.body, lw: 0.6});
+      glow(o, -9, 0, 5, P.core, 0.6); d.circ(-8.5, 0, 1.2, {f: P.core});
+      if (mk >= 1) d.line(9, 0, -6, 0, P.dk, 0.8);
+      if (mk >= 2) { lamp(o, -8.5, 6, P.core, 0, 0.6); lamp(o, -8.5, -6, P.core, 1, 0.6); lamp(o, 10, 0, P.core, 2, 0.5); }
+    },
+    shielded(o) {   // a turning ring with shield nodes
+      const {d, P, mk} = o, r = o.live ? o.t * 0.8 : 0, n = mk >= 1 ? 6 : 3;
+      d.circ(0, 0, 8, {s: P.body, lw: 4}); d.circ(0, 0, 8, {s: C.ink, lw: 0.6});
+      for (let i = 0; i < n; i++) {
+        const a = r + i / n * TAU;
+        d.poly(ngon(4, 2, a, Math.cos(a) * 9.5, Math.sin(a) * 9.5), {f: P.dk, s: P.body, lw: 0.7});
+      }
+      d.circ(0, 0, 3.5, {f: P.dk, s: P.body, lw: 0.8});
+      if (mk >= 2) core(o, 0, 0, 1.6); else d.circ(0, 0, 1.3, {f: P.body});
+    },
+    ranged(o) {   // a three-legged turret
+      const {d, P, mk} = o;
+      for (const a of [2.1, 4.18, 0]) {
+        const x = Math.cos(a) * 9, y = Math.sin(a) * 9;
+        d.line(0, 0, x, y, P.dk, 2); d.circ(x, y, 1.6, {f: P.body});
+        if (mk >= 1) lamp(o, x, y, P.core, a | 0, 0.5);
+      }
+      d.poly(ngon(3, 6.5, 3.14), {f: P.body, s: C.ink, lw: 1});
+      barrel(o, 0, 0, 11, 1.8, mk >= 2);
+      d.circ(0, 0, 3.6, {f: P.dk, s: P.body, lw: 0.8}); core(o, 0, 0, 1.2);
+    },
+    splitter(o) {   // two capsules clamped together
+      const {d, P, mk} = o;
+      for (const k of sides(o)) {
+        d.poly(rrect(-10, k > 0 ? 1 : -9.5, 20, 8.5, 4), {f: P.body, s: C.ink, lw: 1});
+        if (mk >= 1) d.line(-6, 5.3 * k, 6, 5.3 * k, P.dk, 1);
+        if (mk >= 2) { lamp(o, 8, 5.3 * k, P.core, k > 0 ? 0 : 1, 0.6); lamp(o, -8, 5.3 * k, P.core, k > 0 ? 1 : 0, 0.6); }
+      }
+      seam(o, -9, 9);
+      const top = o.half ? Math.max(0, o.half) * 2.6 : 2.6, bottom = o.half ? Math.min(0, o.half) * 2.6 : -2.6;   // a half keeps half a clamp
+      for (const x of [-5, 5]) d.poly([[x - 1.4, bottom], [x + 1.4, bottom], [x + 1.4, top], [x - 1.4, top]], {f: P.dk, s: P.hi, lw: 0.6});
+    },
+    piece(o) {
+      const {d, P, mk} = o;
+      d.poly(rrect(-6.5, -4.5, 13, 7, 3), {f: P.body, s: C.ink, lw: 0.9}); d.line(-5, 3, 5, 3, P.core, 1.2);
+      if (mk >= 2) lamp(o, 4.5, -1, P.core, 0, 0.5);
+    }},
+
+  {key: 'crystal',   // grown, not built: see-through faceted shards lit from inside; today's diamond is the basic shard
+    basic(o) {
+      const {d, P, mk} = o, pts = mk ? [[11, 0], [2, 6.5], [-3, 7], [-8, 0], [-3, -7], [2, -6.5]] : [[11, 0], [0, 7], [-8, 0], [0, -7]];
+      d.poly(pts, {f: P.body, fa: 0.8, s: P.hi, lw: 0.9});
+      if (mk >= 2) core(o, 0.5, 0, 1.6);
+      for (const [x, y] of pts) d.line(mk >= 2 ? 0.5 : 0, 0, x, y, P.hi, 0.5, mk ? 0.7 : 0.4);
+    },
+    fast(o) {
+      const {d, P, mk} = o;
+      d.poly([[14, 0], [-1, 2.6], [-9, 0], [-1, -2.6]], {f: P.body, fa: 0.8, s: P.hi, lw: 0.8}); d.line(14, 0, -9, 0, P.hi, 0.5, 0.6);
+      if (mk >= 1) for (const k of [1, -1]) d.poly([[-3, 2 * k], [-10, 4.5 * k], [-6, 1 * k]], {f: P.body, fa: 0.6, s: P.hi, lw: 0.5});
+      if (mk >= 2) { glow(o, 2, 0, 5, P.core, 0.6); d.circ(2, 0, 0.9, {f: P.core}); }
+    },
+    shielded(o) {   // shards turning round a hexagonal heart
+      const {d, P, mk} = o, n = mk >= 1 ? 5 : 3, r = o.live ? o.t * 0.4 : 0;
+      for (let i = 0; i < n; i++) d.sub(0, 0, r + i / n * TAU).poly([[10.5, 0], [5, 2.6], [3, 0], [5, -2.6]], {f: P.body, fa: 0.7, s: P.hi, lw: 0.6});
+      d.poly(ngon(6, 5, 0.5), {f: P.dk, fa: 0.9, s: P.hi, lw: 0.9});
+      if (mk >= 2) core(o, 0, 0, 1.6);
+    },
+    ranged(o) {
+      const {d, P, mk} = o, tri = ngon(3, 8.5, 3.14);
+      d.poly(tri, {f: P.body, fa: 0.7, s: P.hi, lw: 0.9});
+      for (const [x, y] of tri) d.line(0, 0, x, y, P.hi, 0.5, 0.5);
+      const b = d.sub(0, 0, o.aim);   // its barrel is a shard
+      b.poly([[11, 0], [3, 1.8], [-1, 0], [3, -1.8]], {f: P.core, fa: 0.75, s: P.hi, lw: 0.6});
+      if (mk >= 2) b.poly([[9, 0], [5, 0.9], [3, 0], [5, -0.9]], {f: P.core});
+      warnTip(o, b, 11);
+      core(o, 0, 0, mk >= 1 ? 1.6 : 1.1);
+    },
+    splitter(o) {   // cracked along a zigzag
+      const {d, P, mk} = o, zig = Array.from({length: 9}, (_, i) => [-10 + i * 2.5, i % 2 ? 0.9 : -0.9]);
+      for (const k of sides(o)) {
+        const shell = [[11, 0], [4, 9.5 * k], [-4, 9.5 * k], [-11, 0]];
+        d.poly(shell, {f: P.body, fa: 0.75, s: P.hi, lw: 0.9});
+        for (const [x, y] of shell.slice(1, 3)) d.line(0, 0, x, y, P.hi, 0.5, 0.4);
+        if (mk >= 2) lamp(o, 0, 5.5 * k, P.core, k > 0 ? 0 : 1, 0.7);
+      }
+      seam(o, -10, 10, zig);
+    },
+    piece(o) {
+      const {d, P, mk} = o;
+      d.poly([[6, 0], [2, -5.5], [-2, -5.5], [-6, 0]], {f: P.body, fa: 0.75, s: P.hi, lw: 0.8}); d.line(-5.5, 0, 5.5, 0, P.core, 1.2);
+      if (mk >= 2) d.circ(0, -2.5, 0.8, {f: P.core});
+    }},
+];
+
+const FAMILIES = DESIGNS.map(d => d.key);
+const BY_KEY = Object.fromEntries(DESIGNS.map(d => [d.key, d]));
+const FAM_NAME = {geometry: 'Geometry', carapace: 'Carapace', drones: 'Drones', crystal: 'Crystal'};
+const KIND_NAME = {basic: 'Basic', fast: 'Fast', shielded: 'Shielded', ranged: 'Ranged', splitter: 'Splitter', piece: 'Piece'};
+
+/* One enemy at screen (x, y) css px, s css px per unit, facing face, in look; o: {k (warp-in), mk, P, t, seed, aim, warn, shield,
+   crackAge}. As drawEnemy in scenes/enemies.js, with the alive rock and drift. */
+function enemy(look, fam, kind, x, y, s, face, o) {
+  const k = o.k == null ? 1 : o.k;
+  if (k <= 0) return;
+  const live = !S.still;
+  if (live) {
+    const W = K.wobble;
+    face += Math.sin(o.t * W.rates[0] + o.seed) * W.turn;
+    x += Math.sin(o.t * W.rates[1] + o.seed) * W.drift * k * s; y += Math.cos(o.t * W.rates[2] + o.seed) * W.drift * k * s;
+  }
+  const pxu = s * dpr * k;
+  ctx.save();
+  ctx.setTransform(pxu, 0, 0, pxu, x * dpr, y * dpr); ctx.rotate(face); ctx.globalAlpha = k;
+  const at = makePen(ctx, look, fam, o.P, LIGHT, pxu);
+  const oo = {d: at(0, 0, 0), P: o.P, mk: o.mk, live, t: o.t, seed: o.seed, aim: o.aim || 0, warn: o.warn || 0, shield: o.shield || 0,
+    crackAge: o.crackAge == null ? Infinity : o.crackAge, half: 0, K};
+  BY_KEY[fam][kind](oo);
+  if (kind === 'shielded' && oo.shield) bubble(oo, R[kind]);
+  ctx.restore();
+  if (S.hit) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.strokeStyle = css(0xff5050, 0.8); ctx.lineWidth = 1; ctx.setLineDash([2, 2]);
+    ctx.beginPath(); ctx.arc(x, y, R[kind] * s, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+  }
+}
+
+/* ---------- the page ---------- */
+const $ = id => document.getElementById(id), cv = $('c'), ctx = cv.getContext('2d');
+const VIEWS = ['Compare', 'Family', 'Field'], YEARS = [0, 500, 1000];
+const q = new URLSearchParams(location.search);
+const S = {view: VIEWS.includes(q.get('view')) ? q.get('view') : 'Compare', lk: LOOKS[q.get('variant')] ? q.get('variant') : 'X',
+  fam: Math.max(0, FAMILIES.indexOf(q.get('family'))), kind: Math.max(0, KINDS.indexOf(q.get('kind'))), years: 0, cracked: false, warn: false,
+  still: false, hit: false, t: 0};
+let W = 0, H = 0, dpr = 1, topY = 0;
+const stars = (() => { let s = 7; const r = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; return Array.from({length: 160}, () => [r(), r(), r() * 1.1 + 0.3, r()]); })();
+const rnd = (() => { let s = 11; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; })();
+
+function resize() {
+  dpr = Math.min(3, devicePixelRatio || 1); topY = $('bar').offsetHeight;
+  W = innerWidth; H = innerHeight - topY;
+  cv.style.top = topY + 'px'; cv.style.height = H + 'px'; cv.width = W * dpr; cv.height = H * dpr;
+}
+addEventListener('resize', resize);
+const famKey = () => FAMILIES[S.fam];
+const ui = () => {
+  $('view').textContent = S.view + ' ›'; $('fam').textContent = FAM_NAME[famKey()] + ' ›';
+  $('kind').textContent = KIND_NAME[KINDS[S.kind]] + ' ›'; $('kind').style.display = S.view === 'Compare' ? '' : 'none';
+  $('years').textContent = S.years + ' years'; $('shield').textContent = S.cracked ? 'Shield cracked' : 'Shield whole';
+  $('shield').classList.toggle('on', S.cracked); $('warn').classList.toggle('on', S.warn);
+  $('still').classList.toggle('on', S.still); $('hit').classList.toggle('on', S.hit);
+  const m = MATERIAL[famKey()], L = LOOKS[S.lk];
+  $('lab').textContent = S.view === 'Compare' ? FAM_NAME[famKey()] : L.name;
+  $('info').textContent = S.view === 'Compare'
+    ? `${FAM_NAME[famKey()]}, ${m[0]}. Rows: Today, Subtle, Strong; columns: Mk I to III; the corner copy is game size.`
+    : `${FAM_NAME[famKey()]} · ${L.name}: ${L.flat ? 'flat fills and hard outlines, as the game draws them now' : L.strong ? m[2] : m[1]}. `
+      + (S.view === 'Family' ? `Mk ${['I', 'II', 'III'][markOf(S.years)]} at ${S.years} years.` : 'Game size.');
+  resize();
+  const u = new URL(location); u.searchParams.set('variant', S.lk); u.searchParams.set('view', S.view); u.searchParams.set('family', famKey());
+  u.searchParams.set('kind', KINDS[S.kind]); history.replaceState(null, '', u);
+};
+$('view').onclick = () => { S.view = VIEWS[(VIEWS.indexOf(S.view) + 1) % VIEWS.length]; ui(); };
+$('fam').onclick = () => { S.fam = (S.fam + 1) % FAMILIES.length; field.length = 0; ui(); };
+$('kind').onclick = () => { S.kind = (S.kind + 1) % KINDS.length; ui(); };
+$('years').onclick = () => { S.years = YEARS[(YEARS.indexOf(S.years) + 1) % YEARS.length]; ui(); };
+$('shield').onclick = () => { S.cracked = !S.cracked; S.crackT = S.t; ui(); };
+$('warn').onclick = () => { S.warn = !S.warn; ui(); };
+$('still').onclick = () => { S.still = !S.still; ui(); };
+$('hit').onclick = () => { S.hit = !S.hit; ui(); };
+const step = d => {
+  if (S.view === 'Compare') { S.fam = (S.fam + d + FAMILIES.length) % FAMILIES.length; field.length = 0; }
+  else S.lk = LK[(LK.indexOf(S.lk) + d + LK.length) % LK.length];
+  ui();
+};
+$('prev').onclick = () => step(-1); $('fwd').onclick = () => step(1);
+addEventListener('keydown', e => { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); });
+
+function sky() {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = css(SPACE); ctx.fillRect(0, 0, W, H);
+  const ng = ctx.createRadialGradient(W * 0.25, H * 0.7, 0, W * 0.25, H * 0.7, W * 0.9);
+  ng.addColorStop(0, css(0x3a5aff, 0.07)); ng.addColorStop(1, css(0x3a5aff, 0)); ctx.fillStyle = ng; ctx.fillRect(0, 0, W, H);
+  for (const [x, y, r, a] of stars) { ctx.fillStyle = css(0xdce4f0, 0.25 + a * 0.5); ctx.beginPath(); ctx.arc(x * W, y * H, r * 0.6, 0, 7); ctx.fill(); }
+}
+const label = (txt, x, y, al = 'left', col = '#c8ccd4') => { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.font = '12px monospace'; ctx.textAlign = al; ctx.fillStyle = col; ctx.fillText(txt, x, y); };
+const gameScale = () => Math.min(W / 360, (H - 66) / 640);
+const box = (x, y, w, h) => { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1); };
+/* the enemy's state for a still view: shield, warning and the barrel swinging */
+const showState = (kind, t, i) => ({t, seed: i * 1.7, aim: kind === 'ranged' && !S.still ? 0.9 * Math.sin(t * 0.8 + i) : 0.4,
+  warn: S.warn && kind === 'ranged' ? (S.still ? 0.8 : 0.5 + 0.5 * Math.sin(t * 3)) : 0,
+  shield: S.cracked ? 1 : 2, crackAge: S.cracked ? (S.t - (S.crackT || 0)) : Infinity});
+
+function compare(t) {
+  sky();
+  const fam = famKey(), kind = KINDS[S.kind], top = 16, cw = W / 3, ch = (H - 66 - top) / 3, P = palette(S.years);
+  const big = Math.min(cw, ch) / (kind === 'shielded' ? 36 : 28), gs = gameScale();
+  ['Mk I', 'Mk II', 'Mk III'].forEach((m, j) => label(m, j * cw + cw / 2, 12, 'center'));
+  LK.forEach((lk, i) => {
+    const y0 = top + i * ch;
+    for (let mk = 0; mk < 3; mk++) {
+      const x0 = mk * cw, st = {...showState(kind, t, mk), mk, P};
+      enemy(LOOKS[lk], fam, kind, x0 + cw / 2, y0 + ch / 2 - 4, big, Math.PI / 2, st);
+      enemy(LOOKS[lk], fam, kind, x0 + cw - 18, y0 + ch - 18, gs, Math.PI / 2, st);
+      box(x0, y0, cw, ch);
+    }
+    label(LOOKS[lk].name, 6, y0 + 15, 'left', lk === 'T' ? '#969eaa' : '#ffd890');
+  });
+}
+
+function family(t) {
+  sky();
+  const fam = famKey(), cw = W / 2, ch = (H - 66) / 3, P = palette(S.years), mk = markOf(S.years), big = Math.min(cw, ch) / 34, gs = gameScale();
+  KINDS.forEach((kind, i) => {
+    const x0 = (i % 2) * cw, y0 = Math.floor(i / 2) * ch, st = {...showState(kind, t, i), mk, P};
+    enemy(LOOKS[S.lk], fam, kind, x0 + cw * 0.45, y0 + ch / 2 + 4, big, Math.PI / 2, st);
+    enemy(LOOKS[S.lk], fam, kind, x0 + cw - 20, y0 + ch - 20, gs, Math.PI / 2, st);
+    label(KIND_NAME[kind], x0 + 6, y0 + 15); box(x0, y0, cw, ch);
+  });
+}
+
+/* the field: the family's enemies come in through a warp ripple, close on a stand-in ship, warn and crack their shields */
+const field = [], FIELD_KINDS = ['basic', 'basic', 'basic', 'fast', 'fast', 'shielded', 'shielded', 'ranged', 'ranged', 'splitter', 'piece'];
+const SPEED = {basic: 26, fast: 50, shielded: 18, ranged: 22, splitter: 20, piece: 32};
+const spawn = (e, t) => Object.assign(e, {x: 30 + rnd() * 300, y: 40 + rnd() * 220, born: t, seed: rnd() * 10, crackAt: t + 2 + rnd() * 3, aim: 0, hd: null});
+function fieldView(t, dt) {
+  const s = gameScale(), fw = 360 * s, fh = 640 * s, ox = (W - fw) / 2, oy = Math.max(0, (H - 66 - fh) / 2);
+  const toS = (x, y) => [ox + x * s, oy + y * s];
+  sky();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.strokeStyle = 'rgba(255,176,46,0.35)'; ctx.strokeRect(ox + 0.5, oy + 0.5, fw - 1, fh - 1);
+  const fam = famKey(), P = palette(S.years), mk = markOf(S.years), look = LOOKS[S.lk];
+  if (!field.length) FIELD_KINDS.forEach((kind, i) => field.push(spawn({kind, id: i}, t - rnd() * 3)));
+  const ship = {x: 180 + 110 * Math.sin(t * 0.35), y: 520 + 40 * Math.sin(t * 0.5)};
+  for (const e of field) {
+    const dx = ship.x - e.x, dy = ship.y - e.y, d = Math.hypot(dx, dy), toShip = Math.atan2(dy, dx);
+    if (e.hd == null) e.hd = toShip;
+    const stand = e.kind === 'ranged' ? 200 : 0;
+    if (!S.still && d > stand) { e.x += dx / d * SPEED[e.kind] * dt; e.y += dy / d * SPEED[e.kind] * dt; }
+    if (d < 26) { spawn(e, t); continue; }
+    const face = e.kind === 'ranged' ? e.hd : toShip;
+    if (e.kind === 'ranged') {   // its barrel turns to the ship
+      let da = toShip - face - e.aim; da = Math.atan2(Math.sin(da), Math.cos(da));
+      e.aim += Math.sign(da) * Math.min(Math.abs(da), K.barrelTurn * dt);
+    }
+    const age = t - e.born, ph = (age % 3.2) / 3.2, warn = e.kind === 'ranged' && ph > 0.7 ? (ph - 0.7) / 0.3 : 0;
+    const [sx, sy] = toS(e.x, e.y);
+    if (warn) {   // the red dashed sight line
+      const [px, py] = toS(ship.x, ship.y);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.strokeStyle = css(C.warn, 0.6 * warn); ctx.lineWidth = K.sight.lw * s; ctx.setLineDash([K.sight.dash * s, K.sight.dash * s]);
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(px, py); ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (!S.still && age < K.ripple.seconds) {   // the warp-in ripple
+      const Rp = K.ripple;
+      for (const g of [0, Rp.gap]) {
+        const u = (age / Rp.seconds - g) / (1 - g);
+        if (u < 0 || u > 1) continue;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.strokeStyle = css(P.body, 1 - u); ctx.lineWidth = Rp.lw * s;
+        ctx.beginPath(); ctx.arc(sx, sy, (Rp.from + Rp.grow * u) * s, 0, TAU); ctx.stroke();
+      }
+    }
+    const cracked = t > e.crackAt;
+    enemy(look, fam, e.kind, sx, sy, s, face, {k: S.still ? 1 : Math.min(1, age / K.warpIn), mk, P, t, seed: e.seed, aim: e.aim, warn,
+      shield: cracked ? 1 : 2, crackAge: cracked ? t - e.crackAt : Infinity});
+  }
+  // a stand-in for the player's ship (amber, so the enemies can be judged against it)
+  const [px, py] = toS(ship.x, ship.y);
+  ctx.setTransform(dpr * s, 0, 0, dpr * s, px * dpr, py * dpr); ctx.rotate(-Math.PI / 2);
+  const g = ctx.createLinearGradient(12, 0, -9, 0); g.addColorStop(0, css(0xf6f0e2)); g.addColorStop(1, css(0x8a867e));
+  ctx.fillStyle = css(AMBER, 0.18); ctx.beginPath(); ctx.arc(0, 0, 16, 0, TAU); ctx.fill();
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(-8, 8.5); ctx.lineTo(-6, 0); ctx.lineTo(-8, -8.5); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = css(AMBER); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-6, 0); ctx.stroke();
+}
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; S.t += dt;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+  if (S.view === 'Compare') compare(S.t); else if (S.view === 'Family') family(S.t); else fieldView(S.t, dt);
+  requestAnimationFrame(frame);
+}
+resize(); ui(); requestAnimationFrame(frame);
+</script>
+</body></html>
