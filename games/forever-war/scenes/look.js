@@ -1,5 +1,5 @@
-/* Long Tour: the look (README 4.7 and 10.6), the same as the KAPLAY build: a cold palette, shapes drawn in code, text in
-   monospace. Colours as numbers for Phaser Graphics and as CSS strings for Phaser Text. The HTML card's colours are in
+/* Long Tour: the look (README 4.7 and 10.6), the same as the KAPLAY build: a cold palette, shapes drawn in code, the HUD's
+   text in the frame's stencil capitals (README 4.16). Colours as numbers for Phaser Graphics and as CSS strings for Phaser Text. The HTML card's colours are in
    frame.css (the same values). */
 import {C as LOOK} from '../tuning.js';
 import T from '../sim/tuning.js';
@@ -34,6 +34,12 @@ export const SHOT = {
 /* Enemy deaths (README 4.14, style B): the burst and the ring take the enemy's own drifting colours (ENEMY) with a white core,
    never the ship's amber nor the enemy shots' red. ring: how far the ring's core colour is mixed towards white. */
 export const DEATH = {white: 0xffffff, ring: 0.3};
+/* The HUD's colours (README 4.16, style B): the bar's amber, stasis violet and late white come from C; the stencil font is the
+   frame's (frame.css). */
+export const HUD = {
+  track: 0x07090d, trackA: 0.85, notch: 0x07090d, plate: 0x1a1f27, deadPlate: 0x1d2128, dead: 0x5a616c, heart: 0xff3c3c,
+  font: "'Stencil','Impact','Arial Narrow Bold','Arial Black',sans-serif",
+};
 export const css = n => '#' + n.toString(16).padStart(6, '0');
 /* A colour f of the way from a to b. */
 export const mix = (a, b, f) => {
@@ -45,7 +51,6 @@ export const toned = (c, f) => {
   const l = Math.round(0.3 * (c >> 16 & 255) + 0.59 * (c >> 8 & 255) + 0.11 * (c & 255));
   return mix(c, (l << 16) | (l << 8) | l, f);
 };
-export const FONT = 'monospace';
 
 /* A small seeded generator for looks only (stars, the screen shake, the skies): seeded from the run's seed, never the rules'
    streams. */

@@ -48,7 +48,7 @@ export const killed = (by, stasis) => KILLED[stasis ? 'stasis' : by];
 
 /* The HUD and the tour banner, drawn in the canvas. */
 export const HUD = {
-  tour: (n, secondsLeft) => 'TOUR ' + n + (secondsLeft == null ? '' : '   ' + secondsLeft + ' s'),
+  tour: n => 'TOUR ' + n,   // the seconds left are the timer bar now (README 4.16)
   blade: 'STASIS: BLADE',
   banner: (n, ship) => 'TOUR ' + n + (n === 1 ? ' · ' + ship.toUpperCase() : ''),   // tour 1 names the ship (README 4.10): its key in capitals
   stasisBanner: 'STASIS FIELD\nGuns are dead. Blades only.',
