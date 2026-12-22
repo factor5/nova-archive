@@ -3,7 +3,7 @@
 Every idea for Long Tour that is not built yet, and those that are, in one place: the visual ideas list the agent drafted on 2026-12-19 after the author asked for "as many ideas as you can think of", the ideas put off in Q&As and playtests (until 2026-12-22 in `POSTPONED.md`), and the open candidates named in `README.md`. Ideas sit in parent groups (visual, gameplay, controls, sound), then in lettered groups. The numbers and letters stay fixed, so the author can pick ideas by number; a new idea takes the next free number.
 
 ## How this list works
-- **DONE:** built. `README.md` says how it works now (the strikes in 4.8, the skies in 4.9, the ship in 4.10, the enemies in 4.11, the shots in 4.12, the frame in 4.13, enemy hits and deaths in 4.14, the HUD in 4.16, armour on the ship in 4.17, decided) and `HISTORY.md` how it was decided.
+- **DONE:** built. `README.md` says how it works now (the strikes in 4.8, the skies in 4.9, the ship in 4.10, the enemies in 4.11, the shots in 4.12, the frame in 4.13, enemy hits and deaths in 4.14, the HUD in 4.16, armour on the ship in 4.17) and `HISTORY.md` how it was decided.
 - **POSTPONED:** the author put it off rather than dropped it. It waits in the **Postponed** table below with where it came from, why it waits and its **return trigger**: *Next playtest* (looked at after any playtest), *After playtest 2* (the scope rule, `../README.md` 9.3) or *When <decision> is made*. When a trigger comes, the agent lists the ideas waiting on it and the author decides for each: keep waiting, drop it, or start on it now. Nothing leaves the table without the author's answer, and nothing on it is built without one (`../README.md`, "Postponed ideas"). Any option turned down "for later" in a Q&A or a wayfinder ticket is added here in the same commit.
 - **DECIDED:** decided in a Q&A, not built yet; `README.md` says how.
 - **Unmarked:** not picked yet.
@@ -20,7 +20,7 @@ Every idea for Long Tour that is not built yet, and those that are, in one place
 | B (10 to 18), menus and panels | Not picked yet |
 | C (19 to 23), HUD | All built 2026-12-22, style B (4.16); 19 by the frame's armour lamps |
 | D (24 to 29), player ship | All built 2026-12-20, with 45; depth (style B) 2026-12-21 (4.10) |
-| E (30 to 34), armour | All decided 2026-12-22 (4.17): the plates are the armour points; style A (hard metal) picked from the prototype |
+| E (30 to 34), armour | All built 2026-12-22, style A (4.17): the plates are the armour points |
 | F (35 to 41), guns and shots | 35 to 37 built 2026-12-21, style A (4.12); 38 to 41 not picked yet |
 | G (42 to 45), blade and stasis | 45 built with the ship (4.10); 42 to 44 not picked yet |
 | H (46 to 53), enemies | All built 2026-12-20; depth (strong) 2026-12-22 (4.11) |
@@ -79,16 +79,16 @@ The panel layout is the shared shell's (`engine/shell.js`) and the same for ever
 24. **DONE** **M** A real silhouette instead of the disc: a top-down fighting suit or small ship with a clear nose.
 25. **DONE** **S** It faces where it moves, or where the gun aims (a separate turret).
 26. **DONE** **S** A small thruster flame that grows with the joystick's speed.
-27. **DONE** **M** The suit changes with upgrades: extra barrels for spread, a bigger cannon for damage, fins for speed, thicker plates for armour.
+27. **DONE** **M** The suit changes with upgrades: extra barrels for spread, a bigger cannon for damage, fins for speed, thicker plates for armour. The plates show the armour points since 4.17 (30).
 28. **DONE** **S** A soft amber glow around the player, so it is always easy to find.
 29. **DONE** **S** Small amber navigation lights at its tips.
 
 ### E. Armour
-30. **DECIDED** **M** Armour as plate segments around the suit; one breaks off with each hit.
-31. **DECIDED** **S** Plate fragments fly off on a hit.
-32. **DECIDED** **S** A hex-shield shimmer during the hurt grace, instead of plain blinking.
-33. **DECIDED** **S** Smoke or sparks from the suit at 1 armour. Sparks only (4.17).
-34. **DECIDED** **S** Taking +1 armour: a new plate locks on with a flash.
+30. **DONE** **M** Armour as plate segments around the suit; one breaks off with each hit.
+31. **DONE** **S** Plate fragments fly off on a hit.
+32. **DONE** **S** A hex-shield shimmer during the hurt grace, instead of plain blinking.
+33. **DONE** **S** Smoke or sparks from the suit at 1 armour. Sparks only (4.17).
+34. **DONE** **S** Taking +1 armour: a new plate locks on with a flash.
 
 ### F. Guns and shots
 35. **DONE** **S** Glow on shots, and longer-looking shots.

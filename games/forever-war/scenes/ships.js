@@ -5,14 +5,16 @@
 
    Ship units are world units, nose along +x, the hit circle radius 9. Each design has its colours (c), the hull drawing,
    and the places the extras hang from: engines and nav lights (top half, mirrored), the turret, the fins' root (rear x, half
-   width) and two armour plate spots (top half, mirrored). Sizes of the extras (flame, barrels, fins, plates, glow, blink)
-   are in ../tuning.js (C.ship); first guesses for the author's playtests, not tested. Phaser is never imported here: the
+   width) and five armour plate spots, nose to tail (top half, mirrored; README 4.17, placed by hand from the prototype's even
+   spread). Sizes of the extras (flame, barrels, fins, glow) are in ../tuning.js (C.ship), the plates' in C.armour; first guesses for the author's playtests, not tested. Phaser is never imported here: the
    field passes in its Graphics, drawn on with the shared pen (pen.js), and the 2D canvases it paints textures on, painted
    with the shaded pen (shading.js, round 2). */
-import {C, SKY, looks, mix, toned} from './look.js';
+import {C, SKY, ARMOUR, looks, mix, toned} from './look.js';
 import {pen} from './pen.js';
 import {shadedPen} from './shading.js';
 import {rgba} from './bodies.js';
+import {plates} from './armour.js';
+import T from '../sim/tuning.js';
 
 const WHITE = 0xffffff;
 /* Mirror a top half (points from the nose round to the tail, y >= 0) into a whole outline. */
@@ -23,21 +25,24 @@ const rect = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
 const DESIGNS = [
   {key: 'dart',   // slim arrowhead, off-white, amber spine
     c: {hull: 0xf0ece2, dark: 0x9a968e, trim: 0xffb02e, glass: 0x24303f, glow: 0xffb02e, nav: [0xffb02e, WHITE]},
-    engines: [[-8, 3]], turret: [0, 0], lights: [[-8, 8]], fin: [-7, 6], plates: [[2, 3.6], [-3, 5.8]],
+    engines: [[-8, 3]], turret: [0, 0], lights: [[-8, 8]], fin: [-7, 6],
+    plates: [[3.3, 3.1], [1.4, 3.9], [-0.5, 4.7], [-2.4, 5.5], [-4.2, 6.4]],
     hull(d, c) {
       d.poly(sym([[12, 0], [4, 2.6], [-4, 6.5], [-8, 8.5], [-9.5, 8], [-8, 3], [-9, 0]]), {f: c.hull, s: c.dark, lw: 0.8});
       d.line(10, 0, -8, 0, c.trim, 1.2); d.ell(5, 0, 2.8, 1.4, {f: c.glass});
     }},
   {key: 'delta',   // wide triangle wing, gunmetal, pale edge
     c: {hull: 0x5a6474, dark: 0x2e3540, trim: 0xd8dde6, glass: 0xb8d0ff, glow: 0xb8d0ff, nav: [0xffb02e, WHITE]},
-    engines: [[-7, 4]], turret: [-1, 0], lights: [[-8.5, 11]], fin: [-6, 4], plates: [[-1, 4], [-5, 7]],
+    engines: [[-7, 4]], turret: [-1, 0], lights: [[-8.5, 11]], fin: [-6, 4],
+    plates: [[0, 3.3], [-1.5, 4.4], [-3, 5.5], [-4.5, 6.6], [-6, 7.8]],
     hull(d, c) {
       d.poly(sym([[12, 0], [-8.5, 11.5], [-9.5, 10], [-7, 4], [-8, 0]]), {f: c.hull, s: c.trim, lw: 1});
       d.line(11, 0, -6, 0, c.dark, 2); d.ell(5, 0, 2.6, 1.3, {f: c.glass});
     }},
   {key: 'wedge',   // the stealth wedge: dark and faceted, pale blue lines
     c: {hull: 0x2c323c, dark: 0x1a1e25, trim: 0xa8c4ec, glass: 0xa8c4ec, glow: 0x9cc4ff, nav: [WHITE, WHITE]},
-    engines: [[-8, 2.5]], turret: [0, 0], lights: [[-9, 9.5]], fin: [-6, 7], plates: [[1, 4], [-4, 6.5]],
+    engines: [[-8, 2.5]], turret: [0, 0], lights: [[-9, 9.5]], fin: [-6, 7],
+    plates: [[2.3, 3.4], [0.4, 4.3], [-1.5, 5.3], [-3.4, 6.2], [-5.2, 7.1]],
     hull(d, c) {
       d.poly(sym([[12, 0], [-3, 8], [-10, 10], [-7, 4], [-9, 0]]), {f: c.hull, s: c.trim, lw: 1});
       d.line(12, 0, -3, 4.5, c.trim, 0.6, 0.7); d.line(12, 0, -3, -4.5, c.trim, 0.6, 0.7); d.line(-3, 4.5, -3, -4.5, c.trim, 0.6, 0.7);
@@ -45,7 +50,8 @@ const DESIGNS = [
     }},
   {key: 'twin',   // twin hull: two pods on a wing, pale blue-white
     c: {hull: 0xdfe8f4, dark: 0x7a8aa0, trim: 0xffb02e, glass: 0x24303f, glow: 0xb8d0ff, nav: [0xffb02e, WHITE]},
-    engines: [[-10, 6]], turret: [1, 0], lights: [[10, 6]], fin: [-8, 9], plates: [[3, 9], [-3, 9]],
+    engines: [[-10, 6]], turret: [1, 0], lights: [[10, 6]], fin: [-8, 9],
+    plates: [[4.5, 9], [2.3, 9], [0, 9], [-2.2, 9], [-4.5, 9]],
     hull(d, c) {
       d.poly(rect(-6, -6, 9, 12), {f: c.dark});
       for (const y of [6, -6]) d.ell(0, y, 10, 2.8, {f: c.hull, s: c.dark, lw: 0.8});
@@ -54,7 +60,8 @@ const DESIGNS = [
     }},
   {key: 'needle',   // needle and ring: a long spine with a ring across it, white
     c: {hull: 0xeef2f8, dark: 0x8c98aa, trim: 0xffb02e, glass: 0x24303f, glow: WHITE, nav: [0xffb02e, WHITE]},
-    engines: [[-11, 0]], turret: [5, 0], lights: [[-3, 9]], fin: [-9, 2], plates: [[1, 1.8], [-6, 1.8]],
+    engines: [[-11, 0]], turret: [5, 0], lights: [[-3, 9]], fin: [-9, 2],
+    plates: [[2.8, 1.8], [0.1, 1.8], [-2.5, 1.8], [-5.1, 1.8], [-7.7, 1.8]],
     hull(d, c) {
       d.poly([[13, 0], [9, 1.6], [-10, 1.8], [-10, -1.8], [9, -1.6]], {f: c.hull, s: c.dark, lw: 0.7});
       d.poly(rect(-4.5, -9, 3, 18), {f: c.dark}); d.poly(rect(-4, -8.5, 2, 17), {f: c.hull});
@@ -62,7 +69,8 @@ const DESIGNS = [
     }},
   {key: 'gunship',   // heavy gunship: boxy, bone with amber hazard stripes
     c: {hull: 0xd6cbb0, dark: 0x6e6658, trim: 0xffb02e, glass: 0x1e2630, glow: 0xffb02e, nav: [0xffb02e, WHITE]},
-    engines: [[-10, 4.5]], turret: [-1, 0], lights: [[-9, 9]], fin: [-9, 9], plates: [[3, 6.2], [-3, 9.2]],
+    engines: [[-10, 4.5]], turret: [-1, 0], lights: [[-9, 9]], fin: [-9, 9],
+    plates: [[4.5, 5.5], [2.3, 6.6], [0, 7.7], [-2.2, 8.1], [-4.5, 8.1]],   // the last two kept inside the flank (README 4.17)
     hull(d, c) {
       d.poly(sym([[11, 0], [11, 3], [6, 5], [6, 9], [-8, 9], [-10, 6], [-10, 0]]), {f: c.hull, s: c.dark, lw: 1});
       // the stripes on the flanks, kept inside the hull (the prototype clipped them; Graphics cannot)
@@ -71,7 +79,8 @@ const DESIGNS = [
     }},
   {key: 'swept',   // forward-swept: a slim body, wings swept forward, amber tips
     c: {hull: 0xf0ece2, dark: 0x8a867e, trim: 0xffb02e, glass: 0x24303f, glow: 0xffb02e, nav: [0xffb02e, WHITE]},
-    engines: [[-9, 1.8]], turret: [3, 0], lights: [[3, 10.5]], fin: [-8, 3], plates: [[6, 2.2], [-2, 2.6]],
+    engines: [[-9, 1.8]], turret: [3, 0], lights: [[3, 10.5]], fin: [-8, 3],
+    plates: [[8, 2.1], [5, 2.3], [2, 2.4], [-1, 2.6], [-4, 2.7]],
     hull(d, c) {
       for (const k of [1, -1]) {
         d.poly([[-6, 2 * k], [2.5, 11 * k], [0, 11.5 * k], [-9, 3 * k]], {f: c.hull, s: c.dark, lw: 0.8});
@@ -81,14 +90,16 @@ const DESIGNS = [
     }},
   {key: 'crescent',   // a curved wing with a nose bump, pale blue
     c: {hull: 0xa8c4e8, dark: 0x4a6080, trim: WHITE, glass: 0x1e2a3a, glow: 0xb8d0ff, nav: [0xffb02e, WHITE]},
-    engines: [[-4.5, 3]], turret: [2, 0], lights: [[-8, 11]], fin: [-5, 6], plates: [[0, 5.5], [-4, 8.5]],
+    engines: [[-4.5, 3]], turret: [2, 0], lights: [[-8, 11]], fin: [-5, 6],
+    plates: [[1, 4.8], [-0.5, 5.9], [-2, 7], [-3.5, 8.1], [-5, 9.3]],
     hull(d, c) {
       d.poly(sym([[11, 0], [8, 2.5], [4, 4.5], [-1, 7.5], [-6, 11], [-8.5, 11.5], [-6, 7], [-4, 3], [-5, 0]]), {f: c.hull, s: c.trim, lw: 0.9});
       d.ell(6, 0, 2.4, 1.3, {f: c.glass});
     }},
   {key: 'pod',   // pod and prow: a round armoured pod, a long prow, gunmetal and white
     c: {hull: 0x4c5666, dark: 0x262c36, trim: 0xe8ecf2, glass: 0xb8d0ff, glow: 0xffb02e, nav: [0xffb02e, WHITE]},
-    engines: [[-8, 3.5]], turret: [-1, 0], lights: [[-5, 7.8]], fin: [-6, 6], plates: [[3, 7.4], [-3, 7.8]],
+    engines: [[-8, 3.5]], turret: [-1, 0], lights: [[-5, 7.8]], fin: [-6, 6],
+    plates: [[3.5, 5.9], [2, 6.8], [0, 7.3], [-2.1, 7.3], [-4, 6.8]],   // pulled inside the pod's rim (README 4.17)
     hull(d, c) {
       d.poly([[13, 0], [5, 3], [5, -3]], {f: c.trim, s: c.dark, lw: 0.8}); d.circ(-1, 0, 8, {f: c.hull, s: c.trim, lw: 1});
       for (let i = 0; i < 6; i++) {
@@ -99,7 +110,8 @@ const DESIGNS = [
     }},
   {key: 'vector',   // vector lines: a hollow outline, bright lines like an old vector screen
     c: {hull: 0x0e121a, dark: 0x0e121a, trim: 0xf0ece2, glass: 0xffb02e, glow: 0xf0ece2, nav: [0xffb02e, WHITE], vector: true},
-    engines: [[-8, 3]], turret: [0, 0], lights: [[-9, 9]], fin: [-7, 6], plates: [[2, 4], [-3, 6.5]],
+    engines: [[-8, 3]], turret: [0, 0], lights: [[-9, 9]], fin: [-7, 6],
+    plates: [[3.3, 3.4], [1.4, 4.3], [-0.5, 5.3], [-2.4, 6.2], [-4.2, 7.1]],
     hull(d, c) {
       const s = sym([[12, 0], [-9, 9.5], [-6, 3], [-8, 0]]);
       d.poly(s, {s: c.trim, lw: 3, sa: 0.25});   // the screen's bloom (the prototype's shadow blur)
@@ -120,8 +132,8 @@ export const shipFor = seed => SHIPS[Math.floor(looks((seed ^ SHIP_SALT) | 0)() 
 /* The ship's colour for its glow (the field draws the glow as an image under the ship). */
 export const glowOf = key => BY_KEY[key].c.glow;
 
-/* Ships with depth (README 4.10 round 2, style B, photographic). The hull, its speed fins and armour plates are painted once
-   per ship and upgrade steps into a texture (paintHull) and turned with the ship, as the light is fixed to it; the turret's
+/* Ships with depth (README 4.10 round 2, style B, photographic). The hull, its speed fins and armour plates (4.17) are painted once
+   per ship, speed steps and plate pattern into a texture (paintHull) and turned with the ship, as the light is fixed to it; the turret's
    base likewise (paintTurret), turned with the ship too. The flame is one shared texture (paintFlame), stretched to each
    engine's flame. Each frame the field draws on its Graphics the nozzles (under the hull), then the nav lights and barrels,
    then over the turret's base its fire-rate lights. The Settings picture paints the same parts on its canvas. */
@@ -135,7 +147,7 @@ export const FLAME_LEN = 1.1, FLAME_PAD = 0.1;
 /* The upgrade steps the ship shows, each capped at K.steps (by the simulation's keys). */
 function steps(up, K) {
   const u = k => Math.min(K.steps, up[k] || 0);
-  return {spread: u('spread'), damage: u('damage'), pierce: u('pierce'), rate: u('fire'), speed: u('speed'), armour: u('armour')};
+  return {spread: u('spread'), damage: u('damage'), pierce: u('pierce'), rate: u('fire'), speed: u('speed')};
 }
 /* The gun's colours: the dead gun (idea 45) is grey. */
 const gunOf = (c, dead) => dead
@@ -143,13 +155,18 @@ const gunOf = (c, dead) => dead
   : {outer: c.vector ? c.trim : c.dark, inner: c.vector ? c.hull : mix(c.hull, WHITE, 0.3), tip: c.trim, base: c.vector ? c.hull : c.dark,
     rim: c.trim, lights: C.amber};
 
-/* The name of ship key's hull painting with these upgrades: one texture each. */
-export const hullName = (key, up, K) => { const u = steps(up, K); return `${key}-${u.speed}-${u.armour}`; };
+/* The name of ship key's hull painting with these upgrades and plate spots (scenes/armour.js plates(): 'plate' or 'mount'
+   each, nose to tail; a spot past the list shows nothing): one texture each. */
+export const hullName = (key, up, spots, K) => `${key}-${steps(up, K).speed}-${spots.map(p => p[0]).join('')}`;
 
-/* Paints ship key's hull with its speed fins (idea 27) and armour plates on ctx, in ship units with the ship's centre at (0, 0)
-   and its nose along +x, lit from K.shade.light. pxu: canvas pixels per ship unit. */
-export function paintHull(ctx, key, up, K, pxu) {
-  const v = BY_KEY[key], c = v.c, vec = !!c.vector, {speed, armour} = steps(up, K);
+/* Where ship key's plate spot i is on the flank k (1 or -1), in ship units: [x, y]. */
+export const plateSpot = (key, i, k) => { const [x, y] = BY_KEY[key].plates[i]; return [x, k * y]; };
+
+/* Paints ship key's hull with its speed fins (idea 27) and its armour (README 4.17) on ctx, in ship units with the ship's centre
+   at (0, 0) and its nose along +x, lit from K.shade.light: a plate pair at each spot of spots that is 'plate', a bare mount at
+   each 'mount'. A: C.armour. pxu: canvas pixels per ship unit. */
+export function paintHull(ctx, key, up, spots, K, A, pxu) {
+  const v = BY_KEY[key], c = v.c, vec = !!c.vector, {speed} = steps(up, K);
   ctx.save(); ctx.lineJoin = 'round';
   const d = shadedPen(ctx, c, K.shade.light, K.shade, pxu)(0, 0, 0);
   for (let i = 0; i < speed; i++) for (const k of [1, -1]) {   // speed: fins at the rear
@@ -158,11 +175,36 @@ export function paintHull(ctx, key, up, K, pxu) {
       {f: vec ? null : c.dark, s: c.trim, lw: 0.6});
   }
   v.hull(d, c);
-  const plate = mix(c.hull, WHITE, 0.25), [pw, ph] = K.plate;   // armour: plates on the flanks
-  for (let i = 0; i < armour; i++) {
-    const [px, py] = v.plates[Math.min(i, 1)], dx = i === 2 ? -K.plateBack : 0;   // the third sits behind the second
-    for (const k of [1, -1]) d.poly(rect(px + dx - pw / 2, k * py - ph / 2, pw, ph), {f: vec ? null : plate, s: c.trim, lw: 0.6});
-  }
+  spots.forEach((what, i) => {
+    for (const k of [1, -1]) {
+      const [x, y] = plateSpot(key, i, k);
+      if (what === 'plate') paintPlate(ctx, key, x, y, K, A, pxu);
+      else paintMount(ctx, d, x, y, A);
+    }
+  });
+  ctx.restore();
+}
+
+/* A bare mount (a lost plate's) at (x, y) of pen d on ctx: a dark socket, a grey edge, two grey bolts. */
+function paintMount(ctx, d, x, y, A) {
+  const [pw, ph] = A.plate, M = A.mount;
+  d.poly(rect(x - pw / 2, y - ph / 2, pw, ph), {f: ARMOUR.mount, s: ARMOUR.bolt, lw: M.edge});
+  ctx.fillStyle = rgba(ARMOUR.boltDot, M.a);
+  for (const bx of [-pw * M.at, pw * M.at]) { ctx.beginPath(); ctx.arc(x + bx, y, M.bolt, 0, Math.PI * 2); ctx.fill(); }
+}
+
+/* An armour plate of ship key centred on (x, y) on ctx (ship units, nose along +x): pale metal with the ship's trim as its
+   edge, two dark rivets and a thin white highlight along its top, lit as the hull. The field also paints one alone into a
+   texture for the lock-on's sliding plate. A: C.armour. */
+export function paintPlate(ctx, key, x, y, K, A, pxu) {
+  const c = BY_KEY[key].c, [pw, ph] = A.plate, Rv = A.rivet, Sh = A.shine;
+  ctx.save(); ctx.lineJoin = 'round';
+  shadedPen(ctx, c, K.shade.light, K.shade, pxu)(0, 0, 0)
+    .poly(rect(x - pw / 2, y - ph / 2, pw, ph), {f: ARMOUR.metal, s: c.trim, lw: A.edge});
+  ctx.fillStyle = rgba(ARMOUR.rivet, Rv.a);
+  for (const bx of [-pw * Rv.at, pw * Rv.at]) { ctx.beginPath(); ctx.arc(x + bx, y, Rv.r, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = rgba(ARMOUR.white, Sh.a);
+  ctx.fillRect(x - pw / 2 + 0.2, y - ph / 2 + 0.15, pw - 0.4, Sh.w);
   ctx.restore();
 }
 
@@ -325,9 +367,10 @@ function canvasGraphics(ctx) {
   };
 }
 
-/* The Settings picture of ship key on a 2D canvas: nose up, still, no upgrades, filling the canvas (ship units span about
-   26 across). Random is a "?" plate. K: C.ship from ../tuning.js. */
-export function drawShipPicture(cv, key, K) {
+/* The Settings picture of ship key on a 2D canvas: nose up, still, no upgrades, the starting armour's plate pairs (README
+   4.17), filling the canvas (ship units span about 26 across). Random is a "?" plate. K: C.ship, A: C.armour from
+   ../tuning.js. */
+export function drawShipPicture(cv, key, K, A) {
   const ctx = cv.getContext('2d'), s = Math.min(cv.width, cv.height) / 28;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, cv.width, cv.height);
@@ -344,7 +387,7 @@ export function drawShipPicture(cv, key, K) {
   // the same parts as the field, in its order, painted straight onto the canvas (s: canvas pixels per ship unit)
   const up = -Math.PI / 2, st = {x: 0, y: 0, h: up, aim: up, flame: 0, up: {}, t: 0, still: true, dead: false}, g = canvasGraphics(ctx);
   drawNozzles(g, key, st, K);
-  ctx.save(); ctx.rotate(up); paintHull(ctx, key, {}, K, s); ctx.restore();
+  ctx.save(); ctx.rotate(up); paintHull(ctx, key, {}, plates(T.armour, T.armour), K, A, s); ctx.restore();
   drawGuns(g, key, st, K, (x, y, r, c, a) => {   // the nav lights' halos, added
     const gr = ctx.createRadialGradient(x, y, 0, x, y, r);
     gr.addColorStop(0, rgba(c, a)); gr.addColorStop(1, rgba(c, 0));

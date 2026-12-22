@@ -24,7 +24,7 @@ export function shipRow(el, {value, choices, choose}) {
     const [key, label] = choices[i];
     const px = Math.round((cv.clientWidth || 64) * Math.min(2, window.devicePixelRatio || 1));
     if (cv.width !== px) { cv.width = px; cv.height = px; }
-    drawShipPicture(cv, key, C.ship);
+    drawShipPicture(cv, key, C.ship, C.armour);
     name.textContent = label;
     [...dots.children].forEach((d, k) => d.setAttribute('aria-pressed', String(k === i)));
   }

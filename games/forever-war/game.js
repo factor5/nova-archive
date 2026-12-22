@@ -50,6 +50,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, frame, re
     family: familyFor(seed),   // the run's enemy family (README 4.11): from the seed, never a setting
     get: () => s,
     kills: [],                 // killed events since the field last drew, each with its play time t; the field takes them
+    hurts: [],                 // hurt events likewise: the field breaks off a plate pair for each (README 4.17)
     stopped: () => stop.stopped(),   // in a hit-stop: the field turns and drifts nothing
     fit: cam => fit(cam),
     joystick: () => (playing ? input.joystick() : null),
@@ -62,7 +63,10 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, frame, re
     const r = S.step(s, a);
     s = r.state;
     pending.push(...r.events);
-    for (const e of r.events) if (e.type === 'killed') { view.kills.push({...e, t: s.t}); stop.kill(s.t); }
+    for (const e of r.events) {
+      if (e.type === 'killed') { view.kills.push({...e, t: s.t}); stop.kill(s.t); }
+      else if (e.type === 'hurt') view.hurts.push({...e, t: s.t});
+    }
   }
 
   /* A card picked by a tap or by key 1 or 2: only in play, while the upgrade choice shows. */

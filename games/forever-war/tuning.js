@@ -43,7 +43,6 @@ export const C = {
              point: 1, pointPerPierce: 0.3, light: 0.4, lightGap: 0.8},   // in radians between them), the turret's base
                                      // radius, pierce's point past the barrel, the fire-rate lights' radius and spacing
     fin: 2.2,                        // how far each speed fin sits behind the last
-    plate: [4, 1.8], plateBack: 4,   // an armour plate's length and width; how far the third sits behind the second
     glow: {r: 16, a: 0.3},           // the soft glow in the ship's colour (idea 28): its radius and alpha
     nav: {blink: 1.6, r: 2.4, dot: 0.8},   // the nav lights: how many times a second they swap, their glow's and dot's radius
     /* Ships with depth (README 4.10 round 2), style B, photographic: the prototype's first guesses, in ship units. In the
@@ -159,6 +158,31 @@ export const C = {
   /* Enemy deaths (README 4.14, style B, the soft burst, scenes/deaths.js): the prototype's first guesses, in world units and
      seconds; sc is the enemy's hit circle / 9 (a basic enemy is 1). Colours in scenes/look.js (DEATH). Looks only: hit-stop
      pauses the game without changing what happens in it. */
+  /* Armour on the ship (README 4.17, style A, hard metal): the prototype's first guesses, in ship units (the hit circle is 9) and
+     seconds of play time. The plate spots are placed by hand per ship (scenes/ships.js); colours are in scenes/look.js ARMOUR. */
+  armour: {
+    plate: [2.8, 1.5], edge: 0.45,   // a plate's (and a mount's) length and width; the plate's edge in the ship's trim
+    rivet: {r: 0.2, at: 0.32, a: 0.55},   // a plate's two dark rivets: radius, how far from its middle (a share of its length)
+    shine: {w: 0.25, a: 0.35},       // the thin white highlight along a plate's top
+    mount: {edge: 0.35, bolt: 0.24, at: 0.3, a: 0.9},   // a bare mount: its grey edge, its two bolts' radius, place and alpha
+    flash: {r: 5, seconds: 0.14},    // a broken pair: a white-to-amber flash on each flank
+    shards: {n: 4, size: [0.8, 1.6], speed: [18, 42], spread: 0.7, carry: 0.5, spin: 14, drag: 2.2, life: [0.55, 0.9],
+             line: 0.18},            // and sharp shards: how many, size, speed outwards within spread (rad) of the flank, the
+                                     // share of the ship's velocity they keep, spin (rad/s), drag, life, their white edge
+    streaks: {n: 5, speed: [36, 78], spread: 1, carry: 0.6, drag: 3, life: [0.18, 0.35], w: 0.5, len: 0.045},   // and hot
+                                     // streaks, white cooling to amber: speed, spread, carry, drag, life, width, length (s of
+                                     // their speed)
+    shimmer: {r: 14, cell: 2.2, line: 0.22, a: 0.6, flicker: 45, low: 0.65, fadeLast: 1 / 3, still: 0.45,   // the hex
+              band: {w: 4, line: 0.35, a: 0.9, sweeps: 2, frames: 16}, ring: 0.4},   // shimmer in the hurt grace: radius,
+                                     // cell, line, alpha, flicker (rad/s, about 7 times a second), its low share, the share at
+                                     // the end it fades over, alpha with reduced motion; the band sweeping across (half
+                                     // width, line, alpha, sweeps a grace, painted positions); the ring's line at its edge
+    sparks: {n: [3, 6], every: [0.35, 1.1], speed: [30, 65]},   // at 1 armour: a burst of streaks, how often, how fast
+    lockSeconds: 0.5,                // the +1 pair's lock-on: how long it takes
+    lock: {slide: 3.2, slideShare: 0.7, flashAt: 0.6, flashR: 4.5, bracket: 0.3, bracketGap: [0.5, 0.9]},   // the plate slides
+                                     // in from slide outside the flank over the first slideShare, then the white flash and two
+                                     // bracket marks (line, gap from the plate's ends) fade from flashAt to the end
+  },
   death: {
     life: 0.75,                      // the whole death
     fade: 0.2,                       // reduced motion: the killed enemy only fades out over this
