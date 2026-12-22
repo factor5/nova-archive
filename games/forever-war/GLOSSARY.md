@@ -67,9 +67,19 @@ The strikes that show together: one aimed near the soldier, plus random ones as 
 _Avoid_: Wave, salvo, barrage
 
 **Tour banner**:
-The words that name a **tour** as it starts ("TOUR 3", or the stasis field's warning) and fade soon after; the first names the **ship** too ("TOUR 1 · DART").
+The striped band that slides in to name a **tour** as it starts ("TOUR 3", or the stasis field's warning) and fades soon after; the first names the **ship** too ("TOUR 1 · DART").
 _Avoid_: Title card, announcement, splash
 
 **HUD**:
-The small readout over the play area during a **tour**: armour, the **tour** and its seconds left, and the blade in a **stasis tour**.
+The small readout over the play area: the **tour**, the timer bar of its seconds left, the upgrades taken as icons, the blade in a **stasis tour**, and the heartbeat at 1 armour. Armour itself shows in the frame's **armour lamps**.
 _Avoid_: Status bar, overlay, header
+
+### The frame
+
+**Armour lamps**:
+One lamp per armour point in the frame's instrument row; a hit puts one out, +1 armour lights an empty socket.
+_Avoid_: Health bar, lives, pips
+
+**Tech-gap gauge**:
+Two bars in the frame, YOU (the upgrades taken) over FOE (the years passed), showing who is ahead.
+_Avoid_: Power meter, level bar, difficulty
