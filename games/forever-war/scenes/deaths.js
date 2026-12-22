@@ -63,11 +63,11 @@ function fragment(f, family, kind, s, P) {
 }
 
 /* Draw death d at play time t on out: {g, the field's Graphics for the deaths; glow(x, y, r, colour, alpha), its soft glow;
-   sprite, its painted enemies (enemies.js drawEnemy)}. still: reduced motion. EK: C.enemy. Returns false once it is over, so
+   sprite and light, the killed enemy's painting and its lights' glows (enemies.js drawEnemy)}. still: reduced motion. EK: C.enemy. Returns false once it is over, so
    the field can drop it. */
 export function drawDeath(out, d, t, still, K, EK) {
   const age = t - d.t0, {P, b} = d, R0 = d.r, {g, glow} = out;
-  const enemy = (o = {}) => drawEnemy(out, d.family, d.kind, {r: d.r, x: d.x, y: d.y, a: d.a, mk: d.mk, step: d.step, P, t, seed: 0, still: true,
+  const enemy = (o = {}) => drawEnemy({g, sprite: out.sprite, glow: out.light}, d.family, d.kind, {r: d.r, x: d.x, y: d.y, a: d.a, mk: d.mk, step: d.step, P, t, seed: 0, still: true,
     aim: d.aim, shield: d.shield, crackAge: d.crackAge + age, ...o}, EK);
   if (still) {   // reduced motion: the enemy fades out where it died, nothing else
     if (age >= K.fade) return false;
