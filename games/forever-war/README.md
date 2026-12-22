@@ -200,7 +200,7 @@ Built 2026-12-22, style B (stencil military) with smaller icons. Record: `HISTOR
 - **Heartbeat (23):** at 1 armour a red vignette at the play area's edge beats a double thump once a second, on play time (stops on pause and in a hit-stop); a still faint red edge with reduced motion. No sound or vibration.
 - `scenes/hud.js` draws it from `hudModel()`.
 
-### 4.17 Armour on the ship (decided 2026-12-22, prototype next)
+### 4.17 Armour on the ship (decided 2026-12-22, style A picked from the prototype)
 Decided in a Q&A with the author on 2026-12-22, from the ideas list (group E, ideas 30 to 34): all five, "1 yes, 2 a, 3 yes, 4 b, 5 yes, 6 yes", then "agree" to the second round. Looks only: nothing here changes a rule. Before this, the ship's flank plates counted the armour upgrades taken (27, `HISTORY.md` 4.10, build choice 3), armour points showed only in the frame's lamps (4.13), and the ship blinked during the hurt grace (4.10).
 
 - **30 (plates are the armour points):** the flank plates now show the armour points left, as the lamps do: one mirrored pair (one plate on each flank) per point, up to 5 pairs from nose to tail, so a run starts with 3 pairs. Plates may get smaller so 5 pairs fit on every ship. The plates no longer count the armour upgrades taken; 27's other upgrade steps stay as they are.
@@ -212,8 +212,16 @@ Decided in a Q&A with the author on 2026-12-22, from the ideas list (group E, id
 - **Settings picture:** the Ship stepper shows 3 plate pairs, the starting armour.
 - **Reduced motion:** no fragments or sparks flying; a lost plate's mount shows at once; the new plate shows at once; the shimmer is still.
 - **Prototype first:** a throwaway page on a `prototype/long-tour-armour` branch (never merged), all five ideas on a fake field with buttons for a hit, +1 armour, 1 armour, a stasis tour and reduced motion, in two styles: **A** hard-edged metal (plates snapping off, sharp fragments) and **B** soft energy (glowing segments, a fading shimmer, soft sparks). The author picks one style, with its shimmer colour. Sizes, counts and timings are first guesses, checked by the author's playtests.
+- **The author picked A, hard metal** (2026-12-22): "hard metal". The prototype is `games/forever-war/prototype-armour.html` on that branch.
+- **Style A, the first guesses from the prototype** (ship units, where the hit circle's radius is 9; seconds of play time; checked by the author's playtests, not by tests):
+  - **Plate spots:** five per flank, spread evenly along the line through the design's two plate spots and a quarter of that gap beyond each end (front first). Some fall a little off the hull (the Pod's front spot), so the build places them by hand per ship.
+  - **Plate:** 2.8 by 1.5, a pale metal (`#d8dce2`) with the ship's trim as its edge (0.45 wide), two dark rivets and a thin white highlight along its top. **Mount:** the same size, dark (`#1a1e25`) with a grey edge (`#4a505a`) and two grey bolts.
+  - **Breaking (31):** on each flank, a white-to-amber flash (radius 5, 0.14 s), 4 sharp triangular shards (0.8 to 1.6 across, 18 to 42 units/s outwards within 0.7 rad of the flank, half the ship's velocity added, spinning up to 14 rad/s, slowing with drag 2.2, fading over 0.55 to 0.9 s) and 5 hot streaks (white cooling to amber, 36 to 78 units/s, drag 3, 0.18 to 0.35 s).
+  - **Shimmer (32):** a hex lattice (cells 2.2) inside a circle of radius 14 around the ship, pale amber (`#ffd890`), lines 0.22 wide, flickering fast (about 7 times a second), fading in its last third; a brighter band sweeps across it twice in the 1 s grace; a ring at its edge. With reduced motion a still lattice at 0.45.
+  - **Sparks at 1 armour (33):** a burst of 3 to 6 hot streaks every 0.35 to 1.1 s, from a random bare mount on a random flank (the front spot if there is none), thrown outwards (30 to 65 units/s).
+  - **Lock-on (34):** over 0.5 s, the plates slide in from 3.2 outside the flank (ease-out, in the first 70 %), then a white flash (radius 4.5) and two bracket marks round the plate fade over the last 40 %; the mount shows under the plate while it slides.
 - **Tests** (wiring only, `../README.md` 9.1): for example, the plate pairs drawn match the armour points, and the sparks are on at 1 armour and off above it. Nothing on sizes or timings.
-- **Build:** one pull request with the picked style. The author plays it.
+- **Build:** one pull request, style A; sizes and timings in `tuning.js`, colours in `scenes/look.js`. The author plays it.
 
 ## 5. Decorative frame
 `frame.css` and `frame.js`, loaded only when the game opens. CSS and inline SVG only.
