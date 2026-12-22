@@ -157,7 +157,7 @@ const gunOf = (c, dead) => dead
 
 /* The name of ship key's hull painting with these upgrades and plate spots (scenes/armour.js plates(): 'plate' or 'mount'
    each, nose to tail; a spot past the list shows nothing): one texture each. */
-export const hullName = (key, up, spots, K) => `${key}-${steps(up, K).speed}-${spots.map(p => p[0]).join('')}`;
+export const hullName = (key, up, spots, K) => `${key}-${steps(up, K).speed}-${spots.map(p => (p === 'plate' ? 'p' : 'm')).join('')}`;
 
 /* Where ship key's plate spot i is on the flank k (1 or -1), in ship units: [x, y]. */
 export const plateSpot = (key, i, k) => { const [x, y] = BY_KEY[key].plates[i]; return [x, k * y]; };
@@ -189,8 +189,13 @@ export function paintHull(ctx, key, up, spots, K, A, pxu) {
 function paintMount(ctx, d, x, y, A) {
   const [pw, ph] = A.plate, M = A.mount;
   d.poly(rect(x - pw / 2, y - ph / 2, pw, ph), {f: ARMOUR.mount, s: ARMOUR.bolt, lw: M.edge});
-  ctx.fillStyle = rgba(ARMOUR.boltDot, M.a);
-  for (const bx of [-pw * M.at, pw * M.at]) { ctx.beginPath(); ctx.arc(x + bx, y, M.bolt, 0, Math.PI * 2); ctx.fill(); }
+  dots(ctx, x, y, pw * M.at, M.bolt, rgba(ARMOUR.boltDot, M.a));
+}
+
+/* Two dots of radius r and colour col, dx either side of (x, y) along the ship: a plate's rivets, a mount's bolts. */
+function dots(ctx, x, y, dx, r, col) {
+  ctx.fillStyle = col;
+  for (const bx of [-dx, dx]) { ctx.beginPath(); ctx.arc(x + bx, y, r, 0, Math.PI * 2); ctx.fill(); }
 }
 
 /* An armour plate of ship key centred on (x, y) on ctx (ship units, nose along +x): pale metal with the ship's trim as its
@@ -201,10 +206,10 @@ export function paintPlate(ctx, key, x, y, K, A, pxu) {
   ctx.save(); ctx.lineJoin = 'round';
   shadedPen(ctx, c, K.shade.light, K.shade, pxu)(0, 0, 0)
     .poly(rect(x - pw / 2, y - ph / 2, pw, ph), {f: ARMOUR.metal, s: c.trim, lw: A.edge});
-  ctx.fillStyle = rgba(ARMOUR.rivet, Rv.a);
-  for (const bx of [-pw * Rv.at, pw * Rv.at]) { ctx.beginPath(); ctx.arc(x + bx, y, Rv.r, 0, Math.PI * 2); ctx.fill(); }
+  dots(ctx, x, y, pw * Rv.at, Rv.r, rgba(ARMOUR.rivet, Rv.a));
+  const [ix, iy] = Sh.inset;
   ctx.fillStyle = rgba(ARMOUR.white, Sh.a);
-  ctx.fillRect(x - pw / 2 + 0.2, y - ph / 2 + 0.15, pw - 0.4, Sh.w);
+  ctx.fillRect(x - pw / 2 + ix, y - ph / 2 + iy, pw - 2 * ix, Sh.w);
   ctx.restore();
 }
 
