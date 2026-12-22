@@ -2,7 +2,7 @@
    there, from level 9 it searches there a while, then roams; from level 5 the hunting worm is faster. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {S, T, SEEDS, calmRun, ticks, until, change, wormAt, noRocks, loud, close, ticksFor, dist} from './helpers.js';
+import {S, T, SEEDS, STILL, calmRun, ticks, until, change, wormAt, noRocks, loud, close, ticksFor, dist} from './helpers.js';
 
 /* A roaming worm far below you on open sand, heading somewhere far from you, and no dives for a while. */
 const farWorm = s => { const p = s.player; return wormAt(noRocks(s), p.x, s.h - 5, {state: 'roam', tx: 20, ty: s.h - 5, diveT: 1e9}); };
@@ -74,10 +74,10 @@ test('a roaming worm keeps to the sand below the storm and inside the area', () 
   for (const seed of SEEDS) {
     let s = calmRun(seed);
     for (let i = 0; i < ticksFor(20) && !s.end; i++) {
-      s = S.step(s, {type: 'tick', move: {x: 0, y: 0, amount: 0}}).state;
+      s = S.step(s, {type: 'tick', move: STILL}).state;
       const w = s.worms[0];
       assert.ok(w.x >= 0 && w.x <= s.w && w.y >= 0 && w.y <= s.h);
-      if (w.state === 'roam') assert.ok(w.ty >= Math.max(s.storm, 0) + 40 - 1e-9, 'it roams toward the sand below the storm');
+      if (w.state === 'roam') assert.ok(w.ty >= S.roamTop(s) - 1e-9, 'it roams toward the sand below the storm');
     }
   }
 });

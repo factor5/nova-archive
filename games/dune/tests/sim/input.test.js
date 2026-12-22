@@ -2,11 +2,9 @@
    Shift to run), the action keys and the buttons' hit test. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {shapeJoystick, shapeKeys, follow, directionOf, actionOf, hitButton, WALK} from '../../input.js';
+import {shapeJoystick, shapeKeys, follow, directionOf, actionOf, hitButton, WALK, PAD} from '../../input.js';
 import {C} from '../../tuning.js';
-import {T} from './helpers.js';
-
-const close = (a, b) => Math.abs(a - b) < 1e-9;
+import {T, close} from './helpers.js';
 
 test('nothing within the dead zone; full speed at the joystick radius and beyond', () => {
   assert.deepEqual(shapeJoystick(C.joyDead / 2, 0, C), {x: 0, y: 0, amount: 0});
@@ -61,8 +59,9 @@ test('Space pours, E plants, R rides, either case', () => {
 test('a touch on a button, or just outside its circle, presses it; elsewhere none', () => {
   const r = C.btnR, buttons = [{id: 'water', x: 300, y: 600, r}, {id: 'device', x: 300 - 2 * r - 14, y: 600, r}];
   assert.equal(hitButton(buttons, 300, 600).id, 'water');
-  assert.equal(hitButton(buttons, 300 + r + 2, 600).id, 'water');
+  assert.equal(hitButton(buttons, 300 + r + PAD / 2, 600).id, 'water');
   assert.equal(hitButton(buttons, 300 - 2 * r - 14, 600 - r / 2).id, 'device');
+  assert.equal(hitButton(buttons, 300 + r + PAD * 2, 600), null);
   assert.equal(hitButton(buttons, 100, 100), null);
   assert.equal(hitButton([], 300, 600), null);
 });

@@ -2,9 +2,9 @@
    goes onto rock, and never takes you while you stand on one. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {S, T, SEEDS, run, calmRun, change, dist, ticksFor} from './helpers.js';
+import {S, T, SEEDS, STILL, run, calmRun, change, dist, ticksFor} from './helpers.js';
 
-const keepOff = T.wormR * 0.7;   // how far outside a rock's edge the worm's head stays (the simulation's keepOff)
+const keepOff = S.keepOff(T);
 
 test('one to three rocks, below the storm, clear of you and of where the worm surfaced', () => {
   for (const seed of SEEDS) for (const level of [1, 4, 8]) {
@@ -26,7 +26,7 @@ test('standing on rock, a hunting worm circles it and never takes you nor goes o
     const o = s.rocks[0];
     s = change(s, c => { c.player.x = o.x; c.player.y = o.y; });
     for (let i = 0; i < ticksFor(15); i++) {
-      s = S.step(change(s, c => { c.noise = 1; }), {type: 'tick', move: {x: 0, y: 0, amount: 0}}).state;
+      s = S.step(change(s, c => { c.noise = 1; }), {type: 'tick', move: STILL}).state;
       assert.equal(s.end, null, `seed ${seed}: safe on rock`);
       assert.equal(s.worms[0].state, 'hunt');
       for (const r of s.rocks) assert.ok(dist(s.worms[0], r) >= r.r + keepOff - 1e-6, `seed ${seed}: off the rock`);

@@ -13,7 +13,7 @@ const NONE = {x: 0, y: 0, amount: 0};
 const KEYS = {ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down'};
 const ACTIONS = {' ': 'water', e: 'device', r: 'ride'};   // the button each key presses
 export const WALK = 0.34;   // the keyboard's walking speed without Shift, as a share of full speed (silent: below quietBelow)
-const PAD = 6;              // a touch this far outside a button's circle still presses it
+export const PAD = 6;       // a touch this far outside a button's circle still presses it
 
 /* The thumb's offset from the base (CSS pixels): nothing within joyDead, full speed at joyR, curved in between. */
 export function shapeJoystick(dx, dy, {joyR, joyDead, joyCurve}) {
@@ -50,7 +50,8 @@ export const hitButton = (buttons, x, y) => buttons.find(b => Math.hypot(x - b.x
 
 /* Wire the input to a canvas. buttons() gives the buttons showing now ({id, x, y, r} in CSS pixels); onPress(id) is called for a
    button touched or its key pressed ('water', 'device', 'ride' or 'dismount'; R gives 'ride' and the glue sends dismount while
-   riding), and returns true if it was taken (Space then does not scroll the page). Returns move() for every tick, joystick() for
+   riding), and returns true while the game takes that key now (as the KAPLAY game: Space while playing, alive and not riding, with or
+   without water to pour), so Space then does not scroll the page. Returns move() for every tick, joystick() for
    drawing ({ox, oy, dx, dy} in CSS pixels, or null), release() to let go of the joystick and clear held keys (end of play; blur
    does it too), and destroy() to remove every listener. */
 export function makeInput(canvas, tuning, {buttons = () => [], onPress = () => false} = {}) {

@@ -14,12 +14,12 @@ test('the difficulty table replaces its values, and Normal is the rule values as
   }
 });
 
-test('test tuning lies on top of the difficulty; an unknown key, difficulty or level throws', () => {
+test('test tuning lies on top of the difficulty; an unknown key or level throws; an unknown difficulty plays Normal', () => {
   const k = Object.keys(S.D.easy)[0];
   assert.deepEqual(run(SEEDS[0], {difficulty: 'easy', tuning: {[k]: T[k]}}).tuning[k], T[k]);
   assert.throws(() => run(SEEDS[0], {tuning: {noSuchKey: 1}}), /unknown tuning key/);
   assert.throws(() => run(SEEDS[0], {tuning: {joyR: 1}}), /unknown tuning key/, 'input values are not rules');
-  assert.throws(() => run(SEEDS[0], {difficulty: 'nightmare'}), /difficulty/);
+  for (const difficulty of [undefined, 'nightmare']) assert.deepEqual(run(SEEDS[0], {difficulty}), run(SEEDS[0], {difficulty: 'normal'}));
   for (const level of [0, 1.5, '2']) assert.throws(() => run(SEEDS[0], {level}), /level/);
   assert.throws(() => S.newRun(1.5, AREA), /seed/);
   assert.throws(() => S.newRun(1, {w: 0, h: 10}), /w and h/);
