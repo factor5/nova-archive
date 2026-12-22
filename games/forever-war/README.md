@@ -84,8 +84,8 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Years" via `scor
 
 ### 4.6 Health and losing
 - **3 armour points**, at most 5. Each hit takes one. No healing; only the +1 armour upgrade restores any.
-- Touching an enemy costs one armour and knocks it back; a red enemy shot or a live strike costs one too. After a hit the ship blinks and cannot be hit again for 1 s; a contact during it still knocks back.
-- At 1 armour a red heartbeat vignette beats (4.16). Armour shows in the frame's lamps (4.13).
+- Touching an enemy costs one armour and knocks it back; a red enemy shot or a live strike costs one too. After a hit a hex shimmer shows over the ship (4.17) and it cannot be hit again for 1 s; a contact during it still knocks back.
+- At 1 armour a red heartbeat vignette beats (4.16). Armour shows in the frame's lamps (4.13) and the ship's flank plates (4.17).
 - Losing all armour ends the run: "Killed in action: …" (section 3).
 
 ### 4.7 World and art
@@ -133,10 +133,10 @@ Built 2026-12-20 (build 1, build 2, the Ship stepper) and 2026-12-21 (round 2: s
 - **Hit circle** radius 9; the drawing reaches to about 12.
 - **Facing (25):** the nose turns the way the ship moves and keeps its heading when it stops (every run starts nose up); a turret aims at the weapon's target (`target(s)`), keeping its angle with none in range. Worked out in the drawing (`steer()`), not the simulation.
 - **Thruster (26):** a flame growing with the move amount, longer with speed upgrades; none standing still; no flicker with reduced motion.
-- **Upgrades on the ship (27):** spread adds barrels, damage thickens barrel and turret, pierce lengthens the barrel with a point, fire rate adds amber lights on the turret, speed adds rear fins, armour plates on the flanks (counting the armour upgrades taken). Up to 3 steps each.
+- **Upgrades on the ship (27):** spread adds barrels, damage thickens barrel and turret, pierce lengthens the barrel with a point, fire rate adds amber lights on the turret, speed adds rear fins. Up to 3 steps each. The flank plates show the armour points (4.17).
 - **Glow (28)** in the ship's colour; **nav lights (29)** at the tips blinking in turn (both lit with reduced motion).
 - **Dead gun in stasis (45):** the turret and barrels point forward, stop aiming and turn grey.
-- **Hurt:** the ship blinks during the hurt grace; its glow stays.
+- **Hurt:** a hex shimmer over the ship during the hurt grace (4.17); its glow stays.
 - **Round 2 (ships with depth, style B, photographic):** the same outlines and hues, toned 0.4 towards grey, painted with a metallic sheen, panel lines, a sharp highlight and lit rim, a glass canopy, lit barrels, dark nozzles and a white-hot additive flame; the light fixed from the nose side, so the hull is painted once per ship and upgrade steps into a texture and turned (`scenes/shading.js`, `paintHull`, `paintTurret`, `paintFlame` in `scenes/field.js`). The Settings picture paints the same parts.
 
 ### 4.11 The enemies' looks
@@ -200,28 +200,18 @@ Built 2026-12-22, style B (stencil military) with smaller icons. Record: `HISTOR
 - **Heartbeat (23):** at 1 armour a red vignette at the play area's edge beats a double thump once a second, on play time (stops on pause and in a hit-stop); a still faint red edge with reduced motion. No sound or vibration.
 - `scenes/hud.js` draws it from `hudModel()`.
 
-### 4.17 Armour on the ship (decided 2026-12-22, style A picked from the prototype)
-Decided in a Q&A with the author on 2026-12-22, from the ideas list (group E, ideas 30 to 34): all five, "1 yes, 2 a, 3 yes, 4 b, 5 yes, 6 yes", then "agree" to the second round. Looks only: nothing here changes a rule. Before this, the ship's flank plates counted the armour upgrades taken (27, `HISTORY.md` 4.10, build choice 3), armour points showed only in the frame's lamps (4.13), and the ship blinked during the hurt grace (4.10).
+### 4.17 Armour on the ship
+Built 2026-12-22, style A (hard metal). Record: `HISTORY.md` 4.17. Looks only: nothing here changes a rule.
 
-- **30 (plates are the armour points):** the flank plates now show the armour points left, as the lamps do: one mirrored pair (one plate on each flank) per point, up to 5 pairs from nose to tail, so a run starts with 3 pairs. Plates may get smaller so 5 pairs fit on every ship. The plates no longer count the armour upgrades taken; 27's other upgrade steps stay as they are.
-- **Which plate breaks:** the last one added, the rearmost pair, so the plates empty from the tail towards the nose. A lost plate leaves a dark, bare mount, so the player sees what they had; a spot beyond the most armour the run has had shows nothing.
-- **31 (fragments):** a broken pair flies off in fragments on each armour hit, including the hit that ends the run (the last pair breaks off before game over).
-- **32 (hex shimmer):** a hex-shield shimmer over the ship during the hurt grace **replaces the blink**; the glow stays. Never the enemies' teal (their shields are teal hex bubbles): a warm colour, set by the style picked from the prototype.
-- **33 (sparks at 1 armour):** sparks spit from the ship now and then while armour is 1, whenever the ship is drawn (play and travel); they stop on pause, as the heartbeat does. No smoke (it would be near the postponed trails, 66). The same in a stasis tour.
-- **34 (lock-on flash):** after the +1 armour upgrade, the new plate pair locks on with a flash when travel starts (the ship is not drawn on the jump card or the choice).
+- **Plates are the armour points (30):** the flank plates show the armour points left, as the frame's lamps do: one mirrored pair per point, up to 5 pairs from nose to tail, placed by hand per ship (`plates` in `scenes/ships.js`), so a run starts with 3 pairs. Pale metal edged in the ship's trim, with two rivets and a thin highlight. They no longer count the armour upgrades taken.
+- **Which plate breaks:** the rearmost pair, so the plates empty from the tail towards the nose. A lost pair leaves a dark bolted mount; a spot beyond the most armour the run has had shows nothing.
+- **Fragments (31):** on each armour hit, the run's last included, the broken pair flies off: a white-to-amber flash, sharp shards and hot streaks on each flank.
+- **Hex shimmer (32):** during the hurt grace a pale amber hex lattice flickers over the ship, a brighter band sweeping across it twice, in place of the old blink; the glow stays.
+- **Sparks at 1 armour (33):** hot streaks spit now and then from a bare mount while armour is 1, whenever the ship is drawn (play and travel), the same in a stasis tour; they stop on pause. No smoke.
+- **Lock-on (34):** after the +1 armour upgrade the new pair slides in from outside the flanks when travel starts, then clamps with a white flash and two bracket marks.
 - **Settings picture:** the Ship stepper shows 3 plate pairs, the starting armour.
-- **Reduced motion:** no fragments or sparks flying; a lost plate's mount shows at once; the new plate shows at once; the shimmer is still.
-- **Prototype first:** a throwaway page on a `prototype/long-tour-armour` branch (never merged), all five ideas on a fake field with buttons for a hit, +1 armour, 1 armour, a stasis tour and reduced motion, in two styles: **A** hard-edged metal (plates snapping off, sharp fragments) and **B** soft energy (glowing segments, a fading shimmer, soft sparks). The author picks one style, with its shimmer colour. Sizes, counts and timings are first guesses, checked by the author's playtests.
-- **The author picked A, hard metal** (2026-12-22): "hard metal". The prototype is `games/forever-war/prototype-armour.html` on that branch.
-- **Style A, the first guesses from the prototype** (ship units, where the hit circle's radius is 9; seconds of play time; checked by the author's playtests, not by tests):
-  - **Plate spots:** five per flank, spread evenly along the line through the design's two plate spots and a quarter of that gap beyond each end (front first). Some fall a little off the hull (the Pod's front spot), so the build places them by hand per ship.
-  - **Plate:** 2.8 by 1.5, a pale metal (`#d8dce2`) with the ship's trim as its edge (0.45 wide), two dark rivets and a thin white highlight along its top. **Mount:** the same size, dark (`#1a1e25`) with a grey edge (`#4a505a`) and two grey bolts.
-  - **Breaking (31):** on each flank, a white-to-amber flash (radius 5, 0.14 s), 4 sharp triangular shards (0.8 to 1.6 across, 18 to 42 units/s outwards within 0.7 rad of the flank, half the ship's velocity added, spinning up to 14 rad/s, slowing with drag 2.2, fading over 0.55 to 0.9 s) and 5 hot streaks (white cooling to amber, 36 to 78 units/s, drag 3, 0.18 to 0.35 s).
-  - **Shimmer (32):** a hex lattice (cells 2.2) inside a circle of radius 14 around the ship, pale amber (`#ffd890`), lines 0.22 wide, flickering fast (about 7 times a second), fading in its last third; a brighter band sweeps across it twice in the 1 s grace; a ring at its edge. With reduced motion a still lattice at 0.45.
-  - **Sparks at 1 armour (33):** a burst of 3 to 6 hot streaks every 0.35 to 1.1 s, from a random bare mount on a random flank (the front spot if there is none), thrown outwards (30 to 65 units/s).
-  - **Lock-on (34):** over 0.5 s, the plates slide in from 3.2 outside the flank (ease-out, in the first 70 %), then a white flash (radius 4.5) and two bracket marks round the plate fade over the last 40 %; the mount shows under the plate while it slides.
-- **Tests** (wiring only, `../README.md` 9.1): for example, the plate pairs drawn match the armour points, and the sparks are on at 1 armour and off above it. Nothing on sizes or timings.
-- **Build:** one pull request, style A; sizes and timings in `tuning.js`, colours in `scenes/look.js`. The author plays it.
+- **Reduced motion:** no fragments or sparks; a lost pair's mount and a new pair show at once; the shimmer is still.
+- `scenes/armour.js` (the model and the drawing), drawn by `armourLooks()` in `scenes/field.js`; the plates and mounts are painted into the hull's texture (`paintHull`).
 
 ## 5. Decorative frame
 `frame.css` and `frame.js`, loaded only when the game opens. CSS and inline SVG only.
@@ -262,6 +252,7 @@ The rule values are in `sim/tuning.js` (world units and seconds); presentation v
 | `shot` | The shot ramp, shapes, glow and muzzle flash (4.12) |
 | `death` | The kill's burst and the hit-stop (4.14) |
 | `hud` | The timer bar, text, icons, banner and heartbeat (4.16) |
+| `armour` | The plates and mounts, fragments, shimmer, sparks and lock-on (4.17) |
 | `frame` | The frame's reaction times and the gauge's steps (4.13); its sizes and speeds are in `frame.css` |
 
 ## 7. Playtest log
@@ -291,6 +282,7 @@ The rule values are in `sim/tuning.js` (world units and seconds); presentation v
 | — | (soft skies, 2026-12-21, style B from the prototype) | The star, planets, rings, moons, planet edge and collapsar painted with smooth shading, the colours toned down (4.9 round 3); the author plays it next | Long Tour soft skies PR |
 | — | (enemies with depth, 2026-12-22, strong from the prototype) | A material per enemy family (metal, chitin, painted machinery, glass lit from inside), the colours toned down, the light fixed to each enemy (4.11 round 2); the author plays it next | Long Tour enemies with depth PR (#200) |
 | — | (the HUD, 2026-12-22, from the visual ideas 19 to 23, style B from the prototype with smaller icons) | A timer bar along the top in place of the seconds (amber, violet in stasis, white for the last 5 s); upgrade icons with counts top right, the shot icons grey in stasis; a striped banner sliding in at a tour's start; a red heartbeat vignette at 1 armour; the text in stencil capitals (4.16); the author plays it next | Long Tour HUD PR |
+| — | (armour on the ship, 2026-12-22, from the visual ideas 30 to 34, style A from the prototype) | The flank plates show the armour points, a pair per point; a hit breaks off the rearmost pair in shards and streaks, leaving a bolted mount; a hex shimmer in the hurt grace in place of the blink; sparks at 1 armour; a new pair locks on with a flash after +1 armour (4.17); the author plays it next | Long Tour armour PR |
 
 ## 8. Game-specific tests
 No tests on tuning values or on looks (`../README.md` 9.1).
@@ -312,6 +304,7 @@ No tests on tuning values or on looks (`../README.md` 9.1).
 | `deaths.test.js` | The hit-stop's wiring: a kill holds back its time, none within the gap, none when off |
 | `frame.test.js` | The gauge's counts |
 | `hud.test.js` | Icons after their upgrades (none for armour), the shot icons grey in stasis, the heartbeat at 1 armour, the bar hidden outside a tour |
+| `armour.test.js` | The plate pairs match the armour points, with mounts up to the most the run had; a hit breaks the rearmost pair; the new pair locks on when travel starts (at once with reduced motion); the sparks at 1 armour only |
 
 **Browser** (`tests/forever-war.feature`, steps in `tests/steps.js`; "fast" and "very fast" both mean speed 30; `__gameState()` is the simulation state plus the run's `ship`, `family` and `seed`; the shared shell is covered by `tests/features/13-games.feature`, and GM-24 checks that Long Tour shows without the switch):
 - GM-25: the keyboard moves the player.
@@ -369,8 +362,8 @@ Phaser 4 in the three layers of *The Weight of the Living* ([`../doomsday-book/R
 - **Actions:** `{type: 'tick', move: {x, y, amount}}` (aiming, fire, the blade, spawning, strikes and the timers all run inside it); `{type: 'pick', card: 0|1}` (only in `pick` mode, otherwise `step` throws); `{type: 'resize', w, h}` (scales every position and clamps the player).
 - **State** is plain data, copied on every tick (`step` never changes its input): `w, h` (shorter side 360); `mode` (`fight`, `card`, `pick`, `travel`; ticks run in all, but nothing moves outside `fight`); play time `tick`/`t` and the tour, card and travel times; `tour`, `stasis`, `years`; `player`; `upgrades`; the spawn, fire and swing timers, `spreadSide`, `swungAt`; `enemies` (with ids), `shots` (keeping the ids they hit), `enemyShots`, `strikes` and `strikeT`; `jump` and `offer`; two mulberry32 streams, `rng` and `stasisRng`; and after death `end: {by, stasis}`, after which every action throws and `canDo` is false.
 - **No presentation randomness in the state:** stars, the shake and every look use the scenes' own seeded randomness.
-- **Events** are one-off moments, past tense, carrying ids, keys and numbers, never words: `fired` `{shots, target}` (one per volley); `hit` and `killed` `{enemy, kind, x, y}` (a splitter's `killed` adds `pieces`); `hurt` `{by, armour}`; `swung`; `enemyFired`; `volleyShown` `{strikes}`; `volleyLanded`; `jumped` `{years, total, line, traits, offer}`; `picked` `{upgrade}`; `tourStarted` `{tour, stasis}`; `died` `{by, stasis, total}`. Anything that lasts (armour, the hurt blink, the blade's ring) is drawn from the state.
-- **How the glue uses events:** it collects them from every tick of a frame, in order, and hands that one list on. `jumped` becomes `onScore(total)`, `died` becomes `onGameOver`; `hurt` drives the vibration and the shake (none with reduced motion); `killed` starts a hit-stop and a death (4.14). The sim never says "blade": `died.stasis` makes the text say "cut down".
+- **Events** are one-off moments, past tense, carrying ids, keys and numbers, never words: `fired` `{shots, target}` (one per volley); `hit` and `killed` `{enemy, kind, x, y}` (a splitter's `killed` adds `pieces`); `hurt` `{by, armour}`; `swung`; `enemyFired`; `volleyShown` `{strikes}`; `volleyLanded`; `jumped` `{years, total, line, traits, offer}`; `picked` `{upgrade}`; `tourStarted` `{tour, stasis}`; `died` `{by, stasis, total}`. Anything that lasts (armour, the hurt shimmer, the blade's ring) is drawn from the state.
+- **How the glue uses events:** it collects them from every tick of a frame, in order, and hands that one list on. `jumped` becomes `onScore(total)`, `died` becomes `onGameOver`; `hurt` drives the vibration and the shake (none with reduced motion); `killed` starts a hit-stop and a death (4.14); `hurt` breaks off a plate pair (4.17). The sim never says "blade": `died.stasis` makes the text say "cut down".
 
 ### 10.5 Input
 - **Touch:** the canvas's own pointer events with pointer capture, positions in CSS pixels; Phaser input is not used. A second finger is ignored.

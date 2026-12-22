@@ -31,12 +31,17 @@
    the enemies' own Graphics; the shots draw over them on theirs.
    Enemy deaths (README 4.14, scenes/deaths.js): each kill the glue hands over (view.kills) becomes a soft burst drawn over the
    enemies and shots, from the enemy's marks as it died (the way it faced, its barrel, its shield); they run on play time, so
-   they freeze on pause and in a hit-stop, and finish under the jump card. */
+   they freeze on pause and in a hit-stop, and finish under the jump card.
+   Armour on the ship (README 4.17, scenes/armour.js): the flank plates show the armour points, painted with the hull; each hurt
+   the glue hands over (view.hurts) breaks off the rearmost pair in pieces; a hex shimmer in the hurt grace, sparks at 1 armour,
+   and a new pair's lock-on when travel starts, all on play time (armourLooks()). */
 import * as S from '../sim/index.js';
-import {C, SKY, looks, mix, toned, system, stage, war} from './look.js';
+import {C, SKY, ARMOUR, looks, mix, toned, system, stage, war} from './look.js';
 import {rgba, paintStar, starExtent, paintPlanet, planetExtent, paintCollapsar, collapsarExtent, paintEdge} from './bodies.js';
-import {glowOf, barrelTips, hullName, paintHull, turretName, paintTurret, turretAt, paintFlame, flames, drawNozzles, drawGuns,
-  drawGunLights, HULL_REACH, TURRET_REACH, FLAME_LEN, FLAME_PAD} from './ships.js';
+import {glowOf, barrelTips, hullName, paintHull, plateSpot, paintPlate, turretName, paintTurret, turretAt, paintFlame, flames,
+  drawNozzles, drawGuns, drawGunLights, HULL_REACH, TURRET_REACH, FLAME_LEN, FLAME_PAD} from './ships.js';
+import {plates, broken, sparking, tracker, breakOff, sparks, age, drawBits, paintShimmer, shimmer, bandX, lockLook} from './armour.js';
+import {pen} from './pen.js';
 import {shotLook, drawShot, drawFlash} from './shots.js';
 import {drawEnemy, palette, markOf, colourStep} from './enemies.js';
 import {makeDeath, drawDeath} from './deaths.js';
@@ -83,6 +88,9 @@ const centred = E => ({x: -E, y: -E, w: 2 * E, h: 2 * E});
 const NEBULA_MARGIN = 24;
 /* The flame's shared texture (scenes/ships.js paintFlame), in pixels: its length and its height, margins included. */
 const FLAME_PX = [128, 64];
+/* Armour on the ship (README 4.17): the lone plate's texture reaches this far from its centre (ship units), and the broken
+   pairs' and the lock-on's flashes are glows from a pool this big (two per flank at once; past it a glow is skipped). */
+const PLATE_REACH = 2, ARMOUR_GLOWS = 12;
 export function fieldScene(Phaser, view) {
   /* A sky colour under the veil (README 4.9 round 2): darkened towards space, so the sky stays darker than gameplay. */
   const veiled = c => mix(c, C.space, view.look.sky.veil);
@@ -158,12 +166,24 @@ export function fieldScene(Phaser, view) {
       }
       this.flameImgs = [0, 1].map(() => ({bloom: this.add.image(0, 0, 'lt-glow').setBlendMode(ADD).setVisible(false),
         flame: this.add.image(0, 0, 'lt-flame').setOrigin(FLAME_LEN / (FLAME_LEN + FLAME_PAD), 0.5).setBlendMode(ADD).setVisible(false)}));
+      this.armourUnder = this.add.graphics();   // a broken pair's shards, under the ship (README 4.17)
       this.shipUnder = this.add.graphics();
       this.hullImg = this.add.image(0, 0, '__DEFAULT').setVisible(false);
       this.navHalos = [0, 1].map(() => this.add.image(0, 0, 'lt-glow').setBlendMode(ADD).setVisible(false));
       this.shipG = this.add.graphics();
       this.turretImg = this.add.image(0, 0, '__DEFAULT').setVisible(false);
       this.shipTop = this.add.graphics();
+      // armour (README 4.17), over the ship: the lock-on's sliding plates, the hurt grace's hex shimmer and its sweeping band
+      // (added), then the streaks and the lock-on's brackets, and the flashes (all added)
+      this.lockImgs = [0, 1].map(() => this.add.image(0, 0, '__DEFAULT').setVisible(false));
+      this.shimmerImg = this.add.image(0, 0, '__DEFAULT').setBlendMode(ADD).setVisible(false);
+      this.bandImg = this.add.image(0, 0, '__DEFAULT').setBlendMode(ADD).setVisible(false);
+      this.armourTop = this.add.graphics().setBlendMode(ADD);
+      this.armourGlows = Array.from({length: ARMOUR_GLOWS}, () => this.add.image(0, 0, 'lt-glow').setBlendMode(ADD).setVisible(false));
+      this.armour = tracker(view.look.armour);   // the most armour the run has had, and a lock-on under way
+      this.bits = [];                            // the pieces flying: shards, streaks, flashes (world units)
+      this.bitsT = null; this.sparkAt = null;    // the play time the pieces last aged, and when the next sparks spit
+      this.was = null;                           // the ship's last place and play time, for its velocity
       this.shipKeys = new Set();   // the ship's painted textures (hull and turret base), dropped when the field's size changes
       this.helm = {h: -Math.PI / 2, aim: -Math.PI / 2, flame: 0};   // nose up at the start of a run
       this.marks = new Map();   // each enemy's looks by its id: {born, x, y, hd, aim, at, crack, seen, showAt (a splitter's piece)}
@@ -193,7 +213,7 @@ export function fieldScene(Phaser, view) {
       }
       cam.setScroll(ox, oy);
 
-      g.clear(); this.skyG.clear(); this.shipUnder.clear(); this.shipG.clear(); this.shipTop.clear(); this.deathG.clear();
+      g.clear(); this.skyG.clear(); this.shipUnder.clear(); this.armourUnder.clear(); this.armourTop.clear(); this.shipG.clear(); this.shipTop.clear(); this.deathG.clear();
       this.enemyTop.clear(); this.shotG.clear();
       for (const p of this.enemyPools()) p.used = 0;
       this.glowsUsed = 0;
@@ -230,14 +250,15 @@ export function fieldScene(Phaser, view) {
         const f = 1 - (t - s.swungAt) / view.look.swingShow;
         if (f > 0) { this.shotG.lineStyle(3 + 4 * f, C.player, f); this.shotG.strokeCircle(p.x, p.y, S.reach(s)); }
       }
-      // the player's ship: blinks while the armour recovers from a hit; shown in a fight and while travelling
+      // the player's ship, shown in a fight and while travelling; while the armour recovers from a hit a hex shimmer shows over
+      // it in place of the old blink, and its glow stays (README 4.17)
       this.steer(s, dt);
-      const shown = (fight && !(p.hurtT > 0 && Math.floor(t * 12) % 2)) || s.mode === 'travel', K = view.look.ship;
-      // the glow stays through the hurt blink, so the ship is always easy to find (as in the prototype)
-      const glowing = fight || s.mode === 'travel';
-      this.shipGlow.setVisible(glowing);
-      if (glowing) this.shipGlow.setPosition(p.x, p.y).setDisplaySize(K.glow.r * 2, K.glow.r * 2).setTint(glowOf(view.ship)).setAlpha(K.glow.a);
-      this.ship(shown, {...this.helm, x: p.x, y: p.y, up: s.upgrades, t, still: view.reducedMotion, dead: s.stasis && fight}, K);
+      const shown = fight || s.mode === 'travel', K = view.look.ship;
+      this.shipGlow.setVisible(shown);
+      if (shown) this.shipGlow.setPosition(p.x, p.y).setDisplaySize(K.glow.r * 2, K.glow.r * 2).setTint(glowOf(view.ship)).setAlpha(K.glow.a);
+      const arm = this.armour(s, view.reducedMotion);
+      this.ship(shown, {...this.helm, x: p.x, y: p.y, up: s.upgrades, t, still: view.reducedMotion, dead: s.stasis && fight, arm}, K);
+      this.armourLooks(s, shown, arm);
       // the muzzle flash (README 4.12) at each barrel tip, over the ship; never in a stasis tour (no shots) nor with reduced
       // motion (the glue counts no shots then)
       const flash = view.firedAt == null ? 0 : 1 - (t - view.firedAt) / SK.flash.seconds;
@@ -248,7 +269,8 @@ export function fieldScene(Phaser, view) {
     /* The run's ship (README 4.10 round 2) in state st ({x, y, h, aim, flame, up, t, still, dead}), or none when not shown:
        its painted hull and turret base as images turned with the ship, its flames, and the rest on its Graphics. */
     ship(shown, st, K) {
-      const key = view.ship, imgs = [this.hullImg, this.turretImg, ...this.navHalos, ...this.flameImgs.flatMap(f => [f.bloom, f.flame])];
+      const key = view.ship, imgs = [this.hullImg, this.turretImg, ...this.navHalos, ...this.flameImgs.flatMap(f => [f.bloom, f.flame]),
+        ...this.lockImgs];
       for (const img of imgs) img.setVisible(false);
       if (!shown) return;
       const fl = flames(key, st, K), F = K.shade.flame;
@@ -259,7 +281,10 @@ export function fieldScene(Phaser, view) {
       });
       drawNozzles(this.shipUnder, key, st, K);
       const tex = (img, k) => (img.texture.key === k ? img : img.setTexture(k));
-      tex(this.hullImg, this.shipTexture(`hull-${hullName(key, st.up, K)}`, HULL_REACH, (ctx, pxu) => paintHull(ctx, key, st.up, K, pxu)))
+      const A = view.look.armour, lock = st.arm.lock, spots = plates(Math.max(0, view.get().player.armour), st.arm.most);
+      if (lock && lock.at != null) spots[lock.slot] = 'mount';   // the new pair slides in over its mount (armourLooks())
+      tex(this.hullImg, this.shipTexture(`hull-${hullName(key, st.up, spots, K)}`, HULL_REACH,
+        (ctx, pxu) => paintHull(ctx, key, st.up, spots, K, A, pxu)))
         .setPosition(st.x, st.y).setRotation(st.h).setDisplaySize(HULL_REACH * 2, HULL_REACH * 2).setVisible(true);
       let halos = 0;
       drawGuns(this.shipG, key, st, K, (x, y, r, c, a) => {
@@ -270,6 +295,87 @@ export function fieldScene(Phaser, view) {
         (ctx, pxu) => paintTurret(ctx, key, st.up, st.dead, K, pxu)))
         .setPosition(at.x, at.y).setRotation(st.h).setDisplaySize(TURRET_REACH * 2, TURRET_REACH * 2).setVisible(true);
       drawGunLights(this.shipTop, key, st, K);
+    }
+
+    /* Armour on the ship (README 4.17, style A), each frame after the ship: the pair a hit breaks off flies off in pieces, the
+       sparks at 1 armour, the hex shimmer in the hurt grace and the lock-on of a new pair. Everything runs on play time (s.t),
+       so it freezes on pause and in a hit-stop; with reduced motion nothing flies, and the shimmer is still. */
+    armourLooks(s, shown, arm) {
+      const A = view.look.armour, K = view.look.ship, key = view.ship, p = s.player, h = this.helm.h, still = view.reducedMotion;
+      const dt = this.bitsT == null ? 0 : Math.max(0, s.t - this.bitsT), was = this.was;
+      const v = was && s.t > was.t ? {x: (p.x - was.x) / (s.t - was.t), y: (p.y - was.y) / (s.t - was.t)} : {x: 0, y: 0};
+      if (!was || s.t > was.t) this.was = {x: p.x, y: p.y, t: s.t};
+      this.bitsT = s.t;
+      // spot i on flank k in the world, with the flank's outward direction
+      const place = (i, k) => {
+        const [sx, sy] = plateSpot(key, i, k), q = pen(null, p.x, p.y, h).P(sx, sy);
+        return {x: q.x, y: q.y, nx: -Math.sin(h) * k, ny: Math.cos(h) * k};
+      };
+      // idea 31: each hit breaks off the rearmost pair, the run's last hit included
+      for (const e of view.hurts.splice(0)) if (!still) this.bits.push(...breakOff([1, -1].map(k => place(broken(e), k)), v, A, this.rnd));
+      // idea 33: at 1 armour, sparks now and then from a random bare mount on a random flank (the front spot if there is none)
+      if (!still && shown && sparking(s)) {
+        if (this.sparkAt == null) this.sparkAt = s.t + this.span(A.sparks.every);
+        if (s.t >= this.sparkAt) {
+          const from = arm.most > 1 ? 1 + Math.floor(this.rnd() * (arm.most - 1)) : 0;
+          this.bits.push(...sparks(place(from, this.rnd() < 0.5 ? 1 : -1), v, A, this.rnd));
+          this.sparkAt = s.t + this.span(A.sparks.every);
+        }
+      } else this.sparkAt = null;
+      this.bits = age(this.bits, dt, A);
+      let glows = 0;
+      const glow = (x, y, r, c, a) => {
+        if (a > 0 && glows < ARMOUR_GLOWS) this.armourGlows[glows++].setPosition(x, y).setDisplaySize(r * 2, r * 2).setTint(c).setAlpha(Math.min(1, a)).setVisible(true);
+      };
+      drawBits(this.armourUnder, this.armourTop, glow, this.bits, A);
+      // idea 32: the hex shimmer while the armour recovers, turned with the ship
+      const grace = shown && p.hurtT > 0 ? p.hurtT / T.hurtGrace : 0;
+      this.shimmerImg.setVisible(false); this.bandImg.setVisible(false);
+      if (grace > 0) {
+        const sh = shimmer(grace, s.t, still, A), E = A.shimmer.r + 1, keys = this.shimmerTextures(E, A);
+        this.shimmerImg.setTexture(keys.lattice).setPosition(p.x, p.y).setRotation(h).setDisplaySize(E * 2, E * 2).setAlpha(sh.a).setVisible(true);
+        if (sh.band != null) this.bandImg.setTexture(keys.band, sh.band).setPosition(p.x, p.y).setRotation(h).setDisplaySize(E * 2, E * 2).setVisible(true);
+      }
+      // idea 34: the new pair slides in from outside the flank, then clamps with a white flash and two bracket marks
+      const lock = arm.lock;
+      if (shown && lock && lock.at != null) {
+        const {off, flash} = lockLook((s.t - lock.at) / A.lockSeconds, A), L = A.lock, [pw, ph] = A.plate, d = pen(this.armourTop, p.x, p.y, h);
+        const plate = this.shipTexture(`plate-${key}`, PLATE_REACH, (ctx, pxu) => paintPlate(ctx, key, 0, 0, K, A, pxu));
+        [1, -1].forEach((k, j) => {
+          const [sx, sy] = plateSpot(key, lock.slot, k), q = d.P(sx, sy + k * off);
+          this.lockImgs[j].setTexture(plate).setPosition(q.x, q.y).setRotation(h).setDisplaySize(PLATE_REACH * 2, PLATE_REACH * 2).setVisible(true);
+          if (flash <= 0) return;
+          const c = d.P(sx, sy);
+          glow(c.x, c.y, L.flashR, ARMOUR.white, 0.95 * flash);
+          for (const e of [-1, 1]) {
+            const [a, b] = L.bracketGap.map(gap => sx + e * (pw / 2 + gap));
+            d.path([[b, sy - ph], [a, sy - ph], [a, sy + ph], [b, sy + ph]], ARMOUR.white, L.bracket, flash);
+          }
+        });
+      }
+      for (let i = glows; i < ARMOUR_GLOWS; i++) this.armourGlows[i].setVisible(false);
+    }
+
+    /* A number between lo and hi from the scenes' looks generator. */
+    span([lo, hi]) { return lo + (hi - lo) * this.rnd(); }
+
+    /* The shimmer's textures (README 4.17), painted once at the camera's pixels per unit and dropped with the ship's when the
+       field's size changes: the lattice with its ring, and a sheet of the band's painted positions (frame i each). E: their half
+       size (ship units). */
+    shimmerTextures(E, A) {
+      const lattice = this.shipTexture('shimmer', E, ctx => paintShimmer(ctx, A, null));
+      const px = this.cameras.main.zoom, band = `lt-ship-band@${px.toFixed(3)}`, F = A.shimmer.band.frames;
+      if (!this.textures.exists(band)) {
+        const n = Math.max(1, Math.ceil(2 * E * px)), tex = this.textures.createCanvas(band, n * F, n), ctx = tex.getContext();
+        for (let i = 0; i < F; i++) {
+          ctx.setTransform(n / (2 * E), 0, 0, n / (2 * E), n * i + n / 2, n / 2);
+          paintShimmer(ctx, A, bandX(i, A));
+          tex.add(i, 0, n * i, 0, n, n);
+        }
+        tex.refresh();
+        this.shipKeys.add(band);
+      }
+      return {lattice, band};
     }
 
     /* A texture of the ship, named name: painted once by paint into a square canvas reaching E from its centre (ship units,

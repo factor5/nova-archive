@@ -34,6 +34,13 @@ export const SHOT = {
 /* Enemy deaths (README 4.14, style B): the burst and the ring take the enemy's own drifting colours (ENEMY) with a white core,
    never the ship's amber nor the enemy shots' red. ring: how far the ring's core colour is mixed towards white. */
 export const DEATH = {white: 0xffffff, ring: 0.3};
+/* Armour on the ship (README 4.17, style A, hard metal): the plates' pale metal (edged in the ship's trim), a bare mount's dark
+   socket, its grey edge and bolts; the shimmer's pale amber (never the enemies' teal, whose shields are teal hex bubbles); a
+   broken pair's flash fades from white to flashEdge, and its streaks cool from white to sparkCool. */
+export const ARMOUR = {
+  metal: 0xd8dce2, mount: 0x1a1e25, bolt: 0x4a505a, boltDot: 0x8a909a, rivet: 0x05070b, white: 0xffffff,
+  shimmer: 0xffd890, flashEdge: 0xffc070, sparkCool: 0xffa030,
+};
 /* The HUD's colours (README 4.16, style B): the bar's amber, stasis violet and late white come from C; the stencil font is the
    frame's (frame.css). */
 export const HUD = {
