@@ -50,18 +50,19 @@ const rrect = (x, y, w, h, r) => [[x + w - r, y + r, -Math.PI / 2], [x + w - r, 
 
 /* The sides of a splitter to draw: both, or one half alone (o.half 1 or -1) as its death moves them apart (README 4.14). */
 const sides = o => o.half ? [o.half] : [1, -1];
-/* A soft glow, added (dimmed to C.enemy.shade.dim). */
-const glow = (o, x, y, r, c, a) => o.fx.glow(x, y, r, c, a);
+/* A soft glow, added; a light's is dimmed to C.enemy.shade.dim, the cracked shield's flash (full) keeps its brightness. */
+const glow = (o, x, y, r, c, a, full) => o.fx.glow(x, y, r, c, a, full);
 /* A beating or flexing motion: sin(t rate + seed) times amp, at one of the painted poses (C.enemy.shade.phases; an odd count,
    so at rest it is 0). Returns {i: the pose, v: the value}. */
 function pose(o, rate, amp) {
   const n = o.K.shade.phases, v = o.live ? Math.sin(o.t * rate + o.seed) : 0, i = Math.round((v + 1) / 2 * (n - 1));
   return {i, v: (i / (n - 1) * 2 - 1) * amp};
 }
-/* A light's dot on top: hot in the middle (mixed towards white) while lit. */
-function dot(o, x, y, r, c, fa = 1) {
-  o.top.circ(x, y, r, {f: c, fa});
-  if (fa >= 1) o.top.circ(x, y, r * 0.55, {f: mix(c, WHITE, o.K.shade.lamp.hot)});
+/* A light's dot on top (p: the top pen, or one along a barrel): hot in the middle, mixed towards white. */
+function dot(o, x, y, r, c, fa = 1, p = o.top) {
+  const L = o.K.shade.lamp;
+  p.circ(x, y, r, {f: c, fa});
+  p.circ(x, y, r * L.hotR, {f: mix(c, WHITE, L.hot), fa});
 }
 /* A light that blinks (idea 52), each in its turn (i); with reduced motion it stays lit. */
 function lamp(o, x, y, c, i, r = 0.9) {
@@ -84,7 +85,7 @@ function barrel(o, x, y, len, wd, twin) {
 }
 /* The red glow at the tip of a ranged enemy's barrel while it warns (b: a top pen along the barrel). */
 function warnTip(o, b, len) {
-  if (o.warn > 0) { b.circ(len, 0, 0.8 + o.warn * 1.4, {f: C.warn}); b.circ(len, 0, (0.8 + o.warn * 1.4) * 0.55, {f: mix(C.warn, WHITE, o.K.shade.lamp.hot)}); }
+  if (o.warn > 0) dot(o, len, 0, 0.8 + o.warn * 1.4, C.warn, 1, b);
 }
 /* The splitter's seam (idea 50): it glows and pulses, brighter at later stages. Its one hit point means it never widens. Two
    parts: its glow, whose alpha pulses, and its bright line. */
@@ -112,7 +113,7 @@ function bubble(o, r) {
     return;
   }
   const fresh = Math.max(0, 1 - o.crackAge / o.K.crackFlash), fl = o.live ? 0.55 + 0.25 * Math.sin(o.t * o.K.rate.crack) : 0.7;
-  if (fresh) glow(o, 0, 0, R + 4, P.core, 0.5 * fresh);
+  if (fresh) glow(o, 0, 0, R + 4, P.core, 0.5 * fresh, true);
   const lerp = (u, v, f) => [u[0] + (v[0] - u[0]) * f, u[1] + (v[1] - u[1]) * f];
   o.part('cracked', 0, 0, 0, d => {
     hexes.forEach((u, i) => {   // two edges broken
@@ -421,7 +422,7 @@ export function drawEnemy(out, family, kind, {r, x, y, a, k = 1, mk, step, P, t,
     has = false;
   };
   const o = {d: blank(() => { has = true; }), top, P, mk, live, t, seed, aim, warn, shield, crackAge, half, K,
-    fx: {glow(gx, gy, gr, c, ga) { const p = top.P(gx, gy); out.glow(p.x, p.y, gr * k, c, ga * S.dim * al); }},
+    fx: {glow(gx, gy, gr, c, ga, full) { const p = top.P(gx, gy); out.glow(p.x, p.y, gr * k, c, ga * (full ? 1 : S.dim) * al); }},
     /* A part named name at (px, py) of the enemy, turned pa, drawn by draw(pen) in its own frame. sym: how many ways round it
        looks the same; lit: false for a part the light does not change (it is painted once); alpha; reach: its texture's. */
     part(name, px, py, pa, draw, {sym = 1, lit = true, alpha = 1, reach = S.reach} = {}) {

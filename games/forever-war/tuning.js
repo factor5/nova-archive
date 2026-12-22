@@ -129,12 +129,14 @@ export const C = {
                                      // on the light's side (alpha; Carapace's, Drones' painted ones), a night shadow
       outline: {dark: 0.45, chitin: 0.6, lit: 0.3, far: 0.45},   // ink edges (night alpha; Carapace's); a part's own line
                                      // mixed lit to white on the light's side, falling to far
-      lamp: {hot: 0.65, lineBlur: 1.4, lineMix: 0.2, edgeBlur: 1},   // lights and cores hot in the middle (mixed to white);
-                                     // the seam's and other glowing lines' blur and mix; glowing edges (the shield's) blur
+      lamp: {hot: 0.65, hotR: 0.55, lineBlur: 1.4, lineMix: 0.2, edgeBlur: 1},   // lights and cores hot in the middle (mixed to
+                                     // white, over hotR of their radius); the seam's and other glowing lines' blur and mix;
+                                     // glowing edges' (the shield's) blur
       film: {mid: 0.3, edge: 3, spec: 0.14},   // the shield's bubble: alpha in the middle and at the edge (x its own), highlight
       colourStep: 50,                // the colour drift is painted in steps of this many years
       turnSteps: 24,                 // a turning part's light is painted at this many angles a turn
       phases: 9,                     // a beating or flexing part (wings, mandibles, legs, a dividing cell) at this many poses
+                                     // (keep it odd, so one pose is the one at rest)
       reach: 17,                     // how far an enemy's painting reaches from its centre (its textures' half size)
     },
   },
