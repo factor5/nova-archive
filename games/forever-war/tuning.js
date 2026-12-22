@@ -219,8 +219,12 @@ export const C = {
     count: 10, countY: 8,            // the count under a plate: its size, and how far below the plate's edge
     banner: {h: 64, stripe: 9, middle: 44, size: 22, slide: 0.3,   // slides in, fades out over slide
       stasisSize: 20, titleY: -7, subSize: 10, subY: 11},   // the stasis banner's two lines, off the band's middle
-    heart: {inner: 0.32, every: 1, second: 0.24, secondAt: 0.65, beatWidth: 0.07,   // the vignette at 1 armour: a double thump
-      low: 0.16, high: 0.5, still: 0.28, fade: 0.4, edge: 3, edgeGain: 1.6},
+    heart: {band: 40, curve: 2, every: 1, second: 0.24, secondAt: 0.65, beatWidth: 0.07,   // the vignette at 1 armour: a red
+      low: 0.16, high: 0.5, still: 0.28, fade: 0.4, edge: 3, edgeGain: 1.6},   // band this wide along every edge (CSS
+                                     // pixels), fading inwards by this power (2026-12-22 playtest: thinner); a double thump
+                                     // every s, the second beat second s later at secondAt, each beatWidth wide; alpha low
+                                     // to high (still with reduced motion), fading in and out over fade s; the edge line's
+                                     // width and its alpha gain
   },
   /* The frame (README 4.13, frame.js): how long its reactions last and the gauge's steps. Its sizes, colours and the speeds
      of its belt and spirals are in frame.css. */
