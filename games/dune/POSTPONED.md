@@ -13,9 +13,9 @@ Any option turned down "for later" during a Q&A or a wayfinder ticket is added h
 
 | Idea | From | Why it waits | Return trigger |
 |---|---|---|---|
-| One joystick shared by Spice Run and Long Tour, moved into the engine (the floating joystick, dead zone, curve, base that follows the thumb, keyboard fallback), so a fix reaches both games and later touch games get it | [Spice Run on Phaser](https://github.com/factor5/nova-archive/issues/207), 2026-12-22 | The port changes Spice Run only, and sharing touches Long Tour and widens the engine's contract; the two joysticks also differ (Spice Run's second thumb for its buttons, Shift to run, silent ring and size setting; Long Tour ignores a second finger). For the port Spice Run gets its own `input.js` in Long Tour's shape | Next playtest |
 
 ## Dropped
 
 | Idea | Dropped | Author's reason |
 |---|---|---|
+| One joystick shared by Spice Run and Long Tour, moved into the engine (from [Spice Run on Phaser](https://github.com/factor5/nova-archive/issues/207)) | 2026-12-22 | "This would tie games and i wont be able to tweak a single game without affecting the others." |
