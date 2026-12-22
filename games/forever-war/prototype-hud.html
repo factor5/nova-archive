@@ -133,7 +133,7 @@ function stripes(c, color, size) {
 const STENCIL = "'Stencil','Impact','Arial Narrow Bold','Arial Black',sans-serif";
 const STYLES = {
   A: {font: s => s + 'px monospace', bold: '', bar: 2, icon: 16, gap: 26, banner: 40, stripe: 5, stripeAlpha: 0.35, glow: 0, track: 'rgba(150,158,170,.18)'},
-  B: {font: s => 'bold ' + Math.round(s * 1.15) + 'px ' + STENCIL, bar: 5, icon: 22, gap: 30, banner: 64, stripe: 9, stripeAlpha: 1, glow: 0, track: 'rgba(7,9,13,.85)', plate: true},
+  B: {font: s => 'bold ' + Math.round(s * 1.15) + 'px ' + STENCIL, bar: 5, icon: 15, gap: 20, banner: 64, stripe: 9, stripeAlpha: 1, glow: 0, track: 'rgba(7,9,13,.85)', plate: true},
   C: {font: s => s + 'px monospace', bar: 2, icon: 18, gap: 28, banner: 50, stripe: 6, stripeAlpha: 0.5, glow: 8, track: 'rgba(255,176,46,.12)', holo: true},
 };
 function accent() { return st.stasis ? COL.violet : COL.amber; }
@@ -169,8 +169,8 @@ function hud(c, S, w, h) {
       const y = EDGE;
       if (S.plate) {
         c.fillStyle = dead ? '#1d2128' : '#1a1f27'; c.fillRect(x - S.icon / 2, y - S.icon / 2, S.icon, S.icon);
-        c.strokeStyle = dead ? COL.grey : COL.amber; c.lineWidth = 2; c.strokeRect(x - S.icon / 2, y - S.icon / 2, S.icon, S.icon);
-        c.strokeStyle = col; glyph(c, k, x, y, S.icon * 0.62, 2.2);
+        c.strokeStyle = dead ? COL.grey : COL.amber; c.lineWidth = 1.5; c.strokeRect(x - S.icon / 2, y - S.icon / 2, S.icon, S.icon);
+        c.strokeStyle = col; glyph(c, k, x, y, S.icon * 0.62, 1.6);
       } else if (S.holo) {
         if (!dead) { c.shadowColor = COL.amber; c.shadowBlur = S.glow; }
         c.strokeStyle = col; c.lineWidth = 1; c.globalAlpha = 0.7; hexPath(c, x, y, S.icon * 0.58); c.stroke(); c.globalAlpha = 1;
