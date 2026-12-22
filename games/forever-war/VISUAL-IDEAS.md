@@ -2,37 +2,30 @@
 
 A list of visual ideas for Long Tour, drafted by the agent on 2026-12-19 after the author asked for "as many ideas as you can think of" (frame, settings menu, ship, armour, guns, enemies, shooting and death effects, trails, backgrounds that change with each level). The numbers stay fixed, so the author can pick ideas by number.
 
-Nothing here is decided. Each idea the author picks goes through a spec Q&A first (decisions in `README.md`), then its own build PR (`../README.md`, "No code before decisions"). An idea the author puts off goes to `POSTPONED.md`; one they turn down moves to **Dropped** below with the reason.
-
-An idea marked **DONE** is built and one marked **DECIDED** is decided but not built yet; `README.md` says how (the skies in 4.9, the ship in 4.10, the enemies in 4.11, the shots in 4.12, the frame in 4.13, enemy hits and deaths in 4.14, the HUD in 4.16). Size is the agent's rough guess: **S** small, **M** medium, **L** large. Reduced motion applies to everything that moves: it stays still, or shows its end state.
+An idea marked **DONE** is built; `README.md` says how it looks now (the strikes in 4.8, the skies in 4.9, the ship in 4.10, the enemies in 4.11, the shots in 4.12, the frame in 4.13, enemy hits and deaths in 4.14, the HUD in 4.16) and `HISTORY.md` how it was decided. An unmarked idea is not picked yet: each one the author picks goes through a spec Q&A first, then its own build PR (`../README.md`, "No code before decisions"). An idea the author puts off goes to `POSTPONED.md` (marked **POSTPONED** here); one they turn down moves to **Dropped** below with the reason. Size is the agent's rough guess: **S** small, **M** medium, **L** large. Reduced motion applies to everything that moves: it stays still, or shows its end state.
 
 ## Status
 
-| Ideas | Status |
+| Group | Status |
 |---|---|
-| L (71 to 78), backgrounds | Decided in the skies Q&A (2026-12-19, `README.md` 4.9). Build 1 (71, 73, 74, 78, and travel with idea 80) and build 2 (72, 75, 76, 77) built 2026-12-19; after the author's playtest, round 2 (a colourful sky, a big planet, the base's edge, fire, the red shift of 80) decided and built 2026-12-19; round 3 (soft skies: smooth shading, toned-down colours, soft bands, a prototype first) decided 2026-12-21, style B (photographic) picked from the prototype |
-| D (24 to 29), player ship | Decided in the player's ship Q&A (2026-12-19 to 2026-12-20, `README.md` 4.10): all six, on ten ship designs from a prototype, and 45 (the dead gun in stasis: pointing forward, grey, no cross). Build 1 (the ten ships with Random per run, all six ideas and 45) built 2026-12-20; the Settings row and the banner name are next; round 2 (ships with depth: shading on the same ten outlines, light fixed to the ship, a prototype of three styles first) decided 2026-12-21, style B (photographic) picked from the prototype and built 2026-12-21 |
-| H (46 to 53), enemies | Decided 2026-12-20 (`README.md` 4.11): all eight, on four enemy families from a prototype, one family per run at random from the seed; built 2026-12-20; round 2 (enemies with depth: a material per family with style B's depth, light fixed to each enemy, a prototype of subtle and strong per family first) decided 2026-12-22, strong picked for every family |
-| F (35 to 37), shots | Decided 2026-12-21 (`README.md` 4.12): glow, muzzle flash, and colour and shape by the shot upgrades (37 widened by the author to all shot upgrades); from a prototype of three shot styles the author picked A (amber → gold → white-hot); built 2026-12-21 |
-| A (1 to 9), frame | Decided 2026-12-21 (`README.md` 4.13): all nine, layout C from a prototype (a row under the top bar: lamps, counter, bar gauge); lamps replace the HUD's armour squares, the counter replaces the top bar's years; an engine hook first, then the build. **Built** 2026-12-21 |
-| I (54 to 60), enemy hits and deaths | Decided 2026-12-21 (`README.md` 4.14): 55, 56, 57 and 60 taken; 54 folded into the shield's crack flash; 59 dropped; 58 postponed. From a prototype of three death styles the author picked B (soft burst); **Built** 2026-12-21 (55, 56, 57 and 60) |
-| C (19 to 23), HUD | Decided 2026-12-22 (`README.md` 4.16): 19 covered by the frame's armour lamps; 20 a timer bar along the top, 21 upgrade icons with counts, 22 a sliding striped banner, 23 a heartbeat vignette at 1 armour; from a prototype of three styles the author picked B (stencil military) with smaller icons; built 2026-12-22 |
-| The postponed ideas (below) | Their trigger, the next playtest, has come; the author's call is still open, except P2 and P3, taken out of waiting on 2026-12-21 (35, 55) |
-| Everything else | Not picked yet |
+| A (1 to 9), frame | All built 2026-12-21, layout C (4.13) |
+| B (10 to 18), menus and panels | Not picked yet |
+| C (19 to 23), HUD | All built 2026-12-22, style B (4.16); 19 by the frame's armour lamps |
+| D (24 to 29), player ship | All built 2026-12-20, with 45; depth (style B) 2026-12-21 (4.10) |
+| E (30 to 34), armour | Not picked yet |
+| F (35 to 41), guns and shots | 35 to 37 built 2026-12-21, style A (4.12); 38 to 41 not picked yet |
+| G (42 to 45), blade and stasis | 45 built with the ship (4.10); 42 to 44 not picked yet |
+| H (46 to 53), enemies | All built 2026-12-20; depth (strong) 2026-12-22 (4.11) |
+| I (54 to 60), enemy hits and deaths | 55, 56, 57, 60 built 2026-12-21, style B (4.14); 54 folded into the shield's crack; 58 postponed; 59 dropped |
+| J (61 to 65), strikes | Not picked yet (the strikes' look was redone from the author's playtest notes instead, 4.8) |
+| K (66 to 70), trails and motion | 66 to 68 postponed (trails); 69 and 70 not picked yet |
+| L (71 to 78), backgrounds | All built 2026-12-19; round 2 (colourful) 2026-12-19, round 3 (soft, style B) 2026-12-21 (4.9) |
+| M (79 to 84), jump and jump card | 80 built with the skies (4.9); the rest not picked yet |
+| N (85 to 88), upgrade cards | Not picked yet |
+| O (89 to 92), screen-wide effects | Not picked yet |
+| P (93 to 95), milestones | Not picked yet |
 
-## The postponed ideas
-Listed in `POSTPONED.md` (P2 and P3 taken out on 2026-12-21; 58 added on 2026-12-21), waiting for the next playtest. Repeated here so the whole list is in one place; `POSTPONED.md` stays the record.
-
-- P1. Read the movement keys by position (`e.code`), so WASD also works on keyboard layouts other than US English
-- P2. Glow on shots (same as 35): taken out of waiting, **DECIDED** and built 2026-12-21 (`README.md` 4.12, now **DONE**); no longer in `POSTPONED.md`
-- P3. A burst when an enemy dies (same as 55): taken out of waiting, **DECIDED** and built 2026-12-21 (`README.md` 4.14, now **DONE**); no longer in `POSTPONED.md`
-- P4. Trails behind moving things, shots and enemies (same as 66 to 68)
-- P5. Enemy pressure: a shorter weapon range and enemies that come from all sides at once and close in
-- P6. Pickups: kills drop something the player flies over to collect
-- P7. A weapon tied to movement: fires, or fires better, only while the player moves
-- P8. Score from play: kills or time out of strikes add to the years
-- P9. Strikes that hurt enemies too, so the player can lure enemies into them
-- P10. Wrecks or scorch marks where enemies die (same as 58), postponed 2026-12-21 with group I (`README.md` 4.14)
+Postponed ideas, visual or not, are listed in `POSTPONED.md`. Their return trigger, the next playtest, has come; the author's call on each is still open.
 
 ## A. Frame around the play area (`frame.css`)
 1. **DONE** **S** The top bar's hazard stripes slowly scroll, like a moving belt.
@@ -60,10 +53,10 @@ The panel layout is the shared shell's (`engine/shell.js`) and the same for ever
 
 ## C. HUD
 19. **DONE** (by the frame's lamps, 4.13) **S** Armour as shield pips or hex plates instead of text.
-20. **DECIDED** **S** The tour timer as an emptying arc, or a thin bar along the top.
-21. **DECIDED** **S** The upgrades taken, as small icons in a corner.
-22. **DECIDED** **S** The tour banner ("Tour 3", "Stasis field") slides in with stencil text and stripes.
-23. **DECIDED** **S** At 1 armour, a red edge vignette that beats slowly like a heartbeat.
+20. **DONE** **S** The tour timer as an emptying arc, or a thin bar along the top.
+21. **DONE** **S** The upgrades taken, as small icons in a corner.
+22. **DONE** **S** The tour banner ("Tour 3", "Stasis field") slides in with stencil text and stripes.
+23. **DONE** **S** At 1 armour, a red edge vignette that beats slowly like a heartbeat.
 
 ## D. Player ship / fighting suit
 24. **DONE** **M** A real silhouette instead of the disc: a top-down fighting suit or small ship with a clear nose.
@@ -81,7 +74,7 @@ The panel layout is the shared shell's (`engine/shell.js`) and the same for ever
 34. **S** Taking +1 armour: a new plate locks on with a flash.
 
 ## F. Guns and shots
-35. **DONE** **S** Glow on shots, and longer-looking shots (P2).
+35. **DONE** **S** Glow on shots, and longer-looking shots.
 36. **DONE** **S** A muzzle flash at the gun on each shot.
 37. **DONE** **S** Shot colour or shape follows the damage level: thin, then thicker, then a plasma bolt. Widened by the author: the colour follows all shot upgrades (fire rate, damage, pierce, spread).
 38. **S** Piercing shots leave a short streak through each enemy they pass.
@@ -106,11 +99,11 @@ The panel layout is the shared shell's (`engine/shell.js`) and the same for ever
 53. **DONE** **M** Enemy colour drifts with the years (teal, then cyan, then white-violet), so every jump visibly changes them.
 
 ## I. Enemy hits and deaths
-54. **DONE** **S** Folded into the shield's crack flash (4.11), the only hit an enemy survives (`README.md` 4.14). A short white flash on an enemy when it is hit.
-55. **DONE** **S** A death burst: fragments in the enemy's colour fly out and fade (P3).
+54. **DONE** **S** A short white flash on an enemy when it is hit. Folded into the shield's crack flash (4.11), the only hit an enemy survives (`README.md` 4.14).
+55. **DONE** **S** A death burst: fragments in the enemy's colour fly out and fade.
 56. **DONE** **S** A shockwave ring that grows and fades on death.
 57. **DONE** **S** Deaths by type: the shielded one's bubble shatters, the splitter cracks open into its pieces.
-58. **S** Wrecks or scorch marks that fade after a few seconds. Postponed 2026-12-21 (`POSTPONED.md`).
+58. **POSTPONED** **S** Wrecks or scorch marks that fade after a few seconds. Postponed 2026-12-21 (`POSTPONED.md`).
 60. **DONE** **S** Hit-stop: a pause of a frame or two on a kill (none in tests or with reduced motion).
 
 ## J. Strikes
@@ -120,10 +113,10 @@ The panel layout is the shared shell's (`engine/shell.js`) and the same for ever
 64. **S** A scorch mark that stays a few seconds after the strike.
 65. **S** The aimed strike looks unlike the random ones (a second ring, a lock-on marker).
 
-## K. Trails and motion (P4)
-66. **S** A thruster trail behind the player, longer at speed.
-67. **S** Short streaks behind shots.
-68. **S** Faint trails behind fast enemies only, so they stand out.
+## K. Trails and motion
+66. **POSTPONED** **S** A thruster trail behind the player, longer at speed.
+67. **POSTPONED** **S** Short streaks behind shots.
+68. **POSTPONED** **S** Faint trails behind fast enemies only, so they stand out.
 69. **S** The knock-back after a contact shows as a short smear.
 70. **S** Dust or particles kicked up around the player as it moves.
 
