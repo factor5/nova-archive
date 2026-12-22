@@ -16,7 +16,7 @@ The pilot book game. This folder is its self-contained package. General rules an
 | Sound and vibration | `sounds.js` (section 9) |
 | Frame | `frame.css` |
 | Tests | `tests/dune.feature`, `tests/steps.js` (Playwright Test, project `game-dune`) (section 8) |
-| Architecture | KAPLAY today; the move to Phaser 4 in three layers is decided, not built yet (section 12) |
+| Architecture | KAPLAY today; the move to Phaser 4 in three layers is decided and a third built: the core simulation (`sim/`, `input.js`, `tests/sim/`) is in, unused until the Phaser build (section 12.9) |
 
 ## 2. Plot moments (approved by the author)
 Drafted from the Wikipedia plot section of *Dune* (novel) in our own words; no names, generic terms for places and peoples ("the desert planet", "the desert people").
@@ -109,7 +109,7 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Spice" via `scor
 - Panels: parchment with a gold and rust double rule, three spice diamonds above the title, rust buttons.
 
 ## 6. Tuning
-All values are in `tuning.js` (world units and seconds; joystick values in screen pixels). Values from the levels on are first guesses, to be confirmed in playtests.
+All values are in `tuning.js` (world units and seconds; joystick values in screen pixels). Until the Phaser build lands (12.9), the rule values and `D` are also in `sim/tuning.js`, which the released game does not read yet: change a rule value in both. Values from the levels on are first guesses, to be confirmed in playtests.
 
 | Area | Values |
 |---|---|
@@ -305,7 +305,7 @@ Part of the Settings panel all games share (main spec 4.8). Normal is the approv
 
 Difficulty and options apply from the next run; best scores are kept per difficulty.
 
-## 12. Architecture: the move to Phaser (decided 2026-12-22, not built yet)
+## 12. Architecture: the move to Phaser (decided 2026-12-22; core simulation built, the rest of the rules next)
 Spice Run moves from KAPLAY to Phaser 4, in the three layers of *The Weight of the Living* ([`../doomsday-book/README.md`](../doomsday-book/README.md) section 6, [ADR 0001](../../docs/adr/0001-phaser-and-three-layers.md)). Decided with the author in the wayfinder map [Spice Run on Phaser](https://github.com/factor5/nova-archive/issues/207); each point below links the ticket that holds the reasons. Long Tour's port ([`../forever-war/README.md`](../forever-war/README.md) section 10, map [Long Tour on Phaser](https://github.com/factor5/nova-archive/issues/129)) is the default throughout; this section spells out the whole shape and where Spice Run differs. Sections 1 to 11 describe the released KAPLAY game until the build lands (12.10). Terms as in [`GLOSSARY.md`](GLOSSARY.md): the **vision card** is the break between levels, a **vision** is the level 9 slow motion that shows where the worms are heading.
 
 ### 12.1 Why and how far
@@ -347,13 +347,14 @@ Spice Run moves from KAPLAY to Phaser 4, in the three layers of *The Weight of t
 - **No look state and no look randomness in the simulation.** The dune lines, rock outlines and cracks, and the game-over shake use the scenes' own seeded randomness, so a seed lays out rocks, spice and worms differently from the KAPLAY build, with the rules unchanged. The scenes build the worm's trail from its positions each frame and start the near-miss sprays from `nearMiss`. `P.vx` and `P.vy` (unused) are dropped.
 - **Queries:** derived values are read-only functions exported by `sim/` (`canRide`, `onRock`, `wavePhase`, `hearAt`, `target`, `night`, `faster`, `sharper`, `timeScale`, `visionDepth` …), used by the scenes, the glue and the tests, never stored in the state, so the Ride button can never show when the rules say no.
 - **Drawn rule numbers come from the state's `tuning`** (the worm's size, the puddle and device radii, the silent ring `quietBelow`, the sink and warning-ring times …), so a difficulty or test override is drawn exactly as the rules use it: on Easy the silent ring is drawn at Easy's wider range.
-- **Events** are one-off moments, past tense, carrying a worm index and positions, never words or distances: `spicePicked`, `patchPicked`, `patchAppeared`; `wormHunts` (heard you by your noise), `wormDived`, `wormRising`, `wormSurfaced` (the second worm too), `wormStuck`, `nearMiss`; `flaskTaken`, `poured`, `deviceTaken`, `planted`, `deviceBeat`, `deviceSwallowed`, `deviceEnded`; `stormGathers`, `stormSurges`, `visionStarted`; `mounted`, `rideWarned`, `dismounted` (by button or by time); `levelCleared`, `levelStarted`, `died {by}`.
+- **Events** are one-off moments, past tense, carrying a worm index and positions, never words or distances: `spicePicked`, `patchPicked`, `patchAppeared`; `wormHunts` (heard you by your noise), `wormDived`, `wormRising`, `wormSurfaced` (the second worm too), `wormStuck`, `nearMiss`; `flaskTaken`, `poured`, `deviceTaken`, `planted`, `deviceBeat`, `deviceSwallowed`, `deviceEnded`; `stormGathers`, `stormSurges`, `visionStarted`; `mounted`, `rideWarned`, `dismounted` (by button or by time); `levelCleared`, `levelStarted`, `died {by}`. `deviceEnded` names how in `by` (`swallowed`, after `deviceSwallowed`; `time`; `storm`), so the sounds can keep today's silence after a swallow.
 - **How the glue uses events:** it collects them from every tick of a frame, in order, and hands that one list on. `spicePicked` and `patchPicked` become `onScore`; `died` becomes `onGameOver`, with the words from `scenes/text.js`.
 - **Sounds:** `sounds.js` reads the worm rumbles, footsteps, storm buzz and vision drone from the state each frame, plus the frame's events, and works out distance and left/right from the player in the state. The gale comes from the storm look helper, and the input amount (`share`) from the glue's move.
 
 ### 12.5 Input ([buttons and card](https://github.com/factor5/nova-archive/issues/212))
 - **The game's own listeners, as Long Tour:** the canvas's pointer events in CSS pixels and `window` key listeners; Phaser input is not used. `input.js` returns the shaped move (a unit direction `x, y` and `amount` 0 to 1, with the dead zone, curve and keyboard diagonals), as Long Tour's, and `destroy()` removes every listener.
 - **Two fingers, as today (unlike Long Tour):** `input.js` hit-tests the buttons in its `pointerdown`; a touch on a button never starts the joystick; a tap on the vision card lands on the card, never on the canvas; a joystick finger held through the card stays held and steers again once the card goes. The joystick does **not** let go at the card.
+- Keys walk at `WALK` in `input.js` (0.34 of full speed, inside the silent ring) and run with Shift, as today.
 - The joystick size (Settings) stays an input value; the silent ring and the hunting mark settings are drawing options for the scenes.
 
 ### 12.6 Drawing, HTML layer and look ([buttons and card](https://github.com/factor5/nova-archive/issues/212), research [drawing](https://github.com/factor5/nova-archive/issues/209))
@@ -388,11 +389,11 @@ Spice Run moves from KAPLAY to Phaser 4, in the three layers of *The Weight of t
 
 ### 12.9 Build plan and release ([ticket](https://github.com/factor5/nova-archive/issues/215))
 Three pull requests, each on its own branch with its own version bump, each started with `/implement`. The split follows the Node test files (12.7).
-1. **Core simulation:** `sim/` for start, noise, worms, rocks, diving, storm, spice and patches, water, device, near misses, end and world, with `sim/tuning.js`, `input.js`, their Node tests and the DI-19 check.
+1. **Core simulation** (built): `sim/` for start, noise, worms, rocks, diving, storm, spice and patches, water, device, near misses, end and world, with `sim/tuning.js`, `input.js` and their Node tests (`tests/sim/`); DI-19 already covered every game's `sim/`. Until the second PR a level in the simulation goes on past its target (no `levelCleared`), and `timeScale` is 1; the world test checks the JSON round-trip, `step` not changing its input and same-seed runs on a wander until the spice seeker's invariants come.
 2. **The rest of the rules:** two worms, visions, riding, levels and card, with their Node tests and the spice seeker over 20 seeds.
 3. **The Phaser build:** `scenes/`, the `game.js` glue, the storm look helper, `"renderer": "phaser"` in `game.json`, the HTML vision card and the moved scenario steps. It removes the KAPLAY code from the package.
 
-**In between,** the KAPLAY game stays untouched: the simulation files are served but unused until the third PR. **Release** as Long Tour: the Phaser build merges as the released game, with no side-by-side switch, no `beta` and no checklist first. The author plays it after the merge, and anything wrong comes back as playtest notes (`/playtest-notes`).
+**In between,** the KAPLAY game stays untouched: the simulation files are served but unused until the third PR, and the rule values sit in both tuning files (section 6). **Release** as Long Tour: the Phaser build merges as the released game, with no side-by-side switch, no `beta` and no checklist first. The author plays it after the merge, and anything wrong comes back as playtest notes (`/playtest-notes`).
 
 Turned down: one simulation PR, a simulation PR per level group, re-wiring KAPLAY onto the simulation, `beta` during the port, and a baseline play of the KAPLAY build before the switch.
 
