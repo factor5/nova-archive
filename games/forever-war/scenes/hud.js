@@ -139,18 +139,22 @@ export function hudScene(Phaser, view) {
       }
     }
 
-    /* The vignette at full strength, for the play area's size: transparent inside, red at the corners, with no edge line
-       (that is drawn on gEdge). */
+    /* The vignette at full strength, for the play area's size: a red band of one width (H.heart.band, CSS pixels) along every
+       edge, fading inwards (H.heart.curve), clear inside; no edge line (that is drawn on gEdge). Thinner since the playtest of
+       2026-12-22: the old radial gradient reached far in at the top and bottom of an upright phone. */
     paintHeart() {
       const {w, h} = this, key = `lt-hud-heart-${Math.round(w)}x${Math.round(h)}`;
       if (key === this.heartKey) return;
       this.drop(this.heartKey);
       this.heartKey = this.canvas(key, w / VIG, h / VIG, c => {
-        c.scale(1 / VIG, 1 / VIG);
-        const g = c.createRadialGradient(w / 2, h / 2, Math.min(w, h) * H.heart.inner, w / 2, h / 2, Math.hypot(w, h) / 2);
-        const [r, gg, b] = [16, 8, 0].map(k => (HUD.heart >> k) & 255);
-        g.addColorStop(0, `rgba(${r},${gg},${b},0)`); g.addColorStop(1, `rgba(${r},${gg},${b},1)`);
-        c.fillStyle = g; c.fillRect(0, 0, w, h);
+        const pw = c.canvas.width, ph = c.canvas.height, img = c.createImageData(pw, ph);
+        const [r, gg, b] = [16, 8, 0].map(k => (HUD.heart >> k) & 255), band = H.heart.band / VIG;
+        for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) {
+          const d = Math.min(x + 0.5, pw - x - 0.5, y + 0.5, ph - y - 0.5), i = (y * pw + x) * 4;   // to the nearest edge
+          img.data[i] = r; img.data[i + 1] = gg; img.data[i + 2] = b;
+          img.data[i + 3] = Math.round(255 * Math.pow(Math.max(0, 1 - d / band), H.heart.curve));
+        }
+        c.putImageData(img, 0, 0);
       });
       this.heart.setTexture(this.heartKey).setDisplaySize(w, h);
     }

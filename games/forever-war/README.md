@@ -197,7 +197,7 @@ Built 2026-12-22, style B (stencil military) with smaller icons. Record: `HISTOR
 - **Timer bar (20):** a thin bar along the top edge empties over the tour's 45 s, notched every 5 s: amber, violet in stasis, white for the last 5 s. Hidden outside a tour.
 - **Upgrade icons (21):** small plates in the top right, one per upgrade type taken with a count from ×2 (fire rate, damage, pierce, spread, move speed; none for armour). The four shot icons are grey while a stasis tour is fought. They also show on the card, the choice and travel.
 - **Banner (22):** "TOUR n" or "STASIS FIELD" slides in from the left over a band of hazard stripes (amber, or violet for stasis) and fades out after 2.5 s; with reduced motion it shows at once and does not fade.
-- **Heartbeat (23):** at 1 armour a red vignette at the play area's edge beats a double thump once a second, on play time (stops on pause and in a hit-stop); a still faint red edge with reduced motion. No sound or vibration.
+- **Heartbeat (23):** at 1 armour a thin red band along the play area's edges (40 CSS px, fading inwards; thinner since the 2026-12-22 playtest, which found the old radial vignette distracting) beats a double thump once a second, on play time (stops on pause and in a hit-stop); a still faint red edge with reduced motion. No sound or vibration.
 - `scenes/hud.js` draws it from `hudModel()`.
 
 ### 4.17 Armour on the ship
@@ -283,6 +283,7 @@ The rule values are in `sim/tuning.js` (world units and seconds); presentation v
 | — | (enemies with depth, 2026-12-22, strong from the prototype) | A material per enemy family (metal, chitin, painted machinery, glass lit from inside), the colours toned down, the light fixed to each enemy (4.11 round 2); the author plays it next | Long Tour enemies with depth PR (#200) |
 | — | (the HUD, 2026-12-22, from the visual ideas 19 to 23, style B from the prototype with smaller icons) | A timer bar along the top in place of the seconds (amber, violet in stasis, white for the last 5 s); upgrade icons with counts top right, the shot icons grey in stasis; a striped banner sliding in at a tour's start; a red heartbeat vignette at 1 armour; the text in stencil capitals (4.16); the author plays it next | Long Tour HUD PR |
 | — | (armour on the ship, 2026-12-22, from the visual ideas 30 to 34, style A from the prototype) | The flank plates show the armour points, a pair per point; a hit breaks off the rearmost pair in shards and streaks, leaving a bolted mount; a hex shimmer in the hurt grace in place of the blink; sparks at 1 armour; a new pair locks on with a flash after +1 armour (4.17); the author plays it next | #205 |
+| — | Author: "can you make the red effect when the player is on 1 armour thinner. Its a bit distracting now" (2026-12-22, after the armour build) | The heartbeat at 1 armour (4.16) is a red band of one width, 40 CSS px, along every edge, fading inwards, in place of the radial vignette that tinted most of an upright phone's play area; the beat, its strength and the edge line are unchanged; the author plays it next | Long Tour thinner heartbeat PR |
 
 ## 8. Game-specific tests
 No tests on tuning values or on looks (`../README.md` 9.1).
