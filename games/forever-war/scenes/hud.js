@@ -10,24 +10,25 @@ import * as S from '../sim/index.js';
 import * as W from './text.js';
 import {C as LOOK} from '../tuning.js';
 import {C, HUD, css, system} from './look.js';
+import {SHOT_UPGRADES} from './shots.js';
 
 const T = S.tuning, H = LOOK.hud;
 const EDGE = 24;   // CSS pixels: clear of the frame's corner ornaments
 const ICONS = ['fire', 'damage', 'pierce', 'spread', 'speed'];   // left to right; armour has none (the frame's lamps show it)
-const SHOTS = new Set(['fire', 'damage', 'pierce', 'spread']);   // grey in a stasis tour: the gun is dead
+const SHOTS = new Set(SHOT_UPGRADES);   // grey while a stasis tour is fought: the gun is dead
 const RES = 2;     // the icons' textures: pixels per CSS pixel (the pixel ratio is at most 2)
 const VIG = 4;     // the vignette's texture: CSS pixels per pixel (it is soft, so a small texture is enough)
 
 /* What the HUD shows for a state (README 4.16): the timer bar (null when hidden) with the share of the tour left and its tone,
-   the upgrade icons taken in their order (each with its count and whether it is dead in stasis), and whether the heartbeat
-   is on. */
+   the upgrade icons taken in their order (each with its count and whether it is dead: in a stasis tour's fight, not on the
+   card, the choice or travel), and whether the heartbeat is on (at 1 armour, until the run ends). */
 export function hudModel(s) {
   const left = T.tourSeconds - s.tourT;
   return {
     bar: s.mode === 'fight'
       ? {left: Math.max(0, Math.min(1, left / T.tourSeconds)), tone: left <= H.lateSeconds ? 'late' : s.stasis ? 'stasis' : 'rifle'}
       : null,
-    icons: ICONS.filter(k => s.upgrades[k] > 0).map(k => ({kind: k, count: s.upgrades[k], dead: s.stasis && SHOTS.has(k)})),
+    icons: ICONS.filter(k => s.upgrades[k] > 0).map(k => ({kind: k, count: s.upgrades[k], dead: s.stasis && s.mode === 'fight' && SHOTS.has(k)})),
     heart: s.player.armour === 1 && !s.end,
   };
 }
@@ -95,13 +96,13 @@ export function hudScene(Phaser, view) {
       this.heart = this.add.image(0, 0, '__DEFAULT').setOrigin(0, 0).setVisible(false);
       this.gEdge = this.add.graphics();
       this.g = this.add.graphics();   // the joystick, over everything
-      this.low = 0; this.lastT = 0;   // the heartbeat's level, fading in and out on play time
+      this.heartLevel = 0; this.lastT = 0;   // the heartbeat's level, fading in and out on play time
       this.refit = () => {
         const dd = view.dpr(), w = this.scale.width / dd, h = this.scale.height / dd;
         this.w = w; this.h = h;
         this.cameras.main.setViewport(0, 0, this.scale.width, this.scale.height).setOrigin(0, 0).setZoom(dd).setScroll(0, 0);
         this.travelText.setPosition(w / 2, h * 0.3).setWordWrapWidth(Math.max(40, w - 40));
-        this.bannerKey = null;   // painted again at the new width
+        this.drop(this.bannerKey); this.bannerKey = null;   // painted again at the new width
         this.paintHeart();
       };
       this.refit();
@@ -126,12 +127,12 @@ export function hudScene(Phaser, view) {
 
     /* Each upgrade's plate, lit and dead, once. */
     paintIcons() {
-      const n = H.icon + 2;
+      const n = H.icon + 2 * H.iconPad;
       for (const kind of ICONS) for (const dead of [false, true]) {
         this.canvas(`lt-hud-${kind}-${dead ? 'dead' : 'lit'}`, n * RES, n * RES, c => {
           c.setTransform(RES, 0, 0, RES, 0, 0);
-          c.fillStyle = css(dead ? HUD.deadPlate : HUD.plate); c.fillRect(1, 1, H.icon, H.icon);
-          c.strokeStyle = css(dead ? HUD.dead : C.amber); c.lineWidth = H.plateLine; c.strokeRect(1, 1, H.icon, H.icon);
+          c.fillStyle = css(dead ? HUD.deadPlate : HUD.plate); c.fillRect(H.iconPad, H.iconPad, H.icon, H.icon);
+          c.strokeStyle = css(dead ? HUD.dead : C.amber); c.lineWidth = H.plateLine; c.strokeRect(H.iconPad, H.iconPad, H.icon, H.icon);
           c.lineWidth = H.glyphLine; c.lineCap = 'round'; c.lineJoin = 'round';
           glyph(c, kind, n / 2, n / 2, H.icon * H.glyph);
         });
@@ -167,8 +168,8 @@ export function hudScene(Phaser, view) {
         c.fillStyle = css(HUD.track); c.fillRect(0, top - 1, w, 1); c.fillRect(0, top + B.middle, w, 1);
         if (s.stasis) {
           const [title, sub] = W.HUD.stasisBanner.split('\n');
-          inked(c, title, w / 2, B.h / 2 - 7, B.stasisSize, C.stasisLine);
-          inked(c, sub.toUpperCase(), w / 2, B.h / 2 + 11, B.subSize, C.text);
+          inked(c, title, w / 2, B.h / 2 + B.titleY, B.stasisSize, C.stasisLine);
+          inked(c, sub.toUpperCase(), w / 2, B.h / 2 + B.subY, B.subSize, C.text);
         } else inked(c, W.HUD.banner(s.tour, view.ship), w / 2, B.h / 2, B.size, C.text);
       });
       this.banner.setTexture(this.bannerKey).setDisplaySize(w, B.h);
@@ -203,7 +204,7 @@ export function hudScene(Phaser, view) {
           this.set(count, '×' + icon.count);
           const col = css(icon.dead ? HUD.dead : C.dim);
           if (count.style.color !== col) count.setColor(col);
-          count.setPosition(x, EDGE + H.icon / 2 + 8);
+          count.setPosition(x, EDGE + H.icon / 2 + H.countY);
         }
         x -= H.iconGap;
       }
@@ -227,12 +228,12 @@ export function hudScene(Phaser, view) {
       const V = H.heart, dt = Math.max(0, s.t - this.lastT);
       this.lastT = s.t;
       const want = m.heart ? 1 : 0;
-      this.low += Math.sign(want - this.low) * Math.min(Math.abs(want - this.low), dt / V.fade);
-      const ge = this.gEdge.clear(), on = this.low > 0.001;
+      this.heartLevel += Math.sign(want - this.heartLevel) * Math.min(Math.abs(want - this.heartLevel), dt / V.fade);
+      const ge = this.gEdge.clear(), on = this.heartLevel > 0.001;
       this.heart.setVisible(on);
       if (on) {
         const p = (s.t % V.every) / V.every, beat = gauss(p) + V.secondAt * gauss(p - V.second / V.every) + gauss(p - 1);
-        const a = this.low * (rm ? V.still : V.low + (V.high - V.low) * Math.min(1, beat));
+        const a = this.heartLevel * (rm ? V.still : V.low + (V.high - V.low) * Math.min(1, beat));
         this.heart.setAlpha(a);
         ge.lineStyle(V.edge, HUD.heart, Math.min(1, a * V.edgeGain)).strokeRect(V.edge / 2, V.edge / 2, w - V.edge, h - V.edge);
       }

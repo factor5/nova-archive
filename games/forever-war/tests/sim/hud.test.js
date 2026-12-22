@@ -27,12 +27,14 @@ test('every upgrade but armour has an icon, in a fixed order with move speed las
   assert.equal(k.at(-1), 'speed');
 });
 
-test('in a stasis tour the shot icons are grey and move speed stays lit', () => {
+test('while a stasis tour is fought the shot icons are grey and move speed stays lit', () => {
   let s = run();
   for (const u of S.UPGRADES) s = withUpgrade(s, u, 1);
   assert.ok(hudModel(s).icons.every(i => !i.dead));
   const dead = Object.fromEntries(hudModel(inStasis(s)).icons.map(i => [i.kind, i.dead]));
   assert.deepEqual(dead, {fire: true, damage: true, pierce: true, spread: true, speed: false});
+  const card = change(inStasis(s), c => { c.mode = 'card'; });
+  assert.ok(hudModel(card).icons.every(i => !i.dead));   // the gun is dead only while the stasis tour is fought
 });
 
 test('the heartbeat is on at 1 armour and off above it', () => {
