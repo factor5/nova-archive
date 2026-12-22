@@ -16,7 +16,7 @@ An idea marked **DONE** is built and one marked **DECIDED** is decided but not b
 | F (35 to 37), shots | Decided 2026-12-21 (`README.md` 4.12): glow, muzzle flash, and colour and shape by the shot upgrades (37 widened by the author to all shot upgrades); from a prototype of three shot styles the author picked A (amber → gold → white-hot); built 2026-12-21 |
 | A (1 to 9), frame | Decided 2026-12-21 (`README.md` 4.13): all nine, layout C from a prototype (a row under the top bar: lamps, counter, bar gauge); lamps replace the HUD's armour squares, the counter replaces the top bar's years; an engine hook first, then the build. **Built** 2026-12-21 |
 | I (54 to 60), enemy hits and deaths | Decided 2026-12-21 (`README.md` 4.14): 55, 56, 57 and 60 taken; 54 folded into the shield's crack flash; 59 dropped; 58 postponed. From a prototype of three death styles the author picked B (soft burst); **Built** 2026-12-21 (55, 56, 57 and 60) |
-| C (19 to 23), HUD | Decided 2026-12-22 (`README.md` 4.16): 19 covered by the frame's armour lamps; 20 a timer bar along the top, 21 upgrade icons with counts, 22 a sliding striped banner, 23 a heartbeat vignette at 1 armour; a prototype of three styles (A clean, B stencil, C holo) first |
+| C (19 to 23), HUD | Decided 2026-12-22 (`README.md` 4.16): 19 covered by the frame's armour lamps; 20 a timer bar along the top, 21 upgrade icons with counts, 22 a sliding striped banner, 23 a heartbeat vignette at 1 armour; from a prototype of three styles the author picked B (stencil military) with smaller icons |
 | The postponed ideas (below) | Their trigger, the next playtest, has come; the author's call is still open, except P2 and P3, taken out of waiting on 2026-12-21 (35, 55) |
 | Everything else | Not picked yet |
 
