@@ -4,7 +4,7 @@ A list of visual ideas for Long Tour, drafted by the agent on 2026-12-19 after t
 
 Nothing here is decided. Each idea the author picks goes through a spec Q&A first (decisions in `README.md`), then its own build PR (`../README.md`, "No code before decisions"). An idea the author puts off goes to `POSTPONED.md`; one they turn down moves to **Dropped** below with the reason.
 
-An idea marked **DONE** is built and one marked **DECIDED** is decided but not built yet; `README.md` says how (the skies in 4.9, the ship in 4.10, the enemies in 4.11, the shots in 4.12, the frame in 4.13, enemy hits and deaths in 4.14). Size is the agent's rough guess: **S** small, **M** medium, **L** large. Reduced motion applies to everything that moves: it stays still, or shows its end state.
+An idea marked **DONE** is built and one marked **DECIDED** is decided but not built yet; `README.md` says how (the skies in 4.9, the ship in 4.10, the enemies in 4.11, the shots in 4.12, the frame in 4.13, enemy hits and deaths in 4.14, the HUD in 4.16). Size is the agent's rough guess: **S** small, **M** medium, **L** large. Reduced motion applies to everything that moves: it stays still, or shows its end state.
 
 ## Status
 
@@ -16,6 +16,7 @@ An idea marked **DONE** is built and one marked **DECIDED** is decided but not b
 | F (35 to 37), shots | Decided 2026-12-21 (`README.md` 4.12): glow, muzzle flash, and colour and shape by the shot upgrades (37 widened by the author to all shot upgrades); from a prototype of three shot styles the author picked A (amber → gold → white-hot); built 2026-12-21 |
 | A (1 to 9), frame | Decided 2026-12-21 (`README.md` 4.13): all nine, layout C from a prototype (a row under the top bar: lamps, counter, bar gauge); lamps replace the HUD's armour squares, the counter replaces the top bar's years; an engine hook first, then the build. **Built** 2026-12-21 |
 | I (54 to 60), enemy hits and deaths | Decided 2026-12-21 (`README.md` 4.14): 55, 56, 57 and 60 taken; 54 folded into the shield's crack flash; 59 dropped; 58 postponed. From a prototype of three death styles the author picked B (soft burst); **Built** 2026-12-21 (55, 56, 57 and 60) |
+| C (19 to 23), HUD | Decided 2026-12-22 (`README.md` 4.16): 19 covered by the frame's armour lamps; 20 a timer bar along the top, 21 upgrade icons with counts, 22 a sliding striped banner, 23 a heartbeat vignette at 1 armour; a prototype of three styles (A clean, B stencil, C holo) first |
 | The postponed ideas (below) | Their trigger, the next playtest, has come; the author's call is still open, except P2 and P3, taken out of waiting on 2026-12-21 (35, 55) |
 | Everything else | Not picked yet |
 
@@ -58,11 +59,11 @@ The panel layout is the shared shell's (`engine/shell.js`) and the same for ever
 18. **S** The best score shown as a framed medal or ribbon.
 
 ## C. HUD
-19. **S** Armour as shield pips or hex plates instead of text.
-20. **S** The tour timer as an emptying arc, or a thin bar along the top.
-21. **S** The upgrades taken, as small icons in a corner.
-22. **S** The tour banner ("Tour 3", "Stasis field") slides in with stencil text and stripes.
-23. **S** At 1 armour, a red edge vignette that beats slowly like a heartbeat.
+19. **DONE** (by the frame's lamps, 4.13) **S** Armour as shield pips or hex plates instead of text.
+20. **DECIDED** **S** The tour timer as an emptying arc, or a thin bar along the top.
+21. **DECIDED** **S** The upgrades taken, as small icons in a corner.
+22. **DECIDED** **S** The tour banner ("Tour 3", "Stasis field") slides in with stencil text and stripes.
+23. **DECIDED** **S** At 1 armour, a red edge vignette that beats slowly like a heartbeat.
 
 ## D. Player ship / fighting suit
 24. **DONE** **M** A real silhouette instead of the disc: a top-down fighting suit or small ship with a clear nose.
