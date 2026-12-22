@@ -8,8 +8,7 @@ This README says what the game is **now**. How each part was decided and built (
 |---|---|
 | `README.md` | The game as it is: design, looks, tuning map, playtest log, tests, sound, architecture |
 | [`HISTORY.md`](HISTORY.md) | The decision record, round by round |
-| [`VISUAL-IDEAS.md`](VISUAL-IDEAS.md) | The numbered list of visual ideas (2026-12-19) and which are done |
-| [`POSTPONED.md`](POSTPONED.md) | Ideas the author put off, with their return triggers |
+| [`IDEAS.md`](IDEAS.md) | Every idea, numbered, in parent groups (visual, gameplay, controls, sound): which are done, open, postponed (with return triggers) or dropped |
 | [`GLOSSARY.md`](GLOSSARY.md) | The player-facing words |
 
 ## 1. Overview
@@ -179,7 +178,7 @@ Built 2026-12-21, style B (soft burst). Record: `HISTORY.md` 4.14.
 - **Hit-stop (60):** a kill freezes the whole game for 2/60 s, none within 0.3 s of the last; none with reduced motion and none in tests (the `hitStop: false` test option).
 - **Reduced motion:** only a 0.2 s fade.
 - A surviving hit shows only the shield's crack (4.11). A jump clears the field without bursts; bursts already going finish under the jump card. Blade kills look the same.
-- **Not taken:** idea 59 dropped, idea 58 postponed (`POSTPONED.md`).
+- **Not taken:** idea 59 dropped, idea 58 postponed (`IDEAS.md`).
 - `scenes/deaths.js` (`makeDeath`, `drawDeath`), `hitstop.js`.
 
 ### 4.15 Longer runs
