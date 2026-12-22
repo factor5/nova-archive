@@ -205,7 +205,7 @@ Built 2026-12-22, style A (hard metal). Record: `HISTORY.md` 4.17. Looks only: n
 
 - **Plates are the armour points (30):** the flank plates show the armour points left, as the frame's lamps do: one mirrored pair per point, up to 5 pairs from nose to tail, placed by hand per ship (`plates` in `scenes/ships.js`), so a run starts with 3 pairs. Pale metal edged in the ship's trim, with two rivets and a thin highlight. They no longer count the armour upgrades taken.
 - **Which plate breaks:** the rearmost pair, so the plates empty from the tail towards the nose. A lost pair leaves a dark bolted mount; a spot beyond the most armour the run has had shows nothing.
-- **Fragments (31):** on each armour hit, the run's last included, the broken pair flies off: a white-to-amber flash, sharp shards and hot streaks on each flank.
+- **Fragments (31):** on each armour hit the broken pair flies off: a white-to-amber flash, sharp shards and hot streaks on each flank. On the run's last hit the pair breaks off, but the game-over screen stops the field on that frame, so its pieces show just breaking off, behind the panel (`HISTORY.md` 4.17, choice 2).
 - **Hex shimmer (32):** during the hurt grace a pale amber hex lattice flickers over the ship, a brighter band sweeping across it twice, in place of the old blink; the glow stays.
 - **Sparks at 1 armour (33):** hot streaks spit now and then from a bare mount while armour is 1, whenever the ship is drawn (play and travel), the same in a stasis tour; they stop on pause. No smoke.
 - **Lock-on (34):** after the +1 armour upgrade the new pair slides in from outside the flanks when travel starts, then clamps with a white flash and two bracket marks.

@@ -101,15 +101,16 @@ export function drawBits(under, top, glow, bits, A) {
     if (p.kind === 'shard') {
       const c = Math.cos(p.a) * p.size, s = Math.sin(p.a) * p.size;
       const pts = p.pts.map(([x, y]) => ({x: p.x + x * c - y * s, y: p.y + x * s + y * c}));
-      under.fillStyle(mix(ARMOUR.metal, ARMOUR.rivet, 0.25 + 0.3 * (1 - f)), Math.min(1, f * 1.6)); under.fillPoints(pts, true);
-      under.lineStyle(A.shards.line, ARMOUR.white, 0.6 * f); under.strokePoints(pts, true, true);
+      const D = A.shards;
+      under.fillStyle(mix(ARMOUR.metal, ARMOUR.rivet, D.dark[0] + D.dark[1] * (1 - f)), Math.min(1, f * D.fade)); under.fillPoints(pts, true);
+      under.lineStyle(D.line, ARMOUR.white, D.lineA * f); under.strokePoints(pts, true, true);
     } else if (p.kind === 'streak') {
       const W = A.streaks;
-      top.lineStyle(W.w, mix(ARMOUR.white, ARMOUR.sparkCool, 1 - f), Math.min(1, f * 1.5));
+      top.lineStyle(W.w, mix(ARMOUR.white, ARMOUR.sparkCool, 1 - f), Math.min(1, f * W.fade));
       top.lineBetween(p.x, p.y, p.x - p.vx * W.len, p.y - p.vy * W.len);
     } else if (p.kind === 'flash') {
-      glow(p.x, p.y, A.flash.r, ARMOUR.flashEdge, 0.6 * f);
-      glow(p.x, p.y, A.flash.r / 2, ARMOUR.white, f);
+      glow(p.x, p.y, A.flash.r, ARMOUR.flashEdge, A.flash.edgeA * f);
+      glow(p.x, p.y, A.flash.r * A.flash.core, ARMOUR.white, f);
     }
   }
 }
@@ -133,8 +134,8 @@ export function paintShimmer(ctx, A, band) {
   ctx.save();
   ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.clip();
   if (band == null) {
-    ctx.strokeStyle = col(0.55); ctx.lineWidth = H.line; ctx.stroke(lattice);
-    ctx.strokeStyle = col(0.8); ctx.lineWidth = H.ring; ctx.beginPath(); ctx.arc(0, 0, R - H.ring, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = col(H.latticeA); ctx.lineWidth = H.line; ctx.stroke(lattice);
+    ctx.strokeStyle = col(H.ringA); ctx.lineWidth = H.ring; ctx.beginPath(); ctx.arc(0, 0, R - H.ringIn, 0, Math.PI * 2); ctx.stroke();
   } else {
     const B = H.band, g = ctx.createLinearGradient(band - B.w, 0, band + B.w, 0);
     g.addColorStop(0, col(0)); g.addColorStop(0.5, col(B.a)); g.addColorStop(1, col(0));
