@@ -180,6 +180,17 @@ export const C = {
     mark: 0.15,                      // every alpha x (1 + this per mark above Mk I)
     hitStop: {seconds: 2 / 60, gap: 0.3},   // the whole game freezes this long on a kill; none within gap of the last one
   },
+  /* The HUD (README 4.16, style B, scenes/hud.js), in CSS pixels and seconds of play time. Its colours are in scenes/look.js (HUD). */
+  hud: {
+    bar: 5, track: 7,                // the timer bar along the top edge, on its dark track
+    notchEvery: 5, notch: 2,         // a dark notch this wide every this many seconds
+    lateSeconds: 5,                  // the bar turns white for the tour's last seconds
+    textScale: 1.15, outline: 3,     // the stencil text: times the old sizes, and its dark outline
+    icon: 15, iconGap: 20, glyph: 0.62, glyphLine: 1.6, plateLine: 1.5, count: 10,   // the upgrade icons: plate, spacing, glyph
+    banner: {h: 64, stripe: 9, middle: 44, size: 22, stasisSize: 20, subSize: 10, slide: 0.3},   // slides in, fades out over slide
+    heart: {inner: 0.32, every: 1, second: 0.24, secondAt: 0.65, beatWidth: 0.07,   // the vignette at 1 armour: a double thump
+      low: 0.16, high: 0.5, still: 0.28, fade: 0.4, edge: 3, edgeGain: 1.6},
+  },
   /* The frame (README 4.13, frame.js): how long its reactions last and the gauge's steps. Its sizes, colours and the speeds
      of its belt and spirals are in frame.css. */
   frame: {
