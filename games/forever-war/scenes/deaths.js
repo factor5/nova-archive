@@ -6,8 +6,8 @@
    show as the halves reach them (the field holds them back). Size by the
    hit circle; a later mark only slightly brighter. With reduced motion only the killed enemy fading out. Everything in a death
    is fixed at its start from its own looks generator. Sizes and times in ../tuning.js (C.death), colours in look.js (DEATH).
-   Phaser is never imported: the field passes in its Graphics, drawn on with the shared pen (pen.js), and its own soft glows
-   (the shared glow texture, from a pool of its own). The hit-stop's clock is the glue's (../hitstop.js). */
+   Phaser is never imported: the field passes in its Graphics, drawn on with the shared pen (pen.js), its own soft glows
+   (the shared glow texture, from a pool of its own) and the killed enemy's painting (enemies.js, with depth: README 4.11). The hit-stop's clock is the glue's (../hitstop.js). */
 import {DEATH, C as COL, looks, mix} from './look.js';
 import {pen} from './pen.js';
 import {drawEnemy, BUBBLE} from './enemies.js';
@@ -20,8 +20,8 @@ const ngon = (n, r, rot = 0) => Array.from({length: n}, (_, i) => [Math.cos(rot 
 const between = ([a, b], u) => a + (b - a) * u;
 
 /* A death that starts at play time t. o: the enemy as it died: {id, kind, family, r (its hit circle), x, y, a (the way it
-   faced), aim (a ranged one's barrel), mk, P (its mark and palette), shield (its bubble: 2 whole, 1 cracked, 0 none), crackAge,
-   seed (the run's), to (a splitter's: where its two pieces appear, [x, y] each)}. */
+   faced), aim (a ranged one's barrel), mk, step, P (its mark, colour step and palette), shield (its bubble: 2 whole, 1
+   cracked, 0 none), crackAge, seed (the run's), to (a splitter's: where its two pieces appear, [x, y] each)}. */
 export function makeDeath(o, t, K) {
   const r = looks((o.seed ^ Math.imul(o.id + 1, 0x9e3779b1)) | 0), sc = o.r / 9, F = K.frag, Pf = K.puff;
   const d = {...o, t0: t, sc, b: 1 + K.mark * o.mk, frags: [], puffs: [], shards: [], cells: [], to: o.to || []};
@@ -62,11 +62,12 @@ function fragment(f, family, kind, s, P) {
   }
 }
 
-/* Draw death d at play time t on g; glow(x, y, r, colour, alpha) is the field's soft glow. still: reduced motion. EK: C.enemy.
-   Returns false once it is over, so the field can drop it. */
-export function drawDeath(g, d, t, glow, still, K, EK) {
-  const age = t - d.t0, {P, b} = d, R0 = d.r;
-  const enemy = (o = {}) => drawEnemy(g, d.family, d.kind, {r: d.r, x: d.x, y: d.y, a: d.a, mk: d.mk, P, t, seed: 0, still: true,
+/* Draw death d at play time t on out: {g, the field's Graphics for the deaths; glow(x, y, r, colour, alpha), its soft glow;
+   sprite, its painted enemies (enemies.js drawEnemy)}. still: reduced motion. EK: C.enemy. Returns false once it is over, so
+   the field can drop it. */
+export function drawDeath(out, d, t, still, K, EK) {
+  const age = t - d.t0, {P, b} = d, R0 = d.r, {g, glow} = out;
+  const enemy = (o = {}) => drawEnemy(out, d.family, d.kind, {r: d.r, x: d.x, y: d.y, a: d.a, mk: d.mk, step: d.step, P, t, seed: 0, still: true,
     aim: d.aim, shield: d.shield, crackAge: d.crackAge + age, ...o}, EK);
   if (still) {   // reduced motion: the enemy fades out where it died, nothing else
     if (age >= K.fade) return false;

@@ -26,6 +26,9 @@
    Graphics.
    The shots (README 4.12, scenes/shots.js): amber to white-hot by the shot upgrades taken, thicker with damage, longer with
    pierce, each with a soft glow, and a muzzle flash at each barrel tip when the rifle fires.
+   Round 2, enemies with depth (strong): each enemy's still layers and parts are painted once into canvas textures and shown
+   as images from a pool (enemySprite), the glows of its lights as added glow images from another, and its lights' dots on
+   the enemies' own Graphics; the shots draw over them on theirs.
    Enemy deaths (README 4.14, scenes/deaths.js): each kill the glue hands over (view.kills) becomes a soft burst drawn over the
    enemies and shots, from the enemy's marks as it died (the way it faced, its barrel, its shield); they run on play time, so
    they freeze on pause and in a hit-stop, and finish under the jump card. */
@@ -35,7 +38,7 @@ import {rgba, paintStar, starExtent, paintPlanet, planetExtent, paintCollapsar, 
 import {glowOf, barrelTips, hullName, paintHull, turretName, paintTurret, turretAt, paintFlame, flames, drawNozzles, drawGuns,
   drawGunLights, HULL_REACH, TURRET_REACH, FLAME_LEN, FLAME_PAD} from './ships.js';
 import {shotLook, drawShot, drawFlash} from './shots.js';
-import {drawEnemy, palette, markOf} from './enemies.js';
+import {drawEnemy, palette, markOf, colourStep} from './enemies.js';
 import {makeDeath, drawDeath} from './deaths.js';
 
 const T = S.tuning;
@@ -55,6 +58,9 @@ const STRIKE_POOL = 160;
 /* Enemy deaths (README 4.14) draw their soft glows from a pool of their own, over the enemies and shots: a death takes up to 9
    (its flash, the ring's glow, 6 puffs, a splitter's seam), so this holds about seven at once; past it a glow is skipped. */
 const DEATH_POOL = 64;
+/* Enemies with depth (README 4.11 round 2): their painted layers and parts, and the glows of their lights, are images from
+   pools that start this big and grow when a frame needs more. */
+const ENEMY_POOL = 64;
 /* A warning's arc is drawn as this many straight steps. */
 const ARC_STEPS = 3;
 /* A number from 0 to 1 for puff i of a strike with this seed, the same every frame (looks only). */
@@ -118,9 +124,23 @@ export function fieldScene(Phaser, view) {
       this.strikeLo = 0; this.strikeHi = STRIKE_POOL; this.strikeTick = 0;   // the pool's smoke from the bottom, fire from the top
       this.strikeMarks = new Map();   // each strike's looks by when it showed: colour, seed, place and age, kept while its smoke fades
       this.g = this.add.graphics();
-      // enemy deaths, over the field's Graphics: their glows, then their rings and fragments
+      // the enemies (README 4.11 round 2), over the field's Graphics: their painted layers and parts, the glows of their
+      // lights (added), and on their own Graphics the lights' dots, the cores and the warning's tip; then the shots over them
+      const ADD = Phaser.BlendModes.ADD;
+      this.enemySprites = this.pool(ENEMY_POOL, () => this.add.image(0, 0, '__DEFAULT'));
+      this.enemyGlows = this.pool(ENEMY_POOL, () => this.add.image(0, 0, 'lt-glow').setBlendMode(ADD));
+      this.enemyTop = this.add.graphics();
+      this.enemyKeys = new Set();   // the enemies' painted textures, dropped when the family, colour step or field's size changes
+      this.enemyOut = {g: this.enemyTop, glow: (x, y, r, c, a) => this.enemyGlow(x, y, r, c, a),
+        sprite: (...args) => this.enemySprite(this.enemySprites, ...args)};
+      this.shotG = this.add.graphics();
+      // enemy deaths, over the enemies and shots: their glows, the killed enemy's painting (a splitter's halves, a fading enemy),
+      // then their rings and fragments
       this.deathGlows = Array.from({length: DEATH_POOL}, () => this.add.image(0, 0, 'lt-glow').setVisible(false));
+      this.deathSprites = this.pool(8, () => this.add.image(0, 0, '__DEFAULT'));
       this.deathG = this.add.graphics();
+      this.deathOut = {g: this.deathG, glow: (x, y, r, c, a) => this.deathGlow(x, y, r, c, a),
+        sprite: (...args) => this.enemySprite(this.deathSprites, ...args)};
       this.deaths = [];
       // the ship (README 4.10 round 2): its glow over the field (so it is always easy to find), then its flames (each a bloom
       // and the shared flame texture, added), the nozzles, the hull's painting, the nav lights' halos, the nav lights and
@@ -132,7 +152,6 @@ export function fieldScene(Phaser, view) {
         paintFlame(ctx, view.look.ship);
         tex.refresh();
       }
-      const ADD = Phaser.BlendModes.ADD;
       this.flameImgs = [0, 1].map(() => ({bloom: this.add.image(0, 0, 'lt-glow').setBlendMode(ADD).setVisible(false),
         flame: this.add.image(0, 0, 'lt-flame').setOrigin(FLAME_LEN / (FLAME_LEN + FLAME_PAD), 0.5).setBlendMode(ADD).setVisible(false)}));
       this.shipUnder = this.add.graphics();
@@ -154,6 +173,7 @@ export function fieldScene(Phaser, view) {
         for (const k of this.nebulaKeys) this.textures.remove(k);
         for (const k of this.baked.keys()) this.textures.remove(k);
         for (const k of this.shipKeys) this.textures.remove(k);
+        for (const k of this.enemyKeys) this.textures.remove(k);
       });
     }
 
@@ -170,6 +190,8 @@ export function fieldScene(Phaser, view) {
       cam.setScroll(ox, oy);
 
       g.clear(); this.skyG.clear(); this.shipUnder.clear(); this.shipG.clear(); this.shipTop.clear(); this.deathG.clear();
+      this.enemyTop.clear(); this.shotG.clear();
+      for (const p of [this.enemySprites, this.enemyGlows, this.deathSprites]) p.used = 0;
       this.glowsUsed = 0;
       const fight = s.mode === 'fight', dt = view.stopped() ? 0 : delta / 1000 * this.time.timeScale;   // nothing turns in a hit-stop
       if (!(s.stasis && fight) && !view.reducedMotion) this.drift += dt;
@@ -187,21 +209,22 @@ export function fieldScene(Phaser, view) {
         g.fillStyle(C.warn, 1); g.fillCircle(b.x, b.y, 3.5);
       }
       this.frame++;
-      const EK = view.look.enemy, look = {mk: markOf(s.years, EK), P: palette(s.years, EK)};
+      const EK = view.look.enemy, step = colourStep(s.years, EK), look = {mk: markOf(s.years, EK), step, P: palette(s.years, EK, step)};
+      this.enemyTextures(step);
       this.died(s, view.kills.splice(0), look);   // before the marks of the enemies gone this frame are dropped
       for (const e of s.enemies) this.enemy(g, s, e, t, look);
       for (const [id, m] of this.marks) if (m.seen !== this.frame) this.marks.delete(id);
       // the shots (README 4.12): coloured by the shot upgrades taken, shaped by damage and pierce, each with a soft glow
       const SK = view.look.shot, shot = shotLook(s.upgrades, SK);
-      for (const b of s.shots) drawShot(g, b.x, b.y, b.vx, b.vy, shot, SK);
+      for (const b of s.shots) drawShot(this.shotG, b.x, b.y, b.vx, b.vy, shot, SK);
       this.deathGlowsUsed = 0;
-      const glow = (x, y, r, c, a) => this.deathGlow(x, y, r, c, a);
-      this.deaths = this.deaths.filter(d => drawDeath(this.deathG, d, t, glow, view.reducedMotion, view.look.death, EK));
+      this.deaths = this.deaths.filter(d => drawDeath(this.deathOut, d, t, view.reducedMotion, view.look.death, EK));
       for (let i = this.deathGlowsUsed; i < DEATH_POOL; i++) this.deathGlows[i].setVisible(false);
+      for (const p of [this.enemySprites, this.enemyGlows, this.deathSprites]) for (let i = p.used; i < p.imgs.length; i++) p.imgs[i].setVisible(false);
       const p = s.player;
       if (s.swungAt != null) {
         const f = 1 - (t - s.swungAt) / view.look.swingShow;
-        if (f > 0) { g.lineStyle(3 + 4 * f, C.player, f); g.strokeCircle(p.x, p.y, S.reach(s)); }
+        if (f > 0) { this.shotG.lineStyle(3 + 4 * f, C.player, f); this.shotG.strokeCircle(p.x, p.y, S.reach(s)); }
       }
       // the player's ship: blinks while the armour recovers from a hit; shown in a fight and while travelling
       this.steer(s, dt);
@@ -646,7 +669,7 @@ export function fieldScene(Phaser, view) {
        came in (the warp-in grows its drawing and shows a ripple there; a splitter's piece comes from a kill and shows at once),
        a ranged one's hull heading (the way it came in) and barrel angle (turned to the player at C.enemy.barrelTurn), and when
        its shield cracked. The rules do not wait for the warp-in: the enemy can be shot from its first frame. */
-    enemy(g, s, e, t, {mk, P}) {
+    enemy(g, s, e, t, {mk, step, P}) {
       const K = view.look.enemy, still = view.reducedMotion, a = Math.atan2(s.player.y - e.y, s.player.x - e.x);
       let m = this.marks.get(e.id);
       if (!m) { m = {born: e.kind === 'piece' ? -Infinity : t, x: e.x, y: e.y, hd: a, aim: a, at: t, crack: null}; this.marks.set(e.id, m); }
@@ -671,14 +694,14 @@ export function fieldScene(Phaser, view) {
       }
       m.at = t;
       const seed = (e.id * 2.399) % 9;   // its own phase for the alive motion (the golden angle spreads them apart)
-      drawEnemy(g, view.family, e.kind, {r: e.r, x: e.x, y: e.y, a: face, k, mk, P, t, seed, still, aim, warn,
+      drawEnemy(this.enemyOut, view.family, e.kind, {r: e.r, x: e.x, y: e.y, a: face, k, mk, step, P, t, seed, still, aim, warn,
         shield: e.kind === 'shielded' ? e.hp : 0, crackAge: m.crack == null ? Infinity : t - m.crack, fade: t < (m.showAt ?? -Infinity) ? 0 : 1}, K);
     }
 
     /* The kills since the last frame (the glue's killed events, with the play time each came at) become deaths, each from its
        enemy's marks as it died: the way it faced and a ranged one's barrel, and whether its shield had cracked; a splitter's
        death also gets where its pieces appear, whose marks are made here so they show only once its halves reach them. */
-    died(s, kills, {mk, P}) {
+    died(s, kills, {mk, step, P}) {
       const K = view.look.death;
       for (const e of kills) {
         const m = this.marks.get(e.enemy) || {}, ranged = e.kind === 'ranged' && m.hd != null, cracked = m.crack != null;
@@ -687,10 +710,57 @@ export function fieldScene(Phaser, view) {
         for (const q of pieces) this.marks.set(q.id, {born: -Infinity, x: q.x, y: q.y, hd: 0, aim: 0, at: e.t, crack: null,
           showAt: view.reducedMotion ? -Infinity : e.t + K.split.seconds * K.split.pieces});
         this.deaths.push(makeDeath({id: e.enemy, kind: e.kind, family: view.family, r: T[e.kind].r, x: e.x, y: e.y,
-          a: ranged ? m.hd : Math.atan2(s.player.y - e.y, s.player.x - e.x), aim: ranged ? m.aim - m.hd : 0, mk, P, seed: view.seed,
+          a: ranged ? m.hd : Math.atan2(s.player.y - e.y, s.player.x - e.x), aim: ranged ? m.aim - m.hd : 0, mk, step, P, seed: view.seed,
           shield: e.kind === 'shielded' ? (cracked ? 1 : 2) : 0, crackAge: cracked ? e.t - m.crack : Infinity,
           to: pieces.map(q => [q.x, q.y])}, e.t, K));
       }
+    }
+
+    /* A pool of images made by make, n to start with, in the display list where it is made; grown in place (pooled()). */
+    pool(n, make) {
+      const imgs = Array.from({length: n}, () => make().setVisible(false));
+      return {imgs, used: 0, make, end: this.add.image(0, 0, '__DEFAULT').setVisible(false)};   // end: never shown, marks its place
+    }
+    /* The pool's next image this frame: a new one, put just under the pool's end, once all are used. */
+    pooled(p) {
+      if (p.used === p.imgs.length) {
+        const img = p.make();
+        this.children.moveBelow(img, p.end);
+        p.imgs.push(img);
+      }
+      return p.imgs[p.used++];
+    }
+
+    /* The enemies' textures (README 4.11 round 2) are kept for the run's family, this colour step and the field's size, and
+       dropped when one of them changes (a death of the last step paints its own again). */
+    enemyTextures(step) {
+      const tag = `${view.family}-${step}@${this.cameras.main.zoom.toFixed(3)}`;
+      if (tag === this.enemyTag) return;
+      for (const k of this.enemyKeys) this.textures.remove(k);
+      this.enemyKeys.clear();
+      this.enemyTag = tag;
+    }
+    /* An enemy's painted layer or part from pool p (enemies.js drawEnemy's out.sprite): the texture named name, painted by
+       paint into a square reaching E from its centre (enemy units, at the camera's pixels per world unit) the first time it
+       is needed, shown at (x, y) turned by a, scaled by k, at alpha al. */
+    enemySprite(p, name, E, paint, x, y, a, k, al) {
+      if (al <= 0 || k <= 0) return;
+      const px = this.cameras.main.zoom, key = `lt-en-${name}@${px.toFixed(3)}`;
+      if (!this.textures.exists(key)) {
+        const n = Math.max(1, Math.ceil(2 * E * px)), tex = this.textures.createCanvas(key, n, n), ctx = tex.getContext();
+        ctx.setTransform(n / (2 * E), 0, 0, n / (2 * E), n / 2, n / 2);
+        paint(ctx, n / (2 * E));
+        tex.refresh();
+        this.enemyKeys.add(key);
+      }
+      const img = this.pooled(p);
+      if (img.texture.key !== key) img.setTexture(key);
+      img.setPosition(x, y).setRotation(a).setDisplaySize(2 * E * k, 2 * E * k).setAlpha(Math.min(1, al)).setVisible(true);
+    }
+    /* A soft glow of an enemy's light, added. */
+    enemyGlow(x, y, r, c, a) {
+      if (a <= 0 || r <= 0) return;
+      this.pooled(this.enemyGlows).setPosition(x, y).setDisplaySize(r * 2, r * 2).setTint(c).setAlpha(Math.min(1, a)).setVisible(true);
     }
 
     /* One soft glow for the deaths; none once their pool is used up. */
