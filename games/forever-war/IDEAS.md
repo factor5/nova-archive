@@ -20,7 +20,7 @@ Every idea for Long Tour that is not built yet, and those that are, in one place
 | B (10 to 18), menus and panels | Not picked yet |
 | C (19 to 23), HUD | All built 2026-12-22, style B (4.16); 19 by the frame's armour lamps |
 | D (24 to 29), player ship | All built 2026-12-20, with 45; depth (style B) 2026-12-21 (4.10) |
-| E (30 to 34), armour | All decided 2026-12-22 (4.17): the plates are the armour points; a prototype of two styles next |
+| E (30 to 34), armour | All decided 2026-12-22 (4.17): the plates are the armour points; style A (hard metal) picked from the prototype |
 | F (35 to 41), guns and shots | 35 to 37 built 2026-12-21, style A (4.12); 38 to 41 not picked yet |
 | G (42 to 45), blade and stasis | 45 built with the ship (4.10); 42 to 44 not picked yet |
 | H (46 to 53), enemies | All built 2026-12-20; depth (strong) 2026-12-22 (4.11) |
