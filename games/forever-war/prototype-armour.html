@@ -1,0 +1,759 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway (branch prototype/long-tour-armour, never merged). Question: how should armour look on Long Tour's
+     ship (README 4.17: ideas 30 to 34)? Two styles, switchable with ?variant=A|B or the switch at the bottom:
+       A  Hard metal:   riveted plates, a bare bolted mount when lost, sharp spinning shards, a crisp hex lattice, hot
+                        spark streaks, a plate that slides in and clamps with a white flash
+       B  Soft energy:  glowing plate segments, a faint outline when lost, soft glowing motes, a soft hex bubble that
+                        fades, drifting embers, a segment that fades in from white with a soft ring
+     Decided rules shown in both: one mirrored plate pair per armour point, up to 5 pairs from nose to tail (3 at the start);
+     the rearmost pair breaks first; a lost pair leaves a mount, a slot beyond the most armour of the run shows nothing; the
+     last pair also breaks on the killing hit; a hex shimmer replaces the blink during the 1 s hurt grace (the glow stays),
+     never teal; sparks at 1 armour, stopping on pause; +1 armour locks a pair on with a flash (in the game, when travel
+     starts); reduced motion: no flying pieces or sparks, mounts and new plates at once, a still shimmer.
+     Views: Compare (both styles side by side, close-up, with a game-size copy in the corner) and Field (one style at game
+     size: drag to fly). The ship is drawn in style B photographic (README 4.10), copied from prototype/long-tour-ship-depth.
+     The five plate spots are spread along the line through each design's two plate spots (the build places them by hand).
+     Canvas 2D, not Phaser. Sizes, counts and timings are first guesses. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Long Tour armour styles</title>
+<style>
+  :root{color-scheme:dark;--bg:#0e121a}
+  html,body{margin:0;height:100%;background:var(--bg);color:#e8eaee;font:12px monospace;overflow:hidden;touch-action:none}
+  #bar{position:fixed;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:4px;padding:calc(6px + env(safe-area-inset-top,0px)) 6px 6px;background:#1a1f29cc;z-index:2}
+  #bar button{font:12px monospace;background:#262c38;color:#e8eaee;border:1px solid #4a5262;border-radius:6px;padding:6px 7px;min-height:32px}
+  #bar button.on{border-color:#ffb02e;color:#ffd890}
+  #bar button.act{border-color:#ff7a5a}
+  #info{flex-basis:100%;color:#c8ccd4;padding:2px 2px 0;line-height:1.35;height:4.05em;overflow:hidden}
+  #sw{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:#f4f4f4;
+      color:#111;border-radius:999px;padding:4px;box-shadow:0 2px 10px #0008;z-index:3;font:bold 13px sans-serif}
+  #sw button{border:0;background:#111;color:#fff;border-radius:999px;width:38px;height:38px;font-size:18px}
+  #sw span{min-width:170px;text-align:center}
+  canvas{display:block;position:fixed;left:0;right:0;width:100vw}
+</style></head><body>
+<div id="bar">
+  <button id="hit" class="act">Hit</button><button id="plus" class="act">+1 armour</button><button id="one">Set 1 armour</button><button id="reset">Reset</button>
+  <button id="view"></button><button id="shipB"></button><button id="pause">Pause</button><button id="slow">Speed 1×</button>
+  <button id="stasis">Stasis</button><button id="rm">Reduced motion</button>
+  <div id="info"></div>
+</div>
+<div id="sw"><button id="prev">‹</button><span id="lab"></span><button id="fwd">›</button></div>
+<canvas id="c"></canvas>
+<script>
+/* ---------- colours (scenes/look.js) and sizes (tuning.js C.ship), copied from prototype/long-tour-ship-depth ---------- */
+const WHITE = 0xffffff, NIGHT = 0x05070b, SPACE = 0x0e121a, AMBER = 0xffb02e, THRUSTER = 0xb8d0ff, TEAL = 0x3ad6c0;
+const DEAD = 0x8a909a, DEAD_DK = 0x4a4f58;
+const K = {
+  flame: {base: 3, burn: 11, perSpeed: 0.15, w: 1.6, wPerSpeed: 0.4, flicker: 0.24, flickerSpeed: 37}, steps: 3,
+  barrel: {len: 5, perPierce: 1.3, w: 1, perDamage: 0.35, spread: 0.18, base: 2.2, basePerDamage: 0.2, point: 1, pointPerPierce: 0.3,
+           light: 0.4, lightGap: 0.8},
+  fin: 2.2, plate: [4, 1.8], plateBack: 4, glow: {r: 20, a: 0.4}, nav: {blink: 1.6, r: 2.4, dot: 0.8},
+};
+const rgb = c => [c >> 16 & 255, c >> 8 & 255, c & 255];
+const css = (c, a = 1) => { const [r, g, b] = rgb(c); return `rgba(${r},${g},${b},${a})`; };
+const mix = (a, b, t) => { const p = rgb(a), q = rgb(b); return p.reduce((s, v, i) => s << 8 | Math.round(v + (q[i] - v) * t), 0); };
+const grey = c => { const [r, g, b] = rgb(c), l = Math.round(0.3 * r + 0.59 * g + 0.11 * b); return l << 16 | l << 8 | l; };
+const toned = (c, k) => k ? mix(c, grey(c), k) : c;
+
+/* ---------- the four looks ----------
+   tone: how far hull colours are mixed to their own grey (trim, amber, glass and lights keep theirs). lit: the light-to-shadow
+   gradient across a shape, along the light ([position, colour, alpha]). round: a fuselage's roundness across its width (dark
+   at the sides, a ridge towards the light). edge: dark bands inside a shape's edge ([width, alpha] in world units). spec:
+   the highlight ([radius as a share of the shape, alpha]). rim: the lit-side edge light ([width, alpha]). panels: panel
+   lines. lineHi: the highlight on barrels and trim. outline: the design's own outline ([width share, alpha]). glow: the
+   ship's glow. */
+const VARIANTS = {
+  T: {name: 'Today', flat: true, info: 'flat fills and hard outlines, as the game draws them now'},
+  A: {name: 'A · Clean', tone: 0.2, lit: [[0, WHITE, 0.3], [0.5, WHITE, 0], [1, NIGHT, 0.45]], round: [0.25, 0.12],
+      edge: [[0.7, 0.22]], spec: [0.5, 0.22], rim: [0.7, 0.45], panels: false, lineHi: 0.25, outline: [0.75, 0.85],
+      glow: {r: 20, a: 0.35}, info: 'soft shading, a light-to-shadow gradient, a glossy canopy, toned down about 20 %'},
+  B: {name: 'B · Photographic', tone: 0.4,
+      lit: [[0, WHITE, 0.38], [0.22, WHITE, 0.06], [0.42, NIGHT, 0.12], [0.55, WHITE, 0.1], [1, NIGHT, 0.62]], round: [0.4, 0.2],
+      edge: [[1.2, 0.18], [0.5, 0.3]], spec: [0.28, 0.5], rim: [0.45, 0.75], panels: true, lineHi: 0.4, outline: [0.55, 0.65],
+      glow: {r: 16, a: 0.3}, info: 'metallic sheen, panel lines, a sharp highlight and rim, a white-hot flame, toned down 40 %'},
+  C: {name: 'C · Painterly', tone: 0.2, lit: [[0, WHITE, 0.22], [1, NIGHT, 0.3]], round: [0.15, 0.08],
+      edge: [[1.8, 0.1]], spec: [0.8, 0.18], rim: [1.6, 0.5], panels: false, lineHi: 0.15, outline: [0.8, 0.35], soft: true,
+      glow: {r: 26, a: 0.45}, info: 'very soft volume, a wide rim glow, few lines, toned down about 20 %'},
+};
+const VK = Object.keys(VARIANTS);
+
+/* ---------- the ten designs, copied from scenes/ships.js (nose along +x, hit circle radius 9) ---------- */
+const sym = top => [...top, ...top.slice().reverse().filter(([, y]) => y !== 0).map(([x, y]) => [x, -y])];
+const mirror = pts => pts.flatMap(([x, y]) => y ? [[x, y], [x, -y]] : [[x, y]]);
+const rect = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+const DESIGNS = [
+  {key: 'dart', name: 'Dart',
+    c: {hull: 0xf0ece2, dark: 0x9a968e, trim: 0xffb02e, glass: 0x24303f, glow: 0xffb02e, nav: [0xffb02e, WHITE]},
+    engines: [[-8, 3]], turret: [0, 0], lights: [[-8, 8]], fin: [-7, 6], plates: [[2, 3.6], [-3, 5.8]],
+    hull(d, c) {
+      d.poly(sym([[12, 0], [4, 2.6], [-4, 6.5], [-8, 8.5], [-9.5, 8], [-8, 3], [-9, 0]]), {f: c.hull, s: c.dark, lw: 0.8});
+      d.line(10, 0, -8, 0, c.trim, 1.2); d.ell(5, 0, 2.8, 1.4, {f: c.glass});
+    }},
+  {key: 'delta', name: 'Delta',
+    c: {hull: 0x5a6474, dark: 0x2e3540, trim: 0xd8dde6, glass: 0xb8d0ff, glow: 0xb8d0ff, nav: [0xffb02e, WHITE]},
+    engines: [[-7, 4]], turret: [-1, 0], lights: [[-8.5, 11]], fin: [-6, 4], plates: [[-1, 4], [-5, 7]],
+    hull(d, c) {
+      d.poly(sym([[12, 0], [-8.5, 11.5], [-9.5, 10], [-7, 4], [-8, 0]]), {f: c.hull, s: c.trim, lw: 1});
+      d.line(11, 0, -6, 0, c.dark, 2); d.ell(5, 0, 2.6, 1.3, {f: c.glass});
+    }},
+  {key: 'wedge', name: 'Wedge',
+    c: {hull: 0x2c323c, dark: 0x1a1e25, trim: 0xa8c4ec, glass: 0xa8c4ec, glow: 0x9cc4ff, nav: [WHITE, WHITE]},
+    engines: [[-8, 2.5]], turret: [0, 0], lights: [[-9, 9.5]], fin: [-6, 7], plates: [[1, 4], [-4, 6.5]],
+    hull(d, c) {
+      d.poly(sym([[12, 0], [-3, 8], [-10, 10], [-7, 4], [-9, 0]]), {f: c.hull, s: c.trim, lw: 1});
+      d.line(12, 0, -3, 4.5, c.trim, 0.6, 0.7); d.line(12, 0, -3, -4.5, c.trim, 0.6, 0.7); d.line(-3, 4.5, -3, -4.5, c.trim, 0.6, 0.7);
+      d.poly([[7, 0], [3, 1.6], [3, -1.6]], {f: c.glass});
+    }},
+  {key: 'twin', name: 'Twin',
+    c: {hull: 0xdfe8f4, dark: 0x7a8aa0, trim: 0xffb02e, glass: 0x24303f, glow: 0xb8d0ff, nav: [0xffb02e, WHITE]},
+    engines: [[-10, 6]], turret: [1, 0], lights: [[10, 6]], fin: [-8, 9], plates: [[3, 9], [-3, 9]],
+    hull(d, c) {
+      d.poly(rect(-6, -6, 9, 12), {f: c.dark});
+      for (const y of [6, -6]) d.ell(0, y, 10, 2.8, {f: c.hull, s: c.dark, lw: 0.8});
+      d.ell(3, 0, 5, 2.4, {f: c.hull, s: c.dark, lw: 0.8}); d.ell(5, 0, 2, 1.2, {f: c.glass});
+      d.line(9, 6, 7, 6, c.trim, 1.4); d.line(9, -6, 7, -6, c.trim, 1.4);
+    }},
+  {key: 'needle', name: 'Needle',
+    c: {hull: 0xeef2f8, dark: 0x8c98aa, trim: 0xffb02e, glass: 0x24303f, glow: WHITE, nav: [0xffb02e, WHITE]},
+    engines: [[-11, 0]], turret: [5, 0], lights: [[-3, 9]], fin: [-9, 2], plates: [[1, 1.8], [-6, 1.8]],
+    hull(d, c) {
+      d.poly([[13, 0], [9, 1.6], [-10, 1.8], [-10, -1.8], [9, -1.6]], {f: c.hull, s: c.dark, lw: 0.7});
+      d.poly(rect(-4.5, -9, 3, 18), {f: c.dark}); d.poly(rect(-4, -8.5, 2, 17), {f: c.hull});
+      d.line(-3, 1.8, -3, -1.8, c.trim, 2); d.ell(10, 0, 1.6, 0.9, {f: c.glass});
+    }},
+  {key: 'gunship', name: 'Gunship',
+    c: {hull: 0xd6cbb0, dark: 0x6e6658, trim: 0xffb02e, glass: 0x1e2630, glow: 0xffb02e, nav: [0xffb02e, WHITE]},
+    engines: [[-10, 4.5]], turret: [-1, 0], lights: [[-9, 9]], fin: [-9, 9], plates: [[3, 6.2], [-3, 9.2]],
+    hull(d, c) {
+      d.poly(sym([[11, 0], [11, 3], [6, 5], [6, 9], [-8, 9], [-10, 6], [-10, 0]]), {f: c.hull, s: c.dark, lw: 1});
+      for (let x = -7.6; x + 2 <= 6; x += 2.4) for (const k of [1, -1]) d.line(x + 1 / 3, 9 * k, x + 2, 6.5 * k, c.trim, 0.9);
+      d.poly(rect(6.5, -1.6, 3, 3.2), {f: c.glass});
+    }},
+  {key: 'swept', name: 'Swept',
+    c: {hull: 0xf0ece2, dark: 0x8a867e, trim: 0xffb02e, glass: 0x24303f, glow: 0xffb02e, nav: [0xffb02e, WHITE]},
+    engines: [[-9, 1.8]], turret: [3, 0], lights: [[3, 10.5]], fin: [-8, 3], plates: [[6, 2.2], [-2, 2.6]],
+    hull(d, c) {
+      for (const k of [1, -1]) {
+        d.poly([[-6, 2 * k], [2.5, 11 * k], [0, 11.5 * k], [-9, 3 * k]], {f: c.hull, s: c.dark, lw: 0.8});
+        d.line(2.5, 11 * k, 0.5, 11.4 * k, c.trim, 1.4);
+      }
+      d.poly(sym([[12, 0], [7, 2], [-9, 2.2], [-10, 0]]), {f: c.hull, s: c.dark, lw: 0.8}); d.ell(7, 0, 2.4, 1.1, {f: c.glass});
+    }},
+  {key: 'crescent', name: 'Crescent',
+    c: {hull: 0xa8c4e8, dark: 0x4a6080, trim: WHITE, glass: 0x1e2a3a, glow: 0xb8d0ff, nav: [0xffb02e, WHITE]},
+    engines: [[-4.5, 3]], turret: [2, 0], lights: [[-8, 11]], fin: [-5, 6], plates: [[0, 5.5], [-4, 8.5]],
+    hull(d, c) {
+      d.poly(sym([[11, 0], [8, 2.5], [4, 4.5], [-1, 7.5], [-6, 11], [-8.5, 11.5], [-6, 7], [-4, 3], [-5, 0]]), {f: c.hull, s: c.trim, lw: 0.9});
+      d.ell(6, 0, 2.4, 1.3, {f: c.glass});
+    }},
+  {key: 'pod', name: 'Pod',
+    c: {hull: 0x4c5666, dark: 0x262c36, trim: 0xe8ecf2, glass: 0xb8d0ff, glow: 0xffb02e, nav: [0xffb02e, WHITE]},
+    engines: [[-8, 3.5]], turret: [-1, 0], lights: [[-5, 7.8]], fin: [-6, 6], plates: [[3, 7.4], [-3, 7.8]],
+    hull(d, c) {
+      d.poly([[13, 0], [5, 3], [5, -3]], {f: c.trim, s: c.dark, lw: 0.8}); d.circ(-1, 0, 8, {f: c.hull, s: c.trim, lw: 1});
+      for (let i = 0; i < 6; i++) {
+        const a = i / 6 * Math.PI * 2 + 0.5, x = Math.cos(a), y = Math.sin(a);
+        d.line(-1 + x * 4, y * 4, -1 + x * 7.5, y * 7.5, c.dark, 1);
+      }
+      d.circ(11.5, 0, 0.9, {f: AMBER});
+    }},
+  {key: 'vector', name: 'Vector',
+    c: {hull: 0x0e121a, dark: 0x0e121a, trim: 0xf0ece2, glass: 0xffb02e, glow: 0xf0ece2, nav: [0xffb02e, WHITE], vector: true},
+    engines: [[-8, 3]], turret: [0, 0], lights: [[-9, 9]], fin: [-7, 6], plates: [[2, 4], [-3, 6.5]],
+    hull(d, c) {
+      const s = sym([[12, 0], [-9, 9.5], [-6, 3], [-8, 0]]);
+      d.poly(s, {s: c.trim, lw: 3, sa: 0.25});
+      d.poly(s, {f: c.hull, fa: 0.85, s: c.trim, lw: 1.3});
+      d.line(12, 0, -6, 3, c.trim, 0.6); d.line(12, 0, -6, -3, c.trim, 0.6);
+    }},
+];
+
+/* ---------- the styled pen: the same calls as scenes/pen.js, painted in look V ----------
+   ctx is already in world units with the ship's origin at (0, 0). Each pen sits at (ox, oy) turned by a; light is the world
+   angle the light comes from, so inside a pen the light's direction is light - a. pxu: canvas pixels per world unit (for
+   blurs, which canvas does not scale). */
+function stylePen(ctx, V, c, light, pxu) {
+  const at = (ox, oy, a) => {
+    const la = light - a, L = [Math.cos(la), Math.sin(la)];
+    const cs = Math.cos(a), sn = Math.sin(a);
+    const P = (x, y) => ({x: ox + x * cs - y * sn, y: oy + x * sn + y * cs});
+    const local = f => { ctx.save(); ctx.translate(ox, oy); ctx.rotate(a); f(); ctx.restore(); };
+    const polyPath = pts => { const p = new Path2D(); pts.forEach(([x, y], i) => i ? p.lineTo(x, y) : p.moveTo(x, y)); p.closePath(); return p; };
+    const bbox = pts => pts.reduce(([a, b, c2, d], [x, y]) => [Math.min(a, x), Math.min(b, y), Math.max(c2, x), Math.max(d, y)], [1e9, 1e9, -1e9, -1e9]);
+    return {
+      P, L, local,
+      sub(x, y, da) { const p = P(x, y); return at(p.x, p.y, a + da); },
+      poly: (pts, st) => local(() => shape(polyPath(pts), bbox(pts), st, L)),
+      ell: (x, y, rx, ry, st) => local(() => { const p = new Path2D(); p.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); shape(p, [x - rx, y - ry, x + rx, y + ry], st, L, true); }),
+      circ: (x, y, r, st) => local(() => { const p = new Path2D(); p.arc(x, y, r, 0, Math.PI * 2); shape(p, [x - r, y - r, x + r, y + r], st, L, true); }),
+      line: (x1, y1, x2, y2, col, lw, sa = 1) => local(() => line(x1, y1, x2, y2, col, lw, sa, L)),
+    };
+  };
+  const tone = col => (col === c.trim || col === AMBER || col === WHITE || col === c.glass) ? col : toned(col, V.tone || 0);
+  const grad = (x0, y0, x1, y1, stops) => {
+    const g = ctx.createLinearGradient(x0, y0, x1, y1);
+    for (const [p, col, al] of stops) g.addColorStop(p, css(col, al));
+    return g;
+  };
+
+  function shape(path, [x0, y0, x1, y1], {f, fa = 1, s, lw = 1, sa = 1}, L, round) {
+    const w = x1 - x0, h = y1 - y0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, e = Math.hypot(w, h) / 2;
+    if (V.flat) {
+      if (f != null) { ctx.fillStyle = css(f, fa); ctx.fill(path); }
+      if (s != null) { ctx.lineWidth = lw; ctx.strokeStyle = css(s, sa); ctx.stroke(path); }
+      return;
+    }
+    if (f != null) {
+      const small = Math.max(w, h) < 2;
+      if (small && (f === AMBER || f === c.trim)) {   // a tiny light (fire-rate lights, the pod's nose): emissive
+        const r = Math.max(w, h) / 2, g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 2.6);
+        g.addColorStop(0, css(mix(f, WHITE, 0.4), 0.5)); g.addColorStop(1, css(f, 0));
+        ctx.fillStyle = g; ctx.fillRect(cx - r * 3, cy - r * 3, r * 6, r * 6);
+        ctx.fillStyle = css(mix(f, WHITE, V.key === 'B' ? 0.35 : 0.15), fa); ctx.fill(path);
+      } else if (f === c.glass && !c.vector) {
+        glass(path, cx, cy, w, h, L, f, fa);
+      } else {
+        const base = tone(f);
+        ctx.fillStyle = css(base, fa); ctx.fill(path);
+        if (fa > 0.9 && !c.vector) {
+          ctx.save(); ctx.clip(path);
+          // light to shadow along the light
+          ctx.fillStyle = grad(cx + L[0] * e, cy + L[1] * e, cx - L[0] * e, cy - L[1] * e, V.lit);
+          ctx.fillRect(x0 - 1, y0 - 1, w + 2, h + 2);
+          // roundness across the width: dark sides, a ridge towards the light
+          if (h > 1.2 && !small) {
+            const ridge = 0.5 - L[1] * 0.18;
+            ctx.fillStyle = grad(0, y0, 0, y1, [[0, NIGHT, V.round[0]], [Math.max(0.05, ridge - 0.25), NIGHT, 0],
+              [ridge, WHITE, V.round[1]], [Math.min(0.95, ridge + 0.25), NIGHT, 0], [1, NIGHT, V.round[0]]]);
+            ctx.fillRect(x0 - 1, y0 - 1, w + 2, h + 2);
+          }
+          // panel lines (B): cuts across the hull and a seam along it, each with a lit lip
+          if (V.panels && w > 5) {
+            ctx.lineWidth = 0.22;
+            for (let x = x0 + 3.6; x < x1 - 1.8; x += 4.2) {
+              ctx.strokeStyle = css(NIGHT, 0.38); ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x - 0.8, y1); ctx.stroke();
+              ctx.strokeStyle = css(WHITE, 0.14); ctx.beginPath(); ctx.moveTo(x + 0.28, y0); ctx.lineTo(x - 0.52, y1); ctx.stroke();
+            }
+            if (y0 < -1.5 && y1 > 1.5 && !round) {
+              ctx.strokeStyle = css(NIGHT, 0.3); ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(x1, 0); ctx.stroke();
+            }
+            // a few small hull details near the rear
+            ctx.fillStyle = css(NIGHT, 0.3);
+            if (w > 8 && h > 4) for (const k of [1, -1]) ctx.fillRect(x0 + w * 0.18, k * h * 0.18 - 0.35, 1.4, 0.7);
+          }
+          // the highlight
+          const sx = cx + L[0] * e * 0.45, sy = cy + L[1] * e * 0.45, sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, e * V.spec[0] + 0.3);
+          sg.addColorStop(0, css(WHITE, V.spec[1])); sg.addColorStop(1, css(WHITE, 0));
+          ctx.fillStyle = sg; ctx.fillRect(x0 - 1, y0 - 1, w + 2, h + 2);
+          // darkening inside the edge
+          for (const [ew, ea] of V.edge) { ctx.lineWidth = ew * 2; ctx.strokeStyle = css(NIGHT, ea); ctx.stroke(path); }
+          // the lit-side rim
+          ctx.lineWidth = V.rim[0] * 2;
+          const rimCol = V.soft ? mix(c.glow, WHITE, 0.5) : WHITE;
+          ctx.strokeStyle = grad(cx + L[0] * e, cy + L[1] * e, cx, cy, [[0, rimCol, V.rim[1]], [1, rimCol, 0]]);
+          ctx.stroke(path);
+          ctx.restore();
+        }
+      }
+    }
+    if (s != null) outline(path, s, lw, sa, cx, cy, e, L);
+  }
+
+  function glass(path, cx, cy, w, h, L, f, fa) {
+    const r = Math.max(w, h) / 2, gx = cx + L[0] * r * 0.35, gy = cy + L[1] * r * 0.35;
+    const g = ctx.createRadialGradient(gx, gy, 0, cx, cy, r);
+    g.addColorStop(0, css(mix(f, WHITE, V.soft ? 0.45 : 0.3), fa)); g.addColorStop(0.6, css(f, fa)); g.addColorStop(1, css(mix(f, NIGHT, 0.55), fa));
+    ctx.fillStyle = g; ctx.fill(path);
+    ctx.save(); ctx.clip(path);
+    const hx = cx + L[0] * w * 0.22, hy = cy + L[1] * h * 0.3;   // the reflection
+    const hg = ctx.createRadialGradient(hx, hy, 0, hx, hy, Math.min(w, h) * (V.key === 'B' ? 0.32 : 0.5));
+    hg.addColorStop(0, css(WHITE, V.key === 'B' ? 0.9 : V.soft ? 0.4 : 0.65)); hg.addColorStop(V.key === 'B' ? 0.5 : 0.2, css(WHITE, V.key === 'B' ? 0.5 : 0.25)); hg.addColorStop(1, css(WHITE, 0));
+    ctx.fillStyle = hg; ctx.fillRect(cx - w, cy - h, w * 2, h * 2);
+    ctx.restore();
+    ctx.lineWidth = 0.25; ctx.strokeStyle = css(NIGHT, 0.5); ctx.stroke(path);
+  }
+
+  function outline(path, s, lw, sa, cx, cy, e, L) {
+    const col = s === c.dark ? tone(s) : s;
+    if (c.vector) {   // the vector ship: its lines glow like an old screen
+      ctx.save(); ctx.shadowColor = css(s, 0.9); ctx.shadowBlur = (V.key === 'B' ? 1.4 : V.soft ? 3 : 2) * pxu;
+      ctx.lineWidth = lw; ctx.strokeStyle = css(col, sa); ctx.stroke(path); ctx.restore();
+      return;
+    }
+    ctx.save();
+    if (V.key === 'B') {   // a dark edge, then the design's line lit on the light's side
+      ctx.lineWidth = lw * 0.5 + 0.35; ctx.strokeStyle = css(NIGHT, 0.45 * sa); ctx.stroke(path);
+      ctx.lineWidth = lw * V.outline[0];
+      ctx.strokeStyle = grad(cx + L[0] * e, cy + L[1] * e, cx - L[0] * e, cy - L[1] * e, [[0, col, V.outline[1] * sa], [1, col, 0.25 * sa]]);
+    } else {
+      if (V.soft) { ctx.shadowColor = css(s, 0.6); ctx.shadowBlur = 1.5 * pxu; }
+      ctx.lineWidth = lw * V.outline[0]; ctx.strokeStyle = css(col, V.outline[1] * sa);
+    }
+    ctx.stroke(path); ctx.restore();
+  }
+
+  function line(x1, y1, x2, y2, col, lw, sa, L) {
+    const c0 = col === c.dark ? tone(col) : col;
+    ctx.lineCap = 'round';
+    if (V.flat) { ctx.lineCap = 'butt'; ctx.lineWidth = lw; ctx.strokeStyle = css(col, sa); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); return; }
+    ctx.save();
+    if ((V.soft || c.vector) && col !== c.dark) { ctx.shadowColor = css(col, 0.7); ctx.shadowBlur = (c.vector ? (V.key === 'B' ? 1.4 : V.soft ? 3 : 2) : 1.6) * pxu; }
+    ctx.lineWidth = lw; ctx.strokeStyle = css(c0, sa);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.restore();
+    if (lw >= 0.9) {   // a cylinder's highlight on the light's side (and, in B, a shadow on the other)
+      const dx = x2 - x1, dy = y2 - y1, n = Math.hypot(dx, dy) || 1, nx = -dy / n, ny = dx / n;
+      const side = Math.sign(nx * L[0] + ny * L[1]) || 1, o = lw * 0.22 * side;
+      ctx.lineWidth = lw * 0.3; ctx.strokeStyle = css(WHITE, V.lineHi * sa);
+      ctx.beginPath(); ctx.moveTo(x1 + nx * o, y1 + ny * o); ctx.lineTo(x2 + nx * o, y2 + ny * o); ctx.stroke();
+      if (V.key === 'B') {
+        ctx.strokeStyle = css(NIGHT, 0.35 * sa);
+        ctx.beginPath(); ctx.moveTo(x1 - nx * o, y1 - ny * o); ctx.lineTo(x2 - nx * o, y2 - ny * o); ctx.stroke();
+      }
+    }
+  }
+  return at;
+}
+
+function drawFlame(ctx, V, ex, ey, L, w, pxu) {
+  if (V.flat) {
+    ctx.fillStyle = css(THRUSTER, 0.7); ctx.beginPath(); ctx.moveTo(ex, ey - w); ctx.lineTo(ex - L, ey); ctx.lineTo(ex, ey + w); ctx.fill();
+    ctx.fillStyle = css(WHITE, 0.9); ctx.beginPath(); ctx.moveTo(ex, ey - w / 2); ctx.lineTo(ex - L * 0.55, ey); ctx.lineTo(ex, ey + w / 2); ctx.fill();
+    return;
+  }
+  const drop = (len, ww) => { ctx.beginPath(); ctx.moveTo(ex, ey - ww); ctx.quadraticCurveTo(ex - len * 0.35, ey - ww * 1.05, ex - len, ey); ctx.quadraticCurveTo(ex - len * 0.35, ey + ww * 1.05, ex, ey + ww); ctx.closePath(); };
+  const lin = (len, stops) => { const g = ctx.createLinearGradient(ex, ey, ex - len, ey); for (const [p, col, a] of stops) g.addColorStop(p, css(col, a)); return g; };
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  if (V.key === 'A') {
+    drop(L, w); ctx.fillStyle = lin(L, [[0, mix(THRUSTER, WHITE, 0.4), 0.85], [0.6, THRUSTER, 0.45], [1, THRUSTER, 0]]); ctx.fill();
+    drop(L * 0.5, w * 0.45); ctx.fillStyle = lin(L * 0.5, [[0, WHITE, 0.9], [1, WHITE, 0]]); ctx.fill();
+  } else if (V.key === 'B') {
+    const bg = ctx.createRadialGradient(ex, ey, 0, ex, ey, w * 2);   // the nozzle's bloom
+    bg.addColorStop(0, css(WHITE, 0.55)); bg.addColorStop(1, css(THRUSTER, 0)); ctx.fillStyle = bg; ctx.fillRect(ex - w * 2, ey - w * 2, w * 4, w * 4);
+    drop(L * 1.05, w * 0.95); ctx.fillStyle = lin(L * 1.05, [[0, THRUSTER, 0.7], [0.5, mix(THRUSTER, 0x6f8fff, 0.4), 0.3], [1, 0x6f8fff, 0]]); ctx.fill();
+    drop(L * 0.62, w * 0.42); ctx.fillStyle = lin(L * 0.62, [[0, WHITE, 1], [0.4, mix(THRUSTER, WHITE, 0.7), 0.75], [1, THRUSTER, 0]]); ctx.fill();
+  } else {
+    ctx.shadowColor = css(THRUSTER, 0.8); ctx.shadowBlur = 3 * pxu;
+    drop(L * 1.1, w * 1.4); ctx.fillStyle = lin(L * 1.1, [[0, mix(THRUSTER, WHITE, 0.3), 0.6], [1, THRUSTER, 0]]); ctx.fill();
+    ctx.shadowBlur = 0; drop(L * 0.55, w * 0.6); ctx.fillStyle = lin(L * 0.55, [[0, WHITE, 0.7], [1, WHITE, 0]]); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawNav(ctx, V, x, y, col, lit, N) {
+  const disc = (r, c2, a) => { ctx.fillStyle = css(c2, a); ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); };
+  if (V.flat) { disc(N.r, col, 0.22 * lit); disc(N.r * 0.6, col, 0.35 * lit); disc(N.dot, col, 0.5 + 0.5 * lit); return; }
+  const R = N.r * (V.soft ? 1.6 : 1), g = ctx.createRadialGradient(x, y, 0, x, y, R);
+  g.addColorStop(0, css(col, (V.soft ? 0.45 : 0.5) * lit)); g.addColorStop(1, css(col, 0));
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = g; ctx.fillRect(x - R, y - R, R * 2, R * 2);
+  if (V.key === 'B' && lit > 0.5) {   // a small lens flare
+    ctx.strokeStyle = css(mix(col, WHITE, 0.5), 0.45); ctx.lineWidth = 0.18;
+    ctx.beginPath(); ctx.moveTo(x - 2.6, y); ctx.lineTo(x + 2.6, y); ctx.moveTo(x, y - 1.6); ctx.lineTo(x, y + 1.6); ctx.stroke();
+  }
+  ctx.restore();
+  disc(N.dot, col, 0.5 + 0.5 * lit);
+  if (!V.soft) disc(N.dot * 0.45, WHITE, 0.4 + 0.5 * lit);
+}
+
+/* ---------- armour (README 4.17): the two styles ---------- */
+const ARM = {start: 3, max: 5, grace: 1, pw: 2.8, ph: 1.5, lock: 0.5, dead: 1.6};
+const METAL = 0xd8dce2, METAL_DK = 0x1a1e25, BOLT = 0x4a505a;   // style A
+const ENERGY = 0xffcf7a;                                       // style B: a warm pale gold, never the enemies' teal
+const SHIMMER = {A: 0xffd890, B: 0xfff0c8};
+const STYLES = {
+  A: {name: 'A · Hard metal', info: 'riveted plates, a bolted mount when lost, sharp shards, a crisp hex lattice, hot spark streaks, a plate that clamps on with a white flash'},
+  B: {name: 'B · Soft energy', info: 'glowing segments, a faint outline when lost, soft motes, a soft hex bubble, drifting embers, a segment fading in from white with a ring'},
+};
+const SK = Object.keys(STYLES);
+const ease = p => 1 - Math.pow(1 - Math.max(0, Math.min(1, p)), 3);
+
+/* The five plate spots, nose to tail, along the line through the design's two spots (the build places them by hand). */
+function slots(v) {
+  const [[ax, ay], [bx, by]] = v.plates;
+  return [0, 1, 2, 3, 4].map(i => { const f = -0.25 + i * 0.375; return [ax + (bx - ax) * f, ay + (by - ay) * f]; });
+}
+
+/* A hex lattice, in ship units, clipped later to the shield's circle. */
+const HEX = (() => {
+  const p = new Path2D(), r = 2.2, w = r * Math.sqrt(3);
+  for (let row = -8; row <= 8; row++) for (let col = -5; col <= 5; col++) {
+    const cx = col * w + (row & 1 ? w / 2 : 0), cy = row * r * 1.5;
+    if (Math.hypot(cx, cy) > 17) continue;
+    for (let i = 0; i <= 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3, x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r; i ? p.lineTo(x, y) : p.moveTo(x, y); }
+  }
+  return p;
+})();
+
+/* The plates of one ship, drawn in the ship's frame (pen d, nose along +x). A: {armour, most, lock: {slot, t}, rm}. */
+function drawPlates(ctx, d, v, c, style, A) {
+  const sp = slots(v), {pw, ph} = ARM;
+  for (let i = 0; i < Math.min(A.most, ARM.max); i++) {
+    const [px, py] = sp[i], has = i < A.armour;
+    const locking = has && A.lock && A.lock.slot === i && A.lock.t > 0 && !A.rm;
+    const p = locking ? 1 - A.lock.t / ARM.lock : 1;
+    for (const s of [1, -1]) {
+      if (style === 'A') {
+        if (!has || locking) {   // the bare mount: a dark bolted socket
+          d.poly(rect(px - pw / 2, s * py - ph / 2, pw, ph), {f: METAL_DK, s: BOLT, lw: 0.35});
+          d.local(() => { ctx.fillStyle = css(0x8a909a, 0.9); for (const bx of [-pw * 0.3, pw * 0.3]) { ctx.beginPath(); ctx.arc(px + bx, s * py, 0.24, 0, 7); ctx.fill(); } });
+        }
+        if (has) {
+          const off = (1 - ease(p / 0.7)) * 3.2 * s;   // slides in from outside, then clamps
+          d.poly(rect(px - pw / 2, s * py - ph / 2 + off, pw, ph), {f: METAL, s: c.trim, lw: 0.45});
+          d.local(() => {
+            ctx.fillStyle = css(NIGHT, 0.55);
+            for (const bx of [-pw * 0.32, pw * 0.32]) { ctx.beginPath(); ctx.arc(px + bx, s * py + off, 0.2, 0, 7); ctx.fill(); }
+            ctx.fillStyle = css(WHITE, 0.35); ctx.fillRect(px - pw / 2 + 0.2, s * py + off - ph / 2 + 0.15, pw - 0.4, 0.25);
+            if (locking && p > 0.6) {   // the clamp's white flash
+              const f = 1 - (p - 0.6) / 0.4, g = ctx.createRadialGradient(px, s * py, 0, px, s * py, 4.5);
+              g.addColorStop(0, css(WHITE, 0.95 * f)); g.addColorStop(1, css(WHITE, 0));
+              ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(px - 5, s * py - 5, 10, 10);
+              ctx.strokeStyle = css(WHITE, f); ctx.lineWidth = 0.3;   // two bracket ticks
+              for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(px + k * (pw / 2 + 0.9), s * py - ph); ctx.lineTo(px + k * (pw / 2 + 0.5), s * py - ph); ctx.lineTo(px + k * (pw / 2 + 0.5), s * py + ph); ctx.lineTo(px + k * (pw / 2 + 0.9), s * py + ph); ctx.stroke(); }
+              ctx.restore();
+            }
+          });
+        }
+      } else {
+        d.local(() => {
+          const r = ph / 2, x0 = px - pw / 2, y0 = s * py - ph / 2;
+          if (!has || locking) { ctx.strokeStyle = css(ENERGY, 0.28); ctx.lineWidth = 0.22; ctx.beginPath(); ctx.roundRect(x0, y0, pw, ph, r); ctx.stroke(); }
+          if (has) {
+            const a = locking ? ease(p) : 1, hot = locking ? 1 - p : 0;
+            ctx.save(); ctx.globalCompositeOperation = 'lighter';
+            const g = ctx.createRadialGradient(px, s * py, 0, px, s * py, pw * 1.1);
+            g.addColorStop(0, css(ENERGY, 0.45 * a)); g.addColorStop(1, css(ENERGY, 0));
+            ctx.fillStyle = g; ctx.fillRect(px - pw * 1.2, s * py - pw * 1.2, pw * 2.4, pw * 2.4);
+            ctx.fillStyle = css(mix(ENERGY, WHITE, 0.25 + 0.75 * hot), 0.9 * a); ctx.beginPath(); ctx.roundRect(x0, y0, pw, ph, r); ctx.fill();
+            ctx.fillStyle = css(WHITE, 0.7 * a); ctx.beginPath(); ctx.roundRect(x0 + 0.4, s * py - 0.18, pw - 0.8, 0.36, 0.18); ctx.fill();
+            if (locking) {   // a soft ring growing out of the new segment
+              ctx.strokeStyle = css(mix(ENERGY, WHITE, 0.5), 0.8 * (1 - p)); ctx.lineWidth = 0.5;
+              ctx.beginPath(); ctx.arc(px, s * py, 1 + p * 5, 0, 7); ctx.stroke();
+            }
+            ctx.restore();
+          }
+        });
+      }
+    }
+  }
+}
+
+/* The hex shimmer during the hurt grace (idea 32), in the ship's frame. g: the grace left, 1 to 0. */
+function drawShimmer(ctx, style, g, t, rm) {
+  if (g <= 0) return;
+  const col = SHIMMER[style], R = 14;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  if (style === 'A') {
+    const a = rm ? 0.45 : 0.6 * Math.min(1, g * 3) * (0.65 + 0.35 * Math.sin(t * 45));
+    ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.clip();
+    ctx.strokeStyle = css(col, a * 0.55); ctx.lineWidth = 0.22; ctx.stroke(HEX);
+    if (!rm) {   // a bright band sweeping across, twice a grace
+      const x = -R + ((1 - g) * 2 % 1) * R * 2, bg = ctx.createLinearGradient(x - 4, 0, x + 4, 0);
+      bg.addColorStop(0, css(col, 0)); bg.addColorStop(0.5, css(col, 0.9)); bg.addColorStop(1, css(col, 0));
+      ctx.strokeStyle = bg; ctx.lineWidth = 0.35; ctx.stroke(HEX);
+    }
+    ctx.strokeStyle = css(col, a * 0.8); ctx.lineWidth = 0.4; ctx.beginPath(); ctx.arc(0, 0, R - 0.3, 0, 7); ctx.stroke();
+  } else {
+    const a = rm ? 0.4 : 0.5 * g * (0.85 + 0.15 * Math.sin(t * 9));
+    const rg = ctx.createRadialGradient(0, 0, R * 0.55, 0, 0, R * 1.15);
+    rg.addColorStop(0, css(col, 0)); rg.addColorStop(0.75, css(col, a * 0.5)); rg.addColorStop(1, css(col, 0));
+    ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(0, 0, R * 1.15, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.clip();
+    const hg = ctx.createRadialGradient(0, 0, R * 0.3, 0, 0, R);
+    hg.addColorStop(0, css(col, 0)); hg.addColorStop(1, css(col, a * 0.6));
+    ctx.strokeStyle = hg; ctx.lineWidth = 0.3; ctx.shadowColor = css(col, 0.8); ctx.shadowBlur = 4; ctx.stroke(HEX);
+  }
+  ctx.restore();
+}
+
+/* ---------- a whole ship: drawShip() of scenes/ships.js in style B, with the armour plates of 4.17 ---------- */
+function drawShip(ctx, V, v, {h, aim, flame, up, t, still, dead, light, pxu, k = 1, style, arm}) {
+  const c = v.c, vec = !!c.vector;
+  ctx.save(); ctx.scale(k, k); ctx.lineJoin = 'round';
+  const P = stylePen(ctx, V, c, light, pxu * k);
+  const G = V.glow, gg = ctx.createRadialGradient(0, 0, 0, 0, 0, G.r);   // the glow stays during the grace
+  gg.addColorStop(0, css(c.glow, G.a)); gg.addColorStop(0.45, css(c.glow, G.a * 0.35)); gg.addColorStop(1, css(c.glow, 0));
+  ctx.fillStyle = gg; ctx.fillRect(-G.r, -G.r, G.r * 2, G.r * 2);
+  const spread = up, damage = up, pierce = up, rate = up, speed = up;
+  const d = P(0, 0, h);
+  const F = K.flame;
+  if (flame > 0.02) for (const [ex, ey] of mirror(v.engines)) {
+    const flick = still ? 1 : 1 - F.flicker / 2 + F.flicker * Math.abs(Math.sin(t * F.flickerSpeed + ey));
+    const L = (F.base + F.burn * flame) * (1 + F.perSpeed * speed) * flick, w = F.w + F.wPerSpeed * speed;
+    d.local(() => drawFlame(ctx, V, ex, ey, L, w, pxu * k));
+  }
+  if (!vec) for (const [ex, ey] of mirror(v.engines)) d.local(() => {
+    const w = K.flame.w + K.flame.wPerSpeed * speed;
+    ctx.fillStyle = css(mix(toned(c.dark, V.tone), NIGHT, 0.4)); ctx.beginPath(); ctx.roundRect(ex - 0.6, ey - w * 0.75, 1.6, w * 1.5, 0.4); ctx.fill();
+    ctx.fillStyle = css(mix(THRUSTER, WHITE, 0.5), 0.25 + 0.6 * Math.min(1, flame)); ctx.fillRect(ex - 0.6, ey - w * 0.5, 0.35, w);
+  });
+  for (let i = 0; i < speed; i++) for (const s of [1, -1]) {
+    const [fx, fy] = v.fin, b = i * K.fin * 0.6;
+    d.poly([[fx + 1.5 - b, s * fy], [fx - 2.5 - b, s * (fy + 1.8 + i * 0.4)], [fx - 1.5 - b, s * fy * 0.85]], {f: vec ? null : c.dark, s: c.trim, lw: 0.6});
+  }
+  v.hull(d, c);
+  drawPlates(ctx, d, v, c, style, arm);   // 4.17: the plates are the armour points
+  const N = K.nav, on = Math.floor(t * N.blink) % 2;
+  for (const [lx, ly] of v.lights) for (const [s, n] of [[1, 0], [-1, 1]]) {
+    const lit = still || n === on ? 1 : 0.25, p = d.P(lx, s * ly);
+    drawNav(ctx, V, p.x, p.y, c.nav[n], lit, N);
+  }
+  const B = K.barrel, at = d.P(...v.turret), wd = B.w + damage * B.perDamage;
+  const gun = dead ? {outer: DEAD_DK, inner: DEAD, tip: DEAD, base: DEAD_DK, rim: DEAD, lights: DEAD}
+    : {outer: vec ? c.trim : c.dark, inner: vec ? c.hull : mix(c.hull, WHITE, 0.3), tip: c.trim, base: vec ? c.hull : c.dark, rim: c.trim, lights: AMBER};
+  const n = 1 + spread, len = B.len + pierce * B.perPierce, point = pierce ? B.point + pierce * B.pointPerPierce : 0;
+  for (let i = 0; i < n; i++) {
+    const b = P(at.x, at.y, aim + (i - (n - 1) / 2) * B.spread);
+    b.line(0, 0, len, 0, gun.outer, wd + 0.8); b.line(0, 0, len, 0, gun.inner, wd); b.circ(len, 0, wd * 0.45, {f: gun.tip});
+    if (point) b.poly([[len, -wd / 2], [len + point, 0], [len, wd / 2]], {f: gun.tip});
+  }
+  const tu = P(at.x, at.y, aim);
+  tu.circ(0, 0, B.base + damage * B.basePerDamage, {f: gun.base, s: gun.rim, lw: 0.8});
+  for (let i = 0; i < rate; i++) tu.circ((i - 1) * B.lightGap, 0, B.light, {f: gun.lights});
+  d.local(() => drawShimmer(ctx, style, arm.grace, t, arm.rm));
+  ctx.restore();
+}
+
+/* ---------- the page ---------- */
+const $ = id => document.getElementById(id), cv = $('c'), ctx = cv.getContext('2d');
+const V = VARIANTS.B; V.key = 'B';
+const VIEWS = ['Compare', 'Field'];
+const q = new URLSearchParams(location.search);
+const S = {view: VIEWS.includes(q.get('view')) ? q.get('view') : 'Compare', style: STYLES[q.get('variant')] ? q.get('variant') : 'A', ship: 0,
+  pause: false, slow: false, stasis: false, rm: matchMedia('(prefers-reduced-motion: reduce)').matches, t: 0, drag: null,
+  arm: {armour: ARM.start, most: ARM.start, grace: 0, lock: null, deadT: 0}, log: 'Start: 3 armour, 3 plate pairs.'};
+const LIGHT_SHIP = -0.55;
+let W = 0, H = 0, dpr = 1, topY = 0;
+const stars = (() => { let s = 7; const r = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; return Array.from({length: 160}, () => [r(), r(), r() * 1.1 + 0.3, r()]); })();
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+/* Each panel: a ship pose and its own flying pieces, in panel units (the ship at pos). */
+const mkPanel = style => ({style, pos: {x: 0, y: 0}, vel: {x: 0, y: 0}, h: -Math.PI / 2, aim: -Math.PI / 2, flame: 0.5, parts: [], sparkT: 0.4});
+const P2 = {A: mkPanel('A'), B: mkPanel('B')};
+const field = Object.assign(mkPanel('A'), {pos: {x: 180, y: 420}});
+const panels = () => S.view === 'Compare' ? [P2.A, P2.B] : [field];
+
+/* A ship-frame point (lx, ly) in panel units. */
+const toWorld = (pn, lx, ly) => { const c = Math.cos(pn.h), s = Math.sin(pn.h); return [pn.pos.x + lx * c - ly * s, pn.pos.y + lx * s + ly * c]; };
+const sideDir = (pn, s) => [-Math.sin(pn.h) * s, Math.cos(pn.h) * s];
+
+function breakPair(pn, slot) {   // idea 31: the pair at slot flies off
+  if (S.rm) return;
+  const [px, py] = slots(DESIGNS[S.ship])[slot];
+  for (const s of [1, -1]) {
+    const [x, y] = toWorld(pn, px, s * py), [nx, ny] = sideDir(pn, s);
+    pn.parts.push({kind: 'flash', x, y, life: 0.14, max: 0.14});
+    if (pn.style === 'A') {
+      for (let i = 0; i < 4; i++) {
+        const sp = rnd(18, 42), a = rnd(-0.7, 0.7), dx = nx * Math.cos(a) - ny * Math.sin(a), dy = nx * Math.sin(a) + ny * Math.cos(a);
+        pn.parts.push({kind: 'shard', x, y, vx: dx * sp + pn.vel.x * 0.5, vy: dy * sp + pn.vel.y * 0.5, a: rnd(0, 6), va: rnd(-14, 14),
+          size: rnd(0.8, 1.6), life: rnd(0.55, 0.9), max: 0.9, pts: [[1, 0], [rnd(-0.8, -0.4), rnd(0.5, 1)], [rnd(-0.8, -0.3), rnd(-1, -0.4)]]});
+      }
+      for (let i = 0; i < 5; i++) sparkStreak(pn, x, y, nx, ny, 1.2);
+    } else {
+      for (let i = 0; i < 8; i++) {
+        const sp = rnd(6, 22), a = rnd(-1.1, 1.1), dx = nx * Math.cos(a) - ny * Math.sin(a), dy = nx * Math.sin(a) + ny * Math.cos(a);
+        pn.parts.push({kind: 'mote', x, y, vx: dx * sp + pn.vel.x * 0.5, vy: dy * sp + pn.vel.y * 0.5, size: rnd(0.8, 1.8), life: rnd(0.45, 0.8), max: 0.8});
+      }
+      pn.parts.push({kind: 'ring', x, y, life: 0.35, max: 0.35});
+    }
+  }
+}
+function sparkStreak(pn, x, y, nx, ny, k = 1) {
+  const sp = rnd(30, 65) * k, a = rnd(-1, 1), dx = nx * Math.cos(a) - ny * Math.sin(a), dy = nx * Math.sin(a) + ny * Math.cos(a);
+  pn.parts.push({kind: 'streak', x, y, vx: dx * sp + pn.vel.x * 0.6, vy: dy * sp + pn.vel.y * 0.6, life: rnd(0.18, 0.35), max: 0.35});
+}
+function spitSparks(pn) {   // idea 33: from a bare mount (or the front pair's flank) now and then
+  const A = S.arm, sp = slots(DESIGNS[S.ship]);
+  const from = A.most > 1 ? 1 + Math.floor(Math.random() * (A.most - 1)) : 0, s = Math.random() < 0.5 ? 1 : -1;
+  const [px, py] = sp[from], [x, y] = toWorld(pn, px, s * py), [nx, ny] = sideDir(pn, s);
+  if (pn.style === 'A') { const n = 3 + Math.floor(Math.random() * 4); for (let i = 0; i < n; i++) sparkStreak(pn, x, y, nx, ny); }
+  else {
+    const n = 2 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < n; i++) { const sp2 = rnd(6, 16), a = rnd(-1.2, 1.2);
+      pn.parts.push({kind: 'ember', x, y, vx: (nx * Math.cos(a) - ny * Math.sin(a)) * sp2 + pn.vel.x * 0.4, vy: (nx * Math.sin(a) + ny * Math.cos(a)) * sp2 + pn.vel.y * 0.4,
+        size: rnd(0.5, 1), life: rnd(0.6, 1), max: 1, ph: rnd(0, 6)}); }
+  }
+}
+
+/* ---------- the armour rules (looks only; the game's simulation already works like this) ---------- */
+function hit() {
+  const A = S.arm;
+  if (A.deadT > 0) return;
+  if (A.grace > 0) { S.log = 'Hit ignored: still in the 1 s grace.'; return; }
+  const slot = A.armour - 1;
+  A.armour--; A.grace = ARM.grace; A.lock = null;
+  for (const pn of [P2.A, P2.B, field]) breakPair(pn, slot);
+  if (A.armour <= 0) { A.deadT = ARM.dead; A.grace = 0; S.log = 'Killed in action: the last pair broke off. Resetting…'; }
+  else S.log = `Hit: the pair at spot ${slot + 1} (rearmost) broke off, a mount stays. Armour ${A.armour}.`;
+}
+function plus() {
+  const A = S.arm;
+  if (A.deadT > 0) return;
+  if (A.armour >= ARM.max) { S.log = 'Armour is 5: the game does not offer +1 armour at 5.'; return; }
+  A.armour++; A.most = Math.max(A.most, A.armour); A.lock = {slot: A.armour - 1, t: ARM.lock};
+  S.log = `+1 armour: a pair locks on at spot ${A.armour} (in the game, when travel starts). Armour ${A.armour}.`;
+}
+function reset() { S.arm = {armour: ARM.start, most: ARM.start, grace: 0, lock: null, deadT: 0}; for (const pn of [P2.A, P2.B, field]) pn.parts = []; S.log = 'Reset: 3 armour, 3 plate pairs.'; }
+
+function resize() {
+  dpr = Math.min(3, devicePixelRatio || 1); topY = $('bar').offsetHeight;
+  W = innerWidth; H = innerHeight - topY;
+  cv.style.top = topY + 'px'; cv.style.height = H + 'px'; cv.width = W * dpr; cv.height = H * dpr;
+}
+addEventListener('resize', resize);
+const info = () => {
+  const A = S.arm;
+  $('info').textContent = (S.view === 'Compare' ? 'Close-up; game size in the corner. ' : 'Drag to fly. ')
+    + `Armour ${A.armour}/5 · most this run ${A.most} · grace ${A.grace > 0 ? A.grace.toFixed(1) + ' s' : 'off'}${A.armour === 1 ? ' · sparks on' : ''}. ${S.log}`;
+};
+const ui = () => {
+  $('view').textContent = S.view + ' ›'; $('shipB').textContent = DESIGNS[S.ship].name + ' ›';
+  $('pause').classList.toggle('on', S.pause); $('slow').textContent = S.slow ? 'Speed ¼×' : 'Speed 1×'; $('slow').classList.toggle('on', S.slow);
+  $('stasis').classList.toggle('on', S.stasis); $('rm').classList.toggle('on', S.rm);
+  $('lab').textContent = S.view === 'Compare' ? DESIGNS[S.ship].name : STYLES[S.style].name;
+  field.style = S.style;
+  info(); resize();
+  const u = new URL(location); u.searchParams.set('variant', S.style); u.searchParams.set('view', S.view); history.replaceState(null, '', u);
+};
+$('hit').onclick = () => { hit(); info(); };
+$('plus').onclick = () => { plus(); info(); };
+$('one').onclick = () => { if (S.arm.deadT > 0) return; S.arm.armour = 1; S.arm.grace = 0; S.arm.lock = null; S.log = 'Armour set to 1 (no effects): sparks now and then.'; info(); };
+$('reset').onclick = () => { reset(); info(); };
+$('view').onclick = () => { S.view = VIEWS[(VIEWS.indexOf(S.view) + 1) % VIEWS.length]; ui(); };
+$('shipB').onclick = () => { S.ship = (S.ship + 1) % DESIGNS.length; for (const pn of [P2.A, P2.B, field]) pn.parts = []; ui(); };
+$('pause').onclick = () => { S.pause = !S.pause; ui(); };
+$('slow').onclick = () => { S.slow = !S.slow; ui(); };
+$('stasis').onclick = () => { S.stasis = !S.stasis; ui(); };
+$('rm').onclick = () => { S.rm = !S.rm; if (S.rm) for (const pn of [P2.A, P2.B, field]) pn.parts = []; ui(); };
+const step = d => {
+  if (S.view === 'Compare') { S.ship = (S.ship + d + DESIGNS.length) % DESIGNS.length; for (const pn of [P2.A, P2.B]) pn.parts = []; }
+  else { S.style = SK[(SK.indexOf(S.style) + d + SK.length) % SK.length]; field.parts = []; }
+  ui();
+};
+$('prev').onclick = () => step(-1); $('fwd').onclick = () => step(1);
+addEventListener('keydown', e => { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); if (e.key === 'h') { hit(); info(); } if (e.key === 'p') { plus(); info(); } });
+cv.addEventListener('pointerdown', e => { S.drag = {x: e.clientX, y: e.clientY - topY}; });
+cv.addEventListener('pointermove', e => { if (S.drag) S.drag = {x: e.clientX, y: e.clientY - topY}; });
+addEventListener('pointerup', () => { S.drag = null; });
+
+function sky() {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = css(SPACE); ctx.fillRect(0, 0, W, H);
+  const ng = ctx.createRadialGradient(W * 0.25, H * 0.7, 0, W * 0.25, H * 0.7, W * 0.9);
+  ng.addColorStop(0, css(0x3a5aff, 0.07)); ng.addColorStop(1, css(0x3a5aff, 0)); ctx.fillStyle = ng; ctx.fillRect(0, 0, W, H);
+  for (const [x, y, r, a] of stars) { ctx.fillStyle = css(0xdce4f0, 0.25 + a * 0.5); ctx.beginPath(); ctx.arc(x * W, y * H, r * 0.6, 0, 7); ctx.fill(); }
+}
+
+/* Updates a panel's pieces and sparks by dt (play time). */
+function tick(pn, dt) {
+  for (const p of pn.parts) {
+    p.life -= dt;
+    if (p.vx != null) {
+      const drag = p.kind === 'shard' ? 2.2 : p.kind === 'streak' ? 3 : 1.6;
+      p.vx *= Math.exp(-drag * dt); p.vy *= Math.exp(-drag * dt); p.x += p.vx * dt; p.y += p.vy * dt;
+    }
+    if (p.va) p.a += p.va * dt;
+  }
+  pn.parts = pn.parts.filter(p => p.life > 0);
+  if (S.arm.armour === 1 && S.arm.deadT <= 0 && !S.rm) { pn.sparkT -= dt; if (pn.sparkT <= 0) { spitSparks(pn); pn.sparkT = pn.style === 'A' ? rnd(0.35, 1.1) : rnd(0.25, 0.7); } }
+}
+
+/* Draws a panel: its ship at pos and its pieces. (ox, oy): screen css px of panel unit (0, 0); s: css px per unit. */
+function render(pn, ox, oy, s) {
+  const pxu = s * dpr, A = S.arm;
+  // pieces under the ship: shards and motes
+  const at = () => ctx.setTransform(pxu, 0, 0, pxu, ox * dpr, oy * dpr);
+  at();
+  ctx.save(); ctx.globalCompositeOperation = 'source-over';
+  for (const p of pn.parts) {
+    const f = Math.max(0, p.life / p.max);
+    if (p.kind === 'shard') {
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.scale(p.size, p.size);
+      ctx.beginPath(); p.pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath();
+      ctx.fillStyle = css(mix(METAL, NIGHT, 0.25 + 0.3 * (1 - f)), Math.min(1, f * 1.6)); ctx.fill();
+      ctx.strokeStyle = css(WHITE, 0.6 * f); ctx.lineWidth = 0.18; ctx.stroke(); ctx.restore();
+    }
+  }
+  ctx.restore();
+  const v = DESIGNS[S.ship], [sx, sy] = [ox + pn.pos.x * s, oy + pn.pos.y * s];
+  ctx.setTransform(pxu, 0, 0, pxu, sx * dpr, sy * dpr);
+  if (A.deadT <= 0 || A.deadT > ARM.dead - 0.25) drawShip(ctx, V, v, {h: pn.h, aim: pn.aim, flame: pn.flame, up: 0, t: S.t, still: S.rm, dead: S.stasis,
+    light: pn.h + LIGHT_SHIP, pxu, style: pn.style, arm: {armour: Math.max(0, A.armour), most: A.most, lock: A.lock, grace: A.grace / ARM.grace, rm: S.rm}});
+  // pieces over the ship: flashes, rings, streaks, motes, embers (added light)
+  at(); ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (const p of pn.parts) {
+    const f = Math.max(0, p.life / p.max);
+    if (p.kind === 'flash') { const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 5); g.addColorStop(0, css(WHITE, f)); g.addColorStop(1, css(pn.style === 'A' ? 0xffc070 : ENERGY, 0)); ctx.fillStyle = g; ctx.fillRect(p.x - 5, p.y - 5, 10, 10); }
+    else if (p.kind === 'ring') { ctx.strokeStyle = css(ENERGY, 0.7 * f); ctx.lineWidth = 0.5; ctx.beginPath(); ctx.arc(p.x, p.y, 1 + (1 - f) * 6, 0, 7); ctx.stroke(); }
+    else if (p.kind === 'streak') {
+      const k = 0.045, col = mix(0xffffff, 0xffa030, 1 - f);
+      ctx.strokeStyle = css(col, Math.min(1, f * 1.5)); ctx.lineWidth = 0.5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * k, p.y - p.vy * k); ctx.stroke();
+    } else if (p.kind === 'mote' || p.kind === 'ember') {
+      const fl = p.kind === 'ember' ? 0.6 + 0.4 * Math.sin(S.t * 30 + p.ph) : 1, r = p.size * (p.kind === 'mote' ? 1 + (1 - f) : 1.6);
+      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 2);
+      g.addColorStop(0, css(mix(ENERGY, WHITE, 0.5 * f), 0.9 * f * fl)); g.addColorStop(1, css(ENERGY, 0));
+      ctx.fillStyle = g; ctx.fillRect(p.x - r * 2, p.y - r * 2, r * 4, r * 4);
+    }
+  }
+  ctx.restore();
+}
+
+function pose(pn, t, dt) {   // Compare: the ship turns slowly in place
+  pn.h = -Math.PI / 2 + 0.6 * Math.sin(t * 0.4); pn.aim = S.stasis ? pn.h : pn.h + 0.9 * Math.sin(t * 0.7);
+  pn.flame = 0.35 + 0.4 * (0.5 + 0.5 * Math.sin(t * 0.8)); pn.vel = {x: 0, y: 0};
+}
+
+function compare(t) {
+  sky();
+  const ch = (H - 66) / 2, big = Math.min(W, ch) / 40, gs = Math.min(W / 360, (H - 66) / 640);
+  SK.forEach((k, i) => {
+    const pn = P2[k], cy = i * ch;
+    render(pn, W / 2, cy + ch / 2 + 6, big);
+    render(pn, W - 30, cy + ch - 26, gs);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.font = '12px monospace'; ctx.textAlign = 'left'; ctx.fillStyle = '#c8ccd4'; ctx.fillText(STYLES[k].name, 8, cy + 16);
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.strokeRect(0.5, cy + 0.5, W - 1, ch - 1);
+  });
+}
+
+function fieldView(t, dt) {
+  sky();
+  const s = Math.min(W / 360, (H - 66) / 640), fw = 360 * s, fh = 640 * s, ox = (W - fw) / 2, oy = Math.max(0, (H - 66 - fh) / 2);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.strokeStyle = 'rgba(255,176,46,0.35)'; ctx.strokeRect(ox + 0.5, oy + 0.5, fw - 1, fh - 1);
+  if (dt > 0) {
+    const pn = field; let tx, ty;
+    if (S.drag) { tx = (S.drag.x - ox) / s; ty = (S.drag.y - oy) / s; } else { tx = 180 + 110 * Math.sin(t * 0.37); ty = 360 + 190 * Math.sin(t * 0.23); }
+    const dx = tx - pn.pos.x, dy = ty - pn.pos.y, dist = Math.hypot(dx, dy), sp = Math.min(120, dist * 3);
+    pn.vel = dist > 1 ? {x: dx / dist * sp, y: dy / dist * sp} : {x: 0, y: 0};
+    pn.pos.x += pn.vel.x * dt; pn.pos.y += pn.vel.y * dt;
+    const amt = Math.min(1, sp / 120); pn.flame += (amt - pn.flame) * Math.min(1, dt * 10);
+    if (amt > 0.05) { const want = Math.atan2(pn.vel.y, pn.vel.x); let d = want - pn.h; d = Math.atan2(Math.sin(d), Math.cos(d)); pn.h += Math.sign(d) * Math.min(Math.abs(d), 9 * dt); }
+    const want = S.stasis ? pn.h : pn.h + 0.8 * Math.sin(t * 0.9); let da = want - pn.aim; da = Math.atan2(Math.sin(da), Math.cos(da)); pn.aim += da * Math.min(1, dt * 8);
+  }
+  if (S.arm.armour === 1 && S.arm.deadT <= 0) {   // context: the HUD's heartbeat edge at 1 armour (4.16), simplified
+    const beat = S.rm ? 0.28 : 0.16 + 0.34 * Math.max(0, Math.sin(t * Math.PI * 2)) ** 8;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.strokeStyle = `rgba(255,60,60,${beat})`; ctx.lineWidth = 3; ctx.strokeRect(ox + 1.5, oy + 1.5, fw - 3, fh - 3);
+  }
+  render(field, ox, oy, s);
+}
+
+let last = performance.now();
+function frame(now) {
+  const real = Math.min(0.05, (now - last) / 1000); last = now;
+  const dt = S.pause ? 0 : real * (S.slow ? 0.25 : 1);
+  S.t += dt;
+  const A = S.arm;
+  if (A.grace > 0) A.grace = Math.max(0, A.grace - dt);
+  if (A.lock) { A.lock.t -= dt; if (A.lock.t <= 0) A.lock = null; }
+  if (A.deadT > 0) { A.deadT -= dt; if (A.deadT <= 0) reset(); }
+  if (S.view === 'Compare') for (const pn of [P2.A, P2.B]) pose(pn, S.t, dt);
+  for (const pn of panels()) if (dt > 0) tick(pn, dt);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+  if (S.view === 'Compare') compare(S.t); else fieldView(S.t, dt);
+  if (Math.floor(S.t * 4) !== Math.floor((S.t - dt) * 4)) info();
+  requestAnimationFrame(frame);
+}
+resize(); ui(); requestAnimationFrame(frame);
+</script>
+</body></html>
