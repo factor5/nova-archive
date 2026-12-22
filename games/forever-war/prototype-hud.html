@@ -1,0 +1,257 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway, never merged (branch prototype/long-tour-hud). Long Tour's HUD, visual ideas C 20 to 23 (README 4.16):
+     three styles side by side, each with the timer bar, the upgrade icons, the striped banner and the heartbeat vignette.
+     The field is a fake: only the HUD is being judged. -->
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Long Tour HUD prototype</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#07090d;--steel:#2a3039;--steel2:#3b434f;--amber:#ffb02e;--white:#e8eaee;--dim:#969eaa;--violet:#b496e6}
+html,body{margin:0;background:#07090d;color:var(--white);font-family:system-ui,sans-serif}
+body{padding:12px 16px 40px}
+h1{font-size:16px;margin:0 0 4px;color:var(--amber);letter-spacing:.06em}
+p.note{margin:0 0 10px;font-size:13px;color:var(--dim)}
+.controls{position:sticky;top:0;z-index:5;background:#07090dee;padding:8px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.controls button{font:inherit;font-size:13px;font-weight:600;min-height:40px;padding:6px 10px;border-radius:8px;
+  background:var(--steel);color:var(--white);border:1px solid var(--steel2)}
+.controls button.on{border-color:var(--amber);color:var(--amber)}
+.controls .state{font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
+.panels{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;margin-top:10px}
+.panel{flex:1 1 300px;max-width:360px}
+.panel h2{font-size:14px;margin:0 0 6px;color:var(--white)}
+.panel h2 span{color:var(--dim);font-weight:400}
+.stage{position:relative;height:520px;border-radius:3px;box-shadow:0 0 0 2px var(--amber),0 0 0 4px var(--ink),0 0 0 10px var(--steel2)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+</style></head><body>
+<h1>LONG TOUR · HUD PROTOTYPE</h1>
+<p class="note">Three styles, the same play. Pick one for all four ideas: the timer bar (20), the upgrade icons (21), the banner (22) and the heartbeat at 1 armour (23).</p>
+<div class="controls">
+  <button data-a="next">Next tour</button>
+  <button data-a="stasis">Next tour: stasis</button>
+  <button data-a="jump">Jump (travel)</button>
+  <button data-a="late">Skip to last 7 s</button>
+  <button data-a="hit">Hit</button>
+  <button data-a="armour">+1 armour</button>
+  <button data-a="rate">+Fire rate</button>
+  <button data-a="damage">+Damage</button>
+  <button data-a="pierce">+Pierce</button>
+  <button data-a="spread">+Spread</button>
+  <button data-a="speed">+Move speed</button>
+  <button data-a="clear">Clear upgrades</button>
+  <button data-a="pause">Pause</button>
+  <button data-a="rm">Reduced motion</button>
+  <span class="state" id="state"></span>
+</div>
+<div class="panels">
+  <div class="panel"><h2>A <span>clean</span></h2><div class="stage"><canvas data-style="A"></canvas></div></div>
+  <div class="panel"><h2>B <span>stencil military</span></h2><div class="stage"><canvas data-style="B"></canvas></div></div>
+  <div class="panel"><h2>C <span>holo</span></h2><div class="stage"><canvas data-style="C"></canvas></div></div>
+</div>
+<script>
+'use strict';
+/* ---------- tuning: first guesses ---------- */
+const TOUR = 45, LATE = 5, BANNER = 2.5, SLIDE = 0.3, TRAVEL = 2.5, BEAT = 1.0, EDGE = 24;
+const COL = {amber:'#ffb02e', white:'#e8eaee', dim:'#969eaa', ink:'#07090d', violet:'#b496e6', grey:'#5a616c', red:'255,60,60', teal:'#60d6c4'};
+const SHOT_KINDS = ['rate', 'damage', 'pierce', 'spread'];
+const ORDER = ['rate', 'damage', 'pierce', 'spread', 'speed'];
+
+/* ---------- the fake game state, shared by all three panels ---------- */
+const st = {tour: 1, t: 0, mode: 'fight', travelT: 0, stasis: false, armour: 3, up: {rate: 0, damage: 0, pierce: 0, spread: 0, speed: 0},
+  paused: false, rm: false, clock: 0, lowT: 0, low: 0};
+function startTour(stasis) { st.tour++; st.t = 0; st.mode = 'fight'; st.stasis = stasis; }
+document.querySelector('.controls').addEventListener('click', e => {
+  const a = e.target.closest('button')?.dataset.a; if (!a) return;
+  if (a === 'next') startTour(false);
+  else if (a === 'stasis') startTour(true);
+  else if (a === 'jump') { st.mode = 'travel'; st.travelT = 0; }
+  else if (a === 'late') st.t = Math.max(st.t, TOUR - 7);
+  else if (a === 'hit') st.armour = st.armour <= 1 ? 3 : st.armour - 1;
+  else if (a === 'armour') st.armour = Math.min(5, st.armour + 1);
+  else if (a === 'clear') for (const k in st.up) st.up[k] = 0;
+  else if (a === 'pause') { st.paused = !st.paused; e.target.classList.toggle('on', st.paused); }
+  else if (a === 'rm') { st.rm = !st.rm; e.target.classList.toggle('on', st.rm); }
+  else if (a in st.up) st.up[a]++;
+});
+const stateEl = document.getElementById('state');
+
+/* ---------- a fake field: stars, the ship circling, some teal enemies ---------- */
+function rng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+const R = rng(7), STARS = Array.from({length: 90}, () => [R(), R(), R() * 1.2 + 0.3]);
+const FOES = Array.from({length: 7}, () => ({x: R(), y: R(), a: R() * 6.28, s: 0.03 + R() * 0.04}));
+function field(c, w, h) {
+  c.fillStyle = st.stasis ? '#17112a' : '#0e121a'; c.fillRect(0, 0, w, h);
+  for (const [x, y, r] of STARS) { c.fillStyle = 'rgba(220,228,240,' + (0.3 + r * 0.4) + ')'; c.beginPath(); c.arc(x * w, y * h, r, 0, 7); c.fill(); }
+  if (st.mode !== 'fight') return;
+  const t = st.clock, sx = w / 2 + Math.cos(t * 0.6) * w * 0.22, sy = h * 0.58 + Math.sin(t * 0.9) * h * 0.14;
+  for (const f of FOES) {
+    const x = f.x * w, y = f.y * h;
+    c.fillStyle = COL.teal; c.globalAlpha = 0.85; c.beginPath(); c.arc(x, y, 7, 0, 7); c.fill(); c.globalAlpha = 1;
+    c.strokeStyle = '#1e5a54'; c.lineWidth = 2; c.stroke();
+  }
+  const ang = Math.atan2(Math.cos(t * 0.9) * 0.9, -Math.sin(t * 0.6) * 0.6);
+  c.save(); c.translate(sx, sy); c.rotate(ang);
+  c.fillStyle = '#f0ece2'; c.beginPath(); c.moveTo(12, 0); c.lineTo(-8, -8); c.lineTo(-4, 0); c.lineTo(-8, 8); c.closePath(); c.fill();
+  c.restore();
+}
+function moveFoes(dt) {
+  for (const f of FOES) { f.x += Math.cos(f.a) * f.s * dt; f.y += Math.sin(f.a) * f.s * dt; f.a += (Math.random() - 0.5) * dt;
+    if (f.x < -0.05) f.x = 1.05; if (f.x > 1.05) f.x = -0.05; if (f.y < -0.05) f.y = 1.05; if (f.y > 1.05) f.y = -0.05; }
+}
+
+/* ---------- the upgrade glyphs, drawn in a box of size s centred on x, y ---------- */
+function glyph(c, kind, x, y, s, lw) {
+  const h = s / 2; c.lineWidth = lw; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath();
+  if (kind === 'rate') {   // three bullets in a stream
+    for (let i = 0; i < 3; i++) { const bx = x - h * 0.7 + i * h * 0.7; c.moveTo(bx - h * 0.18, y); c.lineTo(bx + h * 0.18, y); }
+    c.moveTo(x - h * 0.85, y - h * 0.55); c.lineTo(x + h * 0.85, y - h * 0.55); c.moveTo(x - h * 0.85, y + h * 0.55); c.lineTo(x + h * 0.85, y + h * 0.55);
+  } else if (kind === 'damage') {   // a burst
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? h * 0.45 : h * 0.9; c.moveTo(x, y); c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
+  } else if (kind === 'pierce') {   // an arrow through a plate
+    c.moveTo(x - h * 0.9, y); c.lineTo(x + h * 0.9, y); c.moveTo(x + h * 0.45, y - h * 0.4); c.lineTo(x + h * 0.9, y); c.lineTo(x + h * 0.45, y + h * 0.4);
+    c.moveTo(x - h * 0.05, y - h * 0.85); c.lineTo(x - h * 0.05, y - h * 0.25); c.moveTo(x - h * 0.05, y + h * 0.25); c.lineTo(x - h * 0.05, y + h * 0.85);
+  } else if (kind === 'spread') {   // three shots fanning out
+    for (const a of [-0.55, 0, 0.55]) { c.moveTo(x, y + h * 0.85); c.lineTo(x + Math.sin(a) * h * 1.6, y + h * 0.85 - Math.cos(a) * h * 1.6); }
+  } else if (kind === 'speed') {   // a double chevron
+    for (const dx of [-h * 0.45, h * 0.3]) { c.moveTo(dx + x - h * 0.3, y - h * 0.7); c.lineTo(dx + x + h * 0.25, y); c.lineTo(dx + x - h * 0.3, y + h * 0.7); }
+  }
+  c.stroke();
+}
+function hexPath(c, x, y, r) { c.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; c[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * r, y + Math.sin(a) * r); } c.closePath(); }
+
+/* ---------- a hazard stripe pattern, made once per colour ---------- */
+const PAT = {};
+function stripes(c, color, size) {
+  const key = color + size; if (PAT[key]) return PAT[key];
+  const p = document.createElement('canvas'); p.width = p.height = size * 2; const g = p.getContext('2d');
+  g.fillStyle = COL.ink; g.fillRect(0, 0, size * 2, size * 2); g.fillStyle = color;
+  for (let k = -2; k < 4; k++) { g.beginPath(); g.moveTo(k * size, 0); g.lineTo(k * size + size, 0); g.lineTo(k * size + size - size * 2, size * 2); g.lineTo(k * size - size * 2, size * 2); g.closePath(); g.fill(); }
+  return (PAT[key] = c.createPattern(p, 'repeat'));
+}
+
+/* ---------- the three styles ---------- */
+const STENCIL = "'Stencil','Impact','Arial Narrow Bold','Arial Black',sans-serif";
+const STYLES = {
+  A: {font: s => s + 'px monospace', bold: '', bar: 2, icon: 16, gap: 26, banner: 40, stripe: 5, stripeAlpha: 0.35, glow: 0, track: 'rgba(150,158,170,.18)'},
+  B: {font: s => 'bold ' + Math.round(s * 1.15) + 'px ' + STENCIL, bar: 5, icon: 22, gap: 30, banner: 64, stripe: 9, stripeAlpha: 1, glow: 0, track: 'rgba(7,9,13,.85)', plate: true},
+  C: {font: s => s + 'px monospace', bar: 2, icon: 18, gap: 28, banner: 50, stripe: 6, stripeAlpha: 0.5, glow: 8, track: 'rgba(255,176,46,.12)', holo: true},
+};
+function accent() { return st.stasis ? COL.violet : COL.amber; }
+function textOut(c, S, str, x, y, size, color, align) {
+  c.font = S.font(size); c.textAlign = align || 'left'; c.textBaseline = 'middle'; c.fillStyle = color;
+  if (S.glow) { c.shadowColor = color; c.shadowBlur = S.glow; }
+  if (S.plate) { c.lineWidth = 3; c.strokeStyle = COL.ink; c.strokeText(str, x, y); }
+  c.fillText(str, x, y); c.shadowBlur = 0;
+}
+
+function hud(c, S, w, h) {
+  const fight = st.mode === 'fight';
+  // 20: the timer bar along the top edge
+  if (fight) {
+    const left = Math.max(0, 1 - st.t / TOUR), late = TOUR - st.t <= LATE, col = late ? COL.white : accent();
+    c.fillStyle = S.track; c.fillRect(0, 0, w, S.bar + (S.plate ? 2 : 0));
+    if (S.glow) { c.shadowColor = col; c.shadowBlur = S.glow; }
+    c.fillStyle = col; c.fillRect(0, 0, w * left, S.bar); c.shadowBlur = 0;
+    if (S.plate) {   // segment ticks every 5 s, stencilled into the bar
+      c.fillStyle = COL.ink; for (let i = 1; i < TOUR / 5; i++) c.fillRect(w * i * 5 / TOUR - 1, 0, 2, S.bar);
+    }
+    if (S.holo) { c.fillStyle = col; c.globalAlpha = 0.6; c.fillRect(w * left - 1, 0, 2, S.bar + 5); c.globalAlpha = 1; }
+  }
+  // the corner line: TOUR n (the seconds number is gone)
+  textOut(c, S, 'TOUR ' + st.tour, EDGE, EDGE, 12, S.holo ? COL.amber : COL.dim);
+  if (fight && st.stasis) textOut(c, S, 'STASIS: BLADE', EDGE, EDGE + 16, 12, COL.violet);
+  // 21: the upgrade icons, top right, in a fixed order, each once taken
+  if (st.mode !== 'none') {
+    let x = w - EDGE - S.icon / 2;
+    for (const k of ORDER.slice().reverse()) {
+      const n = st.up[k]; if (!n) continue;
+      const dead = st.stasis && SHOT_KINDS.includes(k), col = dead ? COL.grey : (S.holo || S.plate ? COL.amber : COL.white);
+      const y = EDGE;
+      if (S.plate) {
+        c.fillStyle = dead ? '#1d2128' : '#1a1f27'; c.fillRect(x - S.icon / 2, y - S.icon / 2, S.icon, S.icon);
+        c.strokeStyle = dead ? COL.grey : COL.amber; c.lineWidth = 2; c.strokeRect(x - S.icon / 2, y - S.icon / 2, S.icon, S.icon);
+        c.strokeStyle = col; glyph(c, k, x, y, S.icon * 0.62, 2.2);
+      } else if (S.holo) {
+        if (!dead) { c.shadowColor = COL.amber; c.shadowBlur = S.glow; }
+        c.strokeStyle = col; c.lineWidth = 1; c.globalAlpha = 0.7; hexPath(c, x, y, S.icon * 0.58); c.stroke(); c.globalAlpha = 1;
+        glyph(c, k, x, y, S.icon * 0.6, 1.3); c.shadowBlur = 0;
+      } else {
+        c.strokeStyle = col; glyph(c, k, x, y, S.icon * 0.85, 1.5);
+      }
+      if (n > 1) textOut(c, S, '×' + n, x, y + S.icon / 2 + 8, 10, dead ? COL.grey : COL.dim, 'center');
+      x -= S.gap;
+    }
+  }
+  // 22: the banner, sliding in from the left over a band of stripes
+  if (fight && st.t < BANNER) {
+    const p = st.rm ? 1 : Math.min(1, st.t / SLIDE), ease = 1 - Math.pow(1 - p, 3);
+    const out = st.rm ? 1 : Math.min(1, (BANNER - st.t) / SLIDE);   // fades out at the end
+    const dx = -w * (1 - ease), cy = h * 0.3, bh = S.banner, col = accent();
+    c.save(); c.globalAlpha = out; c.translate(dx, 0);
+    if (S.plate) {
+      c.fillStyle = stripes(c, col, S.stripe); c.fillRect(0, cy - bh / 2, w, bh);
+      c.fillStyle = '#1a1f27'; c.fillRect(0, cy - bh / 2 + 10, w, bh - 20);
+      c.fillStyle = COL.ink; c.fillRect(0, cy - bh / 2 + 9, w, 1); c.fillRect(0, cy + bh / 2 - 10, w, 1);
+    } else if (S.holo) {
+      c.fillStyle = 'rgba(14,18,26,.55)'; c.fillRect(0, cy - bh / 2, w, bh);
+      c.globalAlpha = out * S.stripeAlpha; c.fillStyle = stripes(c, col, S.stripe);
+      c.fillRect(0, cy - bh / 2, w, 4); c.fillRect(0, cy + bh / 2 - 4, w, 4); c.globalAlpha = out;
+      c.strokeStyle = col; c.lineWidth = 1; c.shadowColor = col; c.shadowBlur = S.glow;
+      c.beginPath(); c.moveTo(0, cy - bh / 2 + 5); c.lineTo(w, cy - bh / 2 + 5); c.moveTo(0, cy + bh / 2 - 5); c.lineTo(w, cy + bh / 2 - 5); c.stroke(); c.shadowBlur = 0;
+      c.fillStyle = 'rgba(255,255,255,.04)'; for (let y = cy - bh / 2 + 6; y < cy + bh / 2 - 6; y += 3) c.fillRect(0, y, w, 1);
+    } else {
+      c.fillStyle = 'rgba(14,18,26,.7)'; c.fillRect(0, cy - bh / 2, w, bh);
+      c.globalAlpha = out * S.stripeAlpha; c.fillStyle = stripes(c, col, S.stripe);
+      c.fillRect(0, cy - bh / 2, w, 3); c.fillRect(0, cy + bh / 2 - 3, w, 3); c.globalAlpha = out;
+    }
+    const big = S.plate ? 22 : 20;
+    if (st.stasis) {
+      textOut(c, S, 'STASIS FIELD', w / 2, cy - (S.plate ? 7 : 6), big - 2, col, 'center');
+      textOut(c, S, 'GUNS ARE DEAD. BLADES ONLY.', w / 2, cy + (S.plate ? 11 : 11), 10, COL.white, 'center');
+    } else textOut(c, S, 'TOUR ' + st.tour + (st.tour === 1 ? ' · NOMAD' : ''), w / 2, cy, big, S.plate ? COL.white : col, 'center');
+    c.restore();
+  }
+  // the travel line
+  if (st.mode === 'travel') textOut(c, S, 'A dot ahead becomes a sun.', w / 2, h * 0.3, 13, COL.dim, 'center');
+  // 23: the heartbeat at 1 armour
+  if (st.low > 0.001) {
+    const p = (st.clock % BEAT) / BEAT;
+    const beat = st.rm ? 0.35 : Math.exp(-Math.pow(p / 0.07, 2)) + 0.65 * Math.exp(-Math.pow((p - 0.24) / 0.07, 2)) + Math.exp(-Math.pow((p - 1) / 0.07, 2));
+    const a = st.low * (st.rm ? 0.28 : 0.16 + 0.34 * Math.min(1, beat));
+    const g = c.createRadialGradient(w / 2, h / 2, Math.min(w, h) * (S.plate ? 0.32 : 0.38), w / 2, h / 2, Math.hypot(w, h) / 2);
+    g.addColorStop(0, 'rgba(' + COL.red + ',0)'); g.addColorStop(1, 'rgba(' + COL.red + ',' + a + ')');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    if (S.holo || S.plate) {   // an inner red line along the edge
+      c.strokeStyle = 'rgba(' + COL.red + ',' + a * 1.6 + ')'; c.lineWidth = S.plate ? 3 : 1;
+      if (S.holo) { c.shadowColor = 'rgb(' + COL.red + ')'; c.shadowBlur = 10; }
+      c.strokeRect(S.plate ? 1.5 : 3, S.plate ? 1.5 : 3, w - (S.plate ? 3 : 6), h - (S.plate ? 3 : 6)); c.shadowBlur = 0;
+    }
+  }
+}
+
+/* ---------- loop ---------- */
+const views = [...document.querySelectorAll('canvas')].map(cv => ({cv, c: cv.getContext('2d'), S: STYLES[cv.dataset.style]}));
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (!st.paused) {
+    st.clock += dt; moveFoes(dt);
+    if (st.mode === 'fight') { st.t += dt; if (st.t >= TOUR) { st.mode = 'travel'; st.travelT = 0; } }
+    else if (st.mode === 'travel') { st.travelT += dt; if (st.travelT >= TRAVEL) startTour(false); }
+    const want = st.armour === 1 ? 1 : 0;   // the vignette fades in and out over 0.4 s
+    st.low += Math.sign(want - st.low) * Math.min(Math.abs(want - st.low), dt / 0.4);
+  }
+  stateEl.textContent = 'Armour ' + st.armour + ' · ' + (st.mode === 'travel' ? 'travelling' : (st.stasis ? 'stasis' : 'rifle') + ' · ' + Math.max(0, TOUR - st.t).toFixed(0) + ' s left');
+  const d = window.devicePixelRatio || 1;
+  for (const v of views) {
+    const w = v.cv.clientWidth, h = v.cv.clientHeight;
+    if (v.cv.width !== Math.round(w * d) || v.cv.height !== Math.round(h * d)) { v.cv.width = Math.round(w * d); v.cv.height = Math.round(h * d); }
+    v.c.setTransform(d, 0, 0, d, 0, 0);
+    field(v.c, w, h); hud(v.c, v.S, w, h);
+  }
+  requestAnimationFrame(frame);
+}
+st.tour = 0; startTour(false); st.up.rate = 2; st.up.spread = 1;
+requestAnimationFrame(frame);
+</script>
+</body></html>
