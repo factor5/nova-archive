@@ -200,6 +200,21 @@ Built 2026-12-22, style B (stencil military) with smaller icons. Record: `HISTOR
 - **Heartbeat (23):** at 1 armour a red vignette at the play area's edge beats a double thump once a second, on play time (stops on pause and in a hit-stop); a still faint red edge with reduced motion. No sound or vibration.
 - `scenes/hud.js` draws it from `hudModel()`.
 
+### 4.17 Armour on the ship (decided 2026-12-22, prototype next)
+Decided in a Q&A with the author on 2026-12-22, from the ideas list (group E, ideas 30 to 34): all five, "1 yes, 2 a, 3 yes, 4 b, 5 yes, 6 yes", then "agree" to the second round. Looks only: nothing here changes a rule. Before this, the ship's flank plates counted the armour upgrades taken (27, `HISTORY.md` 4.10, build choice 3), armour points showed only in the frame's lamps (4.13), and the ship blinked during the hurt grace (4.10).
+
+- **30 (plates are the armour points):** the flank plates now show the armour points left, as the lamps do: one mirrored pair (one plate on each flank) per point, up to 5 pairs from nose to tail, so a run starts with 3 pairs. Plates may get smaller so 5 pairs fit on every ship. The plates no longer count the armour upgrades taken; 27's other upgrade steps stay as they are.
+- **Which plate breaks:** the last one added, the rearmost pair, so the plates empty from the tail towards the nose. A lost plate leaves a dark, bare mount, so the player sees what they had; a spot beyond the most armour the run has had shows nothing.
+- **31 (fragments):** a broken pair flies off in fragments on each armour hit, including the hit that ends the run (the last pair breaks off before game over).
+- **32 (hex shimmer):** a hex-shield shimmer over the ship during the hurt grace **replaces the blink**; the glow stays. Never the enemies' teal (their shields are teal hex bubbles): a warm colour, set by the style picked from the prototype.
+- **33 (sparks at 1 armour):** sparks spit from the ship now and then while armour is 1, whenever the ship is drawn (play and travel); they stop on pause, as the heartbeat does. No smoke (it would be near the postponed trails, 66). The same in a stasis tour.
+- **34 (lock-on flash):** after the +1 armour upgrade, the new plate pair locks on with a flash when travel starts (the ship is not drawn on the jump card or the choice).
+- **Settings picture:** the Ship stepper shows 3 plate pairs, the starting armour.
+- **Reduced motion:** no fragments or sparks flying; a lost plate's mount shows at once; the new plate shows at once; the shimmer is still.
+- **Prototype first:** a throwaway page on a `prototype/long-tour-armour` branch (never merged), all five ideas on a fake field with buttons for a hit, +1 armour, 1 armour, a stasis tour and reduced motion, in two styles: **A** hard-edged metal (plates snapping off, sharp fragments) and **B** soft energy (glowing segments, a fading shimmer, soft sparks). The author picks one style, with its shimmer colour. Sizes, counts and timings are first guesses, checked by the author's playtests.
+- **Tests** (wiring only, `../README.md` 9.1): for example, the plate pairs drawn match the armour points, and the sparks are on at 1 armour and off above it. Nothing on sizes or timings.
+- **Build:** one pull request with the picked style. The author plays it.
+
 ## 5. Decorative frame
 `frame.css` and `frame.js`, loaded only when the game opens. CSS and inline SVG only.
 - Palette: gunmetal grey, amber, off-white.
