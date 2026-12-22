@@ -10,10 +10,23 @@
    splitter's glowing seam (50) and the alive motion (52): rocking, blinking lights, spinning rotors and rings, beating wings
    and mandibles, a pulsing core. With reduced motion none of it moves and the lights stay lit. Numbers are in ../tuning.js
    (C.enemy), the shared parts' rates included; each family's own motion (a rotor's spin, a wing's beat) is part of its
-   drawing, like its shapes. How they look is checked by the author's playtests, not by tests. Phaser is never imported: the field passes
-   in its Graphics, drawn on with the shared pen (pen.js). */
+   drawing, like its shapes. How they look is checked by the author's playtests, not by tests.
+
+   Round 2, enemies with depth (strong): each family painted in its own material (scenes/enemyShading.js), the light fixed to
+   the enemy. A drawing is made of three things, in order:
+   - still layers, drawn with o.d: painted once into a texture per family, kind, mark, colour step and half, and turned with
+     the enemy. Everything drawn with o.d between two parts is one layer, so o.d must never use the time, the aim, the warning
+     or the shield, and parts must be called whatever those are: the painter (paintLayer) runs the same drawing with them at
+     rest and keeps only the layer it paints;
+   - parts (o.part): a turning or beating piece (a barrel, a spinning hexagon, a rotor, wings at a pose) painted into its own
+     texture, by its name, and turned with it; a lit one is painted at the nearest of C.enemy.shade.turnSteps angles to the
+     light, so its light stays fixed to the enemy as it turns; a beating one is painted at one of shade.phases poses;
+   - lights on top: the glows of lamps and cores (o.fx, the field's soft glow images, added) and their dots, the cores and
+     the warning's tip (o.top, the flat pen on the field's Graphics over the enemies).
+   Phaser is never imported: the field passes in out ({sprite, glow, g}) and paints the textures when they are first needed. */
 import {C, ENEMY, looks, mix} from './look.js';
 import {pen} from './pen.js';
+import {enemyPen} from './enemyShading.js';
 
 const WHITE = 0xffffff, TAU = Math.PI * 2;
 const ngon = (n, r, rot = 0, cx = 0, cy = 0) => Array.from({length: n}, (_, i) => [cx + Math.cos(rot + i / n * TAU) * r, cy + Math.sin(rot + i / n * TAU) * r]);
@@ -31,76 +44,94 @@ const quad = ([x0, y0], [cx, cy], [x1, y1], n = 8) => Array.from({length: n + 1}
 const rrect = (x, y, w, h, r) => [[x + w - r, y + r, -Math.PI / 2], [x + w - r, y + h - r, 0], [x + r, y + h - r, Math.PI / 2], [x + r, y + r, Math.PI]]
   .flatMap(([cx, cy, a]) => arc(cx, cy, r, r, a, a + Math.PI / 2, 4));
 
-/* ---------- shared parts. o: {d (the pen), P (palette), mk (mark 0 to 2: Mk I to III), live (moves: not reduced motion), t, seed, aim,
-   warn (0 to 1), shield (2 whole, 1 cracked), crackAge (seconds since it cracked, Infinity if whole), K (C.enemy)} ---------- */
+/* ---------- shared parts. o: {d (still layers), part, fx (glows), top (lights' dots), P (palette), mk (mark 0 to 2: Mk I to
+   III), live (moves: not reduced motion), t, seed, aim, warn (0 to 1), shield (2 whole, 1 cracked), crackAge (seconds since it
+   cracked, Infinity if whole), half, K (C.enemy)} ---------- */
 
 /* The sides of a splitter to draw: both, or one half alone (o.half 1 or -1) as its death moves them apart (README 4.14). */
 const sides = o => o.half ? [o.half] : [1, -1];
-/* A soft glow (the pen's). */
-const glow = ({d}, x, y, r, c, a) => d.glow(x, y, r, c, a);
+/* A soft glow, added (dimmed to C.enemy.shade.dim). */
+const glow = (o, x, y, r, c, a) => o.fx.glow(x, y, r, c, a);
+/* A beating or flexing motion: sin(t rate + seed) times amp, at one of the painted poses (C.enemy.shade.phases; an odd count,
+   so at rest it is 0). Returns {i: the pose, v: the value}. */
+function pose(o, rate, amp) {
+  const n = o.K.shade.phases, v = o.live ? Math.sin(o.t * rate + o.seed) : 0, i = Math.round((v + 1) / 2 * (n - 1));
+  return {i, v: (i / (n - 1) * 2 - 1) * amp};
+}
+/* A light's dot on top: hot in the middle (mixed towards white) while lit. */
+function dot(o, x, y, r, c, fa = 1) {
+  o.top.circ(x, y, r, {f: c, fa});
+  if (fa >= 1) o.top.circ(x, y, r * 0.55, {f: mix(c, WHITE, o.K.shade.lamp.hot)});
+}
 /* A light that blinks (idea 52), each in its turn (i); with reduced motion it stays lit. */
 function lamp(o, x, y, c, i, r = 0.9) {
   const lit = !o.live || Math.floor(o.t * o.K.blink + i * 0.5 + o.seed) % 2 === 0;
   if (lit) glow(o, x, y, r * 3, c, 0.55);
-  o.d.circ(x, y, r, {f: c, fa: lit ? 1 : 0.3});
+  dot(o, x, y, r, c, lit ? 1 : 0.3);
 }
 /* A glowing core that pulses; brighter at later stages; red and bigger while a ranged enemy warns. */
 function core(o, x, y, r) {
   const w = o.warn, c = w ? mix(o.P.core, C.warn, Math.min(1, w * 1.6)) : o.P.core, pulse = o.live ? 0.85 + 0.15 * Math.sin(o.t * o.K.rate.core + o.seed) : 1;
   glow(o, x, y, r * (2.6 + 1.5 * w), c, 0.55 * pulse);
-  o.d.circ(x, y, r * (1 + 0.5 * w), {f: c});
+  dot(o, x, y, r * (1 + 0.5 * w), c);
 }
-/* A ranged enemy's barrel (idea 49): turned to o.aim in the enemy's frame; its tip glows red while it warns. */
+/* A ranged enemy's barrel (idea 49): turned to o.aim in the enemy's frame, painted as a part; its tip glows red while it warns. */
 function barrel(o, x, y, len, wd, twin) {
-  const b = o.d.sub(x, y, o.aim);
-  for (const off of twin ? [-1.3, 1.3] : [0]) { b.line(0, off, len, off, C.ink, wd + 1); b.line(0, off, len, off, o.P.hi, wd); }
-  warnTip(o, b, len);
+  o.part('barrel', x, y, o.aim, b => {
+    for (const off of twin ? [-1.3, 1.3] : [0]) { b.line(0, off, len, off, C.ink, wd + 1); b.line(0, off, len, off, o.P.hi, wd); }
+  }, {reach: len + 3});
+  warnTip(o, o.top.sub(x, y, o.aim), len);
 }
-/* The red glow at the tip of a ranged enemy's barrel while it warns (b: a pen along the barrel). */
+/* The red glow at the tip of a ranged enemy's barrel while it warns (b: a top pen along the barrel). */
 function warnTip(o, b, len) {
-  if (o.warn > 0) b.circ(len, 0, 0.8 + o.warn * 1.4, {f: C.warn});
+  if (o.warn > 0) { b.circ(len, 0, 0.8 + o.warn * 1.4, {f: C.warn}); b.circ(len, 0, (0.8 + o.warn * 1.4) * 0.55, {f: mix(C.warn, WHITE, o.K.shade.lamp.hot)}); }
 }
-/* The splitter's seam (idea 50): it glows and pulses, brighter at later stages. Its one hit point means it never widens. */
+/* The splitter's seam (idea 50): it glows and pulses, brighter at later stages. Its one hit point means it never widens. Two
+   parts: its glow, whose alpha pulses, and its bright line. */
 function seam(o, x0, x1, pts = [[x0, 0], [x1, 0]]) {
   if (o.half) return;
   const pulse = o.live ? 0.6 + 0.4 * Math.sin(o.t * o.K.rate.seam + o.seed) : 1, w = 0.8 + o.mk * 0.5;
-  o.d.path(pts, o.P.core, w * 3, 0.5 * pulse);
-  o.d.path(pts, mix(o.P.core, WHITE, 0.5), w);
+  o.part('seam-glow', 0, 0, 0, b => b.path(pts, o.P.core, w * 3, 0.5, true), {lit: false, alpha: pulse});
+  o.part('seam', 0, 0, 0, b => b.path(pts, mix(o.P.core, WHITE, 0.5), w, 1, true), {lit: false});
 }
 /* How far the shield's hex bubble sits out from the hit circle (its death shatters the same bubble, deaths.js). */
 export const BUBBLE = 5;
-/* The shield (idea 48), the same in every family: a hex bubble with a faint honeycomb while it is whole; after the first hit it
-   cracks: two broken edges, cracks from where it was hit, a flash for a moment and a flicker. */
+/* The shield (idea 48), the same in every family: a hex bubble, an energy film with a faint honeycomb, while it is whole;
+   after the first hit it cracks: two broken edges, cracks from where it was hit, a flash for a moment and a flicker. */
 function bubble(o, r) {
-  const {d, P} = o, R = r + BUBBLE, hexes = ngon(6, R, 0.52);
+  const {P} = o, R = r + BUBBLE, hexes = ngon(6, R, 0.52), blur = o.K.shade.lamp.edgeBlur;
   if (o.shield >= 2) {
-    d.poly(hexes, {f: P.core, fa: 0.08, s: P.core, sa: 0.75, lw: 1.2});
-    // the honeycomb: the cells that lie wholly inside the bubble (Graphics cannot clip, as the prototype did)
-    for (let q = -3; q <= 3; q++) for (let k = -3; k <= 3; k++) {
-      const x = q * 4.5, y = k * 5.2 + (q & 1) * 2.6;
-      if (Math.hypot(x, y) + 2.6 <= R * 0.866) d.poly(ngon(6, 2.6, 0, x, y), {s: P.core, sa: 0.18, lw: 0.5});
-    }
+    o.part('bubble', 0, 0, 0, d => {
+      d.poly(hexes, {f: P.core, fa: 0.08, s: P.core, sa: 0.75, lw: 1.2});
+      // the honeycomb: the cells that lie wholly inside the bubble
+      for (let q = -3; q <= 3; q++) for (let k = -3; k <= 3; k++) {
+        const x = q * 4.5, y = k * 5.2 + (q & 1) * 2.6;
+        if (Math.hypot(x, y) + 2.6 <= R * 0.866) d.poly(ngon(6, 2.6, 0, x, y), {s: P.core, sa: 0.18, lw: 0.5});
+      }
+    }, {reach: R + 2});
     return;
   }
   const fresh = Math.max(0, 1 - o.crackAge / o.K.crackFlash), fl = o.live ? 0.55 + 0.25 * Math.sin(o.t * o.K.rate.crack) : 0.7;
   if (fresh) glow(o, 0, 0, R + 4, P.core, 0.5 * fresh);
   const lerp = (u, v, f) => [u[0] + (v[0] - u[0]) * f, u[1] + (v[1] - u[1]) * f];
-  hexes.forEach((u, i) => {   // two edges broken
-    const v = hexes[(i + 1) % 6], [g0, g1] = i === 0 ? [0.2, 0.8] : i === 3 ? [0.45, 0.6] : [1, 1];
-    d.path([u, lerp(u, v, g0)], P.core, 1, fl);
-    if (g1 < 1) d.path([lerp(u, v, g1), v], P.core, 1, fl);
-  });
-  const hitAt = lerp(hexes[0], hexes[1], 0.5), inA = Math.atan2(-hitAt[1], -hitAt[0]);   // cracks from where the hit broke it
-  for (const [da, l] of [[0, 0.55], [-0.6, 0.4], [0.55, 0.35]]) {
-    const a = inA + da;
-    d.path([hitAt, [hitAt[0] + Math.cos(a + 0.3) * R * l * 0.5, hitAt[1] + Math.sin(a + 0.3) * R * l * 0.5],
-      [hitAt[0] + Math.cos(a) * R * l, hitAt[1] + Math.sin(a) * R * l]], P.core, 0.6, fl);
-  }
+  o.part('cracked', 0, 0, 0, d => {
+    hexes.forEach((u, i) => {   // two edges broken
+      const v = hexes[(i + 1) % 6], [g0, g1] = i === 0 ? [0.2, 0.8] : i === 3 ? [0.45, 0.6] : [1, 1];
+      d.path([u, lerp(u, v, g0)], P.core, 1, 1, blur);
+      if (g1 < 1) d.path([lerp(u, v, g1), v], P.core, 1, 1, blur);
+    });
+    const hitAt = lerp(hexes[0], hexes[1], 0.5), inA = Math.atan2(-hitAt[1], -hitAt[0]);   // cracks from where the hit broke it
+    for (const [da, l] of [[0, 0.55], [-0.6, 0.4], [0.55, 0.35]]) {
+      const a = inA + da;
+      d.path([hitAt, [hitAt[0] + Math.cos(a + 0.3) * R * l * 0.5, hitAt[1] + Math.sin(a + 0.3) * R * l * 0.5],
+        [hitAt[0] + Math.cos(a) * R * l, hitAt[1] + Math.sin(a) * R * l]], P.core, 0.6, 1, blur);
+    }
+  }, {lit: false, alpha: fl, reach: R + 2});
 }
 
 /* ---------- the four families: each type is f(o) ---------- */
 const DESIGNS = [
-  {key: 'geometry',   // hard geometry (idea 47 as written): flat and crisp; later stages add inner lines, lights and a core
+  {key: 'geometry',   // hard geometry (idea 47 as written): polished metal; later stages add inner lines, lights and a core
     basic(o) {
       const {d, P, mk} = o;
       d.poly(mk ? [[11, 0], [-7, 8.5], [-4.5, 0], [-7, -8.5]] : [[11, 0], [-7, 8.5], [-7, -8.5]], {f: P.body, s: C.ink, lw: 1});
@@ -117,10 +148,10 @@ const DESIGNS = [
         lamp(o, -8.5, 5, P.core, 0, 0.7); lamp(o, -8.5, -5, P.core, 1, 0.7);
       }
     },
-    shielded(o) {
+    shielded(o) {   // a turning hexagon, its inner ring turning the other way
       const {d, P, mk} = o, spin = o.live ? o.t * 0.3 : 0;
-      d.poly(ngon(6, 10, spin), {f: P.dk, s: P.body, lw: 1.6});
-      if (mk >= 1) d.poly(ngon(6, 5.5, o.live ? -o.t * 0.5 : 0), {s: P.body, lw: 1});
+      o.part('hex', 0, 0, spin, b => b.poly(ngon(6, 10), {f: P.dk, s: P.body, lw: 1.6}), {sym: 6});
+      if (mk >= 1) o.part('inner', 0, 0, o.live ? -o.t * 0.5 : 0, b => b.poly(ngon(6, 5.5), {s: P.body, lw: 1}), {sym: 6, reach: 8});
       if (mk >= 2) { core(o, 0, 0, 1.8); ngon(6, 8.2, spin).forEach(([x, y], i) => lamp(o, x, y, P.core, i, 0.6)); }
       else d.circ(0, 0, 2.2, {f: P.body});
     },
@@ -146,10 +177,12 @@ const DESIGNS = [
       if (mk >= 2) lamp(o, 0, -3.5, P.core, 0, 0.6);
     }},
 
-  {key: 'carapace',   // living ships: shells, mandibles, glowing eyes; later stages grow plates, more eyes, a lit underbelly
+  {key: 'carapace',   // living ships, glossy chitin: shells, mandibles, glowing eyes; later stages grow plates, more eyes
     basic(o) {
-      const {d, P, mk} = o, m = o.live ? Math.sin(o.t * 6 + o.seed) * 0.6 : 0;
-      for (const k of [1, -1]) d.path(quad([7, 3.5 * k], [13, (2.5 + m) * k], [11.5, (0.6 + m * 0.4) * k]), P.body, 1.6);   // mandibles
+      const {d, P, mk} = o, m = pose(o, 6, 0.6);
+      o.part(`mandibles-${m.i}`, 0, 0, 0, b => {
+        for (const k of [1, -1]) b.path(quad([7, 3.5 * k], [13, (2.5 + m.v) * k], [11.5, (0.6 + m.v * 0.4) * k]), P.body, 1.6);
+      });
       d.ell(-1, 0, 9, 7.5, {f: P.body, s: C.ink, lw: 1});
       if (mk >= 1) { d.line(7.5, 0, -9.5, 0, P.dk, 0.9); for (const x of [-2, -6]) d.path(arc(x + 3, 0, 2.5, 7, 1.75, -1.75), P.dk, 0.7); }
       if (mk >= 2) {
@@ -158,11 +191,13 @@ const DESIGNS = [
       } else d.circ(6, 0, 1, {f: C.ink});
     },
     fast(o) {
-      const {d, P, mk} = o, f = o.live ? Math.sin(o.t * 14 + o.seed) * 0.8 : 0;   // beating wings
-      for (const k of [1, -1]) {
-        const out = quad([4, 1.2 * k], [-2, (8 + f) * k], [-9, (6.5 + f) * k]), back = quad([-9, (6.5 + f) * k], [-4, 2.5 * k], [-6, 0.8 * k]);
-        d.poly([...out, ...back.slice(1)], {f: P.body, fa: mk >= 1 ? 0.75 : 1, s: C.ink, lw: 0.7});
-      }
+      const {d, P, mk} = o, f = pose(o, 14, 0.8);   // beating wings
+      o.part(`wings-${f.i}`, 0, 0, 0, b => {
+        for (const k of [1, -1]) {
+          const out = quad([4, 1.2 * k], [-2, (8 + f.v) * k], [-9, (6.5 + f.v) * k]), back = quad([-9, (6.5 + f.v) * k], [-4, 2.5 * k], [-6, 0.8 * k]);
+          b.poly([...out, ...back.slice(1)], {f: P.body, fa: mk >= 1 ? 0.75 : 1, s: C.ink, lw: 0.7});
+        }
+      });
       d.ell(1, 0, 10, 2.2, {f: P.body, s: C.ink, lw: 0.8});
       if (mk >= 1) for (const x of [-2, -5]) d.line(x, 1.8, x, -1.8, P.dk, 0.6);
       if (mk >= 2) { glow(o, -9, 0, 6, P.core, 0.55); d.circ(-9, 0, 1.1, {f: P.core}); lamp(o, 8, 0, P.core, 0, 0.6); }
@@ -178,19 +213,19 @@ const DESIGNS = [
       else d.circ(7.5, 0, 1.1, {f: C.ink});
     },
     ranged(o) {
-      const {d, P, mk} = o, sw = o.live ? Math.sin(o.t * 3 + o.seed) * 0.3 : 0;
-      for (const k of [1, -1]) d.line(-3, 4 * k, -8, (8 + sw) * k, P.dk, 1.6);
+      const {d, P, mk} = o, sw = pose(o, 3, 0.3);
+      o.part(`legs-${sw.i}`, 0, 0, 0, b => { for (const k of [1, -1]) b.line(-3, 4 * k, -8, (8 + sw.v) * k, P.dk, 1.6); });
       d.ell(-2, 0, 7.5, 6.5, {f: P.body, s: C.ink, lw: 1});
       if (mk >= 1) d.ell(-3, 0, 4.5, 3.8, {s: P.dk, lw: 0.8});
       barrel(o, 2, 0, 10, mk >= 2 ? 1.8 : 1.4, false);
       core(o, -3, 0, mk >= 2 ? 2.4 : 1.6);
     },
     splitter(o) {   // a dividing cell
-      const {d, P, mk} = o, p = o.live ? Math.sin(o.t * 2.5 + o.seed) * 0.5 : 0;
-      for (const k of sides(o)) {
-        d.ell(0, 4.8 * k, 9.5 + p, 6.2, {f: P.body, fa: 0.9, s: C.ink, lw: 1}); d.circ(1, 4.8 * k, 2.2, {f: P.dk});
-        if (mk >= 2) lamp(o, 1, 4.8 * k, P.core, k > 0 ? 0 : 1, 1);
-      }
+      const {d, P, mk} = o, p = pose(o, 2.5, 0.5);
+      o.part(`cells-${p.i}`, 0, 0, 0, b => {
+        for (const k of sides(o)) { b.ell(0, 4.8 * k, 9.5 + p.v, 6.2, {f: P.body, fa: 0.9, s: C.ink, lw: 1}); b.circ(1, 4.8 * k, 2.2, {f: P.dk}); }
+      });
+      for (const k of sides(o)) if (mk >= 2) lamp(o, 1, 4.8 * k, P.core, k > 0 ? 0 : 1, 1);
       seam(o, -8, 8);
       if (mk >= 1) for (const k of sides(o)) for (const x of [-5, 6]) d.circ(x, 6.5 * k, 0.7, {f: P.dk});
     },
@@ -200,15 +235,12 @@ const DESIGNS = [
       d.line(-5, 3.6, 5, 3.6, P.core, 1.1);
     }},
 
-  {key: 'drones',   // machines with moving parts: rotors, a turning ring, clamps; later stages add lights, a lens eye, rotors
+  {key: 'drones',   // machines, matte paint and gunmetal: rotors, a turning ring, clamps; later stages add lights, a lens eye
     basic(o) {
       const {d, P, mk} = o, r = o.live ? o.t * 18 : 0.4;
-      const arms = mk >= 2 ? [0.785, 2.356, 3.927, 5.498] : [1.571, 4.712];
-      for (const a of arms) {
-        const x = Math.cos(a) * 7, y = Math.sin(a) * 7;
-        d.line(0, 0, x, y, P.dk, 1.6); d.circ(x, y, 3, {f: P.body, fa: 0.25, s: P.body, lw: 0.7});
-        d.line(x - Math.cos(r) * 3, y - Math.sin(r) * 3, x + Math.cos(r) * 3, y + Math.sin(r) * 3, P.hi, 0.7);   // the rotor
-      }
+      const arms = (mk >= 2 ? [0.785, 2.356, 3.927, 5.498] : [1.571, 4.712]).map(a => [Math.cos(a) * 7, Math.sin(a) * 7]);
+      for (const [x, y] of arms) { d.line(0, 0, x, y, P.dk, 1.6); d.circ(x, y, 3, {f: P.body, fa: 0.25, s: P.body, lw: 0.7}); }
+      for (const [x, y] of arms) o.part('rotor', x, y, r, b => b.line(-3, 0, 3, 0, P.hi, 0.7), {lit: false, reach: 4});
       d.poly([[8, 0], [0, 5], [-6, 0], [0, -5]], {f: P.body, s: C.ink, lw: 1});
       if (mk >= 1) { lamp(o, -5, 0, P.core, 0, 0.6); d.circ(3, 0, 1.6, {f: C.ink}); }
       if (mk >= 2) core(o, 3, 0, 1.1);
@@ -224,10 +256,12 @@ const DESIGNS = [
     shielded(o) {   // a turning ring with shield nodes
       const {d, P, mk} = o, r = o.live ? o.t * 0.8 : 0, n = mk >= 1 ? 6 : 3;
       d.circ(0, 0, 8, {s: P.body, lw: 4}); d.circ(0, 0, 8, {s: C.ink, lw: 0.6});
-      for (let i = 0; i < n; i++) {
-        const a = r + i / n * TAU;
-        d.poly(ngon(4, 2, a, Math.cos(a) * 9.5, Math.sin(a) * 9.5), {f: P.dk, s: P.body, lw: 0.7});
-      }
+      o.part('nodes', 0, 0, r, b => {
+        for (let i = 0; i < n; i++) {
+          const a = i / n * TAU;
+          b.poly(ngon(4, 2, a, Math.cos(a) * 9.5, Math.sin(a) * 9.5), {f: P.dk, s: P.body, lw: 0.7});
+        }
+      }, {sym: n});
       d.circ(0, 0, 3.5, {f: P.dk, s: P.body, lw: 0.8});
       if (mk >= 2) core(o, 0, 0, 1.6); else d.circ(0, 0, 1.3, {f: P.body});
     },
@@ -259,12 +293,12 @@ const DESIGNS = [
       if (mk >= 2) lamp(o, 4.5, -1, P.core, 0, 0.5);
     }},
 
-  {key: 'crystal',   // grown, not built: see-through faceted shards lit from inside; today's diamond is the basic shard
+  {key: 'crystal',   // grown, not built: glass shards lit from inside; today's diamond is the basic shard
     basic(o) {
       const {d, P, mk} = o, pts = mk ? [[11, 0], [2, 6.5], [-3, 7], [-8, 0], [-3, -7], [2, -6.5]] : [[11, 0], [0, 7], [-8, 0], [0, -7]];
       d.poly(pts, {f: P.body, fa: 0.8, s: P.hi, lw: 0.9});
-      if (mk >= 2) core(o, 0.5, 0, 1.6);
       for (const [x, y] of pts) d.line(mk >= 2 ? 0.5 : 0, 0, x, y, P.hi, 0.5, mk ? 0.7 : 0.4);
+      if (mk >= 2) core(o, 0.5, 0, 1.6);
     },
     fast(o) {
       const {d, P, mk} = o;
@@ -274,7 +308,9 @@ const DESIGNS = [
     },
     shielded(o) {   // shards turning round a hexagonal heart
       const {d, P, mk} = o, n = mk >= 1 ? 5 : 3, r = o.live ? o.t * 0.4 : 0;
-      for (let i = 0; i < n; i++) d.sub(0, 0, r + i / n * TAU).poly([[10.5, 0], [5, 2.6], [3, 0], [5, -2.6]], {f: P.body, fa: 0.7, s: P.hi, lw: 0.6});
+      o.part('shards', 0, 0, r, b => {
+        for (let i = 0; i < n; i++) b.sub(0, 0, i / n * TAU).poly([[10.5, 0], [5, 2.6], [3, 0], [5, -2.6]], {f: P.body, fa: 0.7, s: P.hi, lw: 0.6});
+      }, {sym: n});
       d.poly(ngon(6, 5, 0.5), {f: P.dk, fa: 0.9, s: P.hi, lw: 0.9});
       if (mk >= 2) core(o, 0, 0, 1.6);
     },
@@ -282,10 +318,11 @@ const DESIGNS = [
       const {d, P, mk} = o, tri = ngon(3, 8.5, 3.14);
       d.poly(tri, {f: P.body, fa: 0.7, s: P.hi, lw: 0.9});
       for (const [x, y] of tri) d.line(0, 0, x, y, P.hi, 0.5, 0.5);
-      const b = d.sub(0, 0, o.aim);   // its barrel is a shard
-      b.poly([[11, 0], [3, 1.8], [-1, 0], [3, -1.8]], {f: P.core, fa: 0.75, s: P.hi, lw: 0.6});
-      if (mk >= 2) b.poly([[9, 0], [5, 0.9], [3, 0], [5, -0.9]], {f: P.core});
-      warnTip(o, b, 11);
+      o.part('barrel', 0, 0, o.aim, b => {   // its barrel is a shard
+        b.poly([[11, 0], [3, 1.8], [-1, 0], [3, -1.8]], {f: P.core, fa: 0.75, s: P.hi, lw: 0.6});
+        if (mk >= 2) b.poly([[9, 0], [5, 0.9], [3, 0], [5, -0.9]], {f: P.core});
+      }, {reach: 14});
+      warnTip(o, o.top.sub(0, 0, o.aim), 11);
       core(o, 0, 0, mk >= 1 ? 1.6 : 1.1);
     },
     splitter(o) {   // cracked along a zigzag
@@ -316,8 +353,12 @@ export const familyFor = seed => FAMILIES[Math.floor(looks((seed ^ FAMILY_SALT) 
 /* The mark (idea 46): 0, 1 or 2 (Mk I, II, III) by the run's total years. */
 export const markOf = (years, K) => years < K.marks[0] ? 0 : years < K.marks[1] ? 1 : 2;
 
-/* The enemies' colours at years (idea 53): blended between the drift's stops. */
-export function palette(years, K) {
+/* The colour step of the run's total years: the drift is painted in steps of C.enemy.shade.colourStep years. */
+export const colourStep = (years, K) => Math.round(years / K.shade.colourStep);
+
+/* The enemies' colours at years (idea 53): blended between the drift's stops. With a step (colourStep), at that step's years. */
+export function palette(years, K, step) {
+  if (step != null) years = step * K.shade.colourStep;
   const Y = K.drift, S = ENEMY.stops;
   let i = 0;
   while (i < Y.length - 1 && years >= Y[i + 1]) i++;
@@ -326,22 +367,77 @@ export function palette(years, K) {
   return {body, dk: mix(a.dk, b.dk, f), core: mix(a.core, b.core, f), hi: mix(body, WHITE, ENEMY.hi)};
 }
 
-/* Draw one enemy of family on g. kind: the simulation's (basic, fast, shielded, ranged, splitter, piece); r its hit circle
-   (the shield's bubble sits round it); x, y its place; a the way it faces; k its size (warping in, 0 to 1, also its alpha);
-   mk its mark and P its palette (markOf, palette); t play time; seed its own, for the alive motion; still: reduced motion;
-   aim: a ranged enemy's barrel, in its own frame; warn: its warning, 0 to 1; shield: hit points left of a shielded one;
-   crackAge: seconds since its shield cracked (Infinity while whole); fade: every alpha times this (a death fading out); half:
-   a splitter's one half alone, 1 or -1 (its death, README 4.14). K: C.enemy from ../tuning.js. */
-export function drawEnemy(g, family, kind, {r, x, y, a, k = 1, mk, P, t, seed, still, aim = 0, warn = 0, shield = 0, crackAge = Infinity,
-  fade = 1, half = 0}, K) {
+/* A pen that draws nothing; sub and P give pens and points that draw nothing either. note() is called on every drawing call
+   (to know whether a still layer has anything in it). */
+const blank = (note = () => {}) => {
+  const b = {P: () => ({x: 0, y: 0}), sub: () => b, glow() {}};
+  for (const m of ['poly', 'ell', 'circ', 'line', 'path']) b[m] = note;
+  return b;
+};
+const NONE = blank();
+
+/* Paints still layer n of an enemy (family, kind, mark mk, palette P, half) on ctx, in enemy units with its centre at (0, 0)
+   and its nose along +x, lit from C.enemy.shade.light: the same drawing as drawEnemy, at rest, keeping only that layer.
+   pxu: canvas pixels per unit. K: C.enemy. */
+export function paintLayer(ctx, pxu, family, kind, n, {mk, P, half = 0}, K) {
+  let layer = 0;
+  const gate = p => {
+    const q = {sub: (...a) => gate(p.sub(...a))};
+    for (const m of ['poly', 'ell', 'circ', 'line', 'path']) q[m] = (...a) => { if (layer === n) p[m](...a); };
+    return q;
+  };
+  ctx.save(); ctx.lineJoin = 'round';
+  const o = {d: gate(enemyPen(ctx, family, P, K.shade.light, K.shade, pxu)(0, 0, 0)), top: NONE, fx: NONE, part: () => { layer++; },
+    P, mk, live: false, t: 0, seed: 0, aim: 0, warn: 0, shield: 0, crackAge: Infinity, half, K};
+  BY_KEY[family][kind](o);
+  ctx.restore();
+}
+
+/* Draw one enemy of family on out: {sprite(key, reach, paint, x, y, a, k, alpha), the field's painted texture named key,
+   painted when first needed by paint(ctx, pxu) in a square reaching reach from its centre, shown at (x, y) turned by a,
+   scaled by k, at alpha; glow(x, y, r, colour, alpha), a soft glow, added; g, the Graphics over them for the lights}.
+   kind: the simulation's (basic, fast, shielded, ranged, splitter, piece); r its hit circle (the shield's bubble sits round
+   it); x, y its place; a the way it faces; k its size (warping in, 0 to 1, also its alpha); mk its mark, step its colour step
+   and P its palette (markOf, colourStep, palette at that step); t play time; seed its own, for the alive motion; still:
+   reduced motion; aim: a ranged enemy's barrel, in its own frame; warn: its warning, 0 to 1; shield: hit points left of a
+   shielded one; crackAge: seconds since its shield cracked (Infinity while whole); fade: every alpha times this (a death
+   fading out); half: a splitter's one half alone, 1 or -1 (its death, README 4.14). K: C.enemy from ../tuning.js. */
+export function drawEnemy(out, family, kind, {r, x, y, a, k = 1, mk, step, P, t, seed, still, aim = 0, warn = 0, shield = 0,
+  crackAge = Infinity, fade = 1, half = 0}, K) {
   if (k <= 0 || fade <= 0) return;
-  const live = !still;
+  const live = !still, S = K.shade;
   if (live) {   // alive (idea 52): a slight rock and drift
     const W = K.wobble;
     a += Math.sin(t * W.rates[0] + seed) * W.turn;
     x += Math.sin(t * W.rates[1] + seed) * W.drift * k; y += Math.cos(t * W.rates[2] + seed) * W.drift * k;
   }
-  const o = {d: pen(g, x, y, a, k, k * fade), P, mk, live, t, seed, aim, warn, shield, crackAge, half, K};
+  const al = k * fade, base = `${family}-${kind}-${mk}-${step}-${half}`, top = pen(out.g, x, y, a, k, al);
+  let layer = 0, has = false;
+  const flush = () => {
+    if (has) {
+      const n = layer;
+      out.sprite(`${base}-L${n}`, S.reach, (ctx, pxu) => paintLayer(ctx, pxu, family, kind, n, {mk, P, half}, K), x, y, a, k, al);
+    }
+    has = false;
+  };
+  const o = {d: blank(() => { has = true; }), top, P, mk, live, t, seed, aim, warn, shield, crackAge, half, K,
+    fx: {glow(gx, gy, gr, c, ga) { const p = top.P(gx, gy); out.glow(p.x, p.y, gr * k, c, ga * S.dim * al); }},
+    /* A part named name at (px, py) of the enemy, turned pa, drawn by draw(pen) in its own frame. sym: how many ways round it
+       looks the same; lit: false for a part the light does not change (it is painted once); alpha; reach: its texture's. */
+    part(name, px, py, pa, draw, {sym = 1, lit = true, alpha = 1, reach = S.reach} = {}) {
+      flush();
+      let r0 = 0, rot = a + pa;
+      if (lit) {   // painted at the nearest step to the light; shown turned so its shape sits where it is
+        const st = TAU / S.turnSteps, per = TAU / sym, q = Math.round(pa / st) * st;
+        r0 = ((q % per) + per) % per; rot = a + pa - (q - r0);
+      }
+      const p = top.P(px, py), rk = r0.toFixed(3);
+      if (alpha > 0) out.sprite(`${base}-${name}-${rk}`, reach, (ctx, pxu) => {
+        ctx.save(); ctx.lineJoin = 'round'; draw(enemyPen(ctx, family, P, S.light - r0, S, pxu)(0, 0, 0)); ctx.restore();
+      }, p.x, p.y, rot, k, alpha * al);
+      layer++;
+    }};
   BY_KEY[family][kind](o);
   if (kind === 'shielded' && shield) bubble(o, r);
+  flush();
 }

@@ -94,6 +94,49 @@ export const C = {
                                      // units), and how fast (the rock's, then the drift's across and down)
     rate: {core: 5, seam: 4, crack: 23},   // how fast the core and the seam pulse and the cracked shield flickers
     sight: {dash: 3, lw: 0.8},       // the ranged warning's dashed red sight line
+    /* Round 2, enemies with depth (README 4.11, strong, scenes/enemyShading.js): the prototype's first guesses, in enemy
+       units. Stops are [at, 1 white or 0 night, alpha]. */
+    shade: {
+      light: -0.55,                  // the light fixed to the enemy: from its nose side, this far (rad) to the left of the nose
+      tone: 0.3,                     // the body and dark colours mixed this far towards their own grey
+      dim: 0.75,                     // the glows of lights and cores at this share of round 1's alpha
+      metal: {lit: [[0, 1, 0.38], [0.22, 1, 0.06], [0.42, 0, 0.12], [0.55, 1, 0.1], [1, 0, 0.62]],   // Geometry and gunmetal:
+             facets: 0.22, darkSide: 1.3,   // the gradient along the light; bevelled facets (alpha, the dark side times this)
+             round: [0.4, 0.2],     // round parts instead: their dark sides and lit ridge (alphas)
+             spec: {r: 0.28, a: 0.5, at: 0.45},   // the highlight: radius (x the half diagonal), alpha, how far to the light
+             edge: [[1.2, 0.18], [0.5, 0.3]],     // darkening inside the edge: [width, alpha] of night
+             rim: {w: 0.45, a: 0.75}},            // the lit rim
+      panels: {min: 7, gap: 4.2, first: 3.6, slant: 0.8, w: 0.22, a: 0.38, lip: 0.14, seam: 0.3},   // on parts wider than min
+                                     // (not on dark parts): a cut every gap with a lit lip, a seam along the middle
+      chitin: {lit: 0.35, at: 0.4, dark: 0.7,   // Carapace: a dome from the body mixed lit to white, at towards the light, to
+                                     // the body mixed dark to night at the edge
+               rings: [0.72, 0.46], ringW: 0.35, ringA: 0.2,   // two growth rings (the outline scaled), width, alpha
+               glow: {w: 0.9, a: 0.4},           // the core colour glowing inside the edge on the shadow side
+               edge: [[1.4, 0.3]],
+               streak: {a: 0.7, at: 0.42, len: 0.3, w: 0.06},   // a sharp wet streak across the light (x the half diagonal)
+               glint: {a: 0.55, at: 0.12, r: 0.05},
+               eye: {r: 0.32, a: 0.8}},          // small ink parts are wet: a white glint (x their radius)
+      paint: {lit: [[0, 1, 0.14], [1, 0, 0.42]],   // Drones: the body painted matte, panel lines and rivets
+              edge: [[1.2, 0.3], [0.4, 0.3]],
+              rivet: {in: 1.3, r: 0.3, a: 0.45, lit: 0.3},   // how far in from a corner, radius, dark and lit alphas
+              worn: {w: 0.35, a: 0.5, dash: [0.6, 1.4]}},    // worn paint at the lit edge: a dashed rim
+      glass: {heart: [0.2, 0.95], mid: [0.35, 0.75], edge: [0.45, 0.6],   // Crystal: from its heart (the core mixed to white,
+                                     // alpha), the body mixed to the core, the body mixed to night at the edge
+              facets: 0.28, band: {a: 0.2, turn: 0.6},   // lit facets; a refraction band turned from the light
+              sparkle: {min: 3, s: 1.8, a: 0.8},         // on the most lit point of parts bigger than min
+              blur: 1.2, edgeMix: 0.45},                 // its edges glow: blur, the line mixed to white
+      rod: {w: 0.3, a: 0.4, chitin: 0.55, paint: 0.15, shadow: 0.35},   // arms, mandibles, barrels: a highlight w of the width
+                                     // on the light's side (alpha; Carapace's, Drones' painted ones), a night shadow
+      outline: {dark: 0.45, chitin: 0.6, lit: 0.3, far: 0.45},   // ink edges (night alpha; Carapace's); a part's own line
+                                     // mixed lit to white on the light's side, falling to far
+      lamp: {hot: 0.65, lineBlur: 1.4, lineMix: 0.2, edgeBlur: 1},   // lights and cores hot in the middle (mixed to white);
+                                     // the seam's and other glowing lines' blur and mix; glowing edges (the shield's) blur
+      film: {mid: 0.3, edge: 3, spec: 0.14},   // the shield's bubble: alpha in the middle and at the edge (x its own), highlight
+      colourStep: 50,                // the colour drift is painted in steps of this many years
+      turnSteps: 24,                 // a turning part's light is painted at this many angles a turn
+      phases: 9,                     // a beating or flexing part (wings, mandibles, legs, a dividing cell) at this many poses
+      reach: 17,                     // how far an enemy's painting reaches from its centre (its textures' half size)
+    },
   },
   /* The player's shots (README 4.12, style A, scenes/shots.js): the prototype's sizes, in world units; colours in
      scenes/look.js (SHOT). Looks only: the hit circle is sim/tuning.js's shotR. */
