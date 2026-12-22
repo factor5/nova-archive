@@ -13,6 +13,7 @@ Any option turned down "for later" during a Q&A or a wayfinder ticket is added h
 
 | Idea | From | Why it waits | Return trigger |
 |---|---|---|---|
+| Rocks scaled when the phone turns: today a turn scales every position across and down but keeps each rock's size, and places nothing again, so spice or the player can land on a rock until the next step pushes them off | [Spice Run's simulation actions, state and events](https://github.com/factor5/nova-archive/issues/210), 2026-12-22 | The Phaser port keeps the game exactly as it is; fixing this is a change of behaviour | Next playtest |
 
 ## Dropped
 
