@@ -13,7 +13,7 @@
 import { expect } from '@playwright/test';
 import { Given } from '../../../tests/fixtures.js';
 import { T } from '../../../tests/steps/common.js';
-import { state, audio, phase, frames, startPlaying, tick, waitGame, STEP } from '../../../tests/steps/games.js';
+import { state, audio, phase, frames, startPlaying, tick, waitGame, STEP, setting } from '../../../tests/steps/games.js';
 
 const RUN = 60_000; // ms of page time: a whole run at test speed
 /** Fails with the given details when cond is false. */
@@ -185,6 +185,17 @@ Given(/^the joystick is larger than before$/, async ({ env }) => {
 });
 
 // Start at level (a playtest setting): the run starts at the chosen level
+// the row is a stepper (startrow.js): tap Next level until it shows the level
+Given(/^I step "Start at level" to "(\d+)"$/, async ({ env }, v) => {
+  const row = env.page.locator(setting('Start at level'));
+  const from = Number(await row.getAttribute('data-choice'));
+  for (let k = from; k < Number(v); k++) {
+    await row.getByRole('button', { name: 'Next level', exact: true }).click();
+    await expect(row).toHaveAttribute('data-choice', String(k + 1));
+  }
+  await expect(row).toHaveAttribute('data-choice', String(v));
+});
+
 Given(/^the run is under way in level (\d+)$/, async ({ env }, n) => {
   await phase(env, 'play');
   const s = await state(env);

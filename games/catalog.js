@@ -107,6 +107,7 @@ export default [
     "id": "start",
     "label": "Start at level",
     "playtest": true,
+    "row": "custom",
     "options": [
      [
       1,

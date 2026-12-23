@@ -54,3 +54,5 @@ export const STATUS = {
 
 /* The buttons' labels (levels-spec.md 2.11 and 2.13), by button id. */
 export const BUTTONS = {water: 'Pour', device: 'Plant', ride: 'Ride', dismount: 'Dismount'};
+// the Start at level stepper's arrows in Settings (startrow.js): their accessible names
+export const STEPPER = {prev: 'Previous level', next: 'Next level'};

@@ -37,6 +37,11 @@
 .game-dune .gpanel .gbtn{background:#8a3f16;color:#fbe9c6;border-color:var(--d-gold)}
 .game-dune .gpanel .gbtn.ghost{background:transparent;color:#3a1f10;border-color:#8a4a1c}
 .game-dune .gbtn:focus-visible{outline-color:var(--d-spice)}
+/* the Start at level stepper in Settings (README section 11, startrow.js): the game's own custom row, on one line */
+.game-dune .dsr{display:flex;align-items:center;gap:8px}
+.game-dune .dsr .dsr-arr{flex:none;width:48px;min-height:44px}
+.game-dune .dsr .dsr-arr:disabled{opacity:.35;cursor:default}
+.game-dune .dsr-val{flex:1;text-align:center;font-size:18px;color:#3a1f10}
 
 
 /* the vision card between levels (README 12.6): HTML in the engine's layer, over the play area, a dark backdrop with the words

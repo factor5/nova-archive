@@ -11,9 +11,13 @@ import {C as LOOK, JOY} from './tuning.js';
 import {makeInput} from './input.js';
 import {sounds} from './sounds.js';
 import {stormLook} from './storm.js';
+import {startRow} from './startrow.js';
 import {worldScene} from './scenes/world.js';
 import {hudScene} from './scenes/hud.js';
 import {createCard} from './scenes/card.js';
+
+/* The Start at level row in Settings is a custom row the game draws: a one-line stepper (README section 11). */
+export const rows = {start: startRow};
 
 const KEYS = ['dune-world', 'dune-hud'];
 const STILL = {x: 0, y: 0, amount: 0};
