@@ -57,5 +57,5 @@ _Avoid_: Mount, tame
 ### Controls
 
 **Pour**, **Plant**, **Dismount**:
-Round buttons at the bottom right, with the Ride button that starts a **ride**: Pour empties the **flask**, Plant sets down the **device**, Dismount ends a **ride** early. Each shows only while it can be used.
+Round buttons in a bottom corner (left by default, right with the **Buttons** setting), with the Ride button that starts a **ride**: Pour empties the **flask**, Plant sets down the **device**, Dismount ends a **ride** early. Each shows only while it can be used.
 _Avoid_: Action button, use button
