@@ -13,7 +13,7 @@ import * as S from '../sim/index.js';
 import {C as LOOK} from '../tuning.js';
 import {COL, mix, circle, rect, line, path, poly, diamond, drawFlask, drawDevice} from './look.js';
 import {walker, track, drawPrints, drawPuffs, paintFigure, FIG_BOX} from './figure.js';
-import {wormLook, trackWorm, surfaced, swallowed, stepBits, drawGround, drawBody, drawHead, drawBits} from './worm.js';
+import {wormLook, trackWorm, surfaced, swallowed, stepBits, drawGround, drawBody, drawHead, drawBits, wormSeen} from './worm.js';
 
 let figures = 0;   // each world scene's figure texture gets its own key (Play again adds a new scene before the old one is gone)
 
@@ -211,18 +211,14 @@ export function worldScene(Phaser, view) {
       }
       // the worms: first what lies on the sand under all of them, then each worm, then their flying bits
       this.wormEvents(s);
-      const bt = this.bitsT === null || t < this.bitsT ? 0 : t - this.bitsT;
+      const dtBits = this.bitsT === null || t < this.bitsT ? 0 : t - this.bitsT;
       this.bitsT = t;
-      this.bits = stepBits(this.bits, bt, s.level);
+      this.bits = stepBits(this.bits, dtBits, s.level);
       const canRide = S.rideable(s), looks = s.worms.map((w, i) => trackWorm(this.look(s, i, w), s, w, LOOK, this.bits, this.rnd, rm));
       const humps = s.worms.map((w, i) => drawGround(g, looks[i], w, s, LOOK, dark, rm));
       const seen = s.worms.map((w, i) => this.drawWorm(g, s, i, w, looks[i], {dark, ringCol, canRide}));
       drawBits(g, this.bits, dark, LOOK);
-      // for the tests (only what the look shows, never its sizes): how many segments of each body show and where the first is, whether
-      // the hump shows, whether it is coiled, and whether a crater or a hole is open on the sand
-      const worms = s.worms.map((w, i) => ({body: seen[i].length, head: seen[i][0] ? {x: seen[i][0].x, y: seen[i][0].y} : null,
-        hump: humps[i], coiled: looks[i].coil > 0.5, crater: !!looks[i].crater, hole: !!looks[i].sweep}));
-      view.look.worms = worms;
+      view.look.worms = s.worms.map((w, i) => wormSeen(looks[i], seen[i], humps[i]));   // for the tests
       // near misses: a brief spray of sand thrown out ahead and to the sides of the worm's head (none with reduced motion)
       this.sprays = this.sprays.filter(sp => sp.level === s.level && t - sp.t < LOOK.nearSpray && t >= sp.t);
       for (const sp of this.sprays) {
@@ -297,10 +293,7 @@ export function worldScene(Phaser, view) {
        coming up, a ring on the sand closes in on the place. The second worm is drawn like the first. Returns the body's segments drawn. */
     drawWorm(g, s, i, w, k, {dark, ringCol, canRide}) {
       const C = s.tuning, t = s.t, rm = view.reducedMotion;
-      // the worm you ride: a gold rim, which flickers over the ride's last rideWarn before it dives
-      const ridden = !!s.ride && s.ride.worm === i, warn = ridden && s.ride.t <= C.rideWarn;
-      const op = warn && Math.sin(t * (rm ? 8 : 20)) < 0 ? 0.45 : 1;
-      const segs = drawBody(g, k, w, s, LOOK, dark, rm, op);
+      const segs = drawBody(g, k, w, s, LOOK, dark, rm);
       // how much of the rings shows: they fade as it starts to sink, and none while it is under
       const vis = w.dive === 'up' ? 1 : w.dive === 'sink' ? Math.max(0, w.diveT / C.diveSink) : 0;
       // coming up: a ring on the sand closes in on the place, which darkens, with grains thrown up around it
@@ -337,7 +330,10 @@ export function worldScene(Phaser, view) {
         circle(g, w.x, w.y, C.wormR * 1.7, {fill: COL.gold, op: 0.35 + 0.15 * Math.sin(t * 6)});
         circle(g, w.x, w.y, C.wormR + 4 + ph * 14, {line: COL.gold, lw: 2.5, op: 0.9 * (1 - ph)});
       }
-      // the head thrashes while it is stuck (not with reduced motion)
+      // the worm you ride: a gold rim, its head flickering over the ride's last rideWarn before it dives; the head thrashes while it is
+      // stuck (not with reduced motion)
+      const ridden = !!s.ride && s.ride.worm === i, warn = ridden && s.ride.t <= C.rideWarn;
+      const op = warn && Math.sin(t * (rm ? 8 : 20)) < 0 ? 0.45 : 1;
       const shake = w.stuck > 0 && !rm ? Math.sin(t * 40) * 2 : 0;
       drawHead(g, k, w, s, segs, LOOK, dark, {op, rim: ridden ? COL.gold : null, lw: 3, shake});
       return segs;

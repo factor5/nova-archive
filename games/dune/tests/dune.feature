@@ -191,7 +191,7 @@ Feature: Spice Run (Dune)
     Given I am playing "Spice Run" fast from level 3 with a worm that never hears me and dives quickly and stays under a while
     When I walk onto a nearby rock and stay there while the worm roams
     Then the worm's body followed its head while it was above the sand
-    And while the worm was under the sand no body showed, and a hump showed only then
+    And while the worm was under the sand no body showed once it had slid in, and a hump showed only then
     And the worm dived into a hole and came up out of a crater
 
   @GM-55

@@ -19,7 +19,7 @@ const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
 /* A fresh look state for a worm (key: which worm, where it first surfaced): its trail is only its head. */
 export function wormLook(key, s, w) {
-  return {key, w: s.w, h: s.h, t: s.t, dive: w.dive, trail: [{x: w.x, y: w.y}], hist: [], mouth: 0.3, coil: 0,
+  return {key, w: s.w, h: s.h, t: s.t, dive: w.dive, trail: [{x: w.x, y: w.y}], furrow: [], mouth: 0.3, coil: 0,
     crater: null, sweep: null, surfacedAt: -9, swallowAt: -9, pour: 0, spray: 0, shown: null};
 }
 
@@ -42,7 +42,7 @@ export function trackWorm(k, s, w, L, bits, rnd, still) {
   // the phone turned: everything on the sand scales with the world
   if (k.w !== s.w || k.h !== s.h) {
     const sx = s.w / k.w, sy = s.h / k.h, sc = p => { p.x *= sx; p.y *= sy; };
-    k.trail.forEach(sc); k.hist.forEach(sc);
+    k.trail.forEach(sc); k.furrow.forEach(sc);
     if (k.crater) sc(k.crater);
     if (k.sweep) { k.sweep.pts.forEach(sc); sc(k.sweep.hole); }
     k.w = s.w; k.h = s.h;
@@ -67,10 +67,10 @@ export function trackWorm(k, s, w, L, bits, rnd, still) {
       k.trail.unshift({x: w.x, y: w.y});
       if (k.trail.length > L.wormSegs * L.wormGap / L.trailStep + 4) k.trail.length = Math.ceil(L.wormSegs * L.wormGap / L.trailStep + 4);
     }
-    const h = k.hist[0];
-    if (!h || Math.hypot(w.x - h.x, w.y - h.y) > 4) k.hist.unshift({x: w.x, y: w.y, t});
+    const h = k.furrow[0];
+    if (!h || Math.hypot(w.x - h.x, w.y - h.y) > 4) k.furrow.unshift({x: w.x, y: w.y, t});
   }
-  k.hist = k.hist.filter(h => t - h.t < L.furrowLife && t >= h.t);
+  k.furrow = k.furrow.filter(h => t - h.t < L.furrowLife && t >= h.t);
   if (k.crater && t - k.crater.t0 > L.craterLife) k.crater = null;
   // the mouth: wider while it hunts, shut as it swallows; it coils while stuck in the water
   const want = t - k.swallowAt < L.mouthShut ? 0 : w.state === 'hunt' ? 1 : 0.3;
@@ -111,6 +111,7 @@ export function surfaced(k, e, s, bits, rnd, still) {
 
 /* It swallowed the device (the deviceSwallowed event): the mouth closes over it with a burst of steel sparks (74). */
 export function swallowed(k, e, s, bits, rnd, still) {
+  if (s.t - k.swallowAt < 0.25) return;   // already seen
   k.swallowAt = s.t;
   if (still) return;
   for (let i = 0; i < 22; i++) {
@@ -136,7 +137,7 @@ export function stepBits(bits, dt, level) {
 
 /* The body's segment middles from the head back, along the trail (or along where it dived, as it slides under), each with its
    radius: as thick as the head at the front, tapering to wormTail at the end. Stuck in the water, the body curls round the head. */
-export function segments(k, w, s, L, still) {
+function segments(k, w, s, L, still) {
   const R = s.tuning.wormR, sw = k.sweep, src = sw ? sw.pts : [{x: w.x, y: w.y}, ...k.trail], out = [];
   for (let j = 0; j < L.wormSegs; j++) {
     const d = j * L.wormGap - (sw ? sw.eaten : 0);
@@ -205,6 +206,18 @@ function tube(g, segs, wk, ox, oy, c, op) {
   for (const a of segs) g.fillCircle(a.x + ox, a.y + oy, a.r * wk);
 }
 
+/* How much of the worm shows above the sand: all of it while it slides into its hole; otherwise it fades as it starts to sink (a
+   look made mid-dive), and nothing while it is under or rising. */
+function visible(k, w, C) {
+  return k.sweep || w.dive === 'up' ? 1 : w.dive === 'sink' ? Math.max(0, w.diveT / C.diveSink) : 0;
+}
+
+/* What the tests read of a worm's look (only what shows, never sizes): how many of its segments were drawn and where the first is,
+   whether the hump shows, whether it is coiled, and whether a crater or a hole is open on the sand. */
+export function wormSeen(k, segs, hump) {
+  return {body: segs.length, head: segs[0] ? {x: segs[0].x, y: segs[0].y} : null, hump, coiled: k.coil > 0.5, crater: !!k.crater, hole: !!k.sweep};
+}
+
 /* The sand's colours by day and at night (dark: how far night has fallen), and the sand's own colour under the night. */
 function sands(dark) {
   return {lit: mix(COL.sandLit, COL.sandLitNight, dark), shade: mix(COL.sandShade, COL.sandShadeNight, dark), ground: mix(COL.sand, COL.night, 0.88 * dark)};
@@ -217,8 +230,8 @@ function sands(dark) {
 export function drawGround(g, k, w, s, L, dark, still) {
   const t = s.t, C = s.tuning, R = C.wormR, sd = sands(dark), nf = 1 - L.nightFaint * dark;
   // the furrow: churned sand along where it went, fading
-  for (let i = 1; i < k.hist.length; i++) {
-    const a = k.hist[i - 1], b = k.hist[i], f = 1 - (t - b.t) / L.furrowLife;
+  for (let i = 1; i < k.furrow.length; i++) {
+    const a = k.furrow[i - 1], b = k.furrow[i], f = 1 - (t - b.t) / L.furrowLife;
     g.lineStyle(15, sd.lit, 0.22 * f * nf); g.lineBetween(a.x, a.y, b.x, b.y);
     g.lineStyle(6.6, sd.shade, 0.3 * f * nf); g.lineBetween(a.x, a.y, b.x, b.y);
   }
@@ -236,9 +249,9 @@ export function drawGround(g, k, w, s, L, dark, still) {
       soft(g, c.x + r * 0.3, c.y + r * 0.35, r * 0.85, r * 0.85, 0, COL.figShadow, 0.8 * f, 0.5 * f, 6);
     }
   }
-  // the hump, moving with it under the sand; never while the body is still sliding in
+  // the hump, moving with it under the sand, where its head really is (even while the body still slides into its hole)
   let hump = false;
-  if (w.dive === 'under' && !k.sweep) {
+  if (w.dive === 'under') {
     const ph = (t - w.underAt + L.waveEvery * 0.5) % L.waveEvery;
     if (ph >= 0 && ph < L.waveShow) {
       hump = true;
@@ -261,13 +274,12 @@ export function drawGround(g, k, w, s, L, dark, still) {
 const emerged = (k, t, L) => clamp((t - k.surfacedAt) / L.emerge);
 
 /* The body behind the head (63): sand banked along it, its shadow, the dark underside, the brown, the lit stripe along its back, and
-   ring ridges across it; a hunting worm's bow wave ahead (66). op: how much of it shows (the ride's flicker), dark: night. Returns
-   the segments drawn (none while it is under, once it has slid in). */
-export function drawBody(g, k, w, s, L, dark, still, op = 1) {
-  const C = s.tuning, R = C.wormR, t = s.t;
-  const vis = k.sweep ? 1 : w.dive === 'up' ? 1 : w.dive === 'sink' ? Math.max(0, w.diveT / C.diveSink) : 0;
+   ring ridges across it; a hunting worm's bow wave ahead (66). dark: night. Returns the segments drawn (none while it is under, once
+   it has slid in). */
+export function drawBody(g, k, w, s, L, dark, still) {
+  const C = s.tuning, R = C.wormR, t = s.t, vis = visible(k, w, C);
   if (vis <= 0) return [];
-  const segs = segments(k, w, s, L, still), sd = sands(dark), nf = 1 - L.nightFaint * dark, alpha = vis * nf * op;
+  const segs = segments(k, w, s, L, still), sd = sands(dark), nf = 1 - L.nightFaint * dark, alpha = vis * nf;
   if (!segs.length) return segs;
   const e = emerged(k, t, L);
   for (const p of segs) p.r *= (p.j === 0 ? 0.55 + 0.45 * e : 1) * (k.sweep ? clamp(p.d / R, 0.35, 1) : 1);
@@ -279,8 +291,8 @@ export function drawBody(g, k, w, s, L, dark, still, op = 1) {
       const r0 = R + 1, r1 = R + 3 + 7 * a, sp = 1.25, pts = [];
       for (let i = 0; i <= 12; i++) { const an = w.dir - sp + 2 * sp * i / 12; pts.push({x: w.x + Math.cos(an) * r1, y: w.y + Math.sin(an) * r1}); }
       for (let i = 12; i >= 0; i--) { const an = w.dir - sp + 2 * sp * i / 12; pts.push({x: w.x + Math.cos(an) * r0, y: w.y + Math.sin(an) * r0}); }
-      g.fillStyle(sd.lit, (0.5 + 0.35 * a) * nf * op); g.fillPoints(pts, true);
-      g.lineStyle(1.5, sd.shade, 0.5 * a * nf * op); g.strokePoints(pts.slice(0, 13), false, false);
+      g.fillStyle(sd.lit, (0.5 + 0.35 * a) * nf); g.fillPoints(pts, true);
+      g.lineStyle(1.5, sd.shade, 0.5 * a * nf); g.strokePoints(pts.slice(0, 13), false, false);
     }
   }
   tube(g, segs, 1.25, 0, 0, sd.lit, 0.45 * alpha);
@@ -302,11 +314,11 @@ export function drawBody(g, k, w, s, L, dark, still, op = 1) {
 
 /* The head (on the first segment, if it is still above the sand): its shadow, the shaded dome (darker while it hunts, 71), two ridges
    round the mouth, the mouth with rings of teeth glowing orange inside while it hunts (64, 71), and a rim (gold on the worm you
-   ride). shake: how far it thrashes sideways. */
+   ride), all as faint as the body at night. op: the ride's flicker, shake: how far it thrashes sideways. */
 export function drawHead(g, k, w, s, segs, L, dark, {op = 1, rim = null, lw = 2, shake = 0} = {}) {
   const head = segs[0];
   if (!head || head.j !== 0) return;
-  const t = s.t, R = s.tuning.wormR, vis = k.sweep ? 1 : w.dive === 'up' ? 1 : Math.max(0, w.diveT / s.tuning.diveSink);
+  const t = s.t, vis = visible(k, w, s.tuning);
   const alpha = vis * (1 - L.nightFaint * dark) * op, sd = sands(dark), fade = c => mix(sd.ground, c, alpha);
   const x = head.x + shake, y = head.y, r = head.r, e = emerged(k, t, L), sk = 1 + 1.6 * (1 - e), hunt = w.state === 'hunt';
   const dir = k.sweep ? head.dir : w.dir;
@@ -327,12 +339,12 @@ export function drawHead(g, k, w, s, segs, L, dark, {op = 1, rim = null, lw = 2,
     const a = i / n * TAU + rr, ca = Math.cos(a), sa = Math.sin(a), wd = m * 0.11;
     g.fillTriangle(mx + ca * m * rr - sa * wd, my + sa * m * rr + ca * wd, mx + ca * m * (rr - len), my + sa * m * (rr - len), mx + ca * m * rr + sa * wd, my + sa * m * rr - ca * wd);
   }
-  if (rim != null) { g.lineStyle(lw, rim, op); g.strokeCircle(x, y, r); }
+  if (rim != null) { g.lineStyle(lw, rim, alpha); g.strokeCircle(x, y, r); }
 }
 
 /* The flying bits: pouring sand and grains (sand), spray (water), sparks and the flash (steel). */
 export function drawBits(g, bits, dark, L) {
-  const lit = mix(COL.sandLit, COL.sandLitNight, dark), nf = 1 - L.nightFaint * dark;
+  const lit = sands(dark).lit, nf = 1 - L.nightFaint * dark;
   for (const p of bits) {
     if (p.k === 'grain') {
       g.fillStyle(COL.figShadow, 0.2); g.fillCircle(p.x + p.z * 0.25, p.y + p.z * 0.35, 1.3);

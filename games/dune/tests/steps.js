@@ -522,11 +522,12 @@ Given(/^the worm's body followed its head while it was above the sand$/, async (
   ok(up.some(s => s.look.worms[0].body > 1 && dist(s.worms[0], { x: s.worms[0].sx, y: s.worms[0].sy }) > 30), 'the worm never moved');
 });
 
-Given(/^while the worm was under the sand no body showed, and a hump showed only then$/, async ({ env }) => {
+Given(/^while the worm was under the sand no body showed once it had slid in, and a hump showed only then$/, async ({ env }) => {
   const ss = env.samples;
   for (const s of ss) {
     const w = s.worms[0], k = s.look.worms[0];
-    if (k.hump) ok(w.dive === 'under' && k.body === 0, w.dive, k);
+    // the hump shows only under the sand; the body only while it still slides into its hole
+    if (k.hump) ok(w.dive === 'under', w.dive, k);
     if (w.dive === 'under' && !k.hole) ok(k.body === 0, w.dive, k);
   }
   ok(ss.some(s => s.look.worms[0].hump), 'no hump showed');
