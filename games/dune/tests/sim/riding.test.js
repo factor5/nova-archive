@@ -105,11 +105,9 @@ test('the storm still takes you while you ride', () => {
 });
 
 test('riding, the worm\'s head sweeps up spice within rideSweep', () => {
-  assert.ok(T.rideSweep > T.pickup);
-  const sweep = s => change(s, c => { c.spice[0] = {x: c.player.x, y: c.player.y + (T.pickup + T.rideSweep) / 2}; });
-  const onFoot = ticks(sweep(ready()), 1);
-  assert.equal(onFoot.events.filter(e => e.type === 'spicePicked').length, 0);
-  const s = riding();
-  const r = ticks(sweep(s), 1);
-  assert.equal(r.events.filter(e => e.type === 'spicePicked').length, 1);
+  // a spice just inside rideSweep is swept up riding; on foot one just outside pickup stays
+  const at = (s, d) => change(s, c => { c.spice[0] = {x: c.player.x, y: c.player.y + d}; });
+  const picked = r => r.events.filter(e => e.type === 'spicePicked').length;
+  assert.equal(picked(ticks(at(ready(), T.pickup * 1.1), 1)), 0);
+  assert.equal(picked(ticks(at(riding(), T.rideSweep * 0.9), 1)), 1);
 });

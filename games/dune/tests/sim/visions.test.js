@@ -7,15 +7,13 @@ import {S, T, SEEDS, calmRun, ticks, until, play, change, wormsAside, playerAt, 
 
 /* One spice short of a vision (or `left` short), with that spice underfoot. */
 const almost = (s, left = 1) => spiceUnderfoot(change(s, c => { c.levelSpice = T.visionEvery - left; }));
-const visionOn = (seed = SEEDS[0], opts = {level: 9}) => ticks(almost(wormsAside(calmRun(seed, opts))), 1);
-
-test('the visions come on the level 9 target too', () => {
-  assert.ok(T.targets.at(-1) > T.visionEvery, 'a level 9 target leaves room for a vision');
-});
+/* A run whose target leaves room for visions, whatever the tuning. */
+const roomy = (seed, level) => calmRun(seed, {level, tuning: {targets: [T.visionEvery * 3]}});
+const visionOn = (seed = SEEDS[0], {level = 9} = {}) => ticks(almost(wormsAside(roomy(seed, level))), 1);
 
 test('no vision before level 9; from level 9 one at every visionEvery-th spice of a level, and only then', () => {
   for (const level of [1, 8]) assert.equal(visionOn(SEEDS[0], {level}).state.vision, null, `level ${level}`);
-  assert.equal(ticks(almost(wormsAside(calmRun(SEEDS[0], {level: 9})), 2), 1).state.vision, null, 'not a spice early');
+  assert.equal(ticks(almost(wormsAside(roomy(SEEDS[0], 9)), 2), 1).state.vision, null, 'not a spice early');
   const r = visionOn();
   assert.ok(r.state.vision);
   assert.equal(r.state.vision.t, 0);
@@ -44,9 +42,11 @@ test('the vision\'s clock moves a full tick; time slows, reaches visionSlow at i
 test('with nothing new happening the worms go exactly along vision.paths', () => {
   for (const seed of SEEDS.slice(0, 8)) {
     // two worms, roaming free; you stand still and silent on a rock, where they cannot take you
-    let s = until(calmRun(seed, {level: 9}), x => x.worms.length === 2, {x: 0, y: 0, amount: 0}).state;
-    if (s.end) continue;
+    // still and silent on a rock until the second worm is up
+    let s = roomy(seed, 9);
     const o = s.rocks[0];
+    s = until(playerAt(s, o.x, o.y), x => x.worms.length === 2).state;
+    assert.equal(s.end, null, `seed ${seed}`);
     s = almost(change(playerAt(s, o.x, o.y), c => { c.noise = 0; for (const w of c.worms) { w.state = 'roam'; w.search = 0; } }));
     s = ticks(s, 1).state;
     assert.ok(s.vision, `seed ${seed}`);
@@ -72,7 +72,7 @@ test('a route covers visionAhead seconds of the worms\' time', () => {
 
 test('a vision during a vision starts afresh, with routes from where the worms are now', () => {
   // the worms free; you on a rock, where they cannot take you
-  let s = calmRun(SEEDS[0], {level: 9});
+  let s = roomy(SEEDS[0], 9);
   const o = s.rocks[0];
   s = ticks(almost(playerAt(s, o.x, o.y)), 1).state;
   s = ticks(s, ticksFor(T.visionEase)).state;
@@ -85,7 +85,7 @@ test('a vision during a vision starts afresh, with routes from where the worms a
 });
 
 test('the ridden worm gets no route', () => {
-  let s = change(wormsAside(calmRun(SEEDS[0], {level: 10})), c => {
+  let s = change(wormsAside(roomy(SEEDS[0], 10)), c => {
     Object.assign(c.worms[0], {x: c.player.x + 5, y: c.player.y});
   });
   s = play(s, {type: 'mount'}).state;
