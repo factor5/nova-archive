@@ -5,7 +5,6 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 ## How this list works
 - **DONE:** built. `README.md` says how it works now (section 4, and `levels-spec.md` section 2 for each level) and `HISTORY.md` how it was decided and built.
 - **PICKED:** the author has decided to build it; its section of `README.md` says how, and it is built in its own PR.
-- **IN PROTOTYPE:** drawn in a throwaway prototype; the author decides there whether it is taken.
 - **POSTPONED:** the author put it off rather than dropped it. It waits in the **Postponed** table below with where it came from, why it waits and its **return trigger**: *Next playtest* (looked at after any playtest) or *When <decision> is made*. When a trigger comes, the agent lists the ideas waiting on it and the author decides for each: keep waiting, drop it, or start on it now. Nothing leaves the table without the author's answer, and nothing on it is built without one (`../README.md`, "Postponed ideas"). Any option turned down "for later" in a Q&A or a wayfinder ticket is added here in the same commit.
 - **NOT RECOMMENDED:** the agent advises against it; kept so it is not proposed again.
 - **Unmarked:** not picked yet.
@@ -33,7 +32,7 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 | I (35 to 43), menus and panels | Not picked yet |
 | J (44 to 54), HUD | Not picked yet |
 | K (55 to 62), the player | 55 to 60 built 2026-12-23 (`README.md` 10.5); 61 and 62 dropped |
-| L (63 to 75), the worm | Picked 2026-12-23 (`README.md` 10.6): 63 to 66, 69, 71, 73 and 74 taken, 67 and 68 to be decided from the prototype, 70, 72 and 75 dropped; the style waits on the prototype |
+| L (63 to 75), the worm | Picked 2026-12-23 (`README.md` 10.6): style B (ridged) from the prototype; 63 to 69, 71, 73 and 74 taken, 70, 72 and 75 dropped; build not started |
 | M (76 to 83), sand and the world | Not picked yet |
 | N (84 to 90), day, night and light | Not picked yet |
 | O (91 to 97), the storm | Not picked yet |
@@ -47,7 +46,7 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 | W (137 to 141), screen-wide effects | Not picked yet |
 | X (142 to 145), milestones and progress | Not picked yet |
 
-Next is not decided; each new level or feature starts with the author's Q&A. The player's look (55 to 60) is built and waits for the author's phone playtest. The worm's look (group L) is decided except its style, which the author picks from a prototype (`README.md` 10.6). Open candidates: ripening spice (20), a harder step for a level after 10 (group C), and the visual ideas (groups H to X), which Long Tour took a group at a time, each with a prototype of a few styles to pick from. The postponed idea's trigger, the next playtest, is still to come.
+Next is not decided; each new level or feature starts with the author's Q&A. The player's look (55 to 60) is built and waits for the author's phone playtest. The worm's look (group L) is decided (`README.md` 10.6) and waits for its build. Open candidates: ripening spice (20), a harder step for a level after 10 (group C), and the visual ideas (groups H to X), which Long Tour took a group at a time, each with a prototype of a few styles to pick from. The postponed idea's trigger, the next playtest, is still to come.
 
 ## Gameplay
 
@@ -149,8 +148,8 @@ The panel layout is the shared shell's (`engine/shell.js`) and the same for ever
 64. **PICKED** **M** A round mouth at its head with rings of teeth, opening wider while it hunts and closing while it roams.
 65. **PICKED** **S** Sand pouring off its back as it surfaces, and a churned furrow it leaves behind that fades.
 66. **PICKED** **S** The sand bulges ahead of a hunting worm, a bow wave that grows with its speed.
-67. **IN PROTOTYPE** **M** Surfacing as an eruption: a crater of sand opens, grains fly up, the body arches out (on the closing warning ring).
-68. **IN PROTOTYPE** **M** Diving as a sweep: the body arches and slides down head first, the sand closing over it.
+67. **PICKED** **M** Surfacing as an eruption: a crater of sand opens, grains fly up, the body arches out (on the closing warning ring).
+68. **PICKED** **M** Diving as a sweep: the body arches and slides down head first, the sand closing over it.
 69. **PICKED** **S** Under the sand, the small wave becomes a moving hump of sand with grains trickling off it (still only every 1.6 s, as now).
 71. **PICKED** **S** A hunting worm's head darkens and its mouth glows a deep orange inside, so a hunt reads at a glance (with the rings, never instead of them).
 73. **PICKED** **S** The worm stuck in water: steam or spray rising from where its body meets the puddle, and the body coiling.
