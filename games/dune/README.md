@@ -275,7 +275,7 @@ Sound effects only, no music. Everything is made in code (`sounds.js`, on the en
 The engine adds the sounds every game shares (button clicks, pause and resume, Start and Play again, the new-best cue during a run and the flourish on the game-over screen) and the settings: a sound button in the top bar (or **M**), and "Vibration: on/off" on the start and pause screens. See `../engine/README.md`.
 
 ## 10. Ideas and polish
-Every idea, built or not, is in [`IDEAS.md`](IDEAS.md). This section keeps only the polish (idea 5), which code comments cite as 10.4; how it was decided is in `HISTORY.md` 10.4.
+Every idea, built or not, is in [`IDEAS.md`](IDEAS.md). This section keeps only the polish (idea 5), which code comments cite as 10.4 (how it was decided is in `HISTORY.md` 10.4), and the player's look (ideas 55 to 60, 10.5), decided and waiting for its build.
 
 ### 10.4 Polish: near misses and the stats line
 The surfacing warning is the diving worm's ring (section 4, Diving).
@@ -283,6 +283,22 @@ The surfacing warning is the diving worm's ring (section 4, Diving).
 - **Feedback:** a sharp hiss of sand with a growl that sweeps past, panned toward the worm; a short vibration; a brief spray of sand at the worm's head (none with reduced motion). No text during play.
 - **Stats line on the game-over screen:** the run's time and its near misses join the level line under the score, for example "Reached level 5 · 3:12 · 4 near misses" (section 3). Time is minutes and seconds of play, without the vision cards or pauses.
 - **Tests:** GM-72, GM-73 and GM-50 (section 8).
+
+### 10.5 The player's look (ideas 55 to 60)
+Decided 2026-12-23 in the author's Q&A, from three rounds of a throwaway prototype (branch `prototype/spice-run-player`, `games/dune/prototype-player.html`, never merged): today's disc beside three shaded styles of a hooded walker, A painted, B sculpted, C soft toy. **The author picked A, slim, without halo:** "i like the painted version, without halo, slim shape". Not built yet: until it is, the player is the disc of section 4. Looks only: no rule changes, and the catch distance stays `playerR` 9.
+- **The figure (55):** a hooded walker seen from above instead of the disc: narrow shoulders, a small hood a little longer than wide, with a dark face opening at the front so the front reads at a glance, and a long cloak that ends in a point behind, with firm corners rather than round ones ("by tiny i didnt mean smaller. Now the figure is too rounded."). Drawn at full size, about 24 units long and 12 wide, so it is larger than the catch circle.
+- **Colour:** a dusty grey-tan cloak, darker and greyer than today's cream ("Make the figure a bit darker, more grayish").
+- **Depth, painted (style A):** soft shading along one fixed light from the top left (where the rocks' lighter facet faces), a soft highlight on the hood, a darker hem, the hood's soft shade on the shoulders, folds as soft wide shading, a pale edge on the side towards the light, and a soft shadow cast on the sand to the lower right. **No outlines** or other pen-like lines (the author asked for "a variant without the pen like strokes", then chose it).
+- **Night:** the cloak turns cooler and darker, a moonlit blue-grey, with a pale moonlight edge on the lit side ("During the night shouldnt the look change a bit, i mean the color"). Once built, this replaces "the player keeps its colours" in Night (section 4).
+- **No halo (60):** the cast shadow alone lifts the figure off the sand, by day and at night.
+- **Facing (56):** the figure turns smoothly towards where it moves (about 0.1 s), keeps its facing when you stop, and faces the worm's way while you ride.
+- **Footprints (57):** pairs of small dents in the sand, each with a lit lip on the side away from the light. Walking silently: small, close and neat. Running: longer and further apart, with a scuff behind each and a few kicked-up grains. They fade over **2 s** (the author's answer: "let them fade after 2 s"). None while riding. Darker shades on the night sand.
+- **Puffs (58):** running, each footstep kicks a small puff of sand back that fades in about half a second; none while walking silently or riding.
+- **The cloak (59):** its hem trails further back and flaps faster and wider the faster you go, hangs still when you stand, and flaps in the wind while you ride.
+- **Reduced motion:** the cloak hangs still and there are no puffs; the turning and the footprints stay.
+- **Not taken:** the flask and device on the figure (61) and a pulse of sound from your steps (62), both dropped (`IDEAS.md`, Dropped).
+- **First guesses** (the prototype's numbers, for the author's playtest, never pinned by tests): the turn's 0.1 s, the strides (5.5 units walking, 12 running), the puffs' life (0.45 to 0.65 s), the figure's size and proportions, the colours.
+- **Build:** one pull request for ideas 55 to 60. The figure is drawn by the world scene with its colours in `scenes/look.js`; the facing, footprints and puffs are the scenes' own state, worked out from how the player moves, never rules in `sim/`. The gradients and the blurred shadow cost more than today's three circles, so the build checks the frame cost with a one-off probe in headless Chromium with the CPU slowed, against today's disc. Tests check wiring only: the figure faces the way it last moved, footprints appear while you walk and not while you ride; no sizes or timings. The author playtests it on the phone after the merge, and the playtest log gets its row with the build.
 
 ## 11. Settings
 Part of the Settings panel all games share (main spec 4.8). Normal is the approved tuning; Hard is still a first guess.
