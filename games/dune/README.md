@@ -15,7 +15,7 @@ The pilot book game. This folder is its self-contained package. General rules an
 | Glue | `game.js` (ticks, actions, events to the scenes and sounds) |
 | Input | `input.js` (the joystick, held keys and the button hit test) |
 | Tuning | `sim/tuning.js` (rule values, with `D` for difficulty); `tuning.js` (look, input and sound: `C`, `JOY` for joystick sizes, `S` for sound levels) |
-| Settings | Difficulty, joystick size, silent ring, hunting mark, start at level (section 11) |
+| Settings | Difficulty, joystick size, silent ring, buttons, hunting mark, start at level (section 11); `startrow.js` (the Start at level stepper) |
 | Sound and vibration | `sounds.js` (section 9) |
 | Frame | `frame.css` |
 | Tests | `tests/dune.feature`, `tests/steps.js` (Playwright Test, project `game-dune`); `tests/sim/*.test.js` (Node) (section 8) |
@@ -169,6 +169,7 @@ Rule values and the difficulty table `D` are in `sim/tuning.js`; look, input and
 | Levels 16 | (task 10 part 2) | From level 10 a surfaced worm whose head is close to you can also be ridden once you are silent (your noise has died away); How to play line completed (draft) | #51 |
 | — | "It doesn't sit well on landscape mode. Better make it look one and the same like in the portrait mode" (2026-12-20, all games, after the new Settings panel) | Every panel (start, pause, game over, Settings) looks the same on a phone on its side as upright: Settings panes stacked with Done at the bottom, buttons in a column; a panel too tall scrolls; the ornament above a panel now shows on its side too (`../README.md` 4.8) | this PR |
 | — | "Their icons appear in the bottom right corner and I can easily click on them accidentally because I usually put the joystick there" (2026-12-23, the water and device buttons) | New setting Buttons: Left (default) or Right, the corner the buttons sit in; the row mirrors on the left | |
+| — | (the Buttons setting's build, 2026-12-23) With the extra row the Settings panel no longer fit an upright phone with the playtest tools on (GM-63); the author chose "use the stepper for start at level" | Start at level becomes a one-line stepper instead of ten buttons on four lines | |
 
 ## 8. Game-specific tests
 In `tests/dune.feature` (the shared shell is covered by `tests/features/13-games.feature` at the repo root). Level tests use the engine's test hook: one spice per level and a still worm unless noted, so they check the wiring, not the tuning. The steps read `window.__gameState()`: the simulation's state under its own names (`end` for a finished run, `mode` for the card, `worms[0]` for the first worm, a worm's own fields for hearing, diving and being stuck), the query results under the queries' names, `buttons` and `view` in CSS pixels, and `options` (the drawing settings). `test.tuning` takes rule values only (a key not in `sim/tuning.js` throws); the vision card's words are read from the HTML card.
@@ -188,7 +189,7 @@ In `tests/dune.feature` (the shared shell is covered by `tests/features/13-games
 - GM-127: the Buttons setting reaches the game: left by default, right once set (where the buttons sit is in `text.test.js`).
 - GM-48: the settings panel (Spice Run has the most rows) fits an upright phone without scrolling; on its side it looks the same (panes stacked, Done below) and scrolls to Done.
 - GM-52: the Hunting mark setting reaches the game: off on Normal and on on Easy with Auto (the default), and on on Normal when set to On.
-- GM-62: with the playtest tools on, Settings offers Start at level; a run started at level 4 is in level 4, and its game-over screen says the best score is not saved, and none is kept.
+- GM-62: with the playtest tools on, Settings offers Start at level (a stepper); a run started at level 4 is in level 4, and its game-over screen says the best score is not saved, and none is kept.
 - GM-63: with the playtest tools on, the settings panel (seven rows) still fits an upright phone; on its side it looks the same and scrolls to Done.
 
 **Levels**
@@ -309,7 +310,7 @@ Part of the Settings panel all games share (main spec 4.8). Normal is the approv
 | Silent ring | On, Off | On | Shows or hides the inner ring on the joystick that marks the silent range |
 | Buttons | Left, Right | Left | Which bottom corner the Pour, Plant, Ride and Dismount buttons sit in. Pick the side away from your joystick thumb: a touch on a button presses it, never starts the joystick |
 | Hunting mark | Auto, On, Off | Auto | Shows or hides the mark where the hunting worm last heard you, and the dotted line from its head to it. Auto: on for Easy, off for Normal and Hard |
-| Start at level | 1 to 10 | 1 | Playtest setting, shown only with **Playtest tools in games** on (About page): the run starts at that level. A run started above level 1 saves no best score |
+| Start at level | 1 to 10 | 1 | Playtest setting, shown only with **Playtest tools in games** on (About page): the run starts at that level. A run started above level 1 saves no best score. A stepper on one line (a custom row, `startrow.js`): "Previous level" ◀, the level, "Next level" ▶; it stops at 1 and at 10 (the arrow there is disabled), and the left and right arrow keys step too, so the panel fits an upright phone |
 
 Difficulty and options apply from the next run; best scores are kept per difficulty.
 
