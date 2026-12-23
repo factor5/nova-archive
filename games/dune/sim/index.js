@@ -64,7 +64,7 @@ export const hasVisions = s => s.level >= 9;
 export const huntsLonger = s => s.level >= 9;
 export const hasRide = s => s.level >= 10;
 /* Whether level n brings something new, which the vision card before it names (levels-spec.md section 3): levels 2 to 10. */
-export const news = n => n >= 2 && n <= 10;
+export const bringsNews = n => n >= 2 && n <= 10;
 
 /* ---- read-only queries (README 12.4): derived values, never stored in the state ---- */
 /* Spice to collect in this level; the last target repeats. */
@@ -402,7 +402,7 @@ function rideStep(s, move, dt, ev) {
 function clearLevel(s, ev) {
   const C = s.tuning;
   s.vision = null; s.ride = null;
-  s.mode = 'card'; s.card = {t: 0, last: C.cardSeconds + (news(s.level + 1) ? C.cardPerNews : 0)};
+  s.mode = 'card'; s.card = {t: 0, last: C.cardSeconds + (bringsNews(s.level + 1) ? C.cardPerNews : 0)};
   ev.push({type: 'levelCleared', level: s.level});
 }
 

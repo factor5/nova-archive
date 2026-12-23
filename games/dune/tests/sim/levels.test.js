@@ -22,7 +22,7 @@ test('a spice short of the target nothing happens; the last one clears the level
 });
 
 test('the card lasts cardSeconds, and cardPerNews longer when the next level brings something new', () => {
-  assert.ok(S.news(2) && S.news(10) && !S.news(11));
+  assert.ok(S.bringsNews(2) && S.bringsNews(10) && !S.bringsNews(11));
   assert.ok(close(cleared(SEEDS[0], {level: 1}).state.card.last, T.cardSeconds + T.cardPerNews));
   assert.ok(close(cleared(SEEDS[0], {level: 10}).state.card.last, T.cardSeconds));
 });
