@@ -358,7 +358,7 @@ Given(/^the vision card was ended by the tap$/, async ({ env }) => {
 // you the whole time and is slow enough that walking to a rock is not a race; one that never hears you only roams.
 // "Dives quickly" makes it dive soon and often (and "stays under" keeps it under), so a test sees dives without waiting;
 // the checks are the rock and diving rules, not tuning.
-Given(/^I am playing "Spice Run" fast from level (\d+) with (still worms that always hear me|a (?:slow )?worm that (?:always|never) hears me)( and dives quickly)?( and stays under)?( and never dives)?( and a second worm that comes soon)?(?: and a device that beats (long|briefly))?( and a wide near-miss range)?$/,
+Given(/^I am playing "Spice Run" fast from level (\d+) with (still worms that always hear me|a (?:slow )?worm that (?:always|never) hears me)( and dives quickly)?( and stays under(?: a while)?)?( and never dives)?( and a second worm that comes soon)?(?: and a device that beats (long|briefly))?( and a wide near-miss range)?$/,
   async ({ env }, n, who, dives, stay, nodive, two, beat, wide) => {
     const still = who.startsWith('still'), slow = who.includes('slow');
     const ear = still || who.includes('always') ? 'always' : 'never';
@@ -366,7 +366,8 @@ Given(/^I am playing "Spice Run" fast from level (\d+) with (still worms that al
     const tuning = { stormSpeed: 0, ...(ear === 'always' ? { hearAt: -1, wormHunt: 25, wormHuntLoud: 0 } : { hearAt: 2 }) };
     if (nodive) tuning.diveEvery = [1000, 1000];
     // the warning ring lasts 3 s here, so the test's checks (coarse on a loaded machine) always see it before the worm comes up
-    if (dives) Object.assign(tuning, { diveEvery: [0.3, 0.3], diveFor: stay ? [100, 100] : [1, 1], surfaceWarn: 3 });
+    // ("a while": long enough under that the body has slid in and the hump shows, then it comes up again)
+    if (dives) Object.assign(tuning, { diveEvery: [0.3, 0.3], diveFor: stay ? (stay.endsWith('while') ? [4, 4] : [100, 100]) : [1, 1], surfaceWarn: 3 });
     // level 7 runs at the difficulty cap with the faster worm (about 2x level 1), so a slower hunt keeps the walk to the rock
     // from being a race, as it is in level 1 (not a tuning check)
     if (two) Object.assign(tuning, { worm2At: 0.5, wormHunt: 12 });
@@ -499,6 +500,48 @@ Given(/^I stand still until the worm reaches the puddle$/, async ({ env }) => { 
 Given(/^the worm is stuck at the puddle, above the sand, and I am still alive$/, async ({ env }) => {
   const s = await state(env);
   ok(alive(s) && stuck(s.worms[0]) && !under(s.worms[0]) && s.puddle === null, s);
+});
+
+// ---------------------------------------------------------------- the worm's look (README 10.6): only what shows and when (the body
+// follows the head, the hump only while it is under, a hole as it dives, a crater as it comes up, coiled in the water), never sizes or
+// timings. __gameState().look.worms is what the world drew in the last frame.
+Given(/^the stuck worm is drawn coiled$/, async ({ env }) => {
+  await until(env, 's.look.worms[0].coiled');
+  const s = await state(env);
+  ok(alive(s) && stuck(s.worms[0]) && s.look.worms[0].body > 1, s.look.worms[0]);
+});
+
+Given(/^the worm's body followed its head while it was above the sand$/, async ({ env }) => {
+  const up = env.samples.filter(s => !under(s.worms[0]) && !s.look.worms[0].hole);
+  ok(up.length > 0, 'the worm was never above the sand');
+  for (const s of up) {
+    const w = s.worms[0], k = s.look.worms[0];
+    ok(k.body > 1 && !!k.head && dist(k.head, w) < 1 && !k.hump, w, k);
+  }
+  // the body is drawn behind the head along where it went, so its segments did not all stay on the head
+  ok(up.some(s => s.look.worms[0].body > 1 && dist(s.worms[0], { x: s.worms[0].sx, y: s.worms[0].sy }) > 30), 'the worm never moved');
+});
+
+Given(/^while the worm was under the sand no body showed, and a hump showed only then$/, async ({ env }) => {
+  const ss = env.samples;
+  for (const s of ss) {
+    const w = s.worms[0], k = s.look.worms[0];
+    if (k.hump) ok(w.dive === 'under' && k.body === 0, w.dive, k);
+    if (w.dive === 'under' && !k.hole) ok(k.body === 0, w.dive, k);
+  }
+  ok(ss.some(s => s.look.worms[0].hump), 'no hump showed');
+});
+
+Given(/^the worm dived into a hole and came up out of a crater$/, async ({ env }) => {
+  const ss = env.samples;
+  ok(ss.some(s => under(s.worms[0]) && s.worms[0].dive !== 'rise' && s.look.worms[0].hole), 'no hole as it dived');
+  let ups = 0;
+  for (let i = 1; i < ss.length; i++) {
+    if (!(under(ss[i - 1].worms[0]) && !under(ss[i].worms[0]))) continue;
+    ups++;
+    ok(ss[i].look.worms[0].crater, 'it came up without a crater', ss[i].look.worms[0]);
+  }
+  ok(ups >= 1, 'the worm never came up');
 });
 
 // ---------------------------------------------------------------- the noise device (levels-spec.md 2.9)

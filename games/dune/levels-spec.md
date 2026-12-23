@@ -52,7 +52,7 @@ Modelled on Icebreaker's grid card (`../neuromancer/README.md` section 3).
 
 ### 2.3 Night (level 2, and from level 4 on)
 - The sand palette darkens (not the whole screen), so the player, the spice and the noise meter stay easy to read.
-- The worm's body and sand ridge are fainter, but its rings and its sound still give it away: danger never depends on sight alone (`README.md` section 4, Art).
+- The worm's body and the sand round it are fainter, but its rings and its sound still give it away: danger never depends on sight alone (`README.md` section 4, Art).
 - Night falls with a short fade at the start of the level, never mid-level. With reduced motion there is no fade.
 
 ### 2.4 Rocks (every level)
@@ -66,7 +66,7 @@ Rocks are a refuge that makes the game easier, not harder. The author decided th
 - **Level 3:** it does not dive while it hunts; it dives a little after it gives up. If it hears you while under, it hunts underground and comes up once it is near where it heard you.
 - **Level 4 on:** it dives also while it hunts, and keeps hunting underground.
 - **Under the sand** it moves, hears and steers round rocks, but cannot take you. It stays under 3 to 5 s.
-- **Seen and heard while under:** nothing of the worm shows except a small wave above its head every 1.6 s for 0.5 s, a short pale arc curving the way it is heading. The hunting mark keeps its ring and cross but not the dotted line from the worm's head. The rumble plays at 55% and the growl at 30%, still panned toward it. The line under the noise meter says "The worm is under the sand" (unless it hears you or is searching).
+- **Seen and heard while under:** nothing of the worm shows except a hump of sand moving above its head every 1.6 s for 0.5 s, its lit and shaded sides fading into the sand (`README.md` 10.6; a short pale arc until 2026-12-23). The hunting mark keeps its ring and cross but not the dotted line from the worm's head. The rumble plays at 55% and the growl at 30%, still panned toward it. The line under the noise meter says "The worm is under the sand" (unless it hears you or is searching).
 - **Coming up:** never within 70 units of you (it stays under a little longer instead) and never on rock. First a ring on the sand closes in on the place for 1.2 s while it holds still, with a rising swell of sand and growl, and a short vibration if it is within 200 units of you. If you step into the ring, it stays under a moment longer. Then it breaks the surface with a burst of sand and is dangerous again.
 
 ### 2.6 Harder levels (level 5 on)

@@ -32,7 +32,7 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 | I (35 to 43), menus and panels | Not picked yet |
 | J (44 to 54), HUD | Not picked yet |
 | K (55 to 62), the player | 55 to 60 built 2026-12-23 (`README.md` 10.5); 61 and 62 dropped |
-| L (63 to 75), the worm | Picked 2026-12-23 (`README.md` 10.6): style B (ridged) from the prototype; 63 to 69, 71, 73 and 74 taken, 70, 72 and 75 dropped; build not started |
+| L (63 to 75), the worm | 63 to 69, 71, 73 and 74 built 2026-12-23 in style B (ridged) from the prototype (`README.md` 10.6); 70, 72 and 75 dropped |
 | M (76 to 83), sand and the world | Not picked yet |
 | N (84 to 90), day, night and light | Not picked yet |
 | O (91 to 97), the storm | Not picked yet |
@@ -144,16 +144,16 @@ The panel layout is the shared shell's (`engine/shell.js`) and the same for ever
 60. **DONE** **S** A soft halo or shadow under the player, so you are always easy to find on the sand and at night. Built as the shadow alone, no halo (author, 2026-12-23).
 
 ### L. The worm
-63. **PICKED** **L** A real worm body instead of the ridge: a long segmented body rising from the sand, its segments following the head, thicker near the head and tapering behind.
-64. **PICKED** **M** A round mouth at its head with rings of teeth, opening wider while it hunts and closing while it roams.
-65. **PICKED** **S** Sand pouring off its back as it surfaces, and a churned furrow it leaves behind that fades.
-66. **PICKED** **S** The sand bulges ahead of a hunting worm, a bow wave that grows with its speed.
-67. **PICKED** **M** Surfacing as an eruption: a crater of sand opens, grains fly up, the body arches out (on the closing warning ring).
-68. **PICKED** **M** Diving as a sweep: the body arches and slides down head first, the sand closing over it.
-69. **PICKED** **S** Under the sand, the small wave becomes a moving hump of sand with grains trickling off it (still only every 1.6 s, as now).
-71. **PICKED** **S** A hunting worm's head darkens and its mouth glows a deep orange inside, so a hunt reads at a glance (with the rings, never instead of them).
-73. **PICKED** **S** The worm stuck in water: steam or spray rising from where its body meets the puddle, and the body coiling.
-74. **PICKED** **S** A worm swallowing the device: its mouth closes over it with a burst of steel sparks.
+63. **DONE** **L** A real worm body instead of the ridge: a long segmented body rising from the sand, its segments following the head, thicker near the head and tapering behind. Built: a ridged body, style B (`README.md` 10.6).
+64. **DONE** **M** A round mouth at its head with rings of teeth, opening wider while it hunts and closing while it roams.
+65. **DONE** **S** Sand pouring off its back as it surfaces, and a churned furrow it leaves behind that fades.
+66. **DONE** **S** The sand bulges ahead of a hunting worm, a bow wave that grows with its speed.
+67. **DONE** **M** Surfacing as an eruption: a crater of sand opens, grains fly up, the body arches out (on the closing warning ring).
+68. **DONE** **M** Diving as a sweep: the body arches and slides down head first, the sand closing over it.
+69. **DONE** **S** Under the sand, the small wave becomes a moving hump of sand with grains trickling off it (still only every 1.6 s, as now).
+71. **DONE** **S** A hunting worm's head darkens and its mouth glows a deep orange inside, so a hunt reads at a glance (with the rings, never instead of them).
+73. **DONE** **S** The worm stuck in water: steam or spray rising from where its body meets the puddle, and the body coiling.
+74. **DONE** **S** A worm swallowing the device: its mouth closes over it with a burst of steel sparks.
 
 ### M. Sand and the world
 76. **M** Real dunes: soft light and shadow sides across the field instead of lines, with crests that catch the light.
