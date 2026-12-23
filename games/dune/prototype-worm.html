@@ -1,0 +1,553 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway (branch prototype/spice-run-worm, never merged). Question: how should Spice Run's worm look once it is a
+     real body (IDEAS.md group L, README 10.6)? Today's ridge and three styles of the same worm, switchable with ?variant=T|A|B|C
+     or the switch at the bottom:
+       T  Today:        the fading circles of the ridge and a disc head with a dark rim, as scenes/world.js draws it now
+       A  Painted:      round segments softly shaded from the top left, tapering, no outlines, a soft shadow, like the walker
+       B  Ridged:       one smooth tube with ring ridges across it, a lit stripe along its back, ridges round the mouth
+       C  Half-buried:  only arches of the back break the sand, rippling back along a trough; the head is fully out
+     Views: Play (the whole field at game size; drag to move the walker, the worm hunts it in Hunt) and Compare (all four looks
+     side by side, following the worm at game size). Scenes: Roam, Hunt, Dive, Stuck (a puddle), Device.
+     In A, B and C, first guesses at the ideas taken: the mouth with rings of teeth, wider while hunting (64); sand pouring off
+     its back as it surfaces and a fading furrow behind (65); a bow wave ahead while hunting (66); a hump of sand while under,
+     every 1.6 s (69); a darker head and an orange mouth while hunting (71); it coils with spray when stuck (73); steel sparks
+     when it swallows the device (74). Two switches for the ideas still open: 67 (it bursts out of a crater when it surfaces)
+     and 68 (it slides down head first when it dives, the sand closing over it). The rings, the rising ring and the water's
+     splash rings stay as today in every look. Night: body and sand 55% fainter, rings pale. Reduced motion: no pouring sand,
+     bow wave, sparks, spray or flying grains. Canvas 2D, not Phaser; nothing here is the game's code. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Spice Run worm looks</title>
+<meta name="claude:search" content="A throwaway prototype comparing four looks for the sandworm of a top-down desert game: today's ridge of circles and three bodies, painted, ridged and half-buried. Watch it roam, hunt a walker you drag, dive and resurface, get stuck in water and swallow a noise device, by day and by night.">
+<style>
+  :root{color-scheme:dark;--bg:#1a120b}
+  html,body{margin:0;height:100%;background:var(--bg);color:#f4ecda;font:12px monospace;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+  #bar{position:fixed;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:4px;padding:calc(6px + env(safe-area-inset-top,0px)) 6px 6px;background:#2b1c10e0;z-index:2}
+  #bar button{font:12px monospace;background:#3a2716;color:#f4ecda;border:1px solid #6e5236;border-radius:6px;padding:6px 6px}
+  #bar button.on{border-color:#ffc478;color:#ffd890;background:#57381c}
+  #info{flex-basis:100%;color:#e6d6b8;padding:2px 2px 0;height:3.9em;overflow:hidden}
+  #sw{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:#f4ecda;
+      color:#2b1c10;border-radius:999px;padding:4px;box-shadow:0 2px 10px #0008;z-index:3;font:bold 13px sans-serif}
+  #sw button{border:0;background:#2b1c10;color:#fff;border-radius:999px;width:38px;height:38px;font-size:18px}
+  #sw span{min-width:150px;text-align:center}
+  canvas{display:block;position:fixed;left:0;right:0;width:100vw}
+</style></head><body>
+<div id="bar">
+  <button id="view"></button>
+  <button data-scene="roam">Roam</button><button data-scene="hunt">Hunt</button><button data-scene="dive">Dive</button>
+  <button data-scene="stuck">Stuck</button><button data-scene="device">Device</button>
+  <button id="night">Night</button><button id="burst">67 Burst</button><button id="sweep">68 Sweep</button>
+  <button id="still">Reduced motion</button><div id="info"></div>
+</div>
+<div id="sw"><button id="prev">‹</button><span id="lab"></span><button id="fwd">›</button></div>
+<canvas id="c"></canvas>
+<script>
+/* ---------- colours (scenes/look.js) and sizes (sim/tuning.js, tuning.js), today's ---------- */
+const rgb = (r, g, b) => [r, g, b];
+const COL = {
+  sand: rgb(216, 181, 124), dune: rgb(190, 150, 95), ink: rgb(43, 28, 16), worm: rgb(92, 60, 34), gold: rgb(255, 196, 120),
+  night: rgb(40, 38, 62), duneNight: rgb(104, 98, 132), ringNight: rgb(236, 222, 190),
+  water: rgb(58, 132, 200), waterHi: rgb(196, 230, 255), iron: rgb(52, 54, 66), steel: rgb(214, 222, 236),
+  // new for the worm (first guesses): the body lit and in shade, the sand it throws up, the mouth, the teeth, the hunting glow
+  wormLit: rgb(156, 112, 70), wormShade: rgb(48, 30, 16), wormHunt: rgb(62, 38, 22),
+  sandLit: rgb(240, 214, 168), sandShade: rgb(168, 128, 80), sandLitNight: rgb(92, 88, 120), sandShadeNight: rgb(26, 24, 42),
+  mouth: rgb(30, 16, 10), glow: rgb(255, 120, 30), tooth: rgb(238, 226, 200),
+  cloak: rgb(176, 168, 156), cloakShade: rgb(92, 84, 76), face: rgb(34, 26, 20),
+};
+const C = {R: 13, roam: 35, hunt: 80, accel: 40, brake: 80, turn: 2.2, sink: 0.5, under: 3.5, warn: 1.2, puddleR: 24, deviceR: 7,
+  nightFaint: 0.55, waveEvery: 1.6, waveShow: 0.5, segs: 16, segSp: 5.5, furrowLife: 3};
+const F = {w: 360, h: 620};
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const css = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
+
+const LOOKS = {
+  T: {name: 'Today', info: 'today: a ridge of fading circles and a disc head with a dark rim'},
+  A: {name: 'A · Painted', info: 'round segments, soft shading from the top left, no outlines, a soft shadow'},
+  B: {name: 'B · Ridged', info: 'one smooth tube with ring ridges and a lit stripe along the back'},
+  C: {name: 'C · Half-buried', info: 'arches of its back break the sand along a trough; the head fully out'},
+};
+const LK = Object.keys(LOOKS);
+const q = new URLSearchParams(location.search);
+const ui = {look: LK.includes(q.get('variant')) ? q.get('variant') : 'A', view: q.get('view') === 'compare' ? 'compare' : 'play',
+  scene: q.get('scene') || 'hunt', night: q.has('night'), burst: true, sweep: true,
+  still: matchMedia('(prefers-reduced-motion: reduce)').matches};
+
+/* ---------- canvas ---------- */
+const cv = document.getElementById('c'), ctx = cv.getContext('2d'), bar = document.getElementById('bar');
+let W = 0, H = 0, DPR = 1, top0 = 0;
+function resize() {
+  DPR = Math.min(3, devicePixelRatio || 1); top0 = bar.getBoundingClientRect().height;
+  W = innerWidth; H = innerHeight - top0;
+  cv.style.top = top0 + 'px'; cv.style.height = H + 'px';
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+}
+const circ = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, Math.max(0.01, r), 0, TAU); };
+const ell = (x, y, rx, ry, a = 0) => { ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.01, rx), Math.max(0.01, ry), a, 0, TAU); };
+function rad(x, y, r0, x1, y1, r1, stops) { const g = ctx.createRadialGradient(x, y, r0, x1, y1, r1); for (const [o, c] of stops) g.addColorStop(o, c); return g; }
+const fill = (c, a = 1) => { ctx.fillStyle = typeof c === 'string' || c instanceof CanvasGradient ? c : css(c, a); ctx.fill(); };
+const stroke = (c, a, lw) => { ctx.strokeStyle = css(c, a); ctx.lineWidth = lw; ctx.stroke(); };
+
+/* ---------- the world: one worm, a walker, a puddle, a device ---------- */
+let t = 0;
+const player = {x: 180, y: 430};
+const puddle = {x: 180, y: 260};
+let device = null, deviceGone = 0, particles = [];
+const worm = {x: 60, y: 560, dir: -0.9, speed: C.roam, state: 'roam', dive: 'up', diveT: 0, upT: 0, underAt: 0, underT: 0, rx: 0, ry: 0,
+  stuck: 0, coil: 0, sub: 'go', leaveT: 0, mouth: 0.3, swallowAt: -9, surfacedAt: -9, wp: null, wpT: 0,
+  trail: [], hist: [], frozen: null, eaten: 0, hole: null, holeEnd: -9, crater: null};
+worm.trail = [{x: worm.x, y: worm.y}];
+
+function newWaypoint(far) {
+  for (let i = 0; i < 20; i++) {
+    const p = {x: rnd(50, F.w - 50), y: rnd(60, F.h - 60)};
+    if (!far || Math.hypot(p.x - worm.x, p.y - worm.y) > 160) { worm.wp = p; worm.wpT = 6; return; }
+  }
+}
+function reset() {
+  Object.assign(worm, {dive: 'up', upT: 0, stuck: 0, coil: 0, sub: 'go', state: 'roam', frozen: null, hole: null, crater: null, speed: C.roam});
+  particles = []; device = null; deviceGone = 0.5; newWaypoint();
+}
+function startSink() {
+  worm.dive = 'sink'; worm.diveT = C.sink;
+  if (ui.sweep) { worm.frozen = [{x: worm.x, y: worm.y}, ...worm.trail]; worm.eaten = 0; worm.hole = {x: worm.x, y: worm.y}; worm.holeEnd = -9; }
+}
+function surface() {
+  worm.dive = 'up'; worm.upT = 0; worm.surfacedAt = t; worm.trail = [{x: worm.x, y: worm.y}]; worm.frozen = null;
+  if (ui.burst) {
+    worm.crater = {x: worm.x, y: worm.y, t0: t};
+    if (!ui.still) for (let i = 0; i < 26; i++) {
+      const a = rnd(0, TAU), v = rnd(30, 90);
+      particles.push({k: 'grain', x: worm.x, y: worm.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, z: 4, vz: rnd(60, 120), life: 2});
+    }
+  }
+}
+function segPoints() {          // the body: segment centres from the head back, along the trail (or the frozen trail as it slides under)
+  const src = worm.frozen || [{x: worm.x, y: worm.y}, ...worm.trail], out = [];
+  for (let j = 0; j < C.segs; j++) {
+    const d = j * C.segSp - (worm.frozen ? worm.eaten : 0);
+    const p = along(src, Math.max(0, d));
+    p.d = d; p.r = C.R * (1 - 0.6 * Math.pow(j / (C.segs - 1), 1.15)); p.j = j;
+    out.push(p);
+  }
+  // stuck in water: the body curls round the head, thrashing
+  if (worm.coil > 0) {
+    const h = out[0];
+    let th = worm.dir + Math.PI * 0.6;
+    for (let j = 1; j < out.length; j++) {
+      const rr = C.R * 0.95 + j * 0.9;
+      th += C.segSp * 0.95 / rr;
+      const wob = ui.still ? 0 : Math.sin(t * 7 - j * 0.5) * 1.6 * (j / C.segs);
+      const cx = h.x + Math.cos(th) * (rr + wob), cy = h.y + Math.sin(th) * (rr + wob), e = worm.coil * worm.coil * (3 - 2 * worm.coil);
+      out[j].x += (cx - out[j].x) * e; out[j].y += (cy - out[j].y) * e; out[j].dir = th + Math.PI / 2;
+    }
+  }
+  return out;
+}
+function along(pts, d) {
+  let acc = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i], L = Math.hypot(b.x - a.x, b.y - a.y);
+    if (acc + L >= d && L > 0) { const u = (d - acc) / L; return {x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, dir: Math.atan2(a.y - b.y, a.x - b.x)}; }
+    acc += L;
+  }
+  const l = pts[pts.length - 1], p = pts[pts.length - 2];
+  return {x: l.x, y: l.y, dir: p ? Math.atan2(p.y - l.y, p.x - l.x) : worm.dir};
+}
+
+function update(dt) {
+  t += dt;
+  const w = worm, sc = ui.scene;
+  // the dive cycle (Dive scene)
+  if (sc === 'dive') {
+    if (w.dive === 'up') { w.upT += dt; if (w.upT > 4) startSink(); }
+    else if (w.dive === 'sink') { w.diveT -= dt; if (w.diveT <= 0) { w.dive = 'under'; w.underAt = t; w.underT = C.under; } }
+    else if (w.dive === 'under') { w.underT -= dt; if (w.underT <= 0) { w.dive = 'rise'; w.diveT = C.warn; w.rx = w.x; w.ry = w.y; } }
+    else if (w.dive === 'rise') { w.diveT -= dt; if (w.diveT <= 0) surface(); }
+  }
+  if (w.frozen) { w.eaten += Math.max(w.speed, 40) * dt * 2.6; if (w.eaten > C.segs * C.segSp + C.R && w.holeEnd < 0) w.holeEnd = t; }
+  if (w.holeEnd > 0 && t - w.holeEnd > 0.4) { w.frozen = null; w.hole = null; w.holeEnd = -9; }
+  // where it heads
+  let tx, ty; w.state = 'roam';
+  if (sc === 'hunt') { tx = player.x; ty = player.y; w.state = 'hunt'; }
+  else if (sc === 'stuck') {
+    if (w.stuck > 0) { w.stuck -= dt; if (w.stuck <= 0) { w.sub = 'leave'; w.leaveT = 4; newWaypoint(true); } }
+    else if (w.sub === 'go') { tx = puddle.x; ty = puddle.y; if (Math.hypot(w.x - puddle.x, w.y - puddle.y) < C.puddleR + C.R / 2) { w.stuck = 3; w.speed = 0; } }
+    else { w.leaveT -= dt; if (w.leaveT <= 0) w.sub = 'go'; }
+  } else if (sc === 'device') {
+    if (device) {
+      tx = device.x; ty = device.y; w.state = 'hunt';
+      if (Math.hypot(w.x - device.x, w.y - device.y) < C.R + C.deviceR) {
+        w.swallowAt = t;
+        if (!ui.still) for (let i = 0; i < 22; i++) { const a = rnd(0, TAU), v = rnd(60, 150); particles.push({k: 'spark', x: device.x, y: device.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rnd(0.3, 0.6), t0: t}); }
+        particles.push({k: 'flash', x: device.x, y: device.y, life: 0.25, t0: t});
+        device = null; deviceGone = 2.5; newWaypoint(true);
+      }
+    } else if ((deviceGone -= dt) <= 0) {
+      for (let i = 0; i < 30; i++) { const p = {x: rnd(50, F.w - 50), y: rnd(70, F.h - 70)}; if (Math.hypot(p.x - w.x, p.y - w.y) > 140) { device = p; break; } }
+    }
+  }
+  if (tx === undefined) { if (!w.wp || (w.wpT -= dt) <= 0 || Math.hypot(w.wp.x - w.x, w.wp.y - w.y) < 30) newWaypoint(); tx = w.wp.x; ty = w.wp.y; }
+  w.coil = clamp(w.coil + dt * (w.stuck > 0 ? 2.5 : -1.6));
+  // move (not while stuck or rising)
+  if (w.stuck <= 0 && w.dive !== 'rise') {
+    let da = Math.atan2(ty - w.y, tx - w.x) - w.dir; da = Math.atan2(Math.sin(da), Math.cos(da));
+    w.dir += clamp(da, -C.turn * dt, C.turn * dt);
+    const vt = w.state === 'hunt' ? C.hunt : C.roam;
+    w.speed += clamp(vt - w.speed, -C.brake * dt, C.accel * dt);
+    w.x = clamp(w.x + Math.cos(w.dir) * w.speed * dt, 10, F.w - 10); w.y = clamp(w.y + Math.sin(w.dir) * w.speed * dt, 10, F.h - 10);
+  }
+  // the trail behind the head, and the furrow (only above the sand)
+  if (w.dive === 'up' || (w.dive === 'sink' && !w.frozen)) {
+    const last = w.trail[0];
+    if (Math.hypot(w.x - last.x, w.y - last.y) > 3) { w.trail.unshift({x: w.x, y: w.y}); if (w.trail.length > 60) w.trail.length = 60; }
+    const lh = w.hist[0];
+    if (!lh || Math.hypot(w.x - lh.x, w.y - lh.y) > 4) w.hist.unshift({x: w.x, y: w.y, t, r: C.R});
+  }
+  w.hist = w.hist.filter(h => t - h.t < C.furrowLife);
+  // the mouth: wider while it hunts, shut as it swallows
+  const mo = t - w.swallowAt < 0.35 ? 0 : w.state === 'hunt' ? 1 : 0.3;
+  w.mouth += clamp(mo - w.mouth, -dt * 8, dt * 3);
+  // sand pours off its back for a moment after it surfaces (65)
+  if (!ui.still && w.dive === 'up' && t - w.surfacedAt < 0.9) {
+    const segs = segPoints();
+    for (let i = 0; i < 3; i++) {
+      const s = segs[Math.floor(rnd(0, 10))], side = Math.random() < 0.5 ? -1 : 1, a = s.dir + side * Math.PI / 2, v = rnd(10, 24);
+      particles.push({k: 'pour', x: s.x + Math.cos(a) * s.r * 0.6, y: s.y + Math.sin(a) * s.r * 0.6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rnd(0.4, 0.7), t0: t});
+    }
+  }
+  // spray where the coiled body meets the water (73)
+  if (!ui.still && w.stuck > 0 && Math.random() < 0.8) {
+    const a = rnd(0, TAU), r = C.puddleR * rnd(0.8, 1.1);
+    particles.push({k: 'spray', x: puddle.x + Math.cos(a) * r, y: puddle.y + Math.sin(a) * r, vx: Math.cos(a) * rnd(5, 20), vy: Math.sin(a) * rnd(5, 20), z: 0, vz: rnd(30, 60), life: 1.5});
+  }
+  for (const p of particles) {
+    p.x += (p.vx || 0) * dt; p.y += (p.vy || 0) * dt;
+    if (p.z !== undefined) { p.vz -= 260 * dt; p.z += p.vz * dt; if (p.z <= 0) { p.z = 0; p.vx *= 0.8; p.vy *= 0.8; p.landed = (p.landed || 0) + dt; } }
+    if (p.k === 'pour' || p.k === 'spark') { p.vx *= 1 - 3 * dt; p.vy *= 1 - 3 * dt; }
+    p.life -= dt;
+  }
+  particles = particles.filter(p => p.life > 0 && !(p.landed > 0.4));
+}
+
+/* ---------- drawing ---------- */
+const nightK = () => (ui.night ? 1 : 0);
+function drawSand(x0, y0, x1, y1) {
+  ctx.fillStyle = css(ui.night ? COL.night : COL.sand); ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+  ctx.strokeStyle = css(ui.night ? COL.duneNight : COL.dune, 0.6); ctx.lineWidth = 1.5;
+  for (let i = 0; i < 18; i++) {
+    const y = 20 + i * 36, ox = (i * 53) % 90;
+    ctx.beginPath(); ctx.moveTo(ox - 20, y); ctx.bezierCurveTo(ox + 60, y - 14, ox + 120, y + 14, ox + 200, y - 4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ox + 190, y + 18); ctx.bezierCurveTo(ox + 240, y + 6, ox + 300, y + 28, ox + 380, y + 12); ctx.stroke();
+  }
+}
+function drawPuddle() {
+  ell(puddle.x, puddle.y, C.puddleR, C.puddleR); fill(COL.water, 0.85); stroke(COL.waterHi, 0.9, 2);
+}
+function drawDevice() {
+  if (!device) return;
+  const ph = (t % 0.5) / 0.5;
+  circ(device.x, device.y, C.deviceR + ph * 26); stroke(COL.steel, (1 - ph) * 0.8, 2);
+  ctx.fillStyle = css(COL.iron); ctx.fillRect(device.x - 2, device.y - 8, 4, 14);
+  ctx.fillStyle = css(COL.steel); ctx.fillRect(device.x - 5, device.y - 10, 10, 4);
+}
+function drawPlayer() {
+  const {x, y} = player, a = -Math.PI / 2;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+  ell(-3 + 2, 3, 12, 6); fill(rgb(20, 10, 4), 0.25);
+  ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(2, 5); ctx.lineTo(-6, 6); ctx.lineTo(-14, 0); ctx.lineTo(-6, -6); ctx.lineTo(2, -5); ctx.closePath();
+  fill(rad(-2, -3, 1, 0, 0, 14, [[0, css(mix(COL.cloak, rgb(255, 255, 255), 0.25))], [1, css(COL.cloakShade)]]));
+  circ(3, 0, 4.2); fill(COL.cloak); circ(5, 0, 2); fill(COL.face);
+  ctx.restore();
+}
+
+// what is drawn of the body: how much of it is above the sand (sinking without the sweep fades it, as today)
+function bodyVis() {
+  const w = worm;
+  if (w.frozen) return 1;
+  return w.dive === 'up' ? 1 : w.dive === 'sink' ? Math.max(0, w.diveT / C.sink) : 0;
+}
+const shadowOff = (k = 1) => ({x: 2.6 * k, y: 3.6 * k});
+
+// the furrow (65): churned sand along where the worm went, fading
+function drawFurrow(look) {
+  const h = worm.hist; if (h.length < 2) return;
+  const lit = ui.night ? COL.sandLitNight : COL.sandLit, sh = ui.night ? COL.sandShadeNight : COL.sandShade, nf = 1 - C.nightFaint * nightK();
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (let i = 1; i < h.length; i++) {
+    const a = h[i - 1], b = h[i], f = 1 - (t - b.t) / C.furrowLife, w0 = (look === 'C' ? 16 : 12);
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+    ctx.strokeStyle = css(lit, 0.22 * f * nf); ctx.lineWidth = w0 + 3; ctx.stroke();
+    ctx.strokeStyle = css(sh, 0.3 * f * nf); ctx.lineWidth = w0 * 0.55; ctx.stroke();
+  }
+}
+
+// under the sand (69): a hump of sand moving with it, every 1.6 s for 0.5 s, with grains trickling off
+function drawHump() {
+  const w = worm, ph = (t - w.underAt + C.waveEvery * 0.5) % C.waveEvery;
+  if (w.dive !== 'under' || ph < 0 || ph >= C.waveShow) return;
+  const qq = ph / C.waveShow, op = Math.sin(Math.PI * qq), cx = w.x - Math.cos(w.dir) * 3, cy = w.y - Math.sin(w.dir) * 3;
+  const lit = ui.night ? COL.sandLitNight : COL.sandLit, sh = ui.night ? COL.sandShadeNight : COL.sandShade;
+  ctx.save(); ctx.globalAlpha = op;
+  ell(cx + 2, cy + 3, 15, 9, w.dir); fill(rgb(20, 10, 4), 0.18);
+  ell(cx, cy, 14, 8.5, w.dir); fill(rad(cx - 4, cy - 5, 1, cx, cy, 15, [[0, css(lit)], [0.6, css(mix(lit, sh, 0.45))], [1, css(sh)]]));
+  if (ui.night) { ell(cx, cy, 14, 8.5, w.dir); stroke(COL.ringNight, 0.8, 1.8); }   // at night a pale rim keeps it as clear as today's wave
+  if (!ui.still) for (let k = 0; k < 6; k++) {
+    const side = k % 2 ? 1 : -1, u = (t * 2 + k * 0.37) % 1, a = w.dir + side * Math.PI / 2;
+    circ(cx + Math.cos(a) * (8 + u * 7) - Math.cos(w.dir) * (k - 3) * 3, cy + Math.sin(a) * (8 + u * 7) - Math.sin(w.dir) * (k - 3) * 3, 1.1);
+    fill(lit, 1 - u);
+  }
+  ctx.restore();
+}
+function drawTodayWave(ringCol) {
+  const w = worm, ph = (t - w.underAt + C.waveEvery * 0.5) % C.waveEvery;
+  if (w.dive !== 'under' || ph < 0 || ph >= C.waveShow) return;
+  const qq = ph / C.waveShow, op = Math.sin(Math.PI * qq) * (0.6 + 0.2 * nightK()), r = 8 + 5 * qq;
+  const cx = w.x - Math.cos(w.dir) * r * 0.6, cy = w.y - Math.sin(w.dir) * r * 0.6;
+  ctx.beginPath(); for (let k = 0; k <= 8; k++) { const a = w.dir - 0.9 + 1.8 * k / 8; ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); }
+  ctx.lineCap = 'round'; stroke(ringCol, op, 2.5);
+}
+function drawRise(ringCol) {
+  const w = worm; if (w.dive !== 'rise') return;
+  const qq = 1 - Math.max(0, w.diveT) / C.warn;
+  circ(w.rx, w.ry, C.R * (0.4 + 0.8 * qq)); fill(COL.worm, 0.15 + 0.35 * qq);
+  circ(w.rx, w.ry, C.R + 6 + 28 * (1 - qq)); stroke(ringCol, 0.9, 3);
+  for (let k = 0; k < 8; k++) {
+    const a = k / 8 * TAU + t * 2, r = C.R + 4 + 10 * ((t * 3 + k * 0.37) % 1);
+    circ(w.rx + Math.cos(a) * r, w.ry + Math.sin(a) * r, 1.6); fill(ringCol, 0.7 * qq);
+  }
+}
+// 67: the crater it bursts out of, opening and filling back in
+function drawCrater() {
+  const c = worm.crater; if (!c) return;
+  const age = t - c.t0; if (age > 1.6) { worm.crater = null; return; }
+  const open = clamp(age / 0.2), f = 1 - clamp((age - 0.5) / 1.1), r = C.R * 1.7 * open;
+  const lit = ui.night ? COL.sandLitNight : COL.sandLit, sh = ui.night ? COL.sandShadeNight : COL.sandShade;
+  circ(c.x, c.y, r + 5); fill(lit, 0.7 * f);
+  circ(c.x, c.y, r); fill(rad(c.x + r * 0.3, c.y + r * 0.35, 0, c.x, c.y, r, [[0, css(rgb(20, 10, 4), 0.8 * f)], [1, css(sh, 0.7 * f)]]));
+}
+// 68: the hole it slides into, the sand closing over it
+function drawHole() {
+  const h = worm.hole; if (!h) return;
+  const close = worm.holeEnd > 0 ? 1 - clamp((t - worm.holeEnd) / 0.4) : 1, r = C.R * 1.05 * close;
+  const lit = ui.night ? COL.sandLitNight : COL.sandLit;
+  circ(h.x, h.y, r + 4); fill(lit, 0.6 * close);
+  circ(h.x, h.y, r); fill(rgb(20, 10, 4), 0.55 * close);
+}
+
+function headColour() { return worm.state === 'hunt' ? COL.wormHunt : COL.worm; }
+
+// the mouth (64, 71): round, at the front of the head, rings of teeth, wider while hunting, glowing orange inside while it hunts
+function drawMouth(hx, hy, dir, R, k, alpha) {
+  const m = R * (0.26 + 0.38 * worm.mouth) * k, mx = hx + Math.cos(dir) * R * 0.32 * k, my = hy + Math.sin(dir) * R * 0.32 * k;
+  const hunt = worm.state === 'hunt' ? worm.mouth : 0;
+  ctx.save(); ctx.globalAlpha = alpha;
+  ell(mx, my, m * 1.12, m * 1.12); fill(mix(COL.wormLit, COL.worm, 0.3));                              // the lip
+  ell(mx, my, m, m); fill(rad(mx, my, 0, mx, my, m, [[0, css(mix(COL.mouth, COL.glow, hunt))], [0.7, css(mix(COL.mouth, mix(COL.glow, COL.mouth, 0.5), hunt))], [1, css(COL.mouth)]]));
+  for (const [n, rr, len] of [[12, 0.95, 0.34], [9, 0.62, 0.26]]) {
+    for (let i = 0; i < n; i++) {
+      const a = i / n * TAU + rr, ox = mx + Math.cos(a) * m * rr, oy = my + Math.sin(a) * m * rr, ix = mx + Math.cos(a) * m * (rr - len), iy = my + Math.sin(a) * m * (rr - len);
+      const pa = a + Math.PI / 2, wd = m * 0.11;
+      ctx.beginPath(); ctx.moveTo(ox + Math.cos(pa) * wd, oy + Math.sin(pa) * wd); ctx.lineTo(ix, iy); ctx.lineTo(ox - Math.cos(pa) * wd, oy - Math.sin(pa) * wd); ctx.closePath();
+      fill(COL.tooth, 0.95);
+    }
+  }
+  ctx.restore();
+}
+
+// a round, softly shaded blob (painted segment)
+function paintedBlob(x, y, r, base, alpha) {
+  circ(x, y, r); fill(rad(x - r * 0.38, y - r * 0.48, r * 0.08, x, y, r * 1.05, [[0, css(mix(base, COL.wormLit, 0.9), alpha)], [0.55, css(base, alpha)], [1, css(mix(base, COL.wormShade, 0.85), alpha)]]));
+}
+
+// head emerging (67): smaller at first, its shadow further off as it arches up
+const emergeK = () => (ui.burst ? clamp((t - worm.surfacedAt) / 0.35) : 1);
+
+function drawBody(look) {
+  const vis = bodyVis(); if (vis <= 0 && !worm.frozen) return;
+  const nf = (1 - C.nightFaint * nightK()), alpha = vis * nf;
+  const segs = segPoints().filter(s => !worm.frozen || s.d > -0.01);
+  if (!segs.length) return;
+  const e = emergeK(), lit = ui.night ? COL.sandLitNight : COL.sandLit, sh = ui.night ? COL.sandShadeNight : COL.sandShade;
+  const sizeOf = s => s.r * (s.j === 0 ? 0.55 + 0.45 * e : 1) * (worm.frozen ? clamp(s.d / C.R, 0.35, 1) : 1);
+  const head = segs[0].j === 0 ? segs[0] : null, hdir = worm.coil > 0 ? worm.dir : worm.dir;
+  const so = shadowOff(1 + 1.6 * (1 - e));
+  if (look === 'A' || look === 'C') {
+    const ripple = s => look !== 'C' || s.j < 2 || Math.sin(s.j * C.segSp / 14 - t * 4 * (ui.still ? 0 : 1)) > -0.05;
+    // the trough of C
+    if (look === 'C') for (let i = segs.length - 1; i >= 0; i--) { const s = segs[i]; circ(s.x, s.y, sizeOf(s) + 2); fill(sh, 0.35 * alpha); }
+    // sand banked along the body, then its shadow
+    for (let i = segs.length - 1; i >= 0; i--) { const s = segs[i]; if (!ripple(s)) continue; circ(s.x, s.y, sizeOf(s) + 2.8); fill(lit, 0.45 * alpha); }
+    for (let i = segs.length - 1; i >= 0; i--) { const s = segs[i]; if (!ripple(s)) continue; circ(s.x + so.x, s.y + so.y, sizeOf(s)); fill(rgb(20, 10, 4), 0.16 * alpha); }
+    for (let i = segs.length - 1; i >= 0; i--) {
+      const s = segs[i]; if (!ripple(s)) { circ(s.x, s.y, sizeOf(s) * 0.7); fill(lit, 0.35 * alpha); continue; }
+      const base = s.j === 0 ? headColour() : COL.worm;
+      paintedBlob(s.x, s.y, sizeOf(s) * (look === 'C' && s.j > 0 ? 0.88 : 1), base, alpha);
+      if (look === 'C' && s.j > 0) {   // sand trickling at both ends of an arch
+        const prev = segs[i - 1], next = segs[i + 1];
+        if (prev && !ripple(prev) || next && !ripple(next)) { circ(s.x, s.y, sizeOf(s) * 0.55); fill(lit, 0.6 * alpha); }
+      }
+    }
+  } else if (look === 'B') {
+    ctx.lineCap = 'round';
+    const pass = (col, wk, ox, oy, a) => {
+      for (let i = segs.length - 1; i > 0; i--) {
+        const s = segs[i], p = segs[i - 1];
+        ctx.beginPath(); ctx.moveTo(s.x + ox, s.y + oy); ctx.lineTo(p.x + ox, p.y + oy);
+        ctx.strokeStyle = css(col, a); ctx.lineWidth = (sizeOf(s) + sizeOf(p)) * wk; ctx.stroke();
+      }
+    };
+    pass(lit, 1.25, 0, 0, 0.45 * alpha);
+    pass(rgb(20, 10, 4), 1, so.x, so.y, 0.16 * alpha);
+    pass(COL.wormShade, 1, 0, 0, alpha);
+    pass(COL.worm, 0.84, -0.4, -0.6, alpha);
+    pass(COL.wormLit, 0.34, -2.2, -3, 0.8 * alpha);
+    for (let i = segs.length - 1; i > 0; i--) {    // the ring ridges across the body
+      const s = segs[i], r = sizeOf(s) * 0.95, pa = s.dir + Math.PI / 2;
+      ctx.beginPath(); ctx.moveTo(s.x + Math.cos(pa) * r, s.y + Math.sin(pa) * r);
+      ctx.quadraticCurveTo(s.x - Math.cos(s.dir) * r * 0.5, s.y - Math.sin(s.dir) * r * 0.5, s.x - Math.cos(pa) * r, s.y - Math.sin(pa) * r);
+      stroke(COL.wormShade, 0.75 * alpha, 1.2);
+      ctx.save(); ctx.translate(Math.cos(s.dir) * 1.1, Math.sin(s.dir) * 1.1); stroke(COL.wormLit, 0.55 * alpha, 0.9); ctx.restore();
+    }
+    if (head) {
+      const r = sizeOf(head);
+      circ(head.x + so.x, head.y + so.y, r); fill(rgb(20, 10, 4), 0.16 * alpha);
+      paintedBlob(head.x, head.y, r, headColour(), alpha);
+      for (const f of [0.92, 0.75]) { const mx = head.x + Math.cos(hdir) * r * 0.32, my = head.y + Math.sin(hdir) * r * 0.32; circ(mx, my, r * f * (0.6 + 0.25 * worm.mouth)); stroke(COL.wormShade, 0.6 * alpha, 1); }
+    }
+  }
+  if (head) drawMouth(head.x, head.y, hdir, C.R, sizeOf(head) / C.R, alpha);
+}
+
+// 66: the bow wave ahead of a hunting worm, growing with its speed
+function drawBowWave() {
+  const w = worm; if (ui.still || w.state !== 'hunt' || w.dive !== 'up' || w.stuck > 0) return;
+  const a = clamp((w.speed - C.roam) / (C.hunt - C.roam)), nf = 1 - C.nightFaint * nightK();
+  if (a <= 0.02) return;
+  const lit = ui.night ? COL.sandLitNight : COL.sandLit, sh = ui.night ? COL.sandShadeNight : COL.sandShade;
+  const cx = w.x, cy = w.y, r0 = C.R + 1, r1 = C.R + 3 + 7 * a, s = 1.25;
+  ctx.beginPath();
+  for (let k = 0; k <= 12; k++) { const an = w.dir - s + 2 * s * k / 12; ctx.lineTo(cx + Math.cos(an) * r1, cy + Math.sin(an) * r1); }
+  for (let k = 12; k >= 0; k--) { const an = w.dir - s + 2 * s * k / 12; ctx.lineTo(cx + Math.cos(an) * r0, cy + Math.sin(an) * r0); }
+  ctx.closePath(); fill(lit, (0.5 + 0.35 * a) * nf);
+  ctx.beginPath(); for (let k = 0; k <= 12; k++) { const an = w.dir - s + 2 * s * k / 12; ctx.lineTo(cx + Math.cos(an) * (r1 + 1), cy + Math.sin(an) * (r1 + 1)); }
+  ctx.lineCap = 'round'; stroke(sh, 0.5 * a * nf, 1.5);
+}
+
+function drawToday(ringCol) {
+  const w = worm, vis = bodyVisToday(), faint = (1 - C.nightFaint * nightK()) * vis;
+  const tr = [{x: w.x, y: w.y}, ...w.trail];
+  if (faint > 0) for (let k = 15; k > 0; k--) {
+    const a = along(tr, k * 5), f = k / 16;
+    circ(a.x, a.y, C.R * (1 - f * 0.6)); fill(COL.worm, (0.18 + 0.4 * (1 - f)) * faint);
+  }
+  drawTodayWave(ringCol);
+  const shakeX = w.stuck > 0 && !ui.still ? Math.sin(t * 40) * 2 : 0;
+  if (vis > 0) { circ(w.x + shakeX, w.y, C.R); fill(COL.worm, faint); stroke(COL.ink, faint, 2); }
+}
+const bodyVisToday = () => worm.dive === 'up' ? 1 : worm.dive === 'sink' ? Math.max(0, worm.diveT / C.sink) : 0;
+
+function drawRings(ringCol, look) {
+  const w = worm, hunt = w.state === 'hunt', vis = look === 'T' ? bodyVisToday() : (w.frozen ? (w.dive === 'sink' ? w.diveT / C.sink : 0) : bodyVis());
+  if (w.stuck > 0) {
+    for (let r = 0; r < 3; r++) { const ph = (t * 3 + r / 3) % 1; circ(w.x, w.y, C.R + ph * 22); stroke(COL.waterHi, (1 - ph) * 0.9, 2.5); }
+    if (look === 'T') for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + t * 5, r = C.R + 6 + 8 * ((t * 4 + k * 0.3) % 1); circ(w.x + Math.cos(a) * r, w.y + Math.sin(a) * r, 2); fill(COL.water, 0.8); }
+    return;
+  }
+  if (w.dive === 'rise') return;
+  const n = hunt ? 3 : 1;
+  for (let r = 0; r < n; r++) { const ph = (t * (hunt ? 2.4 : 1.5) + r / n) % 1; circ(w.x, w.y, C.R + ph * 26); stroke(ringCol, (1 - ph) * 0.8 * vis, hunt ? 3 : 2); }
+}
+
+function drawParticles() {
+  const lit = ui.night ? COL.sandLitNight : COL.sandLit, nf = 1 - C.nightFaint * nightK();
+  for (const p of particles) {
+    if (p.k === 'grain') { circ(p.x + p.z * 0.25, p.y + p.z * 0.35, 1.3); fill(rgb(20, 10, 4), 0.2); circ(p.x, p.y - p.z * 0.4, 1.6); fill(lit, nf * (p.landed ? 1 - p.landed / 0.4 : 1)); }
+    else if (p.k === 'pour') { circ(p.x, p.y, 1.3); fill(lit, clamp(p.life / 0.4) * nf); }
+    else if (p.k === 'spray') { circ(p.x, p.y - p.z * 0.4, 1.5); fill(COL.waterHi, (p.landed ? 1 - p.landed / 0.4 : 0.9)); }
+    else if (p.k === 'spark') {
+      const a = clamp(p.life / 0.3), sp = Math.hypot(p.vx, p.vy);
+      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx / sp * Math.min(9, sp * 0.06), p.y - p.vy / sp * Math.min(9, sp * 0.06));
+      ctx.lineCap = 'round'; stroke(COL.steel, a, 1.4);
+    } else if (p.k === 'flash') { circ(p.x, p.y, 12 * (1 - p.life / 0.25) + 6); fill(COL.steel, p.life / 0.25 * 0.8); }
+  }
+}
+
+function drawWorld(look) {
+  const ringCol = ui.night ? COL.ringNight : COL.ink;
+  if (ui.scene === 'stuck') drawPuddle();
+  if (look === 'T') {
+    drawRise(ringCol); drawDevice(); drawToday(ringCol); drawRings(ringCol, look);
+  } else {
+    drawFurrow(look); drawHole(); drawCrater(); drawHump(); drawRise(ringCol); drawDevice();
+    drawBowWave(); drawBody(look); drawRings(ringCol, look); drawParticles();
+  }
+  drawPlayer();
+}
+
+function frame(look, px, py, pw, ph, cx, cy, k) {
+  ctx.save();
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.beginPath(); ctx.rect(px, py, pw, ph); ctx.clip();
+  ctx.setTransform(DPR * k, 0, 0, DPR * k, DPR * (px + pw / 2 - cx * k), DPR * (py + ph / 2 - cy * k));
+  ctx.fillStyle = '#1a120b'; ctx.fillRect(-2000, -2000, 5000, 5000);
+  drawSand(0, 0, F.w, F.h);
+  drawWorld(look);
+  ctx.restore();
+}
+
+let playView = {k: 1, ox: 0, oy: 0};
+function render() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H);
+  if (ui.view === 'play') {
+    const k = Math.min(W / F.w, H / F.h); playView = {k, ox: W / 2 - F.w / 2 * k, oy: H / 2 - F.h / 2 * k};
+    frame(ui.look, 0, 0, W, H, F.w / 2, F.h / 2, k);
+  } else {
+    const k = W / F.w, pw = W / 2, ph = (H - 60) / 2;
+    const cx = clamp(worm.x, pw / 2 / k, F.w - pw / 2 / k), cy = clamp(worm.y, ph / 2 / k, F.h - ph / 2 / k);
+    LK.forEach((lk, i) => {
+      const px = (i % 2) * pw, py = Math.floor(i / 2) * ph;
+      frame(lk, px, py, pw, ph, cx, cy, k);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      ctx.fillStyle = '#000a'; ctx.fillRect(px + 4, py + 4, 112, 18); ctx.fillStyle = '#ffd890'; ctx.font = '12px monospace'; ctx.fillText(LOOKS[lk].name, px + 8, py + 17);
+      ctx.strokeStyle = '#1a120b'; ctx.lineWidth = 2; ctx.strokeRect(px, py, pw, ph);
+    });
+  }
+  const w = worm;
+  document.getElementById('info').textContent = `${LOOKS[ui.look].info}. Worm: ${w.stuck > 0 ? 'stuck' : w.state}, ${w.dive === 'up' ? 'above the sand' : w.dive}` +
+    `, ${Math.round(w.speed)} u/s, mouth ${Math.round(w.mouth * 100)}%.`;
+}
+
+/* ---------- controls ---------- */
+const $ = id => document.getElementById(id);
+function sync() {
+  $('view').textContent = ui.view === 'play' ? 'View: Play' : 'View: Compare';
+  document.querySelectorAll('[data-scene]').forEach(b => b.classList.toggle('on', b.dataset.scene === ui.scene));
+  for (const id of ['night', 'burst', 'sweep', 'still']) $(id).classList.toggle('on', ui[id]);
+  $('lab').textContent = `${ui.look} (${LOOKS[ui.look].name.replace(/^. · /, '')})`;
+  const u = new URLSearchParams(location.search); u.set('variant', ui.look); history.replaceState(null, '', '?' + u);
+  resize();
+}
+$('view').onclick = () => { ui.view = ui.view === 'play' ? 'compare' : 'play'; sync(); };
+document.querySelectorAll('[data-scene]').forEach(b => b.onclick = () => { ui.scene = b.dataset.scene; reset(); sync(); });
+for (const id of ['night', 'burst', 'sweep', 'still']) $(id).onclick = () => { ui[id] = !ui[id]; sync(); };
+const cycle = d => { ui.look = LK[(LK.indexOf(ui.look) + d + LK.length) % LK.length]; sync(); };
+$('prev').onclick = () => cycle(-1); $('fwd').onclick = () => cycle(1);
+addEventListener('keydown', e => { if (e.key === 'ArrowLeft') cycle(-1); if (e.key === 'ArrowRight') cycle(1); });
+function drag(e) {
+  if (ui.view !== 'play' || !(e.buttons || e.pointerType === 'touch')) return;
+  const r = cv.getBoundingClientRect();
+  player.x = clamp((e.clientX - r.left - playView.ox) / playView.k, 10, F.w - 10); player.y = clamp((e.clientY - r.top - playView.oy) / playView.k, 10, F.h - 10);
+}
+cv.addEventListener('pointerdown', drag); cv.addEventListener('pointermove', drag);
+addEventListener('resize', resize);
+
+/* ---------- loop ---------- */
+reset(); sync();
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  update(dt); render(); requestAnimationFrame(loop);
+}
+window.__proto = {step: (s, n = 1) => { for (let i = 0; i < n; i++) update(s); render(); }, ui, worm, sync, reset};
+requestAnimationFrame(loop);
+</script>
+</body></html>
