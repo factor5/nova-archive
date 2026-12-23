@@ -29,6 +29,11 @@ export const COL = {
   // (puffHi: the lit side of a puff), and the figure's shadow cast on the sand
   dent: rgb(170, 134, 88), lip: rgb(238, 214, 168), dentNight: rgb(26, 24, 44), lipNight: rgb(84, 80, 112), puff: rgb(232, 206, 158),
   puffHi: rgb(255, 255, 255), figShadow: rgb(20, 10, 4),
+  // the worm (README 10.6): its body lit and in shade, its head while it hunts, the mouth, the glow inside it while it hunts, the
+  // teeth; the sand it banks up, churns and throws, lit and in shade, by day and at night, and the hump's lit side by day
+  wormLit: rgb(156, 112, 70), wormShade: rgb(48, 30, 16), wormHunt: rgb(62, 38, 22), mouth: rgb(30, 16, 10), glow: rgb(255, 120, 30),
+  tooth: rgb(238, 226, 200), sandLit: rgb(240, 214, 168), sandShade: rgb(168, 128, 80), sandLitNight: rgb(92, 88, 120),
+  sandShadeNight: rgb(26, 24, 42), humpHi: rgb(255, 245, 225),
 };
 
 /* Colour a to b by f (0 to 1). */

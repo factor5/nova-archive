@@ -186,6 +186,14 @@ Feature: Spice Run (Dune)
     When I walk onto a nearby rock and stay there while the worm roams
     Then the worm dived while it roamed and came up behind a warning ring, away from me and never on a rock
 
+  @GM-129
+  Scenario: The worm's body follows its head; it dives into a hole, only a hump shows while it is under, and it comes up out of a crater
+    Given I am playing "Spice Run" fast from level 3 with a worm that never hears me and dives quickly and stays under a while
+    When I walk onto a nearby rock and stay there while the worm roams
+    Then the worm's body followed its head while it was above the sand
+    And while the worm was under the sand no body showed, and a hump showed only then
+    And the worm dived into a hole and came up out of a crater
+
   @GM-55
   Scenario: In level 3 the worm does not dive while it hunts
     Given I am playing "Spice Run" fast from level 3 with a worm that always hears me and dives quickly
@@ -227,6 +235,7 @@ Feature: Spice Run (Dune)
     Then a puddle lies where I stand and I no longer carry the water
     When I stand still until the worm reaches the puddle
     Then the worm is stuck at the puddle, above the sand, and I am still alive
+    And the stuck worm is drawn coiled
 
   @GM-60
   Scenario: The card before level 7 names the second worm and the device, and in level 7 a second worm surfaces a while in, away from me and from the first

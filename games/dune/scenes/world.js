@@ -1,16 +1,19 @@
 /* Spice Run: the world, as a Phaser scene (README 12.6): the sand and night, dune lines, rocks, spice and the rich patch, the water,
-   the device, the worms with their trails, rings and the hunting mark, near-miss sprays, a vision's routes, the player and the storm.
+   the device, the worms (their ridged bodies, the sand round them, rings and the hunting mark), near-miss sprays, a vision's routes,
+   the player and the storm.
    It only draws: the state comes from the glue (view.get()), and nothing here works out a rule; drawn rule numbers (the worm's size,
    the puddle and device radii, the sink and warning-ring times) come from the state's tuning, look numbers from tuning.js. The camera
    shows the world with its shorter side 360 units (the engine's fit()); lines and sizes are in world units, as in the KAPLAY game.
-   Look state lives here, never in the simulation: the night's fade, the worms' trails (built from their positions each frame), the
-   rocks' outlines and the dune lines (the scenes' own seeded randomness), the game-over shake, and the player's facing, footprints and
-   puffs (figure.js, worked out from how the player moves). The player is a painted figure in a canvas texture of its own, between
-   the world's Graphics and the storm's (README 10.5). */
+   Look state lives here, never in the simulation: the night's fade, the worms' looks (worm.js: their trails, furrows, mouths, coils,
+   craters and dives, worked out from their positions and state each frame, README 10.6), the rocks' outlines and the dune lines (the
+   scenes' own seeded randomness), the game-over shake, and the player's facing, footprints and puffs (figure.js, worked out from how
+   the player moves). The player is a painted figure in a canvas texture of its own, between the world's Graphics and the storm's
+   (README 10.5). */
 import * as S from '../sim/index.js';
 import {C as LOOK} from '../tuning.js';
-import {COL, mix, circle, rect, line, path, poly, diamond, drawFlask, drawDevice, drawWormHead} from './look.js';
+import {COL, mix, circle, rect, line, path, poly, diamond, drawFlask, drawDevice} from './look.js';
 import {walker, track, drawPrints, drawPuffs, paintFigure, FIG_BOX} from './figure.js';
+import {wormLook, trackWorm, surfaced, swallowed, stepBits, drawGround, drawBody, drawHead, drawBits} from './worm.js';
 
 let figures = 0;   // each world scene's figure texture gets its own key (Play again adds a new scene before the old one is gone)
 
@@ -70,7 +73,9 @@ export function worldScene(Phaser, view) {
       this.fig = this.add.image(0, 0, '__WHITE').setVisible(false);
       this.top = this.add.graphics();
       this.dark = null; this.lastT = null;   // how far night has fallen (0 day, 1 night), and the run time it was last moved on
-      this.trails = [];                      // per worm index: {key, pts}
+      this.worms = [];                       // per worm index: its look (worm.js)
+      this.bits = [];                        // the worms' flying bits: pouring sand, grains, spray, sparks (worm.js)
+      this.bitsT = null;                     // the run time the bits last moved on
       this.shapes = new Map();               // rock outlines by level and index
       this.shake = 0;
       this.sprays = [];                      // near misses' sprays of sand: {x, y, dir, t: the run time it started, level}
@@ -91,7 +96,7 @@ export function worldScene(Phaser, view) {
     }
 
     /* The events the glue handed on since the last render: a near miss starts a spray of sand, death the shake (neither with
-       reduced motion). */
+       reduced motion). The worms' events were read in update(), which runs first. */
     takeEvents() {
       const events = view.events.splice(0), s = view.get();
       if (view.reducedMotion) return;
@@ -111,20 +116,24 @@ export function worldScene(Phaser, view) {
       cam.setScroll((this.rnd() - 0.5) * px * perUnit, (this.rnd() - 0.5) * px * perUnit);
     }
 
-    /* Each worm's trail: points trailStep apart behind its head, filled afresh when a worm surfaces somewhere new (a new level, the
-       second worm), and scaled with the world when the phone turns. */
-    trail(s, i, w) {
-      const key = `${s.level}:${i}:${w.sx},${w.sy}`;
-      let tr = this.trails[i];
-      if (!tr || tr.key !== key) tr = this.trails[i] = {key, w: s.w, h: s.h, pts: Array.from({length: LOOK.wormLen}, () => ({x: w.x, y: w.y}))};
-      if (tr.w !== s.w || tr.h !== s.h) {
-        const sx = s.w / tr.w, sy = s.h / tr.h;
-        for (const p of tr.pts) { p.x *= sx; p.y *= sy; }
-        tr.w = s.w; tr.h = s.h;
+    /* The worms' events, read (not taken) at the start of a frame's drawing, a frame after they happened: the second worm bursts out
+       of a crater as it surfaces (a worm coming up from a dive does so as its state changes, worm.js), and a worm that swallows the
+       device shuts its mouth over it. */
+    wormEvents(s) {
+      for (const e of view.events) {
+        const w = s.worms[e.worm];
+        if (!w) continue;
+        const k = this.look(s, e.worm, w);
+        if (e.type === 'wormSurfaced' && s.t - k.surfacedAt > 0.25) surfaced(k, e, s, this.bits, this.rnd, view.reducedMotion);
+        else if (e.type === 'deviceSwallowed') swallowed(k, e, s, this.bits, this.rnd, view.reducedMotion);
       }
-      const last = tr.pts[0];
-      if (Math.hypot(w.x - last.x, w.y - last.y) > LOOK.trailStep) { tr.pts.unshift({x: w.x, y: w.y}); tr.pts.length = LOOK.wormLen; }
-      return tr.pts;
+    }
+
+    /* Each worm's look (worm.js), made afresh when a worm is somewhere new (a new run or level, the second worm). */
+    look(s, i, w) {
+      const key = `${s.level}:${i}:${w.sx},${w.sy}`;
+      if (!this.worms[i] || this.worms[i].key !== key || s.t < this.worms[i].t) this.worms[i] = wormLook(key, s, w);
+      return this.worms[i];
     }
 
     shape(s, i, o) {
@@ -140,7 +149,7 @@ export function worldScene(Phaser, view) {
       const s = view.get(), C = s.tuning, g = this.g, t = s.t, W = s.w, H = s.h, rm = view.reducedMotion;
       g.clear();
       this.top.clear();
-      this.trails.length = s.worms.length;
+      this.worms.length = Math.min(this.worms.length, s.worms.length);
       // night (levels-spec.md 2.4): it fades in at the start of a level (at once with reduced motion), never mid-level
       const want = S.night(s) ? 1 : 0;
       if (this.dark === null || this.lastT === null || t < this.lastT) this.dark = 0;
@@ -157,7 +166,7 @@ export function worldScene(Phaser, view) {
       }
       // the player's look state, and the footprints on the sand (under the rocks, which hide any left on stone)
       const k = track(this.walker, s, LOOK, this.rnd, rm);
-      view.look = {facing: k.a, steps: k.steps};
+      view.look = {facing: k.a, steps: k.steps, worms: []};
       drawPrints(g, k, t, dark, LOOK);
       // rocks: hard shapes with an edge, a lighter facet and cracks, clearly unlike sand by day and at night
       const rockCol = mix(COL.rock, COL.rockNight, dark), rockHi = mix(COL.rockHi, COL.rockHiNight, dark), rockEdge = mix(COL.ink, COL.rockEdgeNight, dark);
@@ -200,8 +209,20 @@ export function worldScene(Phaser, view) {
         }
         drawDevice(g, b.x, b.y, C.deviceR, rm ? 1 : 1 + 0.25 * (1 - ph));
       }
-      const canRide = S.rideable(s);
-      s.worms.forEach((w, i) => this.drawWorm(g, s, i, w, {dark, ringCol, canRide}));
+      // the worms: first what lies on the sand under all of them, then each worm, then their flying bits
+      this.wormEvents(s);
+      const bt = this.bitsT === null || t < this.bitsT ? 0 : t - this.bitsT;
+      this.bitsT = t;
+      this.bits = stepBits(this.bits, bt, s.level);
+      const canRide = S.rideable(s), looks = s.worms.map((w, i) => trackWorm(this.look(s, i, w), s, w, LOOK, this.bits, this.rnd, rm));
+      const humps = s.worms.map((w, i) => drawGround(g, looks[i], w, s, LOOK, dark, rm));
+      const seen = s.worms.map((w, i) => this.drawWorm(g, s, i, w, looks[i], {dark, ringCol, canRide}));
+      drawBits(g, this.bits, dark, LOOK);
+      // for the tests (only what the look shows, never its sizes): how many segments of each body show and where the first is, whether
+      // the hump shows, whether it is coiled, and whether a crater or a hole is open on the sand
+      const worms = s.worms.map((w, i) => ({body: seen[i].length, head: seen[i][0] ? {x: seen[i][0].x, y: seen[i][0].y} : null,
+        hump: humps[i], coiled: looks[i].coil > 0.5, crater: !!looks[i].crater, hole: !!looks[i].sweep}));
+      view.look.worms = worms;
       // near misses: a brief spray of sand thrown out ahead and to the sides of the worm's head (none with reduced motion)
       this.sprays = this.sprays.filter(sp => sp.level === s.level && t - sp.t < LOOK.nearSpray && t >= sp.t);
       for (const sp of this.sprays) {
@@ -271,34 +292,24 @@ export function worldScene(Phaser, view) {
       }
     }
 
-    /* A worm: a moving ridge of sand with rings around its head; rings grow while it hunts. At night its body and ridge are fainter,
-       but the rings (pale on the dark sand) and its sound still give it away. The second worm is drawn like the first. */
-    drawWorm(g, s, i, w, {dark, ringCol, canRide}) {
-      const C = s.tuning, t = s.t, rm = view.reducedMotion, trail = this.trail(s, i, w);
-      // how much of the worm is above the sand: it fades out as it sinks; nothing of the body shows while it is under
+    /* A worm (README 10.6): its ridged body, then the rings round its head (one slow ring while it roams, three faster, thicker ones
+       while it hunts; pale at night and as clear as by day), then its head and mouth. Under the sand only the hump shows (drawGround);
+       coming up, a ring on the sand closes in on the place. The second worm is drawn like the first. Returns the body's segments drawn. */
+    drawWorm(g, s, i, w, k, {dark, ringCol, canRide}) {
+      const C = s.tuning, t = s.t, rm = view.reducedMotion;
+      // the worm you ride: a gold rim, which flickers over the ride's last rideWarn before it dives
+      const ridden = !!s.ride && s.ride.worm === i, warn = ridden && s.ride.t <= C.rideWarn;
+      const op = warn && Math.sin(t * (rm ? 8 : 20)) < 0 ? 0.45 : 1;
+      const segs = drawBody(g, k, w, s, LOOK, dark, rm, op);
+      // how much of the rings shows: they fade as it starts to sink, and none while it is under
       const vis = w.dive === 'up' ? 1 : w.dive === 'sink' ? Math.max(0, w.diveT / C.diveSink) : 0;
-      const faint = (1 - LOOK.nightFaint * dark) * vis;
-      if (faint > 0) for (let k = trail.length - 1; k > 0; k--) {
-        const a = trail[k], f = k / trail.length;
-        circle(g, a.x, a.y, C.wormR * (1 - f * 0.6), {fill: COL.worm, op: (0.18 + 0.4 * (1 - f)) * faint});
-      }
-      // under the sand: a small wave rises above its head every waveEvery seconds for waveShow, curving the way it heads
-      if (w.dive === 'under') {
-        const ph = (t - w.underAt + LOOK.waveEvery * 0.5) % LOOK.waveEvery;
-        if (ph >= 0 && ph < LOOK.waveShow) {
-          const q = ph / LOOK.waveShow, op = Math.sin(Math.PI * q) * (0.6 + 0.2 * dark), r = 8 + 5 * q;
-          const cx = w.x - Math.cos(w.dir) * r * 0.6, cy = w.y - Math.sin(w.dir) * r * 0.6, pts = [];
-          for (let k = 0; k <= 8; k++) { const a = w.dir - 0.9 + 1.8 * k / 8; pts.push({x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r}); }
-          path(g, pts, ringCol, 2.5, op);
-        }
-      }
       // coming up: a ring on the sand closes in on the place, which darkens, with grains thrown up around it
       if (w.dive === 'rise') {
         const q = 1 - Math.max(0, w.diveT) / C.surfaceWarn;
         circle(g, w.rx, w.ry, C.wormR * (0.4 + 0.8 * q), {fill: COL.worm, op: 0.15 + 0.35 * q});
         circle(g, w.rx, w.ry, C.wormR + 6 + 28 * (1 - q), {line: ringCol, lw: 3, op: 0.9});
-        for (let k = 0; k < 8; k++) {
-          const a = k / 8 * 6.28 + t * 2, r = C.wormR + 4 + 10 * ((t * 3 + k * 0.37) % 1);
+        for (let j = 0; j < 8; j++) {
+          const a = j / 8 * 6.28 + t * 2, r = C.wormR + 4 + 10 * ((t * 3 + j * 0.37) % 1);
           circle(g, w.rx + Math.cos(a) * r, w.ry + Math.sin(a) * r, 1.6, {fill: ringCol, op: 0.7 * q});
         }
       }
@@ -307,37 +318,29 @@ export function worldScene(Phaser, view) {
       const hunt = w.state === 'hunt';
       if (hunt && view.mark) {
         const dx = w.tx - w.x, dy = w.ty - w.y, d = Math.hypot(dx, dy);
-        if (w.dive !== 'under') for (let k = 14; k < d - 12; k += 9) circle(g, w.x + dx / d * k, w.y + dy / d * k, 1.4, {fill: ringCol, op: 0.45});
+        if (w.dive !== 'under') for (let j = 14; j < d - 12; j += 9) circle(g, w.x + dx / d * j, w.y + dy / d * j, 1.4, {fill: ringCol, op: 0.45});
         const pr = 11 + 1.5 * Math.sin(t * 8);
         circle(g, w.tx, w.ty, pr, {line: ringCol, lw: 2, op: 0.75});
         line(g, w.tx - pr * 0.6, w.ty - pr * 0.6, w.tx + pr * 0.6, w.ty + pr * 0.6, ringCol, 2, 0.75);
         line(g, w.tx - pr * 0.6, w.ty + pr * 0.6, w.tx + pr * 0.6, w.ty - pr * 0.6, ringCol, 2, 0.75);
       }
-      // stuck at a puddle: it thrashes (its head shakes) inside splashing rings of water
-      if (w.stuck > 0) {
-        for (let r = 0; r < 3; r++) { const ph = (t * 3 + r / 3) % 1; circle(g, w.x, w.y, C.wormR + ph * 22, {line: COL.waterHi, lw: 2.5, op: (1 - ph) * 0.9}); }
-        for (let k = 0; k < 6; k++) {
-          const a = k / 6 * 6.28 + t * 5, r = C.wormR + 6 + 8 * ((t * 4 + k * 0.3) % 1);
-          circle(g, w.x + Math.cos(a) * r, w.y + Math.sin(a) * r, 2, {fill: COL.water, op: 0.8});
-        }
-      }
-      // rings: one slow ring while it roams, three faster, thicker rings while it hunts; they fade with the body as it sinks
+      // stuck at a puddle: coiled (worm.js), inside splashing rings of water, with spray rising (none with reduced motion)
+      if (w.stuck > 0) for (let r = 0; r < 3; r++) { const ph = (t * 3 + r / 3) % 1; circle(g, w.x, w.y, C.wormR + ph * 22, {line: COL.waterHi, lw: 2.5, op: (1 - ph) * 0.9}); }
       const rings = hunt ? 3 : 1;
       if (w.dive !== 'rise' && !(w.stuck > 0)) for (let r = 0; r < rings; r++) {
         const ph = (t * (hunt ? 2.4 : 1.5) + r / rings) % 1;
         circle(g, w.x, w.y, C.wormR + ph * 26, {line: ringCol, lw: hunt ? 3 : 2, op: (1 - ph) * 0.8 * vis});
       }
-      const shakeX = w.stuck > 0 && !rm ? Math.sin(t * 40) * 2 : 0;
       // a worm you can mount (level 10 on): a pale gold glow pulses round its head
       if (canRide === i) {
         const ph = (t * 2) % 1;
         circle(g, w.x, w.y, C.wormR * 1.7, {fill: COL.gold, op: 0.35 + 0.15 * Math.sin(t * 6)});
         circle(g, w.x, w.y, C.wormR + 4 + ph * 14, {line: COL.gold, lw: 2.5, op: 0.9 * (1 - ph)});
       }
-      // the worm you ride: a gold rim, which flickers over the ride's last rideWarn before it dives
-      const ridden = !!s.ride && s.ride.worm === i, warn = ridden && s.ride.t <= C.rideWarn;
-      if (vis > 0) drawWormHead(g, w.x + shakeX, w.y, C.wormR, {rim: ridden ? COL.gold : COL.ink, lw: ridden ? 3 : 2,
-        op: faint * (warn && Math.sin(t * (rm ? 8 : 20)) < 0 ? 0.45 : 1)});
+      // the head thrashes while it is stuck (not with reduced motion)
+      const shake = w.stuck > 0 && !rm ? Math.sin(t * 40) * 2 : 0;
+      drawHead(g, k, w, s, segs, LOOK, dark, {op, rim: ridden ? COL.gold : null, lw: 3, shake});
+      return segs;
     }
 
     /* The storm: a band with moving stripes and a ragged front; from level 8, as a surge gathers and runs (gale), the front churns

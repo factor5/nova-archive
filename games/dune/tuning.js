@@ -3,13 +3,17 @@
    (Tuning, Playtest log). Not covered by automated tests on purpose. */
 export const C={
   nightFade:1.5, nightFaint:0.55,   // night falls over 1.5 s at the start of a level; at night the worm's body and ridge are drawn 55% fainter
-  wormLen:16,         // the worm's trail: this many points, one every trailStep units
-  waveEvery:1.6, waveShow:0.5,   // under the sand it is invisible but for a small wave above its head, every 1.6 s for 0.5 s (playtest Levels 5)
+  waveEvery:1.6, waveShow:0.5,   // under the sand it is invisible but for a hump of sand above its head, every 1.6 s for 0.5 s (playtest Levels 5)
   flaskR:7,           // drawn size of the flask (it is picked up within pickup, like spice)
   patchFade:3,        // a rich patch's pieces fade out over their last 3 s
   nearSpray:0.5,      // seconds the spray of sand at the worm's head lasts after a near miss
   visionDot:9,        // units between the dots of a vision's route
-  trailStep:5,        // units between the points of a worm's trail
+  // the worm's look (README 10.6), first guesses from the prototype: its body's segments, the units between them along its trail and
+  // the tail's thickness (a share of the head's); units between the trail's points; seconds the furrow takes to fade; the crater's
+  // life and how long it takes to open; how long the head takes to rise out of it and sand pours off the back; how fast the body
+  // slides into the hole as it dives (times its speed) and how long the hole takes to close; how long the mouth stays shut on the device
+  wormSegs:16, wormGap:5.5, wormTail:0.4, trailStep:3, furrowLife:3, craterLife:1.6, craterOpen:0.2, emerge:0.35, pourFor:0.9,
+  sweepSpeed:2.6, holeClose:0.4, mouthShut:0.35,
   shakeTime:0.35, shakePx:8,   // the game-over shake: seconds, and its widest swing in CSS pixels
   // the player's look (README 10.5), first guesses from the prototype: the figure's size (1 = about 24 units long, 12 wide), how
   // fast it turns to face where it moves (seconds), the footprints' strides walking silently and running and how long they take to
