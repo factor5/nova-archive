@@ -1,0 +1,516 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway (branch prototype/spice-run-player, never merged). Question: how should Spice Run's player look once it
+     is a figure with depth (IDEAS.md group K, ideas 55 to 61)? Today's disc and three shaded styles of the same hooded walker,
+     switchable with ?variant=T|A|B|C or the switch at the bottom:
+       T  Today:     the cream disc with a dark ring and a dot, as scenes/world.js draws it now
+       A  Painted:   soft shading on the cloth, a soft highlight on the hood, a soft cast shadow, faint folds
+       B  Sculpted:  crisp light and dark planes either side of the spine, a lit rim, a hard shadow, like the rocks and the frame
+       C  Soft toy:  chunky rounded shapes, strong shading towards the edges, a glossy hood, a round soft shadow
+     Views: Walk (game size on a field 360 units on its short side, as the game; drag anywhere for a joystick, a long drag runs)
+     and Compare (all four looks, close up and at game size, by day and by night). Also first guesses at the other ideas of
+     group K: faces where it walks with a smooth turn (56), footprints (57), puffs of sand when running (58), the cloak that
+     flaps at a run (59), a halo (60, a switch), the flask and the device carried (61), riding. The light comes from the top
+     left. Reduced motion: the cloak hangs still, no puffs. Canvas 2D, not Phaser; nothing here is the game's code. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Spice Run player looks</title>
+<meta name="claude:search" content="A throwaway prototype comparing four looks for the small player figure of a top-down desert game: today's flat disc and three shaded hooded walkers, painted, sculpted and soft toy. Walk it over the sand with a touch joystick, by day and by night, with footprints, sand puffs, a flapping cloak and carried items.">
+<style>
+  :root{color-scheme:dark;--bg:#1a120b}
+  html,body{margin:0;height:100%;background:var(--bg);color:#f4ecda;font:12px monospace;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+  #bar{position:fixed;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:4px;padding:calc(6px + env(safe-area-inset-top,0px)) 6px 6px;background:#2b1c10e0;z-index:2}
+  #bar button{font:12px monospace;background:#3a2716;color:#f4ecda;border:1px solid #6e5236;border-radius:6px;padding:6px 6px}
+  #bar button.on{border-color:#ffc478;color:#ffd890;background:#57381c}
+  #info{flex-basis:100%;color:#e6d6b8;padding:2px 2px 0;min-height:2.6em}
+  #sw{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:#f4ecda;
+      color:#2b1c10;border-radius:999px;padding:4px;box-shadow:0 2px 10px #0008;z-index:3;font:bold 13px sans-serif}
+  #sw button{border:0;background:#2b1c10;color:#fff;border-radius:999px;width:38px;height:38px;font-size:18px}
+  #sw span{min-width:150px;text-align:center}
+  canvas{display:block;position:fixed;left:0;right:0;width:100vw}
+</style></head><body>
+<div id="bar">
+  <button id="view"></button><button id="night">Night</button><button id="halo">Halo</button><button id="flask">Flask</button>
+  <button id="device">Device</button><button id="ride">Ride</button><button id="trail">Steps</button><button id="pace"></button>
+  <button id="still">Reduced motion</button><div id="info"></div>
+</div>
+<div id="sw"><button id="prev">‹</button><span id="lab"></span><button id="fwd">›</button></div>
+<canvas id="c"></canvas>
+<script>
+/* ---------- colours (scenes/look.js) and sizes (sim/tuning.js), today's ---------- */
+const rgb = (r, g, b) => [r, g, b];
+const COL = {
+  sand: rgb(216, 181, 124), dune: rgb(190, 150, 95), ink: rgb(43, 28, 16), player: rgb(250, 244, 230),
+  spice: rgb(214, 96, 28), spiceHi: rgb(255, 196, 120), worm: rgb(92, 60, 34), gold: rgb(255, 196, 120),
+  night: rgb(40, 38, 62), duneNight: rgb(104, 98, 132), ringNight: rgb(236, 222, 190),
+  rock: rgb(128, 114, 104), rockHi: rgb(164, 150, 136), rockNight: rgb(86, 84, 104), rockHiNight: rgb(118, 116, 140), rockEdgeNight: rgb(214, 206, 226),
+  water: rgb(58, 132, 200), waterHi: rgb(196, 230, 255), iron: rgb(52, 54, 66), steel: rgb(214, 222, 236),
+  // new for the figure (first guesses): the cloak a warm cream, its shadow a dusty tan, the night rim a cool pale blue
+  cloak: rgb(240, 230, 208), cloakShade: rgb(150, 118, 84), cloakLit: rgb(255, 252, 244), hem: rgb(196, 170, 132),
+  face: rgb(52, 36, 24), moon: rgb(206, 220, 255),
+  dent: rgb(170, 134, 88), lip: rgb(238, 214, 168), dentNight: rgb(26, 24, 44), lipNight: rgb(84, 80, 112), puff: rgb(232, 206, 158),
+};
+const C = {side: 360, playerR: 9, maxSpeed: 140, quietBelow: 0.35, wormR: 13};
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const css = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+const TAU = Math.PI * 2;
+// the light: from the top left, as the rocks' lighter facet (a unit vector towards the light)
+const LIGHT = (() => { const x = -0.6, y = -0.8; return {x, y}; })();
+
+/* ---------- the four looks ---------- */
+const LOOKS = {
+  T: {name: 'Today', info: 'today: a cream disc with a dark ring and a dot, no facing, no depth'},
+  A: {name: 'A · Painted', info: 'soft shading on the cloth, a soft highlight on the hood, faint folds, a soft cast shadow'},
+  B: {name: 'B · Sculpted', info: 'crisp light and dark planes either side of the spine, a lit rim, a hard shadow, like the rocks'},
+  C: {name: 'C · Soft toy', info: 'chunky rounded shapes, shading darkening to the edges, a glossy hood, a round soft shadow'},
+};
+const LK = Object.keys(LOOKS);
+
+/* ---------- settings ---------- */
+const q = new URLSearchParams(location.search);
+const ui = {look: LK.includes(q.get('variant')) ? q.get('variant') : 'A', view: 'walk', night: false, halo: false, flask: true,
+  device: false, ride: false, trail: true, pace: 1, still: matchMedia('(prefers-reduced-motion: reduce)').matches};
+const PACES = ['Stand', 'Walk', 'Run'];
+
+/* ---------- canvas ---------- */
+const cv = document.getElementById('c'), ctx = cv.getContext('2d'), bar = document.getElementById('bar');
+let W = 0, H = 0, DPR = 1, top0 = 0;
+function resize() {
+  DPR = Math.min(3, devicePixelRatio || 1); top0 = bar.getBoundingClientRect().height;
+  W = innerWidth; H = innerHeight - top0;
+  cv.style.top = top0 + 'px'; cv.style.height = H + 'px';
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+}
+
+/* ---------- drawing helpers ---------- */
+function smooth(pts) {   // a closed smooth curve through the points (Catmull-Rom as Béziers)
+  const n = pts.length;
+  ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 0; i < n; i++) {
+    const p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+    ctx.bezierCurveTo(p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6, p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6, p2[0], p2[1]);
+  }
+  ctx.closePath();
+}
+const ell = (x, y, rx, ry, a = 0) => { ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.01, rx), Math.max(0.01, ry), a, 0, TAU); };
+function lin(x0, y0, x1, y1, stops) { const g = ctx.createLinearGradient(x0, y0, x1, y1); for (const [o, c] of stops) g.addColorStop(o, c); return g; }
+function rad(x, y, r0, x1, y1, r1, stops) { const g = ctx.createRadialGradient(x, y, r0, x1, y1, r1); for (const [o, c] of stops) g.addColorStop(o, c); return g; }
+
+/* A shape's shadow on the sand: drawn far off to one side, with only its canvas shadow brought back, so it can be blurred on
+   every browser. off: world units, fixed in world space (the light does not turn with the figure). */
+function castShadow(shape, k, off, blur, alpha, base) {
+  ctx.save();
+  const far = 4000;
+  ctx.setTransform(DPR, 0, 0, DPR, -far * DPR, 0);
+  ctx.translate(base.x, base.y); ctx.rotate(base.a); ctx.scale(k, k);
+  ctx.shadowColor = `rgba(20,10,4,${alpha})`; ctx.shadowBlur = blur * k * DPR;
+  ctx.shadowOffsetX = far * DPR + off.x * k * DPR; ctx.shadowOffsetY = off.y * k * DPR;
+  ctx.fillStyle = '#000'; shape(); ctx.fill();
+  ctx.restore();
+}
+
+/* ---------- the figure's shape (local units: front along +x, the catch circle radius 9 at 0,0) ---------- */
+function geom(look, sp, t, still) {
+  const chunky = look === 'C';
+  const Wd = chunky ? 9.2 : 8.4, hr = chunky ? 6.3 : 5.1, hx = chunky ? 2.6 : 2.8;
+  const trail = (chunky ? 0.6 : 1) * (1 + 3.4 * sp), amp = still ? 0 : (chunky ? 0.6 : 1) * (0.15 + 1.5 * Math.pow(sp, 1.3)) * Math.min(1, sp * 6);
+  const fr = 7 + 9 * sp, back = chunky ? -8.6 : -9.6;
+  const cloak = [[5.4, 0], [4.4, 3.6], [2.2, 7], [-1.4, Wd], [-6, Wd - 0.5]];
+  const n = 7, hem = [];
+  for (let i = 0; i < n; i++) {
+    const u = i / (n - 1), y = (Wd - 1.8) * (1 - 2 * u), mid = 1 - Math.abs(1 - 2 * u);
+    hem.push([back - trail * (0.7 + 0.3 * mid) - 1.6 * mid + amp * 0.7 * Math.sin(t * fr * 1.3 + i * 0.7),
+              y + amp * Math.sin(t * fr + i * 1.1) * (0.4 + 0.6 * (1 - mid * 0.3))]);
+  }
+  cloak.push(...hem, [-6, -(Wd - 0.5)], [-1.4, -Wd], [2.2, -7], [4.4, -3.6]);
+  const hood = [];
+  for (let i = 0; i <= 10; i++) { const a = -2.2 + 4.4 * i / 10; hood.push([hx + Math.cos(a) * hr, Math.sin(a) * hr]); }
+  hood.push([hx - hr - (chunky ? 1.2 : 2.6), 0]);
+  return {cloak, hood, hx, hr, Wd, back: back - trail};
+}
+
+/* ---------- the figure ---------- */
+function drawFigure(look, x, y, a, k, st) {
+  if (look === 'T') return drawDisc(x, y, k, st);
+  const g = geom(look, st.sp, st.t, st.still), L = {x: LIGHT.x * Math.cos(-a) - LIGHT.y * Math.sin(-a), y: LIGHT.x * Math.sin(-a) + LIGHT.y * Math.cos(-a)};
+  const night = st.night, base = {x, y, a};
+  const cloakPath = () => smooth(g.cloak), hoodPath = () => smooth(g.hood);
+  if (st.halo) halo(x, y, k, night);
+  // the shadow on the sand, fixed in world space, opposite the light
+  const sOff = look === 'B' ? {x: 2.2, y: 3} : look === 'A' ? {x: 2, y: 2.8} : {x: 0.9, y: 1.4};
+  const sBlur = look === 'B' ? 0 : look === 'A' ? 2.6 : 3.4, sA = (night ? 0.28 : 0.42) * (look === 'B' ? 0.85 : 1);
+  if (look === 'C') {
+    ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.translate(x, y); ctx.scale(k, k);
+    ctx.fillStyle = rad(sOff.x, sOff.y, 0, sOff.x, sOff.y, 12.5, [[0, `rgba(20,10,4,${sA})`], [0.6, `rgba(20,10,4,${sA * 0.6})`], [1, 'rgba(20,10,4,0)']]);
+    ell(sOff.x, sOff.y, 12.5, 12.5); ctx.fill(); ctx.restore();
+  } else {
+    castShadow(cloakPath, k, sOff, sBlur, sA, base);
+    castShadow(hoodPath, k, {x: sOff.x * 1.3, y: sOff.y * 1.3}, sBlur, sA * 0.7, base);
+  }
+  ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.translate(x, y); ctx.rotate(a); ctx.scale(k, k);
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  if (look === 'A') painted(g, L, cloakPath, hoodPath, night);
+  else if (look === 'B') sculpted(g, L, cloakPath, hoodPath, night);
+  else toy(g, L, cloakPath, hoodPath, night);
+  if (st.device) { deviceStrap(look, g); drawDeviceOnBack(look, g, L, night); }
+  if (st.flask) drawFlaskAtHip(look, g, L, night);
+  ctx.restore();
+}
+
+function halo(x, y, k, night) {
+  ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.translate(x, y); ctx.scale(k, k);
+  const c = night ? COL.moon : COL.cloakLit, a = night ? 0.42 : 0.38;
+  ctx.fillStyle = rad(0, 0, 4, 0, 0, 19, [[0, css(c, a)], [0.55, css(c, a * 0.45)], [1, css(c, 0)]]);
+  ell(0, 0, 19, 19); ctx.fill(); ctx.restore();
+}
+
+/* A: painted. One soft gradient along the light over the cloak, folds as faint strokes, a radial glow on the hood. */
+function painted(g, L, cloakPath, hoodPath, night) {
+  const lit = css(COL.cloakLit), mid = css(COL.cloak), dk = css(mix(COL.cloak, COL.cloakShade, 0.75));
+  cloakPath();
+  ctx.fillStyle = lin(L.x * 11, L.y * 11, -L.x * 11 - 3, -L.y * 11, [[0, lit], [0.42, mid], [1, dk]]); ctx.fill();
+  // the hem darker, as cloth folding under
+  ctx.save(); cloakPath(); ctx.clip();
+  ctx.fillStyle = lin(-4, 0, g.back, 0, [[0, css(COL.hem, 0)], [1, css(COL.hem, 0.6)]]); ctx.fillRect(g.back - 3, -12, 12, 24);
+  // folds: soft shaded lines from the shoulders back
+  for (const s of [-1, 1]) for (const f of [0.35, 0.7]) {
+    const y0 = s * g.Wd * f;
+    ctx.beginPath(); ctx.moveTo(0, y0 * 0.7); ctx.quadraticCurveTo(-5, y0 * 1.05, g.back + 1.5, y0 * 1.1);
+    ctx.strokeStyle = css(COL.cloakShade, 0.32); ctx.lineWidth = 0.9; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0.3, y0 * 0.7 - 0.6 * s); ctx.quadraticCurveTo(-4.7, y0 * 1.05 - 0.6 * s, g.back + 1.8, y0 * 1.1 - 0.6 * s);
+    ctx.strokeStyle = css(COL.cloakLit, 0.35); ctx.lineWidth = 0.5; ctx.stroke();
+  }
+  // shadow cast by the hood on the shoulders
+  ctx.fillStyle = rad(g.hx - L.x * 2.2, -L.y * 2.2, 0, g.hx - L.x * 2.2, -L.y * 2.2, g.hr * 1.6, [[0, css(COL.cloakShade, 0.45)], [1, css(COL.cloakShade, 0)]]);
+  ctx.fillRect(-12, -12, 24, 24);
+  ctx.restore();
+  rimLight(cloakPath, L, night, 0.9);
+  cloakPath(); ctx.strokeStyle = css(COL.ink, 0.5); ctx.lineWidth = 0.7; ctx.stroke();
+  // the hood
+  hoodPath();
+  ctx.fillStyle = rad(g.hx + L.x * g.hr * 0.45, L.y * g.hr * 0.45, 0.3, g.hx, 0, g.hr * 1.5, [[0, lit], [0.45, mid], [1, dk]]); ctx.fill();
+  face(g, 0.9);
+  ctx.save(); hoodPath(); ctx.clip();   // the hood's fold down the back
+  ctx.beginPath(); ctx.moveTo(g.hx - g.hr * 0.1, 0); ctx.lineTo(g.hx - g.hr - 2, 0);
+  ctx.strokeStyle = css(COL.cloakShade, 0.35); ctx.lineWidth = 0.8; ctx.stroke(); ctx.restore();
+  rimLight(hoodPath, L, night, 0.8);
+  hoodPath(); ctx.strokeStyle = css(COL.ink, 0.5); ctx.lineWidth = 0.7; ctx.stroke();
+}
+
+/* B: sculpted. Each half of the cloak and hood is one flat plane, shaded by how it faces the light; a ridge down the spine, a
+   darker hem plane, a pale rim on the lit edge, a firm dark outline. */
+function sculpted(g, L, cloakPath, hoodPath, night) {
+  const tone = n => mix(mix(COL.cloak, COL.cloakShade, 0.85), COL.cloakLit, 0.5 + 0.5 * (n.x * L.x + n.y * L.y));
+  const plane = (path, clipY, n, extra) => { ctx.save(); path(); ctx.clip(); ctx.fillStyle = css(tone(n)); ctx.fillRect(-20, clipY < 0 ? -20 : 0, 40, 20); if (extra) extra(); ctx.restore(); };
+  const hemPlane = () => { ctx.beginPath(); ctx.moveTo(-6.4, -20); ctx.lineTo(-6.4, 20); ctx.lineTo(-30, 20); ctx.lineTo(-30, -20); ctx.closePath();
+    ctx.fillStyle = css(COL.cloakShade, 0.28); ctx.fill(); ctx.beginPath(); ctx.moveTo(-6.4, -20); ctx.lineTo(-6.4, 20); ctx.strokeStyle = css(COL.ink, 0.35); ctx.lineWidth = 0.6; ctx.stroke(); };
+  plane(cloakPath, -1, {x: -0.2, y: -0.98}, hemPlane);
+  plane(cloakPath, 1, {x: -0.2, y: 0.98}, hemPlane);
+  // shoulder planes: the front strip catches the light from the front
+  ctx.save(); cloakPath(); ctx.clip();
+  ctx.beginPath(); ctx.moveTo(6, -10); ctx.lineTo(1.4, -10); ctx.lineTo(1.4, 10); ctx.lineTo(6, 10); ctx.closePath();
+  ctx.fillStyle = css(L.x > 0 ? COL.cloakLit : COL.cloakShade, 0.22 * Math.abs(L.x)); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(4.6, 0); ctx.lineTo(g.back - 1, 0);   // the spine's ridge
+  ctx.strokeStyle = css(COL.ink, 0.3); ctx.lineWidth = 0.7; ctx.stroke();
+  ctx.restore();
+  rimLight(cloakPath, L, night, 1.4, true);
+  cloakPath(); ctx.strokeStyle = css(COL.ink, 0.95); ctx.lineWidth = 1.05; ctx.stroke();
+  // the hood: two planes, and a sharp glint on its crown towards the light
+  plane(hoodPath, -1, {x: 0, y: -1}); plane(hoodPath, 1, {x: 0, y: 1});
+  ctx.save(); hoodPath(); ctx.clip();
+  ctx.beginPath(); ctx.moveTo(g.hx + g.hr * 0.5, 0); ctx.lineTo(g.hx - g.hr - 3, 0); ctx.strokeStyle = css(COL.ink, 0.35); ctx.lineWidth = 0.6; ctx.stroke();
+  ell(g.hx + L.x * g.hr * 0.3, L.y * g.hr * 0.45, g.hr * 0.38, g.hr * 0.16, Math.atan2(L.y, L.x) + Math.PI / 2); ctx.fillStyle = css(COL.cloakLit, 0.9); ctx.fill();
+  ctx.restore();
+  face(g, 1);
+  rimLight(hoodPath, L, night, 1.2, true);
+  hoodPath(); ctx.strokeStyle = css(COL.ink, 0.95); ctx.lineWidth = 1.05; ctx.stroke();
+}
+
+/* C: soft toy. Round gradients lit off-centre and darkening into the edges (like ambient shade), a thick soft outline, a gloss. */
+function toy(g, L, cloakPath, hoodPath, night) {
+  const lit = css(COL.cloakLit), mid = css(COL.cloak), dk = css(mix(COL.cloak, COL.cloakShade, 0.9));
+  cloakPath();
+  ctx.fillStyle = rad(-1 + L.x * 4, L.y * 4, 0.5, -1.2, 0, 11.5, [[0, lit], [0.5, mid], [0.85, css(mix(COL.cloak, COL.cloakShade, 0.55))], [1, dk]]); ctx.fill();
+  ctx.save(); cloakPath(); ctx.clip();   // shade gathering at the edge, all round
+  cloakPath(); ctx.strokeStyle = css(COL.cloakShade, 0.35); ctx.lineWidth = 3.2; ctx.stroke();
+  // the hood's soft shade on the shoulders
+  ctx.fillStyle = rad(g.hx - 1, 0, g.hr * 0.6, g.hx - 1, 0, g.hr * 1.6, [[0, css(COL.cloakShade, 0.4)], [1, css(COL.cloakShade, 0)]]); ctx.fillRect(-12, -12, 24, 24);
+  ctx.restore();
+  rimLight(cloakPath, L, night, 1);
+  cloakPath(); ctx.strokeStyle = css(COL.ink, 0.85); ctx.lineWidth = 1.45; ctx.stroke();
+  hoodPath();
+  ctx.fillStyle = rad(g.hx + L.x * g.hr * 0.4, L.y * g.hr * 0.4, 0.3, g.hx, 0, g.hr * 1.25, [[0, lit], [0.55, mid], [1, dk]]); ctx.fill();
+  face(g, 1);
+  // gloss
+  ell(g.hx + L.x * g.hr * 0.42, L.y * g.hr * 0.42, g.hr * 0.3, g.hr * 0.2, Math.atan2(L.y, L.x)); ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fill();
+  rimLight(hoodPath, L, night, 0.9);
+  hoodPath(); ctx.strokeStyle = css(COL.ink, 0.85); ctx.lineWidth = 1.45; ctx.stroke();
+}
+
+/* The opening of the hood at the front: a dark shade where the face is, so the front is clear at a glance. */
+function face(g, a) {
+  ctx.save(); smooth(g.hood); ctx.clip();
+  const fx = g.hx + g.hr * 0.66;
+  ctx.fillStyle = rad(fx + 0.6, 0, 0.2, fx + 0.2, 0, g.hr * 0.6, [[0, css(COL.face, 0.95 * a)], [0.7, css(COL.face, 0.75 * a)], [1, css(COL.face, 0)]]);
+  ell(fx + 0.3, 0, g.hr * 0.42, g.hr * 0.6); ctx.fill();
+  ctx.restore();
+}
+
+/* A pale edge on the side towards the light: warm by day, cool moonlight at night (stronger then, so the figure stands out). */
+function rimLight(path, L, night, w, hard) {
+  const c = night ? COL.moon : COL.cloakLit, a = night ? 0.9 : hard ? 0.8 : 0.55;
+  ctx.save(); path(); ctx.clip(); path();
+  ctx.strokeStyle = lin(L.x * 10, L.y * 10, -L.x * 4, -L.y * 4, [[0, css(c, a)], [hard ? 0.45 : 0.6, css(c, a * 0.4)], [hard ? 0.5 : 1, css(c, 0)], [1, css(c, 0)]]);
+  ctx.lineWidth = w * 2; ctx.stroke(); ctx.restore();
+}
+
+/* Shading for the small carried things, in the look's own manner. */
+function shadeFill(look, L, cx, cy, r, base, hi, lo) {
+  if (look === 'B') return lin(cx + L.x * r, cy + L.y * r, cx - L.x * r, cy - L.y * r, [[0, css(hi)], [0.5, css(hi)], [0.5, css(lo)], [1, css(lo)]]);
+  if (look === 'C') return rad(cx + L.x * r * 0.4, cy + L.y * r * 0.4, 0.2, cx, cy, r * 1.3, [[0, css(hi)], [0.55, css(base)], [1, css(lo)]]);
+  return lin(cx + L.x * r, cy + L.y * r, cx - L.x * r, cy - L.y * r, [[0, css(hi)], [0.45, css(base)], [1, css(lo)]]);
+}
+const outW = look => look === 'B' ? 0.9 : look === 'C' ? 1.1 : 0.6, outA = look => look === 'A' ? 0.6 : 0.9;
+
+function drawFlaskAtHip(look, g, L, night) {
+  const cx = -1.2, cy = g.Wd + 0.4;
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.25);
+  const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
+  rr(-2.6, -1.6, 5.2, 3.2, 1.4);
+  ctx.fillStyle = shadeFill(look, L, 0, 0, 3, COL.water, mix(COL.water, COL.waterHi, 0.55), mix(COL.water, COL.ink, 0.45)); ctx.fill();
+  ctx.strokeStyle = css(COL.ink, outA(look)); ctx.lineWidth = outW(look); ctx.stroke();
+  rr(2.2, -0.8, 1.6, 1.6, 0.4); ctx.fillStyle = css(COL.waterHi); ctx.fill(); ctx.stroke();   // the stopper, at the front
+  ell(-0.8 + L.x * 0.8, L.y * 0.6, 1.1, 0.45); ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fill();
+  ctx.restore();
+}
+
+function drawDeviceOnBack(look, g, L, night) {
+  // a short iron stake strapped along the spine, its steel cap towards the hood (drawn over the cloak)
+  const x0 = g.back + 3.2, x1 = -1.6, w = 3.4;
+  const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
+  ctx.save();
+  rr(x0, -w / 2, x1 - x0, w, 1.3);
+  ctx.fillStyle = shadeFill(look, L, (x0 + x1) / 2, 0, 3, COL.iron, mix(COL.iron, COL.steel, 0.45), mix(COL.iron, [0, 0, 0], 0.5)); ctx.fill();
+  ctx.strokeStyle = css(night ? COL.steel : COL.ink, 0.9); ctx.lineWidth = outW(look); ctx.stroke();
+  rr(x1 - 0.6, -w / 2 - 0.5, 2, w + 1, 0.7);   // the cap
+  ctx.fillStyle = shadeFill(look, L, x1, 0, 2.5, COL.steel, [255, 255, 255], mix(COL.steel, COL.iron, 0.4)); ctx.fill();
+  ctx.strokeStyle = css(COL.ink, 0.9); ctx.stroke();
+  ctx.restore();
+}
+function deviceStrap(look, g) {
+  // a dark strap across the shoulders holds it
+  ctx.save(); smooth(g.cloak); ctx.clip();
+  ctx.beginPath(); ctx.moveTo(-3.5, -g.Wd - 1); ctx.quadraticCurveTo(-5, 0, -3.5, g.Wd + 1);
+  ctx.strokeStyle = css(COL.cloakShade, 0.9); ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.restore();
+}
+
+/* Today's disc (scenes/world.js). */
+function drawDisc(x, y, k, st) {
+  if (st.halo) halo(x, y, k, st.night);
+  ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.translate(x, y); ctx.scale(k, k);
+  ell(0, 0, C.playerR + 3, C.playerR + 3); ctx.fillStyle = css(COL.ink, 0.25); ctx.fill();
+  ell(0, 0, C.playerR, C.playerR); ctx.fillStyle = css(COL.player); ctx.fill(); ctx.strokeStyle = css(COL.ink); ctx.lineWidth = 2.5; ctx.stroke();
+  ell(0, 0, 2.5, 2.5); ctx.fillStyle = css(COL.ink); ctx.fill();
+  ctx.restore();
+}
+
+/* ---------- footprints (57) and puffs (58), in world units ---------- */
+const prints = [], puffs = [];
+const PRINT_LAST = 4, WALK_STRIDE = 5.5, RUN_STRIDE = 12;
+function drawPrint(p, t, night, k, ox, oy) {
+  const age = t - p.t0, f = 1 - age / PRINT_LAST;
+  if (f <= 0) return;
+  const op = Math.min(1, f * 1.6), x = ox + p.x * k, y = oy + p.y * k;
+  ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.translate(x, y); ctx.scale(k, k);
+  const dent = night ? COL.dentNight : COL.dent, lip = night ? COL.lipNight : COL.lip;
+  ctx.rotate(p.a);
+  if (p.run) {
+    // a scuffed print: longer, a smear behind where the foot pushed off, sand kicked back
+    ell(-2.6, 0, 2.6, 0.9); ctx.fillStyle = css(dent, 0.28 * op); ctx.fill();
+    for (const [dx, dy, r] of p.spray) { ell(dx, dy, r, r); ctx.fillStyle = css(lip, 0.7 * op); ctx.fill(); }
+  }
+  const rx = p.run ? 2.1 : 1.6, ry = p.run ? 1.15 : 0.95;
+  ctx.rotate(-p.a);   // the light is in world space: the lit wall of the dent is the one away from the light
+  ell(-LIGHT.x * 0.45, -LIGHT.y * 0.45, rx, ry, p.a); ctx.fillStyle = css(lip, 0.75 * op); ctx.fill();
+  ell(LIGHT.x * 0.25, LIGHT.y * 0.25, rx, ry, p.a); ctx.fillStyle = css(dent, 0.7 * op); ctx.fill();
+  ctx.restore();
+}
+function drawPuff(p, t, night, k, ox, oy) {
+  const age = (t - p.t0) / p.life;
+  if (age >= 1) return;
+  const x = ox + (p.x + p.vx * age * p.life) * k, y = oy + (p.y + p.vy * age * p.life) * k, r = (1 + 3 * age) * k, a = 0.6 * (1 - age);
+  ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ell(x + 0.7 * k, y + 1 * k, r, r * 0.8); ctx.fillStyle = css(night ? COL.dentNight : COL.dent, a * 0.45); ctx.fill();
+  const c = night ? mix(COL.puff, COL.night, 0.4) : COL.puff;
+  ctx.fillStyle = rad(x - r * 0.3, y - r * 0.4, 0, x, y, r, [[0, css(mix(c, [255, 255, 255], 0.3), a)], [1, css(c, 0)]]);
+  ell(x, y, r, r); ctx.fill();
+  ctx.restore();
+}
+
+/* ---------- the field ---------- */
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const dunes = Array.from({length: 14}, () => ({y: rnd(), a: 4 + rnd() * 10, f: 0.006 + rnd() * 0.01, p: rnd() * 6.28}));
+const rockPts = Array.from({length: 9}, (_, i) => { const a = i / 9 * TAU, r = 28 * (0.82 + rnd() * 0.3); return [Math.cos(a) * r, Math.sin(a) * r]; });
+function field(x0, y0, w, h, k, night, world) {
+  ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.beginPath(); ctx.rect(x0, y0, w, h); ctx.clip();
+  ctx.fillStyle = css(COL.sand); ctx.fillRect(x0, y0, w, h);
+  if (night) { ctx.fillStyle = css(COL.night, 0.88); ctx.fillRect(x0, y0, w, h); }
+  ctx.strokeStyle = css(night ? COL.duneNight : COL.dune, 0.7); ctx.lineWidth = 1.5 * k;
+  for (const d of dunes) {
+    ctx.beginPath();
+    for (let x = 0; x <= w / k + 20; x += 20) { const yy = (d.y * (h / k) + Math.sin((x + x0 / k) * d.f + d.p) * d.a) * k + y0; x ? ctx.lineTo(x0 + x * k, yy) : ctx.moveTo(x0, yy); }
+    ctx.stroke();
+  }
+  if (world) {   // a rock and a spice, for scale
+    const rx = x0 + world.rock.x * k, ry = y0 + world.rock.y * k;
+    ctx.beginPath(); rockPts.forEach(([px, py], i) => i ? ctx.lineTo(rx + px * k, ry + py * k) : ctx.moveTo(rx + px * k, ry + py * k)); ctx.closePath();
+    ctx.fillStyle = css(night ? COL.rockNight : COL.rock); ctx.fill(); ctx.strokeStyle = css(night ? COL.rockEdgeNight : COL.ink); ctx.lineWidth = 3 * k; ctx.stroke();
+    ctx.beginPath(); rockPts.slice(4, 8).forEach(([px, py], i) => { const X = rx + px * 0.55 * k, Y = ry + py * 0.55 * k; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.lineTo(rx, ry); ctx.closePath();
+    ctx.fillStyle = css(night ? COL.rockHiNight : COL.rockHi); ctx.fill();
+    const sx = x0 + world.spice.x * k, sy = y0 + world.spice.y * k, sr = 6 * k;
+    ctx.beginPath(); ctx.moveTo(sx, sy - sr); ctx.lineTo(sx + sr, sy); ctx.lineTo(sx, sy + sr); ctx.lineTo(sx - sr, sy); ctx.closePath();
+    ctx.fillStyle = css(COL.spice); ctx.fill(); ctx.strokeStyle = css(night ? COL.ringNight : COL.ink); ctx.lineWidth = 1.5 * k; ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* ---------- the walk view: a field 360 units on its short side, as the game ---------- */
+const P = {x: 0, y: 0, a: -Math.PI / 2, v: 0, amt: 0, dist: 0, side: 1, placed: false};
+const world = {rock: {x: 0, y: 0}, spice: {x: 0, y: 0}};
+const worm = {path: [], ang: 0};
+const joy = {on: false, id: null, bx: 0, by: 0, x: 0, y: 0, R: 56};
+const keys = new Set();
+let fw = 360, fh = 360, K = 1;
+function layoutWalk() {
+  K = Math.min(W, H) / C.side; fw = W / K; fh = H / K;
+  if (!P.placed) { P.x = fw / 2; P.y = fh * 0.62; P.placed = true; }
+  world.rock = {x: fw * 0.26, y: fh * 0.3}; world.spice = {x: fw * 0.72, y: fh * 0.4};
+}
+function stepWalk(dt, t) {
+  let mx = 0, my = 0, amt = 0;
+  if (ui.ride) {
+    // riding: you sit on the worm's head as it circles; no footprints
+    worm.ang += dt * 70 / 95;
+    const cx = fw / 2, cy = fh / 2, r = Math.min(95, Math.min(fw, fh) * 0.32);
+    P.x = cx + Math.cos(worm.ang) * r; P.y = cy + Math.sin(worm.ang) * r;
+    turnTo(worm.ang + Math.PI / 2, dt); P.amt = 1; P.v = 70;
+    worm.path.unshift({x: P.x, y: P.y}); if (worm.path.length > 40) worm.path.pop();
+    return;
+  }
+  worm.path.length = 0;
+  if (joy.on) { const dx = joy.x - joy.bx, dy = joy.y - joy.by, d = Math.hypot(dx, dy); amt = Math.min(1, d / joy.R); if (d > 2) { mx = dx / d; my = dy / d; } else amt = 0; }
+  else {
+    const kx = (keys.has('ArrowRight') || keys.has('d')) - (keys.has('ArrowLeft') || keys.has('a')), ky = (keys.has('ArrowDown') || keys.has('s')) - (keys.has('ArrowUp') || keys.has('w'));
+    const d = Math.hypot(kx, ky); if (d) { mx = kx / d; my = ky / d; amt = keys.has('Shift') ? 1 : 0.3; }
+  }
+  P.amt = amt; P.v = C.maxSpeed * amt;
+  const nx = Math.max(C.playerR, Math.min(fw - C.playerR, P.x + mx * P.v * dt)), ny = Math.max(C.playerR, Math.min(fh - C.playerR, P.y + my * P.v * dt));
+  const moved = Math.hypot(nx - P.x, ny - P.y); P.x = nx; P.y = ny;
+  if (amt > 0) turnTo(Math.atan2(my, mx), dt);
+  const run = amt > C.quietBelow;
+  P.dist += moved;
+  if (moved > 0 && P.dist >= (run ? RUN_STRIDE : WALK_STRIDE)) {
+    P.dist = 0; P.side = -P.side;
+    const px = P.x - Math.sin(P.a) * 2.2 * P.side, py = P.y + Math.cos(P.a) * 2.2 * P.side;
+    if (ui.trail) prints.push({x: px, y: py, a: P.a, run, t0: t, spray: run ? Array.from({length: 3}, () => [-3.5 - Math.random() * 3, (Math.random() - 0.5) * 3, 0.35 + Math.random() * 0.35]) : []});
+    if (ui.trail && run && !ui.still) for (let i = 0; i < 4; i++) {
+      const s = (Math.random() - 0.5) * 2;
+      puffs.push({x: px, y: py, vx: -Math.cos(P.a) * 18 - Math.sin(P.a) * s * 14, vy: -Math.sin(P.a) * 18 + Math.cos(P.a) * s * 14, t0: t, life: 0.45 + Math.random() * 0.2});
+    }
+  }
+  while (prints.length && t - prints[0].t0 > PRINT_LAST) prints.shift();
+  while (puffs.length && t - puffs[0].t0 > 1) puffs.shift();
+}
+function turnTo(target, dt) {   // a smooth turn: about a tenth of a second to face a new way (a first guess)
+  let d = ((target - P.a + Math.PI) % TAU + TAU) % TAU - Math.PI;
+  P.a += d * (1 - Math.exp(-dt / 0.1));
+}
+function drawWalk(t) {
+  field(0, 0, W, H, K, ui.night, world);
+  for (const p of prints) drawPrint(p, t, ui.night, K, 0, 0);
+  for (const p of puffs) drawPuff(p, t, ui.night, K, 0, 0);
+  if (ui.ride && worm.path.length > 2) {
+    ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    for (let i = worm.path.length - 1; i > 0; i--) { const a = worm.path[i], f = i / worm.path.length; ell(a.x * K, a.y * K, C.wormR * (1 - f * 0.6) * K, C.wormR * (1 - f * 0.6) * K); ctx.fillStyle = css(COL.worm, (0.18 + 0.4 * (1 - f)) * (ui.night ? 0.45 : 1)); ctx.fill(); }
+    ell(P.x * K, P.y * K, C.wormR * K, C.wormR * K); ctx.fillStyle = css(COL.worm); ctx.fill(); ctx.strokeStyle = css(COL.gold); ctx.lineWidth = 3 * K; ctx.stroke();
+    ctx.restore();
+  }
+  const sp = Math.min(1, P.v / C.maxSpeed);
+  drawFigure(ui.look, P.x * K, P.y * K, P.a, K, {sp, t, still: ui.still, night: ui.night, halo: ui.halo, flask: ui.flask, device: ui.device});
+  if (joy.on) {
+    ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ell(joy.bx, joy.by - top0, joy.R, joy.R); ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 2; ctx.stroke();
+    ell(joy.bx, joy.by - top0, joy.R * C.quietBelow, joy.R * C.quietBelow); ctx.setLineDash([2, 4]); ctx.stroke(); ctx.setLineDash([]);
+    const dx = joy.x - joy.bx, dy = joy.y - joy.by, d = Math.hypot(dx, dy), m = Math.min(d, joy.R) / (d || 1);
+    ell(joy.bx + dx * m, joy.by - top0 + dy * m, 16, 16); ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fill();
+    ctx.restore();
+  }
+  return ui.ride ? 'riding' : P.amt === 0 ? 'standing' : P.amt > C.quietBelow ? 'running (loud)' : 'walking (silent)';
+}
+
+/* ---------- the compare view ---------- */
+function drawCompare(t) {
+  const cols = LK.length, cw = W / cols, rows = [{night: false, big: true}, {night: false, big: false}, {night: true, big: true}, {night: true, big: false}];
+  const bigH = Math.min(cw * 1.3, (H - 70) * 0.32), smallH = (H - 70) / 2 - bigH;
+  let y = 0;
+  const sp = [0, 0.3, 1][ui.pace], a = ui.still ? -Math.PI / 4 : -Math.PI / 2 + t * 0.6;
+  for (const r of rows) {
+    const rh = r.big ? bigH : smallH, k = r.big ? Math.min(cw, rh) / 34 : Math.min(W, H) / C.side;
+    for (let i = 0; i < cols; i++) {
+      field(i * cw, y, cw, rh, Math.min(W, H) / C.side, r.night, null);
+      ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.beginPath(); ctx.rect(i * cw, y, cw, rh); ctx.clip();
+      drawFigure(LK[i], i * cw + cw / 2, y + rh / 2, a, k, {sp, t, still: ui.still, night: r.night, halo: ui.halo, flask: ui.flask, device: ui.device});
+      ctx.restore();
+      ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      if (LK[i] === ui.look) { ctx.strokeStyle = '#ffc478'; ctx.lineWidth = 2; ctx.strokeRect(i * cw + 1, y + 1, cw - 2, rh - 2); }
+      if (r.big) { ctx.fillStyle = r.night ? '#f4ecda' : '#2b1c10'; ctx.font = 'bold 11px monospace'; ctx.fillText(LOOKS[LK[i]].name, i * cw + 4, y + 13); }
+      ctx.restore();
+    }
+    ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(0, y + rh - 1, W, 2); ctx.restore();
+    y += rh;
+  }
+  return `${PACES[ui.pace].toLowerCase()}; rows: day close up, day at game size, night close up, night at game size`;
+}
+
+/* ---------- the bars ---------- */
+const $ = id => document.getElementById(id);
+function refresh() {
+  $('view').textContent = ui.view === 'walk' ? 'View: Walk' : 'View: Compare';
+  for (const id of ['night', 'halo', 'flask', 'device', 'ride', 'trail', 'still']) $(id).classList.toggle('on', ui[id]);
+  $('ride').style.display = $('trail').style.display = ui.view === 'walk' ? '' : 'none';
+  $('pace').style.display = ui.view === 'compare' ? '' : 'none';
+  $('pace').textContent = 'Pace: ' + PACES[ui.pace];
+  $('lab').textContent = LOOKS[ui.look].name;
+  history.replaceState(null, '', '?variant=' + ui.look);
+  resize(); layoutWalk();
+}
+$('view').onclick = () => { ui.view = ui.view === 'walk' ? 'compare' : 'walk'; refresh(); };
+for (const id of ['night', 'halo', 'flask', 'device', 'ride', 'trail', 'still']) $(id).onclick = () => { ui[id] = !ui[id]; refresh(); };
+$('pace').onclick = () => { ui.pace = (ui.pace + 1) % 3; refresh(); };
+const stepLook = d => { ui.look = LK[(LK.indexOf(ui.look) + d + LK.length) % LK.length]; refresh(); };
+$('prev').onclick = () => stepLook(-1); $('fwd').onclick = () => stepLook(1);
+cv.addEventListener('pointerdown', e => { if (ui.view !== 'walk' || joy.on) return; joy.on = true; joy.id = e.pointerId; joy.bx = joy.x = e.clientX; joy.by = joy.y = e.clientY; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => { if (joy.on && e.pointerId === joy.id) { joy.x = e.clientX; joy.y = e.clientY;
+  const dx = joy.x - joy.bx, dy = joy.y - joy.by, d = Math.hypot(dx, dy); if (d > joy.R) { joy.bx = joy.x - dx / d * joy.R; joy.by = joy.y - dy / d * joy.R; } } });   // the base follows the thumb, as the game's
+const up = e => { if (e.pointerId === joy.id) joy.on = false; };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+addEventListener('keydown', e => { keys.add(e.key.length === 1 ? e.key.toLowerCase() : e.key); if (e.key === '[') stepLook(-1); if (e.key === ']') stepLook(1); });
+addEventListener('keyup', e => keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key));
+addEventListener('resize', refresh);
+new ResizeObserver(() => { resize(); layoutWalk(); }).observe(bar);
+
+/* ---------- the loop ---------- */
+let last = performance.now(), T = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+  let state;
+  if (ui.view === 'walk') { stepWalk(dt, T); state = drawWalk(T); } else state = drawCompare(T);
+  const items = [ui.flask && 'flask', ui.device && 'device'].filter(Boolean).join(' and ') || 'nothing';
+  $('info').textContent = `${LOOKS[ui.look].name}: ${LOOKS[ui.look].info}. ${state[0].toUpperCase() + state.slice(1)}; carrying ${items}${ui.night ? '; night' : ''}${ui.still ? '; reduced motion' : ''}.` + (ui.view === 'walk' ? ' Drag anywhere to walk; drag far to run.' : '');
+  requestAnimationFrame(frame);
+}
+window.__proto = {ui, P, refresh};
+refresh(); requestAnimationFrame(frame);
+</script>
+</body></html>
