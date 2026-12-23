@@ -1,6 +1,16 @@
 # Spice Run (*Dune*)
 
-The pilot book game. This folder is its self-contained package. General rules and the process are in [`../README.md`](../README.md); the engine contract is in [`../engine/README.md`](../engine/README.md); the level design and the remaining level work are in [`levels-spec.md`](levels-spec.md).
+The pilot book game. This folder is its self-contained package. General rules and the process are in [`../README.md`](../README.md); the engine contract is in [`../engine/README.md`](../engine/README.md).
+
+This README says what the game is **now**. Code comments cite its section numbers, so they stay fixed.
+
+| Doc | What |
+|---|---|
+| `README.md` | The game as it is: plot moments, text, design, frame, tuning, playtest log, tests, sound, settings, architecture |
+| [`levels-spec.md`](levels-spec.md) | The levels: what each one brings, their design in detail, and the open questions |
+| [`HISTORY.md`](HISTORY.md) | The decision record: the level tasks as built, the polish Q&A, the move to Phaser |
+| [`IDEAS.md`](IDEAS.md) | Every idea, numbered, in groups: which are done, open, postponed (with return triggers), not recommended or dropped |
+| [`GLOSSARY.md`](GLOSSARY.md) | The player-facing words |
 
 ## 1. Overview
 | | |
@@ -88,6 +98,7 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Spice" via `scor
   | 7 on | A second worm, and the noise device |
   | 8 on | Storm waves (a lull, then a surge), and a rich spice patch once a level (`levels-spec.md` 2.10) |
   | 9 on | Visions every fifth spice (`levels-spec.md` 2.12), and longer hunts (2.6) |
+  | 10 on | Riding the worm (`levels-spec.md` 2.13) |
 
 - **Night** (level 2, and from level 4 on): the sand darkens to a deep blue-grey over 1.5 s at the start of the level (at once with reduced motion), never mid-level. The player, the spice and the noise meter keep their colours; the dune lines, the HUD text and the joystick turn pale, and the noise meter's background brightens. The worm's body and sand ridge are drawn 55% fainter, but its rings turn pale and stay as clear as by day, and its sound is unchanged, so danger never depends on sight alone.
 - **Rocks** (every level, as a refuge): one to three patches of rock (radius 22 to 38) placed at the start of the level, never in the storm, under you, where the worm surfaces or under spice, with room for the worm to pass between them and the edges. The worm cannot go onto rock: it steers round any rock in its way (it sees one 70 units ahead) and slides along the edge if its turn is too wide. Standing on rock is safe from the worm: while it hunts you there it circles close by, and if you go quiet it gives up once it is as close as the rock lets it get. The storm still comes, so you cannot wait there. Drawn as grey stone with a dark edge, a lighter facet and cracks; at night darker stone with a pale edge.
@@ -121,7 +132,7 @@ Rule values and the difficulty table `D` are in `sim/tuning.js`; look, input and
 | Worm | `wormRoam` 35, `wormHunt` 58, `wormHuntLoud` 47, `wormAccel` 40, `wormBrake` 80, `wormTurn` 2.2, `wormStartAway` 140 |
 | Storm | `stormSpeed` 9, `stormPush` 28 |
 | Spice | `spiceCount` 4, `pickup` 15, `respawn` 0.6 |
-| Difficulty | `maxDiff` 1.8 (`rampSeconds` is no longer used) |
+| Difficulty | `maxDiff` 1.8 |
 | Levels | `targets` 8, 12, 16, 20 (the last repeats), `levelStep` 0.15, `levelRamp` 0.2, `levelRampSeconds` 60. Aim: an average Normal run reaches level 3 to 4 in 2 to 5 minutes |
 | Vision card | `cardSeconds` 8, `cardPerNews` 3, `cardSkipAfter` 0.6 |
 | Night | `nightFade` 1.5 (seconds for night to fall), `nightFaint` 0.55 (how much fainter the worm's body and ridge are) |
@@ -156,7 +167,7 @@ Rule values and the difficulty table `D` are in `sim/tuning.js`; look, input and
 | Levels 4 | (task 3) | Rocks in level 3 and from level 4 on: the worm cannot go onto them, so standing on rock is safe from it. Card names then "Rocks ahead" and "Night and rocks" | #33 |
 | Levels 5 | "The idea for the rocks was not raising the difficulty but the opposite; I prefer to have them from level 1." | Rocks in every level. The worm dives: in level 3 while it roams, from level 4 also while it hunts (task 4) | #34 |
 | Levels 6 | "The worm's visibility while it dives should be minimal: just a little wave appearing above the worm on some interval, curving toward its direction; the rest of the time completely invisible, except the sound, which should remain as is." | Under the sand nothing of the worm shows (before: a faint ridge, a bow wave and fainter rings) except a small arc above its head every 1.6 s for 0.5 s; the hunting mark keeps its ring and cross but not the dotted line. Sound unchanged | #35 |
-| Levels 7 | "The idea is to increase the difficulty by using different approaches, so write them as ideas in the doc; keep rising and decide for each next level." Same step for Easy, Normal and Hard; card name "The worm is faster now". | From level 5 the hunting worm is 1.15× faster and speeds up 1.15× faster; ideas for later steps in `levels-spec.md` 2.6 (task 5) | #37 |
+| Levels 7 | "The idea is to increase the difficulty by using different approaches, so write them as ideas in the doc; keep rising and decide for each next level." Same step for Easy, Normal and Hard; card name "The worm is faster now". | From level 5 the hunting worm is 1.15× faster and speeds up 1.15× faster; ideas for later steps written down (now `IDEAS.md` group C) (task 5) | #37 |
 | Levels 8 | Water: a flask on the sand, one per level, no carry-over; poured as a puddle trap where the worm stays surfaced and stuck; harder step: sharper hearing; card name "A flask of water; the worm listens closer". | From level 6 a flask of water per level, poured as a puddle that holds a surfaced worm for 3 s; the worm hears you at 0.8× the hearing level (task 6) | #38 |
 | Levels 9 | Level 7: both worms hunt by noise; the second surfaces about 15 s in, far from you and the first, a little slower, its rumble deeper; the device draws both; two buttons on screen; no extra harder step; two PRs, the second worm first. | From level 7 a second worm surfaces 15 s into the level, at 0.9× the speed, with a deeper rumble and growl; card name draft "Two worms now" (task 7 part 1) | #39 |
 | — | "Before task 7 part 2 I need a way to start the game on a particular level, like a test mode, so I can play and validate easily." A Settings row, shown only with a testing switch, and no best score for such runs. | Playtest tools: a switch on the About page shows a Start at level setting (1 to 7); a run started above level 1 saves no best score and says so (section 11) | #40 |
@@ -167,9 +178,9 @@ Rule values and the difficulty table `D` are in `sim/tuning.js`; look, input and
 | Levels 14 | (task 9 part 2) | From level 9 a hunting worm that reaches where it heard you keeps searching there 4 s more, circling close round the place, before it roams | #48 |
 | Levels 15 | (task 10 part 1) | From level 10 a worm stuck in the water can be ridden: Ride button (R), 10 s ride steered with the joystick, sweeping up spice, warning over the last 2 s, Dismount; the storm still kills, the other worm roams. Card name before level 10 and a How to play line (drafts). Start at level offers level 10 | #50 |
 | Levels 16 | (task 10 part 2) | From level 10 a surfaced worm whose head is close to you can also be ridden once you are silent (your noise has died away); How to play line completed (draft) | #51 |
-| — | "It doesn't sit well on landscape mode. Better make it look one and the same like in the portrait mode" (2026-12-20, all games, after the new Settings panel) | Every panel (start, pause, game over, Settings) looks the same on a phone on its side as upright: Settings panes stacked with Done at the bottom, buttons in a column; a panel too tall scrolls; the ornament above a panel now shows on its side too (`../README.md` 4.8) | this PR |
-| — | "Their icons appear in the bottom right corner and I can easily click on them accidentally because I usually put the joystick there" (2026-12-23, the water and device buttons) | New setting Buttons: Left (default) or Right, the corner the buttons sit in; the row mirrors on the left | Buttons setting PR |
-| — | (the Buttons setting's build, 2026-12-23) With the extra row the Settings panel no longer fit an upright phone with the playtest tools on (GM-63); the author chose "use the stepper for start at level" | Start at level becomes a one-line stepper instead of ten buttons on four lines; it stops at 1 and 10 rather than wrapping, and its arrows, not each level, are its controls (approved by the author, 2026-12-23: "its ok as is") | Buttons setting PR |
+| — | "It doesn't sit well on landscape mode. Better make it look one and the same like in the portrait mode" (2026-12-20, all games, after the new Settings panel) | Every panel (start, pause, game over, Settings) looks the same on a phone on its side as upright: Settings panes stacked with Done at the bottom, buttons in a column; a panel too tall scrolls; the ornament above a panel now shows on its side too (`../README.md` 4.8) | #177 |
+| — | "Their icons appear in the bottom right corner and I can easily click on them accidentally because I usually put the joystick there" (2026-12-23, the water and device buttons) | New setting Buttons: Left (default) or Right, the corner the buttons sit in; the row mirrors on the left | #223 |
+| — | (the Buttons setting's build, 2026-12-23) With the extra row the Settings panel no longer fit an upright phone with the playtest tools on (GM-63); the author chose "use the stepper for start at level" | Start at level becomes a one-line stepper instead of ten buttons on four lines; it stops at 1 and 10 rather than wrapping, and its arrows, not each level, are its controls (approved by the author, 2026-12-23: "its ok as is") | #223 |
 
 ## 8. Game-specific tests
 In `tests/dune.feature` (the shared shell is covered by `tests/features/13-games.feature` at the repo root). Level tests use the engine's test hook: one spice per level and a still worm unless noted, so they check the wiring, not the tuning. The steps read `window.__gameState()`: the simulation's state under its own names (`end` for a finished run, `mode` for the card, `worms[0]` for the first worm, a worm's own fields for hearing, diving and being stuck), the query results under the queries' names, `buttons` and `view` in CSS pixels, and `options` (the drawing settings). `test.tuning` takes rule values only (a key not in `sim/tuning.js` throws); the vision card's words are read from the HTML card.
@@ -263,42 +274,15 @@ Sound effects only, no music. Everything is made in code (`sounds.js`, on the en
 
 The engine adds the sounds every game shares (button clicks, pause and resume, Start and Play again, the new-best cue during a run and the flourish on the game-over screen) and the settings: a sound button in the top bar (or **M**), and "Vibration: on/off" on the start and pause screens. See `../engine/README.md`.
 
-## 10. Improvement ideas
-Collected after the game passed the success test. The main spec limits still apply: runs of 2 to 5 minutes, sound effects only, new text drawn from a plot moment and approved by the author (section 2). Each idea is its own PR with a playtest round and a row in the playtest log.
+## 10. Ideas and polish
+Every idea, built or not, is in [`IDEAS.md`](IDEAS.md). This section keeps only the polish (idea 5), which code comments cite as 10.4; how it was decided is in `HISTORY.md` 10.4.
 
-### 10.1 Ideas
-| # | Idea | From | Status |
-|---|---|---|---|
-| 1 | **Spice visions.** At spice milestones a short vision: a dotted line shows where the worm will head next for a few seconds, with one line of story text. A reward for scoring that gives the run stages. | Claude (moment 2) | Partly done: the vision card between levels gives the story line. The worm-path vision is agreed for level 9 (author, 2026-12-03: every fifth spice, with slow motion, no story text; `levels-spec.md` 2.12) |
-| 2 | **Spice that pays for risk.** Spice grows in value the longer it lies on the sand, or rare rich patches (3 to 5 together) appear far away or near the worm's path. Makes greed vs noise a decision on every pickup. | Claude | Rich patches done (level 8; author, 2026-12-01: fits the book, though spice blows are not on the plot page). Ripening spice not taken up |
-| 3 | **Something new for long runs.** A second worm, or a storm that comes in waves instead of a steady crawl. | Claude | Done: second worm (level 7), storm waves (level 8) |
-| 4 | **Ride the worm.** When the worm surfaces next to you while you are silent, a quick tap mounts it. You steer it for a few seconds, sweeping up spice, then it dives and you are on foot again. The big twist: the hunter turns into a reward. A worm stuck in a water puddle could be the moment to climb on. | Claude (moment 5) | Agreed for level 10 (author, 2026-12-03: mount a worm stuck in the water, or a surfaced worm close by while silent, with a Ride button; 10 s ride with Dismount; steer and sweep spice; the storm still kills; `levels-spec.md` 2.13). Done (level 10) |
-| 5 | **Polish.** A warning before the worm surfaces; near-miss feedback (sound and vibration when it barely misses); a stats line on the game-over screen (time survived, peak noise, near misses). | Claude | Done: the surfacing warning (the ring), near misses and the stats line (section 10.4). Peak noise left out |
-| 6 | **Water.** A flask on the sand, poured as a puddle that traps the worm for a moment. A defensive tool, limited to one per level so it does not remove the danger. | Author | Done (level 6) |
-| 7 | **The worm dives.** From time to time it goes under the sand, can change direction while hidden, then surfaces somewhere new, with a warning and only its sound and a small wave to give it away. | Author | Done (levels 3 and 4) |
-| 8 | **Night.** At night the worm is harder to see; you play by sound and by the noise meter. Its rings and sound stay clear, so danger never depends on sight alone. | Author | Done (level 2, and from level 4) |
-| 9 | **Rhythm-based noise.** Noise depends on keeping an irregular step, as in the book, not just on speed. | Claude | **Not recommended:** it makes the touch control harder to judge, and that control took two playtest rounds to get right. Kept here so it is not proposed again |
-| 10 | **Levels.** Each level ends after a set amount of spice, then the next starts harder or with something new: goals within a run, a sense of progress, and a place for new features. | Author | Done ([`levels-spec.md`](levels-spec.md)) |
-| 11 | **Rocks.** One to three patches of rock; the worm cannot go onto rock, so standing on it is safe. A refuge, not a fortress: no spice on rock, and the storm still comes. | Author | Done (every level) |
-| 12 | **A noise device.** Found among the rocks, one per level. Planted on the sand, it beats out a rhythm for 8 s that draws the worms more strongly than your steps, so you can run freely; a worm that reaches it swallows it. The opposite of walking without rhythm (moment 4). | Author | Done (level 7) |
-
-### 10.2 How the ideas fit together
-Levels (#10) are the frame for the others: stages within one run rather than separate games from a menu, so a run still lasts 2 to 5 minutes and the score stays "spice collected". The vision card (#1) makes the break between levels and carries the story. The level plan, its design and its remaining tasks are in [`levels-spec.md`](levels-spec.md). Starting from a level you have reached (as a menu) was not taken up; starting at a chosen level exists only as a playtest setting (section 11).
-
-### 10.3 Order
-Done: levels (#10), rocks (#11), night (#8), diving (#7), a faster worm in level 5, water (#6) and sharper hearing in level 6, the second worm (#3) and the noise device (#12) in level 7, storm waves (#3) and rich patches (#2) in level 8, polish (#5: near misses and the stats line), visions (#1) and longer hunts in level 9, riding the worm (#4) in level 10.
-
-Next: not decided; each new level or feature starts with the author's Q&A. Open candidates: ripening spice (the other half of #2), and a harder step for a later level from `levels-spec.md` 2.6.
-
-### 10.4 Polish: near misses and the stats line (agreed 2026-12-02; built)
-Decisions from the author's Q&A for idea #5 (the surfacing warning is already done).
-- **What counts as a near miss:** a surfaced worm that is hunting (either worm, from level 7) passes with its head just outside catch range, about 1.5× the catch distance, and you are not caught. It counts once per pass: a new one needs the worm to move clearly away first. It does not count while you stand on rock (you are safe there anyway), nor for a roaming or diving worm, nor for the storm. The exact range is a `sim/tuning.js` value, set in playtests.
+### 10.4 Polish: near misses and the stats line
+The surfacing warning is the diving worm's ring (section 4, Diving).
+- **A near miss:** a surfaced worm that is hunting (either worm, from level 7) passes with its head just outside catch range (`nearMiss`, 1.5× the catch distance) and you are not caught. It counts once the worm, inside the range, moves `nearPast` away from its closest point, so the sound comes just after the closest moment, and once per pass: a new one needs the worm to move `nearRearm` back out first. It does not count while you stand on rock, nor for a roaming or diving worm, nor for the storm.
 - **Feedback:** a sharp hiss of sand with a growl that sweeps past, panned toward the worm; a short vibration; a brief spray of sand at the worm's head (none with reduced motion). No text during play.
-- **Stats line on the game-over screen:** the run's time and its near misses join the level line under the score, for example "Reached level 5 · 3:12 · 4 near misses" (wording a draft until the author approves it, section 3). Time is minutes and seconds of play, without the vision cards or pauses. Peak noise was left out: every run reaches full noise, so it would nearly always read 100%.
-- **Shipping:** one PR for both, with one phone playtest round and a playtest log row.
-- **Tests (wiring only, no tuning values):** a close pass by a hunting worm raises the near-miss count in `state()`; the same pass while you stand on rock does not; the game-over screen shows the time and near-miss count. Built: `state()` has `nearMisses` and `nearRange`; tests GM-72, GM-73 and GM-50 (section 8). A near miss counts once the worm, inside the range, moves `nearPast` away from its closest point, so the sound comes just after the closest moment.
-
-Not recommended: rhythm-based noise (#9).
+- **Stats line on the game-over screen:** the run's time and its near misses join the level line under the score, for example "Reached level 5 · 3:12 · 4 near misses" (section 3). Time is minutes and seconds of play, without the vision cards or pauses.
+- **Tests:** GM-72, GM-73 and GM-50 (section 8).
 
 ## 11. Settings
 Part of the Settings panel all games share (main spec 4.8). Normal is the approved tuning; Hard is still a first guess.
