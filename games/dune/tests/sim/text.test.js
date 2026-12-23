@@ -41,9 +41,16 @@ test('a line under the noise meter for every state, and a label for every button
 test('the buttons: each item while carried, the water in the corner, only Dismount while riding', () => {
   const s = calmRun(), r = 28;
   assert.deepEqual(buttonsFor(s, 400, 700, r), []);
-  const both = buttonsFor(change(s, x => { x.carried = true; x.carriedDevice = true; }), 400, 700, r);
+  const carrying = change(s, x => { x.carried = true; x.carriedDevice = true; });
+  const both = buttonsFor(carrying, 400, 700, r, 'right');
   assert.deepEqual(both.map(b => b.id), ['water', 'device']);
   assert.ok(both[0].x > both[1].x && both.every(b => b.y === both[0].y && b.r === r));
+  assert.ok(both.every(b => b.x > 200), 'right: in the right half');
+  // the Buttons setting: on the left (the default) the row is mirrored, the water still in the corner
+  const left = buttonsFor(carrying, 400, 700, r);
+  assert.deepEqual(left.map(b => b.id), ['water', 'device']);
+  assert.ok(left[0].x < left[1].x && left.every(b => b.x < 200), 'left: in the left half');
+  left.forEach((b, i) => assert.equal(b.x, 400 - both[i].x));
   const riding = buttonsFor(change(s, x => { x.carried = true; x.ride = {worm: 0, t: 1, warned: false}; }), 400, 700, r);
   assert.deepEqual(riding.map(b => b.id), ['dismount']);
 });

@@ -20,11 +20,13 @@ const STILL = {x: 0, y: 0, amount: 0};
 // what each button sends: Ride sends dismount while riding (as R does), mount otherwise
 const ACTION = {water: 'pour', device: 'plant', dismount: 'dismount', ride: 'mount'};
 
-/* The buttons showing for a state, right-aligned at the bottom of a w x h view (CSS pixels): each item's button while you carry it
-   (the water, when carried, is always the one in the corner), then Ride while a worm can be mounted; during a ride only Dismount. */
-export function buttonsFor(s, w, h, r, gap = LOOK.btnGap) {
+/* The buttons showing for a state, in a row at the bottom of a w x h view (CSS pixels), from the left or the right edge (the Buttons
+   setting; the row is mirrored on the left): each item's button while you carry it (the water, when carried, is always the one in
+   the corner), then Ride while a worm can be mounted; during a ride only Dismount. */
+export function buttonsFor(s, w, h, r, side = 'left', gap = LOOK.btnGap) {
   const ids = s.ride ? ['dismount'] : [s.carried && 'water', s.carriedDevice && 'device', S.canRide(s) && 'ride'].filter(Boolean);
-  return ids.map((id, i) => ({id, x: w - gap - r - i * (2 * r + gap), y: h - gap - r, r}));
+  const x = i => gap + r + i * (2 * r + gap);
+  return ids.map((id, i) => ({id, x: side === 'right' ? w - x(i) : x(i), y: h - gap - r, r}));
 }
 
 export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMotion, audio, settings = {}, onScore, onGameOver, test = {}}) {
@@ -37,17 +39,18 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
   // the view in CSS pixels: the HUD's, the buttons' and the input's
   const viewSize = () => ({w: canvas.clientWidth || canvas.width / dpr(), h: canvas.clientHeight || canvas.height / dpr()});
 
-  // settings (README, Settings): difficulty is the simulation's; joystick size, the silent ring and the hunting mark are the
-  // player's choice of input and drawing. test.tuning (rules only) and test.level come from the engine's test hook; the Start at
+  // settings (README, Settings): difficulty is the simulation's; joystick size, the silent ring, the buttons' side and the hunting
+  // mark are the player's choice of input and drawing. test.tuning (rules only) and test.level come from the engine's test hook; the Start at
   // level setting is offered only with the playtest tools on.
   const input0 = {...LOOK, joyR: JOY[settings.joystick] || LOOK.joyR};
   const ring = settings.ring !== false;
+  const side = settings.buttons === 'right' ? 'right' : 'left';
   const mark = settings.mark === true || (settings.mark !== false && settings.difficulty === 'easy');
   let s = S.newRun(seed, area(), {difficulty: settings.difficulty, level: test.level || settings.start || 1, tuning: test.tuning || {}});
   let acc = 0, playing = false, pending = [], move = STILL;
   const snd = sounds(audio);
   const storm = stormLook();
-  const buttons = () => { const v = viewSize(); return buttonsFor(s, v.w, v.h, LOOK.btnR); };
+  const buttons = () => { const v = viewSize(); return buttonsFor(s, v.w, v.h, LOOK.btnR, side); };
 
   /* A button touched, or its key: only in play, never on the card or after the run. True while the game takes that key now (as the
      KAPLAY game: Space while playing and not riding, with or without water to pour), so Space then does not scroll the page. */
@@ -132,7 +135,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
       wavePhase: S.wavePhase(s), timeScale: S.timeScale(s), visionDepth: S.visionDepth(s),
       night: S.night(s), faster: S.faster(s), sharper: S.sharper(s), hasTwo: S.hasTwo(s), hasWaves: S.hasWaves(s),
       hasVisions: S.hasVisions(s), huntsLonger: S.huntsLonger(s), hasRide: S.hasRide(s),
-      buttons: buttons(), view: viewSize(), options: {ring, mark, joyR: input0.joyR},
+      buttons: buttons(), view: viewSize(), options: {ring, mark, side, joyR: input0.joyR},
     }),
     destroy() {
       input.destroy();
