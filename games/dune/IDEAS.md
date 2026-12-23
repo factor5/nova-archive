@@ -30,7 +30,7 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 | H (26 to 34), frame | Not picked yet |
 | I (35 to 43), menus and panels | Not picked yet |
 | J (44 to 54), HUD | Not picked yet |
-| K (55 to 62), the player | Not picked yet |
+| K (55 to 62), the player | 55 to 60 decided 2026-12-23 (`README.md` 10.5), build next; 61 and 62 dropped |
 | L (63 to 75), the worm | Not picked yet |
 | M (76 to 83), sand and the world | Not picked yet |
 | N (84 to 90), day, night and light | Not picked yet |
@@ -45,7 +45,7 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 | W (137 to 141), screen-wide effects | Not picked yet |
 | X (142 to 145), milestones and progress | Not picked yet |
 
-Next is not decided; each new level or feature starts with the author's Q&A. Open candidates: ripening spice (20), a harder step for a level after 10 (group C), and the visual ideas (groups H to X), which Long Tour took a group at a time, each with a prototype of a few styles to pick from. The postponed idea's trigger, the next playtest, is still to come.
+Next is not decided; each new level or feature starts with the author's Q&A. The player's look (55 to 60) is decided and waits for its build. Open candidates: ripening spice (20), a harder step for a level after 10 (group C), and the visual ideas (groups H to X), which Long Tour took a group at a time, each with a prototype of a few styles to pick from. The postponed idea's trigger, the next playtest, is still to come.
 
 ## Gameplay
 
@@ -141,8 +141,6 @@ The panel layout is the shared shell's (`engine/shell.js`) and the same for ever
 58. **S** A small puff of sand at each footstep while running, none while walking silently.
 59. **S** The cloak trails and flaps more at a run, hangs still when you stand.
 60. **S** A soft halo or shadow under the player, so you are always easy to find on the sand and at night.
-61. **S** What you carry shows on the figure: a flask at the hip, the device on the back.
-62. **S** While a worm hunts you, a faint pulse of sound rings out from your steps, showing that your noise carries.
 
 ### L. The worm
 63. **L** A real worm body instead of the ridge: a long segmented body rising from the sand, its segments following the head, thicker near the head and tapering behind.
@@ -264,4 +262,6 @@ The panel layout is the shared shell's (`engine/shell.js`) and the same for ever
 | Idea | From | Dropped | Reason |
 |---|---|---|---|
 | 24. One joystick shared by Spice Run and Long Tour, moved into the engine | [Spice Run on Phaser](https://github.com/factor5/nova-archive/issues/207) | 2026-12-22 | "This would tie games and i wont be able to tweak a single game without affecting the others." |
+| 61. What you carry shows on the figure (flask at the hip, device on the back) | Player look Q&A (`README.md` 10.5) | 2026-12-23 | "Dont show the flask and the device." |
+| 62. A pulse of sound from your steps while a worm hunts you | Player look Q&A (`README.md` 10.5) | 2026-12-23 | The noise meter and the LOUD label already show that your noise carries, and more rings near you could be mistaken for the worm's (the agent's advice; the author: "all yes") |
 | 25. Peak noise on the game-over stats line (part of idea 5) | Polish Q&A (`HISTORY.md` 10.4) | 2026-12-02 | Every run reaches full noise, so it would nearly always read 100% |
