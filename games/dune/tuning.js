@@ -2,7 +2,7 @@
    values and the difficulty table D are in sim/tuning.js. Changed after playtests; current values and their history are in README.md
    (Tuning, Playtest log). Not covered by automated tests on purpose. */
 export const C={
-  nightFade:1.5, nightFaint:0.55,   // night falls over 1.5 s at the start of a level; at night the worm's body and ridge are drawn 55% fainter
+  nightFade:1.5, nightFaint:0.55,   // night falls over 1.5 s at the start of a level; at night the worm's body and the sand round it are drawn 55% fainter
   waveEvery:1.6, waveShow:0.5,   // under the sand it is invisible but for a hump of sand above its head, every 1.6 s for 0.5 s (playtest Levels 5)
   flaskR:7,           // drawn size of the flask (it is picked up within pickup, like spice)
   patchFade:3,        // a rich patch's pieces fade out over their last 3 s
