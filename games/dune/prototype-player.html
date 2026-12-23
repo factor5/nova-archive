@@ -11,7 +11,9 @@
      group K: faces where it walks with a smooth turn (56), footprints (57), puffs of sand when running (58), the cloak that
      flaps at a run (59), a halo (60, a switch), riding. Round 2 (the author, 2026-12-23): no flask or device on the
      figure; a darker, greyer cloak; a smaller figure (Size: 100, 85 or 70 % of round 1's); at night cooler, moonlit colours
-     (the Moonlit switch turns them off to compare). The light comes from the top
+     (the Moonlit switch turns them off to compare).
+     Round 3: back to full size; Shape: Slim (narrower, longer, a pointed hem, firmer corners) or Round (round 2's);
+     Outlines on or off (off: no dark pen lines; the folds become soft shading). The light comes from the top
      left. Reduced motion: the cloak hangs still, no puffs. Canvas 2D, not Phaser; nothing here is the game's code. -->
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Spice Run player looks</title>
@@ -31,7 +33,7 @@
 </style></head><body>
 <div id="bar">
   <button id="view"></button><button id="night">Night</button><button id="halo">Halo</button><button id="moon">Moonlit</button>
-  <button id="size"></button><button id="ride">Ride</button><button id="trail">Steps</button><button id="pace"></button>
+  <button id="shape"></button><button id="lines">Outlines</button><button id="ride">Ride</button><button id="trail">Steps</button><button id="pace"></button>
   <button id="still">Reduced motion</button><div id="info"></div>
 </div>
 <div id="sw"><button id="prev">‹</button><span id="lab"></span><button id="fwd">›</button></div>
@@ -71,9 +73,9 @@ const LK = Object.keys(LOOKS);
 
 /* ---------- settings ---------- */
 const q = new URLSearchParams(location.search);
-const ui = {look: LK.includes(q.get('variant')) ? q.get('variant') : 'A', view: 'walk', night: false, halo: false, moon: true, size: 2,
+const ui = {look: LK.includes(q.get('variant')) ? q.get('variant') : 'A', view: 'walk', night: false, halo: false, moon: true, shape: 'slim', lines: true,
   ride: false, trail: true, pace: 1, still: matchMedia('(prefers-reduced-motion: reduce)').matches};
-const PACES = ['Stand', 'Walk', 'Run'], SIZES = [1, 0.85, 0.7];
+const PACES = ['Stand', 'Walk', 'Run'];
 
 /* ---------- canvas ---------- */
 const cv = document.getElementById('c'), ctx = cv.getContext('2d'), bar = document.getElementById('bar');
@@ -86,12 +88,13 @@ function resize() {
 }
 
 /* ---------- drawing helpers ---------- */
-function smooth(pts) {   // a closed smooth curve through the points (Catmull-Rom as Béziers)
-  const n = pts.length;
+let curTen = 1;
+function smooth(pts, ten = curTen) {   // a closed curve through the points (Catmull-Rom as Béziers; ten 1 round, lower firmer)
+  const n = pts.length, d = 6 / ten;
   ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
   for (let i = 0; i < n; i++) {
     const p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
-    ctx.bezierCurveTo(p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6, p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6, p2[0], p2[1]);
+    ctx.bezierCurveTo(p1[0] + (p2[0] - p0[0]) / d, p1[1] + (p2[1] - p0[1]) / d, p2[0] - (p3[0] - p1[0]) / d, p2[1] - (p3[1] - p1[1]) / d, p2[0], p2[1]);
   }
   ctx.closePath();
 }
@@ -114,29 +117,32 @@ function castShadow(shape, k, off, blur, alpha, base) {
 
 /* ---------- the figure's shape (local units: front along +x, the catch circle radius 9 at 0,0) ---------- */
 function geom(look, sp, t, still) {
-  const chunky = look === 'C';
-  const Wd = chunky ? 9.2 : 8.4, hr = chunky ? 6.3 : 5.1, hx = chunky ? 2.6 : 2.8;
+  const chunky = look === 'C', slim = ui.shape === 'slim';
+  // slim (round 3): narrower shoulders, a smaller, longer hood, a longer cloak ending in a point, firmer corners
+  const Wd = slim ? (chunky ? 6.9 : 6.2) : chunky ? 9.2 : 8.4, hr = slim ? (chunky ? 4.9 : 4.2) : chunky ? 6.3 : 5.1, hx = slim ? 3.2 : chunky ? 2.6 : 2.8;
   const trail = (chunky ? 0.6 : 1) * (1 + 3.4 * sp), amp = still ? 0 : (chunky ? 0.6 : 1) * (0.15 + 1.5 * Math.pow(sp, 1.3)) * Math.min(1, sp * 6);
-  const fr = 7 + 9 * sp, back = chunky ? -8.6 : -9.6;
-  const cloak = [[5.4, 0], [4.4, 3.6], [2.2, 7], [-1.4, Wd], [-6, Wd - 0.5]];
+  const fr = 7 + 9 * sp, back = slim ? (chunky ? -10 : -11) : chunky ? -8.6 : -9.6, point = slim ? 2.8 : 1.6;
+  const side = slim ? [[4.6, 2.4], [2.6, 4.8], [-1.6, Wd], [-6.8, Wd - 0.4]] : [[4.4, 3.6], [2.2, 7], [-1.4, Wd], [-6, Wd - 0.5]];
+  const cloak = [[slim ? 5.6 : 5.4, 0], ...side];
   const n = 7, hem = [];
   for (let i = 0; i < n; i++) {
     const u = i / (n - 1), y = (Wd - 1.8) * (1 - 2 * u), mid = 1 - Math.abs(1 - 2 * u);
-    hem.push([back - trail * (0.7 + 0.3 * mid) - 1.6 * mid + amp * 0.7 * Math.sin(t * fr * 1.3 + i * 0.7),
+    hem.push([back - trail * (0.7 + 0.3 * mid) - point * mid + amp * 0.7 * Math.sin(t * fr * 1.3 + i * 0.7),
               y + amp * Math.sin(t * fr + i * 1.1) * (0.4 + 0.6 * (1 - mid * 0.3))]);
   }
-  cloak.push(...hem, [-6, -(Wd - 0.5)], [-1.4, -Wd], [2.2, -7], [4.4, -3.6]);
-  const hood = [];
-  for (let i = 0; i <= 10; i++) { const a = -2.2 + 4.4 * i / 10; hood.push([hx + Math.cos(a) * hr, Math.sin(a) * hr]); }
-  hood.push([hx - hr - (chunky ? 1.2 : 2.6), 0]);
+  cloak.push(...hem, ...side.slice().reverse().map(([x, y]) => [x, -y]));
+  const hood = [], ex = slim ? 1.12 : 1, ey = slim ? 0.92 : 1;
+  for (let i = 0; i <= 10; i++) { const a = -2.2 + 4.4 * i / 10; hood.push([hx + Math.cos(a) * hr * ex, Math.sin(a) * hr * ey]); }
+  hood.push([hx - hr - (slim ? 3.2 : chunky ? 1.2 : 2.6), 0]);
+  curTen = slim ? (chunky ? 0.8 : 0.55) : 1;
   return {cloak, hood, hx, hr, Wd, back: back - trail};
 }
 
 /* ---------- the figure ---------- */
+const pen = a => css(COL.ink, ui.lines ? a : 0);
 function drawFigure(look, x, y, a, k, st) {
   if (look === 'T') return drawDisc(x, y, k, st);
   Object.assign(COL, st.night && ui.moon ? MOONLIT : DAY);
-  k *= st.size || 1;
   const g = geom(look, st.sp, st.t, st.still), L = {x: LIGHT.x * Math.cos(-a) - LIGHT.y * Math.sin(-a), y: LIGHT.x * Math.sin(-a) + LIGHT.y * Math.cos(-a)};
   const night = st.night, base = {x, y, a};
   const cloakPath = () => smooth(g.cloak), hoodPath = () => smooth(g.hood);
@@ -179,16 +185,16 @@ function painted(g, L, cloakPath, hoodPath, night) {
   for (const s of [-1, 1]) for (const f of [0.35, 0.7]) {
     const y0 = s * g.Wd * f;
     ctx.beginPath(); ctx.moveTo(0, y0 * 0.7); ctx.quadraticCurveTo(-5, y0 * 1.05, g.back + 1.5, y0 * 1.1);
-    ctx.strokeStyle = css(COL.cloakShade, 0.32); ctx.lineWidth = 0.9; ctx.stroke();
+    ctx.strokeStyle = css(COL.cloakShade, ui.lines ? 0.32 : 0.16); ctx.lineWidth = ui.lines ? 0.9 : 2; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(0.3, y0 * 0.7 - 0.6 * s); ctx.quadraticCurveTo(-4.7, y0 * 1.05 - 0.6 * s, g.back + 1.8, y0 * 1.1 - 0.6 * s);
-    ctx.strokeStyle = css(COL.cloakLit, 0.35); ctx.lineWidth = 0.5; ctx.stroke();
+    ctx.strokeStyle = css(COL.cloakLit, ui.lines ? 0.35 : 0.2); ctx.lineWidth = ui.lines ? 0.5 : 1.2; ctx.stroke();
   }
   // shadow cast by the hood on the shoulders
   ctx.fillStyle = rad(g.hx - L.x * 2.2, -L.y * 2.2, 0, g.hx - L.x * 2.2, -L.y * 2.2, g.hr * 1.6, [[0, css(COL.cloakShade, 0.45)], [1, css(COL.cloakShade, 0)]]);
   ctx.fillRect(-12, -12, 24, 24);
   ctx.restore();
   rimLight(cloakPath, L, night, 0.9);
-  cloakPath(); ctx.strokeStyle = css(COL.ink, 0.5); ctx.lineWidth = 0.7; ctx.stroke();
+  cloakPath(); ctx.strokeStyle = pen(0.5); ctx.lineWidth = 0.7; ctx.stroke();
   // the hood
   hoodPath();
   ctx.fillStyle = rad(g.hx + L.x * g.hr * 0.45, L.y * g.hr * 0.45, 0.3, g.hx, 0, g.hr * 1.5, [[0, lit], [0.45, mid], [1, dk]]); ctx.fill();
@@ -197,7 +203,7 @@ function painted(g, L, cloakPath, hoodPath, night) {
   ctx.beginPath(); ctx.moveTo(g.hx - g.hr * 0.1, 0); ctx.lineTo(g.hx - g.hr - 2, 0);
   ctx.strokeStyle = css(COL.cloakShade, 0.35); ctx.lineWidth = 0.8; ctx.stroke(); ctx.restore();
   rimLight(hoodPath, L, night, 0.8);
-  hoodPath(); ctx.strokeStyle = css(COL.ink, 0.5); ctx.lineWidth = 0.7; ctx.stroke();
+  hoodPath(); ctx.strokeStyle = pen(0.5); ctx.lineWidth = 0.7; ctx.stroke();
 }
 
 /* B: sculpted. Each half of the cloak and hood is one flat plane, shaded by how it faces the light; a ridge down the spine, a
@@ -206,7 +212,7 @@ function sculpted(g, L, cloakPath, hoodPath, night) {
   const tone = n => mix(mix(COL.cloak, COL.cloakShade, 0.85), COL.cloakLit, 0.5 + 0.5 * (n.x * L.x + n.y * L.y));
   const plane = (path, clipY, n, extra) => { ctx.save(); path(); ctx.clip(); ctx.fillStyle = css(tone(n)); ctx.fillRect(-20, clipY < 0 ? -20 : 0, 40, 20); if (extra) extra(); ctx.restore(); };
   const hemPlane = () => { ctx.beginPath(); ctx.moveTo(-6.4, -20); ctx.lineTo(-6.4, 20); ctx.lineTo(-30, 20); ctx.lineTo(-30, -20); ctx.closePath();
-    ctx.fillStyle = css(COL.cloakShade, 0.28); ctx.fill(); ctx.beginPath(); ctx.moveTo(-6.4, -20); ctx.lineTo(-6.4, 20); ctx.strokeStyle = css(COL.ink, 0.35); ctx.lineWidth = 0.6; ctx.stroke(); };
+    ctx.fillStyle = css(COL.cloakShade, 0.28); ctx.fill(); ctx.beginPath(); ctx.moveTo(-6.4, -20); ctx.lineTo(-6.4, 20); ctx.strokeStyle = pen(0.35); ctx.lineWidth = 0.6; ctx.stroke(); };
   plane(cloakPath, -1, {x: -0.2, y: -0.98}, hemPlane);
   plane(cloakPath, 1, {x: -0.2, y: 0.98}, hemPlane);
   // shoulder planes: the front strip catches the light from the front
@@ -214,19 +220,19 @@ function sculpted(g, L, cloakPath, hoodPath, night) {
   ctx.beginPath(); ctx.moveTo(6, -10); ctx.lineTo(1.4, -10); ctx.lineTo(1.4, 10); ctx.lineTo(6, 10); ctx.closePath();
   ctx.fillStyle = css(L.x > 0 ? COL.cloakLit : COL.cloakShade, 0.22 * Math.abs(L.x)); ctx.fill();
   ctx.beginPath(); ctx.moveTo(4.6, 0); ctx.lineTo(g.back - 1, 0);   // the spine's ridge
-  ctx.strokeStyle = css(COL.ink, 0.3); ctx.lineWidth = 0.7; ctx.stroke();
+  ctx.strokeStyle = pen(0.3); ctx.lineWidth = 0.7; ctx.stroke();
   ctx.restore();
   rimLight(cloakPath, L, night, 1.4, true);
-  cloakPath(); ctx.strokeStyle = css(COL.ink, 0.95); ctx.lineWidth = 1.05; ctx.stroke();
+  cloakPath(); ctx.strokeStyle = pen(0.95); ctx.lineWidth = 1.05; ctx.stroke();
   // the hood: two planes, and a sharp glint on its crown towards the light
   plane(hoodPath, -1, {x: 0, y: -1}); plane(hoodPath, 1, {x: 0, y: 1});
   ctx.save(); hoodPath(); ctx.clip();
-  ctx.beginPath(); ctx.moveTo(g.hx + g.hr * 0.5, 0); ctx.lineTo(g.hx - g.hr - 3, 0); ctx.strokeStyle = css(COL.ink, 0.35); ctx.lineWidth = 0.6; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(g.hx + g.hr * 0.5, 0); ctx.lineTo(g.hx - g.hr - 3, 0); ctx.strokeStyle = pen(0.35); ctx.lineWidth = 0.6; ctx.stroke();
   ell(g.hx + L.x * g.hr * 0.3, L.y * g.hr * 0.45, g.hr * 0.38, g.hr * 0.16, Math.atan2(L.y, L.x) + Math.PI / 2); ctx.fillStyle = css(COL.cloakLit, 0.9); ctx.fill();
   ctx.restore();
   face(g, 1);
   rimLight(hoodPath, L, night, 1.2, true);
-  hoodPath(); ctx.strokeStyle = css(COL.ink, 0.95); ctx.lineWidth = 1.05; ctx.stroke();
+  hoodPath(); ctx.strokeStyle = pen(0.95); ctx.lineWidth = 1.05; ctx.stroke();
 }
 
 /* C: soft toy. Round gradients lit off-centre and darkening into the edges (like ambient shade), a thick soft outline, a gloss. */
@@ -240,14 +246,14 @@ function toy(g, L, cloakPath, hoodPath, night) {
   ctx.fillStyle = rad(g.hx - 1, 0, g.hr * 0.6, g.hx - 1, 0, g.hr * 1.6, [[0, css(COL.cloakShade, 0.4)], [1, css(COL.cloakShade, 0)]]); ctx.fillRect(-12, -12, 24, 24);
   ctx.restore();
   rimLight(cloakPath, L, night, 1);
-  cloakPath(); ctx.strokeStyle = css(COL.ink, 0.85); ctx.lineWidth = 1.45; ctx.stroke();
+  cloakPath(); ctx.strokeStyle = pen(0.85); ctx.lineWidth = 1.45; ctx.stroke();
   hoodPath();
   ctx.fillStyle = rad(g.hx + L.x * g.hr * 0.4, L.y * g.hr * 0.4, 0.3, g.hx, 0, g.hr * 1.25, [[0, lit], [0.55, mid], [1, dk]]); ctx.fill();
   face(g, 1);
   // gloss
   ell(g.hx + L.x * g.hr * 0.42, L.y * g.hr * 0.42, g.hr * 0.3, g.hr * 0.2, Math.atan2(L.y, L.x)); ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fill();
   rimLight(hoodPath, L, night, 0.9);
-  hoodPath(); ctx.strokeStyle = css(COL.ink, 0.85); ctx.lineWidth = 1.45; ctx.stroke();
+  hoodPath(); ctx.strokeStyle = pen(0.85); ctx.lineWidth = 1.45; ctx.stroke();
 }
 
 /* The opening of the hood at the front: a dark shade where the face is, so the front is clear at a glance. */
@@ -400,7 +406,7 @@ function drawWalk(t) {
     ctx.restore();
   }
   const sp = Math.min(1, P.v / C.maxSpeed);
-  drawFigure(ui.look, P.x * K, P.y * K, P.a, K, {sp, t, still: ui.still, night: ui.night, halo: ui.halo, size: SIZES[ui.size]});
+  drawFigure(ui.look, P.x * K, P.y * K, P.a, K, {sp, t, still: ui.still, night: ui.night, halo: ui.halo });
   if (joy.on) {
     ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ell(joy.bx, joy.by - top0, joy.R, joy.R); ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 2; ctx.stroke();
@@ -423,7 +429,7 @@ function drawCompare(t) {
     for (let i = 0; i < cols; i++) {
       field(i * cw, y, cw, rh, Math.min(W, H) / C.side, r.night, null);
       ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.beginPath(); ctx.rect(i * cw, y, cw, rh); ctx.clip();
-      drawFigure(LK[i], i * cw + cw / 2, y + rh / 2, a, k, {sp, t, still: ui.still, night: r.night, halo: ui.halo, size: r.big ? 1 : SIZES[ui.size]});
+      drawFigure(LK[i], i * cw + cw / 2, y + rh / 2, a, k, {sp, t, still: ui.still, night: r.night, halo: ui.halo });
       ctx.restore();
       ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
       if (LK[i] === ui.look) { ctx.strokeStyle = '#ffc478'; ctx.lineWidth = 2; ctx.strokeRect(i * cw + 1, y + 1, cw - 2, rh - 2); }
@@ -440,18 +446,18 @@ function drawCompare(t) {
 const $ = id => document.getElementById(id);
 function refresh() {
   $('view').textContent = ui.view === 'walk' ? 'View: Walk' : 'View: Compare';
-  for (const id of ['night', 'halo', 'moon', 'ride', 'trail', 'still']) $(id).classList.toggle('on', ui[id]);
+  for (const id of ['night', 'halo', 'moon', 'lines', 'ride', 'trail', 'still']) $(id).classList.toggle('on', ui[id]);
   $('ride').style.display = $('trail').style.display = ui.view === 'walk' ? '' : 'none';
   $('pace').style.display = ui.view === 'compare' ? '' : 'none';
-  $('size').textContent = 'Size: ' + Math.round(SIZES[ui.size] * 100) + '%';
+  $('shape').textContent = 'Shape: ' + (ui.shape === 'slim' ? 'Slim' : 'Round');
   $('pace').textContent = 'Pace: ' + PACES[ui.pace];
   $('lab').textContent = LOOKS[ui.look].name;
   history.replaceState(null, '', '?variant=' + ui.look);
   resize(); layoutWalk();
 }
 $('view').onclick = () => { ui.view = ui.view === 'walk' ? 'compare' : 'walk'; refresh(); };
-for (const id of ['night', 'halo', 'moon', 'ride', 'trail', 'still']) $(id).onclick = () => { ui[id] = !ui[id]; refresh(); };
-$('size').onclick = () => { ui.size = (ui.size + 1) % SIZES.length; refresh(); };
+for (const id of ['night', 'halo', 'moon', 'lines', 'ride', 'trail', 'still']) $(id).onclick = () => { ui[id] = !ui[id]; refresh(); };
+$('shape').onclick = () => { ui.shape = ui.shape === 'slim' ? 'round' : 'slim'; refresh(); };
 $('pace').onclick = () => { ui.pace = (ui.pace + 1) % 3; refresh(); };
 const stepLook = d => { ui.look = LK[(LK.indexOf(ui.look) + d + LK.length) % LK.length]; refresh(); };
 $('prev').onclick = () => stepLook(-1); $('fwd').onclick = () => stepLook(1);
@@ -472,7 +478,7 @@ function frame(now) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
   let state;
   if (ui.view === 'walk') { stepWalk(dt, T); state = drawWalk(T); } else state = drawCompare(T);
-  $('info').textContent = `${LOOKS[ui.look].name}: ${LOOKS[ui.look].info}. ${state[0].toUpperCase() + state.slice(1)}; size ${Math.round(SIZES[ui.size] * 100)}%${ui.night ? (ui.moon ? '; night, moonlit colours' : '; night, day colours') : ''}${ui.still ? '; reduced motion' : ''}.` + (ui.view === 'walk' ? ' Drag anywhere to walk; drag far to run.' : '');
+  $('info').textContent = `${LOOKS[ui.look].name}: ${LOOKS[ui.look].info}. ${state[0].toUpperCase() + state.slice(1)}; ${ui.shape} shape${ui.lines ? '' : ', no outlines'}${ui.night ? (ui.moon ? '; night, moonlit colours' : '; night, day colours') : ''}${ui.still ? '; reduced motion' : ''}.` + (ui.view === 'walk' ? ' Drag anywhere to walk; drag far to run.' : '');
   requestAnimationFrame(frame);
 }
 window.__proto = {ui, P, refresh};
