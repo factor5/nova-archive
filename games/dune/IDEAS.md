@@ -4,6 +4,8 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 
 ## How this list works
 - **DONE:** built. `README.md` says how it works now (section 4, and `levels-spec.md` section 2 for each level) and `HISTORY.md` how it was decided and built.
+- **PICKED:** the author has decided to build it; its section of `README.md` says how, and it is built in its own PR.
+- **IN PROTOTYPE:** drawn in a throwaway prototype; the author decides there whether it is taken.
 - **POSTPONED:** the author put it off rather than dropped it. It waits in the **Postponed** table below with where it came from, why it waits and its **return trigger**: *Next playtest* (looked at after any playtest) or *When <decision> is made*. When a trigger comes, the agent lists the ideas waiting on it and the author decides for each: keep waiting, drop it, or start on it now. Nothing leaves the table without the author's answer, and nothing on it is built without one (`../README.md`, "Postponed ideas"). Any option turned down "for later" in a Q&A or a wayfinder ticket is added here in the same commit.
 - **NOT RECOMMENDED:** the agent advises against it; kept so it is not proposed again.
 - **Unmarked:** not picked yet.
@@ -31,7 +33,7 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 | I (35 to 43), menus and panels | Not picked yet |
 | J (44 to 54), HUD | Not picked yet |
 | K (55 to 62), the player | 55 to 60 built 2026-12-23 (`README.md` 10.5); 61 and 62 dropped |
-| L (63 to 75), the worm | Not picked yet |
+| L (63 to 75), the worm | Picked 2026-12-23 (`README.md` 10.6): 63 to 66, 69, 71, 73 and 74 taken, 67 and 68 to be decided from the prototype, 70, 72 and 75 dropped; the style waits on the prototype |
 | M (76 to 83), sand and the world | Not picked yet |
 | N (84 to 90), day, night and light | Not picked yet |
 | O (91 to 97), the storm | Not picked yet |
@@ -45,7 +47,7 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 | W (137 to 141), screen-wide effects | Not picked yet |
 | X (142 to 145), milestones and progress | Not picked yet |
 
-Next is not decided; each new level or feature starts with the author's Q&A. The player's look (55 to 60) is built and waits for the author's phone playtest. Open candidates: ripening spice (20), a harder step for a level after 10 (group C), and the visual ideas (groups H to X), which Long Tour took a group at a time, each with a prototype of a few styles to pick from. The postponed idea's trigger, the next playtest, is still to come.
+Next is not decided; each new level or feature starts with the author's Q&A. The player's look (55 to 60) is built and waits for the author's phone playtest. The worm's look (group L) is decided except its style, which the author picks from a prototype (`README.md` 10.6). Open candidates: ripening spice (20), a harder step for a level after 10 (group C), and the visual ideas (groups H to X), which Long Tour took a group at a time, each with a prototype of a few styles to pick from. The postponed idea's trigger, the next playtest, is still to come.
 
 ## Gameplay
 
@@ -143,19 +145,16 @@ The panel layout is the shared shell's (`engine/shell.js`) and the same for ever
 60. **DONE** **S** A soft halo or shadow under the player, so you are always easy to find on the sand and at night. Built as the shadow alone, no halo (author, 2026-12-23).
 
 ### L. The worm
-63. **L** A real worm body instead of the ridge: a long segmented body rising from the sand, its segments following the head, thicker near the head and tapering behind.
-64. **M** A round mouth at its head with rings of teeth, opening wider while it hunts and closing while it roams.
-65. **S** Sand pouring off its back as it surfaces, and a churned furrow it leaves behind that fades.
-66. **S** The sand bulges ahead of a hunting worm, a bow wave that grows with its speed.
-67. **M** Surfacing as an eruption: a crater of sand opens, grains fly up, the body arches out (on the closing warning ring).
-68. **M** Diving as a sweep: the body arches and slides down head first, the sand closing over it.
-69. **S** Under the sand, the small wave becomes a moving hump of sand with grains trickling off it (still only every 1.6 s, as now).
-70. **S** The hunting worm's rings as sound ripples in the sand, spreading out from its head.
-71. **S** A hunting worm's head darkens and its mouth glows a deep orange inside, so a hunt reads at a glance (with the rings, never instead of them).
-72. **S** The second worm drawn a shade darker and longer, with deeper ridges, so the two are told apart by eye as well as by ear.
-73. **S** The worm stuck in water: steam or spray rising from where its body meets the puddle, and the body coiling.
-74. **S** A worm swallowing the device: its mouth closes over it with a burst of steel sparks.
-75. **S** A heat shimmer over the sand around a surfaced worm.
+63. **PICKED** **L** A real worm body instead of the ridge: a long segmented body rising from the sand, its segments following the head, thicker near the head and tapering behind.
+64. **PICKED** **M** A round mouth at its head with rings of teeth, opening wider while it hunts and closing while it roams.
+65. **PICKED** **S** Sand pouring off its back as it surfaces, and a churned furrow it leaves behind that fades.
+66. **PICKED** **S** The sand bulges ahead of a hunting worm, a bow wave that grows with its speed.
+67. **IN PROTOTYPE** **M** Surfacing as an eruption: a crater of sand opens, grains fly up, the body arches out (on the closing warning ring).
+68. **IN PROTOTYPE** **M** Diving as a sweep: the body arches and slides down head first, the sand closing over it.
+69. **PICKED** **S** Under the sand, the small wave becomes a moving hump of sand with grains trickling off it (still only every 1.6 s, as now).
+71. **PICKED** **S** A hunting worm's head darkens and its mouth glows a deep orange inside, so a hunt reads at a glance (with the rings, never instead of them).
+73. **PICKED** **S** The worm stuck in water: steam or spray rising from where its body meets the puddle, and the body coiling.
+74. **PICKED** **S** A worm swallowing the device: its mouth closes over it with a burst of steel sparks.
 
 ### M. Sand and the world
 76. **M** Real dunes: soft light and shadow sides across the field instead of lines, with crests that catch the light.
@@ -262,6 +261,9 @@ The panel layout is the shared shell's (`engine/shell.js`) and the same for ever
 | Idea | From | Dropped | Reason |
 |---|---|---|---|
 | 24. One joystick shared by Spice Run and Long Tour, moved into the engine | [Spice Run on Phaser](https://github.com/factor5/nova-archive/issues/207) | 2026-12-22 | "This would tie games and i wont be able to tweak a single game without affecting the others." |
+| 70. The hunting worm's rings as sound ripples in the sand | Worm look Q&A (`README.md` 10.6) | 2026-12-23 | The rings are the danger signal and must stay sharp, at night too (the agent's advice; the author: "yes") |
+| 72. The second worm drawn darker and longer | Worm look Q&A (`README.md` 10.6) | 2026-12-23 | "it doesnt bring any value": its deeper rumble and growl and its rose route in visions already tell the two worms apart |
+| 75. A heat shimmer round a surfaced worm | Worm look Q&A (`README.md` 10.6) | 2026-12-23 | It would distort the field and cost frame time (the agent's advice; the author: "yes") |
 | 61. What you carry shows on the figure (flask at the hip, device on the back) | Player look Q&A (`README.md` 10.5) | 2026-12-23 | "Dont show the flask and the device." |
 | 62. A pulse of sound from your steps while a worm hunts you | Player look Q&A (`README.md` 10.5) | 2026-12-23 | The noise meter and the LOUD label already show that your noise carries, and more rings near you could be mistaken for the worm's (the agent's advice; the author: "all yes") |
 | 25. Peak noise on the game-over stats line (part of idea 5) | Polish Q&A (`HISTORY.md` 10.4) | 2026-12-02 | Every run reaches full noise, so it would nearly always read 100% |
