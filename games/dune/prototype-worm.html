@@ -10,11 +10,12 @@
      side by side, following the worm at game size). Scenes: Roam, Hunt, Dive, Stuck (a puddle), Device.
      In A, B and C, first guesses at the ideas taken: the mouth with rings of teeth, wider while hunting (64); sand pouring off
      its back as it surfaces and a fading furrow behind (65); a bow wave ahead while hunting (66); a hump of sand while under,
-     every 1.6 s (69); a darker head and an orange mouth while hunting (71); it coils with spray when stuck (73); steel sparks
+     every 1.6 s, borderless from round 2 (69); a darker head and an orange mouth while hunting (71); it coils with spray when stuck (73); steel sparks
      when it swallows the device (74). Two switches for the ideas still open: 67 (it bursts out of a crater when it surfaces)
      and 68 (it slides down head first when it dives, the sand closing over it). The rings, the rising ring and the water's
      splash rings stay as today in every look. Night: body and sand 55% fainter, rings pale. Reduced motion: no pouring sand,
-     bow wave, sparks, spray or flying grains. Canvas 2D, not Phaser; nothing here is the game's code. -->
+     bow wave, sparks, spray or flying grains. Round 2 (the author, 2026-12-23): B picked, 67 and 68 kept; the hump made borderless ("to look more natural").
+     Canvas 2D, not Phaser; nothing here is the game's code. -->
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Spice Run worm looks</title>
 <meta name="claude:search" content="A throwaway prototype comparing four looks for the sandworm of a top-down desert game: today's ridge of circles and three bodies, painted, ridged and half-buried. Watch it roam, hunt a walker you drag, dive and resurface, get stuck in water and swallow a noise device, by day and by night.">
@@ -68,7 +69,7 @@ const LOOKS = {
 };
 const LK = Object.keys(LOOKS);
 const q = new URLSearchParams(location.search);
-const ui = {look: LK.includes(q.get('variant')) ? q.get('variant') : 'A', view: q.get('view') === 'compare' ? 'compare' : 'play',
+const ui = {look: LK.includes(q.get('variant')) ? q.get('variant') : 'B', view: q.get('view') === 'compare' ? 'compare' : 'play',
   scene: q.get('scene') || 'hunt', night: q.has('night'), burst: true, sweep: true,
   still: matchMedia('(prefers-reduced-motion: reduce)').matches};
 
@@ -288,9 +289,12 @@ function drawHump() {
   const qq = ph / C.waveShow, op = Math.sin(Math.PI * qq), cx = w.x - Math.cos(w.dir) * 3, cy = w.y - Math.sin(w.dir) * 3;
   const lit = ui.night ? COL.sandLitNight : COL.sandLit, sh = ui.night ? COL.sandShadeNight : COL.sandShade;
   ctx.save(); ctx.globalAlpha = op;
-  ell(cx + 2, cy + 3, 15, 9, w.dir); fill(rgb(20, 10, 4), 0.18);
-  ell(cx, cy, 14, 8.5, w.dir); fill(rad(cx - 4, cy - 5, 1, cx, cy, 15, [[0, css(lit)], [0.6, css(mix(lit, sh, 0.45))], [1, css(sh)]]));
-  if (ui.night) { ell(cx, cy, 14, 8.5, w.dir); stroke(COL.ringNight, 0.8, 1.8); }   // at night a pale rim keeps it as clear as today's wave
+  // borderless (round 2, the author): lit side and shade side fade out into the sand, no rim and no hard shadow
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(w.dir); ctx.scale(1, 0.62);
+  const hl = ui.night ? mix(lit, COL.ringNight, 0.4) : mix(lit, rgb(255, 245, 225), 0.4);   // the lit side, a little brighter at night
+  circ(3, 4, 18); fill(rad(3, 4, 0, 3, 4, 18, [[0, css(sh, 0.85)], [0.5, css(sh, 0.5)], [1, css(sh, 0)]]));
+  circ(-1.5, -2.5, 16); fill(rad(-1.5, -2.5, 0, -1.5, -2.5, 16, [[0, css(hl, 1)], [0.5, css(hl, 0.75)], [1, css(hl, 0)]]));
+  ctx.restore();
   if (!ui.still) for (let k = 0; k < 6; k++) {
     const side = k % 2 ? 1 : -1, u = (t * 2 + k * 0.37) % 1, a = w.dir + side * Math.PI / 2;
     circ(cx + Math.cos(a) * (8 + u * 7) - Math.cos(w.dir) * (k - 3) * 3, cy + Math.sin(a) * (8 + u * 7) - Math.sin(w.dir) * (k - 3) * 3, 1.1);
