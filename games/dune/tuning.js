@@ -3,14 +3,18 @@
    (Tuning, Playtest log). Not covered by automated tests on purpose. */
 export const C={
   nightFade:1.5, nightFaint:0.55,   // night falls over 1.5 s at the start of a level; at night the worm's body and ridge are drawn 55% fainter
-  wormLen:16,         // the worm's trail: this many points, one every 5 units
+  wormLen:16,         // the worm's trail: this many points, one every trailStep units
   waveEvery:1.6, waveShow:0.5,   // under the sand it is invisible but for a small wave above its head, every 1.6 s for 0.5 s (playtest Levels 5)
   flaskR:7,           // drawn size of the flask (it is picked up within pickup, like spice)
   patchFade:3,        // a rich patch's pieces fade out over their last 3 s
   nearSpray:0.5,      // seconds the spray of sand at the worm's head lasts after a near miss
   visionDot:9,        // units between the dots of a vision's route
+  trailStep:5,        // units between the points of a worm's trail
+  shakeTime:0.35, shakePx:8,   // the game-over shake: seconds, and its widest swing in CSS pixels
+  galeSettle:0.6,     // seconds the storm's gale (its look and wind) takes to settle after a surge
+  stripeSpeed:30, surgeStripes:2.5,   // units per second the storm's stripes move, and how many times faster in a surge
   // buttons on screen for the water, the device, Ride and Dismount (levels-spec.md 2.11), radius in CSS pixels
-  btnR:28,
+  btnR:28, btnGap:14,   // btnGap: CSS pixels between the buttons, and from the screen's right and bottom edges
   // joystick, in CSS pixels: full speed at joyR; nothing within joyDead; joyCurve > 1 gives more room for slow, quiet walking
   joyR:110, joyDead:8, joyCurve:1.6
 };

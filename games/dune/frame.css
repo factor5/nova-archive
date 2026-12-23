@@ -52,6 +52,6 @@
 .game-dune .dsc-line{font-size:15px;line-height:1.3;margin-top:12px!important}
 .game-dune .dsc-next{color:#ffc478;font-size:16px;margin-top:16px!important}
 .game-dune .dsc-foot{margin-top:auto;align-self:stretch;display:flex;flex-direction:column;align-items:center;gap:8px}
-.game-dune .dsc-track{display:block;width:min(160px,calc(100% - 80px));height:3px}
+.game-dune .dsc-track{display:block;width:min(160px,calc(100% - 32px));height:3px}
 .game-dune .dsc-bar{display:block;height:3px;border-radius:2px;background:#ceb48c}
 .game-dune .dsc-tap{color:#ceb48c;font-size:12px}

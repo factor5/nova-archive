@@ -9,8 +9,6 @@ import * as S from '../sim/index.js';
 import {C as LOOK} from '../tuning.js';
 import {COL, mix, circle, rect, line, path, poly, diamond, drawFlask, drawDevice, drawWormHead} from './look.js';
 
-const TRAIL_STEP = 5;      // units between the points of a worm's trail
-const SHAKE = 0.35, SHAKE_PX = 8;   // the game-over shake: seconds, and its widest swing in CSS pixels
 
 /* The scenes' own seeded randomness (mulberry32), apart from the simulation's streams: looks never change a rule. */
 export function looks(seed) {
@@ -64,11 +62,12 @@ export function worldScene(Phaser, view) {
       this.trails = [];                      // per worm index: {key, pts}
       this.shapes = new Map();               // rock outlines by level and index
       this.shake = 0;
+      this.sprays = [];                      // near misses' sprays of sand: {x, y, dir, t: the run time it started, level}
       this.refit = () => view.fit(this.cameras.main);
       this.refit();
       this.scale.on('resize', this.refit);
-      // the game-over shake runs on real time before every render, also once the engine has paused the scene at game over
-      this.onPre = () => this.shakeFrame(this.game.loop.delta / 1000);
+      // the frame's events and the game-over shake run before every render, also once the engine has paused the scene at game over
+      this.onPre = () => { this.takeEvents(); this.shakeFrame(this.game.loop.delta / 1000); };
       this.game.events.on('prerender', this.onPre);
       // a removed scene (Restart, Play again) is destroyed without a shutdown first, so let go on either
       const done = () => { this.scale.off('resize', this.refit); this.game.events.off('prerender', this.onPre); };
@@ -77,17 +76,28 @@ export function worldScene(Phaser, view) {
       this.update();   // the first picture, under the start screen (the engine pauses the scene until play)
     }
 
+    /* The events the glue handed on since the last render: a near miss starts a spray of sand, death the shake (neither with
+       reduced motion). */
+    takeEvents() {
+      const events = view.events.splice(0), s = view.get();
+      if (view.reducedMotion) return;
+      for (const e of events) {
+        if (e.type === 'nearMiss') this.sprays.push({x: e.x, y: e.y, dir: e.dir, t: s.t, level: s.level});
+        else if (e.type === 'died') this.shake = LOOK.shakeTime;
+      }
+    }
+
+    /* The game-over shake, on real time, from the scenes' seeded randomness. */
     shakeFrame(dt) {
       const cam = this.cameras && this.cameras.main;
       if (!cam) return;
-      if (view.shook) { view.shook = false; this.shake = SHAKE; }
       if (this.shake <= 0) { if (cam.scrollX || cam.scrollY) cam.setScroll(0, 0); return; }
       this.shake = Math.max(0, this.shake - dt);
-      const px = SHAKE_PX * this.shake / SHAKE, perUnit = view.dpr() / (cam.zoom || 1);   // CSS pixels to world units
+      const px = LOOK.shakePx * this.shake / LOOK.shakeTime, perUnit = view.dpr() / (cam.zoom || 1);   // CSS pixels to world units
       cam.setScroll((this.rnd() - 0.5) * px * perUnit, (this.rnd() - 0.5) * px * perUnit);
     }
 
-    /* Each worm's trail: points TRAIL_STEP apart behind its head, filled afresh when a worm surfaces somewhere new (a new level, the
+    /* Each worm's trail: points trailStep apart behind its head, filled afresh when a worm surfaces somewhere new (a new level, the
        second worm), and scaled with the world when the phone turns. */
     trail(s, i, w) {
       const key = `${s.level}:${i}:${w.sx},${w.sy}`;
@@ -99,7 +109,7 @@ export function worldScene(Phaser, view) {
         tr.w = s.w; tr.h = s.h;
       }
       const last = tr.pts[0];
-      if (Math.hypot(w.x - last.x, w.y - last.y) > TRAIL_STEP) { tr.pts.unshift({x: w.x, y: w.y}); tr.pts.length = LOOK.wormLen; }
+      if (Math.hypot(w.x - last.x, w.y - last.y) > LOOK.trailStep) { tr.pts.unshift({x: w.x, y: w.y}); tr.pts.length = LOOK.wormLen; }
       return tr.pts;
     }
 
@@ -174,8 +184,8 @@ export function worldScene(Phaser, view) {
       const canRide = S.rideable(s);
       s.worms.forEach((w, i) => this.drawWorm(g, s, i, w, {dark, ringCol, canRide}));
       // near misses: a brief spray of sand thrown out ahead and to the sides of the worm's head (none with reduced motion)
-      view.sprays = view.sprays.filter(sp => sp.level === s.level && t - sp.t < LOOK.nearSpray && t >= sp.t);
-      for (const sp of view.sprays) {
+      this.sprays = this.sprays.filter(sp => sp.level === s.level && t - sp.t < LOOK.nearSpray && t >= sp.t);
+      for (const sp of this.sprays) {
         const q = (t - sp.t) / LOOK.nearSpray;
         for (let i = 0; i < 10; i++) {
           const a = sp.dir + (i / 9 - 0.5) * 2.4, r = C.wormR * 0.8 + 28 * q * (0.6 + 0.4 * ((i * 0.37) % 1));
