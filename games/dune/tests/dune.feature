@@ -276,7 +276,8 @@ Feature: Spice Run (Dune)
     And I tap the game button "Settings"
     Then the settings offer only "Sound, Vibration, Difficulty, Joystick size, Silent ring, Buttons, Hunting mark, Start at level"
     And the setting "Start at level" is "1"
-    When I set "Start at level" to "4"
+    And the setting "Start at level" is a custom row
+    When I step "Start at level" to "4"
     And I tap the game button "Done"
     And I tap the game button "Restart"
     Then the run is under way in level 4
