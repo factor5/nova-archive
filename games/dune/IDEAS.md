@@ -1,6 +1,6 @@
 # Spice Run: ideas
 
-Every idea for Spice Run, built or not, in one place: the improvement ideas collected after the game passed the success test (until 2026-12-23 in `README.md` section 10), the ideas for later harder steps (until then in `levels-spec.md` 2.6), the ideas put off in Q&As and wayfinder tickets (until then in `POSTPONED.md`) and the open candidates the docs named. Ideas sit in parent groups (gameplay, controls, technical), then in lettered groups. The numbers stay fixed, so the author can pick ideas by number and older docs that say "idea 4" still point at the right one; a new idea takes the next free number.
+Every idea for Spice Run, built or not, in one place: the improvement ideas collected after the game passed the success test (until 2026-12-23 in `README.md` section 10), the ideas for later harder steps (until then in `levels-spec.md` 2.6), the ideas put off in Q&As and wayfinder tickets (until then in `POSTPONED.md`), the open candidates the docs named, and the visual ideas the agent drafted on 2026-12-23 after the move to Phaser. Ideas sit in parent groups (gameplay, controls, technical, visual), then in lettered groups. The numbers stay fixed, so the author can pick ideas by number and older docs that say "idea 4" still point at the right one; a new idea takes the next free number.
 
 ## How this list works
 - **DONE:** built. `README.md` says how it works now (section 4, and `levels-spec.md` section 2 for each level) and `HISTORY.md` how it was decided and built.
@@ -26,8 +26,26 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 | F (9), noise | Not recommended |
 | **Technical** | |
 | G (21, 22), after the Phaser port | 21 postponed; 22 not picked yet |
+| **Visual** | |
+| H (26 to 34), frame | Not picked yet |
+| I (35 to 43), menus and panels | Not picked yet |
+| J (44 to 54), HUD | Not picked yet |
+| K (55 to 62), the player | Not picked yet |
+| L (63 to 75), the worm | Not picked yet |
+| M (76 to 83), sand and the world | Not picked yet |
+| N (84 to 90), day, night and light | Not picked yet |
+| O (91 to 97), the storm | Not picked yet |
+| P (98 to 104), spice and rich patches | Not picked yet |
+| Q (105 to 109), rocks | Not picked yet |
+| R (110 to 115), water and the device | Not picked yet |
+| S (116 to 120), visions | Not picked yet |
+| T (121 to 125), riding | Not picked yet |
+| U (126 to 131), the vision card | Not picked yet |
+| V (132 to 136), hits, deaths and game over | Not picked yet |
+| W (137 to 141), screen-wide effects | Not picked yet |
+| X (142 to 145), milestones and progress | Not picked yet |
 
-Next is not decided; each new level or feature starts with the author's Q&A. Open candidates: ripening spice (20) and a harder step for a level after 10 (group C). The postponed idea's trigger, the next playtest, is still to come.
+Next is not decided; each new level or feature starts with the author's Q&A. Open candidates: ripening spice (20), a harder step for a level after 10 (group C), and the visual ideas (groups H to X), which Long Tour took a group at a time, each with a prototype of a few styles to pick from. The postponed idea's trigger, the next playtest, is still to come.
 
 ## Gameplay
 
@@ -75,6 +93,165 @@ From level 5 difficulty rises in a different way each level, one step picked in 
 ### G. After the Phaser port
 21. **POSTPONED** **S** **Rocks scaled when the phone turns.** Today a turn scales every position across and down but keeps each rock's size, and places nothing again, so spice or the player can land on a rock until the next step pushes them off (see Postponed).
 22. **M** **Vision routes that stay right.** A vision's route goes wrong when you make new noise, the device stops beating, you mount or dismount (both draw from the worms' random stream), or the second worm surfaces (it has no route). The port kept these limits and named fixing them as a new idea (`HISTORY.md` 12.3).
+
+## Visual
+Drafted by the agent on 2026-12-23, after the author asked for "as many ideas as possible" to improve the look now that the game is on Phaser, as Long Tour's look was. None is picked yet. They change only the look and the sounds that go with it, never a rule, and each keeps the game's art rules (`README.md` section 4, Art): danger shown by shape and motion, not only colour, and as clear at night as by day. Reduced motion applies to everything that moves: it stays still, or shows its end state. Anything drawn over the whole field (glows, blur, particles by the hundred) needs a frame-cost check on the phone. Words or marks on screen are made up or generic, with no names from the book.
+
+### H. Frame around the play area (`frame.css`)
+26. **S** The dune-wave edge under the top bar drifts slowly sideways, like wind moving sand.
+27. **S** The corner stars turn slowly, and spin once at each level cleared.
+28. **S** Fine sand grains slide along the gold inner rule now and then, as if blown across the frame.
+29. **M** The frame's diamonds light up one by one, spice orange, as the level's spice target fills: the frame becomes a second progress bar.
+30. **S** The frame's gold edge flashes a hot orange when a worm hears you.
+31. **S** The frame cools to blue-grey and silver at night, and back to gold by day.
+32. **S** The frame's edge darkens and roughens on the storm's side as the storm comes close.
+33. **M** Wear on the frame that grows level by level: scratches, chipped diamonds, sand caught in the corners.
+34. **S** Glyph-like made-up patterns cut into the rust between the diamonds, like an old carved border.
+
+### I. Menus and panels (start, pause, settings, game over)
+The panel layout is the shared shell's (`engine/shell.js`) and the same for every game; these change only the look, through this game's `frame.css`.
+
+35. **S** Panels as a weathered map or scroll: torn edges, a faint fold line, a stain of spice in a corner.
+36. **S** A wax-style seal stamped on the start panel, an eight-point star in spice orange.
+37. **M** The start screen: dunes drifting slowly behind the panel, with a worm's ridge passing far off now and then.
+38. **S** Buttons as carved sandstone tiles that press in, with a gold rim on focus.
+39. **S** Settings rows separated by a thin dune-wave rule instead of plain lines.
+40. **S** Game over "Taken by the worm": the panel's edge torn by a ring of teeth marks; "Lost in the storm": the panel half buried in drifting sand.
+41. **M** A run record at game over: levels as a row of diamonds (filled for each cleared), the spice, the time, the near misses as small worm marks.
+42. **S** The best score shown in a gold cartouche, with a glint when it is beaten.
+43. **S** Panel text fades in line by line, like writing appearing on the sand.
+
+### J. HUD
+44. **M** The noise meter as a curved gauge or a row of sound-wave bars that grow and ripple with your steps, instead of a flat bar.
+45. **S** The hearing mark on the meter as a small worm-head icon, so it reads as "the worm hears from here".
+46. **S** The meter shakes slightly and glows hot while the worm hears you (none with reduced motion), alongside the LOUD label.
+47. **S** The level's spice as a row of small spice diamonds that fill as you collect, beside or instead of "5/12".
+48. **S** The level number in a small carved badge at the top right.
+49. **S** A compass-style arrow at the screen's edge pointing to each worm while it is off screen or under the sand (unlike the others, this changes play: it gives away where a worm is, which night and diving now hide).
+50. **S** The joystick as a ring of sand with a smooth stone thumb, the silent ring as a fine dotted line of grains.
+51. **S** The joystick leaves a faint sand ripple where the thumb first lands.
+52. **S** The item buttons with a soft gold glow while usable, and grey cracks over them while dimmed on rock.
+53. **S** The Ride button pulses with the worm's own glow while the chance lasts, so the two read as one.
+54. **S** The status line under the meter slides in and out when it changes, instead of switching at once.
+
+### K. The player
+55. **M** A real top-down figure instead of the disc: a small hooded walker in a cloak, with a clear front.
+56. **S** The figure faces where it walks.
+57. **S** Footprints left in the sand behind you that fade after a few seconds: close and neat while silent, far apart and scuffed while running.
+58. **S** A small puff of sand at each footstep while running, none while walking silently.
+59. **S** The cloak trails and flaps more at a run, hangs still when you stand.
+60. **S** A soft halo or shadow under the player, so you are always easy to find on the sand and at night.
+61. **S** What you carry shows on the figure: a flask at the hip, the device on the back.
+62. **S** While a worm hunts you, a faint pulse of sound rings out from your steps, showing that your noise carries.
+
+### L. The worm
+63. **L** A real worm body instead of the ridge: a long segmented body rising from the sand, its segments following the head, thicker near the head and tapering behind.
+64. **M** A round mouth at its head with rings of teeth, opening wider while it hunts and closing while it roams.
+65. **S** Sand pouring off its back as it surfaces, and a churned furrow it leaves behind that fades.
+66. **S** The sand bulges ahead of a hunting worm, a bow wave that grows with its speed.
+67. **M** Surfacing as an eruption: a crater of sand opens, grains fly up, the body arches out (on the closing warning ring).
+68. **M** Diving as a sweep: the body arches and slides down head first, the sand closing over it.
+69. **S** Under the sand, the small wave becomes a moving hump of sand with grains trickling off it (still only every 1.6 s, as now).
+70. **S** The hunting worm's rings as sound ripples in the sand, spreading out from its head.
+71. **S** A hunting worm's head darkens and its mouth glows a deep orange inside, so a hunt reads at a glance (with the rings, never instead of them).
+72. **S** The second worm drawn a shade darker and longer, with deeper ridges, so the two are told apart by eye as well as by ear.
+73. **S** The worm stuck in water: steam or spray rising from where its body meets the puddle, and the body coiling.
+74. **S** A worm swallowing the device: its mouth closes over it with a burst of steel sparks.
+75. **S** A heat shimmer over the sand around a surfaced worm.
+
+### M. Sand and the world
+76. **M** Real dunes: soft light and shadow sides across the field instead of lines, with crests that catch the light.
+77. **S** Wind ripples on the sand, fine wavy lines that drift slowly with the wind.
+78. **S** Sand grains blowing across the field in thin streams, more as the storm comes close and in a surge.
+79. **M** The sand's colour changes by level: pale gold, deep orange, red-brown, ash grey, so every level looks like a new stretch of desert.
+80. **S** Small details on the sand: bleached bones, half-buried old machinery, dead plants, for variety (no use in play).
+81. **S** Dust devils: small whirls of sand that cross the field now and then (look only).
+82. **M** A far horizon at the top: a line of mountains or a cliff edge behind the storm, fading as the storm covers it.
+83. **S** The field slopes darker toward the edges where the worms surface, as deep sand.
+
+### N. Day, night and light
+84. **M** The sun's angle shown by long shadows from rocks, the worm and the player, falling one way by day.
+85. **S** Heat haze over the day sand: a gentle wavering near the bottom of the field.
+86. **M** Night falls as a dusk: the sand turns orange, then violet, then night blue over the fade, instead of straight to blue.
+87. **S** Stars over the night sand, faint and still; one or two moons as pale discs in a corner.
+88. **S** Moonlight: pale highlights on the dune crests and rock edges at night.
+89. **S** Spice glows softly at night, so it reads as the brightest thing on the sand.
+90. **S** Dawn on the vision card after a night level: the card's backdrop warms from blue to gold.
+
+### O. The storm
+91. **M** A deeper storm band: layers of dust moving at different speeds, darker at the back, lighter at the front.
+92. **S** Lightning flashes inside the storm now and then, brighter in a surge (no flashing with reduced motion, and never a fast strobe).
+93. **S** Grains thrown ahead of the storm's front, landing on the sand.
+94. **S** The sand darkens just ahead of the front, its shadow falling across the field.
+95. **S** The front pulls back with a visible gust when spice pushes it back.
+96. **M** In a surge the whole field tints dusty brown and grains streak across it; in a lull it clears.
+97. **S** Things the storm takes (spice, the flask, the device) are buried with a small swirl, instead of just vanishing.
+
+### P. Spice and rich patches
+98. **S** Spice as a cluster of small glowing grains instead of one disc, with a soft glow.
+99. **S** Spice glints now and then, a tiny star of light.
+100. **S** Spice rises as a small puff of orange dust when it appears.
+101. **S** Picking up spice: grains fly to the HUD's counter, and a short orange sparkle where it lay.
+102. **S** The spice target's last piece flashes brighter, so you know which one clears the level.
+103. **S** Rich patches as a spice blow: a small eruption of orange dust as they appear, and a stain of orange on the sand around them.
+104. **S** Rich patch pieces drift a little and shimmer as they fade, instead of only fading.
+
+### Q. Rocks
+105. **M** Rocks with depth: a lit top, a shadowed side, a shadow cast on the sand, so they stand up out of the sand.
+106. **S** Small stones and gravel scattered around each rock.
+107. **S** Sand drifted against the rocks on the storm's side.
+108. **S** When you step onto rock, a faint safe-ring glows round its edge while a worm hunts you there.
+109. **S** A worm circling a rock leaves a curved furrow round it.
+
+### R. Water and the device
+110. **S** The flask with a cork and a strap, lying on its side, with a small glint.
+111. **S** Pouring: a splash of drops that land and spread into the puddle, instead of the puddle just appearing.
+112. **S** The puddle shrinks and its edge darkens as it dries, with small ripples on its surface.
+113. **S** The device as a tall stake with a ringed head, which hammers visibly on each thump.
+114. **S** Each thump throws up a small puff of sand round the device, beside the ring.
+115. **S** Sound rings from the device as rippling sand, like the worm's hunting rings, so the two read as the same kind of thing (noise in the sand).
+
+### S. Visions
+116. **M** A vision as a ghostly echo: each worm's route drawn as a faint ghost worm moving ahead along it, instead of only dots.
+117. **S** The screen's colours drain toward sepia during a vision, with the haze; everything but the routes and the player.
+118. **S** Fine glowing grains drift slowly upward during a vision.
+119. **S** A ripple across the screen as a vision starts and as it ends.
+120. **S** The route's dots pulse along the route, from the worm's head outward, so the direction is clear at a glance.
+
+### T. Riding
+121. **S** You drawn sitting on the worm's head, holding on, with your cloak flying.
+122. **S** A great spray of sand thrown up on both sides of the ridden worm.
+123. **S** Speed lines in the sand ahead of the ridden worm.
+124. **S** Spice swept up by the ride flies up in a stream to the counter.
+125. **S** The ride's time left as a ring of gold that shrinks round the worm's head, beside the flicker at the end.
+
+### U. The vision card (between levels)
+126. **M** A vision scene behind the card's words: a slow, drawn landscape for each vision line (the desert ahead, dawn over the storm, riders on worms, walkers without rhythm), simple shapes only.
+127. **S** The card's words fade in one line after another.
+128. **S** "Level n cleared" in a carved, gold serif like the frame's title.
+129. **S** What comes next shown with a small icon (moon, wave, flask, device, two worms, storm, eye, rider).
+130. **S** The card's bar as a line of spice diamonds that empty one by one.
+131. **S** The spice total counts up quickly to the run's total.
+
+### V. Hits, deaths and game over
+132. **M** Taken by the worm: the worm's mouth closes over you, the sand caves in, and the screen goes dark from the edges.
+133. **M** Lost in the storm: sand covers the screen from the top, the player fades into the dust.
+134. **S** A near miss: the screen's edge flashes briefly, and the sand spray is bigger.
+135. **S** A slow-motion moment at death (none in tests or with reduced motion).
+136. **S** The game-over shake with sand falling across the screen.
+
+### W. Screen-wide effects
+137. **S** A soft vignette, darker toward the storm's side.
+138. **S** A gentle camera tilt or zoom toward a surfacing worm close by (none with reduced motion).
+139. **S** A film-grain or sand-grain texture over the field, very faint.
+140. **M** Light bloom on spice, the device's rings and the visions (Phaser 4 effects); a frame-cost check on the phone first.
+141. **S** A heat-wave distortion along the field's bottom edge by day.
+
+### X. Milestones and progress
+142. **S** Each level's new feature shown the first time it appears with a short highlight ring round it (the first flask, the first device, the first rich patch).
+143. **S** A star-like flash and a chime-coloured ring at the player when a level is cleared, before the card.
+144. **M** Later levels look harsher: redder sand, more bones, a darker sky, so going deep feels like going further into the desert.
+145. **S** A best-score moment during the run: a gold shimmer across the HUD when you pass your best.
 
 ## Postponed
 
