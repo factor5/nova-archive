@@ -194,7 +194,7 @@ Each game is a folder `games/<slug>/`:
 | `sounds.js` | Sounds and vibration (optional) |
 | `frame.css` | Decorative frame (if `frame` is set) |
 | `README.md` | The game's spec: plot moments, text, design, frame, tuning, difficulty and settings, playtest log, tests |
-| `POSTPONED.md` | Postponed ideas, each with where it came from, why it waits and its return trigger (see below). A game with an `IDEAS.md` (Long Tour) keeps them in its **Postponed** table instead |
+| `POSTPONED.md` | Postponed ideas, each with where it came from, why it waits and its return trigger (see below). A game with an `IDEAS.md` (Long Tour, Spice Run) keeps them in its **Postponed** table instead |
 | `tests/<slug>.feature`, `tests/steps.js` | Game-specific scenarios and steps (Playwright Test, project `game-<slug>`) |
 | `assets/` | Files the game needs, if any |
 

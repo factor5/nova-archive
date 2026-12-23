@@ -1,6 +1,52 @@
 # Spice Run: decision history
 
-The record of how Spice Run's move to Phaser was decided and built: the decisions from the wayfinder map, with links to the tickets that hold the reasons, the build plan and the build notes. Moved here from `README.md` on 2026-12-23, when the Phaser build landed, so the README can describe the game as it is now. The section numbers are the README's, so `README 12.x` in code comments and this record agree; where they differ, the README describes the game as it is.
+The record of how Spice Run was decided and built, for what the README no longer needs in order to describe the game as it is now: the level tasks and their PRs, the polish Q&A, and the move to Phaser (the decisions from the wayfinder map, with links to the tickets that hold the reasons, the build plan and the build notes). Section numbers are the README's where a section has one, so `README 12.x` in code comments and this record agree; where they differ, the README describes the game as it is. Every idea, built or not, is in [`IDEAS.md`](IDEAS.md).
+
+## Levels: the tasks as built
+The level plan's tasks, one PR each, each followed by a phone playtest from the author (in `levels-spec.md` section 4 until 2026-12-23). Design references (2.x) are to `levels-spec.md`. The `state()` fields named in the build notes are the KAPLAY build's test view; since the Phaser build the tests read the simulation's state (`README.md` section 8).
+
+### Done
+| Task | What | PR |
+|---|---|---|
+| 1 | Levels framework: targets, per-level difficulty, vision card, HUD, game-over line | #30 |
+| 2 | Night | #31 |
+| 3 | Rocks | #33 |
+| 4 | Diving, and rocks from level 1 (look under the sand reworked in #35) | #34 |
+| 5 | Level 5: a faster worm | #37 |
+| 6 | Level 6: water and sharper hearing | #38 |
+| 7, part 1 | Level 7: the second worm | #39 |
+| (tool) | Playtest tools: start the run at a chosen level | #40 |
+| 7, part 2 | Level 7: the noise device, and buttons for the water and the device | #42 |
+| 8, part 1 | Level 8: storm waves | #43 |
+| 8, part 2 | Level 8: rich spice patches | #45 |
+| 9, part 1 | Level 9: visions | #47 |
+| 9, part 2 | Level 9: longer hunts | #48 |
+| 10, part 1 | Level 10: riding a worm stuck in the water | #50 |
+| 10, part 2 | Level 10: riding a surfaced worm while silent | #51 |
+
+### Task 8: level 8, storm waves and rich spice patches (agreed 2026-12-01; built)
+- Design `levels-spec.md` 2.10. No extra harder step (2.6). Two PRs, storm waves first, then rich patches, each with its own phone playtest.
+- **Part 1, storm waves:** the surge-and-lull cycle, its warning (wind and front), the card name and the How to play line. Built: `state()` has `waves` and `wave` (`phase`: `steady` before level 8, then `lull`, `warn` or `surge`; `left`: seconds left in the lull and its warning, or in the surge). Tests GM-66 to GM-68 (`README.md` section 8).
+- **Part 2, rich patches:** the patch, its look and sounds. Built: `state()` has `patch` (`pieces`, each `x`, `y`, and `left`, seconds before they are gone). Tests GM-69 to GM-71 (`README.md` section 8): level 7 has no patch; in level 8 one patch appears with 3 to 5 pieces, none on rock or in the storm, each piece picked up counts toward the target, and an untaken patch is gone after it fades (patch at once, short fade, the storm stands still, a worm that never hears you).
+
+### Task 9: level 9, visions and longer hunts (agreed 2026-12-03; built)
+- Design `levels-spec.md` 2.12 (visions) and 2.6 (longer hunts). Two PRs, visions first, then longer hunts, each with its own phone playtest.
+- **Part 1, visions** (built): the trigger, the predicted paths, the slow motion, the haze and drone, the card name and the How to play line. `state()` has `visions` (whether the level has them) and `vision` (null, or the seconds `left`, the current time `scale`, and `paths`, one per worm, each a list of points from its head). The worms draw from their own random stream, so a vision plays them forward from a copy of it and shows the route they really take if they hear nothing new. Tests GM-74 to GM-76 (`README.md` section 8): no vision in level 8; in level 9 a spice starts a vision; game time runs slower in the middle of a vision than after it; a vision shows a route for each worm from its head, which the worms then keep to.
+- **Part 2, longer hunts** (built): the extra search. `state()` has `longer` (whether the level has it) and `searchLeft` on each worm (seconds it still searches, 0 when it is not searching). Searching on the sand it circles the place as round a small rock of radius `searchR` (36, first guess), so its turning sets how close it really keeps. Tests GM-77 and GM-78 (`README.md` section 8): in level 8 a worm that reaches where it heard you roams at once; in level 9 it keeps hunting round that place, nearer it than you, then roams.
+
+### Task 10: level 10, riding the worm (agreed 2026-12-03; built)
+- Design `levels-spec.md` 2.13. No extra harder step (2.6). Two PRs, each with its own phone playtest.
+- **Part 1, riding from the puddle** (built): mounting a worm stuck in the water, the Ride and Dismount buttons, the 10 s ride with its warning, steering and sweeping spice, the storm still deadly and the other worm roaming, the card name and the How to play line (for now without the part 2 clause). Start at level offers level 10. `state()` has `rides` (whether the level has riding), `canRide` (a worm can be mounted now), `ride` (null, or the seconds `left` and the index of the `worm` you ride), and on each worm `ridden` and `dive`. Tests GM-79 to GM-83 (`README.md` section 8).
+- **Part 2, mounting while silent** (built): mounting a surfaced worm close by while you are silent, the full How to play line. Silent means your noise has died away to nothing (it falls slowly after you stop running), so you must be quiet a moment, not only slow; the climb-on range is the same `mountRange`. Test GM-84 (`README.md` section 8).
+- **Tests** (wiring only, never the tuning, 6): no Ride in level 9; in level 10 the Ride button shows next to a stuck worm and mounts it; a ride ends by itself and by Dismount, leaving you on foot and the worm away from you; riding into the storm ends the run; the other worm does not take you while you ride; spice swept up during a ride counts. Part 2 adds: Ride shows next to a surfaced worm only while you are silent.
+
+## 10.4 Polish: near misses and the stats line (agreed 2026-12-02, built)
+Decisions from the author's Q&A for idea 5 (`IDEAS.md`; the surfacing warning was already done). `README.md` 10.4 says how it works now.
+- **What counts as a near miss:** a surfaced worm that is hunting (either worm, from level 7) passes with its head just outside catch range, about 1.5× the catch distance, and you are not caught. It counts once per pass: a new one needs the worm to move clearly away first. It does not count while you stand on rock (you are safe there anyway), nor for a roaming or diving worm, nor for the storm. The exact range is a tuning value, set in playtests.
+- **Feedback:** a sharp hiss of sand with a growl that sweeps past, panned toward the worm; a short vibration; a brief spray of sand at the worm's head (none with reduced motion). No text during play.
+- **Stats line on the game-over screen:** the run's time and its near misses join the level line under the score, for example "Reached level 5 · 3:12 · 4 near misses" (wording a draft until the author approves it). Time is minutes and seconds of play, without the vision cards or pauses. Peak noise was left out: every run reaches full noise, so it would nearly always read 100% (`IDEAS.md`, Dropped).
+- **Shipping:** one PR for both, with one phone playtest round and a playtest log row.
+- **Tests (wiring only, no tuning values):** a close pass by a hunting worm raises the near-miss count; the same pass while you stand on rock does not; the game-over screen shows the time and near-miss count. Built: the state has `nearMisses` and `nearRange`; tests GM-72, GM-73 and GM-50. A near miss counts once the worm, inside the range, moves `nearPast` away from its closest point, so the sound comes just after the closest moment.
 
 ## 12. Architecture: the move to Phaser (decided 2026-12-22, built 2026-12-23)
 Spice Run moves from KAPLAY to Phaser 4, in the three layers of *The Weight of the Living* ([`../doomsday-book/README.md`](../doomsday-book/README.md) section 6, [ADR 0001](../../docs/adr/0001-phaser-and-three-layers.md)). Decided with the author in the wayfinder map [Spice Run on Phaser](https://github.com/factor5/nova-archive/issues/207); each point below links the ticket that holds the reasons. Long Tour's port ([`../forever-war/README.md`](../forever-war/README.md) section 10, map [Long Tour on Phaser](https://github.com/factor5/nova-archive/issues/129)) is the default throughout; this section spells out the whole shape and where Spice Run differs. Sections 1 to 11 describe the released KAPLAY game until the build lands (12.10). Terms as in [`GLOSSARY.md`](GLOSSARY.md): the **vision card** is the break between levels, a **vision** is the level 9 slow motion that shows where the worms are heading.
@@ -8,9 +54,9 @@ Spice Run moves from KAPLAY to Phaser 4, in the three layers of *The Weight of t
 ### 12.1 Why and how far
 - **Why** (author): the same three reasons as Long Tour: testability (rules in a pure simulation with Node tests), the look (Phaser's richer drawing), and one engine (step two of moving every game off KAPLAY).
 - **The full three-layer split:** `sim/`, `scenes/`, `game.js` glue, with Node tests for the simulation.
-- **Port only:** gameplay, tuning, text, sounds, settings and the look stay as in sections 2 to 11; renderer smoothing differences are fine. New ideas go to [`POSTPONED.md`](POSTPONED.md).
+- **Port only:** gameplay, tuning, text, sounds, settings and the look stay as in sections 2 to 11; renderer smoothing differences are fine. New ideas go to the postponed list (then `POSTPONED.md`, now the **Postponed** table of [`IDEAS.md`](IDEAS.md)).
 - **Spice Run only.** Icebreaker stays on KAPLAY, and so does the engine's KAPLAY path.
-- **Out of scope:** one joystick shared with Long Tour in the engine, dropped by the author: "This would tie games and i wont be able to tweak a single game without affecting the others." Spice Run gets its own `input.js` in Long Tour's shape (`POSTPONED.md`, Dropped).
+- **Out of scope:** one joystick shared with Long Tour in the engine, dropped by the author: "This would tie games and i wont be able to tweak a single game without affecting the others." Spice Run gets its own `input.js` in Long Tour's shape (`IDEAS.md`, Dropped, idea 24).
 
 ### 12.2 Layers and files
 - **`sim/`:** pure and seeded, with no Phaser, page or engine, and no wall-clock or timer calls (DI-19). `newRun(seed, {w, h}, {difficulty, level, tuning}) → state`, `step(state, action) → {state, events}`, `canDo(state, action)`, and read-only queries (12.4). Rule numbers, with the difficulty table `D`, are in `sim/tuning.js`.
@@ -27,13 +73,13 @@ Spice Run moves from KAPLAY to Phaser 4, in the three layers of *The Weight of t
 - **The worms' routes** come from the simulation's own worm step run on copies of the worms and of the worms' random stream, as today: no noise, the device and puddle as they are, no player, storm or spice; the ridden worm gets no route. The prediction takes the same scaled step sizes the real ticks will take, so with nothing new happening a route is exactly where the worms go.
 - **Routes live in the state** as `vision.paths`, worked out in the tick that starts the vision (a vision during a vision replaces them), alongside `visionStarted`; cleared when the vision card starts or the run ends.
 - Build note (PR 2): `vision.paths` holds, per worm, its head and then one point `{x, y, under}` per predicted tick (the scenes space the dots by `visionDot`); the ridden worm's entry is `null`. The prediction also follows the level's rising difficulty (`diff`), as the real ticks do. With nothing new happening (a calm storm, you silent) the worms land on their routes exactly, checked in `tests/sim/visions.test.js`.
-- **Today's limits stay:** a route goes wrong when you make new noise, the device stops beating, you mount or dismount (both draw from the worms' stream), or the second worm surfaces (it has no route). Fixing any of them is a new idea for `POSTPONED.md`.
+- **Today's limits stay:** a route goes wrong when you make new noise, the device stops beating, you mount or dismount (both draw from the worms' stream), or the second worm surfaces (it has no route). Fixing any of them is a new idea (`IDEAS.md` idea 22).
 
 ### 12.4 State, actions and events ([ticket](https://github.com/factor5/nova-archive/issues/210), research [what the simulation must carry](https://github.com/factor5/nova-archive/issues/208))
 - **Actions:**
   - `{type: 'tick', move: {x, y, amount}}`: walking, noise, the worms, the storm, spice and every timer run inside it.
   - `pour`, `plant`, `mount`, `dismount`, `goOn`: as Long Tour's `pick`. `canDo(state, action)` says whether one can happen now, the glue sends it only then, and `step` throws otherwise. R sends `dismount` while riding, `mount` otherwise.
-  - `{type: 'resize', w, h}`: **exactly as today**: positions scale across and down separately; rock sizes are not scaled, nothing is placed again, and the storm scales only when above 0. Scaling the rocks is postponed (`POSTPONED.md`).
+  - `{type: 'resize', w, h}`: **exactly as today**: positions scale across and down separately; rock sizes are not scaled, nothing is placed again, and the storm scales only when above 0. Scaling the rocks is postponed (`IDEAS.md` idea 21).
 - **Starting a run:** `newRun` applies the difficulty table `D`, starts at `level` (the playtest setting "Start at level"), lays the `tuning` overrides on top (an unknown key throws), and keeps the merged rule numbers in the state as `tuning`.
 - **State** is plain data, copied on every tick (`step` never changes its input). It holds:
   - `w, h` (shorter side 360) and the merged `tuning`.
