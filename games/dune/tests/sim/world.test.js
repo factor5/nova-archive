@@ -1,33 +1,9 @@
-/* The world (README 12.4): plain data that step never changes, the same run for the same seed and actions, you kept in bounds, and
-   turning the phone exactly as the KAPLAY game: positions scale across and down separately, rock sizes do not, the storm only when
-   above 0. */
+/* The world (README 12.4): you kept in bounds, unknown actions refused, and turning the phone exactly as the KAPLAY game: positions
+   scale across and down separately, rock sizes do not, the storm only when above 0. That step never changes its input, the JSON
+   round-trip and same-seed runs are checked on every tick of the spice seeker (invariants.test.js). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {S, T, SEEDS, AREA, run, calmRun, ticks, play, change, wormsAside, ticksFor, close} from './helpers.js';
-
-const wander = i => ({x: Math.cos(i / 40), y: Math.sin(i / 55), amount: (i % 90) / 90});
-function walk(s, n) {
-  const out = [s];
-  for (let i = 0; i < n && !s.end; i++) { s = S.step(s, {type: 'tick', move: wander(i)}).state; out.push(s); }
-  return out;
-}
-
-test('step never changes its input, and every state survives JSON unchanged', () => {
-  for (const seed of SEEDS.slice(0, 4)) {
-    let s = run(seed, {level: 8});
-    for (let i = 0; i < 600 && !s.end; i++) {
-      const before = JSON.stringify(s);
-      assert.deepEqual(JSON.parse(before), s);
-      const next = S.step(s, {type: 'tick', move: wander(i)}).state;
-      assert.equal(JSON.stringify(s), before);
-      s = next;
-    }
-  }
-});
-
-test('the same seed and actions give the same run', () => {
-  for (const seed of SEEDS.slice(0, 4)) assert.deepEqual(walk(run(seed, {level: 8}), 900).at(-1), walk(run(seed, {level: 8}), 900).at(-1));
-});
 
 test('you stay in bounds whichever way you push', () => {
   for (const [x, y] of [[-1, 0], [1, 0], [0, 1], [Math.SQRT1_2, Math.SQRT1_2]]) {

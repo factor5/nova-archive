@@ -10,13 +10,16 @@
                                             and the share of full speed, 0 to 1
      {type: 'pour'}                         pour the water you carry (not on rock)
      {type: 'plant'}                        plant the device you carry (not on rock)
+     {type: 'mount'}                        climb onto the worm that rideable(state) names (level 10 on)
+     {type: 'dismount'}                     get off the worm you ride
+     {type: 'goOn'}                         go on from the vision card, once it has shown for cardSkipAfter
      {type: 'resize', w, h}                 the play area in world units (shorter side tuning.side), as the KAPLAY game: positions
                                             scale across and down separately; rock sizes are not scaled and nothing is placed again
    After death (state.end) every action throws.
 
-   Built so far (README 12.9, first pull request): one level's rules: noise, the worm, rocks, diving, the storm and its waves, spice
-   and patches, water, the device, near misses, the end and the world. Still to come in the second: the second worm, visions,
-   riding, and clearing a level (the vision card); until then a level goes on past its target.
+   Modes (README 12.4): 'play', or 'card' between levels, where ticks only count the card's time; it ends by itself or on goOn.
+   Visions (README 12.3) are a rule here: every tick is TICK of real time, the vision's own clock and the card's timer move a full
+   tick, everything else moves TICK * timeScale(state).
 
    Two random streams: `rng` for the rules (where worms surface, rocks, spice, flask, device, patch) and `wrng`, the worms' own
    (where a roaming worm heads, how long it stays up or under), so a copy of the worms follows the turns they really take.
@@ -27,14 +30,17 @@ import {stream} from './rng.js';
 export {T as tuning, D};
 
 export const TICK = 1 / 60;   // the simulation moves only in fixed ticks of this many seconds (README 12.3)
-export const ACTION_TYPES = ['tick', 'pour', 'plant', 'resize'];
+export const ACTION_TYPES = ['tick', 'pour', 'plant', 'mount', 'dismount', 'goOn', 'resize'];
 export const EVENT_TYPES = ['spicePicked', 'patchPicked', 'patchAppeared',
   'wormHunts', 'wormDived', 'wormRising', 'wormSurfaced', 'wormStuck', 'nearMiss',
   'flaskTaken', 'poured', 'deviceTaken', 'planted', 'deviceBeat', 'deviceSwallowed', 'deviceEnded',
-  'stormGathers', 'stormSurges', 'died'];
+  'stormGathers', 'stormSurges', 'visionStarted',
+  'mounted', 'rideWarned', 'dismounted', 'levelCleared', 'levelStarted', 'died'];
 export const DEATHS = ['worm', 'storm'];             // what `died` and `end` name in `by`
 export const DEVICE_ENDS = ['swallowed', 'time', 'storm'];   // what `deviceEnded` names in `by`
-export const MODES = ['play'];
+export const RIDE_ENDS = ['button', 'time'];        // what `dismounted` names in `by`
+export const CARD_ENDS = ['tap', 'time'];          // what `levelStarted` names in `by`: a goOn, or the card's time ran out
+export const MODES = ['play', 'card'];
 
 const WORM_SALT = 0x5bd1e995;   // the worms' stream starts from the seed with this mixed in, as in the KAPLAY game
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -57,6 +63,8 @@ export const hasPatch = s => s.level >= 8;
 export const hasVisions = s => s.level >= 9;
 export const huntsLonger = s => s.level >= 9;
 export const hasRide = s => s.level >= 10;
+/* Whether level n brings something new, which the vision card before it names (levels-spec.md section 3): levels 2 to 10. */
+export const news = n => n >= 2 && n <= 10;
 
 /* ---- read-only queries (README 12.4): derived values, never stored in the state ---- */
 /* Spice to collect in this level; the last target repeats. */
@@ -79,13 +87,28 @@ export const wavePhase = s => !hasWaves(s) ? 'steady'
 /* Seconds to the next turn of the storm: to the surge in a lull or its warning, to the next lull in a surge; 0 when steady. */
 export const waveLeft = s => { const p = wavePhase(s); return p === 'steady' ? 0 : p === 'surge' ? s.tuning.stormCycle - s.wave
   : lullLast(s.tuning) - s.wave; };
-/* The speed of time: 1 until visions come (second pull request). */
-export const timeScale = () => 1;
+/* Visions (levels-spec.md 2.12): how far into the slow motion at t seconds of a vision, 0 to 1, eased in and back out. */
+const depthAt = (C, t) => {
+  const e = Math.min(1, t / C.visionEase, (C.visionLast - t) / C.visionEase);
+  return e <= 0 ? 0 : e * e * (3 - 2 * e);
+};
+export const visionDepth = s => s.vision ? depthAt(s.tuning, s.vision.t) : 0;
+/* The speed of time: 1, slowing to visionSlow at a vision's deepest. */
+const scaleAt = (C, t) => 1 - (1 - C.visionSlow) * depthAt(C, t);
+export const timeScale = s => s.vision ? scaleAt(s.tuning, s.vision.t) : 1;
+/* Riding (levels-spec.md 2.13, level 10 on): the index of the worm you can climb onto now, or -1: one stuck at a puddle, or any
+   surfaced worm while you are silent (your noise has died away to nothing), its head within mountRange of you. */
+export const rideable = s => {
+  if (!hasRide(s) || s.ride || s.mode !== 'play' || s.end) return -1;
+  const silent = s.noise <= 0;
+  return s.worms.findIndex(w => (w.stuck > 0 || silent) && w.dive === 'up' && dist(w, s.player) < s.tuning.mountRange);
+};
+export const canRide = s => rideable(s) >= 0;
 /* How far outside a rock's edge a worm's head stays. */
 export const keepOff = C => C.wormR * 0.7;
 /* The highest a roaming worm heads for: a little below the storm's front. */
 export const roamTop = s => Math.max(s.storm, 0) + 40;
-const canUse = s => s.mode === 'play' && !s.end && !onRock(s);
+const canUse = s => s.mode === 'play' && !s.end && !s.ride && !onRock(s);
 
 /* ---- starting a run ---- */
 export function newRun(seed, {w, h} = {}, {difficulty, level = 1, tuning = {}} = {}) {
@@ -99,6 +122,7 @@ export function newRun(seed, {w, h} = {}, {difficulty, level = 1, tuning = {}} =
     w, h, tuning: C, difficulty,
     rng: seed >>> 0, wrng: (seed ^ WORM_SALT) >>> 0,
     mode: 'play', end: null,         // after death: {by}
+    card: null,                      // in 'card': {t: seconds it has shown, last: seconds it lasts}
     tick: 0,                         // ticks run
     t: 0, levelT: 0,                 // the run's time and the time in this level, in game seconds
     level, levelSpice: 0, score: 0,  // the score is the run's spice
@@ -106,11 +130,13 @@ export function newRun(seed, {w, h} = {}, {difficulty, level = 1, tuning = {}} =
     storm: C.stormStart, wave: 0,    // the storm's front (y, it comes in from the top); the time into its cycle (level 8 on)
     rocks: [],                       // {x, y, r}
     spice: [], respawn: [],          // spice {x, y}; seconds until each taken spice comes back
-    worms: [],                       // worms[0] from the start of every level
+    worms: [],                       // worms[0] from the start of every level, worms[1] from worm2At in level 7 on
     flask: null, carried: false, puddle: null,           // flask {x, y}; puddle {x, y, t: seconds before it dries up}
     device: null, carriedDevice: false, beacon: null,    // device {x, y}; beacon, the planted device {x, y, t: seconds it beats, beat: to its next thump}
     patchT: null, patch: null,       // when this level's patch is due (level time); patch {pieces: [{x, y}], t: seconds before untaken pieces go}
     nearMisses: 0,
+    vision: null,                    // {t: seconds it has shown, paths: per worm its route, [{x, y, under}] a tick apart, null for the ridden worm}
+    ride: null,                      // {worm: index, t: seconds left, warned: whether rideWarned has come}
   };
   startLevel(s);
   return s;
@@ -131,17 +157,20 @@ function startLevel(s) {
   s.patch = null; s.patchT = hasPatch(s) ? r.range(C.patchAt[0], C.patchAt[1]) : null;
 }
 
-/* A worm surfaces at a random point on the left, right or bottom edge (the storm holds the top), well away from you: it tries for
-   wormStartAway of room, else takes the point with the most. */
-function wormStart(s, r) {
+/* A worm surfaces at a random point on the left, right or bottom edge (the storm holds the top), well away from you and, for the
+   second worm, from the first: it tries for that much room, else takes the point with the most. The second worm (levels-spec.md
+   2.10) is a little slower (worm2Slow). */
+function wormStart(s, r, second = false) {
   const C = s.tuning, P = s.player, W = s.w, H = s.h;
+  const far = second ? Math.max(C.wormStartAway, Math.min(W, H) * 0.6) : C.wormStartAway;
   let best = null;
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < (second ? 24 : 12); i++) {
     const side = Math.floor(r.float() * 3);
     const p = side === 0 ? {x: 0, y: r.range(H * 0.35, H)} : side === 1 ? {x: W, y: r.range(H * 0.35, H)} : {x: r.range(0, W), y: H};
     p.d = dist(p, P);
+    if (second) for (const o of s.worms) p.d = Math.min(p.d, dist(p, o));
     if (!best || p.d > best.d) best = p;
-    if (p.d >= C.wormStartAway) break;
+    if (p.d >= far) break;
   }
   const tx = r.range(W * 0.2, W * 0.8), ty = r.range(H * 0.45, H * 0.85);
   return {
@@ -154,7 +183,7 @@ function wormStart(s, r) {
     stuck: 0,                        // seconds still stuck at a puddle
     search: 0,                       // seconds it still searches where it heard you (level 9 on)
     nearArmed: true, nearBest: null, // near misses: whether this pass can count one, and its closest distance so far
-    second: false, slow: 1,          // the second worm is a little slower (worm2Slow)
+    second, slow: second ? C.worm2Slow : 1,
   };
 }
 
@@ -256,8 +285,11 @@ function why(s, a) {
     const m = a.move;
     return m && isNum(m.x) && isNum(m.y) && isNum(m.amount) ? null : 'move';
   }
-  if (a.type === 'pour') return !s.carried ? 'nothing to pour' : canUse(s) ? null : 'on rock';
-  if (a.type === 'plant') return !s.carriedDevice ? 'nothing to plant' : canUse(s) ? null : 'on rock';
+  if (a.type === 'pour') return !s.carried ? 'nothing to pour' : canUse(s) ? null : 'not now';
+  if (a.type === 'plant') return !s.carriedDevice ? 'nothing to plant' : canUse(s) ? null : 'not now';
+  if (a.type === 'mount') return canRide(s) ? null : 'no worm to ride';
+  if (a.type === 'dismount') return s.ride ? null : 'not riding';
+  if (a.type === 'goOn') return s.mode === 'card' && s.card.t >= s.tuning.cardSkipAfter ? null : 'no card to leave';
   if (a.type === 'resize') return area(a.w, a.h) ? null : 'area';
   return 'type';
 }
@@ -271,6 +303,9 @@ export function step(state, action) {
   if (action.type === 'tick') tick(s, action.move, ev);
   else if (action.type === 'pour') pour(s, ev);
   else if (action.type === 'plant') plant(s, ev);
+  else if (action.type === 'mount') mount(s, ev);
+  else if (action.type === 'dismount') dismount(s, 'button', ev);
+  else if (action.type === 'goOn') nextLevel(s, 'tap', ev);
   else resize(s, action.w, action.h);
   return {state: s, events: ev};
 }
@@ -302,6 +337,7 @@ function resize(s, w, h) {
   if (s.patch) for (const q of s.patch.pieces) fit(q, 10);
   for (const o of s.rocks) { o.x *= sx; o.y *= sy; }
   for (const wm of s.worms) { fit(wm, 0); wm.tx *= sx; wm.ty *= sy; wm.rx *= sx; wm.ry *= sy; }
+  if (s.vision) for (const path of s.vision.paths) if (path) for (const q of path) { q.x *= sx; q.y *= sy; }
   if (s.storm > 0) s.storm *= sy;
 }
 
@@ -314,8 +350,99 @@ function deviceGone(s, by, ev) {
 }
 
 function die(s, by, ev) {
-  s.end = {by};
+  s.end = {by}; s.vision = null; s.ride = null;
   ev.push({type: 'died', by});
+}
+
+/* ---- riding the worm (levels-spec.md 2.13, level 10 on) ---- */
+
+/* You sit on its head: it stops being stuck, roams, and the other worm loses you (unless the device draws it). */
+function mount(s, ev) {
+  const C = s.tuning, P = s.player, i = rideable(s), w = s.worms[i];
+  s.ride = {worm: i, t: C.rideLast, warned: false};
+  w.stuck = 0; w.state = 'roam'; w.search = 0; w.speed = C.rideSpeed * C.rideIdle; w.orbit = 0;
+  P.x = clamp(w.x, C.playerR, s.w - C.playerR); P.y = clamp(w.y, C.playerR, s.h - C.playerR); s.noise = 0;
+  const wr = stream(s, 'wrng');
+  s.worms.forEach((o, j) => {
+    if (j !== i && !o.stuck && !s.beacon && o.state === 'hunt') { o.state = 'roam'; o.search = 0; roamTo(s, o, wr); }
+  });
+  ev.push({type: 'mounted', worm: i, x: w.x, y: w.y});
+}
+
+/* By the button or when the ride's time is up: it dives and drops you where you are, in silence, and heads for the place, of a few,
+   furthest from you, roaming, having lost you. */
+function dismount(s, by, ev) {
+  const C = s.tuning, P = s.player, i = s.ride.worm, w = s.worms[i], wr = stream(s, 'wrng');
+  s.ride = null; s.noise = 0;
+  w.dive = 'sink'; w.diveT = C.diveSink; w.state = 'roam'; w.search = 0;
+  let best = null;
+  for (let k = 0; k < 8; k++) { roamTo(s, w, wr); const d = Math.hypot(w.tx - P.x, w.ty - P.y); if (!best || d > best.d) best = {d, x: w.tx, y: w.ty}; }
+  w.tx = best.x; w.ty = best.y;
+  ev.push({type: 'dismounted', worm: i, by, x: P.x, y: P.y});
+}
+
+/* The joystick steers the ridden worm: it never stops (rideIdle with the joystick let go), cannot go onto rock, and carries you. */
+function rideStep(s, move, dt, ev) {
+  const C = s.tuning, P = s.player, w = s.worms[s.ride.worm], amount = clamp(move.amount, 0, 1);
+  if (amount > 0) { const turn = C.rideTurn * dt; w.dir += clamp(ang(Math.atan2(move.y, move.x) - w.dir), -turn, turn); }
+  const want = C.rideSpeed * (C.rideIdle + (1 - C.rideIdle) * amount);
+  w.speed = want > w.speed ? Math.min(want, w.speed + C.rideAccel * dt) : Math.max(want, w.speed - C.rideAccel * dt);
+  w.x = clamp(w.x + Math.cos(w.dir) * w.speed * dt, C.playerR, s.w - C.playerR);
+  w.y = clamp(w.y + Math.sin(w.dir) * w.speed * dt, C.playerR, s.h - C.playerR);
+  offRock(s, w);
+  P.x = clamp(w.x, C.playerR, s.w - C.playerR); P.y = clamp(w.y, C.playerR, s.h - C.playerR);
+  s.noise = 0;
+  s.ride.t -= dt;
+  if (!s.ride.warned && s.ride.t <= C.rideWarn) { s.ride.warned = true; ev.push({type: 'rideWarned', worm: s.ride.worm}); }
+}
+
+/* ---- levels and the vision card (levels-spec.md 2.1 to 2.3) ---- */
+
+/* The level's target is reached: the card shows (longer if the next level brings something new); it ends a ride and a vision. */
+function clearLevel(s, ev) {
+  const C = s.tuning;
+  s.vision = null; s.ride = null;
+  s.mode = 'card'; s.card = {t: 0, last: C.cardSeconds + (news(s.level + 1) ? C.cardPerNews : 0)};
+  ev.push({type: 'levelCleared', level: s.level});
+}
+
+/* The next level: the storm back at its start, the worm resurfaces at an edge away from you, new rocks and spice; you stay where
+   you are, in silence. Nothing unused carries over. */
+function nextLevel(s, by, ev) {
+  s.mode = 'play'; s.card = null; s.level++;
+  startLevel(s);
+  ev.push({type: 'levelStarted', level: s.level, by});
+}
+
+/* ---- visions (levels-spec.md 2.12, level 9 on) ---- */
+
+/* The worms' routes over the next visionAhead seconds of game time, as if they heard nothing new: copies of the worms and of the
+   worms' stream go through the worms' own step, with the device and the puddle as they are, and no player, storm or spice. Each
+   predicted tick takes the step the real tick will take (the slow motion's curve and the level's rising difficulty are known), so
+   with nothing new happening a route is exactly where the worms go. The ridden worm goes where you steer it: no route. */
+function predict(s) {
+  const C = s.tuning, r = stream({wrng: s.wrng}, 'wrng'), worms = structuredClone(s.worms), riding = s.ride ? s.ride.worm : -1;
+  const env = {
+    noise: 0, beacon: s.beacon && {x: s.beacon.x, y: s.beacon.y}, puddle: s.puddle && {x: s.puddle.x, y: s.puddle.y}, r, emit() {},
+    trap() { env.puddle = null; },
+    swallow() { env.beacon = null; for (const w of worms) if (!w.stuck) { w.state = 'roam'; w.search = 0; roamTo(s, w, r); } },
+  };
+  const at = w => ({x: w.x, y: w.y, under: w.dive !== 'up'});
+  const paths = worms.map((w, i) => i === riding ? null : [at(w)]);
+  let vt = 0, ahead = 0, levelT = s.levelT;
+  while (ahead < C.visionAhead - 1e-9) {
+    vt += TICK;
+    const dt = TICK * (vt < C.visionLast ? scaleAt(C, vt) : 1);
+    ahead += dt; levelT += dt;
+    const d = diff({level: s.level, levelT, tuning: C});
+    worms.forEach((w, i) => { if (i !== riding) { wormStep(s, i, w, dt, d, env); paths[i].push(at(w)); } });
+  }
+  return paths;
+}
+
+function startVision(s, ev) {
+  s.vision = {t: 0, paths: predict(s)};
+  ev.push({type: 'visionStarted'});
 }
 
 /* ---- the worms ---- */
@@ -385,7 +512,7 @@ function wormStep(s, i, w, dt, d, env) {
   if (w.stuck > 0) { w.stuck -= dt; w.search = 0; if (w.stuck <= 0) { w.stuck = 0; w.state = 'roam'; roamTo(s, w, env.r); } }
   // while the device beats (levels-spec.md 2.9) it goes for the device and does not hear you
   else if (beacon) { w.state = 'hunt'; w.search = 0; w.tx = beacon.x; w.ty = beacon.y; }
-  else if (noise > heardAt) {
+  else if (!s.ride && noise > heardAt) {
     if (w.state !== 'hunt') env.emit({type: 'wormHunts', worm: i, x: P.x, y: P.y});
     w.state = 'hunt'; w.search = 0; w.tx = P.x; w.ty = P.y;
   }
@@ -423,7 +550,8 @@ function wormStep(s, i, w, dt, d, env) {
   }
   // a surfaced worm whose head reaches the beating device swallows it
   if (env.beacon && w.dive === 'up' && !w.stuck && Math.hypot(w.x - env.beacon.x, w.y - env.beacon.y) < C.wormR + C.deviceR) env.swallow(i);
-  return w.dive === 'up' && !w.stuck && dist(w, P) < C.wormR + C.playerR && !onRock(s);
+  // while you ride a worm (level 10 on) the other cannot take you
+  return !s.ride && w.dive === 'up' && !w.stuck && dist(w, P) < C.wormR + C.playerR && !onRock(s);
 }
 
 /* The worm cannot go onto rock: if its turn was too wide, it slides along the edge. */
@@ -450,16 +578,31 @@ function nearStep(s, i, w, ev) {
 /* ---- a tick ---- */
 function tick(s, move, ev) {
   const C = s.tuning, P = s.player, r = stream(s, 'rng');
+  s.tick++;
+  // the vision card: only its own time counts, a full tick; it ends by itself
+  if (s.mode === 'card') { s.card.t += TICK; if (s.card.t >= s.card.last) nextLevel(s, 'time', ev); return; }
+  // a vision runs in real time and slows everything else
+  if (s.vision) { s.vision.t += TICK; if (s.vision.t >= C.visionLast) s.vision = null; }
   const dt = TICK * timeScale(s);
-  s.tick++; s.t += dt; s.levelT += dt;
+  s.t += dt; s.levelT += dt;
   const d = diff(s);
 
-  // you: noise follows speed; slow walking is silent
-  const amount = clamp(move.amount, 0, 1), sp = C.maxSpeed * amount;
-  P.x = clamp(P.x + move.x * sp * dt, C.playerR, s.w - C.playerR);
-  P.y = clamp(P.y + move.y * sp * dt, C.playerR, s.h - C.playerR);
-  const loud = Math.pow(clamp((amount - C.quietBelow) / (1 - C.quietBelow), 0, 1), 1.2);
-  s.noise = loud > s.noise ? Math.min(loud, s.noise + C.noiseUp * dt) : Math.max(loud, s.noise - C.noiseDown * dt);
+  if (s.ride) rideStep(s, move, dt, ev);   // riding, the joystick steers the worm and you sit on its head, silent
+  else {
+    // you: noise follows speed; slow walking is silent
+    const amount = clamp(move.amount, 0, 1), sp = C.maxSpeed * amount;
+    P.x = clamp(P.x + move.x * sp * dt, C.playerR, s.w - C.playerR);
+    P.y = clamp(P.y + move.y * sp * dt, C.playerR, s.h - C.playerR);
+    const loud = Math.pow(clamp((amount - C.quietBelow) / (1 - C.quietBelow), 0, 1), 1.2);
+    s.noise = loud > s.noise ? Math.min(loud, s.noise + C.noiseUp * dt) : Math.max(loud, s.noise - C.noiseDown * dt);
+  }
+
+  // the second worm (levels-spec.md 2.10) surfaces worm2At seconds into the level
+  if (hasTwo(s) && s.worms.length < 2 && s.levelT >= C.worm2At) {
+    const w = wormStart(s, r, true);
+    s.worms.push(w);
+    ev.push({type: 'wormSurfaced', worm: 1, x: w.x, y: w.y});
+  }
 
   // the worms: each hears and moves on its own; the first to reach the puddle or the device uses it up for the others
   const env = {
@@ -467,8 +610,9 @@ function tick(s, move, ev) {
     trap(i) { const p = s.puddle; s.puddle = null; env.puddle = null; ev.push({type: 'wormStuck', worm: i, x: p.x, y: p.y}); },
     swallow(i) { const b = s.beacon; ev.push({type: 'deviceSwallowed', worm: i, x: b.x, y: b.y}); deviceGone(s, 'swallowed', ev); env.beacon = null; },
   };
-  for (let i = 0; i < s.worms.length; i++) if (wormStep(s, i, s.worms[i], dt, d, env)) return die(s, 'worm', ev);
-  s.worms.forEach((w, i) => nearStep(s, i, w, ev));
+  const riding = s.ride ? s.ride.worm : -1;
+  for (let i = 0; i < s.worms.length; i++) if (i !== riding && wormStep(s, i, s.worms[i], dt, d, env)) return die(s, 'worm', ev);
+  if (!s.ride) s.worms.forEach((w, i) => nearStep(s, i, w, ev));
 
   // water (levels-spec.md 2.9): pick up the flask by walking over it; the storm takes it, and the puddle dries up
   if (s.flask && s.flask.y < s.storm) s.flask = null;
@@ -496,17 +640,24 @@ function tick(s, move, ev) {
   }
   s.storm += C.stormSpeed * d * surge * dt;
   if (P.y - C.playerR < s.storm) return die(s, 'storm', ev);
+  if (s.ride && s.ride.t <= 0) dismount(s, 'time', ev);
 
-  // spice: each pushes the storm back, never past its start, and comes back somewhere else after respawn; the storm takes spice too
+  // spice: each pushes the storm back, never past its start, and comes back somewhere else after respawn; the storm takes spice too.
+  // Reaching the level's target clears it (the card); from level 9 every visionEvery-th spice of a level brings a vision.
+  // Riding, the worm's wide head sweeps up spice within rideSweep; on foot you pick it up within pickup.
+  const reach = s.ride ? C.rideSweep : C.pickup;
   const take = (p, type) => {
     s.score++; s.levelSpice++;
     ev.push({type, x: p.x, y: p.y});
     s.storm = Math.max(C.stormStart, s.storm - C.stormPush);
+    if (s.levelSpice >= target(s)) { clearLevel(s, ev); return true; }
+    if (hasVisions(s) && s.levelSpice % C.visionEvery === 0) startVision(s, ev);
+    return false;
   };
   for (let i = s.spice.length - 1; i >= 0; i--) {
     const p = s.spice[i];
     if (p.y < s.storm) { s.spice.splice(i, 1); s.respawn.push(C.respawn); continue; }
-    if (dist(p, P) < C.pickup) { s.spice.splice(i, 1); s.respawn.push(C.respawn); take(p, 'spicePicked'); }
+    if (dist(p, P) < reach) { s.spice.splice(i, 1); s.respawn.push(C.respawn); if (take(p, 'spicePicked')) return; }
   }
   // the rich patch (levels-spec.md 2.10): appears when due; each piece is one spice and is not replaced; untaken pieces are gone
   // after patchLast, and the storm takes any it reaches
@@ -517,7 +668,7 @@ function tick(s, move, ev) {
     for (let i = pc.length - 1; i >= 0; i--) {
       const q = pc[i];
       if (q.y < s.storm) { pc.splice(i, 1); continue; }
-      if (dist(q, P) < C.pickup) { pc.splice(i, 1); take(q, 'patchPicked'); }
+      if (dist(q, P) < reach) { pc.splice(i, 1); if (take(q, 'patchPicked')) return; }
     }
     if (s.patch.t <= 0 || !pc.length) s.patch = null;
   }
