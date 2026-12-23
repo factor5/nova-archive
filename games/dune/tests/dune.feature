@@ -346,6 +346,14 @@ Feature: Spice Run (Dune)
     When I walk onto a nearby rock and stay there while the worm hunts me
     Then the worm came within the near-miss range of me on the rock, and no near miss was counted there
 
+  @GM-128
+  Scenario: The player faces the way it last moved and leaves footprints on foot
+    Given I am playing "Spice Run" fast from level 1 with a worm that never hears me and never dives
+    When I walk right with the arrow keys
+    Then the player faces right and has left footprints
+    When I walk up with the arrow keys, then stand still
+    Then the player still faces up
+
   @GM-74
   Scenario: Level 8 has no visions; in level 9 a spice brings a vision
     Given I am playing "Spice Run" fast from level 8 with a vision at every spice and still worms
@@ -412,6 +420,8 @@ Feature: Spice Run (Dune)
     And the sound log includes "ride, vibrate:ride"
     When I steer the worm to the nearest spice
     Then the spice counted while I still ride
+    When I steer the worm down
+    Then I face the worm's way and have left no footprints since I climbed on
     When I tap the "dismount" button
     Then I am on foot and the worm I rode is going under the sand
 
@@ -467,6 +477,7 @@ Feature: Spice Run (Dune)
     And a run lasts 2 to 5 minutes
     And the vision card between levels is easy to read and does not stay too long
     And at night the player, the spice and the noise meter are easy to read, and the worm is harder to see but still noticeable
+    And the hooded walker's front is clear at a glance by day and at night, it turns smoothly, its footprints, puffs and cloak show how fast I move, and it plays as smoothly as the disc did
     And rocks are easy to tell from the sand by day and at night, and it is clear that the worm cannot reach me on them
     And from level 3 I can follow the worm under the sand (the small wave above it and its rumble), and the ring warns me in time before it comes up
     And from level 5 the hunting worm feels faster, hard but still fair

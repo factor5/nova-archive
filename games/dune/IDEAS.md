@@ -30,7 +30,7 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 | H (26 to 34), frame | Not picked yet |
 | I (35 to 43), menus and panels | Not picked yet |
 | J (44 to 54), HUD | Not picked yet |
-| K (55 to 62), the player | 55 to 60 decided 2026-12-23 (`README.md` 10.5), build next; 61 and 62 dropped |
+| K (55 to 62), the player | 55 to 60 built 2026-12-23 (`README.md` 10.5); 61 and 62 dropped |
 | L (63 to 75), the worm | Not picked yet |
 | M (76 to 83), sand and the world | Not picked yet |
 | N (84 to 90), day, night and light | Not picked yet |
@@ -45,7 +45,7 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 | W (137 to 141), screen-wide effects | Not picked yet |
 | X (142 to 145), milestones and progress | Not picked yet |
 
-Next is not decided; each new level or feature starts with the author's Q&A. The player's look (55 to 60) is decided and waits for its build. Open candidates: ripening spice (20), a harder step for a level after 10 (group C), and the visual ideas (groups H to X), which Long Tour took a group at a time, each with a prototype of a few styles to pick from. The postponed idea's trigger, the next playtest, is still to come.
+Next is not decided; each new level or feature starts with the author's Q&A. The player's look (55 to 60) is built and waits for the author's phone playtest. Open candidates: ripening spice (20), a harder step for a level after 10 (group C), and the visual ideas (groups H to X), which Long Tour took a group at a time, each with a prototype of a few styles to pick from. The postponed idea's trigger, the next playtest, is still to come.
 
 ## Gameplay
 
@@ -135,12 +135,12 @@ The panel layout is the shared shell's (`engine/shell.js`) and the same for ever
 54. **S** The status line under the meter slides in and out when it changes, instead of switching at once.
 
 ### K. The player
-55. **M** A real top-down figure instead of the disc: a small hooded walker in a cloak, with a clear front.
-56. **S** The figure faces where it walks.
-57. **S** Footprints left in the sand behind you that fade after a few seconds: close and neat while silent, far apart and scuffed while running.
-58. **S** A small puff of sand at each footstep while running, none while walking silently.
-59. **S** The cloak trails and flaps more at a run, hangs still when you stand.
-60. **S** A soft halo or shadow under the player, so you are always easy to find on the sand and at night.
+55. **DONE** **M** A real top-down figure instead of the disc: a small hooded walker in a cloak, with a clear front. Built: a painted, slim hooded walker (`README.md` 10.5).
+56. **DONE** **S** The figure faces where it walks.
+57. **DONE** **S** Footprints left in the sand behind you that fade after a few seconds: close and neat while silent, far apart and scuffed while running.
+58. **DONE** **S** A small puff of sand at each footstep while running, none while walking silently.
+59. **DONE** **S** The cloak trails and flaps more at a run, hangs still when you stand.
+60. **DONE** **S** A soft halo or shadow under the player, so you are always easy to find on the sand and at night. Built as the shadow alone, no halo (author, 2026-12-23).
 
 ### L. The worm
 63. **L** A real worm body instead of the ridge: a long segmented body rising from the sand, its segments following the head, thicker near the head and tapering behind.

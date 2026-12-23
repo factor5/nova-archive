@@ -11,6 +11,10 @@ export const C={
   visionDot:9,        // units between the dots of a vision's route
   trailStep:5,        // units between the points of a worm's trail
   shakeTime:0.35, shakePx:8,   // the game-over shake: seconds, and its widest swing in CSS pixels
+  // the player's look (README 10.5), first guesses from the prototype: the figure's size (1 = about 24 units long, 12 wide), how
+  // fast it turns to face where it moves (seconds), the footprints' strides walking silently and running and how long they take to
+  // fade, the puffs' life (from, to) in seconds
+  figSize:1, turn:0.1, strideWalk:5.5, strideRun:12, printFade:2, puffLife:[0.45, 0.65],
   galeSettle:0.6,     // seconds the storm's gale (its look and wind) takes to settle after a surge
   stripeSpeed:30, surgeStripes:2.5,   // units per second the storm's stripes move, and how many times faster in a surge
   // buttons on screen for the water, the device, Ride and Dismount (levels-spec.md 2.11), radius in CSS pixels

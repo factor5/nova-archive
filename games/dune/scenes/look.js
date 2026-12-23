@@ -20,6 +20,13 @@ export const COL = {
   btn: rgb(40, 24, 12),
   // visions: an amber haze at the screen's edges; each worm's route in its own shade (gold, then rose), with a dark rim for the day sand
   haze: rgb(236, 150, 48), vision: [rgb(255, 206, 96), rgb(255, 150, 186)],
+  // the player, a hooded walker (README 10.5): a dusty grey-tan cloak by day, its shade, its lit side, the darker hem, the face's
+  // opening; at night (the *Night colours) cooler and darker, a moonlit blue-grey with a pale moonlight edge (moon)
+  cloak: rgb(176, 168, 156), cloakShade: rgb(92, 84, 76), cloakLit: rgb(220, 214, 204), hem: rgb(138, 128, 116), face: rgb(34, 26, 20),
+  cloakNight: rgb(112, 116, 142), cloakShadeNight: rgb(46, 46, 68), cloakLitNight: rgb(178, 188, 216), hemNight: rgb(84, 86, 112),
+  faceNight: rgb(20, 18, 32), moon: rgb(206, 220, 255),
+  // footprints: the dent and its lit lip, by day and on the night sand; the puffs of sand kicked up at a run
+  dent: rgb(170, 134, 88), lip: rgb(238, 214, 168), dentNight: rgb(26, 24, 44), lipNight: rgb(84, 80, 112), puff: rgb(232, 206, 158),
 };
 
 /* Colour a to b by f (0 to 1). */
