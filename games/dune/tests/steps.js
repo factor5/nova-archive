@@ -124,6 +124,28 @@ Given(/^the player has moved left since the turn$/, async ({ env }) => {
   ok(x < env.x0 - 10, env.x0, x);
 });
 
+// ---------------------------------------------------------------- the player's look (README 10.5): only that it follows how you
+// move (the facing, footprints on foot and none while riding), never its sizes or timings
+/** The turn from angle a to b, -PI to PI. */
+const angleTo = (a, b) => ((b - a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+const FACING = { right: 0, up: -Math.PI / 2 };
+
+Given(/^I walk (right|up) with the arrow keys(, then stand still)?$/, async ({ env }, d, stand) => {
+  const s0 = await state(env), key = d === 'right' ? 'ArrowRight' : 'ArrowUp';
+  env.steps0 = s0.look.steps;
+  await env.page.keyboard.down(key);
+  await frames(env, 30);
+  await env.page.keyboard.up(key);
+  if (stand) await frames(env, 30);
+});
+
+Given(/^the player (?:still )?faces (right|up)( and has left footprints)?$/, async ({ env }, d, prints) => {
+  const s = await state(env);
+  ok(alive(s), s.end);
+  ok(Math.abs(angleTo(s.look.facing, FACING[d])) < 0.3, d, s.look);
+  if (prints) ok(s.look.steps > env.steps0, env.steps0, s.look);
+});
+
 // ---------------------------------------------------------------- a run
 Given(/^I wait for the run to end$/, async ({ env, $testInfo }) => {
   $testInfo.slow(); // the rest of the run at test speed
@@ -1004,6 +1026,22 @@ Given(/^I ride the worm that was stuck, sitting on its head$/, async ({ env }) =
   ok(!stuck(w) && !under(w), w);
   expect(s.buttons.map(b => b.id)).toEqual(['dismount']);
   env.rode = s.ride.worm;
+  env.steps0 = s.look.steps;
+});
+
+Given(/^I steer the worm down$/, async ({ env }) => {
+  env.dir0 = (await state(env)).worms[env.rode].dir;
+  await env.page.keyboard.down('ArrowDown');
+  await frames(env, 30);
+  await env.page.keyboard.up('ArrowDown');
+});
+
+Given(/^I face the worm's way and have left no footprints since I climbed on$/, async ({ env }) => {
+  const s = await state(env), w = s.worms[env.rode];
+  ok(!!s.ride && Math.abs(angleTo(env.dir0, w.dir)) > 0.5, env.dir0, w.dir);   // the worm turned, so the figure has a new way to face
+  ok(s.look.steps === env.steps0, env.steps0, s.look);
+  // the figure turns smoothly, so it may lag a turning worm a little (not a check of how fast it turns)
+  ok(Math.abs(angleTo(s.look.facing, w.dir)) < 0.6, s.look, w.dir);
 });
 
 Given(/^I steer the worm to the nearest spice$/, async ({ env }) => {

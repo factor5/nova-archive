@@ -73,6 +73,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
     storm: storm.update(s),
     events: [],     // each frame's events, in order, for the world (near-miss sprays, the game-over shake); it takes them
     dark: 0,        // how far night has fallen, from the world (the HUD's colours follow it)
+    look: null,     // the player's look, from the world: {facing (radians), steps (footprints laid this run)}, for the tests
     fit: cam => fit(cam),
     buttons,
     joystick: () => (playing ? input.joystick() : null),
@@ -132,14 +133,14 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
       if (p === 'over') input.release();
     },
     /* For the tests (README 12.7): the simulation's state, the queries the steps read under their names, the buttons and the view
-       in CSS pixels, and the run's input and drawing options. */
+       in CSS pixels, the run's input and drawing options, and the player's look from the world (its facing and footprints). */
     state: () => ({
       ...s,
       onRock: S.onRock(s), hearAt: S.hearAt(s), target: S.target(s), nearRange: S.nearRange(s), canRide: S.canRide(s),
       wavePhase: S.wavePhase(s), timeScale: S.timeScale(s), visionDepth: S.visionDepth(s),
       night: S.night(s), faster: S.faster(s), sharper: S.sharper(s), hasTwo: S.hasTwo(s), hasWaves: S.hasWaves(s),
       hasVisions: S.hasVisions(s), huntsLonger: S.huntsLonger(s), hasRide: S.hasRide(s),
-      buttons: buttons(), view: viewSize(), options: {ring, mark, side, joyR: input0.joyR},
+      buttons: buttons(), view: viewSize(), options: {ring, mark, side, joyR: input0.joyR}, look: view.look,
     }),
     destroy() {
       input.destroy();

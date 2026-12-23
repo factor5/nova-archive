@@ -4,10 +4,15 @@
    the puddle and device radii, the sink and warning-ring times) come from the state's tuning, look numbers from tuning.js. The camera
    shows the world with its shorter side 360 units (the engine's fit()); lines and sizes are in world units, as in the KAPLAY game.
    Look state lives here, never in the simulation: the night's fade, the worms' trails (built from their positions each frame), the
-   rocks' outlines and the dune lines (the scenes' own seeded randomness), and the game-over shake. */
+   rocks' outlines and the dune lines (the scenes' own seeded randomness), the game-over shake, and the player's facing, footprints and
+   puffs (figure.js, worked out from how the player moves). The player is a painted figure in a canvas texture of its own, between
+   the world's Graphics and the storm's (README 10.5). */
 import * as S from '../sim/index.js';
 import {C as LOOK} from '../tuning.js';
 import {COL, mix, circle, rect, line, path, poly, diamond, drawFlask, drawDevice, drawWormHead} from './look.js';
+import {walker, track, drawPrints, drawPuffs, paintFigure, FIG_BOX} from './figure.js';
+
+let figures = 0;   // each world scene's figure texture gets its own key (Play again adds a new scene before the old one is gone)
 
 
 /* The scenes' own seeded randomness (mulberry32), apart from the simulation's streams: looks never change a rule. */
@@ -58,6 +63,12 @@ export function worldScene(Phaser, view) {
       const rnd = this.rnd;
       this.dunes = Array.from({length: 14}, () => ({y: rnd(), a: 4 + rnd() * 10, f: 0.006 + rnd() * 0.01, p: rnd() * 6.28}));
       this.g = this.add.graphics();
+      // the player: a canvas the figure is painted into each frame, shown as an image over the world, under the storm
+      this.walker = walker();
+      this.figKey = `dune-figure-${++figures}`;
+      this.figPx = 0;
+      this.fig = this.add.image(0, 0, '__WHITE').setVisible(false);
+      this.top = this.add.graphics();
       this.dark = null; this.lastT = null;   // how far night has fallen (0 day, 1 night), and the run time it was last moved on
       this.trails = [];                      // per worm index: {key, pts}
       this.shapes = new Map();               // rock outlines by level and index
@@ -70,7 +81,10 @@ export function worldScene(Phaser, view) {
       this.onPre = () => { this.takeEvents(); this.shakeFrame(this.game.loop.delta / 1000); };
       this.game.events.on('prerender', this.onPre);
       // a removed scene (Restart, Play again) is destroyed without a shutdown first, so let go on either
-      const done = () => { this.scale.off('resize', this.refit); this.game.events.off('prerender', this.onPre); };
+      const done = () => {
+        this.scale.off('resize', this.refit); this.game.events.off('prerender', this.onPre);
+        if (this.textures.exists(this.figKey)) this.textures.remove(this.figKey);
+      };
       this.events.once('shutdown', done);
       this.events.once('destroy', done);
       this.update();   // the first picture, under the start screen (the engine pauses the scene until play)
@@ -125,6 +139,7 @@ export function worldScene(Phaser, view) {
     update() {
       const s = view.get(), C = s.tuning, g = this.g, t = s.t, W = s.w, H = s.h, rm = view.reducedMotion;
       g.clear();
+      this.top.clear();
       this.trails.length = s.worms.length;
       // night (levels-spec.md 2.4): it fades in at the start of a level (at once with reduced motion), never mid-level
       const want = S.night(s) ? 1 : 0;
@@ -140,6 +155,10 @@ export function worldScene(Phaser, view) {
         for (let x = 0; x <= W + 20; x += 20) pts.push({x, y: y0 + Math.sin(x * d.f + d.p) * d.a});
         path(g, pts, duneCol, 1.5, 0.7);
       }
+      // the player's look state, and the footprints on the sand (under the rocks, which hide any left on stone)
+      const k = track(this.walker, s, LOOK, this.rnd, rm);
+      view.look = {facing: k.a, steps: k.steps};
+      drawPrints(g, k, t, dark, LOOK);
       // rocks: hard shapes with an edge, a lighter facet and cracks, clearly unlike sand by day and at night
       const rockCol = mix(COL.rock, COL.rockNight, dark), rockHi = mix(COL.rockHi, COL.rockHiNight, dark), rockEdge = mix(COL.ink, COL.rockEdgeNight, dark);
       s.rocks.forEach((o, i) => {
@@ -201,12 +220,33 @@ export function worldScene(Phaser, view) {
           for (const q of routeDots(route, LOOK.visionDot, C.wormR)) circle(g, q.x, q.y, q.under ? 1.8 : 2.6, {fill: c, line: COL.ink, lw: 1, op: op * (q.under ? 0.7 : 1)});
         });
       }
-      // the player
-      const P = s.player;
-      circle(g, P.x, P.y, C.playerR + 3, {fill: COL.ink, op: 0.25});
-      circle(g, P.x, P.y, C.playerR, {fill: COL.player, line: COL.ink, lw: 2.5});
-      circle(g, P.x, P.y, 2.5, {fill: COL.ink});
-      this.drawStorm(g, s);
+      // the player: the puffs kicked up at a run, then the figure
+      drawPuffs(g, k, t, dark, LOOK);
+      this.drawFigure(s, k, dark);
+      this.drawStorm(this.top, s);
+    }
+
+    /* The figure (README 10.5), painted into its canvas texture at the camera's pixels per unit, made afresh when the zoom changes. */
+    drawFigure(s, k, dark) {
+      const box = FIG_BOX * LOOK.figSize, zoom = this.cameras.main.zoom || 1, px = Math.max(8, Math.ceil(box * zoom));
+      if (px !== this.figPx) {
+        if (this.textures.exists(this.figKey)) this.textures.remove(this.figKey);
+        this.figTex = this.textures.createCanvas(this.figKey, px, px);
+        this.figPx = px;
+        this.figWas = null;
+        this.fig.setTexture(this.figKey);
+      }
+      // painted again only when it changes: a standing figure (its cloak still) costs nothing more
+      const still = view.reducedMotion, flaps = k.sp > 0 && !still, key = `${px}|${k.a}|${k.sp}|${dark}|${flaps ? s.t : 0}`;
+      if (key !== this.figWas) {
+        this.figWas = key;
+        const ctx = this.figTex.context, f = px / box;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, px, px);
+        paintFigure(ctx, {cx: px / 2, cy: px / 2, k: f * LOOK.figSize, a: k.a, sp: k.sp, t: s.t, dark, still});
+        this.figTex.refresh();
+      }
+      this.fig.setPosition(s.player.x, s.player.y).setDisplaySize(box, box).setVisible(true);
     }
 
     /* The rich patch: pieces like spice but larger and brighter, each in a soft glow with a pale rim (clear on the night sand too); a
