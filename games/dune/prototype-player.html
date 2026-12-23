@@ -9,7 +9,9 @@
      Views: Walk (game size on a field 360 units on its short side, as the game; drag anywhere for a joystick, a long drag runs)
      and Compare (all four looks, close up and at game size, by day and by night). Also first guesses at the other ideas of
      group K: faces where it walks with a smooth turn (56), footprints (57), puffs of sand when running (58), the cloak that
-     flaps at a run (59), a halo (60, a switch), the flask and the device carried (61), riding. The light comes from the top
+     flaps at a run (59), a halo (60, a switch), riding. Round 2 (the author, 2026-12-23): no flask or device on the
+     figure; a darker, greyer cloak; a smaller figure (Size: 100, 85 or 70 % of round 1's); at night cooler, moonlit colours
+     (the Moonlit switch turns them off to compare). The light comes from the top
      left. Reduced motion: the cloak hangs still, no puffs. Canvas 2D, not Phaser; nothing here is the game's code. -->
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Spice Run player looks</title>
@@ -28,8 +30,8 @@
   canvas{display:block;position:fixed;left:0;right:0;width:100vw}
 </style></head><body>
 <div id="bar">
-  <button id="view"></button><button id="night">Night</button><button id="halo">Halo</button><button id="flask">Flask</button>
-  <button id="device">Device</button><button id="ride">Ride</button><button id="trail">Steps</button><button id="pace"></button>
+  <button id="view"></button><button id="night">Night</button><button id="halo">Halo</button><button id="moon">Moonlit</button>
+  <button id="size"></button><button id="ride">Ride</button><button id="trail">Steps</button><button id="pace"></button>
   <button id="still">Reduced motion</button><div id="info"></div>
 </div>
 <div id="sw"><button id="prev">‹</button><span id="lab"></span><button id="fwd">›</button></div>
@@ -44,10 +46,13 @@ const COL = {
   rock: rgb(128, 114, 104), rockHi: rgb(164, 150, 136), rockNight: rgb(86, 84, 104), rockHiNight: rgb(118, 116, 140), rockEdgeNight: rgb(214, 206, 226),
   water: rgb(58, 132, 200), waterHi: rgb(196, 230, 255), iron: rgb(52, 54, 66), steel: rgb(214, 222, 236),
   // new for the figure (first guesses): the cloak a warm cream, its shadow a dusty tan, the night rim a cool pale blue
-  cloak: rgb(240, 230, 208), cloakShade: rgb(150, 118, 84), cloakLit: rgb(255, 252, 244), hem: rgb(196, 170, 132),
-  face: rgb(52, 36, 24), moon: rgb(206, 220, 255),
+  cloak: rgb(176, 168, 156), cloakShade: rgb(92, 84, 76), cloakLit: rgb(220, 214, 204), hem: rgb(138, 128, 116),
+  face: rgb(34, 26, 20), moon: rgb(206, 220, 255),
   dent: rgb(170, 134, 88), lip: rgb(238, 214, 168), dentNight: rgb(26, 24, 44), lipNight: rgb(84, 80, 112), puff: rgb(232, 206, 158),
 };
+// the figure's colours: a dusty grey-tan by day; at night cooler and darker, lit by the moon (first guesses)
+const DAY = {cloak: COL.cloak, cloakShade: COL.cloakShade, cloakLit: COL.cloakLit, hem: COL.hem, face: COL.face};
+const MOONLIT = {cloak: rgb(112, 116, 142), cloakShade: rgb(46, 46, 68), cloakLit: rgb(178, 188, 216), hem: rgb(84, 86, 112), face: rgb(20, 18, 32)};
 const C = {side: 360, playerR: 9, maxSpeed: 140, quietBelow: 0.35, wormR: 13};
 const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 const css = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
@@ -66,9 +71,9 @@ const LK = Object.keys(LOOKS);
 
 /* ---------- settings ---------- */
 const q = new URLSearchParams(location.search);
-const ui = {look: LK.includes(q.get('variant')) ? q.get('variant') : 'A', view: 'walk', night: false, halo: false, flask: true,
-  device: false, ride: false, trail: true, pace: 1, still: matchMedia('(prefers-reduced-motion: reduce)').matches};
-const PACES = ['Stand', 'Walk', 'Run'];
+const ui = {look: LK.includes(q.get('variant')) ? q.get('variant') : 'A', view: 'walk', night: false, halo: false, moon: true, size: 2,
+  ride: false, trail: true, pace: 1, still: matchMedia('(prefers-reduced-motion: reduce)').matches};
+const PACES = ['Stand', 'Walk', 'Run'], SIZES = [1, 0.85, 0.7];
 
 /* ---------- canvas ---------- */
 const cv = document.getElementById('c'), ctx = cv.getContext('2d'), bar = document.getElementById('bar');
@@ -130,6 +135,8 @@ function geom(look, sp, t, still) {
 /* ---------- the figure ---------- */
 function drawFigure(look, x, y, a, k, st) {
   if (look === 'T') return drawDisc(x, y, k, st);
+  Object.assign(COL, st.night && ui.moon ? MOONLIT : DAY);
+  k *= st.size || 1;
   const g = geom(look, st.sp, st.t, st.still), L = {x: LIGHT.x * Math.cos(-a) - LIGHT.y * Math.sin(-a), y: LIGHT.x * Math.sin(-a) + LIGHT.y * Math.cos(-a)};
   const night = st.night, base = {x, y, a};
   const cloakPath = () => smooth(g.cloak), hoodPath = () => smooth(g.hood);
@@ -150,8 +157,6 @@ function drawFigure(look, x, y, a, k, st) {
   if (look === 'A') painted(g, L, cloakPath, hoodPath, night);
   else if (look === 'B') sculpted(g, L, cloakPath, hoodPath, night);
   else toy(g, L, cloakPath, hoodPath, night);
-  if (st.device) { deviceStrap(look, g); drawDeviceOnBack(look, g, L, night); }
-  if (st.flask) drawFlaskAtHip(look, g, L, night);
   ctx.restore();
 }
 
@@ -260,47 +265,6 @@ function rimLight(path, L, night, w, hard) {
   ctx.save(); path(); ctx.clip(); path();
   ctx.strokeStyle = lin(L.x * 10, L.y * 10, -L.x * 4, -L.y * 4, [[0, css(c, a)], [hard ? 0.45 : 0.6, css(c, a * 0.4)], [hard ? 0.5 : 1, css(c, 0)], [1, css(c, 0)]]);
   ctx.lineWidth = w * 2; ctx.stroke(); ctx.restore();
-}
-
-/* Shading for the small carried things, in the look's own manner. */
-function shadeFill(look, L, cx, cy, r, base, hi, lo) {
-  if (look === 'B') return lin(cx + L.x * r, cy + L.y * r, cx - L.x * r, cy - L.y * r, [[0, css(hi)], [0.5, css(hi)], [0.5, css(lo)], [1, css(lo)]]);
-  if (look === 'C') return rad(cx + L.x * r * 0.4, cy + L.y * r * 0.4, 0.2, cx, cy, r * 1.3, [[0, css(hi)], [0.55, css(base)], [1, css(lo)]]);
-  return lin(cx + L.x * r, cy + L.y * r, cx - L.x * r, cy - L.y * r, [[0, css(hi)], [0.45, css(base)], [1, css(lo)]]);
-}
-const outW = look => look === 'B' ? 0.9 : look === 'C' ? 1.1 : 0.6, outA = look => look === 'A' ? 0.6 : 0.9;
-
-function drawFlaskAtHip(look, g, L, night) {
-  const cx = -1.2, cy = g.Wd + 0.4;
-  ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.25);
-  const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
-  rr(-2.6, -1.6, 5.2, 3.2, 1.4);
-  ctx.fillStyle = shadeFill(look, L, 0, 0, 3, COL.water, mix(COL.water, COL.waterHi, 0.55), mix(COL.water, COL.ink, 0.45)); ctx.fill();
-  ctx.strokeStyle = css(COL.ink, outA(look)); ctx.lineWidth = outW(look); ctx.stroke();
-  rr(2.2, -0.8, 1.6, 1.6, 0.4); ctx.fillStyle = css(COL.waterHi); ctx.fill(); ctx.stroke();   // the stopper, at the front
-  ell(-0.8 + L.x * 0.8, L.y * 0.6, 1.1, 0.45); ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fill();
-  ctx.restore();
-}
-
-function drawDeviceOnBack(look, g, L, night) {
-  // a short iron stake strapped along the spine, its steel cap towards the hood (drawn over the cloak)
-  const x0 = g.back + 3.2, x1 = -1.6, w = 3.4;
-  const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
-  ctx.save();
-  rr(x0, -w / 2, x1 - x0, w, 1.3);
-  ctx.fillStyle = shadeFill(look, L, (x0 + x1) / 2, 0, 3, COL.iron, mix(COL.iron, COL.steel, 0.45), mix(COL.iron, [0, 0, 0], 0.5)); ctx.fill();
-  ctx.strokeStyle = css(night ? COL.steel : COL.ink, 0.9); ctx.lineWidth = outW(look); ctx.stroke();
-  rr(x1 - 0.6, -w / 2 - 0.5, 2, w + 1, 0.7);   // the cap
-  ctx.fillStyle = shadeFill(look, L, x1, 0, 2.5, COL.steel, [255, 255, 255], mix(COL.steel, COL.iron, 0.4)); ctx.fill();
-  ctx.strokeStyle = css(COL.ink, 0.9); ctx.stroke();
-  ctx.restore();
-}
-function deviceStrap(look, g) {
-  // a dark strap across the shoulders holds it
-  ctx.save(); smooth(g.cloak); ctx.clip();
-  ctx.beginPath(); ctx.moveTo(-3.5, -g.Wd - 1); ctx.quadraticCurveTo(-5, 0, -3.5, g.Wd + 1);
-  ctx.strokeStyle = css(COL.cloakShade, 0.9); ctx.lineWidth = 1.2; ctx.stroke();
-  ctx.restore();
 }
 
 /* Today's disc (scenes/world.js). */
@@ -436,7 +400,7 @@ function drawWalk(t) {
     ctx.restore();
   }
   const sp = Math.min(1, P.v / C.maxSpeed);
-  drawFigure(ui.look, P.x * K, P.y * K, P.a, K, {sp, t, still: ui.still, night: ui.night, halo: ui.halo, flask: ui.flask, device: ui.device});
+  drawFigure(ui.look, P.x * K, P.y * K, P.a, K, {sp, t, still: ui.still, night: ui.night, halo: ui.halo, size: SIZES[ui.size]});
   if (joy.on) {
     ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ell(joy.bx, joy.by - top0, joy.R, joy.R); ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 2; ctx.stroke();
@@ -459,7 +423,7 @@ function drawCompare(t) {
     for (let i = 0; i < cols; i++) {
       field(i * cw, y, cw, rh, Math.min(W, H) / C.side, r.night, null);
       ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.beginPath(); ctx.rect(i * cw, y, cw, rh); ctx.clip();
-      drawFigure(LK[i], i * cw + cw / 2, y + rh / 2, a, k, {sp, t, still: ui.still, night: r.night, halo: ui.halo, flask: ui.flask, device: ui.device});
+      drawFigure(LK[i], i * cw + cw / 2, y + rh / 2, a, k, {sp, t, still: ui.still, night: r.night, halo: ui.halo, size: r.big ? 1 : SIZES[ui.size]});
       ctx.restore();
       ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
       if (LK[i] === ui.look) { ctx.strokeStyle = '#ffc478'; ctx.lineWidth = 2; ctx.strokeRect(i * cw + 1, y + 1, cw - 2, rh - 2); }
@@ -476,16 +440,18 @@ function drawCompare(t) {
 const $ = id => document.getElementById(id);
 function refresh() {
   $('view').textContent = ui.view === 'walk' ? 'View: Walk' : 'View: Compare';
-  for (const id of ['night', 'halo', 'flask', 'device', 'ride', 'trail', 'still']) $(id).classList.toggle('on', ui[id]);
+  for (const id of ['night', 'halo', 'moon', 'ride', 'trail', 'still']) $(id).classList.toggle('on', ui[id]);
   $('ride').style.display = $('trail').style.display = ui.view === 'walk' ? '' : 'none';
   $('pace').style.display = ui.view === 'compare' ? '' : 'none';
+  $('size').textContent = 'Size: ' + Math.round(SIZES[ui.size] * 100) + '%';
   $('pace').textContent = 'Pace: ' + PACES[ui.pace];
   $('lab').textContent = LOOKS[ui.look].name;
   history.replaceState(null, '', '?variant=' + ui.look);
   resize(); layoutWalk();
 }
 $('view').onclick = () => { ui.view = ui.view === 'walk' ? 'compare' : 'walk'; refresh(); };
-for (const id of ['night', 'halo', 'flask', 'device', 'ride', 'trail', 'still']) $(id).onclick = () => { ui[id] = !ui[id]; refresh(); };
+for (const id of ['night', 'halo', 'moon', 'ride', 'trail', 'still']) $(id).onclick = () => { ui[id] = !ui[id]; refresh(); };
+$('size').onclick = () => { ui.size = (ui.size + 1) % SIZES.length; refresh(); };
 $('pace').onclick = () => { ui.pace = (ui.pace + 1) % 3; refresh(); };
 const stepLook = d => { ui.look = LK[(LK.indexOf(ui.look) + d + LK.length) % LK.length]; refresh(); };
 $('prev').onclick = () => stepLook(-1); $('fwd').onclick = () => stepLook(1);
@@ -506,8 +472,7 @@ function frame(now) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
   let state;
   if (ui.view === 'walk') { stepWalk(dt, T); state = drawWalk(T); } else state = drawCompare(T);
-  const items = [ui.flask && 'flask', ui.device && 'device'].filter(Boolean).join(' and ') || 'nothing';
-  $('info').textContent = `${LOOKS[ui.look].name}: ${LOOKS[ui.look].info}. ${state[0].toUpperCase() + state.slice(1)}; carrying ${items}${ui.night ? '; night' : ''}${ui.still ? '; reduced motion' : ''}.` + (ui.view === 'walk' ? ' Drag anywhere to walk; drag far to run.' : '');
+  $('info').textContent = `${LOOKS[ui.look].name}: ${LOOKS[ui.look].info}. ${state[0].toUpperCase() + state.slice(1)}; size ${Math.round(SIZES[ui.size] * 100)}%${ui.night ? (ui.moon ? '; night, moonlit colours' : '; night, day colours') : ''}${ui.still ? '; reduced motion' : ''}.` + (ui.view === 'walk' ? ' Drag anywhere to walk; drag far to run.' : '');
   requestAnimationFrame(frame);
 }
 window.__proto = {ui, P, refresh};
