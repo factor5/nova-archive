@@ -1,0 +1,306 @@
+/* Spice Run: the world, as a Phaser scene (README 12.6): the sand and night, dune lines, rocks, spice and the rich patch, the water,
+   the device, the worms with their trails, rings and the hunting mark, near-miss sprays, a vision's routes, the player and the storm.
+   It only draws: the state comes from the glue (view.get()), and nothing here works out a rule; drawn rule numbers (the worm's size,
+   the puddle and device radii, the sink and warning-ring times) come from the state's tuning, look numbers from tuning.js. The camera
+   shows the world with its shorter side 360 units (the engine's fit()); lines and sizes are in world units, as in the KAPLAY game.
+   Look state lives here, never in the simulation: the night's fade, the worms' trails (built from their positions each frame), the
+   rocks' outlines and the dune lines (the scenes' own seeded randomness), and the game-over shake. */
+import * as S from '../sim/index.js';
+import {C as LOOK} from '../tuning.js';
+import {COL, mix, circle, rect, line, path, poly, diamond, drawFlask, drawDevice, drawWormHead} from './look.js';
+
+const TRAIL_STEP = 5;      // units between the points of a worm's trail
+const SHAKE = 0.35, SHAKE_PX = 8;   // the game-over shake: seconds, and its widest swing in CSS pixels
+
+/* The scenes' own seeded randomness (mulberry32), apart from the simulation's streams: looks never change a rule. */
+export function looks(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* A rock's drawn shape, relative to its middle: an irregular outline close to r, and a couple of cracks. The same rock of the same
+   run always gets the same shape. */
+export function rockShape(seed, level, i, r) {
+  const R = looks((seed ^ Math.imul(level + 1, 0x9E3779B1) ^ Math.imul(i + 1, 0x85EBCA77)) >>> 0), rnd = (a, b) => a + R() * (b - a);
+  const m = 7 + Math.floor(R() * 3), a0 = R() * 6.28;
+  const pts = Array.from({length: m}, (_, k) => {
+    const a = a0 + k / m * 6.28 + rnd(-0.2, 0.2), f = rnd(0.9, 1.06);
+    return {x: Math.cos(a) * r * f, y: Math.sin(a) * r * f};
+  });
+  const cracks = Array.from({length: 2}, () => {
+    const a = R() * 6.28, b = a + rnd(-0.6, 0.6);
+    return [{x: Math.cos(a) * r * 0.15, y: Math.sin(a) * r * 0.15}, {x: Math.cos(b) * r * 0.7, y: Math.sin(b) * r * 0.7}];
+  });
+  return {pts, cracks};
+}
+
+/* A vision's dots along one worm's route (points a tick apart): one every visionDot units, the first a worm's radius out. */
+export function routeDots(route, dot, start) {
+  const out = [];
+  let acc = -start;
+  for (let i = 1; i < route.length; i++) {
+    acc += Math.hypot(route[i].x - route[i - 1].x, route[i].y - route[i - 1].y);
+    if (acc >= dot) { acc -= dot; out.push(route[i]); }
+  }
+  return out;
+}
+
+export function worldScene(Phaser, view) {
+  return class WorldScene extends Phaser.Scene {
+    constructor() { super('dune-world'); }
+
+    create() {
+      this.rnd = looks(view.seed);
+      const rnd = this.rnd;
+      this.dunes = Array.from({length: 14}, () => ({y: rnd(), a: 4 + rnd() * 10, f: 0.006 + rnd() * 0.01, p: rnd() * 6.28}));
+      this.g = this.add.graphics();
+      this.dark = null; this.lastT = null;   // how far night has fallen (0 day, 1 night), and the run time it was last moved on
+      this.trails = [];                      // per worm index: {key, pts}
+      this.shapes = new Map();               // rock outlines by level and index
+      this.shake = 0;
+      this.refit = () => view.fit(this.cameras.main);
+      this.refit();
+      this.scale.on('resize', this.refit);
+      // the game-over shake runs on real time before every render, also once the engine has paused the scene at game over
+      this.onPre = () => this.shakeFrame(this.game.loop.delta / 1000);
+      this.game.events.on('prerender', this.onPre);
+      // a removed scene (Restart, Play again) is destroyed without a shutdown first, so let go on either
+      const done = () => { this.scale.off('resize', this.refit); this.game.events.off('prerender', this.onPre); };
+      this.events.once('shutdown', done);
+      this.events.once('destroy', done);
+      this.update();   // the first picture, under the start screen (the engine pauses the scene until play)
+    }
+
+    shakeFrame(dt) {
+      const cam = this.cameras && this.cameras.main;
+      if (!cam) return;
+      if (view.shook) { view.shook = false; this.shake = SHAKE; }
+      if (this.shake <= 0) { if (cam.scrollX || cam.scrollY) cam.setScroll(0, 0); return; }
+      this.shake = Math.max(0, this.shake - dt);
+      const px = SHAKE_PX * this.shake / SHAKE, perUnit = view.dpr() / (cam.zoom || 1);   // CSS pixels to world units
+      cam.setScroll((this.rnd() - 0.5) * px * perUnit, (this.rnd() - 0.5) * px * perUnit);
+    }
+
+    /* Each worm's trail: points TRAIL_STEP apart behind its head, filled afresh when a worm surfaces somewhere new (a new level, the
+       second worm), and scaled with the world when the phone turns. */
+    trail(s, i, w) {
+      const key = `${s.level}:${i}:${w.sx},${w.sy}`;
+      let tr = this.trails[i];
+      if (!tr || tr.key !== key) tr = this.trails[i] = {key, w: s.w, h: s.h, pts: Array.from({length: LOOK.wormLen}, () => ({x: w.x, y: w.y}))};
+      if (tr.w !== s.w || tr.h !== s.h) {
+        const sx = s.w / tr.w, sy = s.h / tr.h;
+        for (const p of tr.pts) { p.x *= sx; p.y *= sy; }
+        tr.w = s.w; tr.h = s.h;
+      }
+      const last = tr.pts[0];
+      if (Math.hypot(w.x - last.x, w.y - last.y) > TRAIL_STEP) { tr.pts.unshift({x: w.x, y: w.y}); tr.pts.length = LOOK.wormLen; }
+      return tr.pts;
+    }
+
+    shape(s, i, o) {
+      const key = `${s.level}:${i}`;
+      if (!this.shapes.has(key)) {
+        if (this.shapes.size > 12) this.shapes.clear();
+        this.shapes.set(key, rockShape(view.seed, s.level, i, o.r));
+      }
+      return this.shapes.get(key);
+    }
+
+    update() {
+      const s = view.get(), C = s.tuning, g = this.g, t = s.t, W = s.w, H = s.h, rm = view.reducedMotion;
+      g.clear();
+      this.trails.length = s.worms.length;
+      // night (levels-spec.md 2.4): it fades in at the start of a level (at once with reduced motion), never mid-level
+      const want = S.night(s) ? 1 : 0;
+      if (this.dark === null || this.lastT === null || t < this.lastT) this.dark = 0;
+      const dt = this.lastT === null || t < this.lastT ? 0 : t - this.lastT;
+      this.lastT = t;
+      this.dark = rm ? want : want > this.dark ? Math.min(want, this.dark + dt / LOOK.nightFade) : Math.max(want, this.dark - dt / LOOK.nightFade);
+      const dark = view.dark = this.dark;
+      if (dark > 0) rect(g, -20, -20, W + 40, H + 40, {fill: COL.night, op: 0.88 * dark});
+      const duneCol = mix(COL.dune, COL.duneNight, dark), ringCol = mix(COL.ink, COL.ringNight, dark);
+      for (const d of this.dunes) {
+        const y0 = d.y * H, pts = [];
+        for (let x = 0; x <= W + 20; x += 20) pts.push({x, y: y0 + Math.sin(x * d.f + d.p) * d.a});
+        path(g, pts, duneCol, 1.5, 0.7);
+      }
+      // rocks: hard shapes with an edge, a lighter facet and cracks, clearly unlike sand by day and at night
+      const rockCol = mix(COL.rock, COL.rockNight, dark), rockHi = mix(COL.rockHi, COL.rockHiNight, dark), rockEdge = mix(COL.ink, COL.rockEdgeNight, dark);
+      s.rocks.forEach((o, i) => {
+        const {pts, cracks} = this.shape(s, i, o);
+        poly(g, pts.map(p => ({x: o.x + p.x + 2, y: o.y + p.y + 3})), {fill: COL.ink, op: 0.25});
+        poly(g, pts.map(p => ({x: o.x + p.x, y: o.y + p.y})), {fill: rockCol, line: rockEdge, lw: 3});
+        poly(g, pts.map(p => ({x: o.x - o.r * 0.18 + p.x * 0.5, y: o.y - o.r * 0.22 + p.y * 0.5})), {fill: rockHi, op: 0.8});
+        for (const c of cracks) line(g, o.x + c[0].x, o.y + c[0].y, o.x + c[1].x, o.y + c[1].y, rockEdge, 1.5, 0.7);
+      });
+      for (const p of s.spice) {
+        const k = 1 + 0.15 * Math.sin(t * 5 + p.x);
+        circle(g, p.x, p.y, C.spiceR * 1.9 * k, {fill: COL.spiceHi, op: 0.35});
+        poly(g, diamond(p.x, p.y, C.spiceR), {fill: COL.spice});
+      }
+      this.drawPatch(g, s, ringCol);
+      // water: the puddle (a dark wet patch with a blue sheen that fades as it dries) and the flask on the sand
+      if (s.puddle) {
+        const pd = s.puddle, left = Math.min(1, pd.t / 3), ph = (t * 0.8) % 1;
+        circle(g, pd.x, pd.y, C.puddleR, {fill: COL.wet, op: 0.45 * left});
+        circle(g, pd.x, pd.y, C.puddleR * 0.8, {fill: COL.water, line: COL.waterHi, lw: 2, op: 0.55 * left});
+        circle(g, pd.x, pd.y, C.puddleR * (0.3 + 0.4 * ph), {line: COL.waterHi, lw: 1.5, op: 0.6 * left * (1 - ph)});
+      }
+      if (s.flask) drawFlask(g, s.flask.x, s.flask.y, LOOK.flaskR, 1 + 0.12 * Math.sin(t * 4));
+      // the device on its rock: a steel ring pulses out from it, so it stands out against the stone by day and at night
+      if (s.device) {
+        const ph = (t * 0.8) % 1;
+        circle(g, s.device.x, s.device.y, C.deviceR * (1.6 + 1.6 * ph), {line: COL.steel, lw: 2, op: 0.9 * (1 - ph)});
+        drawDevice(g, s.device.x, s.device.y, C.deviceR, 1 + 0.12 * Math.sin(t * 4 + 1));
+      }
+      // the planted device: a ring goes out on every thump, and an arc around it shrinks with the time it still beats
+      if (s.beacon) {
+        const b = s.beacon, ph = 1 - Math.max(0, b.beat) / C.deviceEvery, left = Math.max(0, b.t / C.deviceBeat);
+        circle(g, b.x, b.y, C.deviceR + 4 + ph * 34, {line: ringCol, lw: 3, op: 0.85 * (1 - ph)});
+        if (left > 0) {
+          g.lineStyle(2.5, COL.steel, 0.9);
+          g.beginPath();
+          g.arc(b.x, b.y, C.deviceR + 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left, false);
+          g.strokePath();
+        }
+        drawDevice(g, b.x, b.y, C.deviceR, rm ? 1 : 1 + 0.25 * (1 - ph));
+      }
+      const canRide = S.rideable(s);
+      s.worms.forEach((w, i) => this.drawWorm(g, s, i, w, {dark, ringCol, canRide}));
+      // near misses: a brief spray of sand thrown out ahead and to the sides of the worm's head (none with reduced motion)
+      view.sprays = view.sprays.filter(sp => sp.level === s.level && t - sp.t < LOOK.nearSpray && t >= sp.t);
+      for (const sp of view.sprays) {
+        const q = (t - sp.t) / LOOK.nearSpray;
+        for (let i = 0; i < 10; i++) {
+          const a = sp.dir + (i / 9 - 0.5) * 2.4, r = C.wormR * 0.8 + 28 * q * (0.6 + 0.4 * ((i * 0.37) % 1));
+          circle(g, sp.x + Math.cos(a) * r, sp.y + Math.sin(a) * r, 2.2 * (1 - q * 0.5), {fill: ringCol, op: 0.85 * (1 - q)});
+        }
+      }
+      // a vision's routes: dots along each worm's route ahead, smaller and fainter where it is under the sand; they fade in, then out
+      if (s.vision) {
+        const v = s.vision, op = Math.max(0, Math.min(1, v.t / 0.25, (C.visionLast - v.t) / C.visionEase));
+        v.paths.forEach((route, j) => {
+          if (!route) return;   // the worm you ride goes where you steer it
+          const c = COL.vision[Math.min(j, COL.vision.length - 1)];
+          for (const q of routeDots(route, LOOK.visionDot, C.wormR)) circle(g, q.x, q.y, q.under ? 1.8 : 2.6, {fill: c, line: COL.ink, lw: 1, op: op * (q.under ? 0.7 : 1)});
+        });
+      }
+      // the player
+      const P = s.player;
+      circle(g, P.x, P.y, C.playerR + 3, {fill: COL.ink, op: 0.25});
+      circle(g, P.x, P.y, C.playerR, {fill: COL.player, line: COL.ink, lw: 2.5});
+      circle(g, P.x, P.y, 2.5, {fill: COL.ink});
+      this.drawStorm(g, s);
+    }
+
+    /* The rich patch: pieces like spice but larger and brighter, each in a soft glow with a pale rim (clear on the night sand too); a
+       sparkle as it appears (none with reduced motion); they fade over the last patchFade seconds. */
+    drawPatch(g, s, ringCol) {
+      if (!s.patch) return;
+      const C = s.tuning, t = s.t, op = Math.min(1, Math.max(0, s.patch.t) / LOOK.patchFade), r = C.richR, age = C.patchLast - s.patch.t;
+      for (const q of s.patch.pieces) {
+        const k = 1 + 0.2 * Math.sin(t * 6 + q.x);
+        circle(g, q.x, q.y, r * 2.6 * k, {fill: COL.richHi, op: 0.3 * op});
+        circle(g, q.x, q.y, r * 1.6, {fill: COL.richHi, op: 0.45 * op});
+        poly(g, diamond(q.x, q.y, r), {fill: COL.rich, line: ringCol, lw: 1.5, op});
+        circle(g, q.x - r * 0.25, q.y - r * 0.4, r * 0.22, {fill: COL.player, op: 0.9 * op});
+        if (!view.reducedMotion && age < 1) {
+          const len = r * (1.5 + 3 * age);
+          for (let i = 0; i < 4; i++) {
+            const a = i * Math.PI / 2 + age * 1.5;
+            line(g, q.x + Math.cos(a) * r * 1.2, q.y + Math.sin(a) * r * 1.2, q.x + Math.cos(a) * len, q.y + Math.sin(a) * len, COL.richHi, 2, 1 - age);
+          }
+          circle(g, q.x, q.y, r * (1.5 + 4 * age), {line: COL.richHi, lw: 2, op: 0.8 * (1 - age)});
+        }
+      }
+    }
+
+    /* A worm: a moving ridge of sand with rings around its head; rings grow while it hunts. At night its body and ridge are fainter,
+       but the rings (pale on the dark sand) and its sound still give it away. The second worm is drawn like the first. */
+    drawWorm(g, s, i, w, {dark, ringCol, canRide}) {
+      const C = s.tuning, t = s.t, rm = view.reducedMotion, trail = this.trail(s, i, w);
+      // how much of the worm is above the sand: it fades out as it sinks; nothing of the body shows while it is under
+      const vis = w.dive === 'up' ? 1 : w.dive === 'sink' ? Math.max(0, w.diveT / C.diveSink) : 0;
+      const faint = (1 - LOOK.nightFaint * dark) * vis;
+      if (faint > 0) for (let k = trail.length - 1; k > 0; k--) {
+        const a = trail[k], f = k / trail.length;
+        circle(g, a.x, a.y, C.wormR * (1 - f * 0.6), {fill: COL.worm, op: (0.18 + 0.4 * (1 - f)) * faint});
+      }
+      // under the sand: a small wave rises above its head every waveEvery seconds for waveShow, curving the way it heads
+      if (w.dive === 'under') {
+        const ph = (t - w.underAt + LOOK.waveEvery * 0.5) % LOOK.waveEvery;
+        if (ph >= 0 && ph < LOOK.waveShow) {
+          const q = ph / LOOK.waveShow, op = Math.sin(Math.PI * q) * (0.6 + 0.2 * dark), r = 8 + 5 * q;
+          const cx = w.x - Math.cos(w.dir) * r * 0.6, cy = w.y - Math.sin(w.dir) * r * 0.6, pts = [];
+          for (let k = 0; k <= 8; k++) { const a = w.dir - 0.9 + 1.8 * k / 8; pts.push({x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r}); }
+          path(g, pts, ringCol, 2.5, op);
+        }
+      }
+      // coming up: a ring on the sand closes in on the place, which darkens, with grains thrown up around it
+      if (w.dive === 'rise') {
+        const q = 1 - Math.max(0, w.diveT) / C.surfaceWarn;
+        circle(g, w.rx, w.ry, C.wormR * (0.4 + 0.8 * q), {fill: COL.worm, op: 0.15 + 0.35 * q});
+        circle(g, w.rx, w.ry, C.wormR + 6 + 28 * (1 - q), {line: ringCol, lw: 3, op: 0.9});
+        for (let k = 0; k < 8; k++) {
+          const a = k / 8 * 6.28 + t * 2, r = C.wormR + 4 + 10 * ((t * 3 + k * 0.37) % 1);
+          circle(g, w.rx + Math.cos(a) * r, w.ry + Math.sin(a) * r, 1.6, {fill: ringCol, op: 0.7 * q});
+        }
+      }
+      // hunting (if the Hunting mark setting shows it): where it last heard you, a ring with a cross, and a dotted line from its head
+      // (none while it is under the sand, where it would give away where the worm is)
+      const hunt = w.state === 'hunt';
+      if (hunt && view.mark) {
+        const dx = w.tx - w.x, dy = w.ty - w.y, d = Math.hypot(dx, dy);
+        if (w.dive !== 'under') for (let k = 14; k < d - 12; k += 9) circle(g, w.x + dx / d * k, w.y + dy / d * k, 1.4, {fill: ringCol, op: 0.45});
+        const pr = 11 + 1.5 * Math.sin(t * 8);
+        circle(g, w.tx, w.ty, pr, {line: ringCol, lw: 2, op: 0.75});
+        line(g, w.tx - pr * 0.6, w.ty - pr * 0.6, w.tx + pr * 0.6, w.ty + pr * 0.6, ringCol, 2, 0.75);
+        line(g, w.tx - pr * 0.6, w.ty + pr * 0.6, w.tx + pr * 0.6, w.ty - pr * 0.6, ringCol, 2, 0.75);
+      }
+      // stuck at a puddle: it thrashes (its head shakes) inside splashing rings of water
+      if (w.stuck > 0) {
+        for (let r = 0; r < 3; r++) { const ph = (t * 3 + r / 3) % 1; circle(g, w.x, w.y, C.wormR + ph * 22, {line: COL.waterHi, lw: 2.5, op: (1 - ph) * 0.9}); }
+        for (let k = 0; k < 6; k++) {
+          const a = k / 6 * 6.28 + t * 5, r = C.wormR + 6 + 8 * ((t * 4 + k * 0.3) % 1);
+          circle(g, w.x + Math.cos(a) * r, w.y + Math.sin(a) * r, 2, {fill: COL.water, op: 0.8});
+        }
+      }
+      // rings: one slow ring while it roams, three faster, thicker rings while it hunts; they fade with the body as it sinks
+      const rings = hunt ? 3 : 1;
+      if (w.dive !== 'rise' && !(w.stuck > 0)) for (let r = 0; r < rings; r++) {
+        const ph = (t * (hunt ? 2.4 : 1.5) + r / rings) % 1;
+        circle(g, w.x, w.y, C.wormR + ph * 26, {line: ringCol, lw: hunt ? 3 : 2, op: (1 - ph) * 0.8 * vis});
+      }
+      const shakeX = w.stuck > 0 && !rm ? Math.sin(t * 40) * 2 : 0;
+      // a worm you can mount (level 10 on): a pale gold glow pulses round its head
+      if (canRide === i) {
+        const ph = (t * 2) % 1;
+        circle(g, w.x, w.y, C.wormR * 1.7, {fill: COL.gold, op: 0.35 + 0.15 * Math.sin(t * 6)});
+        circle(g, w.x, w.y, C.wormR + 4 + ph * 14, {line: COL.gold, lw: 2.5, op: 0.9 * (1 - ph)});
+      }
+      // the worm you ride: a gold rim, which flickers over the ride's last rideWarn before it dives
+      const ridden = !!s.ride && s.ride.worm === i, warn = ridden && s.ride.t <= C.rideWarn;
+      if (vis > 0) drawWormHead(g, w.x + shakeX, w.y, C.wormR, {rim: ridden ? COL.gold : COL.ink, lw: ridden ? 3 : 2,
+        op: faint * (warn && Math.sin(t * (rm ? 8 : 20)) < 0 ? 0.45 : 1)});
+    }
+
+    /* The storm: a band with moving stripes and a ragged front; from level 8, as a surge gathers and runs (gale), the front churns
+       higher and darkens and the stripes race (levels-spec.md 2.10); with reduced motion it darkens without the churn. */
+    drawStorm(g, s) {
+      if (s.storm <= 0) return;
+      const W = s.w, st = s.storm, t = s.t, rm = view.reducedMotion, {gale, stripes} = view.storm;
+      rect(g, 0, 0, W, st, {fill: COL.storm, op: 0.85});
+      for (let y = st - 6 - (stripes % 14); y > 0; y -= 14) line(g, 0, y, W, y + 6, COL.stormLine, 2, 0.5);
+      if (gale > 0) rect(g, 0, Math.max(0, st - 46), W, Math.min(st, 46), {fill: COL.ink, op: 0.35 * gale});
+      const amp = 3 + (rm ? 0 : 7 * gale), spin = t * (4 + (rm ? 0 : 5 * gale)), pts = [];
+      for (let x = 0; x <= W + 12; x += 12) pts.push({x, y: st + Math.sin(x * 0.15 + spin) * amp + (rm ? 0 : Math.sin(x * 0.41 - spin * 1.3) * amp * 0.5 * gale)});
+      path(g, pts, COL.ink, 3 + 2 * gale);
+    }
+  };
+}

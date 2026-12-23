@@ -44,9 +44,9 @@ export const audio = env => env.page.evaluate(() => window.__gameAudio && window
 // page time before Play, so the game always starts at the same page time (KAPLAY's maxFPS gathers frame time, and which
 // fake frames it updates on depends on the page time it starts at). From then on only tick moves it.
 // Each clocked game with the condition for "the run is under way" after Start: on the clock, the first read must see the
-// same frame every run. Spice Run (KAPLAY): its run time has counted its first update. The Weight of the Living (Phaser):
-// its state exists; its steps then wait for the view they need (games/doomsday-book/tests/steps.js, view). Icebreaker
-// (KAPLAY): as Spice Run. Long Tour (Phaser): its simulation's play time has counted its first tick.
+// same frame every run. Spice Run and Long Tour (Phaser): the simulation's run time has counted its first tick. The Weight of
+// the Living (Phaser): its state exists; its steps then wait for the view they need (games/doomsday-book/tests/steps.js,
+// view). Icebreaker (KAPLAY): its run time has counted its first update.
 const CLOCKED = new Map([
   ['Spice Run', () => window.__gameState().t > 0],
   ['Long Tour', () => window.__gameState().t > 0],
@@ -411,7 +411,8 @@ Given(/^the pause screen says the new settings start with the next run$/, async 
 Given(/^the game runs on "(easy|normal|hard)"$/, async ({ env }, d) => {
   await phase(env, 'play');
   const s = await state(env);
-  expect(s.difficulty === d && s.alive, JSON.stringify(s)).toBe(true);
+  // under way: alive on a KAPLAY game's state, no end yet on a simulation's (Spice Run, README 12.7)
+  expect(s.difficulty === d && (s.alive ?? !s.end), JSON.stringify(s)).toBe(true);
 });
 
 /** Each difficulty keeps its own best score (GM-45). */

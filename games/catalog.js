@@ -29,6 +29,7 @@ export default [
   "genre": "Top-down survival",
   "blurb": "Gather spice on the open sand. Running is fast but loud, and noise draws the worm.",
   "status": "released",
+  "renderer": "phaser",
   "scoreLabel": "Spice",
   "background": "#d8b57c",
   "frame": true,
