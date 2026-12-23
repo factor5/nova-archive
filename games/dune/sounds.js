@@ -1,4 +1,6 @@
-/* Spice Run sounds and vibration, made in code with the engine's audio service (games/engine/audio.js).
+/* Spice Run sounds and vibration, made in code with the engine's audio service (games/engine/audio.js). It reads the run's state
+   each frame and the frame's events (README 12.4), and works out distance and left/right from the player in the state; the gale
+   comes from the storm look helper (storm.js), and the input amount (share) from the glue.
    Continuous layers: the worm's rumble and growl (louder, brighter and faster-pulsing as it gets closer, panned toward it;
    from level 7 the second worm has its own pair, deeper by worm2Deep, so the two are told apart by ear),
    the storm's wind and grit (grow as its edge gets near), and the start screen's wind and deep thrum.
@@ -7,9 +9,11 @@
    lasts a shimmering drone bends down with the slow motion and the worms and the wind dip), a level cleared, taken by the worm, lost in the storm. Levels: S in tuning.js.
    Phone speakers play little below about 150 Hz, so the low sounds carry their weight in the harmonics above that. */
 import {S} from './tuning.js';
+import {visionDepth, timeScale} from './sim/index.js';
 
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
-const NONE={phase(){},tick(){},gust(){},surge(){},warn(){},dive(){},rise(){},surfaced(){},spice(){},water(){},pour(){},stuck(){},device(){},plant(){},beat(){},swallow(){},deviceEnds(){},patch(){},richSpice(){},nearMiss(){},vision(){},mount(){},rideWarn(){},dismount(){},cleared(){},caught(){},lost(){},stop(){}};
+const NONE={phase(){},frame(){},events(){},stop(){}};
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 
 export function sounds(a){
   if(!a)return NONE;
@@ -34,7 +38,8 @@ export function sounds(a){
     gro.set({gain:S.wormGrowl*c2*(hunt?1.3:0.6)*(under?S.underGrowl:1)*dip,freq:(150+650*c)*deep,pitch:(46+18*c+(hunt?8:0))*deep,pan});
   }
 
-  return {
+  let lastT=null,lastP=null,lastLevel=null;
+  const one={
     /* engine phases: start (intro bed), play (game layers, driven by tick), paused and over (fade out) */
     phase(p){
       if(p==='start'){silence(0.2);wind.set({gain:S.introWind,freq:420,rate:0.2,depth:0.5},0.6);thrum.set({gain:S.introThrum},0.8)}
@@ -251,5 +256,52 @@ export function sounds(a){
       a.vibrate('storm-lost',[120,60,120,60,300]);
     },
     stop(){for(const l of all)l.stop()}
+  };
+
+  return {
+    phase:one.phase,stop:one.stop,
+    /* Every frame while playing, from the state: each worm's rumble and growl, footsteps, the wind and the storm's buzz, the vision's
+       drone. Nothing plays under the vision card or after the run. moved/share: the player's move this frame, as the glue shaped it
+       (share: speed as a share of full, 0..1); gale: the storm look helper's. */
+    frame(s,{share=0,gale=0}={}){
+      const P=s.player,same=lastLevel===s.level&&lastT!==null&&s.t>=lastT;
+      const dt=same?s.t-lastT:0,moved=same&&!s.ride&&lastP?dist(P,lastP):0;
+      lastT=s.t;lastP={x:P.x,y:P.y};lastLevel=s.level;
+      if(s.mode!=='play'||s.end)return;
+      const ear=w=>w&&{dist:dist(w,P),dx:w.x-P.x,hunt:w.state==='hunt',under:w.dive!=='up'};
+      one.tick({dt,worm:ear(s.worms[0]),worm2:ear(s.worms[1]),moved,share,stormGap:P.y-s.tuning.playerR-s.storm,gale,vision:visionDepth(s),scale:timeScale(s)});
+    },
+    /* The frame's events, in order (sim EVENT_TYPES), with the state after them for where the player is. */
+    events(events,s){
+      const P=s.player,gap=y=>P.y-s.tuning.playerR-y;
+      for(const e of events){
+        switch(e.type){
+          case 'spicePicked':one.spice();break;
+          case 'patchPicked':one.richSpice();break;
+          case 'patchAppeared':one.patch(e.x-P.x);break;
+          case 'wormHunts':one.warn();break;
+          case 'wormDived':one.dive();break;
+          case 'wormRising':one.rise(dist(e,P));break;
+          case 'wormSurfaced':one.surfaced();break;
+          case 'wormStuck':one.stuck();break;
+          case 'nearMiss':one.nearMiss(e.x-P.x);break;
+          case 'flaskTaken':one.water();break;
+          case 'poured':one.pour();break;
+          case 'deviceTaken':one.device();break;
+          case 'planted':one.plant();break;
+          case 'deviceBeat':one.beat(dist(e,P),e.x-P.x);break;
+          case 'deviceSwallowed':one.swallow();break;
+          case 'deviceEnded':if(e.by!=='swallowed')one.deviceEnds();break;   // as the KAPLAY game: no knocks after a swallow
+          case 'stormGathers':one.gust(gap(e.y));break;
+          case 'stormSurges':one.surge(gap(e.y));break;
+          case 'visionStarted':one.vision();break;
+          case 'mounted':one.mount();break;
+          case 'rideWarned':one.rideWarn();break;
+          case 'dismounted':one.dismount();break;
+          case 'levelCleared':one.cleared();break;
+          case 'died':if(e.by==='worm')one.caught();else one.lost();break;
+        }
+      }
+    }
   };
 }

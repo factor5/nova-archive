@@ -1,0 +1,85 @@
+/* Spice Run: the colours and the drawings of each item, shared by the world (scenes/world.js) and the HUD's buttons (scenes/hud.js),
+   so each item's look lives in one place (README 12.6). Phaser is never imported: the scenes pass in their Graphics. Same colours
+   as the KAPLAY game; danger is shown by shape and motion, not only colour (worm rings, striped storm, LOUD label). */
+const rgb = (r, g, b) => (r << 16) | (g << 8) | b;
+
+export const COL = {
+  sand: rgb(216, 181, 124), dune: rgb(190, 150, 95), ink: rgb(43, 28, 16), player: rgb(250, 244, 230),
+  spice: rgb(214, 96, 28), spiceHi: rgb(255, 196, 120),
+  // rich patch pieces: a brighter, hotter orange with a pale gold glow
+  rich: rgb(255, 128, 24), richHi: rgb(255, 232, 150), worm: rgb(92, 60, 34), storm: rgb(120, 84, 52), stormLine: rgb(236, 214, 176),
+  meter: rgb(60, 40, 22), quiet: rgb(244, 236, 218), gold: rgb(255, 196, 120),
+  // night: the sand darkens (drawn under everything else), dune lines and the worm's rings turn pale, the HUD text turns light
+  night: rgb(40, 38, 62), duneNight: rgb(104, 98, 132), ringNight: rgb(236, 222, 190), hudNight: rgb(244, 236, 218),
+  // rocks: grey stone with a dark edge by day; at night darker stone with a pale edge, so they stay unlike the sand
+  rock: rgb(128, 114, 104), rockHi: rgb(164, 150, 136), rockNight: rgb(86, 84, 104), rockHiNight: rgb(118, 116, 140), rockEdgeNight: rgb(214, 206, 226),
+  // water: a clear blue with a pale rim, bright against the sand by day and at night
+  water: rgb(58, 132, 200), waterHi: rgb(196, 230, 255), wet: rgb(96, 78, 58),
+  // the device: dark iron with a pale steel cap and glint, unlike rock, sand, spice and water by day and at night
+  iron: rgb(52, 54, 66), steel: rgb(214, 222, 236),
+  btn: rgb(40, 24, 12),
+  // visions: an amber haze at the screen's edges; each worm's route in its own shade (gold, then rose), with a dark rim for the day sand
+  haze: rgb(236, 150, 48), vision: [rgb(255, 206, 96), rgb(255, 150, 186)],
+};
+
+/* Colour a to b by f (0 to 1). */
+export function mix(a, b, f) {
+  if (f <= 0) return a;
+  if (f >= 1) return b;
+  const ch = (c, s) => (c >> s) & 255, m = s => Math.round(ch(a, s) + (ch(b, s) - ch(a, s)) * f);
+  return rgb(m(16), m(8), m(0));
+}
+
+/* A CSS colour for Phaser Text. */
+export const css = c => '#' + c.toString(16).padStart(6, '0');
+
+/* A circle filled, outlined, or both, as KAPLAY's drawCircle: op multiplies both. */
+export function circle(g, x, y, r, {fill, line, lw = 1, op = 1}) {
+  if (r <= 0) return;
+  if (fill != null) { g.fillStyle(fill, op); g.fillCircle(x, y, r); }
+  if (line != null) { g.lineStyle(lw, line, op); g.strokeCircle(x, y, r); }
+}
+
+/* A rectangle from its top left corner, optionally rounded, as KAPLAY's drawRect. */
+export function rect(g, x, y, w, h, {fill, line, lw = 1, op = 1, radius = 0}) {
+  if (w <= 0 || h <= 0) return;
+  const r = Math.min(radius, w / 2, h / 2);
+  if (fill != null) { g.fillStyle(fill, op); if (r > 0) g.fillRoundedRect(x, y, w, h, r); else g.fillRect(x, y, w, h); }
+  if (line != null) { g.lineStyle(lw, line, op); if (r > 0) g.strokeRoundedRect(x, y, w, h, r); else g.strokeRect(x, y, w, h); }
+}
+
+export function line(g, x1, y1, x2, y2, c, lw, op = 1) { g.lineStyle(lw, c, op); g.lineBetween(x1, y1, x2, y2); }
+
+/* An open line through points {x, y}. */
+export function path(g, pts, c, lw, op = 1) { if (pts.length > 1) { g.lineStyle(lw, c, op); g.strokePoints(pts, false, false); } }
+
+/* A closed shape through points {x, y}. */
+export function poly(g, pts, {fill, line: stroke, lw = 1, op = 1}) {
+  if (fill != null) { g.fillStyle(fill, op); g.fillPoints(pts, true); }
+  if (stroke != null) { g.lineStyle(lw, stroke, op); g.strokePoints(pts, true, true); }
+}
+
+/* A spice diamond of half-width r. */
+export const diamond = (x, y, r) => [{x, y: y - r * 1.3}, {x: x + r, y}, {x, y: y + r * 1.3}, {x: x - r, y}];
+
+/* The flask: a small bottle with a glint (r: its drawn size, p: how much the glint swells). k scales it (the buttons draw it larger). */
+export function drawFlask(g, x, y, r, p = 1, k = 1) {
+  r *= k;
+  circle(g, x, y, r * 1.9 * p, {fill: COL.waterHi, op: 0.3});
+  rect(g, x - r * 0.7, y - r * 0.6, r * 1.4, r * 1.6, {fill: COL.water, line: COL.ink, lw: 1.5 * k, radius: 2 * k});
+  rect(g, x - r * 0.3, y - r * 1.1, r * 0.6, r * 0.55, {fill: COL.waterHi, line: COL.ink, lw: 1 * k});
+}
+
+/* The device: a short iron stake with a pale steel cap and a glint around it (r: its size, p: how much the glint swells). */
+export function drawDevice(g, x, y, r, p = 1, k = 1) {
+  r *= k;
+  circle(g, x, y, r * 1.9 * p, {fill: COL.iron, op: 0.35});
+  rect(g, x - r * 0.5, y - r * 0.7, r, r * 1.8, {fill: COL.iron, line: COL.steel, lw: 1.5 * k, radius: 1.5 * k});
+  rect(g, x - r * 0.8, y - r * 1.1, r * 1.6, r * 0.55, {fill: COL.steel, line: COL.ink, lw: 1 * k, radius: 1 * k});
+  line(g, x - r * 0.5, y + r * 0.2, x + r * 0.5, y + r * 0.2, COL.steel, 1 * k, 0.8);
+}
+
+/* A worm's head (r: its radius) with a rim: gold on a ridden worm and on the Ride and Dismount buttons, ink otherwise. */
+export function drawWormHead(g, x, y, r, {rim = COL.ink, lw = 2, op = 1} = {}) {
+  circle(g, x, y, r, {fill: COL.worm, line: rim, lw, op});
+}

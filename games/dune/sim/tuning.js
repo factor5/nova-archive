@@ -1,8 +1,6 @@
 /* Spice Run: the rule values (README sections 6 and 12.2), in world units and seconds, with the difficulty table D. Changed after
    the author's playtests and never checked by tests: a test reads what it needs from here and never states one of these numbers.
-   Look, input and sound values (night fade, trail, sprays, the vision dots, the joystick, buttons, S) are in the package's tuning.js.
-   Until the Phaser build replaces the KAPLAY game (README 12.9), the released game still reads the package's tuning.js, so a rule
-   value changed in between is changed in both files. */
+   Look, input and sound values (night fade, trail, sprays, the vision dots, the joystick, buttons, S) are in the package's tuning.js. */
 export default {
   side: 360, playerR: 9, maxSpeed: 140, quietBelow: 0.35,
   noiseUp: 2.5, noiseDown: 0.6, hearAt: 0.3,
