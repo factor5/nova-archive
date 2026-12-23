@@ -185,6 +185,7 @@ In `tests/dune.feature` (the shared shell is covered by `tests/features/13-games
 - GM-45: choosing Hard is kept, the run plays on Hard, and its best score is kept separately ("Best: Hard n" on the book page); Settings and Done on the game-over screen go back to it, and Play again plays on Hard.
 - GM-46: a difficulty chosen while paused starts with the next run.
 - GM-47: joystick size and the silent ring reach the game.
+- GM-127: the Buttons setting reaches the game: left by default, right once set (where the buttons sit is in `text.test.js`).
 - GM-48: the settings panel (Spice Run has the most rows) fits an upright phone without scrolling; on its side it looks the same (panes stacked, Done below) and scrolls to Done.
 - GM-52: the Hunting mark setting reaches the game: off on Normal and on on Easy with Auto (the default), and on on Normal when set to On.
 - GM-62: with the playtest tools on, Settings offers Start at level; a run started at level 4 is in level 4, and its game-over screen says the best score is not saved, and none is kept.
@@ -341,7 +342,7 @@ Phaser 4 in the three layers of *The Weight of the Living* ([`../doomsday-book/R
 ### 12.5 Input
 - **The game's own listeners:** the canvas's pointer events in CSS pixels and `window` key listeners; Phaser input is not used. `input.js` returns the shaped move (a unit direction `x, y` and `amount` 0 to 1, with the dead zone, curve and keyboard diagonals); keys walk at `WALK` (inside the silent ring) and run with Shift. `destroy()` removes every listener.
 - **Two fingers:** `input.js` hit-tests the buttons in its `pointerdown`, so a touch on a button never starts the joystick; a tap on the vision card lands on the card, never on the canvas; a joystick finger held through the card stays held and steers again once the card goes.
-- The joystick size (Settings) is an input value; the silent ring and the hunting mark are drawing options for the scenes.
+- The joystick size and the buttons' side (Settings) are input values (`buttonsFor` in `game.js` places the buttons for both the HUD and the hit test); the silent ring and the hunting mark are drawing options for the scenes.
 
 ### 12.6 Drawing, HTML layer and look
 - **The world** (`scenes/world.js`): Phaser `Graphics` on the `fit()` camera. Night is a dark rectangle drawn first (a camera filter would darken the rings too), and the worm's rim gets its night alpha by hand. The storm front's stripes and gale come from `storm.js`.

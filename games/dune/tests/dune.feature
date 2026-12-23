@@ -56,7 +56,7 @@ Feature: Spice Run (Dune)
     Given I am playing "Spice Run" fast from the Dune book page
     When I tap the game button "Pause"
     And I tap the game button "Settings"
-    Then the settings offer only "Sound, Vibration, Difficulty, Joystick size, Silent ring, Hunting mark"
+    Then the settings offer only "Sound, Vibration, Difficulty, Joystick size, Silent ring, Buttons, Hunting mark"
     And the setting "Difficulty" is "Normal"
     When I set "Difficulty" to "Hard"
     And I tap the game button "Done"
@@ -102,6 +102,17 @@ Feature: Spice Run (Dune)
     And I tap the game button "Restart"
     Then the game has the silent ring off
     And the joystick is larger than before
+
+  @GM-127
+  Scenario: The Buttons setting puts the item buttons on the left by default, or on the right
+    Given I am playing "Spice Run" from the Dune book page
+    Then the game has its buttons on the "left"
+    When I tap the game button "Pause"
+    And I tap the game button "Settings"
+    And I set "Buttons" to "Right"
+    And I tap the game button "Done"
+    And I tap the game button "Restart"
+    Then the game has its buttons on the "right"
 
   @GM-52
   Scenario: The hunting mark shows on Easy by default, and can be turned on for Normal
@@ -263,7 +274,7 @@ Feature: Spice Run (Dune)
     And I am playing "Spice Run" fast from the Dune book page
     When I tap the game button "Pause"
     And I tap the game button "Settings"
-    Then the settings offer only "Sound, Vibration, Difficulty, Joystick size, Silent ring, Hunting mark, Start at level"
+    Then the settings offer only "Sound, Vibration, Difficulty, Joystick size, Silent ring, Buttons, Hunting mark, Start at level"
     And the setting "Start at level" is "1"
     When I set "Start at level" to "4"
     And I tap the game button "Done"

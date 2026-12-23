@@ -70,6 +70,21 @@ export default [
     "default": true
    },
    {
+    "id": "buttons",
+    "label": "Buttons",
+    "options": [
+     [
+      "left",
+      "Left"
+     ],
+     [
+      "right",
+      "Right"
+     ]
+    ],
+    "default": "left"
+   },
+   {
     "id": "mark",
     "label": "Hunting mark",
     "options": [

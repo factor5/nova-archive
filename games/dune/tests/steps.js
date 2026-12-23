@@ -173,6 +173,12 @@ Given(/^the game shows the hunting mark "(on|off)"$/, async ({ env }, v) => {
   ok(s.options.mark === (v === 'on'), s.options);
 });
 
+Given(/^the game has its buttons on the "(left|right)"$/, async ({ env }, v) => {
+  await phase(env, 'play');
+  const s = await state(env);
+  ok(s.options.side === v, s.options);
+});
+
 Given(/^the joystick is larger than before$/, async ({ env }) => {
   const r = (await state(env)).options.joyR;
   ok(r > env.joy0, r, env.joy0);
