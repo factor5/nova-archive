@@ -112,7 +112,7 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Spice" via `scor
 - Panels: parchment with a gold and rust double rule, three spice diamonds above the title, rust buttons.
 
 ## 6. Tuning
-Rule values and the difficulty table `D` are in `sim/tuning.js`; look, input and sound values (`nightFade`, `nightFaint`, `waveEvery`, `waveShow`, `flaskR`, `patchFade`, `nearSpray`, `visionDot`, `btnR`, the joystick, `S`) are in `tuning.js` (world units and seconds; joystick values in screen pixels). Values from the levels on are first guesses, to be confirmed in playtests.
+Rule values and the difficulty table `D` are in `sim/tuning.js`; look, input and sound values (`nightFade`, `nightFaint`, `wormLen`, `trailStep`, `waveEvery`, `waveShow`, `flaskR`, `patchFade`, `nearSpray`, `visionDot`, `shakeTime`, `shakePx`, the storm's `galeSettle`, `stripeSpeed` and `surgeStripes`, `btnR`, `btnGap`, the joystick, `S`) are in `tuning.js` (world units and seconds; joystick and buttons in CSS pixels). Values from the levels on are first guesses, to be confirmed in playtests.
 
 | Area | Values |
 |---|---|
@@ -137,7 +137,7 @@ Rule values and the difficulty table `D` are in `sim/tuning.js`; look, input and
 | Visions | `visionEvery` 5, `visionAhead` 3, `visionLast` 3 (real time), `visionSlow` 0.5, `visionEase` 0.6, `visionDot` 9 (level 9 on); sound `visionGain` 0.12, `visionPitch` 196, `visionDip` 0.55, `visionChime` 0.08 |
 | Longer hunts | `searchLonger` 4, `searchR` 36 (level 9 on) |
 | Riding | `mountRange` 45 (stuck or silent), `rideLast` 10 (author), `rideWarn` 2, `rideSpeed` 190, `rideIdle` 0.4, `rideAccel` 160, `rideTurn` 3.2, `rideSweep` 22 (level 10 on); sound `rideGain` 0.24 |
-| Buttons | `btnR` 28 (screen pixels) |
+| Buttons | `btnR` 28, `btnGap` 14 (CSS pixels) |
 | Joystick | `joyR` 110 (Settings: Small 85, Normal 110, Large 140), `joyDead` 8, `joyCurve` 1.6 |
 | Difficulty (`D`) | Normal is the values above. **Easy:** `quietBelow` 0.45, `hearAt` 0.4, `wormRoam` 28, `wormHunt` 42, `wormHuntLoud` 30, `wormAccel` 25, `wormTurn` 1.8, `stormSpeed` 6, `stormPush` 32, `maxDiff` 1.4, `levelStep` 0.2 (level 1 runs 1 to 1.2×, level 2 1.2 to 1.4×). **Hard** (first guess): `wormHunt` 66, `wormHuntLoud` 56, `wormAccel` 50, `stormSpeed` 11, `maxDiff` 2.1, `levelStep` 0.2, `levelRamp` 0.25 |
 
@@ -289,7 +289,7 @@ Next: not decided; each new level or feature starts with the author's Q&A. Open 
 
 ### 10.4 Polish: near misses and the stats line (agreed 2026-12-02; built)
 Decisions from the author's Q&A for idea #5 (the surfacing warning is already done).
-- **What counts as a near miss:** a surfaced worm that is hunting (either worm, from level 7) passes with its head just outside catch range, about 1.5× the catch distance, and you are not caught. It counts once per pass: a new one needs the worm to move clearly away first. It does not count while you stand on rock (you are safe there anyway), nor for a roaming or diving worm, nor for the storm. The exact range is a `tuning.js` value, set in playtests.
+- **What counts as a near miss:** a surfaced worm that is hunting (either worm, from level 7) passes with its head just outside catch range, about 1.5× the catch distance, and you are not caught. It counts once per pass: a new one needs the worm to move clearly away first. It does not count while you stand on rock (you are safe there anyway), nor for a roaming or diving worm, nor for the storm. The exact range is a `sim/tuning.js` value, set in playtests.
 - **Feedback:** a sharp hiss of sand with a growl that sweeps past, panned toward the worm; a short vibration; a brief spray of sand at the worm's head (none with reduced motion). No text during play.
 - **Stats line on the game-over screen:** the run's time and its near misses join the level line under the score, for example "Reached level 5 · 3:12 · 4 near misses" (wording a draft until the author approves it, section 3). Time is minutes and seconds of play, without the vision cards or pauses. Peak noise was left out: every run reaches full noise, so it would nearly always read 100%.
 - **Shipping:** one PR for both, with one phone playtest round and a playtest log row.
@@ -334,7 +334,7 @@ Phaser 4 in the three layers of *The Weight of the Living* ([`../doomsday-book/R
 - **No look state in the simulation:** dune lines, rock outlines and cracks, the worm's trail (built from its positions each frame), the near-miss sprays (from `nearMiss`) and the game-over shake are the scenes' own, from their seeded randomness.
 - **Queries** (`canRide`, `rideable`, `onRock`, `wavePhase`, `hearAt`, `target`, `night`, `faster`, `sharper`, `timeScale`, `visionDepth` …) are read-only functions used by the scenes, the glue and the tests, never stored. **Drawn rule numbers** (the worm's size, the puddle and device radii, the silent ring `quietBelow` …) come from the state's `tuning`, so an override is drawn as the rules use it.
 - **Events** are one-off moments, past tense, carrying a worm index and positions, never words: `spicePicked`, `patchPicked`, `patchAppeared`; `wormHunts`, `wormDived`, `wormRising`, `wormSurfaced`, `wormStuck`, `nearMiss`; `flaskTaken`, `poured`, `deviceTaken`, `planted`, `deviceBeat`, `deviceSwallowed`, `deviceEnded {by}`; `stormGathers`, `stormSurges`, `visionStarted`; `mounted`, `rideWarned`, `dismounted {by}`; `levelCleared {level}`, `levelStarted {level, by}`, `died {by}`.
-- **How the glue uses events:** it collects them from every tick of a frame, in order, and hands that one list to `sounds.js`. `spicePicked` and `patchPicked` become `onScore`; `died` starts the shake and becomes `onGameOver`, with the words from `scenes/text.js`; `nearMiss` starts a spray.
+- **How the glue uses events:** it collects them from every tick of a frame, in order, and hands that one list to the world scene and `sounds.js`. `spicePicked` and `patchPicked` become `onScore`; `died` becomes `onGameOver`, with the words from `scenes/text.js`. The world scene starts a near miss's spray from `nearMiss` and the game-over shake from `died`.
 
 ### 12.5 Input
 - **The game's own listeners:** the canvas's pointer events in CSS pixels and `window` key listeners; Phaser input is not used. `input.js` returns the shaped move (a unit direction `x, y` and `amount` 0 to 1, with the dead zone, curve and keyboard diagonals); keys walk at `WALK` (inside the silent ring) and run with Shift. `destroy()` removes every listener.

@@ -2,7 +2,9 @@
    full in a surge and settles after it; a new level starts calm; the stripes move faster in a surge. No tuned numbers. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {galeWant, galeStep, stormLook, GALE_SETTLE} from '../../storm.js';
+import {galeWant, galeStep, stormLook} from '../../storm.js';
+import {C as LOOK} from '../../tuning.js';
+const GALE_SETTLE = LOOK.galeSettle;
 import {S, calmRun as calm, until, ticks, change, wormsAside} from './helpers.js';
 
 // a still storm and the worms held aside, so nothing ends the run while the storm's cycle turns
@@ -34,7 +36,7 @@ test('the gale rises through the warning and is full in a surge', () => {
   assert.equal(galeWant(s), 1);
 });
 
-test('the gale rises at once and settles over GALE_SETTLE seconds', () => {
+test('the gale rises at once and settles over galeSettle seconds', () => {
   assert.equal(galeStep(0, 1, 0), 1);
   assert.ok(galeStep(1, 0, GALE_SETTLE / 2) > 0 && galeStep(1, 0, GALE_SETTLE / 2) < 1);
   assert.equal(galeStep(1, 0, GALE_SETTLE), 0);

@@ -17,13 +17,14 @@ import {createCard} from './scenes/card.js';
 
 const KEYS = ['dune-world', 'dune-hud'];
 const STILL = {x: 0, y: 0, amount: 0};
-const GAP = 14;   // CSS pixels between the buttons, and from the screen's right and bottom edges
+// what each button sends: Ride sends dismount while riding (as R does), mount otherwise
+const ACTION = {water: 'pour', device: 'plant', dismount: 'dismount', ride: 'mount'};
 
 /* The buttons showing for a state, right-aligned at the bottom of a w x h view (CSS pixels): each item's button while you carry it
    (the water, when carried, is always the one in the corner), then Ride while a worm can be mounted; during a ride only Dismount. */
-export function buttonsFor(s, w, h, r) {
+export function buttonsFor(s, w, h, r, gap = LOOK.btnGap) {
   const ids = s.ride ? ['dismount'] : [s.carried && 'water', s.carriedDevice && 'device', S.canRide(s) && 'ride'].filter(Boolean);
-  return ids.map((id, i) => ({id, x: w - GAP - r - i * (2 * r + GAP), y: h - GAP - r, r}));
+  return ids.map((id, i) => ({id, x: w - gap - r - i * (2 * r + gap), y: h - gap - r, r}));
 }
 
 export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMotion, audio, settings = {}, onScore, onGameOver, test = {}}) {
@@ -53,7 +54,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
   function press(id) {
     if (!playing || s.end || s.mode !== 'play') return false;
     if ((id === 'water' || id === 'device') && s.ride) return false;
-    const a = {type: id === 'water' ? 'pour' : id === 'device' ? 'plant' : id === 'dismount' || s.ride ? 'dismount' : 'mount'};
+    const a = {type: s.ride ? 'dismount' : ACTION[id]};
     if (S.canDo(s, a)) send(a);
     return true;
   }
@@ -63,8 +64,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
     seed, reducedMotion, mark, ring, joyR: input0.joyR, dpr,
     get: () => s,
     storm: storm.update(s),
-    sprays: [],     // near misses' sprays of sand, each {x, y, dir, t: the run time it started, level}; the world ages them
-    shook: false,   // set at death: the world starts the game-over shake
+    events: [],     // each frame's events, in order, for the world (near-miss sprays, the game-over shake); it takes them
     dark: 0,        // how far night has fallen, from the world (the HUD's colours follow it)
     fit: cam => fit(cam),
     buttons,
@@ -77,7 +77,6 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
     const r = S.step(s, a);
     s = r.state;
     pending.push(...r.events);
-    for (const e of r.events) if (e.type === 'nearMiss' && !reducedMotion) view.sprays.push({x: e.x, y: e.y, dir: e.dir, t: s.t, level: s.level});
   }
 
   /* Turning the phone: the simulation scales positions to the new play area. */
@@ -88,18 +87,16 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
     if (S.canDo(s, a)) send(a);
   }
 
-  /* One list of events per frame, in order, to the sounds and the engine. */
+  /* One list of events per frame, in order, to the world, the sounds and the engine. */
   function flush() {
     if (!pending.length) return;
     const events = pending;
     pending = [];
+    view.events.push(...events);
     snd.events(events, s);
     for (const e of events) {
       if (e.type === 'spicePicked' || e.type === 'patchPicked') onScore(s.score);
-      else if (e.type === 'died') {
-        if (!reducedMotion) view.shook = true;
-        onGameOver(s.score, W.DIED[e.by], {detail: W.detail(s.level, s.t, s.nearMisses)});
-      }
+      else if (e.type === 'died') onGameOver(s.score, W.DIED[e.by], {detail: W.detail(s.level, s.t, s.nearMisses)});
     }
   }
 

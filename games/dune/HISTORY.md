@@ -109,6 +109,9 @@ Turned down: one simulation PR, a simulation PR per level group, re-wiring KAPLA
 - **The storm look** (`storm.js`) follows the run's time tick by tick: the gale settles towards 0 (steady or lull), rises through the warning and is full in a surge, and resets with a new level. The world scene draws the front from it, and `sounds.js` takes the gale from the glue.
 - **The buttons** are laid out by `buttonsFor` in `game.js` (Pour, Plant, Ride from the right; Dismount alone while riding), read by the HUD to draw them, by `input.js` to hit-test them, and by the tests as `buttons`.
 - **`__gameState()`** adds `options` (the silent ring, the hunting mark and the joystick radius) for GM-47 and GM-52, since those are drawing options, not rules.
-- **The game-over shake** runs in the world scene before each render from the scenes' seeded randomness, none with reduced motion, as the KAPLAY game.
+- **The game-over shake and the near-miss sprays** start in the world scene from the frame's events (`died`, `nearMiss`), which the glue hands on with the list it gives `sounds.js`; the world takes them before each render, so the shake also runs once the engine has paused the scene at game over. None with reduced motion, as the KAPLAY game.
+- **One shared step changed** besides `tests/steps.js`: "the game runs on" in `tests/steps/games.js` reads `alive` where a game keeps it and `!end` otherwise.
+- **The look numbers** the scenes and `storm.js` use (the trail step, the shake, the gale's settling, the stripes, the button gap) are in `tuning.js` beside the others.
+- **The card's layout** follows the KAPLAY card's (the bar 80 px narrower than the screen, at most 160 px; the title about a fifth of the way down) in CSS, so it may sit a few pixels differently.
 - **CI time (12.8):** on this build's test browser the 46 automatic scenarios of the project ran in about 2.5 minutes; none came near the 60 s budget, so no Node-built start state was needed.
 
