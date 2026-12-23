@@ -243,7 +243,7 @@ export function worldScene(Phaser, view) {
         const ctx = this.figTex.context, f = px / box;
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, px, px);
-        paintFigure(ctx, {cx: px / 2, cy: px / 2, k: f * LOOK.figSize, a: k.a, sp: k.sp, t: s.t, dark, still});
+        paintFigure(ctx, {cx: px / 2, cy: px / 2, unit: f * LOOK.figSize, a: k.a, sp: k.sp, t: s.t, dark, still});
         this.figTex.refresh();
       }
       this.fig.setPosition(s.player.x, s.player.y).setDisplaySize(box, box).setVisible(true);

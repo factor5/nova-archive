@@ -13,8 +13,8 @@ export const C={
   shakeTime:0.35, shakePx:8,   // the game-over shake: seconds, and its widest swing in CSS pixels
   // the player's look (README 10.5), first guesses from the prototype: the figure's size (1 = about 24 units long, 12 wide), how
   // fast it turns to face where it moves (seconds), the footprints' strides walking silently and running and how long they take to
-  // fade, the puffs' life (from, to) in seconds
-  figSize:1, turn:0.1, strideWalk:5.5, strideRun:12, printFade:2, puffLife:[0.45, 0.65],
+  // fade, the puffs' life (from, to) in seconds and their speed (units per second) back from the step and out to the sides
+  figSize:1, turn:0.1, strideWalk:5.5, strideRun:12, printFade:2, puffLife:[0.45, 0.65], puffSpeed:[18, 14],
   galeSettle:0.6,     // seconds the storm's gale (its look and wind) takes to settle after a surge
   stripeSpeed:30, surgeStripes:2.5,   // units per second the storm's stripes move, and how many times faster in a surge
   // buttons on screen for the water, the device, Ride and Dismount (levels-spec.md 2.11), radius in CSS pixels

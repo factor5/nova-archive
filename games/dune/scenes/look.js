@@ -26,7 +26,9 @@ export const COL = {
   cloakNight: rgb(112, 116, 142), cloakShadeNight: rgb(46, 46, 68), cloakLitNight: rgb(178, 188, 216), hemNight: rgb(84, 86, 112),
   faceNight: rgb(20, 18, 32), moon: rgb(206, 220, 255),
   // footprints: the dent and its lit lip, by day and on the night sand; the puffs of sand kicked up at a run
+  // (puffHi: the lit side of a puff), and the figure's shadow cast on the sand
   dent: rgb(170, 134, 88), lip: rgb(238, 214, 168), dentNight: rgb(26, 24, 44), lipNight: rgb(84, 80, 112), puff: rgb(232, 206, 158),
+  puffHi: rgb(255, 255, 255), figShadow: rgb(20, 10, 4),
 };
 
 /* Colour a to b by f (0 to 1). */

@@ -123,7 +123,7 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Spice" via `scor
 - Panels: parchment with a gold and rust double rule, three spice diamonds above the title, rust buttons.
 
 ## 6. Tuning
-Rule values and the difficulty table `D` are in `sim/tuning.js`; look, input and sound values (`nightFade`, `nightFaint`, `wormLen`, `trailStep`, `waveEvery`, `waveShow`, `flaskR`, `patchFade`, `nearSpray`, `visionDot`, `shakeTime`, `shakePx`, the storm's `galeSettle`, `stripeSpeed` and `surgeStripes`, `btnR`, `btnGap`, the player's look (`figSize`, `turn`, `strideWalk`, `strideRun`, `printFade`, `puffLife`), the joystick, `S`) are in `tuning.js` (world units and seconds; joystick and buttons in CSS pixels). Values from the levels on are first guesses, to be confirmed in playtests.
+Rule values and the difficulty table `D` are in `sim/tuning.js`; look, input and sound values (`nightFade`, `nightFaint`, `wormLen`, `trailStep`, `waveEvery`, `waveShow`, `flaskR`, `patchFade`, `nearSpray`, `visionDot`, `shakeTime`, `shakePx`, the storm's `galeSettle`, `stripeSpeed` and `surgeStripes`, `btnR`, `btnGap`, the player's look (`figSize`, `turn`, `strideWalk`, `strideRun`, `printFade`, `puffLife`, `puffSpeed`), the joystick, `S`) are in `tuning.js` (world units and seconds; joystick and buttons in CSS pixels). Values from the levels on are first guesses, to be confirmed in playtests.
 
 | Area | Values |
 |---|---|
@@ -149,7 +149,7 @@ Rule values and the difficulty table `D` are in `sim/tuning.js`; look, input and
 | Longer hunts | `searchLonger` 4, `searchR` 36 (level 9 on) |
 | Riding | `mountRange` 45 (stuck or silent), `rideLast` 10 (author), `rideWarn` 2, `rideSpeed` 190, `rideIdle` 0.4, `rideAccel` 160, `rideTurn` 3.2, `rideSweep` 22 (level 10 on); sound `rideGain` 0.24 |
 | Buttons | `btnR` 28, `btnGap` 14 (CSS pixels) |
-| The player's look | `figSize` 1 (about 24 units long, 12 wide), `turn` 0.1 s, `strideWalk` 5.5, `strideRun` 12, `printFade` 2 s (author), `puffLife` 0.45 to 0.65 s; first guesses from the prototype (10.5) |
+| The player's look | `figSize` 1 (about 24 units long, 12 wide), `turn` 0.1 s, `strideWalk` 5.5, `strideRun` 12, `printFade` 2 s (author), `puffLife` 0.45 to 0.65 s, `puffSpeed` 18 back and 14 to the sides; first guesses from the prototype (10.5) |
 | Joystick | `joyR` 110 (Settings: Small 85, Normal 110, Large 140), `joyDead` 8, `joyCurve` 1.6 |
 | Difficulty (`D`) | Normal is the values above. **Easy:** `quietBelow` 0.45, `hearAt` 0.4, `wormRoam` 28, `wormHunt` 42, `wormHuntLoud` 30, `wormAccel` 25, `wormTurn` 1.8, `stormSpeed` 6, `stormPush` 32, `maxDiff` 1.4, `levelStep` 0.2 (level 1 runs 1 to 1.2×, level 2 1.2 to 1.4×). **Hard** (first guess): `wormHunt` 66, `wormHuntLoud` 56, `wormAccel` 50, `stormSpeed` 11, `maxDiff` 2.1, `levelStep` 0.2, `levelRamp` 0.25 |
 

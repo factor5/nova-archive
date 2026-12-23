@@ -63,7 +63,8 @@ export function track(k, s, L, rnd, still) {
   k.prints.push({x, y, a, run, t0: t, spray: run ? Array.from({length: 3}, () => [-3.5 - rnd() * 3, (rnd() - 0.5) * 3, 0.35 + rnd() * 0.35]) : []});
   if (run && !still) for (let i = 0; i < 4; i++) {
     const q = (rnd() - 0.5) * 2;
-    k.puffs.push({x, y, vx: -Math.cos(a) * 18 - Math.sin(a) * q * 14, vy: -Math.sin(a) * 18 + Math.cos(a) * q * 14, t0: t,
+    const [back, out] = L.puffSpeed;
+    k.puffs.push({x, y, vx: -Math.cos(a) * back - Math.sin(a) * q * out, vy: -Math.sin(a) * back + Math.cos(a) * q * out, t0: t,
       life: L.puffLife[0] + rnd() * (L.puffLife[1] - L.puffLife[0])});
   }
   return k;
@@ -102,7 +103,7 @@ export function drawPrints(g, k, t, dark, L) {
 
 /* The puffs: small clouds of sand thrown back from a running step, each with its faint shadow, growing as they fade. */
 export function drawPuffs(g, k, t, dark, L) {
-  const shade = mix(COL.dent, COL.dentNight, dark), c = mix(COL.puff, COL.night, 0.4 * dark), hi = mix(c, 0xffffff, 0.3), f = L.figSize;
+  const shade = mix(COL.dent, COL.dentNight, dark), c = mix(COL.puff, COL.night, 0.4 * dark), hi = mix(c, COL.puffHi, 0.3), f = L.figSize;
   for (const p of k.puffs) {
     const q = (t - p.t0) / p.life;
     if (q < 0 || q >= 1) continue;
@@ -152,13 +153,13 @@ function shape(sp, t, still) {
 
 /* A shape's shadow on the sand: drawn far off the canvas with only its shadow brought back, so it blurs on every browser. off is
    in the figure's units, fixed in the world (the light does not turn with the figure). */
-function castShadow(ctx, path, base, k, off, blur, alpha) {
+function castShadow(ctx, path, base, unit, off, blur, alpha) {
   const far = 4000;
   ctx.save();
-  ctx.setTransform(k, 0, 0, k, base.x - far, base.y);
+  ctx.setTransform(unit, 0, 0, unit, base.x - far, base.y);
   ctx.rotate(base.a);
-  ctx.shadowColor = `rgba(20,10,4,${alpha})`; ctx.shadowBlur = blur * k;
-  ctx.shadowOffsetX = far + off.x * k; ctx.shadowOffsetY = off.y * k;
+  ctx.shadowColor = rgba(COL.figShadow, alpha); ctx.shadowBlur = blur * unit;
+  ctx.shadowOffsetX = far + off.x * unit; ctx.shadowOffsetY = off.y * unit;
   ctx.fillStyle = '#000'; path(); ctx.fill();
   ctx.restore();
 }
@@ -171,9 +172,9 @@ function rim(ctx, path, L, cl, w) {
   ctx.restore();
 }
 
-/* Paint the figure on a cleared canvas, its middle at (cx, cy) in canvas pixels, k pixels per world unit, facing a; sp: how fast
+/* Paint the figure on a cleared canvas, its middle at (cx, cy) in canvas pixels, unit: canvas pixels per figure unit, facing a; sp: how fast
    it moves (0 to 1), t: the clock for the cloak's flapping, dark: how far night has fallen, still: reduced motion. */
-export function paintFigure(ctx, {cx, cy, k, a, sp, t, dark, still}) {
+export function paintFigure(ctx, {cx, cy, unit, a, sp, t, dark, still}) {
   const g = shape(sp, t, still), m = (d, n) => mix(COL[d], COL[n], dark);
   const cl = {cloak: m('cloak', 'cloakNight'), shade: m('cloakShade', 'cloakShadeNight'), lit: m('cloakLit', 'cloakLitNight'),
     hem: m('hem', 'hemNight'), face: m('face', 'faceNight'), rim: m('cloakLit', 'moon'), rimA: 0.55 + 0.35 * dark};
@@ -182,10 +183,10 @@ export function paintFigure(ctx, {cx, cy, k, a, sp, t, dark, still}) {
   const cloakPath = () => smooth(ctx, g.cloak, 0.55), hoodPath = () => smooth(ctx, g.hood, 0.55), base = {x: cx, y: cy, a};
   // the soft shadow on the sand to the lower right, fainter at night
   const sA = 0.42 - 0.14 * dark;
-  castShadow(ctx, cloakPath, base, k, {x: 2, y: 2.8}, 2.6, sA);
-  castShadow(ctx, hoodPath, base, k, {x: 2.6, y: 3.64}, 2.6, sA * 0.7);
+  castShadow(ctx, cloakPath, base, unit, {x: 2, y: 2.8}, 2.6, sA);
+  castShadow(ctx, hoodPath, base, unit, {x: 2.6, y: 3.64}, 2.6, sA * 0.7);
   ctx.save();
-  ctx.setTransform(k, 0, 0, k, cx, cy);
+  ctx.setTransform(unit, 0, 0, unit, cx, cy);
   ctx.rotate(a);
   const lit = rgba(cl.lit), mid = rgba(cl.cloak), dk = rgba(mix(cl.cloak, cl.shade, 0.75));
   // the cloak: one soft gradient along the light
