@@ -79,12 +79,13 @@ export function trackWorm(k, s, w, L, bits, rnd, still) {
   const want = t - k.swallowAt < L.mouthShut ? 0 : w.state === 'hunt' ? 1 : 0.3;
   k.mouth += clamp(want - k.mouth, -dt * 8, dt * 3);
   k.coil = clamp(k.coil + dt * (w.stuck > 0 ? 2.5 : -1.6));
-  // now and then one hump of its back rises and rolls from the head to the tail (148), while it moves freely above the sand
-  if (still || w.dive !== 'up' || w.stuck > 0) k.arch = k.nextArch = null;
+  // now and then one hump of its back rises and rolls from the head to the tail (148): it begins only while the worm moves above the
+  // sand, its body out of the crater; one due meanwhile waits for that, and one under way rolls on to its end as the worm dives
+  if (still) k.arch = k.nextArch = null;
   else {
     if (k.arch !== null && t - k.arch > L.archLast) k.arch = null;
     if (k.nextArch === null) k.nextArch = t + L.archEvery[0] + rnd() * (L.archEvery[1] - L.archEvery[0]);
-    if (t >= k.nextArch) { k.arch = t; k.nextArch = null; }
+    if (t >= k.nextArch && w.dive === 'up' && !(w.stuck > 0) && t - k.surfacedAt > L.pourFor) { k.arch = t; k.nextArch = null; }
   }
   if (still || dt <= 0) return k;
   // sand pours off its back for a moment after it surfaces (65)
@@ -171,12 +172,16 @@ function segments(k, w, s, L, still) {
   return out;
 }
 
-/* How high its back arches d units behind the head (0 to 1): the rare hump, rolling from the head to past the tail. */
+/* How high its back arches d units behind the head (0 to 1): the rare hump, rolling from the head to past the tail
+   (flat as it coils in the water). */
 function archAt(k, t, d, L) {
   if (k.arch === null) return 0;
   const u = (d - ((t - k.arch) / L.archLast * (bodyLen(L) + 20) - 10)) / 13;
-  return Math.abs(u) < 1 ? 0.5 + 0.5 * Math.cos(u * Math.PI) : 0;
+  return Math.abs(u) < 1 ? (0.5 + 0.5 * Math.cos(u * Math.PI)) * (1 - k.coil) : 0;
 }
+
+/* The body's colour in shade, dark: 0 by day to 1 at night. */
+const shadeOf = dark => mix(COL.wormShade, COL.wormShadeNight, dark);
 
 /* The body as a smooth tube: n places from each segment to the next, from the tail to the head, each {x, y, r, dir, d, j} (j: how many
    segments behind the head, with a fraction). Where it is bunched up (streaming out of the crater) the places that fall together are
@@ -199,7 +204,8 @@ function tube(segs, n) {
 /* ---------------------------------------------------------------- textures and image pools */
 
 // one texture, painted once with Canvas 2D gradients (soft, no outlines), a cell of BOX texture pixels for each shape: a soft glow,
-// a softer puff (the storm's dust), a soft ring, the body's and the head's disc per step from day to night, and the mouth per opening and glow step. One texture, so all of a frame's worm images draw in one
+// a softer puff (the storm's dust), a soft ring, the body's and the head's disc per step from day to
+// night, and the mouth per opening and glow step. One texture, so all of a frame's worm images draw in one
 // batch (many textures, or images changing texture, cost far more). A body's, head's or mouth's disc has radius DISC in its cell.
 const BOX = 128, DISC = 62, RING = 0.8, MOUTH_STEPS = 10, GLOW_STEPS = 4, NIGHT_STEPS = 7, COLS = 8, ATLAS = 'sr-worm';
 const SUNK = 1.12;   // a body's or head's disc drawn this much wider than its radius, as its rim fades into the sand
@@ -248,7 +254,7 @@ export function wormTextures(scene) {
   // shows clearly (146); what shows of each is the part just behind its middle, so there it is already most of the way to the shade
   // (mid, end: where on the radius). The head is one disc, so its rim is as soft as the body's edge comes out
   const disc = (dark, mid, end, stops) => ctx => {
-    const h = BOX / 2, r = DISC, lit = mix(COL.wormLit, COL.wormLitNight, dark), shade = mix(COL.wormShade, COL.wormShadeNight, dark);
+    const h = BOX / 2, r = DISC, lit = mix(COL.wormLit, COL.wormLitNight, dark), shade = shadeOf(dark);
     let g = ctx.createRadialGradient(h + r * LIGHT.x * 0.5, h + r * LIGHT.y * 0.5, 0, h, h, r);
     g.addColorStop(0, rgba(lit)); g.addColorStop(mid, rgba(mix(lit, shade, 0.3))); g.addColorStop(end, rgba(mix(shade, lit, 0.4)));
     ctx.fillStyle = g; ctx.fillRect(0, 0, BOX, BOX);
@@ -326,9 +332,9 @@ function visible(k, w, C) {
 }
 
 /* What the tests read of a worm's look (only what shows, never sizes): how many of its segments were drawn and where the first is,
-   whether the hump shows, whether it is coiled, whether its back arches, and whether a crater or a hole is open on the sand. */
+   whether the hump shows, whether it is coiled, and whether a crater or a hole is open on the sand. */
 export function wormSeen(k, segs, hump) {
-  return {body: segs.length, head: segs[0] ? {x: segs[0].x, y: segs[0].y} : null, hump, coiled: k.coil > 0.5, arch: k.arch !== null, crater: !!k.crater, hole: !!k.sweep};
+  return {body: segs.length, head: segs[0] ? {x: segs[0].x, y: segs[0].y} : null, hump, coiled: k.coil > 0.5, crater: !!k.crater, hole: !!k.sweep};
 }
 
 /* ---------------------------------------------------------------- drawing */
@@ -463,7 +469,7 @@ export function drawBody(pool, k, w, s, L, li, still) {
     const side = p.r * SUNK * (1 + 0.15 * arch(p.d)) * BOX / DISC;
     pool.put(key, p.x, p.y, side, side, tint, vis);
   }
-  const ridge = wormTint(li, mix(COL.wormShade, COL.wormShadeNight, li.dark));
+  const ridge = wormTint(li, shadeOf(li.dark));
   for (const p of tube(segs, 1)) glow(pool, p.x, p.y, p.r * 0.4, ridge, 0.22 * vis, p.r * 0.95, p.dir);
   // the banks: only a step from the sand's own colour, passing through it as a side turns from the light to the shade
   const lit = mix(sd.ground, sd.lit, L.bankLit), shade = mix(sd.ground, sd.shade, L.bankShade), flat = 1 - k.coil;
@@ -489,7 +495,7 @@ export function drawHead(lo, hi, k, w, s, segs, L, li, {op = 1, shake = 0} = {})
   const x = head.x + shake, y = head.y, r = head.r, up = 1 - emerged(k, t, L), size = BOX / DISC * r;
   const dir = k.sweep ? head.dir : w.dir, sl = (1 + 1.6 * up) * li.shadow.len;
   glow(lo, x + SHADOW.x * sl, y + SHADOW.y * sl, r * 1.3 * li.shadow.soft, COL.figShadow, 0.3 * up * vis * li.shadow.alpha);
-  hi.put(headKey(li.dark), x, y, size * SUNK, size * SUNK, wormTint(li, hunt ? COL.wormHunt : WHITE), vis * op);
+  hi.put(headKey(li.dark), x, y, size * SUNK, size * SUNK, wormTint(li, hunt ? COL.wormHuntTint : WHITE), vis * op);
   const m = Math.round(k.mouth * MOUTH_STEPS), gl = hunt ? Math.round(k.mouth * GLOW_STEPS) : 0;
   hi.put(mouthKey(m, gl), x, y, size, size, mix(sd.ground, li.cast, nf), vis * op, dir);
   return {x, y, r, alpha: vis * nf};

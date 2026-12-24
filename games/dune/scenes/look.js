@@ -41,11 +41,11 @@ export const COL = {
   // lit side of a puff; the figure's shadow cast on the sand
   puffHi: rgb(255, 255, 255), figShadow: rgb(20, 10, 4),
   // the worm (README 10.6, 10.8): its body lit and in shade, a pale dusty yellow ochre by day and a moonlit blue-grey at night; the
-  // brown head on the Ride and Dismount buttons (worm), dark inside its gold rim; what its head is multiplied by while it hunts (darker); the mouth, the glow
+  // brown head on the Ride and Dismount buttons (wormButton), dark inside its gold rim; what its head is multiplied by while it hunts (darker); the mouth, the glow
   // inside it while it hunts, the teeth (the sand it banks up and throws takes the sand's colours from the light), and the hump's
   // lit side by day
   wormLit: rgb(214, 186, 128), wormShade: rgb(118, 94, 60), wormLitNight: rgb(132, 128, 162), wormShadeNight: rgb(34, 32, 52),
-  worm: rgb(92, 60, 34), wormHunt: rgb(172, 162, 165), mouth: rgb(30, 16, 10), glow: rgb(255, 120, 30),
+  wormButton: rgb(92, 60, 34), wormHuntTint: rgb(172, 162, 165), mouth: rgb(30, 16, 10), glow: rgb(255, 120, 30),
   tooth: rgb(238, 226, 200), humpHi: rgb(255, 245, 225),
 };
 
@@ -123,7 +123,7 @@ export function drawDevice(g, x, y, r, p = 1, k = 1) {
   line(g, x - r * 0.5, y + r * 0.2, x + r * 0.5, y + r * 0.2, COL.steel, 1 * k, 0.8);
 }
 
-/* A worm's head (r: its radius) with a rim: gold on a ridden worm and on the Ride and Dismount buttons, ink otherwise. */
+/* The worm's head on the Ride and Dismount buttons (r: its radius), with a rim (gold there); the world draws its own (worm.js). */
 export function drawWormHead(g, x, y, r, {rim = COL.ink, lw = 2, op = 1} = {}) {
-  circle(g, x, y, r, {fill: COL.worm, line: rim, lw, op});
+  circle(g, x, y, r, {fill: COL.wormButton, line: rim, lw, op});
 }

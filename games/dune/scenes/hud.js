@@ -2,7 +2,7 @@
    with what the worm is doing under it, the level and its spice, the Pour, Plant, Ride and Dismount buttons, and the floating
    joystick. Its camera works in CSS pixels (zoom = the pixel ratio), so the HUD keeps its sizes on any screen and never shakes; text
    is drawn at the pixel ratio's resolution. It only draws: the state, the buttons and the joystick come from the glue (view). The
-   buttons use the same flask, device and worm-head drawings as the world (look.js). */
+   buttons use the same flask and device drawings as the world, and a small worm's head of their own (look.js). */
 import * as S from '../sim/index.js';
 import * as W from './text.js';
 import {C as LOOK} from '../tuning.js';

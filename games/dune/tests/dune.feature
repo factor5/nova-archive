@@ -548,6 +548,7 @@ Feature: Spice Run (Dune)
     And from level 6 the flask is easy to spot by day and at night, a tap pours it without moving me, and a worm stuck in the puddle is clear to see and hear
     And from level 7 I can tell the two worms apart by ear (the second deeper), and two worms are hard but still fair
     And from level 8 I notice every storm surge coming, by the wind and by the front, in time to step back, and the waves are hard but still fair
+    And the worm looks half buried in the sand, not lying on top of it, on every level's sand and at night, and its head and rings are still easy to follow
     And the storm's front is as easy to read as before by day, at night and in a surge, its lightning and thunder never feel like a warning, and a dust devil never looks like a worm's sign
     And from level 8 I notice a rich spice patch when it appears, by sight and by its shimmer, by day and at night, and going for it feels like a risk worth weighing
     And from level 9 a vision is clear by sight and sound, by day and at night, its routes are easy to follow and help me pick a way, and the slow motion feels like a reward, not an interruption
