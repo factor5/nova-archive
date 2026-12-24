@@ -33,8 +33,8 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 | J (44 to 54), HUD | Not picked yet |
 | K (55 to 62), the player | 55 to 60 built 2026-12-23 (`README.md` 10.5); 61 and 62 dropped |
 | L (63 to 75, 146 to 148), the worm | 63 to 69, 71, 73 and 74 built 2026-12-23 in style B (ridged) from the prototype (`README.md` 10.6); 70, 72 and 75 dropped; 146 to 148 picked 2026-12-24 from the sand prototype (`README.md` 10.8) |
-| M (76 to 83), sand and the world | Picked 2026-12-24 (`README.md` 10.7): 76 to 81 and 83, open flats (style C of the prototype); 82 dropped |
-| N (84 to 90), day, night and light | Picked 2026-12-24 (`README.md` 10.7): 84, 86 to 88; 85 not recommended; 89 moved to P, 90 to U |
+| M (76 to 83), sand and the world | Picked 2026-12-24 (`README.md` 10.7): 76 to 81 and 83, open flats (style C of the prototype); 82 dropped. 76, 77, 79, 80 and 83 built 2026-12-24 (build 1, the sand and the light source); 78 and 81 come with the storm (build 3) |
+| N (84 to 90), day, night and light | Picked 2026-12-24 (`README.md` 10.7): 84, 86 to 88; 85 not recommended; 89 moved to P, 90 to U. 86 built 2026-12-24 (build 1); 84, 87 and 88 come with build 2 |
 | O (91 to 97), the storm | All picked 2026-12-24 (`README.md` 10.7), layered dust (style A of the prototype) |
 | P (98 to 104), spice and rich patches | Not picked yet |
 | Q (105 to 109), rocks | 105 to 107 picked 2026-12-24 with M, N and O (`README.md` 10.7), sandstone ledges (style B of the prototype); 108 and 109 not picked yet |
@@ -44,9 +44,9 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 | U (126 to 131), the vision card | Not picked yet |
 | V (132 to 136), hits, deaths and game over | Not picked yet |
 | W (137 to 141), screen-wide effects | Not picked yet |
-| X (142 to 145), milestones and progress | 144 picked with 79 and 80 (`README.md` 10.7); the others not picked yet |
+| X (142 to 145), milestones and progress | 144 built with 79 and 80 (`README.md` 10.7); the others not picked yet |
 
-Next is not decided; each new level or feature starts with the author's Q&A. The player's look (55 to 60) is built and waits for the author's phone playtest. The worm's look (group L) is built and waits for the playtest. The sand, light, rocks and storm (groups M, N and O, with 105 to 107) are decided (`README.md` 10.7) and their styles picked from the prototype, then three build PRs; the worm in the sand (146 to 148, `README.md` 10.8) is a fourth. Open candidates: ripening spice (20), a harder step for a level after 10 (group C), and the visual ideas (groups H to X), which Long Tour took a group at a time, each with a prototype of a few styles to pick from. The postponed idea's trigger, the next playtest, is still to come.
+Next is not decided; each new level or feature starts with the author's Q&A. The player's look (55 to 60) is built and waits for the author's phone playtest. The worm's look (group L) is built and waits for the playtest. The sand, light, rocks and storm (groups M, N and O, with 105 to 107) are decided (`README.md` 10.7) and their styles picked from the prototype, then three build PRs, of which the first (the sand and the light source) is built and waits for the playtest; the worm in the sand (146 to 148, `README.md` 10.8) is a fourth. Open candidates: ripening spice (20), a harder step for a level after 10 (group C), and the visual ideas (groups H to X), which Long Tour took a group at a time, each with a prototype of a few styles to pick from. The postponed idea's trigger, the next playtest, is still to come.
 
 ## Gameplay
 
@@ -161,20 +161,20 @@ The panel layout is the shared shell's (`engine/shell.js`) and the same for ever
 ### M. Sand and the world
 Decided with N and O on 2026-12-24 (`README.md` 10.7): the sand is one soft texture per level, lit by one light source fixed at the top left, with one wind from the storm.
 
-76. **PICKED** **M** Real dunes: soft light and shadow sides across the field instead of lines, with crests that catch the light.
-77. **PICKED** **S** Wind ripples on the sand, fine wavy lines that drift slowly with the wind.
+76. **DONE** **M** Real dunes: soft light and shadow sides across the field instead of lines, with crests that catch the light.
+77. **DONE** **S** Wind ripples on the sand, fine wavy lines that drift slowly with the wind.
 78. **PICKED** **S** Sand grains blowing across the field in thin streams, more as the storm comes close and in a surge.
-79. **PICKED** **M** The sand's colour changes by level: pale gold, deep orange, red-brown (no ash grey, which would blur into the grey rocks; 144 folded in: redder and darker deeper in), so every level looks like a new stretch of desert. From the prototype: gentler, pale gold at level 1 to deep orange at level 10, no red-brown.
-80. **PICKED** **S** Small details on the sand: bleached bones, half-buried old machinery, dead plants, for variety (no use in play).
+79. **DONE** **M** The sand's colour changes by level: pale gold, deep orange, red-brown (no ash grey, which would blur into the grey rocks; 144 folded in: redder and darker deeper in), so every level looks like a new stretch of desert. From the prototype: gentler, pale gold at level 1 to deep orange at level 10, no red-brown.
+80. **DONE** **S** Small details on the sand: bleached bones, half-buried old machinery, dead plants, for variety (no use in play).
 81. **PICKED** **S** Dust devils: small whirls of sand that cross the field now and then (look only). Kept by the author against the agent's advice; always moving with the wind, never from a ring, by day only.
-83. **PICKED** **S** The field slopes darker toward the edges where the worms surface, as deep sand.
+83. **DONE** **S** The field slopes darker toward the edges where the worms surface, as deep sand.
 
 ### N. Day, night and light
 Decided with M and O on 2026-12-24 (`README.md` 10.7): night is a tint from the shared light source, and the light stays at the top left for the sun and the moon.
 
 84. **PICKED** **M** The sun's angle shown by long shadows from rocks, the worm and the player, falling one way by day.
 85. **NOT RECOMMENDED** **S** Heat haze over the day sand: a gentle wavering near the bottom of the field. It distorts the field and costs frame time, as the dropped heat shimmer (75).
-86. **PICKED** **M** Night falls as a dusk: the sand turns orange, then violet, then night blue over the fade, instead of straight to blue.
+86. **DONE** **M** Night falls as a dusk: the sand turns orange, then violet, then night blue over the fade, instead of straight to blue.
 87. **PICKED** **S** Stars over the night sand, faint and still; one or two moons as pale discs in a corner. The view is top-down with no sky: built as faint glints on the night sand, no moons.
 88. **PICKED** **S** Moonlight: pale highlights on the dune crests and rock edges at night.
 89. **S** Spice glows softly at night, so it reads as the brightest thing on the sand. Moved to group P on 2026-12-24 (decided with 98).
@@ -260,7 +260,7 @@ Idea 90 (dawn on the vision card, group N) is decided with this group.
 ### X. Milestones and progress
 142. **S** Each level's new feature shown the first time it appears with a short highlight ring round it (the first flask, the first device, the first rich patch).
 143. **S** A star-like flash and a chime-coloured ring at the player when a level is cleared, before the card.
-144. **PICKED** **M** Later levels look harsher: redder sand, more bones, a darker sky, so going deep feels like going further into the desert. Folded into 79 and 80 on 2026-12-24 (`README.md` 10.7); no sky in the top-down view.
+144. **DONE** **M** Later levels look harsher: redder sand, more bones, a darker sky, so going deep feels like going further into the desert. Folded into 79 and 80 on 2026-12-24 (`README.md` 10.7); no sky in the top-down view.
 145. **S** A best-score moment during the run: a gold shimmer across the HUD when you pass your best.
 
 ## Postponed
