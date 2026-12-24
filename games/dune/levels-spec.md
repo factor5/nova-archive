@@ -52,7 +52,7 @@ Modelled on Icebreaker's grid card (`../neuromancer/README.md` section 3).
 
 ### 2.3 Night (level 2, and from level 4 on)
 - The sand palette darkens (not the whole screen), so the player, the spice and the noise meter stay easy to read.
-- The worm's body and the sand round it are fainter, but its rings and its sound still give it away: danger never depends on sight alone (`README.md` section 4, Art).
+- The worm's body is a moonlit blue-grey close to the sand's and the sand round it is fainter, but its rings and its sound still give it away: danger never depends on sight alone (`README.md` section 4, Art).
 - Night falls with a short fade at the start of the level, through a dusk of orange and violet (`README.md` 10.7), never mid-level. With reduced motion there is no fade.
 
 ### 2.4 Rocks (every level)

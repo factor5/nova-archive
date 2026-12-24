@@ -32,7 +32,7 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 | I (35 to 43), menus and panels | Not picked yet |
 | J (44 to 54), HUD | Not picked yet |
 | K (55 to 62), the player | 55 to 60 built 2026-12-23 (`README.md` 10.5); 61 and 62 dropped |
-| L (63 to 75, 146 to 148), the worm | 63 to 69, 71, 73 and 74 built 2026-12-23 in style B (ridged) from the prototype (`README.md` 10.6); 70, 72 and 75 dropped; 146 to 148 picked 2026-12-24 from the sand prototype (`README.md` 10.8) |
+| L (63 to 75, 146 to 148), the worm | 63 to 69, 71, 73 and 74 built 2026-12-23 in style B (ridged) from the prototype (`README.md` 10.6); 70, 72 and 75 dropped; 146 to 148 built 2026-12-24 from the sand prototype (`README.md` 10.8) |
 | M (76 to 83), sand and the world | Picked 2026-12-24 (`README.md` 10.7): 76 to 81 and 83, open flats (style C of the prototype); 82 dropped. 76, 77, 79, 80 and 83 built 2026-12-24 (build 1, the sand and the light source), 78 and 81 with the storm (build 3) |
 | N (84 to 90), day, night and light | Picked 2026-12-24 (`README.md` 10.7): 84, 86 to 88; 85 not recommended; 89 moved to P, 90 to U. 86 built 2026-12-24 (build 1); 84, 87 and 88 with build 2 |
 | O (91 to 97), the storm | All picked 2026-12-24 (`README.md` 10.7), layered dust (style A of the prototype); built 2026-12-24 (build 3) |
@@ -46,7 +46,7 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 | W (137 to 141), screen-wide effects | Not picked yet |
 | X (142 to 145), milestones and progress | 144 built with 79 and 80 (`README.md` 10.7); the others not picked yet |
 
-Next is not decided; each new level or feature starts with the author's Q&A. The player's look (55 to 60) is built and waits for the author's phone playtest. The worm's look (group L) is built and waits for the playtest. The sand, light, rocks and storm (groups M, N and O, with 105 to 107) are decided (`README.md` 10.7) and their styles picked from the prototype, then three build PRs, all built and waiting for the playtest; the worm in the sand (146 to 148, `README.md` 10.8) is the fourth and next. Open candidates: ripening spice (20), a harder step for a level after 10 (group C), and the visual ideas (groups H to X), which Long Tour took a group at a time, each with a prototype of a few styles to pick from. The postponed idea's trigger, the next playtest, is still to come.
+Next is not decided; each new level or feature starts with the author's Q&A. The player's look (55 to 60) is built and waits for the author's phone playtest. The worm's look (group L) is built and waits for the playtest. The sand, light, rocks and storm (groups M, N and O, with 105 to 107) are decided (`README.md` 10.7) and their styles picked from the prototype, then three build PRs, all built and waiting for the playtest; the worm in the sand (146 to 148, `README.md` 10.8) was the fourth, built and waiting for the playtest too. Open candidates: ripening spice (20), a harder step for a level after 10 (group C), and the visual ideas (groups H to X), which Long Tour took a group at a time, each with a prototype of a few styles to pick from. The postponed idea's trigger, the next playtest, is still to come.
 
 ## Gameplay
 
@@ -146,7 +146,7 @@ The panel layout is the shared shell's (`engine/shell.js`) and the same for ever
 ### L. The worm
 63. **DONE** **L** A real worm body instead of the ridge: a long segmented body rising from the sand, its segments following the head, thicker near the head and tapering behind. Built: a ridged body, style B (`README.md` 10.6).
 64. **DONE** **M** A round mouth at its head with rings of teeth, opening wider while it hunts and closing while it roams.
-65. **DONE** **S** Sand pouring off its back as it surfaces, and a churned furrow it leaves behind that fades.
+65. **DONE** **S** Sand pouring off its back as it surfaces, and a churned furrow it leaves behind that fades (since 146 a short, faint trough).
 66. **DONE** **S** The sand bulges ahead of a hunting worm, a bow wave that grows with its speed.
 67. **DONE** **M** Surfacing as an eruption: a crater of sand opens, grains fly up, the body arches out (on the closing warning ring).
 68. **DONE** **M** Diving as a sweep: the body arches and slides down head first, the sand closing over it.
@@ -154,9 +154,9 @@ The panel layout is the shared shell's (`engine/shell.js`) and the same for ever
 71. **DONE** **S** A hunting worm's head darkens and its mouth glows a deep orange inside, so a hunt reads at a glance (with the rings, never instead of them).
 73. **DONE** **S** The worm stuck in water: steam or spray rising from where its body meets the puddle, and the body coiling.
 74. **DONE** **S** A worm swallowing the device: its mouth closes over it with a burst of steel sparks.
-146. **PICKED** **M** The worm sunk in the sand: its sides fade into the sand and only its back shows, a smooth body with faint ridges, small banks close to the sand's colour (none round the head), a short faint trough and no shadow. From the sand prototype, 2026-12-24 (`README.md` 10.8).
-147. **PICKED** **S** The worm in a pale, dusty yellow ochre by day instead of brown; moonlit blue-grey at night (`README.md` 10.8).
-148. **PICKED** **S** Now and then (rarely) one hump of the worm's back rises and rolls from the head to the tail (`README.md` 10.8).
+146. **DONE** **M** The worm sunk in the sand: its sides fade into the sand and only its back shows, a smooth body with faint ridges, small banks close to the sand's colour (none round the head), a short faint trough and no shadow. From the sand prototype, 2026-12-24 (`README.md` 10.8).
+147. **DONE** **S** The worm in a pale, dusty yellow ochre by day instead of brown; moonlit blue-grey at night (`README.md` 10.8).
+148. **DONE** **S** Now and then (rarely) one hump of the worm's back rises and rolls from the head to the tail (`README.md` 10.8).
 
 ### M. Sand and the world
 Decided with N and O on 2026-12-24 (`README.md` 10.7): the sand is one soft texture per level, lit by one light source fixed at the top left, with one wind from the storm.
