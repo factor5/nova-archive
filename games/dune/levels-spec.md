@@ -59,7 +59,7 @@ Modelled on Icebreaker's grid card (`../neuromancer/README.md` section 3).
 Rocks are a refuge that makes the game easier, not harder. The author decided they fit the book.
 - One to three patches, placed at the start of the level: never in the storm, where the worm surfaces, under the player or covering a spice.
 - The worm cannot go onto rock. It steers around it, and while hunting it circles close by. On rock you are safe from the worm, nothing more: no spice grows on rock and the storm still comes, so you cannot wait there.
-- Drawn as hard shapes with a dark edge and a different texture, clearly unlike sand also at night.
+- Drawn as sandstone ledges standing a little out of the sand, crisp but with no drawn edge, in grey stone with its own texture, a lit top, a shaded side wall and a soft shadow, with a pale moonlit rim at night, clearly unlike sand also at night (`README.md` 10.7).
 
 ### 2.5 Diving (level 3 while it roams; from level 4 also while it hunts)
 - Every 7 to 12 s above the sand the worm dives. It sinks out of sight over half a second and is harmless from the moment it starts to sink. A roaming worm picks somewhere new to head for as it goes under, so it can change direction while hidden.
