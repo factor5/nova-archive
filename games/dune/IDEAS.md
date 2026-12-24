@@ -33,20 +33,20 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 | J (44 to 54), HUD | Not picked yet |
 | K (55 to 62), the player | 55 to 60 built 2026-12-23 (`README.md` 10.5); 61 and 62 dropped |
 | L (63 to 75), the worm | 63 to 69, 71, 73 and 74 built 2026-12-23 in style B (ridged) from the prototype (`README.md` 10.6); 70, 72 and 75 dropped |
-| M (76 to 83), sand and the world | Not picked yet |
-| N (84 to 90), day, night and light | Not picked yet |
-| O (91 to 97), the storm | Not picked yet |
+| M (76 to 83), sand and the world | Picked 2026-12-24 (`README.md` 10.7): 76 to 81 and 83; 82 dropped |
+| N (84 to 90), day, night and light | Picked 2026-12-24 (`README.md` 10.7): 84, 86 to 88; 85 not recommended; 89 moved to P, 90 to U |
+| O (91 to 97), the storm | All picked 2026-12-24 (`README.md` 10.7) |
 | P (98 to 104), spice and rich patches | Not picked yet |
-| Q (105 to 109), rocks | Not picked yet |
+| Q (105 to 109), rocks | 105 to 107 picked 2026-12-24 with M, N and O (`README.md` 10.7); 108 and 109 not picked yet |
 | R (110 to 115), water and the device | Not picked yet |
 | S (116 to 120), visions | Not picked yet |
 | T (121 to 125), riding | Not picked yet |
 | U (126 to 131), the vision card | Not picked yet |
 | V (132 to 136), hits, deaths and game over | Not picked yet |
 | W (137 to 141), screen-wide effects | Not picked yet |
-| X (142 to 145), milestones and progress | Not picked yet |
+| X (142 to 145), milestones and progress | 144 picked with 79 and 80 (`README.md` 10.7); the others not picked yet |
 
-Next is not decided; each new level or feature starts with the author's Q&A. The player's look (55 to 60) is built and waits for the author's phone playtest. The worm's look (group L) is decided (`README.md` 10.6) and waits for its build. Open candidates: ripening spice (20), a harder step for a level after 10 (group C), and the visual ideas (groups H to X), which Long Tour took a group at a time, each with a prototype of a few styles to pick from. The postponed idea's trigger, the next playtest, is still to come.
+Next is not decided; each new level or feature starts with the author's Q&A. The player's look (55 to 60) is built and waits for the author's phone playtest. The worm's look (group L) is built and waits for the playtest. The sand, light, rocks and storm (groups M, N and O, with 105 to 107) are decided (`README.md` 10.7): a prototype first, then three build PRs. Open candidates: ripening spice (20), a harder step for a level after 10 (group C), and the visual ideas (groups H to X), which Long Tour took a group at a time, each with a prototype of a few styles to pick from. The postponed idea's trigger, the next playtest, is still to come.
 
 ## Gameplay
 
@@ -104,8 +104,8 @@ Drafted by the agent on 2026-12-23, after the author asked for "as many ideas as
 28. **S** Fine sand grains slide along the gold inner rule now and then, as if blown across the frame.
 29. **M** The frame's diamonds light up one by one, spice orange, as the level's spice target fills: the frame becomes a second progress bar.
 30. **S** The frame's gold edge flashes a hot orange when a worm hears you.
-31. **S** The frame cools to blue-grey and silver at night, and back to gold by day.
-32. **S** The frame's edge darkens and roughens on the storm's side as the storm comes close.
+31. **S** The frame cools to blue-grey and silver at night, and back to gold by day. Would read the shared light source (`README.md` 10.7).
+32. **S** The frame's edge darkens and roughens on the storm's side as the storm comes close. Would read the shared light source (`README.md` 10.7).
 33. **M** Wear on the frame that grows level by level: scratches, chipped diamonds, sand caught in the corners.
 34. **S** Glyph-like made-up patterns cut into the rust between the diamonds, like an old carved border.
 
@@ -156,34 +156,41 @@ The panel layout is the shared shell's (`engine/shell.js`) and the same for ever
 74. **DONE** **S** A worm swallowing the device: its mouth closes over it with a burst of steel sparks.
 
 ### M. Sand and the world
-76. **M** Real dunes: soft light and shadow sides across the field instead of lines, with crests that catch the light.
-77. **S** Wind ripples on the sand, fine wavy lines that drift slowly with the wind.
-78. **S** Sand grains blowing across the field in thin streams, more as the storm comes close and in a surge.
-79. **M** The sand's colour changes by level: pale gold, deep orange, red-brown, ash grey, so every level looks like a new stretch of desert.
-80. **S** Small details on the sand: bleached bones, half-buried old machinery, dead plants, for variety (no use in play).
-81. **S** Dust devils: small whirls of sand that cross the field now and then (look only).
-82. **M** A far horizon at the top: a line of mountains or a cliff edge behind the storm, fading as the storm covers it.
-83. **S** The field slopes darker toward the edges where the worms surface, as deep sand.
+Decided with N and O on 2026-12-24 (`README.md` 10.7): the sand is one soft texture per level, lit by one light source fixed at the top left, with one wind from the storm.
+
+76. **PICKED** **M** Real dunes: soft light and shadow sides across the field instead of lines, with crests that catch the light.
+77. **PICKED** **S** Wind ripples on the sand, fine wavy lines that drift slowly with the wind.
+78. **PICKED** **S** Sand grains blowing across the field in thin streams, more as the storm comes close and in a surge.
+79. **PICKED** **M** The sand's colour changes by level: pale gold, deep orange, red-brown (no ash grey, which would blur into the grey rocks; 144 folded in: redder and darker deeper in), so every level looks like a new stretch of desert.
+80. **PICKED** **S** Small details on the sand: bleached bones, half-buried old machinery, dead plants, for variety (no use in play).
+81. **PICKED** **S** Dust devils: small whirls of sand that cross the field now and then (look only). Kept by the author against the agent's advice; always moving with the wind, never from a ring, by day only.
+83. **PICKED** **S** The field slopes darker toward the edges where the worms surface, as deep sand.
 
 ### N. Day, night and light
-84. **M** The sun's angle shown by long shadows from rocks, the worm and the player, falling one way by day.
-85. **S** Heat haze over the day sand: a gentle wavering near the bottom of the field.
-86. **M** Night falls as a dusk: the sand turns orange, then violet, then night blue over the fade, instead of straight to blue.
-87. **S** Stars over the night sand, faint and still; one or two moons as pale discs in a corner.
-88. **S** Moonlight: pale highlights on the dune crests and rock edges at night.
-89. **S** Spice glows softly at night, so it reads as the brightest thing on the sand.
-90. **S** Dawn on the vision card after a night level: the card's backdrop warms from blue to gold.
+Decided with M and O on 2026-12-24 (`README.md` 10.7): night is a tint from the shared light source, and the light stays at the top left for the sun and the moon.
+
+84. **PICKED** **M** The sun's angle shown by long shadows from rocks, the worm and the player, falling one way by day.
+85. **NOT RECOMMENDED** **S** Heat haze over the day sand: a gentle wavering near the bottom of the field. It distorts the field and costs frame time, as the dropped heat shimmer (75).
+86. **PICKED** **M** Night falls as a dusk: the sand turns orange, then violet, then night blue over the fade, instead of straight to blue.
+87. **PICKED** **S** Stars over the night sand, faint and still; one or two moons as pale discs in a corner. The view is top-down with no sky: built as faint glints on the night sand, no moons.
+88. **PICKED** **S** Moonlight: pale highlights on the dune crests and rock edges at night.
+89. **S** Spice glows softly at night, so it reads as the brightest thing on the sand. Moved to group P on 2026-12-24 (decided with 98).
+90. **S** Dawn on the vision card after a night level: the card's backdrop warms from blue to gold. Moved to group U on 2026-12-24 (decided with 126).
 
 ### O. The storm
-91. **M** A deeper storm band: layers of dust moving at different speeds, darker at the back, lighter at the front.
-92. **S** Lightning flashes inside the storm now and then, brighter in a surge (no flashing with reduced motion, and never a fast strobe).
-93. **S** Grains thrown ahead of the storm's front, landing on the sand.
-94. **S** The sand darkens just ahead of the front, its shadow falling across the field.
-95. **S** The front pulls back with a visible gust when spice pushes it back.
-96. **M** In a surge the whole field tints dusty brown and grains streak across it; in a lull it clears.
-97. **S** Things the storm takes (spice, the flask, the device) are buried with a small swirl, instead of just vanishing.
+Decided with M and N on 2026-12-24 (`README.md` 10.7): 78, 93 and 96 are one grain system on the shared wind.
+
+91. **PICKED** **M** A deeper storm band: layers of dust moving at different speeds, darker at the back, lighter at the front.
+92. **PICKED** **S** Lightning flashes inside the storm now and then, brighter in a surge (no flashing with reduced motion, and never a fast strobe). The band only, with a soft distant thunder roll.
+93. **PICKED** **S** Grains thrown ahead of the storm's front, landing on the sand.
+94. **PICKED** **S** The sand darkens just ahead of the front, its shadow falling across the field.
+95. **PICKED** **S** The front pulls back with a visible gust when spice pushes it back.
+96. **PICKED** **M** In a surge the whole field tints dusty brown and grains streak across it; in a lull it clears.
+97. **PICKED** **S** Things the storm takes (spice, the flask, the device) are buried with a small swirl, instead of just vanishing.
 
 ### P. Spice and rich patches
+Idea 89 (spice glows at night, group N) is decided with this group.
+
 98. **S** Spice as a cluster of small glowing grains instead of one disc, with a soft glow.
 99. **S** Spice glints now and then, a tiny star of light.
 100. **S** Spice rises as a small puff of orange dust when it appears.
@@ -193,9 +200,11 @@ The panel layout is the shared shell's (`engine/shell.js`) and the same for ever
 104. **S** Rich patch pieces drift a little and shimmer as they fade, instead of only fading.
 
 ### Q. Rocks
-105. **M** Rocks with depth: a lit top, a shadowed side, a shadow cast on the sand, so they stand up out of the sand.
-106. **S** Small stones and gravel scattered around each rock.
-107. **S** Sand drifted against the rocks on the storm's side.
+105 to 107 were taken with M, N and O on 2026-12-24 (`README.md` 10.7): rocks painted once per level, lit from the top left, a crisp shape with no drawn edge.
+
+105. **PICKED** **M** Rocks with depth: a lit top, a shadowed side, a shadow cast on the sand, so they stand up out of the sand.
+106. **PICKED** **S** Small stones and gravel scattered around each rock.
+107. **PICKED** **S** Sand drifted against the rocks on the storm's side.
 108. **S** When you step onto rock, a faint safe-ring glows round its edge while a worm hunts you there.
 109. **S** A worm circling a rock leaves a curved furrow round it.
 
@@ -222,6 +231,8 @@ The panel layout is the shared shell's (`engine/shell.js`) and the same for ever
 125. **S** The ride's time left as a ring of gold that shrinks round the worm's head, beside the flicker at the end.
 
 ### U. The vision card (between levels)
+Idea 90 (dawn on the vision card, group N) is decided with this group.
+
 126. **M** A vision scene behind the card's words: a slow, drawn landscape for each vision line (the desert ahead, dawn over the storm, riders on worms, walkers without rhythm), simple shapes only.
 127. **S** The card's words fade in one line after another.
 128. **S** "Level n cleared" in a carved, gold serif like the frame's title.
@@ -237,16 +248,16 @@ The panel layout is the shared shell's (`engine/shell.js`) and the same for ever
 136. **S** The game-over shake with sand falling across the screen.
 
 ### W. Screen-wide effects
-137. **S** A soft vignette, darker toward the storm's side.
+137. **S** A soft vignette, darker toward the storm's side. Would read the shared light source (`README.md` 10.7).
 138. **S** A gentle camera tilt or zoom toward a surfacing worm close by (none with reduced motion).
 139. **S** A film-grain or sand-grain texture over the field, very faint.
 140. **M** Light bloom on spice, the device's rings and the visions (Phaser 4 effects); a frame-cost check on the phone first.
-141. **S** A heat-wave distortion along the field's bottom edge by day.
+141. **S** A heat-wave distortion along the field's bottom edge by day. The same case as 85, not recommended (2026-12-24); decided with group W.
 
 ### X. Milestones and progress
 142. **S** Each level's new feature shown the first time it appears with a short highlight ring round it (the first flask, the first device, the first rich patch).
 143. **S** A star-like flash and a chime-coloured ring at the player when a level is cleared, before the card.
-144. **M** Later levels look harsher: redder sand, more bones, a darker sky, so going deep feels like going further into the desert.
+144. **PICKED** **M** Later levels look harsher: redder sand, more bones, a darker sky, so going deep feels like going further into the desert. Folded into 79 and 80 on 2026-12-24 (`README.md` 10.7); no sky in the top-down view.
 145. **S** A best-score moment during the run: a gold shimmer across the HUD when you pass your best.
 
 ## Postponed
@@ -263,6 +274,7 @@ The panel layout is the shared shell's (`engine/shell.js`) and the same for ever
 | 70. The hunting worm's rings as sound ripples in the sand | Worm look Q&A (`README.md` 10.6) | 2026-12-23 | The rings are the danger signal and must stay sharp, at night too (the agent's advice; the author: "yes") |
 | 72. The second worm drawn darker and longer | Worm look Q&A (`README.md` 10.6) | 2026-12-23 | "it doesnt bring any value": its deeper rumble and growl and its rose route in visions already tell the two worms apart |
 | 75. A heat shimmer round a surfaced worm | Worm look Q&A (`README.md` 10.6) | 2026-12-23 | It would distort the field and cost frame time (the agent's advice; the author: "yes") |
+| 82. A far horizon at the top, behind the storm | Sand, light and storm Q&A (`README.md` 10.7) | 2026-12-24 | The view stays top-down, with no sky (the agent's advice; the author: "yes") |
 | 61. What you carry shows on the figure (flask at the hip, device on the back) | Player look Q&A (`README.md` 10.5) | 2026-12-23 | "Dont show the flask and the device." |
 | 62. A pulse of sound from your steps while a worm hunts you | Player look Q&A (`README.md` 10.5) | 2026-12-23 | The noise meter and the LOUD label already show that your noise carries, and more rings near you could be mistaken for the worm's (the agent's advice; the author: "all yes") |
 | 25. Peak noise on the game-over stats line (part of idea 5) | Polish Q&A (`HISTORY.md` 10.4) | 2026-12-02 | Every run reaches full noise, so it would nearly always read 100% |
