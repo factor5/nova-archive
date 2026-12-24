@@ -28,7 +28,10 @@
      game's: that keeps its 10.6 look) casts one soft, faint shadow instead of one per segment. Compare sand shows T, B, C, P.
      Round 3 (the author: the worm looked blurry and as if it flew; the book's worms are enormous and move half buried): the
      stand-in drags through the sand, crisp, sunk between banks of sand with a trough behind it and almost no shadow ("Worm: as
-     in game", like the game's banked sand), or half-buried (only arches of its back break the sand, the worm prototype's C). -->
+     in game", like the game's banked sand), or half-buried (only arches of its back break the sand, the worm prototype's C).
+     Round 4 (the author): the banks much smaller and close to the sand's colour (round its head too); arching very rarely
+     (one hump rolls from head to tail every 9 to 17 s; Arches: rare or off); the long dark trail behind it (the trough)
+     short and faint. -->
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Spice Run sand, rocks and storm</title>
 <meta name="claude:search" content="A throwaway prototype comparing looks for the sand, rocks and dust storm of a top-down desert game under one light source: today's flat look beside soft painted dunes, crested dunes and open flats, and three storms, by day, at dusk, at night and in a surge.">
@@ -112,7 +115,7 @@ const STK = Object.keys(STORMS);
 const ui = {sand: SK.includes(q.get('variant')) ? q.get('variant') : 'P', storm: STK.includes(q.get('storm')) ? q.get('storm') : 'A',
   view: ['play', 'sand', 'storm'].includes(q.get('view')) ? q.get('view') : 'play', time: ['day', 'dusk', 'night'].includes(q.get('time')) ? q.get('time') : 'day',
   lv: +q.get('lv') || 1, wave: ['auto', 'lull', 'surge'].includes(q.get('wave')) ? q.get('wave') : 'auto',
-  worm: q.get('worm') === 'buried' ? 'buried' : 'game', sound: false, still: matchMedia('(prefers-reduced-motion: reduce)').matches};
+  worm: q.get('worm') === 'flat' ? 'flat' : 'arch', sound: false, still: matchMedia('(prefers-reduced-motion: reduce)').matches};
 const LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 /* ---------- canvas ---------- */
@@ -386,7 +389,7 @@ let t = 0;
 const player = {x: 180, y: 470};
 const storm = {front: 170, gale: 0, gust: -9, gustFrom: 0, flash: null, nextFlash: 4, cv: null, cx: null, phase: 'lull', back: null};
 let grains = [], devils = [], swirls = [], nextDevil = 2, spice = [], duskT = 0;
-const worm = {pts: [], ringT: 0, rings: []};
+const worm = {pts: [], ringT: 0, rings: [], arch: null, nextArch: 5};
 function resetSpice() {
   const R = rng(99 + ui.lv);
   spice = Array.from({length: 7}, (_, i) => ({x: 30 + R() * 300, y: 180 + i * 55 + R() * 30, b: 0, gone: 0}));
@@ -463,6 +466,8 @@ function update(dt) {
   const wx = 180 + 110 * Math.sin(t * 0.21), wy = 470 + 80 * Math.sin(t * 0.37 + 1);
   worm.pts.unshift({x: wx, y: wy}); if (worm.pts.length > 400) worm.pts.length = 400;
   if ((worm.ringT -= dt) <= 0) { worm.rings.push(t); worm.ringT = 2.2; }
+  if (worm.arch != null && t - worm.arch > 1.9) worm.arch = null;
+  if ((worm.nextArch -= dt) <= 0) { worm.arch = t; worm.nextArch = 9 + Math.random() * 8; }   // rare: every 9 to 17 s
   worm.rings = worm.rings.filter(r => t - r < 2);
 }
 
@@ -570,10 +575,9 @@ function drawThings(x, dk, pal) {
   x.fillStyle = css(COL.face, 0.85); x.beginPath(); x.ellipse(p.x, p.y - 4.5, 2.6, 2, 0, 0, TAU); x.fill();
 }
 
-/* The stand-in worm (round 3; not the game's code): it drags through the sand instead of floating over it. Game: a crisp ridged
-   body sunk into the sand, banks of sand heaped along both flanks (lit on the top-left side, shaded on the other), a trough
-   behind it and only a short, faint shadow, as the game's worm (10.6) with its banked sand. Half-buried: only arches of its back
-   break the sand, rolling back along a trough, the head fully out (the worm prototype's C, on the new sand). */
+/* The stand-in worm (rounds 3 and 4; not the game's code): it drags through the sand instead of floating over it: a crisp body
+   sunk in the sand between small banks barely lighter and darker than the sand (lit on the top-left side), a short faint trough
+   behind it, no shadow; now and then (rarely) one hump of its back rises and rolls from the head to the tail. */
 function segTex(lit, mid, shade) {
   const key = 'seg' + lit + mid + shade;
   if (soft.c[key]) return soft.c[key];
@@ -592,52 +596,45 @@ function drawWorm(x, dk, pal, ring) {
   }
   if (segs.length < 3) return;
   segs.forEach((p, i) => { const a = segs[Math.max(0, i - 1)], b = segs[Math.min(segs.length - 1, i + 1)]; p.dir = Math.atan2(a.y - b.y, a.x - b.x); });
-  const buried = ui.worm === 'buried';
-  const sandLit = lightOf(mix(pal.lit, [255, 250, 238], 0.25)), sandShade = lightOf(mix(pal.shade, pal.base, 0.15)), trough = lightOf(mix(pal.shade, [60, 36, 24], 0.3));
+  const arches = ui.worm !== 'flat';
+  // banks and trough: barely different from the sand around them (round 4)
+  const sandLit = lightOf(mix(pal.base, pal.lit, 0.35)), sandShade = lightOf(mix(pal.base, pal.shade, 0.3)), trough = lightOf(mix(pal.base, pal.shade, 0.45));
   const litBlob = soft(sandLit), shadeBlob = soft(sandShade), troughBlob = soft(trough);
-  // the trough it leaves, fading behind the tail
-  const tailD = segs[segs.length - 1].d;
-  for (let i = 0, d = 0; i < worm.pts.length - 1; i += 2) {
-    d += Math.hypot(worm.pts[i + 2]?.x - worm.pts[i].x || 0, worm.pts[i + 2]?.y - worm.pts[i].y || 0);
-    const fade = d < tailD ? 1 : clamp(1 - (d - tailD) / 160);
+  // a short, faint trough behind the tail
+  const tail = segs[segs.length - 1];
+  let ti = worm.pts.findIndex(q => q.x === tail.x && q.y === tail.y);
+  for (let i = Math.max(0, ti), d = 0; i < worm.pts.length - 2; i += 2) {
+    d += Math.hypot(worm.pts[i + 2].x - worm.pts[i].x, worm.pts[i + 2].y - worm.pts[i].y);
+    const fade = clamp(1 - d / 45);
     if (fade <= 0) break;
-    const p = worm.pts[i], r = d < tailD ? 11 : 7;
-    x.globalAlpha = 0.18 * fade; x.drawImage(troughBlob, p.x - r, p.y - r, r * 2, r * 2);
+    const p = worm.pts[i], r = 6 * (0.6 + 0.4 * fade);
+    x.globalAlpha = 0.22 * fade; x.drawImage(troughBlob, p.x - r, p.y - r, r * 2, r * 2);
   }
-  // banks of sand under the flanks
-  const bank = (k, al) => {
+  // the rare arch: now and then one hump of its back rises and rolls back along the body (from the head to the tail)
+  const archAt = d => {
+    if (!arches || worm.arch == null) return 0;
+    const pos = (t - worm.arch) / 1.8 * (tail.d + 20) - 10, u = (d - pos) / 13;
+    return Math.abs(u) < 1 ? 0.5 + 0.5 * Math.cos(u * Math.PI) : 0;
+  };
+  // small banks along the flanks, the lit one on the top-left side
+  const bank = (k, al, out) => {
     for (const p of segs) {
-      if (buried && p.j > 1) continue;
       for (const side of [-1, 1]) {
         const nx = Math.cos(p.dir + side * Math.PI / 2), ny = Math.sin(p.dir + side * Math.PI / 2), lit = nx * -0.6 + ny * -0.8 > 0;
-        const r = p.r * k, cx = p.x + nx * p.r * 0.9, cy = p.y + ny * p.r * 0.9;
+        const r = p.r * k, cx = p.x + nx * p.r * out, cy = p.y + ny * p.r * out;
         x.globalAlpha = al; x.drawImage(lit ? litBlob : shadeBlob, cx - r, cy - r, r * 2, r * 2);
       }
     }
   };
-  bank(1.2, 0.85);
-  // a short, faint shadow: it lies low in the sand
-  x.fillStyle = css([20, 10, 4], 0.1 * (1 - 0.4 * night));
+  bank(0.55, 0.6, 0.85);
   const wl = mix(COL.wormLit, [84, 80, 112], night * 0.7), ws = mix(COL.wormShade, [22, 20, 36], night * 0.7);
   const tex = segTex(wl, mix(wl, ws, 0.5), ws);
-  x.globalAlpha = 1;
-  if (!buried) {
-    for (let i = segs.length - 1; i >= 0; i--) { const p = segs[i], r = p.r * 0.8; x.drawImage(tex, p.x - r, p.y - r, r * 2, r * 2); }
-    bank(0.62, 0.8);    // sand spilling over the flanks, so the body sits in the sand
-  } else {
-    for (let i = segs.length - 1; i >= 0; i--) {
-      const p = segs[i], v = p.j <= 1 ? 1 : Math.sin(TAU * p.d / 46 - t * 3.2) * 1.3 - 0.15;
-      if (v <= 0.1) {      // under: a low mound of sand over its back
-        x.globalAlpha = 0.8; const r = p.r * 0.95; x.drawImage(litBlob, p.x - r * 1.1, p.y - r * 1.2, r * 2, r * 2); x.drawImage(shadeBlob, p.x - r * 0.8, p.y - r * 0.7, r * 2, r * 2);
-        continue;
-      }
-      const r = p.r * 0.8 * Math.sqrt(clamp(v));
-      x.globalAlpha = 1; x.drawImage(tex, p.x - r, p.y - r, r * 2, r * 2);
-      x.globalAlpha = 0.8 * (1 - clamp(v) * 0.4);   // sand pouring off where the arch breaks the surface
-      for (const side of [-1, 1]) { const nx = Math.cos(p.dir + side * Math.PI / 2), ny = Math.sin(p.dir + side * Math.PI / 2), rr = p.r * 0.7; x.drawImage(nx * -0.6 + ny * -0.8 > 0 ? litBlob : shadeBlob, p.x + nx * r - rr, p.y + ny * r - rr, rr * 2, rr * 2); }
-    }
-    bank(0.62, 0.8);
+  for (let i = segs.length - 1; i >= 0; i--) {
+    const p = segs[i], v = archAt(p.d), r = p.r * (0.8 + 0.22 * v);
+    if (v > 0.05) { x.globalAlpha = 0.12 * v; x.fillStyle = '#140a04'; x.beginPath(); x.arc(p.x + 3 * v, p.y + 4 * v, r, 0, TAU); x.fill(); }
+    x.globalAlpha = 1; x.drawImage(tex, p.x - r, p.y - r, r * 2, r * 2);
   }
+  bank(0.32, 0.55, 0.78);    // a little sand spilling over the flanks, so the body sits in the sand
   x.globalAlpha = 1;
   // the mouth at the head's front, and the rings (their own colour)
   const h = segs[0], mx = h.x + Math.cos(h.dir) * h.r * 0.35, my = h.y + Math.sin(h.dir) * h.r * 0.35;
@@ -832,12 +829,12 @@ function sync() {
   $('stormBtn').textContent = 'Storm: ' + ui.storm;
   $('time').textContent = {day: 'Day', dusk: 'Dusk (loops)', night: 'Night'}[ui.time];
   $('lv').textContent = 'Level ' + ui.lv;
-  $('wormBtn').textContent = ui.worm === 'buried' ? 'Worm: half-buried' : 'Worm: as in game';
+  $('wormBtn').textContent = ui.worm === 'flat' ? 'Arches: off' : 'Arches: rare';
   $('wave').textContent = {auto: 'Waves: cycle', lull: 'Waves: lull', surge: 'Waves: surge'}[ui.wave];
   $('sound').classList.toggle('on', ui.sound); $('still').classList.toggle('on', ui.still);
   $('lab').textContent = `${ui.sand} (${SANDS[ui.sand].name.replace(/^. · /, '')})`;
   const u = new URLSearchParams(); u.set('variant', ui.sand); u.set('storm', ui.storm); if (ui.view !== 'play') u.set('view', ui.view);
-  if (ui.time !== 'day') u.set('time', ui.time); if (ui.lv !== 1) u.set('lv', ui.lv); if (ui.wave !== 'auto') u.set('wave', ui.wave); if (ui.worm !== 'game') u.set('worm', ui.worm);
+  if (ui.time !== 'day') u.set('time', ui.time); if (ui.lv !== 1) u.set('lv', ui.lv); if (ui.wave !== 'auto') u.set('wave', ui.wave); if (ui.worm !== 'arch') u.set('worm', ui.worm);
   history.replaceState(null, '', '?' + u);
   resize();
 }
@@ -848,7 +845,7 @@ $('time').onclick = () => { ui.time = next(['day', 'dusk', 'night'], ui.time); d
 $('lv').onclick = () => { ui.lv = next(LEVELS, ui.lv); grains = []; devils = []; resetSpice(); sync(); };   // grains swept away at a new level
 $('wave').onclick = () => { ui.wave = next(['auto', 'lull', 'surge'], ui.wave); sync(); };
 $('push').onclick = () => pushBack();
-$('wormBtn').onclick = () => { ui.worm = ui.worm === 'game' ? 'buried' : 'game'; sync(); };
+$('wormBtn').onclick = () => { ui.worm = ui.worm === 'arch' ? 'flat' : 'arch'; if (ui.worm === 'arch') worm.nextArch = 0.3; sync(); };
 $('run').onclick = () => { RUN_SEED = Math.floor(Math.random() * 1e9); cache.clear(); grains = []; devils = []; resetSpice(); };
 $('sound').onclick = () => { ui.sound = !ui.sound; if (ui.sound && !ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac && ac.state === 'suspended') ac.resume(); sync(); };
 $('still').onclick = () => { ui.still = !ui.still; sync(); };
