@@ -12,10 +12,10 @@ export const C={
   sandRes:2, sandRelief:2, sandEdge:0.2, sandEdgeIn:70, sandGrain:0.22, sandRipples:0.12, sandDetails:[6, 9],
   // light on things (README 10.7, build 2), first guesses from the prototype: every shadow at night against the day's, its length,
   // its blur and how much fainter; the moonlight on the crests (from how lit a slope is, the share that catches it, and how strong),
-  // how many glints on the night sand and how bright; a rock's shadow by day (its length as a share of its radius, how dark), its
-  // blur (a share of its radius), and how strong its moonlit rim is
+  // how many glints on the night sand and how bright; a rock's shadow (its length as a share of its radius by day and at night,
+  // how dark by day), its blur (a share of its radius), and how strong its moonlit rim is
   shadowNight:0.42, shadowSoft:1.6, shadowFaint:0.33, moonCrest:0.68, moonCrestA:0.16, glints:40, glintA:0.75,
-  rockShadow:0.75, rockShadowA:0.2, rockBlur:0.18, rockRim:0.75,
+  rockShadow:0.75, rockShadowNight:0.14, rockShadowA:0.2, rockBlur:0.18, rockRim:0.75,
   waveEvery:1.6, waveShow:0.5,   // under the sand it is invisible but for a hump of sand above its head, every 1.6 s for 0.5 s (playtest Levels 5)
   flaskR:7,           // drawn size of the flask (it is picked up within pickup, like spice)
   patchFade:3,        // a rich patch's pieces fade out over their last 3 s
