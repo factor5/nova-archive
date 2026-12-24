@@ -8,7 +8,7 @@
 import {COL, mix} from './look.js';
 
 const TAU = Math.PI * 2;
-// the light comes from the top left, as the rocks' lighter facet faces (a unit vector towards it), fixed in the world
+// the light comes from the top left, as the rocks are lit (a unit vector towards it), fixed in the world
 const LIGHT = {x: -0.6, y: -0.8};
 // the figure's canvas, in world units at figSize 1: room for the longest flapping cloak, its shadow and the shadow's blur
 export const FIG_BOX = 56;
@@ -108,7 +108,7 @@ export function drawPuffs(g, k, t, li, L) {
     const q = (t - p.t0) / p.life;
     if (q < 0 || q >= 1) continue;
     const x = p.x + p.vx * q * p.life, y = p.y + p.vy * q * p.life, r = (1 + 3 * q) * f, op = 0.6 * (1 - q);
-    ellipse(g, x + 0.7 * f, y + f, r, r * 0.8, 0, shade, op * 0.45);
+    ellipse(g, x + 0.7 * f * li.shadow.len, y + f * li.shadow.len, r, r * 0.8, 0, shade, op * 0.45);
     g.fillStyle(c, op * 0.45); g.fillCircle(x, y, r);
     g.fillStyle(hi, op * 0.7); g.fillCircle(x - r * 0.2, y - r * 0.25, r * 0.55);
   }
@@ -173,18 +173,19 @@ function rim(ctx, path, L, cl, w) {
 }
 
 /* Paint the figure on a cleared canvas, its middle at (cx, cy) in canvas pixels, unit: canvas pixels per figure unit, facing a; sp: how fast
-   it moves (0 to 1), t: the clock for the cloak's flapping, dark: how far night has fallen, still: reduced motion. */
-export function paintFigure(ctx, {cx, cy, unit, a, sp, t, dark, still}) {
+   it moves (0 to 1), t: the clock for the cloak's flapping, dark: how far night has fallen, shadow: the light's (light.js: its
+   length, blur and strength against the day's), still: reduced motion. */
+export function paintFigure(ctx, {cx, cy, unit, a, sp, t, dark, shadow = {len: 1, soft: 1, alpha: 1}, still}) {
   const g = shape(sp, t, still), m = (d, n) => mix(COL[d], COL[n], dark);
   const cl = {cloak: m('cloak', 'cloakNight'), shade: m('cloakShade', 'cloakShadeNight'), lit: m('cloakLit', 'cloakLitNight'),
     hem: m('hem', 'hemNight'), face: m('face', 'faceNight'), rim: m('cloakLit', 'moon'), rimA: 0.55 + 0.35 * dark};
   // the light in the figure's own turned frame
   const L = {x: LIGHT.x * Math.cos(-a) - LIGHT.y * Math.sin(-a), y: LIGHT.x * Math.sin(-a) + LIGHT.y * Math.cos(-a)};
   const cloakPath = () => smooth(ctx, g.cloak, 0.55), hoodPath = () => smooth(ctx, g.hood, 0.55), base = {x: cx, y: cy, a};
-  // the soft shadow on the sand to the lower right, fainter at night
-  const sA = 0.42 - 0.14 * dark;
-  castShadow(ctx, cloakPath, base, unit, {x: 2, y: 2.8}, 2.6, sA);
-  castShadow(ctx, hoodPath, base, unit, {x: 2.6, y: 3.64}, 2.6, sA * 0.7);
+  // the soft shadow on the sand to the lower right: long by day, shorter, softer and fainter at night (84)
+  const sA = 0.42 * shadow.alpha, sl = shadow.len, sb = 2.6 * shadow.soft;
+  castShadow(ctx, cloakPath, base, unit, {x: 2 * sl, y: 2.8 * sl}, sb, sA);
+  castShadow(ctx, hoodPath, base, unit, {x: 2.6 * sl, y: 3.64 * sl}, sb, sA * 0.7);
   ctx.save();
   ctx.setTransform(unit, 0, 0, unit, cx, cy);
   ctx.rotate(a);

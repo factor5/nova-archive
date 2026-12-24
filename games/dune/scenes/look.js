@@ -16,8 +16,11 @@ export const COL = {
   bone: rgb(255, 255, 250), rust: rgb(128, 96, 78), rustShade: rgb(54, 40, 34), bolt: rgb(70, 56, 48), stem: rgb(60, 40, 26),
   // night: the worm's rings turn pale, the HUD text turns light (the sand itself is tinted by the light, DUSK below)
   ringNight: rgb(236, 222, 190), hudNight: rgb(244, 236, 218),
-  // rocks: grey stone with a dark edge by day; at night darker stone with a pale edge, so they stay unlike the sand
-  rock: rgb(128, 114, 104), rockHi: rgb(164, 150, 136), rockNight: rgb(86, 84, 104), rockHiNight: rgb(118, 116, 140), rockEdgeNight: rgb(214, 206, 226),
+  // rocks (README 10.7, sandstone ledges): cool grey stone, its lit top, its middle and its dark side, so they stay clearly unlike
+  // every sand colour (the light tints them as it tints the sand), and the shade the side wall's layers darken toward
+  stoneLit: rgb(184, 180, 176), stone: rgb(128, 124, 122), stoneDark: rgb(62, 60, 64), stoneDeep: rgb(40, 36, 40),
+  // the glints on the night sand (README 10.7, idea 87), brighter than the moonlight (moon, below)
+  glint: rgb(230, 236, 255),
   // water: a clear blue with a pale rim, bright against the sand by day and at night
   water: rgb(58, 132, 200), waterHi: rgb(196, 230, 255), wet: rgb(96, 78, 58),
   // the device: dark iron with a pale steel cap and glint, unlike rock, sand, spice and water by day and at night

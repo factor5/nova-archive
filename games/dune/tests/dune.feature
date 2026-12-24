@@ -193,6 +193,14 @@ Feature: Spice Run (Dune)
     Then the sand is dark from the start of level 2
     And the sand's ripples never drift
 
+  @GM-132
+  Scenario: Things on the sand are lit by the one light: rocks in it by day, and at night moonlight with glints and shorter shadows
+    Given I am playing "Spice Run" fast with one spice per level from the Dune book page
+    Then each rock is painted in the light, with no moonlight by day
+    When I collect spice until the level is cleared
+    And I tap the vision card until it goes
+    Then moonlight falls on the sand and on the rocks' rims, with glints, and the shadows are shorter than by day
+
   @GM-53
   Scenario: From level 1 rocks lie on the sand; the worm cannot go onto them, so standing on rock is safe
     Given I am playing "Spice Run" fast from level 1 with a worm that always hears me and dives quickly

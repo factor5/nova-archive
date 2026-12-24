@@ -314,6 +314,21 @@ Given(/^the sand's ripples drift with the wind$/, async ({ env }) => {
   await until(env, 's.look.light.drift > a', l.drift);
 });
 
+// Light on things (README 10.7, build 2): the world paints each rock of the level in the light (look.light.rocks), lays the
+// moonlight (crests, rims, glints) over it only as night falls (look.light.moon) and shortens every shadow at night
+// (look.light.shadow, against the day's); never the colours, lengths or how many glints.
+Given(/^each rock is painted in the light, with no moonlight by day$/, async ({ env }) => {
+  const s = await state(env), l = s.look.light;
+  ok(alive(s) && s.rocks.length > 0 && l.rocks === s.rocks.length && l.dark === 0 && l.moon === 0 && l.glints > 0, s.rocks, l);
+  env.dayShadow = l.shadow;
+});
+
+Given(/^moonlight falls on the sand and on the rocks' rims, with glints, and the shadows are shorter than by day$/, async ({ env }) => {
+  await until(env, 's.look.light.dark === a', 1);
+  const s = await state(env), l = s.look.light;
+  ok(alive(s) && l.level === s.level && l.rocks === s.rocks.length && l.moon > 0 && l.glints > 0 && l.shadow < env.dayShadow, l, env.dayShadow);
+});
+
 // the shell reads it as a run starts; the test browser prefers reduced motion unless told otherwise
 Given(/^the device prefers reduced motion$/, async ({ env }) => { await env.page.emulateMedia({ reducedMotion: 'reduce' }); });
 Given(/^motion is allowed$/, async ({ env }) => { await env.page.emulateMedia({ reducedMotion: 'no-preference' }); });

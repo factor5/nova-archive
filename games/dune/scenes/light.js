@@ -5,6 +5,8 @@
    - The level's sand colour (SAND in look.js) gives the sand's base, lit and shaded colours.
    - Night is a tint of the sand and what lies on it (multiplied, as the sand image's tint is): it fades in at the start of a level,
      through dusk (DUSK: orange, then violet, then night blue), never mid-level; at once with reduced motion.
+   - Shadows (84) fall to the lower right, longer by day, shorter, softer and fainter at night (shadow: what the player, the worms
+     and the rocks scale their own shadows by); the moon's light (88, 87) on the crests, the rocks' rims and the glints follows dark.
    - One wind, blowing from the storm (the top) down the field, its strength following the storm's gale (storm.js); the sand's
      ripples drift with it (none with reduced motion).
    Later builds route the storm's shadow (94) and the surge tint (96) through here too. Phaser is never imported; lightAt() and
@@ -40,12 +42,15 @@ export function duskTint(p) {
 
 /* The light for a level, p of the way into night, with the storm's gale (0 calm to 1 surging); L: the look values (tuning.js).
    dark (0 day, 1 night) comes late in the fade, once the dusk colours have passed, and is what the night colours of the figure,
-   the worms' faintness, the rings and the HUD follow. sand: the sand's colours in this light. wind: the direction it blows (a
+   the worms' faintness, the rings and the HUD follow, and the moonlight on the crests, the rocks' rims and the glints. sand: the
+   sand's colours in this light. shadow: how long (len), how blurred (soft) and how strong (alpha) every shadow is, against the
+   day's (1, 1, 1). wind: the direction it blows (a
    unit vector, down the field) and its strength (0 to 1). */
 export function lightAt(level, p, gale, L) {
-  const pal = sandPalette(level), tint = duskTint(p), n = Math.hypot(L.windLean, 1);
+  const pal = sandPalette(level), tint = duskTint(p), n = Math.hypot(L.windLean, 1), dark = smooth(L.duskDark, 1, p);
   return {
-    level, pal, p, tint, dark: smooth(L.duskDark, 1, p),
+    level, pal, p, tint, dark,
+    shadow: {len: 1 - (1 - L.shadowNight) * dark, soft: 1 + (L.shadowSoft - 1) * dark, alpha: 1 - L.shadowFaint * dark},
     sand: {ground: inLight(pal.base, tint), lit: inLight(pal.lit, tint), shade: inLight(pal.shade, tint)},
     wind: {x: L.windLean / n, y: 1 / n, strength: L.windCalm + (1 - L.windCalm) * clamp(gale)},
   };
