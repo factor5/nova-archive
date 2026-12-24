@@ -13,7 +13,7 @@ import * as S from '../sim/index.js';
 import {C as LOOK} from '../tuning.js';
 import {COL, mix, circle, rect, line, path, poly, diamond, drawFlask, drawDevice} from './look.js';
 import {walker, track, drawPrints, drawPuffs, paintFigure, FIG_BOX} from './figure.js';
-import {wormLook, trackWorm, surfaced, swallowed, stepBits, drawGround, drawBody, drawHead, drawBits, wormSeen} from './worm.js';
+import {wormLook, trackWorm, surfaced, swallowed, stepBits, drawGround, drawBody, drawHead, drawBits, wormSeen, wormTextures, imagePool} from './worm.js';
 
 let figures = 0;   // each world scene's figure texture gets its own key (Play again adds a new scene before the old one is gone)
 
@@ -66,6 +66,15 @@ export function worldScene(Phaser, view) {
       const rnd = this.rnd;
       this.dunes = Array.from({length: 14}, () => ({y: rnd(), a: 4 + rnd() * 10, f: 0.006 + rnd() * 0.01, p: rnd() * 6.28}));
       this.g = this.add.graphics();
+      // the worms (README 10.6), as images of soft painted textures from two pools made here, so they keep their place: under the
+      // worms' rings (what lies on the sand, the bodies) and over them (the heads, the flying bits); the rings, the hunting mark and
+      // the ride's glow on a Graphics between them; the ridden worm's rim, the near-miss sprays, a vision's routes and the player's
+      // puffs on a Graphics over all of it
+      wormTextures(this);
+      this.wormLo = imagePool(this, LOOK.wormPoolLo);
+      this.mid = this.add.graphics();
+      this.wormHi = imagePool(this, LOOK.wormPoolHi);
+      this.over = this.add.graphics();
       // the player: a canvas the figure is painted into each frame, shown as an image over the world, under the storm
       this.walker = walker();
       this.figKey = `dune-figure-${++figures}`;
@@ -148,6 +157,8 @@ export function worldScene(Phaser, view) {
     update() {
       const s = view.get(), C = s.tuning, g = this.g, t = s.t, W = s.w, H = s.h, rm = view.reducedMotion;
       g.clear();
+      this.mid.clear();
+      this.over.clear();
       this.top.clear();
       this.worms.length = Math.min(this.worms.length, s.worms.length);
       // night (levels-spec.md 2.4): it fades in at the start of a level (at once with reduced motion), never mid-level
@@ -215,9 +226,11 @@ export function worldScene(Phaser, view) {
       this.bitsT = t;
       this.bits = stepBits(this.bits, dtBits, s.level);
       const canRide = S.rideable(s), looks = s.worms.map((w, i) => trackWorm(this.look(s, i, w), s, w, LOOK, this.bits, this.rnd, rm));
-      const humps = s.worms.map((w, i) => drawGround(g, looks[i], w, s, LOOK, dark, rm));
-      const seen = s.worms.map((w, i) => this.drawWorm(g, s, i, w, looks[i], {dark, ringCol, canRide}));
-      drawBits(g, this.bits, dark, LOOK);
+      this.wormLo.begin(); this.wormHi.begin();
+      const humps = s.worms.map((w, i) => drawGround(this.wormLo, looks[i], w, s, LOOK, dark, rm));
+      const seen = s.worms.map((w, i) => this.drawWorm(this.mid, s, i, w, looks[i], {dark, ringCol, canRide}));
+      drawBits(this.wormHi, this.over, this.bits, dark, LOOK);
+      this.wormLo.end(); this.wormHi.end();
       view.look.worms = s.worms.map((w, i) => wormSeen(looks[i], seen[i], humps[i]));   // for the tests
       // near misses: a brief spray of sand thrown out ahead and to the sides of the worm's head (none with reduced motion)
       this.sprays = this.sprays.filter(sp => sp.level === s.level && t - sp.t < LOOK.nearSpray && t >= sp.t);
@@ -225,7 +238,7 @@ export function worldScene(Phaser, view) {
         const q = (t - sp.t) / LOOK.nearSpray;
         for (let i = 0; i < 10; i++) {
           const a = sp.dir + (i / 9 - 0.5) * 2.4, r = C.wormR * 0.8 + 28 * q * (0.6 + 0.4 * ((i * 0.37) % 1));
-          circle(g, sp.x + Math.cos(a) * r, sp.y + Math.sin(a) * r, 2.2 * (1 - q * 0.5), {fill: ringCol, op: 0.85 * (1 - q)});
+          circle(this.over, sp.x + Math.cos(a) * r, sp.y + Math.sin(a) * r, 2.2 * (1 - q * 0.5), {fill: ringCol, op: 0.85 * (1 - q)});
         }
       }
       // a vision's routes: dots along each worm's route ahead, smaller and fainter where it is under the sand; they fade in, then out
@@ -234,11 +247,11 @@ export function worldScene(Phaser, view) {
         v.paths.forEach((route, j) => {
           if (!route) return;   // the worm you ride goes where you steer it
           const c = COL.vision[Math.min(j, COL.vision.length - 1)];
-          for (const q of routeDots(route, LOOK.visionDot, C.wormR)) circle(g, q.x, q.y, q.under ? 1.8 : 2.6, {fill: c, line: COL.ink, lw: 1, op: op * (q.under ? 0.7 : 1)});
+          for (const q of routeDots(route, LOOK.visionDot, C.wormR)) circle(this.over, q.x, q.y, q.under ? 1.8 : 2.6, {fill: c, line: COL.ink, lw: 1, op: op * (q.under ? 0.7 : 1)});
         });
       }
       // the player: the puffs kicked up at a run, then the figure
-      drawPuffs(g, k, t, dark, LOOK);
+      drawPuffs(this.over, k, t, dark, LOOK);
       this.drawFigure(s, k, dark);
       this.drawStorm(this.top, s);
     }
@@ -293,7 +306,7 @@ export function worldScene(Phaser, view) {
        coming up, a ring on the sand closes in on the place. The second worm is drawn like the first. Returns the body's segments drawn. */
     drawWorm(g, s, i, w, k, {dark, ringCol, canRide}) {
       const C = s.tuning, t = s.t, rm = view.reducedMotion;
-      const segs = drawBody(g, k, w, s, LOOK, dark, rm);
+      const segs = drawBody(this.wormLo, k, w, s, LOOK, dark, rm);
       // how much of the rings shows: they fade as it starts to sink, and none while it is under
       const vis = w.dive === 'up' ? 1 : w.dive === 'sink' ? Math.max(0, w.diveT / C.diveSink) : 0;
       // coming up: a ring on the sand closes in on the place, which darkens, with grains thrown up around it
@@ -335,7 +348,8 @@ export function worldScene(Phaser, view) {
       const ridden = !!s.ride && s.ride.worm === i, warn = ridden && s.ride.t <= C.rideWarn;
       const op = warn && Math.sin(t * (rm ? 8 : 20)) < 0 ? 0.45 : 1;
       const shake = w.stuck > 0 && !rm ? Math.sin(t * 40) * 2 : 0;
-      drawHead(g, k, w, s, segs, LOOK, dark, {op, rim: ridden ? COL.gold : null, lw: 3, shake});
+      const head = drawHead(this.wormLo, this.wormHi, k, w, s, segs, LOOK, dark, {op, shake});
+      if (head && ridden) circle(this.over, head.x, head.y, head.r, {line: COL.gold, lw: 3, op: head.alpha * op});
       return segs;
     }
 
