@@ -108,8 +108,8 @@ Decided by the author in the task 8 Q&A (2026-12-01). Rich patches fit the book 
 **Storm waves: surge, then lull.**
 - The storm no longer crawls at a steady pace. It moves in a cycle of `stormCycle` (20 s): a lull at `stormLull` (0.5) times its usual speed, then a surge of `stormSurgeLast` (4 s) at `stormSurge` (3) times. Over a cycle it keeps about the same average pace as before (16 s × 0.5 + 4 s × 3 = 20 s × 1), so the level gets harder through the rhythm, not through a faster storm. Both factors stack on the per-level difficulty (2.1), on every difficulty. First guesses.
 - The first surge of a level comes a full lull after the level starts, so a level never opens with one. The vision card stops the cycle with the run's clock; the next level starts it again from a lull.
-- **Warning:** `stormWarn` (2 s) before each surge the wind rises (its own gust, louder the closer you are to the front), and the storm's ragged front churns higher and darkens. A short vibration if you are within 200 units of the front. With reduced motion the front darkens without the churn. No text line: sound and the front are the warning, so danger never depends on one sense alone.
-- **During the surge** the wind roars and the stripes in the band move faster; the front stays darker until the surge ends.
+- **Warning:** `stormWarn` (2 s) before each surge the wind rises (its own gust, louder the closer you are to the front), and the storm's front churns higher and darkens. A short vibration if you are within 200 units of the front. With reduced motion the front darkens without the churn. No text line: sound and the front are the warning, so danger never depends on one sense alone.
+- **During the surge** the wind roars, the band's dust moves faster, grains streak across the field and the sand turns a dusty red (`README.md` 10.7); the front stays darker until the surge ends.
 - **Spice push unchanged:** every spice pushes the storm back `stormPush` (28), in a lull or a surge, never above its start. Things the storm reaches are lost as today (spice, the flask, a puddle, the device, a patch).
 
 **Rich spice patches.**
