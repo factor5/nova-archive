@@ -171,6 +171,26 @@ Feature: Spice Run (Dune)
     And I tap the vision card until it goes
     Then level 3 is played by day
 
+  @GM-130
+  Scenario: Each level has its own sand, with details on it; night falls on the sand at a night level and the ripples drift with the wind
+    Given motion is allowed
+    And I am playing "Spice Run" fast with one spice per level from the Dune book page
+    Then the sand shows level 1's colour with details, by day
+    And the sand's ripples drift with the wind
+    When I collect spice until the level is cleared
+    And I tap the vision card until it goes
+    Then the sand shows level 2's colour with details, and night falls on it
+    When I collect spice until the level is cleared
+    And I tap the vision card until it goes
+    Then the sand shows level 3's colour with details, by day
+
+  @GM-131
+  Scenario: With reduced motion night is there at once at a night level's start, and the ripples never drift
+    Given the device prefers reduced motion
+    And I am playing "Spice Run" fast from level 2 with one spice per level
+    Then the sand is dark from the start of level 2
+    And the sand's ripples never drift
+
   @GM-53
   Scenario: From level 1 rocks lie on the sand; the worm cannot go onto them, so standing on rock is safe
     Given I am playing "Spice Run" fast from level 1 with a worm that always hears me and dives quickly

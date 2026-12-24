@@ -84,9 +84,9 @@ function ellipse(g, x, y, rx, ry, a, c, op) {
 }
 
 /* The footprints: a dent with a lit lip on the side away from the light; a run's longer, with a scuff behind and kicked-up grains.
-   They fade over printFade; darker shades on the night sand (dark: how far night has fallen). */
-export function drawPrints(g, k, t, dark, L) {
-  const dent = mix(COL.dent, COL.dentNight, dark), lip = mix(COL.lip, COL.lipNight, dark), f = L.figSize;
+   They fade over printFade; in the sand's own shaded and lit colours, in the light (li, light.js). */
+export function drawPrints(g, k, t, li, L) {
+  const dent = li.sand.shade, lip = li.sand.lit, f = L.figSize;
   for (const p of k.prints) {
     const op = Math.min(1, (1 - (t - p.t0) / L.printFade) * 1.6), ca = Math.cos(p.a), sa = Math.sin(p.a);
     if (op <= 0) continue;
@@ -102,8 +102,8 @@ export function drawPrints(g, k, t, dark, L) {
 }
 
 /* The puffs: small clouds of sand thrown back from a running step, each with its faint shadow, growing as they fade. */
-export function drawPuffs(g, k, t, dark, L) {
-  const shade = mix(COL.dent, COL.dentNight, dark), c = mix(COL.puff, COL.night, 0.4 * dark), hi = mix(c, COL.puffHi, 0.3), f = L.figSize;
+export function drawPuffs(g, k, t, li, L) {
+  const shade = li.sand.shade, c = mix(li.sand.ground, li.sand.lit, 0.6), hi = mix(c, COL.puffHi, 0.3), f = L.figSize;
   for (const p of k.puffs) {
     const q = (t - p.t0) / p.life;
     if (q < 0 || q >= 1) continue;

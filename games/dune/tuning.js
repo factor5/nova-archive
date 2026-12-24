@@ -3,6 +3,13 @@
    (Tuning, Playtest log). Not covered by automated tests on purpose. */
 export const C={
   nightFade:1.5, nightFaint:0.55,   // night falls over 1.5 s at the start of a level; at night the worm's body and the sand round it are drawn 55% fainter
+  // the light and the sand (README 10.7), first guesses from the author's prototype: how far into night's fade (through dusk) it
+  // counts as dark; the wind's strength when calm (it follows the storm's gale up to 1) and how far it leans sideways as it blows
+  // down the field; how fast the ripples drift (units per second, calm, and more at full wind); the sand texture's pixels per unit
+  // at most, how strongly the swells are lit and shaded, how much darker it is at the edges and over how many units, the grain's
+  // strength, the ripples' strength, and how many details (from, to; a few more deeper in)
+  duskDark:0.45, windCalm:0.25, windLean:0.45, driftCalm:4, driftWind:10,
+  sandRes:2, sandRelief:2, sandEdge:0.2, sandEdgeIn:70, sandGrain:0.22, sandRipples:0.12, sandDetails:[6, 9],
   waveEvery:1.6, waveShow:0.5,   // under the sand it is invisible but for a hump of sand above its head, every 1.6 s for 0.5 s (playtest Levels 5)
   flaskR:7,           // drawn size of the flask (it is picked up within pickup, like spice)
   patchFade:3,        // a rich patch's pieces fade out over their last 3 s

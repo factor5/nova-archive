@@ -1,0 +1,70 @@
+/* The light source and the sand's details (README 10.7), logic only: each level picks its own sand colour (the last one's past
+   level 10); night falls at a level's start and day returns, at once with reduced motion; the wind blows down the field and grows
+   with the gale; the ripples drift, but not with reduced motion; the same seed gives the same details, never on rock. No tuned
+   numbers, colours or timings. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {sandPalette, lightAt, lightLook} from '../../scenes/light.js';
+import {sandDetails} from '../../scenes/sand.js';
+import {C as LOOK} from '../../tuning.js';
+
+const run = (level, t) => ({level, t});
+
+test('each level picks its own sand colour, and past the last level it keeps the last one', () => {
+  const bases = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(l => sandPalette(l).base);
+  assert.equal(new Set(bases).size, bases.length, 'two levels share a sand colour');
+  assert.deepEqual(sandPalette(14), sandPalette(10));
+  assert.deepEqual(lightAt(3, 0, 0, LOOK).pal, sandPalette(3));
+});
+
+test('night falls over the start of a night level, and day returns at the next day level', () => {
+  const l = lightLook(LOOK);
+  assert.equal(l.update(run(1, 0), false, 0, false).dark, 0);
+  // a night level: not dark at its first frame, dark once the fade is over, and the fade passes through dusk on the way
+  const first = l.update(run(2, 0), true, 0, false);
+  assert.equal(first.dark, 0);
+  const mid = l.update(run(2, LOOK.nightFade * 0.4), true, 0, false);
+  assert.ok(mid.p > 0 && mid.p < 1 && mid.tint !== first.tint, 'no dusk on the way to night');
+  assert.equal(l.update(run(2, LOOK.nightFade * 2), true, 0, false).dark, 1);
+  // the next day level fades back to day
+  l.update(run(3, 10), false, 0, false);
+  assert.equal(l.update(run(3, 10 + LOOK.nightFade * 2), false, 0, false).dark, 0);
+});
+
+test('with reduced motion night is there at once, with no dusk fade', () => {
+  const l = lightLook(LOOK);
+  l.update(run(1, 0), false, 0, true);
+  assert.equal(l.update(run(2, 0.01), true, 0, true).dark, 1);
+});
+
+test('a new run (its clock back at the start) starts by day', () => {
+  const l = lightLook(LOOK);
+  assert.equal(l.update(run(2, 5), true, 0, true).dark, 1);
+  assert.equal(l.update(run(2, 0), true, 0, false).dark, 0);
+});
+
+test('one wind blows down the field, stronger with the storm\'s gale', () => {
+  const calm = lightAt(1, 0, 0, LOOK).wind, gale = lightAt(1, 0, 1, LOOK).wind;
+  assert.ok(calm.y > 0 && Math.abs(Math.hypot(calm.x, calm.y) - 1) < 1e-9, 'not a unit vector down the field');
+  assert.ok(gale.strength > calm.strength);
+  assert.equal(gale.strength, 1);
+});
+
+test('the ripples drift with the wind, faster in a gale, and never with reduced motion', () => {
+  const a = lightLook(LOOK), b = lightLook(LOOK), still = lightLook(LOOK);
+  for (const l of [a, b, still]) l.update(run(1, 0), false, 0, l === still);
+  const calm = a.update(run(1, 2), false, 0, false).drift, gale = b.update(run(1, 2), false, 1, false).drift;
+  assert.ok(calm > 0 && gale > calm);
+  assert.equal(still.update(run(1, 2), false, 1, true).drift, 0);
+});
+
+test('the same seed gives the same details, another seed others, and none lies on rock', () => {
+  const rocks = [{x: 100, y: 200, r: 30}, {x: 250, y: 400, r: 38}];
+  const one = sandDetails(42, 3, rocks, 360, 640, LOOK);
+  assert.ok(one.length > 0);
+  assert.deepEqual(sandDetails(42, 3, rocks, 360, 640, LOOK), one);
+  assert.notDeepEqual(sandDetails(43, 3, rocks, 360, 640, LOOK), one);
+  assert.notDeepEqual(sandDetails(42, 4, rocks, 360, 640, LOOK), one);
+  for (const d of one) for (const o of rocks) assert.ok(Math.hypot(d.x - o.x, d.y - o.y) > o.r, JSON.stringify({d, o}));
+  for (const d of one) assert.ok(['bones', 'machine', 'plant'].includes(d.kind) && d.x > 0 && d.x < 360 && d.y > 0 && d.y < 640);
+});
