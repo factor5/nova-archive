@@ -14,6 +14,7 @@ export const C={
   // slides into the hole as it dives (times its speed) and how long the hole takes to close; how long the mouth stays shut on the device
   wormSegs:16, wormGap:5.5, wormTail:0.4, trailStep:3, furrowLife:3, craterLife:1.6, craterOpen:0.2, emerge:0.35, pourFor:0.9,
   sweepSpeed:2.6, holeClose:0.4, mouthShut:0.35,
+  wormPoolLo:320, wormPoolHi:220,   // images for the worms under their rings and over them (two worms at most; past these a part is skipped)
   shakeTime:0.35, shakePx:8,   // the game-over shake: seconds, and its widest swing in CSS pixels
   // the player's look (README 10.5), first guesses from the prototype: the figure's size (1 = about 24 units long, 12 wide), how
   // fast it turns to face where it moves (seconds), the footprints' strides walking silently and running and how long they take to

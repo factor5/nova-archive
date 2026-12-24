@@ -4,8 +4,10 @@
      state on the run's clock (its trail, the furrow, the mouth, the coil, the crater it bursts out of, the sweep as it dives) and
      the flying bits (pouring sand, grains, spray, sparks). They read the state and never change it; only the head catches you
      (the rules' wormR).
-   - drawGround(), drawBody(), drawHead(), drawBits(): drawn on the world's Graphics. Phaser's Graphics has no gradients, so the soft
-     shading (the head's dome, the borderless hump, the crater) is stacked discs whose alphas add up to the prototype's gradients.
+   - drawGround(), drawBody(), drawHead(), drawBits(): drawn as images from the world's pools (imagePool), one quad each: textures
+     painted once with Canvas 2D gradients (wormTextures(): a soft glow, tinted for sand, shadow, spray; the body's segment; a soft
+     ridge band; the mouth per opening step), so everything is soft, with no outlines, and cheap to draw (Phaser's Graphics has no
+     gradients, and its shapes cost many triangles each frame; the Long Tour way, ../../forever-war/HISTORY.md).
    Colours are in look.js, the first-guess numbers (length, timings) in tuning.js; the shapes' numbers are the drawing. */
 import {COL, mix} from './look.js';
 
@@ -161,49 +163,138 @@ function segments(k, w, s, L, still) {
   return out;
 }
 
-/* ---------------------------------------------------------------- drawing helpers, on the world's Graphics */
+/* ---------------------------------------------------------------- textures and image pools */
 
-/* An ellipse's outline (radii rx, ry, turned by a). */
-function oval(x, y, rx, ry, a = 0, n = 20) {
-  const ca = Math.cos(a), sa = Math.sin(a), pts = [];
-  for (let i = 0; i < n; i++) { const u = i / n * TAU, px = Math.cos(u) * rx, py = Math.sin(u) * ry; pts.push({x: x + px * ca - py * sa, y: y + px * sa + py * ca}); }
-  return pts;
+// one texture, painted once with Canvas 2D gradients (soft, no outlines), a cell of BOX texture pixels for each shape: a soft glow,
+// the body's segment, the segment with a ring ridge across it per direction, and the mouth per opening and glow step. One texture, so all of a frame's worm images draw in one
+// batch (many textures, or images changing texture, cost far more). A segment's or mouth's disc has radius DISC in its cell.
+const BOX = 128, DISC = 62, MOUTH_STEPS = 10, GLOW_STEPS = 4, DIRS = 16, COLS = 8, ATLAS = 'sr-worm';
+const KEY = {glow: 'glow', seg: 'seg'};
+const ridgedKey = dir => `ridged-${(Math.round(dir / TAU * DIRS) % DIRS + DIRS) % DIRS}`;
+const mouthKey = (m, gl) => `mouth-${m}-${gl}`;
+const rgba = (c, a = 1) => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
+
+/* The worms' texture, once per game. */
+export function wormTextures(scene) {
+  if (scene.textures.exists(ATLAS)) return;
+  const names = [KEY.glow, KEY.seg];
+  for (let d = 0; d < DIRS; d++) names.push(ridgedKey(d / DIRS * TAU));
+  for (let m = 0; m <= MOUTH_STEPS; m++) for (let gl = 0; gl <= GLOW_STEPS; gl++) names.push(mouthKey(m, gl));
+  const tex = scene.textures.createCanvas(ATLAS, COLS * BOX, Math.ceil(names.length / COLS) * BOX), ctx = tex.getContext();
+  let cell = 0;
+  const canvas = (name, paint) => {
+    const x = (cell % COLS) * BOX, y = Math.floor(cell / COLS) * BOX;
+    cell++;
+    ctx.save(); ctx.beginPath(); ctx.rect(x, y, BOX, BOX); ctx.clip(); ctx.translate(x, y);
+    paint(ctx);
+    ctx.restore();
+    tex.add(name, 0, x, y, BOX, BOX);
+  };
+  // a soft round glow: white, fading out to nothing at its edge (tinted for sand, shadow, spray...)
+  canvas(KEY.glow, ctx => {
+    const GLOW_PX = BOX, h = GLOW_PX / 2, g = ctx.createRadialGradient(h, h, 0, h, h, h);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.45, 'rgba(255,255,255,0.7)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, GLOW_PX, GLOW_PX);
+  });
+  // a segment of the body seen from above, lit from the top left (fixed in the world, never turned): lit towards the light, the
+  // brown round the middle, dark at the rim away from it; overlapped along the body, the lit sides make the stripe along its back
+  const segment = ctx => {
+    const h = BOX / 2, r = DISC, b = COL.worm;
+    const g = ctx.createRadialGradient(h + r * LIGHT.x * 0.55, h + r * LIGHT.y * 0.55, r * 0.08, h, h, r * 1.05);
+    g.addColorStop(0, rgba(mix(b, COL.wormLit, 0.9))); g.addColorStop(0.55, rgba(b)); g.addColorStop(1, rgba(mix(b, COL.wormShade, 0.85)));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(h, h, r, 0, TAU); ctx.fill();
+    // its rim feathered into what lies under it, so the segments blend into one body with no hard edge
+    ctx.globalCompositeOperation = 'destination-out';
+    const e = ctx.createRadialGradient(h, h, r * 0.86, h, h, r);
+    e.addColorStop(0, 'rgba(0,0,0,0)'); e.addColorStop(1, 'rgba(0,0,0,1)');
+    ctx.fillStyle = e; ctx.beginPath(); ctx.arc(h, h, r + 1, 0, TAU); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+  };
+  canvas(KEY.seg, segment);
+  // the segment with a ring ridge across it, for each direction its front can point (a light fixed in the world, so the ridge is
+  // painted turned, not the image): a soft dark band with a soft lit band just ahead of it, bowed backwards, inside the disc
+  for (let d = 0; d < DIRS; d++) canvas(ridgedKey(d / DIRS * TAU), ctx => {
+    segment(ctx);
+    ctx.translate(BOX / 2, BOX / 2); ctx.rotate(d / DIRS * TAU); ctx.translate(-BOX / 2, -BOX / 2);
+    const h = BOX / 2, r = DISC * 0.95;
+    ctx.save(); ctx.beginPath(); ctx.arc(h, h, DISC, 0, TAU); ctx.clip();
+    const band = (dx, c, a) => {
+      for (const [lw, f] of [[r * 0.22, 0.25], [r * 0.14, 0.35], [r * 0.07, 0.5]]) {
+        ctx.beginPath(); ctx.moveTo(h + dx, h - r); ctx.quadraticCurveTo(h + dx - r * 0.5, h, h + dx, h + r);
+        ctx.strokeStyle = rgba(c, a * f); ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.stroke();
+      }
+    };
+    band(0, COL.wormShade, 1);
+    band(r * 0.12, COL.wormLit, 0.8);
+    ctx.restore();
+  });
+  // the mouth for each opening step (0 shut, MOUTH_STEPS wide) and glow step (0 none, GLOW_STEPS full; only while it hunts): two soft
+  // ridges round the mouth, the lip, the mouth dark and glowing orange inside, and rings of teeth; its front along +x
+  for (let m = 0; m <= MOUTH_STEPS; m++) for (let gl = 0; gl <= GLOW_STEPS; gl++) canvas(mouthKey(m, gl), ctx => {
+    const R = DISC, mouth = m / MOUTH_STEPS, glow = gl / GLOW_STEPS, x = BOX / 2 + R * 0.32, y = BOX / 2, r = R * (0.26 + 0.38 * mouth);
+    for (const f of [0.92, 0.75]) {
+      ctx.beginPath(); ctx.arc(x, y, R * f * (0.6 + 0.25 * mouth), 0, TAU);
+      ctx.strokeStyle = rgba(COL.wormShade, 0.25); ctx.lineWidth = R * 0.09; ctx.stroke();
+      ctx.strokeStyle = rgba(COL.wormShade, 0.35); ctx.lineWidth = R * 0.04; ctx.stroke();
+    }
+    let g = ctx.createRadialGradient(x, y, r * 0.8, x, y, r * 1.25);
+    g.addColorStop(0, rgba(mix(COL.wormLit, COL.worm, 0.3))); g.addColorStop(1, rgba(mix(COL.wormLit, COL.worm, 0.3), 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 1.25, 0, TAU); ctx.fill();
+    g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, rgba(mix(COL.mouth, COL.glow, glow))); g.addColorStop(0.7, rgba(mix(COL.mouth, mix(COL.glow, COL.mouth, 0.5), glow)));
+    g.addColorStop(1, rgba(COL.mouth));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+    ctx.fillStyle = rgba(COL.tooth, 0.95);
+    for (const [n, rr, len] of [[12, 0.95, 0.34], [9, 0.62, 0.26]]) for (let i = 0; i < n; i++) {
+      const a = i / n * TAU + rr, ca = Math.cos(a), sa = Math.sin(a), wd = r * 0.11;
+      ctx.beginPath();
+      ctx.moveTo(x + ca * r * rr - sa * wd, y + sa * r * rr + ca * wd); ctx.lineTo(x + ca * r * (rr - len), y + sa * r * (rr - len));
+      ctx.lineTo(x + ca * r * rr + sa * wd, y + sa * r * rr - ca * wd); ctx.closePath(); ctx.fill();
+    }
+  });
+  tex.refresh();
 }
 
-/* A soft disc, borderless: c at alpha a0 in the middle, am halfway out, nothing at the edge, as stacked ovals whose alphas add up. */
-function soft(g, x, y, rx, ry, a, c, a0, am, n = 10) {
-  const at = f => (f < 0.5 ? a0 + (am - a0) * f / 0.5 : am * (1 - f) / 0.5);
-  let acc = 0;
-  for (let k = 0; k < n; k++) {
-    const f = 1 - k / n, want = at(1 - (k + 0.5) / n), op = acc >= 1 ? 0 : (want - acc) / (1 - acc);
-    acc = want;
-    if (op <= 0) continue;
-    g.fillStyle(c, op);
-    g.fillPoints(oval(x, y, rx * f, ry * f, a), true);
+/* A pool of images made at once, so they keep their place in the scene's drawing order: each frame begin(), put() as many as the
+   frame needs (past the pool's size an image is skipped), end() hides the rest. */
+export function imagePool(scene, n) {
+  const imgs = Array.from({length: n}, () => scene.add.image(0, 0, ATLAS, KEY.glow).setVisible(false));
+  let used = 0;
+  return {
+    begin() { used = 0; },
+    /* An image of the cell key, its middle at x, y, w by h world units, turned by rot. */
+    put(key, x, y, w, h, tint = 0xffffff, alpha = 1, rot = 0) {
+      if (used >= imgs.length || alpha <= 0 || w <= 0 || h <= 0) return;
+      const im = imgs[used++];
+      if (im.frame.name !== key) im.setFrame(key, false, false);
+      im.setPosition(x, y).setScale(w / BOX, h / BOX).setRotation(rot).setTint(tint).setAlpha(Math.min(1, alpha)).setVisible(true);
+    },
+    end() { for (let i = used; i < imgs.length; i++) if (imgs[i].visible) imgs[i].setVisible(false); },
+  };
+}
+
+/* A soft glow of radius r, or an oval rx by ry turned by rot. */
+const glow = (pool, x, y, r, c, a, ry = r, rot = 0) => pool.put(KEY.glow, x, y, r * 2, ry * 2, c, a, rot);
+
+/* Soft ovals along a line of points, each over `every` steps of it (fewer, longer glows cost less to fill than one at each point):
+   w(i) is the half-width at point i; ox, oy move them. */
+function streak(pool, pts, every, w, c, a, ox = 0, oy = 0) {
+  for (let i = 0; i < pts.length - 1; i += every) {
+    const p = pts[i], q = pts[Math.min(pts.length - 1, i + every)], d = Math.hypot(q.x - p.x, q.y - p.y), hw = w(i);
+    glow(pool, (p.x + q.x) / 2 + ox, (p.y + q.y) / 2 + oy, d / 2 + hw, c, typeof a === 'function' ? a(i) : a, hw, Math.atan2(q.y - p.y, q.x - p.x));
   }
 }
 
-/* A shaded dome (the head): dark at the rim, the colour round the middle and lit towards the light, as discs stacked towards the
-   highlight. fade puts a colour on the sand as the worm's faintness wants (opaque, so the stacked discs never add up). */
-function dome(g, x, y, r, base, fade) {
-  const hx = x + r * LIGHT.x * 0.6, hy = y + r * LIGHT.y * 0.6, n = 7;
-  const at = u => (u < 0.45 ? mix(mix(base, COL.wormShade, 0.85), base, u / 0.45) : mix(base, mix(base, COL.wormLit, 0.9), (u - 0.45) / 0.55));
-  for (let k = 0; k < n; k++) {
-    const u = k / (n - 1), rr = r * (1 - u * 0.82);
-    g.fillStyle(fade(at(u)), 1);
-    g.fillCircle(x + (hx - x) * u, y + (hy - y) * u, rr);
-  }
+/* The sand's colours by day and at night (dark: how far night has fallen), and the sand's own colour under the night. */
+function sands(dark) {
+  return {lit: mix(COL.sandLit, COL.sandLitNight, dark), shade: mix(COL.sandShade, COL.sandShadeNight, dark), ground: mix(COL.sand, COL.night, 0.88 * dark)};
 }
 
-/* A band of the body: a four-sided piece between each pair of segments and a disc at each, at wk times their radius, moved by ox, oy. */
-function tube(g, segs, wk, ox, oy, c, op) {
-  g.fillStyle(c, op);
-  for (let i = segs.length - 1; i > 0; i--) {
-    const a = segs[i], b = segs[i - 1], d = Math.atan2(b.y - a.y, b.x - a.x), nx = -Math.sin(d), ny = Math.cos(d), ra = a.r * wk, rb = b.r * wk;
-    g.fillPoints([{x: a.x + ox + nx * ra, y: a.y + oy + ny * ra}, {x: b.x + ox + nx * rb, y: b.y + oy + ny * rb},
-      {x: b.x + ox - nx * rb, y: b.y + oy - ny * rb}, {x: a.x + ox - nx * ra, y: a.y + oy - ny * ra}], true);
-  }
-  for (const a of segs) g.fillCircle(a.x + ox, a.y + oy, a.r * wk);
+/* The tint that turns the worm's brown (the colour its segment was painted in) into colour c: a tint only scales, so c must be no
+   lighter than the brown, as a hunting head (darker) and the night's faintness on the dark night sand are. */
+function tintTo(c) {
+  const ch = s => Math.round(255 * Math.min(1, ((c >> s) & 255) / Math.max(1, (COL.worm >> s) & 255)));
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
 }
 
 /* How much of the worm shows above the sand: all of it while it slides into its hole; otherwise it fades as it starts to sink (a
@@ -218,38 +309,31 @@ export function wormSeen(k, segs, hump) {
   return {body: segs.length, head: segs[0] ? {x: segs[0].x, y: segs[0].y} : null, hump, coiled: k.coil > 0.5, crater: !!k.crater, hole: !!k.sweep};
 }
 
-/* The sand's colours by day and at night (dark: how far night has fallen), and the sand's own colour under the night. */
-function sands(dark) {
-  return {lit: mix(COL.sandLit, COL.sandLitNight, dark), shade: mix(COL.sandShade, COL.sandShadeNight, dark), ground: mix(COL.sand, COL.night, 0.88 * dark)};
-}
-
 /* ---------------------------------------------------------------- drawing */
 
-/* What lies on the sand under the worms: the furrow (65), the hole it dives into (68), the crater it bursts out of (67), and, under
-   the sand, the borderless hump every waveEvery seconds (69). Returns whether the hump shows. */
-export function drawGround(g, k, w, s, L, dark, still) {
-  const t = s.t, C = s.tuning, R = C.wormR, sd = sands(dark), nf = 1 - L.nightFaint * dark;
+/* What lies on the sand under a worm, from the pool under the worms: the furrow (65), the hole it dives into (68), the crater it
+   bursts out of (67), and, under the sand, the borderless hump every waveEvery seconds with grains trickling off it (69). Returns
+   whether the hump shows. */
+export function drawGround(pool, k, w, s, L, dark, still) {
+  const t = s.t, R = s.tuning.wormR, sd = sands(dark), nf = 1 - L.nightFaint * dark;
   // the furrow: churned sand along where it went, fading
-  for (let i = 1; i < k.furrow.length; i++) {
-    const a = k.furrow[i - 1], b = k.furrow[i], f = 1 - (t - b.t) / L.furrowLife;
-    g.lineStyle(15, sd.lit, 0.22 * f * nf); g.lineBetween(a.x, a.y, b.x, b.y);
-    g.lineStyle(6.6, sd.shade, 0.3 * f * nf); g.lineBetween(a.x, a.y, b.x, b.y);
-  }
+  const fade = i => 1 - (t - k.furrow[i].t) / L.furrowLife;
+  streak(pool, k.furrow, 6, () => 9, sd.lit, i => 0.2 * fade(i) * nf);
+  streak(pool, k.furrow, 6, () => 4.5, sd.shade, i => 0.28 * fade(i) * nf);
   // the hole it slides into, closing over it once all of it is in
   if (k.sweep) {
     const sw = k.sweep, close = sw.end >= 0 ? 1 - clamp((t - sw.end) / L.holeClose) : 1, r = R * 1.05 * close;
-    if (r > 0) { g.fillStyle(sd.lit, 0.6 * close * nf); g.fillCircle(sw.hole.x, sw.hole.y, r + 4); g.fillStyle(COL.figShadow, 0.55 * close); g.fillCircle(sw.hole.x, sw.hole.y, r); }
+    glow(pool, sw.hole.x, sw.hole.y, r + 7, sd.lit, 0.6 * close * nf);
+    glow(pool, sw.hole.x, sw.hole.y, r * 1.2, COL.figShadow, 0.75 * close);
   }
   // the crater: it opens, then fills back in
   if (k.crater) {
     const c = k.crater, age = t - c.t0, open = clamp(age / L.craterOpen), f = 1 - clamp((age - 0.5) / (L.craterLife - 0.5)), r = R * 1.7 * open;
-    if (r > 0 && f > 0) {
-      g.fillStyle(sd.lit, 0.7 * f * nf); g.fillCircle(c.x, c.y, r + 5);
-      g.fillStyle(sd.shade, 0.7 * f); g.fillCircle(c.x, c.y, r);
-      soft(g, c.x + r * 0.3, c.y + r * 0.35, r * 0.85, r * 0.85, 0, COL.figShadow, 0.8 * f, 0.5 * f, 6);
-    }
+    glow(pool, c.x, c.y, r + 9, sd.lit, 0.7 * f * nf);
+    glow(pool, c.x, c.y, r * 1.05, sd.shade, 0.75 * f);
+    glow(pool, c.x + r * 0.25, c.y + r * 0.3, r * 0.8, COL.figShadow, 0.7 * f);
   }
-  // the hump, moving with it under the sand, where its head really is (even while the body still slides into its hole)
+  // the hump, moving with it under the sand where its head really is: a shaded side and a lit side fading into the sand
   let hump = false;
   if (w.dive === 'under') {
     const ph = (t - w.underAt + L.waveEvery * 0.5) % L.waveEvery;
@@ -258,12 +342,11 @@ export function drawGround(g, k, w, s, L, dark, still) {
       const op = Math.sin(Math.PI * ph / L.waveShow), cx = w.x - Math.cos(w.dir) * 3, cy = w.y - Math.sin(w.dir) * 3, ca = Math.cos(w.dir), sa = Math.sin(w.dir);
       const at = (px, py) => ({x: cx + (px * ca - py * 0.62 * sa), y: cy + (px * sa + py * 0.62 * ca)});
       const hl = mix(sd.lit, dark > 0.5 ? COL.ringNight : COL.humpHi, 0.4), p1 = at(3, 4), p2 = at(-1.5, -2.5);
-      soft(g, p1.x, p1.y, 18, 18 * 0.62, w.dir, sd.shade, 0.85 * op, 0.5 * op);
-      soft(g, p2.x, p2.y, 16, 16 * 0.62, w.dir, hl, op, 0.75 * op);
+      glow(pool, p1.x, p1.y, 18, sd.shade, 0.85 * op, 18 * 0.62, w.dir);
+      glow(pool, p2.x, p2.y, 16, hl, op, 16 * 0.62, w.dir);
       if (!still) for (let j = 0; j < 6; j++) {
         const side = j % 2 ? 1 : -1, u = (t * 2 + j * 0.37) % 1, a = w.dir + side * Math.PI / 2;
-        g.fillStyle(sd.lit, (1 - u) * op);
-        g.fillCircle(cx + Math.cos(a) * (8 + u * 7) - ca * (j - 3) * 3, cy + Math.sin(a) * (8 + u * 7) - sa * (j - 3) * 3, 1.1);
+        glow(pool, cx + Math.cos(a) * (8 + u * 7) - ca * (j - 3) * 3, cy + Math.sin(a) * (8 + u * 7) - sa * (j - 3) * 3, 1.8, sd.lit, (1 - u) * op);
       }
     }
   }
@@ -273,87 +356,63 @@ export function drawGround(g, k, w, s, L, dark, still) {
 /* How far it has come out of the crater (67): the head small at first, its shadow further off. */
 const emerged = (k, t, L) => clamp((t - k.surfacedAt) / L.emerge);
 
-/* The body behind the head (63): sand banked along it, its shadow, the dark underside, the brown, the lit stripe along its back, and
-   ring ridges across it; a hunting worm's bow wave ahead (66). dark: night. Returns the segments drawn (none while it is under, once
-   it has slid in). */
-export function drawBody(g, k, w, s, L, dark, still) {
+/* The body behind the head (63), from the pool under the worms: sand banked along it and its soft shadow, a hunting worm's bow
+   wave ahead (66), the segments from the tail to the head (their lit sides line up into the stripe along its back), then the ring
+   ridges across them. dark: night. Returns the segments drawn (none while it is under, once it has slid in), the head first. */
+export function drawBody(pool, k, w, s, L, dark, still) {
   const C = s.tuning, R = C.wormR, t = s.t, vis = visible(k, w, C);
   if (vis <= 0) return [];
-  const segs = segments(k, w, s, L, still), sd = sands(dark), nf = 1 - L.nightFaint * dark, alpha = vis * nf;
+  const segs = segments(k, w, s, L, still), sd = sands(dark), nf = 1 - L.nightFaint * dark;
   if (!segs.length) return segs;
   const e = emerged(k, t, L);
   for (const p of segs) p.r *= (p.j === 0 ? 0.55 + 0.45 * e : 1) * (k.sweep ? clamp(p.d / R, 0.35, 1) : 1);
-  const fade = c => mix(sd.ground, c, alpha), sk = 1 + 1.6 * (1 - e), so = {x: SHADOW.x * sk, y: SHADOW.y * sk};
-  // the bow wave: a crescent of sand ahead of a hunting worm, growing with its speed
+  const sk = 1 + 1.6 * (1 - e), so = {x: SHADOW.x * sk, y: SHADOW.y * sk}, tint = tintTo(mix(sd.ground, COL.worm, nf)), size = BOX / DISC;   // a cell's side for a disc of radius 1
+  streak(pool, segs, 5, i => segs[i].r * 1.6, sd.lit, 0.4 * vis * nf);
+  streak(pool, segs, 5, i => segs[i].r * 1.25, COL.figShadow, 0.24 * vis * nf, so.x, so.y);
+  // the bow wave: sand heaped up in an arc ahead of a hunting worm, growing with its speed
   if (!still && w.state === 'hunt' && w.dive === 'up' && !(w.stuck > 0) && !k.sweep) {
     const a = clamp((w.speed - C.wormRoam) / Math.max(1, C.wormHunt - C.wormRoam));
-    if (a > 0.02) {
-      const r0 = R + 1, r1 = R + 3 + 7 * a, sp = 1.25, pts = [];
-      for (let i = 0; i <= 12; i++) { const an = w.dir - sp + 2 * sp * i / 12; pts.push({x: w.x + Math.cos(an) * r1, y: w.y + Math.sin(an) * r1}); }
-      for (let i = 12; i >= 0; i--) { const an = w.dir - sp + 2 * sp * i / 12; pts.push({x: w.x + Math.cos(an) * r0, y: w.y + Math.sin(an) * r0}); }
-      g.fillStyle(sd.lit, (0.5 + 0.35 * a) * nf); g.fillPoints(pts, true);
-      g.lineStyle(1.5, sd.shade, 0.5 * a * nf); g.strokePoints(pts.slice(0, 13), false, false);
+    if (a > 0.02) for (let i = 0; i < 5; i++) {
+      const an = w.dir + (i - 2) * 0.55, rr = R + 2 + 5 * a;
+      glow(pool, w.x + Math.cos(an) * rr, w.y + Math.sin(an) * rr, 4 + 3 * a, sd.lit, (0.45 + 0.35 * a) * nf * (i === 2 ? 1 : 0.8));
     }
   }
-  tube(g, segs, 1.25, 0, 0, sd.lit, 0.45 * alpha);
-  tube(g, segs, 1, so.x, so.y, COL.figShadow, 0.16 * alpha);
-  tube(g, segs, 1, 0, 0, fade(COL.wormShade), 1);
-  tube(g, segs, 0.84, -0.4, -0.6, fade(COL.worm), 1);
-  tube(g, segs, 0.34, -2.2, -3, fade(mix(COL.worm, COL.wormLit, 0.8)), 1);
-  // the ring ridges: a dark line with a lit line just ahead of it, bowed backwards
-  const dk = fade(mix(COL.worm, COL.wormShade, 0.75)), hi = fade(mix(COL.worm, COL.wormLit, 0.55));
-  for (const p of segs) {
-    if (p.j === 0) continue;
-    const r = p.r * 0.95, nx = -Math.sin(p.dir), ny = Math.cos(p.dir), bx = -Math.cos(p.dir), by = -Math.sin(p.dir), arc = [];
-    for (let i = 0; i <= 4; i++) { const u = i / 4 * 2 - 1; arc.push({x: p.x + nx * r * u + bx * r * 0.25 * (1 - u * u), y: p.y + ny * r * u + by * r * 0.25 * (1 - u * u)}); }
-    g.lineStyle(1.2, dk, 1); g.strokePoints(arc, false, false);
-    g.lineStyle(0.9, hi, 1); g.strokePoints(arc.map(q => ({x: q.x - bx * 1.1, y: q.y - by * 1.1})), false, false);
-  }
+  for (let i = segs.length - 1; i >= 1; i--) { const p = segs[i]; pool.put(ridgedKey(p.dir), p.x, p.y, p.r * size, p.r * size, tint, vis); }
   return segs;
 }
 
-/* The head (on the first segment, if it is still above the sand): its shadow, the shaded dome (darker while it hunts, 71), two ridges
-   round the mouth, the mouth with rings of teeth glowing orange inside while it hunts (64, 71), and a rim (gold on the worm you
-   ride), all as faint as the body at night. op: the ride's flicker, shake: how far it thrashes sideways. */
-export function drawHead(g, k, w, s, segs, L, dark, {op = 1, rim = null, lw = 2, shake = 0} = {}) {
+/* The head (on the first segment, if it is still above the sand), from the pool over the rings: the shaded dome (darker while it
+   hunts, 71) and the mouth with rings of teeth, wider and glowing orange inside while it hunts (64, 71), as faint as the body at
+   night; and its soft shadow, from the pool under the worms. op: the ride's flicker, shake: how far it thrashes sideways. Returns
+   where the head was drawn and its radius (for the ridden worm's rim), or null. */
+export function drawHead(lo, hi, k, w, s, segs, L, dark, {op = 1, shake = 0} = {}) {
   const head = segs[0];
-  if (!head || head.j !== 0) return;
-  const t = s.t, vis = visible(k, w, s.tuning);
-  const alpha = vis * (1 - L.nightFaint * dark) * op, sd = sands(dark), fade = c => mix(sd.ground, c, alpha);
-  const x = head.x + shake, y = head.y, r = head.r, e = emerged(k, t, L), sk = 1 + 1.6 * (1 - e), hunt = w.state === 'hunt';
-  const dir = k.sweep ? head.dir : w.dir;
-  g.fillStyle(COL.figShadow, 0.16 * alpha); g.fillCircle(x + SHADOW.x * sk, y + SHADOW.y * sk, r);
-  dome(g, x, y, r, hunt ? COL.wormHunt : COL.worm, fade);
-  const mx = x + Math.cos(dir) * r * 0.32, my = y + Math.sin(dir) * r * 0.32, ridge = fade(mix(COL.worm, COL.wormShade, 0.6));
-  for (const f of [0.92, 0.75]) { g.lineStyle(1, ridge, 1); g.strokeCircle(mx, my, r * f * (0.6 + 0.25 * k.mouth)); }
-  // the mouth
-  const m = r * (0.26 + 0.38 * k.mouth), glow = hunt ? k.mouth : 0;
-  g.fillStyle(fade(mix(COL.wormLit, COL.worm, 0.3)), 1); g.fillCircle(mx, my, m * 1.12);
-  g.fillStyle(fade(COL.mouth), 1); g.fillCircle(mx, my, m);
-  if (glow > 0) {
-    g.fillStyle(fade(mix(COL.mouth, mix(COL.glow, COL.mouth, 0.5), glow)), 1); g.fillCircle(mx, my, m * 0.75);
-    g.fillStyle(fade(mix(COL.mouth, COL.glow, glow)), 1); g.fillCircle(mx, my, m * 0.4);
-  }
-  g.fillStyle(fade(COL.tooth), 0.95);
-  for (const [n, rr, len] of [[12, 0.95, 0.34], [9, 0.62, 0.26]]) for (let i = 0; i < n; i++) {
-    const a = i / n * TAU + rr, ca = Math.cos(a), sa = Math.sin(a), wd = m * 0.11;
-    g.fillTriangle(mx + ca * m * rr - sa * wd, my + sa * m * rr + ca * wd, mx + ca * m * (rr - len), my + sa * m * (rr - len), mx + ca * m * rr + sa * wd, my + sa * m * rr - ca * wd);
-  }
-  if (rim != null) { g.lineStyle(lw, rim, alpha); g.strokeCircle(x, y, r); }
+  if (!head || head.j !== 0) return null;
+  const t = s.t, vis = visible(k, w, s.tuning), nf = 1 - L.nightFaint * dark, sd = sands(dark), hunt = w.state === 'hunt';
+  const x = head.x + shake, y = head.y, r = head.r, e = emerged(k, t, L), sk = 1 + 1.6 * (1 - e), size = BOX / DISC * r;
+  const dir = k.sweep ? head.dir : w.dir, base = hunt ? COL.wormHunt : COL.worm;
+  glow(lo, x + SHADOW.x * sk, y + SHADOW.y * sk, r * 1.3, COL.figShadow, 0.3 * vis * nf);
+  // the dome: the segment's texture, tinted darker while it hunts and fainter at night
+  hi.put(KEY.seg, x, y, size, size, tintTo(mix(sd.ground, base, nf)), vis * op);
+  const m = Math.round(k.mouth * MOUTH_STEPS), gl = hunt ? Math.round(k.mouth * GLOW_STEPS) : 0;
+  hi.put(mouthKey(m, gl), x, y, size, size, mix(sd.ground, 0xffffff, nf), vis * op, dir);
+  return {x, y, r, alpha: vis * nf};
 }
 
-/* The flying bits: pouring sand and grains (sand), spray (water), sparks and the flash (steel). */
-export function drawBits(g, bits, dark, L) {
+/* The flying bits, from the pool over the rings: pouring sand and grains (sand, the grains with a faint shadow), spray (water) and
+   the flash (steel) as soft dots; the sparks are short steel strokes on g. */
+export function drawBits(pool, g, bits, dark, L) {
   const lit = sands(dark).lit, nf = 1 - L.nightFaint * dark;
   for (const p of bits) {
     if (p.k === 'grain') {
-      g.fillStyle(COL.figShadow, 0.2); g.fillCircle(p.x + p.z * 0.25, p.y + p.z * 0.35, 1.3);
-      g.fillStyle(lit, nf * (p.landed ? 1 - p.landed / 0.4 : 1)); g.fillCircle(p.x, p.y - p.z * 0.4, 1.6);
-    } else if (p.k === 'pour') { g.fillStyle(lit, clamp(p.life / 0.4) * nf); g.fillCircle(p.x, p.y, 1.3); }
-    else if (p.k === 'spray') { g.fillStyle(COL.waterHi, p.landed ? 1 - p.landed / 0.4 : 0.9); g.fillCircle(p.x, p.y - p.z * 0.4, 1.5); }
+      glow(pool, p.x + p.z * 0.25, p.y + p.z * 0.35, 2, COL.figShadow, 0.25);
+      glow(pool, p.x, p.y - p.z * 0.4, 2.4, lit, nf * (p.landed ? 1 - p.landed / 0.4 : 1));
+    } else if (p.k === 'pour') glow(pool, p.x, p.y, 2, lit, clamp(p.life / 0.4) * nf);
+    else if (p.k === 'spray') glow(pool, p.x, p.y - p.z * 0.4, 2.2, COL.waterHi, p.landed ? 1 - p.landed / 0.4 : 0.9);
+    else if (p.k === 'flash') glow(pool, p.x, p.y, 14 * (1 - p.life / 0.25) + 8, COL.steel, p.life / 0.25 * 0.9);
     else if (p.k === 'spark') {
       const sp = Math.hypot(p.vx, p.vy) || 1, l = Math.min(9, sp * 0.06);
       g.lineStyle(1.4, COL.steel, clamp(p.life / 0.3)); g.lineBetween(p.x, p.y, p.x - p.vx / sp * l, p.y - p.vy / sp * l);
-    } else if (p.k === 'flash') { g.fillStyle(COL.steel, p.life / 0.25 * 0.8); g.fillCircle(p.x, p.y, 12 * (1 - p.life / 0.25) + 6); }
+    }
   }
 }
