@@ -287,7 +287,7 @@ Sound effects only, no music. Everything is made in code (`sounds.js`, on the en
 The engine adds the sounds every game shares (button clicks, pause and resume, Start and Play again, the new-best cue during a run and the flourish on the game-over screen) and the settings: a sound button in the top bar (or **M**), and "Vibration: on/off" on the start and pause screens. See `../engine/README.md`.
 
 ## 10. Ideas and polish
-Every idea, built or not, is in [`IDEAS.md`](IDEAS.md). This section keeps only the polish (idea 5), which code comments cite as 10.4 (how it was decided is in `HISTORY.md` 10.4), the player's look (ideas 55 to 60, 10.5) and the worm's look (ideas 63 to 74, 10.6), both built 2026-12-23.
+Every idea, built or not, is in [`IDEAS.md`](IDEAS.md). This section keeps only the polish (idea 5), which code comments cite as 10.4 (how it was decided is in `HISTORY.md` 10.4), the player's look (ideas 55 to 60, 10.5) the worm's look (ideas 63 to 74, 10.6), both built 2026-12-23, and the sand, light, rocks and storm (groups M, N and O with 105 to 107, 10.7), decided 2026-12-24 and not built yet.
 
 ### 10.4 Polish: near misses and the stats line
 The surfacing warning is the diving worm's ring (section 4, Diving).
@@ -330,6 +330,58 @@ Decided 2026-12-23 in the author's Q&A, from two rounds of a throwaway prototype
 - **How it was built** (2026-12-23, redrawn 2026-12-24 for the frame cost below): `scenes/worm.js` works out each worm's look state every frame on the run's clock (`wormLook()`, `trackWorm()`: its trail, the furrow, the mouth, the coil, the crater, the sweep) and draws it as images, the way the Long Tour draws its glows and bodies (`../forever-war/HISTORY.md`). One texture is painted once with Canvas 2D gradients (`wormTextures()`): a soft round glow, a body segment shaded from the light at the top left with its rim feathered, the segment with a soft ridge across it for each of 16 directions, and the mouth with its teeth for 11 openings and 5 steps of the hunting glow. The world shows them from two pools of images (`imagePool()`), one under the rings and one over them: the sand banked along the body, its shadow, the furrow, the hole, the crater and the hump are tinted glows stretched into ovals; the body is one segment image each, the overlapping segments blending into one tube with the lit side along its back; the head is a segment tinted darker while it hunts, with the mouth on top. Everything is soft, with no outlines (the author prefers soft gradients to drawn lines). At night the images are tinted towards the night sand, as faint as before. The worm's look follows the rules' states: it starts the sweep when the worm starts to sink (a dive, or the end of a ride), and the crater when it comes up from a dive, both from the state as it changes; the second worm's crater and the swallow come from the `wormSurfaced` and `deviceSwallowed` events, a frame later. The hump shows where the head really is, even while the body is still sliding into its hole. The flying bits (pouring sand, grains, spray, sparks) move on the run's clock and are swept away at a new level. The rings, the rise ring, the hunting mark, the splash rings and the ride's glow stay on a `Graphics` between the two pools; the ridden worm's gold rim, the near-miss sprays, a vision's routes and the player's puffs are on another over them. The tests read what was drawn from `__gameState().look.worms` (GM-129, GM-59).
 - **Softer still** (the author on the prototype, 2026-12-24, playtest log Look 3): the ridges are faint soft bands; coming up, a mound of sand swells and trembles inside a ring of soft puffs of churned sand closing in (`drawRise()`), in place of the flat disc and the hard ring; the rings round the head and the splash rings in the water are a soft ring texture, tinted and faint (`drawRings()`), drawn with the bodies under the heads. The rings still tell roaming (one slow ring) from hunting (three faster), as does the mouth.
 - **Frame cost.** The first build drew the worm with Phaser's `Graphics` shapes: a band of four-sided pieces and discs per layer, the ridges bowed lines, the teeth triangles, the soft parts stacked discs, about 250 shapes per worm each frame. CI draws WebGL in software, and there every Spice Run scenario took 2 to 2.5 times as long as on `main`; five two-worm and ride scenarios timed out (#229). A probe (level 7, two worms roaming, the page clock, the CPU slowed 4 times; 2026-12-24) showed the script's own work barely grew; the time went to drawing pixels. The scenarios with the worm's images shrunk to nothing ran as fast as on `main`, so what costs is how many pixels the worm covers and how many times, not how many images there are. Hence one image per segment with the ridge painted in, glows merged along the body (one oval over every few segments), and one texture so they draw together. After: the probe at a median of 8.7 s on `main` against 9.2 s (it was 9.3 against 11.2 s with the shapes), and the Spice Run scenarios 5% slower than on `main` in all (327 s against 312 s, on one machine). The phone draws on its GPU; its playtest decides whether it plays smoothly (GM-14).
+
+### 10.7 Sand, light, rocks and the storm (groups M, N and O, with 105 to 107)
+Decided 2026-12-24 in the author's Q&A, run to settle how the three groups depend on each other before any is built, "to prevent double work or rework later". Not built yet; a prototype comes first (below). Looks and the sounds that go with them only: no rule changes.
+
+**What they share (built first, so no idea edits the drawings twice):**
+- **One light source for the whole world:** a look function worked out each frame gives the sand's colours, the light's colour and how dark it is; the sand, the rocks, the worm (`sands()` in `worm.js`), the figure's night colours and the rings read it instead of each mixing its own day and night colours. The level's sand colour (79), night and dusk (86), the storm's shadow (94) and the surge tint (96) all go through it.
+- **The light stays fixed at the top left,** for the sun by day and the moon at night, as the walker, the worm and the rocks are lit today, so the worm's painted directions and the figure's shading never change: shadows fall to the lower right.
+- **The view stays top-down:** there is no sky, so no horizon (82, dropped) and no moons; stars (87) become faint glints on the night sand.
+- **One wind,** blowing from the storm (the top) down the field, its strength following the storm's gale (`storm.js`). Ripples (77), blown grains (78, 93, 96) and dust devils (81) all move with it.
+
+**The sand (group M):**
+- **One soft texture per level,** painted once with gradients (as the worm's textures are), in place of today's flat colour and dune lines: dunes with lit and shaded sides and crests that catch the light (76), wind ripples that drift by moving the texture, never as drawn lines (77), the sand darker toward the edges where worms surface (83).
+- **The sand's colour by level (79, with 144 folded in):** warm colours only, pale gold, deep orange, red-brown, growing redder and darker deeper into the run. No ash grey: rocks are grey stone and must stay "clearly unlike sand".
+- **Small details (80, with 144's "more bones" deeper in):** bones, half-buried machinery, dead plants, painted faint into the level's texture, placed from the run's seed as the rocks are, never shaped or coloured like spice, the flask, the device or rock; the storm passes over them. No use in play.
+- **Dust devils (81, kept by the author against the agent's advice that they could read like a worm's signs):** a pale, soft spiral that always moves down the field with the wind, never stops and never grows out of a ring (unlike the rising worm's ring of puffs); a few per level, by day only (at night a faint shape reads too much like the hump), no sound, none with reduced motion.
+
+**Day, night and light (group N):**
+- **Night is a tint** of the sand texture and what lies on it, from the light source, in place of today's dark rectangle. Still "the sand palette darkens, not the whole screen" (`levels-spec.md` 2.3).
+- **Dusk (86)** is the fade night already has at the start of a level: the sand goes orange, then violet, then night blue. Never mid-level; at once with reduced motion.
+- **Sun shadows (84):** the shadows that exist (the player, the worm, and the rocks below) are longer by day, shorter and softer at night, always to the lower right.
+- **Moonlight (88):** pale highlights on the dune crests and the rocks' rims at night.
+- **Glints (87):** faint, still glints on the night sand in place of stars; no moons.
+- **Not recommended:** heat haze (85), for the same reason as the worm's heat shimmer (75): it distorts the field and costs frame time. Idea 141 (group W) is the same case.
+- **Moved:** spice glowing at night (89) to group P, with 98; dawn on the vision card (90) to group U, with 126. Each is decided with its group.
+
+**Rocks (105, 106 and 107, taken from group Q; the author: "do the rocks part too … it is related to the world look"):**
+- Each rock is painted once at the level's start with the same light: a lit top, a shaded side and a soft cast shadow to the lower right (105), small stones and gravel round it (106), sand drifted against its storm side (107). It stays an image over the footprints, so footprints on stone stay hidden.
+- **A sharp shape without a drawn edge:** the silhouette stays crisp, with a stone texture and a clear change from sand to stone, but no pencil outline; at night a pale moonlit rim (88). Once built, this replaces "hard shapes with a dark edge" in `levels-spec.md` 2.4 and section 4 (Rocks); still clearly unlike sand by day and at night.
+- 108 (a safe ring on the rock) and 109 (a worm's furrow round it) stay in group Q.
+
+**The storm (group O):**
+- **The band (91):** soft layers of dust moving at different speeds, darker at the back, replace the stripes, so its motion stays a visible danger signal; the front becomes a sharp change in how dense the dust is, no drawn line, as easy to read at night and churning higher in a surge as today.
+- **Lightning (92):** a flash lights the storm band only, never the field (a flash over the field would hide the rings); rare in a lull, more often in a surge, never a fast strobe, none with reduced motion. **With a soft, distant thunder roll** panned toward the flash, quieter than the warning gust so it never sounds like a warning.
+- **Blown grains (78, 93, 96) as one grain system:** thin streams across the field, more as the storm comes close; grains thrown ahead of the front; in a surge grains streak across the field, in a lull it clears. Grains fly over everything. Swept away at a new level.
+- **The storm's shadow (94) and the surge tint (96)** darken or tint the sand and what lies on it, through the light source, never the player, the spice, the rings or the HUD.
+- **The gust (95):** the front pulls back with a visible gust when spice pushes it back.
+- **Buried (97):** spice, the flask and the device the storm takes go under with a small swirl instead of vanishing.
+
+**Later groups that will read the light source** (nothing built now): the frame cooling at night (31), the frame darkening on the storm's side (32), the vignette toward the storm (137).
+
+**Prototype:** one throwaway prototype page (never merged), as for the player and the worm: 2 or 3 styles for the sand and rocks and 2 or 3 for the storm's band and front, each shown by day, at dusk, at night and in a surge, for the author's phone; more rounds if the author wants them.
+
+**Build: three pull requests, in this order,** each leaving the game whole, each with the author's phone playtest after the merge:
+1. **Sand and light source:** the light source, the wind (direction and strength), the sand texture (76, 77, 79 with 144, 80, 83), night and dusk moved onto it (86). The dark rectangle and the dune lines go.
+2. **Light on things:** sun shadows (84), moonlit crests and rims (88), glints (87), the rocks (105, 106, 107).
+3. **The storm and blown sand:** the band and front (91), lightning and thunder (92), the grains (78, 93, 96), the storm's shadow (94), the gust (95), buried swirls (97), dust devils (81).
+
+**Tests (wiring, never values):** `__gameState().look` shows the level's sand palette, how dark it is and the wind. Scenarios check that each level picks its palette; night levels turn dark and day levels do not; the same seed gives the same details; grains are swept away at a new level; with reduced motion there is no lightning, no dust devils, no drift and no dusk fade.
+
+**Frame cost:** each pull request runs the one-off probe of 10.5 (same screen and level, `origin/main` against the change) and records it here; the author's playtest decides whether it plays smoothly.
+
+**First guesses:** colours, texture details, timings, how often lightning flashes and how many grains and dust devils start as the prototype's numbers, for the author's playtest, never pinned by tests.
 
 ## 11. Settings
 Part of the Settings panel all games share (main spec 4.8). Normal is the approved tuning; Hard is still a first guess.
