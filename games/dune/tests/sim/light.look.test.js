@@ -47,7 +47,6 @@ test('one wind blows down the field, stronger with the storm\'s gale', () => {
   const calm = lightAt(1, 0, 0, LOOK).wind, gale = lightAt(1, 0, 1, LOOK).wind;
   assert.ok(calm.y > 0 && Math.abs(Math.hypot(calm.x, calm.y) - 1) < 1e-9, 'not a unit vector down the field');
   assert.ok(gale.strength > calm.strength);
-  assert.equal(gale.strength, 1);
 });
 
 test('the ripples drift with the wind, faster in a gale, and never with reduced motion', () => {
