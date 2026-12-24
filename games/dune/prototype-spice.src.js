@@ -6,6 +6,9 @@
      C Soft crystal:   today's diamond painted soft, like a crystal, with small shards beside it
    The same in all three: the stain, the pale glow and the warm night glow, glints, the puff as a piece appears, the sparkle and the
    grains to the counter, the counter's colour with one left, the spice blow, and the grains blowing off as a patch fades.
+   Round 2 (the author: "i like A. glowing grains, but i dont like the color"): style A is the default and six colours can be tried,
+   ?colour=orange|cinnamon|ember|gold|violet|blue, with the arrows; Compare shows every colour on the sand of levels 1, 5 and 10; the
+   Style button still brings the other styles back.
    The sand, the light, the rocks, the walker and today's spice are the game's own code; the rest is Canvas 2D, not Phaser, and no rule
    is the game's (no storm, no worm, no level end). Nothing is saved. */
 import {COL, circle, line, poly, diamond, looks, mix} from './scenes/look.js';
@@ -31,10 +34,29 @@ const STYLES = {
   C: ['Soft crystal', "Today's diamond, painted soft like a crystal, with small shards."],
 };
 const P = {
-  stain: rgb(122, 48, 14), halo: rgb(255, 232, 184), warm: rgb(255, 128, 40), dust: rgb(226, 112, 40), dustHi: rgb(255, 178, 104),
-  spark: rgb(255, 214, 140), leftDay: rgb(150, 46, 4), leftNight: COL.gold,
   glintEvery: [3, 7.5], glintLast: 0.55, puffLast: 0.65, sparkLast: 0.4, flyLast: [0.4, 0.62], fly: 4, flyRich: 6, blowLast: 1.1, pulseLast: 0.4,
 };
+/* A colour: a piece's and a rich piece's dark, middle and bright tones; the stain under it, the pale glow by day, the warm glow at
+   night, the dust and its lit side, the sparks and glints, the counter with one left by day and at night, the patch's stain. */
+const col = (name, note, sm, big, stain, halo, warm, dust, dustHi, spark, leftDay, leftNight, patch) => ({name, note, sm: sm.map(c => rgb(...c)), big: big.map(c => rgb(...c)),
+  stain: rgb(...stain), halo: rgb(...halo), warm: rgb(...warm), dust: rgb(...dust), dustHi: rgb(...dustHi), spark: rgb(...spark), leftDay: rgb(...leftDay), leftNight: rgb(...leftNight), patch: patch.map(c => rgb(...c))});
+const COLOURS = {
+  orange: col('Orange', 'Round 1: bright orange.', [[126, 42, 10], [224, 98, 26], [255, 200, 122]], [[166, 58, 8], [255, 132, 28], [255, 238, 172]],
+    [122, 48, 14], [255, 232, 184], [255, 128, 40], [226, 112, 40], [255, 178, 104], [255, 214, 140], [150, 46, 4], [255, 196, 120], [[176, 74, 22], [232, 122, 46]]),
+  cinnamon: col('Cinnamon', 'Dark red-brown, like the ground spice, with copper sparks.', [[58, 20, 12], [132, 52, 26], [244, 168, 104]], [[78, 26, 14], [170, 70, 32], [255, 206, 140]],
+    [70, 28, 16], [255, 236, 204], [226, 96, 44], [150, 68, 36], [206, 122, 74], [255, 200, 140], [104, 32, 14], [244, 168, 104], [[112, 46, 24], [160, 78, 44]]),
+  ember: col('Ember red', 'Deep red with glowing orange tips, like hot coals.', [[96, 8, 10], [196, 32, 22], [255, 162, 84]], [[126, 8, 10], [236, 48, 24], [255, 212, 120]],
+    [92, 18, 14], [255, 226, 196], [255, 62, 30], [198, 52, 34], [246, 116, 76], [255, 186, 110], [150, 12, 10], [255, 140, 104], [[150, 34, 24], [206, 70, 46]]),
+  gold: col('Gold', 'Bright yellow gold on a dark stain.', [[140, 82, 6], [244, 178, 22], [255, 244, 176]], [[168, 100, 4], [255, 204, 36], [255, 252, 214]],
+    [96, 56, 14], [255, 244, 200], [255, 190, 50], [226, 164, 44], [255, 220, 120], [255, 242, 170], [122, 68, 0], [255, 220, 110], [[176, 116, 22], [232, 176, 58]]),
+  violet: col('Violet', 'Purple with pink sparks, far from every sand colour.', [[66, 16, 84], [150, 52, 168], [252, 178, 240]], [[86, 20, 110], [190, 72, 214], [255, 214, 250]],
+    [72, 30, 74], [255, 232, 240], [204, 84, 255], [158, 78, 164], [216, 146, 214], [255, 202, 246], [98, 18, 116], [236, 166, 255], [[122, 56, 112], [170, 98, 152]]),
+  blue: col('Spice blue', 'The deep blue of eyes changed by spice. Close to the water flask.', [[14, 28, 104], [36, 78, 204], [166, 214, 255]], [[18, 36, 140], [48, 108, 246], [206, 236, 255]],
+    [34, 38, 84], [244, 240, 232], [60, 120, 255], [66, 98, 178], [130, 166, 226], [190, 226, 255], [16, 36, 128], [150, 200, 255], [[70, 76, 128], [104, 124, 170]]),
+};
+let paint = 'orange';
+const use = c => { paint = c; Object.assign(P, COLOURS[c]); };   // the colour the next textures and drawings take
+use('orange');
 
 /* ---------- textures, painted once ---------- */
 const cv0 = (w, h = w) => { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return c; };
@@ -60,7 +82,7 @@ function noise(seed) {                           // smooth value noise, 0 to 1
   return (x, y) => (one(x, y) * 2 + one(x * 2.1 + 9, y * 2.1)) / 3;
 }
 const BOX = 3.4, TEX = 224;                      // a piece's texture: +-BOX piece sizes, TEX pixels a side
-const tones = rich => rich ? [rgb(166, 58, 8), rgb(255, 132, 28), rgb(255, 238, 172)] : [rgb(126, 42, 10), rgb(224, 98, 26), rgb(255, 200, 122)];
+const tones = rich => rich ? P.big : P.sm;
 const ramp = (T, v) => v < 0.5 ? mix(T[0], T[1], clamp(v * 2)) : mix(T[1], T[2], clamp(v * 2 - 1));
 
 function pixels(f) {                             // a texture from f(x, y) in piece sizes: [colour, alpha]
@@ -96,7 +118,7 @@ const PAINT = {
       const h = H(x, y), e = 0.05, sx = (H(x + e, y) - H(x - e, y)) / (2 * e), sy = (H(x, y + e) - H(x, y - e)) / (2 * e), l = (0.55 * sx + 0.7 * sy) / Math.hypot(sx, sy, 1);
       return [ramp(T, 0.44 + 0.5 * l + 0.16 * h + 0.2 * (N(x * 11 + 40, y * 11 + 40) - 0.5)), sstep(0.0, 0.55, h)];
     }), x = unitCtx(o), n = rich ? 18 : 12;
-    for (let i = 0; i < n; i++) { const d = 1.15 * R(), a = R() * TAU; grainOn(x, Math.cos(a) * d - 0.12, Math.sin(a) * d * 0.85 - 0.14, 0.07 + Math.pow(R(), 2) * 0.17, [T[1], T[2], rgb(255, 246, 214)]); }
+    for (let i = 0; i < n; i++) { const d = 1.15 * R(), a = R() * TAU; grainOn(x, Math.cos(a) * d - 0.12, Math.sin(a) * d * 0.85 - 0.14, 0.07 + Math.pow(R(), 2) * 0.17, [T[1], T[2], mix(T[2], 0xffffff, 0.5)]); }
     return o;
   },
   C(rich, seed) {
@@ -119,15 +141,15 @@ const PAINT = {
   },
 };
 const VARS = 4, STEPS = 10;
-const pieceTex = (st, rich, v) => once(`${st}${rich}${v}`, () => PAINT[st](rich, 77 + v * 131 + (rich ? 7 : 0)));
-const gone = (st, rich, v, i) => i <= 0 ? pieceTex(st, rich, v) : once(`${st}${rich}${v}g${i}`, () => {   // the i-th step of its grains blowing off
+const pieceTex = (st, rich, v) => once(`${paint}${st}${rich}${v}`, () => PAINT[st](rich, 77 + v * 131 + (rich ? 7 : 0)));
+const gone = (st, rich, v, i) => i <= 0 ? pieceTex(st, rich, v) : once(`${paint}${st}${rich}${v}g${i}`, () => {   // the i-th step of its grains blowing off
   const o = cv0(TEX), x = o.getContext('2d'); x.drawImage(pieceTex(st, rich, v), 0, 0);
   const d = x.getImageData(0, 0, TEX, TEX), N = noise(300 + v), th = i / STEPS * 1.1;
   for (let j = 0; j < TEX; j++) for (let k = 0; k < TEX; k++) d.data[(j * TEX + k) * 4 + 3] *= sstep(th - 0.1, th + 0.05, 0.1 + 0.85 * N(k / 9, j / 9) + 0.1 * (k + j) / TEX - 0.05);
   x.putImageData(d, 0, 0); return o;
 });
-const stainTex = () => once('stain', () => { const N = noise(5); return pixels((x, y) => { const d = Math.hypot(x, y) / BOX; return [P.stain, sstep(0.98, 0.1, d + 0.5 * (N(x * 1.3 + 9, y * 1.3 + 9) - 0.5))]; }); });
-const patchStain = () => once('pstain', () => { const N = noise(8); return pixels((x, y) => { const d = Math.hypot(x, y) / BOX, n = N(x * 1.2 + 9, y * 1.2 + 9); return [mix(rgb(176, 74, 22), rgb(232, 122, 46), n), sstep(0.95, 0.15, d + 0.55 * (n - 0.5))]; }); });
+const stainTex = () => once('stain' + paint, () => { const N = noise(5); return pixels((x, y) => { const d = Math.hypot(x, y) / BOX; return [P.stain, sstep(0.98, 0.1, d + 0.5 * (N(x * 1.3 + 9, y * 1.3 + 9) - 0.5))]; }); });
+const patchStain = () => once('pstain' + paint, () => { const N = noise(8); return pixels((x, y) => { const d = Math.hypot(x, y) / BOX, n = N(x * 1.2 + 9, y * 1.2 + 9); return [mix(...P.patch, n), sstep(0.95, 0.15, d + 0.55 * (n - 0.5))]; }); });
 
 /* ---------- the ground: the game's own sand and rocks ---------- */
 let F = {w: 360, h: 600}, K = 2, SEED = Math.floor(Math.random() * 1e9);
@@ -176,12 +198,12 @@ function gfx(x) {
 
 /* ---------- one field of spice in one style: the play view has one, the compare view twelve ---------- */
 const q0 = new URLSearchParams(location.search);
-const ui = {style: STYLES[q0.get('variant')] ? q0.get('variant') : 'A', view: q0.get('view') === 'compare' ? 'compare' : 'play', level: [1, 5, 10].includes(+q0.get('level')) ? +q0.get('level') : 1,
+const ui = {style: STYLES[q0.get('variant')] ? q0.get('variant') : 'A', colour: COLOURS[q0.get('colour')] ? q0.get('colour') : 'cinnamon', view: q0.get('view') === 'compare' ? 'compare' : 'play', level: [1, 5, 10].includes(+q0.get('level')) ? +q0.get('level') : 1,
   night: q0.get('night') === '1', still: false};
 let t = 0;
 const piece = (x, y, rich = false) => ({x, y, rich, v: Math.floor(Math.random() * VARS), born: -9, glint: t + rnd(0.5, P.glintEvery[1])});
 function field(style, level, o) {
-  return {style, level, w: o.w, h: o.h, home: o.home, patchAt: o.patchAt, counter: {x: o.w - 34, y: 17}, target: 8, got: 0, leftAt: -9, spice: (o.home || []).map(p => piece(...p)), respawn: [], patch: null, puffs: [], sparks: [], fly: [], drift: [], T: style === 'T'};
+  return {style, colour: o.colour || ui.colour, level, w: o.w, h: o.h, home: o.home, patchAt: o.patchAt, counter: {x: o.w - 34, y: 17}, target: 8, got: 0, leftAt: -9, spice: (o.home || []).map(p => piece(...p)), respawn: [], patch: null, puffs: [], sparks: [], fly: [], drift: [], T: style === 'T'};
 }
 function place(f) {
   const rocks = ground(f.level).rocks;
@@ -272,6 +294,7 @@ function drawToday(g, f, li) {                   // scenes/world.js, as it is on
   }
 }
 function drawSpice(x, f, li) {
+  use(f.colour);
   if (f.T) return drawToday(gfx(x), f, li);
   const pa = f.patch, op = pa ? clamp(pa.left / LOOK.patchFade) : 0;
   if (pa) dot(x, patchStain(), pa.x, pa.y, 58, 0.5 * op * (ui.still ? 1 : sstep(0, 0.5, t - pa.t0)) * (1 - 0.55 * li.dark));
@@ -279,7 +302,8 @@ function drawSpice(x, f, li) {
   if (pa) for (const p of pa.pieces) drawPiece(x, f, p, li, op * (ui.still ? 1 : 0.15 + 0.85 * sstep(0.1, 0.45, t - pa.t0)), ui.still ? 0 : 1 - op);
 }
 function drawFlying(x, f, li) {
-  const wn = Math.hypot(LOOK.windLean, 1), wx = LOOK.windLean / wn, wy = 1 / wn, lit = c => mix(c, rgb(150, 74, 60), 0.45 * li.dark);
+  use(f.colour);
+  const wn = Math.hypot(LOOK.windLean, 1), wx = LOOK.windLean / wn, wy = 1 / wn, lit = c => mix(c, mix(c, rgb(30, 24, 48), 0.6), 0.6 * li.dark);
   for (const p of f.puffs) {
     const q = (t - p.t0) / p.life; if (q < 0) continue;
     const e = 1 - Math.pow(1 - q, 2.4);
@@ -301,6 +325,7 @@ function drawFlying(x, f, li) {
   x.globalAlpha = 1;
 }
 function drawCounter(x, f, li, size, text) {
+  use(f.colour);
   const one = !f.T && f.got === f.target - 1, q = (t - f.leftAt) / P.pulseLast, k = one && !ui.still && q >= 0 && q < 1 ? 1 + 0.22 * Math.sin(q * Math.PI) : 1;
   x.save(); x.translate(f.w - 9, 9); x.scale(k, k);
   x.font = `${size}px monospace`; x.textAlign = 'right'; x.textBaseline = 'top'; x.fillStyle = rgba(one ? mix(P.leftDay, P.leftNight, li.dark) : mix(COL.ink, COL.hudNight, li.dark));
@@ -315,11 +340,11 @@ function build() {
   main.counter = {x: F.w - 24, y: 17};
   for (let i = 0; i < RULES.spiceCount; i++) main.spice.push(piece(...place(main)));
   const cw = 120, ch = cellH();
-  cells = Object.keys(STYLES).flatMap(st => [1, 5, 10].map(lv => field(st, lv, {w: cw, h: ch, home: [[30, 48], [86, 46]], patchAt: [[62, ch * 0.7], [38, ch * 0.62], [88, ch * 0.66], [62, ch * 0.86]]})));
+  cells = Object.keys(COLOURS).flatMap(c => [1, 5, 10].map(lv => field(ui.style, lv, {w: cw, h: ch, colour: c, home: [[22, ch * 0.45], [24, ch * 0.82]], patchAt: [[80, ch * 0.62], [60, ch * 0.5], [100, ch * 0.5], [80, ch * 0.83]]})));
   cells.forEach(blow); cells.forEach(f => { f.patch.t0 = -9; f.puffs = []; });
   lights = {}; blowAt = t + 2.5;
 }
-const cellH = () => H / 4 / (W / 360);
+const cellH = () => H / Object.keys(COLOURS).length / (W / 360);
 let blowAt = 2.5;
 function resize() {
   W = innerWidth; const top = Math.ceil($('bar').getBoundingClientRect().height); H = innerHeight - top;
@@ -346,7 +371,7 @@ function render() {
       ctx.beginPath(); ctx.rect(0.7, 0.7, 118.6, ch - 1.4); ctx.clip();
       ctx.save(); ctx.translate(-130, -Math.min(200, F.h - ch - 4)); drawGround(ctx, f.level, li); ctx.restore();
       drawSpice(ctx, f, li); drawFlying(ctx, f, li);
-      ctx.font = 'bold 10px monospace'; ctx.textBaseline = 'top'; ctx.fillStyle = rgba(mix(COL.ink, COL.hudNight, li.dark)); ctx.fillText(`${f.style} L${f.level}`, 6, 9);
+      ctx.font = 'bold 10px monospace'; ctx.textBaseline = 'top'; ctx.fillStyle = rgba(mix(COL.ink, COL.hudNight, li.dark)); ctx.fillText(`${i % 3 ? 'L' + f.level : COLOURS[f.colour].name}`, 6, 9);
       drawCounter(ctx, f, li, 12, `${f.got}/${f.target}`);
       ctx.restore();
     });
@@ -373,11 +398,11 @@ const next = (a, v, d = 1) => a[(a.indexOf(v) + d + a.length) % a.length];
 function sync() {
   const cmp = ui.view === 'compare';
   $('view').textContent = cmp ? 'Compare' : 'Play'; $('lv').textContent = cmp ? '1, 5, 10' : `Level ${ui.level}`; $('lv').disabled = cmp;
-  $('time').textContent = ui.night ? 'Night' : 'Day'; $('still').classList.toggle('on', ui.still);
-  $('lab').textContent = `${ui.style} · ${STYLES[ui.style][0]}`; $('sw').style.visibility = cmp ? 'hidden' : 'visible';
-  $('info').textContent = cmp ? 'Rows: today, A grains, B mound, C crystal. Columns: sand of levels 1, 5, 10.' : STYLES[ui.style][1] + ' Hold and drag to walk.';
+  $('style').textContent = 'Style ' + ui.style; $('time').textContent = ui.night ? 'Night' : 'Day'; $('still').classList.toggle('on', ui.still);
+  $('lab').textContent = COLOURS[ui.colour].name; $('sw').style.visibility = cmp ? 'hidden' : 'visible';
+  $('info').textContent = cmp ? 'Six colours on the sand of levels 1, 5 and 10. The buttons act on all.' : (ui.style === 'T' ? STYLES.T[1] : COLOURS[ui.colour].note + ' Drag to walk.');
   if (W && Math.ceil($('bar').getBoundingClientRect().height) !== parseInt(cv.style.top)) resize();
-  const u = new URLSearchParams({variant: ui.style, level: ui.level, view: ui.view, night: ui.night ? 1 : 0});
+  const u = new URLSearchParams({variant: ui.style, colour: ui.colour, level: ui.level, view: ui.view, night: ui.night ? 1 : 0});
   try { history.replaceState(null, '', '?' + u); } catch { /* an embedded page may refuse it */ }
 }
 const on = (id, f) => $(id).addEventListener('click', () => { f(); sync(); });
@@ -391,7 +416,8 @@ on('pick', () => all(f => { const n = ui.view === 'compare' ? (f.spice[0] ? [f.s
 on('left', () => all(f => { f.got = f.target - 1; f.leftAt = t; }));
 on('run', () => { SEED = Math.floor(Math.random() * 1e9); build(); });
 on('still', () => { ui.still = !ui.still; for (const f of [main, ...cells]) for (const k of ['puffs', 'sparks', 'fly', 'drift']) f[k] = []; });
-const cycle = d => { setStyle(next(Object.keys(STYLES), ui.style, d)); sync(); };
+on('style', () => { setStyle(next(Object.keys(STYLES), ui.style)); cells.forEach(f => { f.style = ui.style; f.T = main.T; }); });
+const cycle = d => { ui.colour = main.colour = next(Object.keys(COLOURS), ui.colour, d); sync(); };
 $('prev').onclick = () => cycle(-1); $('fwd').onclick = () => cycle(1);
 addEventListener('keydown', e => { if (ui.view === 'play' && e.key === 'ArrowLeft') cycle(-1); if (ui.view === 'play' && e.key === 'ArrowRight') cycle(1); });
 const aim = e => { const r = cv.getBoundingClientRect(); man.want = {x: clamp((e.clientX - r.left) * 360 / W, 10, 350), y: clamp((e.clientY - r.top) * 360 / W, 10, F.h - 10)}; };

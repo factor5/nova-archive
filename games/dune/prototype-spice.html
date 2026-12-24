@@ -3,7 +3,7 @@
      Built from prototype-spice.src.js, where the question, the styles and what is the game's own code are written down. -->
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Spice Run spice prototype</title>
-<meta name="claude:search" content="A throwaway prototype comparing looks for the spice in a top-down desert game: today's flat diamonds beside glowing grains, a dust mound and a soft crystal, by day and at night on three sand colours, with a burst of dust, pickups flying to a counter and a patch blowing away.">
+<meta name="claude:search" content="A throwaway prototype comparing six colours for the glowing spice grains in a top-down desert game: orange, cinnamon, ember red, gold, violet and blue, by day and at night on three sand colours, with a burst of dust, pickups flying to a counter and a patch blowing away.">
 <style>
   :root{color-scheme:dark}
   html,body{margin:0;height:100%;background:#1a120b;color:#f4ecda;font:12px monospace;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -16,13 +16,13 @@
   #sw span{min-width:150px;text-align:center}
   canvas{display:block;position:fixed;left:0;width:100vw}
 </style></head><body>
-<div id="bar"><button id="view"></button><button id="lv"></button><button id="time"></button><button id="run">New run</button>
+<div id="bar"><button id="view"></button><button id="lv"></button><button id="style"></button><button id="time"></button><button id="run">New run</button>
 <button id="blow">Spice blow</button><button id="fade">Fade</button><button id="pick">Pick up</button><button id="left">One left</button><button id="still">Reduced motion</button>
 <div id="info"></div></div>
-<div id="sw"><button id="prev" aria-label="Previous style">‹</button><span id="lab"></span><button id="fwd" aria-label="Next style">›</button></div>
+<div id="sw"><button id="prev" aria-label="Previous colour">‹</button><span id="lab"></span><button id="fwd" aria-label="Next colour">›</button></div>
 <canvas id="c"></canvas>
 <script>(() => {
-  // ../../../../../home/user/nova-archive/games/dune/scenes/look.js
+  // games/dune/scenes/look.js
   var rgb = (r, g, b) => r << 16 | g << 8 | b;
   var COL = {
     ink: rgb(43, 28, 16),
@@ -155,7 +155,7 @@
   }
   var diamond = (x, y, r) => [{ x, y: y - r * 1.3 }, { x: x + r, y }, { x, y: y + r * 1.3 }, { x: x - r, y }];
 
-  // ../../../../../home/user/nova-archive/games/dune/scenes/light.js
+  // games/dune/scenes/light.js
   var clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   var smooth = (a, b, x) => {
     const f = clamp((x - a) / (b - a));
@@ -220,7 +220,7 @@
     };
   }
 
-  // ../../../../../home/user/nova-archive/games/dune/scenes/sand.js
+  // games/dune/scenes/sand.js
   var TAU = Math.PI * 2;
   var clamp2 = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   var smooth2 = (a, b, x) => {
@@ -289,13 +289,13 @@
       const dx = (Hf[j * gw + i + 1] - Hf[j * gw + i - 1]) / (2 * cell), dy = (Hf[(j + 1) * gw + i] - Hf[(j - 1) * gw + i]) / (2 * cell);
       const d = (-dx * SUN[0] - dy * SUN[1] + SUN[2]) / Math.hypot(dx, dy, 1), v = clamp2(0.5 + (d - SUN[2]) * L.sandRelief, 0.12, 1);
       const X = (i - 1) * cell - m, Y = (j - 1) * cell - m, p = fbm(X / 70, Y / 70, s0 + 11, 3);
-      let col = v < 0.5 ? lerp(Sh, B, v / 0.5) : lerp(B, Li, (v - 0.5) / 0.5);
-      col = p > 0.5 ? lerp(col, Li, (p - 0.5) * 0.9) : lerp(col, Sh, (0.5 - p) * 0.7);
+      let col2 = v < 0.5 ? lerp(Sh, B, v / 0.5) : lerp(B, Li, (v - 0.5) / 0.5);
+      col2 = p > 0.5 ? lerp(col2, Li, (p - 0.5) * 0.9) : lerp(col2, Sh, (0.5 - p) * 0.7);
       const edge = 1 - L.sandEdge * smooth2(L.sandEdgeIn, 0, Math.min(X, w - X, h - Y));
       const o = ((j - 1) * (gw - 2) + (i - 1)) * 4;
-      im.data[o] = col[0] * edge;
-      im.data[o + 1] = col[1] * edge;
-      im.data[o + 2] = col[2] * edge;
+      im.data[o] = col2[0] * edge;
+      im.data[o + 1] = col2[1] * edge;
+      im.data[o + 2] = col2[2] * edge;
       im.data[o + 3] = 255;
       if (cm) {
         cm.data[o] = COL.moon >> 16 & 255;
@@ -417,7 +417,7 @@
     ctx2.restore();
   }
 
-  // ../../../../../home/user/nova-archive/games/dune/scenes/rocks.js
+  // games/dune/scenes/rocks.js
   var TAU2 = Math.PI * 2;
   var rgba2 = (c, a = 1) => `rgba(${c >> 16 & 255},${c >> 8 & 255},${c & 255},${a})`;
   var tone = (c, d) => {
@@ -519,7 +519,7 @@
     rim2.globalAlpha = 1;
   }
 
-  // ../../../../../home/user/nova-archive/games/dune/scenes/figure.js
+  // games/dune/scenes/figure.js
   var TAU3 = Math.PI * 2;
   var LIGHT = { x: -0.6, y: -0.8 };
   var FIG_BOX = 56;
@@ -765,7 +765,7 @@
     ctx2.restore();
   }
 
-  // ../../../../../home/user/nova-archive/games/dune/tuning.js
+  // games/dune/tuning.js
   var C = {
     nightFade: 1.5,
     nightFaint: 0.55,
@@ -906,7 +906,7 @@
     joyCurve: 1.6
   };
 
-  // ../../../../../home/user/nova-archive/games/dune/sim/tuning.js
+  // games/dune/sim/tuning.js
   var tuning_default = {
     side: 360,
     playerR: 9,
@@ -1052,7 +1052,7 @@
     // its wide head sweeps up spice within this (on foot: pickup)
   };
 
-  // ../../../../../home/user/nova-archive/games/dune/prototype-spice.src.js
+  // games/dune/prototype-spice.src.js
   var TAU4 = Math.PI * 2;
   var clamp3 = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   var sstep = (a, b, x) => {
@@ -1070,14 +1070,6 @@
     C: ["Soft crystal", "Today's diamond, painted soft like a crystal, with small shards."]
   };
   var P = {
-    stain: rgb2(122, 48, 14),
-    halo: rgb2(255, 232, 184),
-    warm: rgb2(255, 128, 40),
-    dust: rgb2(226, 112, 40),
-    dustHi: rgb2(255, 178, 104),
-    spark: rgb2(255, 214, 140),
-    leftDay: rgb2(150, 46, 4),
-    leftNight: COL.gold,
     glintEvery: [3, 7.5],
     glintLast: 0.55,
     puffLast: 0.65,
@@ -1088,6 +1080,119 @@
     blowLast: 1.1,
     pulseLast: 0.4
   };
+  var col = (name, note, sm, big, stain, halo, warm, dust, dustHi, spark, leftDay, leftNight, patch) => ({
+    name,
+    note,
+    sm: sm.map((c) => rgb2(...c)),
+    big: big.map((c) => rgb2(...c)),
+    stain: rgb2(...stain),
+    halo: rgb2(...halo),
+    warm: rgb2(...warm),
+    dust: rgb2(...dust),
+    dustHi: rgb2(...dustHi),
+    spark: rgb2(...spark),
+    leftDay: rgb2(...leftDay),
+    leftNight: rgb2(...leftNight),
+    patch: patch.map((c) => rgb2(...c))
+  });
+  var COLOURS = {
+    orange: col(
+      "Orange",
+      "Round 1: bright orange.",
+      [[126, 42, 10], [224, 98, 26], [255, 200, 122]],
+      [[166, 58, 8], [255, 132, 28], [255, 238, 172]],
+      [122, 48, 14],
+      [255, 232, 184],
+      [255, 128, 40],
+      [226, 112, 40],
+      [255, 178, 104],
+      [255, 214, 140],
+      [150, 46, 4],
+      [255, 196, 120],
+      [[176, 74, 22], [232, 122, 46]]
+    ),
+    cinnamon: col(
+      "Cinnamon",
+      "Dark red-brown, like the ground spice, with copper sparks.",
+      [[58, 20, 12], [132, 52, 26], [244, 168, 104]],
+      [[78, 26, 14], [170, 70, 32], [255, 206, 140]],
+      [70, 28, 16],
+      [255, 236, 204],
+      [226, 96, 44],
+      [150, 68, 36],
+      [206, 122, 74],
+      [255, 200, 140],
+      [104, 32, 14],
+      [244, 168, 104],
+      [[112, 46, 24], [160, 78, 44]]
+    ),
+    ember: col(
+      "Ember red",
+      "Deep red with glowing orange tips, like hot coals.",
+      [[96, 8, 10], [196, 32, 22], [255, 162, 84]],
+      [[126, 8, 10], [236, 48, 24], [255, 212, 120]],
+      [92, 18, 14],
+      [255, 226, 196],
+      [255, 62, 30],
+      [198, 52, 34],
+      [246, 116, 76],
+      [255, 186, 110],
+      [150, 12, 10],
+      [255, 140, 104],
+      [[150, 34, 24], [206, 70, 46]]
+    ),
+    gold: col(
+      "Gold",
+      "Bright yellow gold on a dark stain.",
+      [[140, 82, 6], [244, 178, 22], [255, 244, 176]],
+      [[168, 100, 4], [255, 204, 36], [255, 252, 214]],
+      [96, 56, 14],
+      [255, 244, 200],
+      [255, 190, 50],
+      [226, 164, 44],
+      [255, 220, 120],
+      [255, 242, 170],
+      [122, 68, 0],
+      [255, 220, 110],
+      [[176, 116, 22], [232, 176, 58]]
+    ),
+    violet: col(
+      "Violet",
+      "Purple with pink sparks, far from every sand colour.",
+      [[66, 16, 84], [150, 52, 168], [252, 178, 240]],
+      [[86, 20, 110], [190, 72, 214], [255, 214, 250]],
+      [72, 30, 74],
+      [255, 232, 240],
+      [204, 84, 255],
+      [158, 78, 164],
+      [216, 146, 214],
+      [255, 202, 246],
+      [98, 18, 116],
+      [236, 166, 255],
+      [[122, 56, 112], [170, 98, 152]]
+    ),
+    blue: col(
+      "Spice blue",
+      "The deep blue of eyes changed by spice. Close to the water flask.",
+      [[14, 28, 104], [36, 78, 204], [166, 214, 255]],
+      [[18, 36, 140], [48, 108, 246], [206, 236, 255]],
+      [34, 38, 84],
+      [244, 240, 232],
+      [60, 120, 255],
+      [66, 98, 178],
+      [130, 166, 226],
+      [190, 226, 255],
+      [16, 36, 128],
+      [150, 200, 255],
+      [[70, 76, 128], [104, 124, 170]]
+    )
+  };
+  var paint = "orange";
+  var use = (c) => {
+    paint = c;
+    Object.assign(P, COLOURS[c]);
+  };
+  use("orange");
   var cv0 = (w, h = w) => {
     const c = document.createElement("canvas");
     c.width = Math.ceil(w);
@@ -1134,7 +1239,7 @@
   }
   var BOX = 3.4;
   var TEX = 224;
-  var tones = (rich) => rich ? [rgb2(166, 58, 8), rgb2(255, 132, 28), rgb2(255, 238, 172)] : [rgb2(126, 42, 10), rgb2(224, 98, 26), rgb2(255, 200, 122)];
+  var tones = (rich) => rich ? P.big : P.sm;
   var ramp = (T, v) => v < 0.5 ? mix(T[0], T[1], clamp3(v * 2)) : mix(T[1], T[2], clamp3(v * 2 - 1));
   function pixels(f) {
     const o = cv0(TEX), x = o.getContext("2d"), d = x.createImageData(TEX, TEX);
@@ -1195,7 +1300,7 @@
       }), x = unitCtx(o), n = rich ? 18 : 12;
       for (let i = 0; i < n; i++) {
         const d = 1.15 * R(), a = R() * TAU4;
-        grainOn(x, Math.cos(a) * d - 0.12, Math.sin(a) * d * 0.85 - 0.14, 0.07 + Math.pow(R(), 2) * 0.17, [T[1], T[2], rgb2(255, 246, 214)]);
+        grainOn(x, Math.cos(a) * d - 0.12, Math.sin(a) * d * 0.85 - 0.14, 0.07 + Math.pow(R(), 2) * 0.17, [T[1], T[2], mix(T[2], 16777215, 0.5)]);
       }
       return o;
     },
@@ -1220,8 +1325,8 @@
   };
   var VARS = 4;
   var STEPS = 10;
-  var pieceTex = (st, rich, v) => once(`${st}${rich}${v}`, () => PAINT[st](rich, 77 + v * 131 + (rich ? 7 : 0)));
-  var gone = (st, rich, v, i) => i <= 0 ? pieceTex(st, rich, v) : once(`${st}${rich}${v}g${i}`, () => {
+  var pieceTex = (st, rich, v) => once(`${paint}${st}${rich}${v}`, () => PAINT[st](rich, 77 + v * 131 + (rich ? 7 : 0)));
+  var gone = (st, rich, v, i) => i <= 0 ? pieceTex(st, rich, v) : once(`${paint}${st}${rich}${v}g${i}`, () => {
     const o = cv0(TEX), x = o.getContext("2d");
     x.drawImage(pieceTex(st, rich, v), 0, 0);
     const d = x.getImageData(0, 0, TEX, TEX), N = noise(300 + v), th = i / STEPS * 1.1;
@@ -1229,18 +1334,18 @@
     x.putImageData(d, 0, 0);
     return o;
   });
-  var stainTex = () => once("stain", () => {
+  var stainTex = () => once("stain" + paint, () => {
     const N = noise(5);
     return pixels((x, y) => {
       const d = Math.hypot(x, y) / BOX;
       return [P.stain, sstep(0.98, 0.1, d + 0.5 * (N(x * 1.3 + 9, y * 1.3 + 9) - 0.5))];
     });
   });
-  var patchStain = () => once("pstain", () => {
+  var patchStain = () => once("pstain" + paint, () => {
     const N = noise(8);
     return pixels((x, y) => {
       const d = Math.hypot(x, y) / BOX, n = N(x * 1.2 + 9, y * 1.2 + 9);
-      return [mix(rgb2(176, 74, 22), rgb2(232, 122, 46), n), sstep(0.95, 0.15, d + 0.55 * (n - 0.5))];
+      return [mix(...P.patch, n), sstep(0.95, 0.15, d + 0.55 * (n - 0.5))];
     });
   });
   var F = { w: 360, h: 600 };
@@ -1340,6 +1445,7 @@
   var q0 = new URLSearchParams(location.search);
   var ui = {
     style: STYLES[q0.get("variant")] ? q0.get("variant") : "A",
+    colour: COLOURS[q0.get("colour")] ? q0.get("colour") : "cinnamon",
     view: q0.get("view") === "compare" ? "compare" : "play",
     level: [1, 5, 10].includes(+q0.get("level")) ? +q0.get("level") : 1,
     night: q0.get("night") === "1",
@@ -1348,7 +1454,7 @@
   var t = 0;
   var piece = (x, y, rich = false) => ({ x, y, rich, v: Math.floor(Math.random() * VARS), born: -9, glint: t + rnd(0.5, P.glintEvery[1]) });
   function field(style, level, o) {
-    return { style, level, w: o.w, h: o.h, home: o.home, patchAt: o.patchAt, counter: { x: o.w - 34, y: 17 }, target: 8, got: 0, leftAt: -9, spice: (o.home || []).map((p) => piece(...p)), respawn: [], patch: null, puffs: [], sparks: [], fly: [], drift: [], T: style === "T" };
+    return { style, colour: o.colour || ui.colour, level, w: o.w, h: o.h, home: o.home, patchAt: o.patchAt, counter: { x: o.w - 34, y: 17 }, target: 8, got: 0, leftAt: -9, spice: (o.home || []).map((p) => piece(...p)), respawn: [], patch: null, puffs: [], sparks: [], fly: [], drift: [], T: style === "T" };
   }
   function place(f) {
     const rocks = ground(f.level).rocks;
@@ -1482,6 +1588,7 @@
     }
   }
   function drawSpice(x, f, li) {
+    use(f.colour);
     if (f.T) return drawToday(gfx(x), f, li);
     const pa = f.patch, op = pa ? clamp3(pa.left / C.patchFade) : 0;
     if (pa) dot(x, patchStain(), pa.x, pa.y, 58, 0.5 * op * (ui.still ? 1 : sstep(0, 0.5, t - pa.t0)) * (1 - 0.55 * li.dark));
@@ -1489,7 +1596,8 @@
     if (pa) for (const p of pa.pieces) drawPiece(x, f, p, li, op * (ui.still ? 1 : 0.15 + 0.85 * sstep(0.1, 0.45, t - pa.t0)), ui.still ? 0 : 1 - op);
   }
   function drawFlying(x, f, li) {
-    const wn = Math.hypot(C.windLean, 1), wx = C.windLean / wn, wy = 1 / wn, lit = (c) => mix(c, rgb2(150, 74, 60), 0.45 * li.dark);
+    use(f.colour);
+    const wn = Math.hypot(C.windLean, 1), wx = C.windLean / wn, wy = 1 / wn, lit = (c) => mix(c, mix(c, rgb2(30, 24, 48), 0.6), 0.6 * li.dark);
     for (const p of f.puffs) {
       const q = (t - p.t0) / p.life;
       if (q < 0) continue;
@@ -1522,6 +1630,7 @@
     x.globalAlpha = 1;
   }
   function drawCounter(x, f, li, size, text) {
+    use(f.colour);
     const one = !f.T && f.got === f.target - 1, q = (t - f.leftAt) / P.pulseLast, k = one && !ui.still && q >= 0 && q < 1 ? 1 + 0.22 * Math.sin(q * Math.PI) : 1;
     x.save();
     x.translate(f.w - 9, 9);
@@ -1549,7 +1658,7 @@
     main.counter = { x: F.w - 24, y: 17 };
     for (let i = 0; i < tuning_default.spiceCount; i++) main.spice.push(piece(...place(main)));
     const cw = 120, ch2 = cellH();
-    cells = Object.keys(STYLES).flatMap((st) => [1, 5, 10].map((lv) => field(st, lv, { w: cw, h: ch2, home: [[30, 48], [86, 46]], patchAt: [[62, ch2 * 0.7], [38, ch2 * 0.62], [88, ch2 * 0.66], [62, ch2 * 0.86]] })));
+    cells = Object.keys(COLOURS).flatMap((c) => [1, 5, 10].map((lv) => field(ui.style, lv, { w: cw, h: ch2, colour: c, home: [[22, ch2 * 0.45], [24, ch2 * 0.82]], patchAt: [[80, ch2 * 0.62], [60, ch2 * 0.5], [100, ch2 * 0.5], [80, ch2 * 0.83]] })));
     cells.forEach(blow);
     cells.forEach((f) => {
       f.patch.t0 = -9;
@@ -1558,7 +1667,7 @@
     lights = {};
     blowAt = t + 2.5;
   }
-  var cellH = () => H / 4 / (W / 360);
+  var cellH = () => H / Object.keys(COLOURS).length / (W / 360);
   var blowAt = 2.5;
   function resize() {
     W = innerWidth;
@@ -1620,7 +1729,7 @@
         ctx.font = "bold 10px monospace";
         ctx.textBaseline = "top";
         ctx.fillStyle = rgba4(mix(COL.ink, COL.hudNight, li2.dark));
-        ctx.fillText(`${f.style} L${f.level}`, 6, 9);
+        ctx.fillText(`${i % 3 ? "L" + f.level : COLOURS[f.colour].name}`, 6, 9);
         drawCounter(ctx, f, li2, 12, `${f.got}/${f.target}`);
         ctx.restore();
       });
@@ -1648,13 +1757,14 @@
     $("view").textContent = cmp ? "Compare" : "Play";
     $("lv").textContent = cmp ? "1, 5, 10" : `Level ${ui.level}`;
     $("lv").disabled = cmp;
+    $("style").textContent = "Style " + ui.style;
     $("time").textContent = ui.night ? "Night" : "Day";
     $("still").classList.toggle("on", ui.still);
-    $("lab").textContent = `${ui.style} · ${STYLES[ui.style][0]}`;
+    $("lab").textContent = COLOURS[ui.colour].name;
     $("sw").style.visibility = cmp ? "hidden" : "visible";
-    $("info").textContent = cmp ? "Rows: today, A grains, B mound, C crystal. Columns: sand of levels 1, 5, 10." : STYLES[ui.style][1] + " Hold and drag to walk.";
+    $("info").textContent = cmp ? "Six colours on the sand of levels 1, 5 and 10. The buttons act on all." : ui.style === "T" ? STYLES.T[1] : COLOURS[ui.colour].note + " Drag to walk.";
     if (W && Math.ceil($("bar").getBoundingClientRect().height) !== parseInt(cv.style.top)) resize();
-    const u = new URLSearchParams({ variant: ui.style, level: ui.level, view: ui.view, night: ui.night ? 1 : 0 });
+    const u = new URLSearchParams({ variant: ui.style, colour: ui.colour, level: ui.level, view: ui.view, night: ui.night ? 1 : 0 });
     try {
       history.replaceState(null, "", "?" + u);
     } catch {
@@ -1710,8 +1820,15 @@
     ui.still = !ui.still;
     for (const f of [main, ...cells]) for (const k of ["puffs", "sparks", "fly", "drift"]) f[k] = [];
   });
+  on("style", () => {
+    setStyle(next(Object.keys(STYLES), ui.style));
+    cells.forEach((f) => {
+      f.style = ui.style;
+      f.T = main.T;
+    });
+  });
   var cycle = (d) => {
-    setStyle(next(Object.keys(STYLES), ui.style, d));
+    ui.colour = main.colour = next(Object.keys(COLOURS), ui.colour, d);
     sync();
   };
   $("prev").onclick = () => cycle(-1);
