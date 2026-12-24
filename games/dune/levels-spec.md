@@ -117,7 +117,7 @@ Decided by the author in the task 8 Q&A (2026-12-01). Rich patches fit the book 
 - **Where:** 3 to 5 pieces (`patchMin`/`patchMax`) close together (within `patchSpread`, 36 units), at least half the shorter side of the screen from you, preferring a spot ahead of the first worm (where it is heading), so taking it is a risk. Never in the storm (nor within 120 units of its front, so a patch does not appear only to be swallowed at once), on rock, or within reach of a worm's head.
 - **Each piece is one spice**, counts toward the level target and pushes the storm back like any other; picking up the last piece needed ends the level as usual. The usual 4 spice keep coming alongside; patch pieces are not replaced when taken.
 - **It fades:** pieces not taken within `patchLast` (15 s) fade over the last 3 s and are gone; the storm takes any it reaches. A patch does not carry over to the next level.
-- **Readable:** pieces drawn like spice but larger and brighter, with a soft glow and a sparkle when the patch appears (no sparkle with reduced motion). A rising shimmer sound panned toward it when it appears, and a richer chime for each piece picked up. Clear at night as by day. A new look is decided and not built yet (`README.md` 10.9).
+- **Readable:** pieces drawn like spice but larger and brighter, with a soft glow; the patch bursts out of the sand in a soft fan of dust and leaves a faint stain (no burst with reduced motion; `README.md` 10.9). A rising shimmer sound panned toward it when it appears, and a richer chime for each piece picked up. Clear at night as by day.
 
 ### 2.11 Screens and controls
 - **HUD:** "Level 2 · 5/12" in the canvas at the top right (the noise meter is at the top left).
