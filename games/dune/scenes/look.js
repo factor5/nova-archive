@@ -7,7 +7,7 @@ export const COL = {
   ink: rgb(43, 28, 16), player: rgb(250, 244, 230),
   spice: rgb(214, 96, 28), spiceHi: rgb(255, 196, 120),
   // rich patch pieces: a brighter, hotter orange with a pale gold glow
-  rich: rgb(255, 128, 24), richHi: rgb(255, 232, 150), worm: rgb(92, 60, 34),
+  rich: rgb(255, 128, 24), richHi: rgb(255, 232, 150),
   meter: rgb(60, 40, 22), quiet: rgb(244, 236, 218), gold: rgb(255, 196, 120),
   // the sand's lit and shaded sides are worked out from the level's colour (SAND below, scenes/light.js) toward these: a pale
   // sunlit cream, a deep warm brown and a touch of cool violet in the shade; the details painted into it (README 10.7, idea 80):
@@ -40,9 +40,12 @@ export const COL = {
   // footprints and the puffs of sand kicked up at a run take the sand's own colours from the light (scenes/light.js); puffHi: the
   // lit side of a puff; the figure's shadow cast on the sand
   puffHi: rgb(255, 255, 255), figShadow: rgb(20, 10, 4),
-  // the worm (README 10.6): its body lit and in shade, its head while it hunts, the mouth, the glow inside it while it hunts, the
-  // teeth (the sand it banks up, churns and throws takes the sand's colours from the light), and the hump's lit side by day
-  wormLit: rgb(156, 112, 70), wormShade: rgb(48, 30, 16), wormHunt: rgb(62, 38, 22), mouth: rgb(30, 16, 10), glow: rgb(255, 120, 30),
+  // the worm (README 10.6, 10.8): its body lit and in shade, a pale dusty yellow ochre by day and a moonlit blue-grey at night; the
+  // brown head on the Ride and Dismount buttons (worm), dark inside its gold rim; what its head is multiplied by while it hunts (darker); the mouth, the glow
+  // inside it while it hunts, the teeth (the sand it banks up and throws takes the sand's colours from the light), and the hump's
+  // lit side by day
+  wormLit: rgb(214, 186, 128), wormShade: rgb(118, 94, 60), wormLitNight: rgb(132, 128, 162), wormShadeNight: rgb(34, 32, 52),
+  worm: rgb(92, 60, 34), wormHunt: rgb(172, 162, 165), mouth: rgb(30, 16, 10), glow: rgb(255, 120, 30),
   tooth: rgb(238, 226, 200), humpHi: rgb(255, 245, 225),
 };
 
