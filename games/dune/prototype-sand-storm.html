@@ -1,0 +1,798 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway (branch prototype/spice-run-sand-storm, never merged). Question: how should Spice Run's sand, rocks and
+     storm look under one light source (README 10.7, groups M, N and O with rocks 105 to 107)? Today's look beside three styles of
+     sand and rocks and three styles of the storm, chosen apart:
+       Sand and rocks (?variant=T|A|B|C, the switch at the bottom):
+         T  Today:            flat sand with dune lines, grey rocks with a dark edge, night as a dark rectangle
+         A  Rolling dunes:    broad soft dunes; round boulders, softly shaded
+         B  Crested dunes:    long gentle slopes up to crests that catch the light, steep shaded lee sides; sandstone ledges
+                              that stand up from the sand with a shaded side wall and soft layers
+         C  Open flats:       low swells and patches of lighter and darker sand; clusters of rubble stones
+       Storm (?storm=T|A|B|C, the Storm button):
+         T  Today:            the band with moving stripes and a ragged dark line for the front
+         A  Layered dust:     three layers of soft dust drifting at different speeds, darker at the back; the front where it thins
+         B  Rolling wall:     a dense wall with billows along the front lit from the top left, rolling and churning
+         C  Streaming veil:   a thinner veil with streaks of dust pouring down the field; the front where the veil ends
+     One light source at the top left for everything; the sand painted once per level with gradients (no drawn lines); night and
+     dusk are a tint of the sand and what lies on it (the walker, the worm, the spice and the rings keep their own colours); one
+     wind from the storm down the field (ripples drift with it, grains and dust devils follow it). First guesses at the ideas:
+     76 dunes, 77 ripples, 79 colour by level, 80 details (bones, machinery, dead plants), 81 dust devils (by day), 83 darker
+     edges, 84 shadows (long by day, short at night), 86 dusk, 87 glints at night, 88 moonlit crests and rims, 91 band and front,
+     92 lightning with thunder (Sound on), 78/93/96 grains, 94 the storm's shadow, 95 the gust (Push back), 96 surge tint,
+     97 buried swirls, 105 to 107 rocks (light, gravel, drifted sand on the storm side).
+     Views: Play (game size; drag to move the walker), Compare sand and Compare storm (all four side by side). Reduced motion: no
+     lightning, dust devils, ripple drift, dusk fade or front churn. Canvas 2D, not Phaser; nothing here is the game's code. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Spice Run sand, rocks and storm</title>
+<meta name="claude:search" content="A throwaway prototype comparing looks for the sand, rocks and dust storm of a top-down desert game under one light source: today's flat look beside soft painted dunes, crested dunes and open flats, and three storms, by day, at dusk, at night and in a surge.">
+<style>
+  :root{color-scheme:dark;--bg:#1a120b}
+  html,body{margin:0;height:100%;background:var(--bg);color:#f4ecda;font:12px monospace;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+  #bar{position:fixed;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:4px;padding:calc(6px + env(safe-area-inset-top,0px)) 6px 6px;background:#2b1c10e0;z-index:2}
+  #bar button{font:12px monospace;background:#3a2716;color:#f4ecda;border:1px solid #6e5236;border-radius:6px;padding:6px 6px}
+  #bar button.on{border-color:#ffc478;color:#ffd890;background:#57381c}
+  #info{flex-basis:100%;color:#e6d6b8;padding:2px 2px 0;height:3.9em;overflow:hidden}
+  #sw{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:#f4ecda;
+      color:#2b1c10;border-radius:999px;padding:4px;box-shadow:0 2px 10px #0008;z-index:3;font:bold 13px sans-serif}
+  #sw button{border:0;background:#2b1c10;color:#fff;border-radius:999px;width:38px;height:38px;font-size:18px}
+  #sw span{min-width:170px;text-align:center}
+  canvas{display:block;position:fixed;left:0;right:0;width:100vw}
+</style></head><body>
+<div id="bar">
+  <button id="view"></button><button id="stormBtn"></button><button id="time"></button><button id="lv"></button>
+  <button id="wave"></button><button id="push">Push back</button><button id="sound">Sound</button><button id="still">Reduced motion</button>
+  <div id="info"></div>
+</div>
+<div id="sw"><button id="prev">‹</button><span id="lab"></span><button id="fwd">›</button></div>
+<canvas id="c"></canvas>
+<script>
+/* ---------- helpers ---------- */
+const F = {w: 360, h: 620};
+const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * clamp(t)));
+const css = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function hash(i, j, s) { let h = (Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(s, 982451653)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+function vnoise(x, y, s) {
+  const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+  const a = hash(i, j, s), b = hash(i + 1, j, s), c = hash(i, j + 1, s), d = hash(i + 1, j + 1, s);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+function fbm(x, y, s, o = 4) { let t = 0, a = 0.5, f = 1, n = 0; for (let k = 0; k < o; k++) { t += a * vnoise(x * f, y * f, s + k * 17); n += a; a *= 0.5; f *= 2; } return t / n; }
+const RUN_SEED = 20261224;
+
+/* ---------- colours (today's from scenes/look.js; the rest first guesses) ---------- */
+const COL = {
+  sand: [216, 181, 124], dune: [190, 150, 95], ink: [43, 28, 16], night: [40, 38, 62], duneNight: [104, 98, 132], ringNight: [236, 222, 190],
+  rock: [128, 114, 104], rockHi: [164, 150, 136], rockNight: [86, 84, 104], rockHiNight: [118, 116, 140], rockEdgeNight: [214, 206, 226],
+  storm: [120, 84, 52], stormLine: [236, 214, 176], spice: [214, 96, 28], spiceHi: [255, 196, 120], moon: [206, 220, 255],
+  wormLit: [156, 112, 70], wormShade: [48, 30, 16], cloak: [176, 168, 156], cloakShade: [92, 84, 76], cloakLit: [220, 214, 204],
+  cloakNight: [112, 116, 142], cloakShadeNight: [46, 46, 68], cloakLitNight: [178, 188, 216], face: [34, 26, 20],
+  // stone: cool greys, so rocks stay clearly unlike every sand colour
+  stoneLit: [184, 180, 176], stone: [128, 124, 122], stoneDark: [62, 60, 64],
+};
+// the sand by level (79): pale gold, deep orange, red-brown, redder and darker deeper into the run
+const SAND_STOPS = [[1, [228, 198, 142]], [3, [222, 174, 106]], [5, [214, 142, 80]], [7, [192, 114, 68]], [10, [158, 86, 58]]];
+function sandPal(lv) {
+  let base = SAND_STOPS[0][1];
+  for (let i = 1; i < SAND_STOPS.length; i++) {
+    const [l0, c0] = SAND_STOPS[i - 1], [l1, c1] = SAND_STOPS[i];
+    if (lv <= l1) { base = mix(c0, c1, (lv - l0) / (l1 - l0)); break; }
+  }
+  return {base, lit: mix(base, [255, 246, 228], 0.5), shade: mix(mix(base, [70, 36, 24], 0.5), [80, 60, 90], 0.12)};
+}
+// the light source: a tint for the sand and what lies on it, from day through dusk (orange, violet) to night blue
+const TINT = [[255, 255, 255], [255, 176, 118], [178, 128, 186], [80, 86, 142]];
+function tintAt(p) { const f = clamp(p) * 3, i = Math.min(2, Math.floor(f)); return mix(TINT[i], TINT[i + 1], f - i); }
+
+const SANDS = {
+  T: {name: 'Today', info: 'today: flat sand, dune lines, grey rocks with a dark edge, a dark rectangle at night'},
+  A: {name: 'A · Rolling dunes', info: 'A: broad soft dunes lit from the top left; round boulders'},
+  B: {name: 'B · Crested dunes', info: 'B: gentle slopes up to lit crests, steep shaded lee sides; sandstone ledges'},
+  C: {name: 'C · Open flats', info: 'C: low swells and patches of lighter and darker sand; rubble clusters'},
+};
+const STORMS = {
+  T: {name: 'Today', info: 'storm today: stripes and a dark front line'},
+  A: {name: 'A · Layered dust', info: 'storm A: soft dust layers at different speeds, the front where it thins'},
+  B: {name: 'B · Rolling wall', info: 'storm B: a dense wall, lit billows rolling along the front'},
+  C: {name: 'C · Streaming veil', info: 'storm C: a thinner veil, streaks pouring down, the front where it ends'},
+};
+const SK = Object.keys(SANDS);
+const q = new URLSearchParams(location.search);
+const ui = {sand: SK.includes(q.get('variant')) ? q.get('variant') : 'A', storm: SK.includes(q.get('storm')) ? q.get('storm') : 'A',
+  view: ['play', 'sand', 'storm'].includes(q.get('view')) ? q.get('view') : 'play', time: ['day', 'dusk', 'night'].includes(q.get('time')) ? q.get('time') : 'day',
+  lv: +q.get('lv') || 1, wave: ['auto', 'lull', 'surge'].includes(q.get('wave')) ? q.get('wave') : 'auto',
+  sound: false, still: matchMedia('(prefers-reduced-motion: reduce)').matches};
+const LEVELS = [1, 3, 5, 7, 9];
+
+/* ---------- canvas ---------- */
+const cv = document.getElementById('c'), ctx = cv.getContext('2d'), bar = document.getElementById('bar');
+let W = 0, H = 0, DPR = 1, KT = 2;
+function resize() {
+  DPR = Math.min(3, devicePixelRatio || 1);
+  const top0 = bar.getBoundingClientRect().height;
+  W = innerWidth; H = innerHeight - top0;
+  cv.style.top = top0 + 'px'; cv.style.height = H + 'px';
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  const k = Math.min(2.5, DPR * Math.min(W / F.w, H / F.h));
+  if (Math.abs(k - KT) > 0.05) { KT = k; cache.clear(); storm.cv = null; }
+}
+function mk(w, h, k = KT) { const c = document.createElement('canvas'); c.width = Math.ceil(w * k); c.height = Math.ceil(h * k); const x = c.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0); return [c, x]; }
+function soft(col, size = 64) {           // one soft round puff, a colour fading out: the storm's dust, devils, swirls
+  const key = 'soft' + col + size;
+  if (soft.c[key]) return soft.c[key];
+  const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d');
+  const g = x.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  g.addColorStop(0, css(col, 1)); g.addColorStop(0.4, css(col, 0.72)); g.addColorStop(0.72, css(col, 0.25)); g.addColorStop(1, css(col, 0));
+  x.fillStyle = g; x.fillRect(0, 0, size, size);
+  return (soft.c[key] = c);
+}
+soft.c = {};
+function billow(lit, mid, shade, size = 96) {   // a puff lit from the top left, shaded to the lower right, soft rim
+  const key = 'bil' + lit + mid + shade;
+  if (soft.c[key]) return soft.c[key];
+  const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d'), h = size / 2;
+  const g = x.createRadialGradient(h * 0.62, h * 0.55, 0, h, h, h);
+  g.addColorStop(0, css(lit)); g.addColorStop(0.45, css(mid)); g.addColorStop(1, css(shade));
+  x.fillStyle = g; x.fillRect(0, 0, size, size);
+  x.globalCompositeOperation = 'destination-in';
+  const m = x.createRadialGradient(h, h, 0, h, h, h);
+  m.addColorStop(0, 'rgba(0,0,0,1)'); m.addColorStop(0.6, 'rgba(0,0,0,0.95)'); m.addColorStop(0.85, 'rgba(0,0,0,0.4)'); m.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = m; x.fillRect(0, 0, size, size);
+  return (soft.c[key] = c);
+}
+let grainPat = null;
+function grain() {                       // fine sand grain at screen resolution, laid over the painted sand
+  if (grainPat) return grainPat;
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), d = x.createImageData(128, 128), R = rng(7);
+  for (let i = 0; i < d.data.length; i += 4) { const v = 104 + R() * 48; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
+  x.putImageData(d, 0, 0);
+  return (grainPat = c);
+}
+let rippleC = null;
+function ripples() {                     // wind ripples (77): a tile of soft ripple shading, grey for an overlay; tiles across and down
+  if (rippleC) return rippleC;
+  const tw = 120, th = 48, s = 2, c = document.createElement('canvas'); c.width = tw * s; c.height = th * s;
+  const x = c.getContext('2d'), d = x.createImageData(c.width, c.height);
+  for (let j = 0; j < c.height; j++) for (let i = 0; i < c.width; i++) {
+    const X = i / s, Y = j / s, warp = 0.55 * Math.sin(TAU * X / tw) + 0.3 * Math.sin(TAU * 2 * X / tw + 1.3);
+    const ph = TAU * (Y / 8 + warp), v = Math.sin(ph) + 0.35 * Math.sin(2 * ph + 0.6);
+    const o = (j * c.width + i) * 4; d.data[o] = d.data[o + 1] = d.data[o + 2] = 128 + 44 * v; d.data[o + 3] = 255;
+  }
+  x.putImageData(d, 0, 0);
+  return (rippleC = c);
+}
+
+/* ---------- the level's layout: rocks, details, glints (from the run's seed, as the game places rocks) ---------- */
+function layout(lv) {
+  const R = rng(RUN_SEED + lv * 7919), rnd = (a, b) => a + R() * (b - a), rocks = [];
+  const n = 2 + (lv % 2);
+  for (let tries = 0; rocks.length < n && tries < 200; tries++) {
+    const r = rnd(22, 38), x = rnd(50, F.w - 50), y = rnd(270, F.h - 70);
+    if (rocks.every(o => Math.hypot(o.x - x, o.y - y) > o.r + r + 50)) rocks.push({x, y, r, seed: Math.floor(R() * 1e9)});
+  }
+  const details = [], nd = 7 + Math.floor(lv / 3);
+  for (let tries = 0; details.length < nd && tries < 300; tries++) {
+    const x = rnd(20, F.w - 20), y = rnd(30, F.h - 20);
+    if (rocks.some(o => Math.hypot(o.x - x, o.y - y) < o.r + 22)) continue;
+    const u = R(), kind = u < 0.2 + 0.05 * lv ? 'bones' : u < 0.45 + 0.04 * lv ? 'machine' : 'plant';
+    details.push({x, y, kind, a: rnd(0, TAU), s: rnd(0.8, 1.3), seed: Math.floor(R() * 1e9)});
+  }
+  const glints = Array.from({length: 40}, () => ({x: rnd(4, F.w - 4), y: rnd(4, F.h - 4), s: rnd(0.6, 1.3)}));
+  return {rocks, details, glints};
+}
+
+/* ---------- the sand, painted once per level and style: a height field lit from the top left, scaled up smooth ---------- */
+const L = (() => { const v = [-0.55, -0.7, 0.45], n = Math.hypot(...v); return v.map(c => c / n); })();
+const HEIGHT = {
+  A: (x, y, s) => 9 * Math.sin(TAU * (y / 110 + 0.35 * fbm(x / 160, y / 240, s, 3))) * (0.6 + 0.4 * fbm(x / 90, y / 90, s + 5, 2)) + 7 * fbm(x / 60, y / 60, s + 9, 3),
+  B: (x, y, s) => {
+    let p = y / 88 + 0.6 * fbm(x / 150, y / 260, s, 3) + 0.14 * fbm(x / 45, y / 45, s + 3, 2); p -= Math.floor(p);
+    const prof = p < 0.68 ? p / 0.68 : (1 - p) / 0.32, sm = prof * prof * (3 - 2 * prof);
+    return 11 * (0.6 * sm + 0.4 * prof) + 2 * fbm(x / 40, y / 40, s + 8, 2);
+  },
+  C: (x, y, s) => 7 * fbm(x / 170, y / 170, s, 3) + 1.6 * fbm(x / 26, y / 26, s + 4, 2),
+};
+const GAIN = {A: 1.05, B: 0.9, C: 2.0};
+function paintSand(style, lv, lay) {
+  const pal = sandPal(lv), seed = RUN_SEED + lv * 31, cell = 2, gw = F.w / cell + 3, gh = F.h / cell + 3;
+  const Hf = new Float32Array(gw * gh);
+  for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) Hf[j * gw + i] = HEIGHT[style]((i - 1) * cell, (j - 1) * cell, seed);
+  const small = document.createElement('canvas'); small.width = gw - 2; small.height = gh - 2;
+  const crestS = document.createElement('canvas'); crestS.width = gw - 2; crestS.height = gh - 2;
+  const sx = small.getContext('2d'), cx2 = crestS.getContext('2d'), im = sx.createImageData(gw - 2, gh - 2), cm = cx2.createImageData(gw - 2, gh - 2);
+  for (let j = 1; j < gh - 1; j++) for (let i = 1; i < gw - 1; i++) {
+    const dx = (Hf[j * gw + i + 1] - Hf[j * gw + i - 1]) / (2 * cell), dy = (Hf[(j + 1) * gw + i] - Hf[(j - 1) * gw + i]) / (2 * cell);
+    const nl = Math.hypot(dx, dy, 1), d = (-dx * L[0] - dy * L[1] + L[2]) / nl;
+    let v = clamp(0.5 + (d - L[2]) * GAIN[style], 0.12, 1);
+    const X = (i - 1) * cell, Y = (j - 1) * cell;
+    let col = v < 0.5 ? mix(pal.shade, pal.base, v / 0.5) : mix(pal.base, pal.lit, (v - 0.5) / 0.5);
+    if (style === 'C') { const m = fbm(X / 70, Y / 70, seed + 11, 3); col = m > 0.5 ? mix(col, pal.lit, (m - 0.5) * 0.9) : mix(col, pal.shade, (0.5 - m) * 0.7); }
+    const edge = sstep(70, 0, Math.min(X, F.w - X, F.h - Y));      // darker toward the edges where worms surface (83)
+    col = col.map(c => c * (1 - 0.2 * edge));
+    const o = ((j - 1) * (gw - 2) + (i - 1)) * 4;
+    im.data[o] = col[0]; im.data[o + 1] = col[1]; im.data[o + 2] = col[2]; im.data[o + 3] = 255;
+    cm.data[o] = COL.moon[0]; cm.data[o + 1] = COL.moon[1]; cm.data[o + 2] = COL.moon[2]; cm.data[o + 3] = 255 * sstep(style === 'C' ? 0.68 : 0.78, 1, v);
+  }
+  sx.putImageData(im, 0, 0); cx2.putImageData(cm, 0, 0);
+  const [c, x] = mk(F.w, F.h), [cr, crx] = mk(F.w, F.h);
+  x.imageSmoothingQuality = crx.imageSmoothingQuality = 'high';
+  x.drawImage(small, -cell / 2, -cell / 2, F.w + cell, F.h + cell);
+  crx.drawImage(crestS, -cell / 2, -cell / 2, F.w + cell, F.h + cell);
+  // fine grain at screen resolution
+  x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'overlay'; x.globalAlpha = 0.22;
+  x.fillStyle = x.createPattern(grain(), 'repeat'); x.fillRect(0, 0, c.width, c.height); x.restore();
+  paintDetails(x, lay, pal);
+  return {sand: c, crest: cr};
+}
+function paintDetails(x0, lay, pal) {   // bones, half-buried machinery, dead plants (80): faint, painted at half resolution and scaled up soft
+  const [c, x] = mk(F.w, F.h, KT / 3.2);
+  x.lineCap = x.lineJoin = 'round';
+  for (const d of lay.details) {
+    const R = rng(d.seed), rnd = (a, b) => a + R() * (b - a);
+    x.save(); x.translate(d.x, d.y); x.rotate(d.a); x.scale(d.s, d.s);
+    if (d.kind === 'bones') {
+      x.strokeStyle = css([236, 226, 204], 0.18); x.lineWidth = 1.8;
+      x.beginPath(); x.moveTo(-12, 0); x.quadraticCurveTo(0, -2, 12, 0); x.stroke();
+      for (let k = -2; k <= 2; k++) for (const sgn of [-1, 1]) { x.beginPath(); x.moveTo(k * 4, -0.5); x.quadraticCurveTo(k * 4 + 2, sgn * 5, k * 4 - 1, sgn * rnd(7, 9)); x.stroke(); }
+      x.fillStyle = css([236, 226, 204], 0.18); x.beginPath(); x.ellipse(15, 0, 3.5, 2.6, 0, 0, TAU); x.fill();
+    } else if (d.kind === 'machine') {
+      const g = x.createLinearGradient(-8, -6, 8, 6); g.addColorStop(0, css([128, 96, 78], 0.38)); g.addColorStop(1, css([54, 40, 34], 0.38));
+      x.fillStyle = g; x.beginPath(); x.roundRect ? x.roundRect(-9, -5, 18, 10, 2) : x.rect(-9, -5, 18, 10); x.fill();
+      x.fillStyle = css([70, 56, 48], 0.45); x.beginPath(); x.arc(4, -1, 2.5, 0, TAU); x.fill();
+      const s = x.createRadialGradient(-6, 4, 0, -6, 4, 12); s.addColorStop(0, css(pal.lit, 0.95)); s.addColorStop(0.6, css(pal.base, 0.6)); s.addColorStop(1, css(pal.base, 0));
+      x.fillStyle = s; x.fillRect(-20, -10, 30, 25);
+    } else {
+      x.strokeStyle = css([104, 78, 54], 0.3); x.lineWidth = 1.1;
+      for (let k = 0; k < 6; k++) { const a = rnd(0, TAU), l = rnd(4, 7); x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.cos(a) * l, Math.sin(a) * l); x.lineTo(Math.cos(a + 0.4) * l * 1.3, Math.sin(a + 0.4) * l * 1.3); x.stroke(); }
+    }
+    x.restore();
+  }
+  x0.save(); x0.imageSmoothingQuality = 'high'; x0.drawImage(c, 0, 0, F.w, F.h); x0.restore();
+}
+
+/* ---------- rocks (105 to 107), each painted once: crisp silhouette, no outline; shadow and moonlit rim kept apart ---------- */
+function outline(seed, r, m0 = 7) {
+  const R = rng(seed), rnd = (a, b) => a + R() * (b - a), m = m0 + Math.floor(R() * 3), a0 = R() * TAU;
+  return Array.from({length: m}, (_, k) => { const a = a0 + k / m * TAU + rnd(-0.2, 0.2), f = rnd(0.88, 1.06); return {x: Math.cos(a) * r * f, y: Math.sin(a) * r * f}; });
+}
+function smoothPath(x, pts, dx = 0, dy = 0) {
+  const n = pts.length, mid = (a, b) => [(a.x + b.x) / 2 + dx, (a.y + b.y) / 2 + dy];
+  x.beginPath(); x.moveTo(...mid(pts[0], pts[1]));
+  for (let i = 1; i <= n; i++) { const a = pts[i % n], b = pts[(i + 1) % n]; x.quadraticCurveTo(a.x + dx, a.y + dy, ...mid(a, b)); }
+  x.closePath();
+}
+function roundPoly(x, pts, rr, dx = 0, dy = 0) {
+  const n = pts.length; x.beginPath();
+  x.moveTo((pts[n - 1].x + pts[0].x) / 2 + dx, (pts[n - 1].y + pts[0].y) / 2 + dy);
+  for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n]; x.arcTo(a.x + dx, a.y + dy, b.x + dx, b.y + dy, rr); }
+  x.closePath();
+}
+function paintRock(style, o, pal) {
+  const S = o.r * 4, c0 = S / 2, R = rng(o.seed + 3), rnd = (a, b) => a + R() * (b - a);
+  const [c, x] = mk(S, S), [sh, shx] = mk(S, S), [rim, rimx] = mk(S, S);
+  x.translate(c0, c0); shx.translate(c0, c0); rimx.translate(c0, c0);
+  const shapes = [];   // functions that trace the silhouette's parts: (ctx, dx, dy)
+  let tall = 0.45;     // how long its shadow is, as a share of r, by day
+  if (style === 'A') { const p = outline(o.seed, o.r * 0.92); shapes.push((cx, dx = 0, dy = 0) => smoothPath(cx, p, dx, dy)); }
+  if (style === 'B') { const p = outline(o.seed, o.r * 0.9, 8); shapes.push((cx, dx = 0, dy = 0) => roundPoly(cx, p, 6, dx, dy)); tall = 0.75; }
+  const stones = [];
+  if (style === 'C') {
+    stones.push({x: rnd(-3, 3), y: rnd(-3, 3), r: o.r * 0.52});
+    for (let k = 0; k < 7; k++) { const a = rnd(0, TAU), d = rnd(0.35, 0.62) * o.r; stones.push({x: Math.cos(a) * d, y: Math.sin(a) * d, r: o.r * rnd(0.22, 0.36)}); }
+    stones.sort((a, b) => a.y - b.y);
+    for (const s of stones) shapes.push((cx, dx = 0, dy = 0) => { cx.beginPath(); cx.arc(s.x + dx, s.y + dy, s.r, 0, TAU); });
+    tall = 0.4;
+  }
+  // gravel round it (106), each pebble softly shaded with a tiny shadow
+  for (let k = 0; k < 18; k++) {
+    const a = rnd(0, TAU), d = o.r * (0.95 + Math.pow(R(), 1.6) * 0.8), px = Math.cos(a) * d, py = Math.sin(a) * d, pr = rnd(0.9, 2.4);
+    x.fillStyle = css([30, 20, 14], 0.16); x.beginPath(); x.ellipse(px + pr * 0.5, py + pr * 0.6, pr, pr * 0.8, 0, 0, TAU); x.fill();
+    const g = x.createRadialGradient(px - pr * 0.4, py - pr * 0.4, 0, px, py, pr);
+    const tone = rnd(-14, 14); g.addColorStop(0, css(COL.stoneLit.map(v => v + tone))); g.addColorStop(1, css(COL.stone.map(v => v + tone - 20)));
+    x.fillStyle = g; x.beginPath(); x.arc(px, py, pr, 0, TAU); x.fill();
+  }
+  // sand drifted against its storm side (107), the top: a soft pile, lit on its top left
+  const dg = x.createRadialGradient(-o.r * 0.25, -o.r * 1.0, 0, 0, -o.r * 0.82, o.r * 0.85);
+  dg.addColorStop(0, css(pal.lit, 0.9)); dg.addColorStop(0.55, css(pal.base, 0.55)); dg.addColorStop(1, css(pal.base, 0));
+  x.fillStyle = dg; x.beginPath(); x.ellipse(0, -o.r * 0.82, o.r * 1.0, o.r * 0.5, 0, 0, TAU); x.fill();
+  if (style === 'A') {
+    x.save(); shapes[0](x); x.clip();
+    const g = x.createRadialGradient(-o.r * 0.38, -o.r * 0.42, 0, -o.r * 0.1, -o.r * 0.1, o.r * 1.25);
+    g.addColorStop(0, css(COL.stoneLit)); g.addColorStop(0.45, css(COL.stone)); g.addColorStop(1, css(COL.stoneDark));
+    x.fillStyle = g; x.fillRect(-o.r * 1.2, -o.r * 1.2, o.r * 2.4, o.r * 2.4);
+    stoneTexture(x, o.r, R);
+    x.restore();
+  }
+  if (style === 'B') {
+    const hgt = o.r * 0.32;
+    // the side wall: the shape stacked toward the lower right, darker, with soft layers in the sandstone
+    for (let s = hgt; s > 0; s -= 0.5) {
+      const band = 0.5 + 0.5 * Math.sin(s * 1.3), t = s / hgt;
+      x.fillStyle = css(mix(mix(COL.stoneDark, COL.stone, 0.35 + 0.25 * band), [40, 36, 40], 0.3 * (1 - t)));
+      shapes[0](x, s * 0.45, s);
+      x.fill();
+    }
+    x.save(); shapes[0](x); x.clip();
+    const g = x.createLinearGradient(-o.r, -o.r, o.r * 0.8, o.r * 0.8);
+    g.addColorStop(0, css(COL.stoneLit)); g.addColorStop(1, css(mix(COL.stone, COL.stoneLit, 0.25)));
+    x.fillStyle = g; x.fillRect(-o.r * 1.2, -o.r * 1.2, o.r * 2.4, o.r * 2.4);
+    stoneTexture(x, o.r, R);
+    x.restore();
+  }
+  if (style === 'C') {
+    for (const s of stones) {
+      x.fillStyle = css([24, 16, 12], 0.35); x.beginPath(); x.ellipse(s.x + s.r * 0.25, s.y + s.r * 0.32, s.r * 1.02, s.r * 0.95, 0, 0, TAU); x.fill();
+      const tone = rnd(-16, 12), g = x.createRadialGradient(s.x - s.r * 0.4, s.y - s.r * 0.45, 0, s.x, s.y, s.r * 1.05);
+      g.addColorStop(0, css(COL.stoneLit.map(v => v + tone))); g.addColorStop(0.5, css(COL.stone.map(v => v + tone))); g.addColorStop(1, css(COL.stoneDark.map(v => v + tone)));
+      x.fillStyle = g; x.beginPath(); x.arc(s.x, s.y, s.r, 0, TAU); x.fill();
+    }
+  }
+  // the shadow: the silhouette in black, blurred (drawn off the canvas so only its blurred shadow lands)
+  shx.save(); shx.shadowColor = '#000'; shx.shadowBlur = o.r * 0.18 * KT; shx.shadowOffsetX = S * KT; shx.translate(-S, 0); shx.fillStyle = '#000';
+  for (const f of shapes) { f(shx, style === 'B' ? o.r * 0.14 : 0, style === 'B' ? o.r * 0.3 : 0); shx.fill(); }
+  shx.restore();
+  // the moonlit rim (88): each part's top-left edge, fading inward
+  rimx.fillStyle = css(COL.moon);
+  for (const f of shapes) {
+    rimx.save(); rimx.globalCompositeOperation = 'source-over'; f(rimx); rimx.fill(); rimx.restore();
+  }
+  rimx.globalCompositeOperation = 'destination-out';
+  const step = Math.max(1, o.r / 30);
+  for (const d of [1, 1.8, 2.7, 3.8]) { rimx.globalAlpha = 0.42; for (const f of shapes) { f(rimx, d * 0.8 * step, d * step); rimx.fill(); } }
+  rimx.globalAlpha = 1;
+  return {img: c, shadow: sh, rim, S, tall, o};
+}
+function stoneTexture(x, r, R) {
+  for (let k = 0; k < 46; k++) {
+    const px = (R() - 0.5) * 2 * r, py = (R() - 0.5) * 2 * r, pr = 0.6 + R() * 2.2, light = R() < 0.5;
+    x.fillStyle = light ? css([230, 228, 226], 0.1) : css([30, 28, 32], 0.14);
+    x.beginPath(); x.arc(px, py, pr, 0, TAU); x.fill();
+  }
+}
+
+const cache = new Map();
+function level(style, lv) {
+  const key = style + '|' + lv;
+  if (cache.has(key)) return cache.get(key);
+  const lay = layout(lv), pal = sandPal(lv);
+  const out = {lay, pal};
+  if (style !== 'T') { Object.assign(out, paintSand(style, lv, lay)); out.rocks = lay.rocks.map(o => paintRock(style, o, pal)); }
+  else out.today = {dunes: Array.from({length: 14}, (_, i) => { const R = rng(lv * 100 + i); return {y: R(), a: 4 + R() * 10, f: 0.006 + R() * 0.01, p: R() * 6.28}; }),
+    rocks: lay.rocks.map((o, i) => todayRock(o, lv, i))};
+  cache.set(key, out);
+  return out;
+}
+function todayRock(o, lv, i) {       // scenes/world.js rockShape(), today's
+  const R = rng((RUN_SEED ^ Math.imul(lv + 1, 0x9E3779B1) ^ Math.imul(i + 1, 0x85EBCA77)) >>> 0), rnd = (a, b) => a + R() * (b - a);
+  const m = 7 + Math.floor(R() * 3), a0 = R() * 6.28;
+  const pts = Array.from({length: m}, (_, k) => { const a = a0 + k / m * 6.28 + rnd(-0.2, 0.2), f = rnd(0.9, 1.06); return {x: Math.cos(a) * o.r * f, y: Math.sin(a) * o.r * f}; });
+  const cracks = Array.from({length: 2}, () => { const a = R() * 6.28, b = a + rnd(-0.6, 0.6); return [{x: Math.cos(a) * o.r * 0.15, y: Math.sin(a) * o.r * 0.15}, {x: Math.cos(b) * o.r * 0.7, y: Math.sin(b) * o.r * 0.7}]; });
+  return {pts, cracks};
+}
+
+/* ---------- the world's state: time of day, storm, wind, grains, devils, spice, a worm, the walker ---------- */
+let t = 0;
+const player = {x: 180, y: 470};
+const storm = {front: 170, gale: 0, gust: -9, gustFrom: 0, flash: null, nextFlash: 4, cv: null, cx: null, phase: 'lull', back: null};
+let grains = [], devils = [], swirls = [], nextDevil = 2, spice = [], duskT = 0;
+const worm = {pts: [], ringT: 0, rings: []};
+function resetSpice() {
+  const R = rng(99 + ui.lv);
+  spice = Array.from({length: 7}, (_, i) => ({x: 30 + R() * 300, y: 180 + i * 55 + R() * 30, b: 0, gone: 0}));
+}
+function darkness() {     // 0 day, 1 night; and the tint now
+  if (ui.time === 'day') return {dark: 0, p: 0};
+  if (ui.time === 'night' || ui.still) return {dark: 1, p: 1};
+  const p = clamp(duskT / 5);     // dusk: a 5 s fade, held 3 s, then again (the game fades once at a level's start)
+  return {dark: sstep(0.45, 1, p), p};
+}
+function waveNow() {
+  if (ui.wave === 'lull') return {ph: 'lull', want: 0};
+  if (ui.wave === 'surge') return {ph: 'surge', want: 1};
+  const c = t % 20;
+  if (c >= 16) return {ph: 'surge', want: 1};
+  if (c >= 14) return {ph: 'warn', want: (c - 14) / 2};
+  return {ph: 'lull', want: 0};
+}
+function pushBack(by = 28) { storm.gust = t; storm.gustFrom = storm.front; storm.back = Math.max(110, storm.front - by);
+  for (let i = 0; i < 70; i++) grains.push(grainAt(Math.random() * F.w, storm.front + Math.random() * 8, -1)); }
+function grainAt(x, y, dir = 1, fast = 0) {
+  const w = wind(), sp = (dir > 0 ? 40 + 140 * storm.gale + fast : -(50 + Math.random() * 60)) * (0.7 + Math.random() * 0.6);
+  return {x, y, vx: sp * (0.45 + (Math.random() - 0.5) * 0.5), vy: sp, life: 0.6 + Math.random() * 1.1, age: 0, w};
+}
+const wind = () => clamp(0.25 + 0.75 * storm.gale + 0.3 * clamp((storm.front - 140) / 260));
+
+function update(dt) {
+  t += dt; duskT = (duskT + dt) % 8;
+  const {ph, want} = waveNow();
+  storm.phase = ph;
+  storm.gale = want > storm.gale ? want : Math.max(want, storm.gale - dt / 0.6);
+  // the front: slow in a lull, fast in a surge (prototype speeds); pulled back by a gust, and when it gets far down
+  if (storm.back != null) {
+    const p = clamp((t - storm.gust) / 0.55);
+    storm.front = storm.gustFrom + (storm.back - storm.gustFrom) * sstep(0, 1, p);
+    if (p >= 1) storm.back = null;
+  } else {
+    storm.front += (ph === 'surge' ? 18 : 3.5) * dt;
+    if (storm.front > 340) pushBack(storm.front - 150);
+  }
+  const w = wind();
+  // grains (78, 93, 96): thin streams down the field with the wind, more as the storm comes close, streaks in a surge, thrown ahead of the front
+  const near = clamp((storm.front - 120) / 220), rate = 8 + 70 * near + 260 * storm.gale;
+  for (let n = rate * dt; n > 0; n--) {
+    if (Math.random() > n) break;
+    if (Math.random() < 0.45) grains.push(grainAt(Math.random() * F.w, storm.front + Math.random() * 10, 1, 60));
+    else grains.push(grainAt(Math.random() * F.w, storm.front + Math.random() * (F.h - storm.front)));
+  }
+  grains = grains.filter(g => (g.age += dt) < g.life && g.y < F.h + 20 && g.y > storm.front - 40);
+  for (const g of grains) { g.x += g.vx * dt; g.y += g.vy * dt; }
+  if (grains.length > 500) grains.splice(0, grains.length - 500);
+  // dust devils (81): by day only, a few, always moving down the field with the wind, never stopping; none with reduced motion
+  const {dark} = darkness();
+  if (!ui.still && dark < 0.3 && (nextDevil -= dt) <= 0 && devils.length < 2) {
+    devils.push({x: 40 + Math.random() * 280, y: storm.front + 30, spin: 0, sway: Math.random() * TAU, age: 0}); nextDevil = 6 + Math.random() * 6;
+  }
+  for (const d of devils) { d.age += dt; d.y += (14 + 22 * w) * dt; d.x += Math.sin(d.age * 0.8 + d.sway) * 10 * dt + 4 * w * dt; d.spin += dt * 5; }
+  devils = devils.filter(d => d.y < F.h + 30 && !(ui.still || dark >= 0.3));
+  // lightning (92): rare in a lull, more often in a surge, never a strobe; none with reduced motion
+  if (!ui.still && ui.storm !== 'T' && (storm.nextFlash -= dt) <= 0) {
+    storm.flash = {x: 30 + Math.random() * 300, y: Math.max(20, storm.front * (0.25 + Math.random() * 0.5)), t0: t};
+    storm.nextFlash = storm.phase === 'surge' ? 1.6 + Math.random() * 2 : 7 + Math.random() * 7;
+    thunder(storm.flash.x);
+  }
+  if (storm.flash && t - storm.flash.t0 > 0.5) storm.flash = null;
+  // spice the storm reaches goes under with a small swirl (97), then grows again further down
+  for (const s of spice) {
+    if (!s.b && !s.gone && storm.front > s.y - 4) { s.b = t; for (let k = 0; k < 9; k++) swirls.push({x: s.x, y: s.y, a: k / 9 * TAU, t0: t}); }
+    if (s.b && t - s.b > 0.9) { s.gone = t; s.b = 0; }
+    if (s.gone && t - s.gone > 2.5) { s.gone = 0; s.y = storm.front + 60 + Math.random() * (F.h - storm.front - 80); s.x = 30 + Math.random() * 300; }
+  }
+  swirls = swirls.filter(s => t - s.t0 < 1);
+  // a worm roaming the lower field, for colour and the rings against the sand
+  const wx = 180 + 110 * Math.sin(t * 0.21), wy = 470 + 80 * Math.sin(t * 0.37 + 1);
+  worm.pts.unshift({x: wx, y: wy}); if (worm.pts.length > 400) worm.pts.length = 400;
+  if ((worm.ringT -= dt) <= 0) { worm.rings.push(t); worm.ringT = 2.2; }
+  worm.rings = worm.rings.filter(r => t - r < 2);
+}
+
+/* ---------- sound: a soft, distant thunder roll panned toward the flash, quieter than the game's warning gust ---------- */
+let ac = null;
+function thunder(x) {
+  if (!ui.sound || !ac) return;
+  const now = ac.currentTime + 0.4 + Math.random() * 0.8, len = 3, buf = ac.createBuffer(1, ac.sampleRate * len, ac.sampleRate), d = buf.getChannelData(0);
+  let b = 0; for (let i = 0; i < d.length; i++) { b = 0.985 * b + 0.015 * (Math.random() * 2 - 1); d[i] = b * 6; }
+  const src = ac.createBufferSource(); src.buffer = buf;
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(260, now); lp.frequency.exponentialRampToValueAtTime(90, now + len);
+  const g = ac.createGain(); g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.16, now + 0.35); g.gain.exponentialRampToValueAtTime(0.0001, now + len);
+  const pan = ac.createStereoPanner ? ac.createStereoPanner() : null;
+  let node = src.connect(lp).connect(g);
+  if (pan) { pan.pan.value = (x / F.w * 2 - 1) * 0.8; node = node.connect(pan); }
+  node.connect(ac.destination); src.start(now); src.stop(now + len);
+}
+
+/* ---------- drawing ---------- */
+function drawGround(x, sandK, lvl, dk) {
+  if (sandK === 'T') {
+    x.fillStyle = css(COL.sand); x.fillRect(0, 0, F.w, F.h);
+    if (dk.dark > 0) { x.fillStyle = css(COL.night, 0.88 * dk.dark); x.fillRect(0, 0, F.w, F.h); }
+    const duneCol = mix(COL.dune, COL.duneNight, dk.dark);
+    x.strokeStyle = css(duneCol, 0.7); x.lineWidth = 1.5;
+    for (const d of lvl.today.dunes) { x.beginPath(); for (let px = 0; px <= F.w; px += 12) { const py = d.y * F.h + Math.sin(px * d.f + d.p) * d.a; px ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke(); }
+    const rc = mix(COL.rock, COL.rockNight, dk.dark), rh = mix(COL.rockHi, COL.rockHiNight, dk.dark), re = mix(COL.ink, COL.rockEdgeNight, dk.dark);
+    lvl.lay.rocks.forEach((o, i) => {
+      const {pts, cracks} = lvl.today.rocks[i];
+      x.beginPath(); pts.forEach((p, k) => k ? x.lineTo(o.x + p.x, o.y + p.y) : x.moveTo(o.x + p.x, o.y + p.y)); x.closePath();
+      x.fillStyle = css(rc); x.fill(); x.strokeStyle = css(re); x.lineWidth = 3; x.lineJoin = 'round'; x.stroke();
+      x.beginPath(); pts.forEach((p, k) => { const X = o.x - o.r * 0.18 + p.x * 0.5, Y = o.y - o.r * 0.22 + p.y * 0.5; k ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.closePath();
+      x.fillStyle = css(rh, 0.8); x.fill();
+      x.strokeStyle = css(re, 0.7); x.lineWidth = 1.5; for (const c of cracks) { x.beginPath(); x.moveTo(o.x + c[0].x, o.y + c[0].y); x.lineTo(o.x + c[1].x, o.y + c[1].y); x.stroke(); }
+    });
+    return;
+  }
+  x.drawImage(lvl.sand, 0, 0, F.w, F.h);
+  // ripples drifting with the wind (77): moving the texture, never drawn lines
+  const rip = ripples(), amt = {A: 0.11, B: 0.12, C: 0.08}[sandK];
+  x.save(); x.globalCompositeOperation = 'overlay'; x.globalAlpha = amt;
+  const off = ui.still ? 0 : (rippleOff % 48);
+  x.translate(0, off - 48); x.scale(0.5, 0.5); x.fillStyle = x.createPattern(rip, 'repeat'); x.fillRect(0, 0, F.w * 2, (F.h + 96) * 2);
+  x.restore();
+  // rock shadows (84): long by day, shorter and softer at night, always to the lower right
+  for (const r of lvl.rocks) {
+    const len = r.o.r * (r.tall * (1 - dk.dark) + 0.14 * dk.dark), a = 0.2 * (1 - dk.dark) + 0.14 * dk.dark;
+    for (let i = 1; i <= 4; i++) { x.globalAlpha = a; x.drawImage(r.shadow, r.o.x - r.S / 2 + len * 0.72 * i / 4, r.o.y - r.S / 2 + len * i / 4, r.S, r.S); }
+    x.globalAlpha = 1;
+  }
+  for (const r of lvl.rocks) x.drawImage(r.img, r.o.x - r.S / 2, r.o.y - r.S / 2, r.S, r.S);
+}
+let rippleOff = 0;
+
+function tintLayer(x, sandK, lvl, dk) {
+  if (sandK === 'T') return;
+  x.save();
+  x.globalCompositeOperation = 'multiply';
+  const tint = tintAt(dk.p);
+  if (dk.p > 0) { x.fillStyle = css(tint); x.fillRect(0, 0, F.w, F.h); }
+  // the storm's shadow (94): the sand darkens ahead of the front, more the closer it is
+  const near = clamp((storm.front - 100) / 220), sg = x.createLinearGradient(0, storm.front, 0, storm.front + 170);
+  sg.addColorStop(0, css(mix([255, 255, 255], [150, 118, 104], 0.3 + 0.4 * near))); sg.addColorStop(1, 'rgb(255,255,255)');
+  x.fillStyle = sg; x.fillRect(0, 0, F.w, storm.front + 172);
+  // the surge tint (96): the field turns a dusty red while it surges
+  if (storm.gale > 0) { x.fillStyle = css(mix([255, 255, 255], [255, 192, 150], 0.6 * storm.gale)); x.fillRect(0, 0, F.w, F.h); }
+  x.restore();
+  // moonlight (88) on the dune crests and the rocks' rims; glints on the night sand (87)
+  if (dk.dark > 0) {
+    x.save(); x.globalCompositeOperation = 'screen';
+    x.globalAlpha = 0.16 * dk.dark; x.drawImage(lvl.crest, 0, 0, F.w, F.h);
+    x.globalAlpha = 0.75 * dk.dark; for (const r of lvl.rocks) x.drawImage(r.rim, r.o.x - r.S / 2, r.o.y - r.S / 2, r.S, r.S);
+    x.globalAlpha = 1;
+    for (const gl of lvl.lay.glints) {
+      const g = x.createRadialGradient(gl.x, gl.y, 0, gl.x, gl.y, 2.6 * gl.s);
+      g.addColorStop(0, css([230, 236, 255], 0.75 * dk.dark)); g.addColorStop(0.3, css([200, 210, 255], 0.25 * dk.dark)); g.addColorStop(1, 'rgba(200,210,255,0)');
+      x.fillStyle = g; x.fillRect(gl.x - 3 * gl.s, gl.y - 3 * gl.s, 6 * gl.s, 6 * gl.s);
+    }
+    x.restore();
+  }
+}
+
+function drawThings(x, dk) {
+  const night = dk.dark, ring = mix(COL.ink, COL.ringNight, night), shadowLen = 6 * (1 - night) + 2.5 * night;
+  // spice, with buried swirls (97)
+  for (const s of spice) {
+    if (s.gone) continue;
+    const b = s.b ? clamp((t - s.b) / 0.9) : 0, r = 5 * (1 - b);
+    if (r <= 0.2) continue;
+    x.globalAlpha = 1 - b * 0.6;
+    const gl = x.createRadialGradient(s.x, s.y, 0, s.x, s.y, 11); gl.addColorStop(0, css(COL.spiceHi, 0.45)); gl.addColorStop(1, css(COL.spiceHi, 0));
+    x.fillStyle = gl; x.fillRect(s.x - 11, s.y - 11, 22, 22);
+    const g = x.createLinearGradient(s.x - r, s.y - r * 1.3, s.x + r, s.y + r * 1.3); g.addColorStop(0, css(COL.spiceHi)); g.addColorStop(1, css(COL.spice));
+    x.fillStyle = g; x.beginPath(); x.moveTo(s.x, s.y - r * 1.3); x.lineTo(s.x + r, s.y); x.lineTo(s.x, s.y + r * 1.3); x.lineTo(s.x - r, s.y); x.closePath(); x.fill();
+    x.globalAlpha = 1;
+  }
+  // the worm: shadow, a ridged-ish body of shaded segments, one slow ring (roaming); rings keep their own colour
+  const segs = [];
+  for (let j = 0, d = 0, i = 0; j < 16 && i < worm.pts.length - 1; i++) {
+    d += Math.hypot(worm.pts[i + 1].x - worm.pts[i].x, worm.pts[i + 1].y - worm.pts[i].y);
+    if (d >= j * 5.5) { segs.push({...worm.pts[i], r: 13 * (1 - 0.6 * Math.pow(j / 15, 1.15))}); j++; }
+  }
+  const wl = mix(COL.wormLit, [84, 80, 112], night * 0.7), ws = mix(COL.wormShade, [22, 20, 36], night * 0.7);
+  for (const s of segs) { x.fillStyle = css([20, 10, 4], 0.12); x.beginPath(); x.ellipse(s.x + shadowLen * 0.7, s.y + shadowLen, s.r, s.r * 0.9, 0, 0, TAU); x.fill(); }
+  const bil = billow(wl, mix(wl, ws, 0.45), ws);
+  for (let i = segs.length - 1; i >= 0; i--) { const s = segs[i]; x.drawImage(bil, s.x - s.r * 1.15, s.y - s.r * 1.15, s.r * 2.3, s.r * 2.3); }
+  if (segs.length) for (const r0 of worm.rings) {
+    const a = (t - r0) / 2, rr = 16 + a * 50, h = segs[0];
+    const g = x.createRadialGradient(h.x, h.y, Math.max(0, rr - 5), h.x, h.y, rr + 5);
+    g.addColorStop(0, css(ring, 0)); g.addColorStop(0.5, css(ring, 0.55 * (1 - a))); g.addColorStop(1, css(ring, 0));
+    x.fillStyle = g; x.fillRect(h.x - rr - 6, h.y - rr - 6, rr * 2 + 12, rr * 2 + 12);
+  }
+  // the walker: soft shadow to the lower right, a painted cloak (night colours at night)
+  const p = player, cl = mix(COL.cloak, COL.cloakNight, night), cs = mix(COL.cloakShade, COL.cloakShadeNight, night), cli = mix(COL.cloakLit, COL.cloakLitNight, night);
+  const sg = x.createRadialGradient(p.x + shadowLen * 0.7, p.y + shadowLen, 0, p.x + shadowLen * 0.7, p.y + shadowLen, 11);
+  sg.addColorStop(0, css([20, 10, 4], 0.35)); sg.addColorStop(1, css([20, 10, 4], 0));
+  x.fillStyle = sg; x.fillRect(p.x - 10, p.y - 10, 30, 30);
+  const g = x.createRadialGradient(p.x - 3, p.y - 4, 0, p.x, p.y, 10); g.addColorStop(0, css(cli)); g.addColorStop(0.5, css(cl)); g.addColorStop(1, css(cs));
+  x.fillStyle = g; x.beginPath(); x.ellipse(p.x, p.y, 7, 9.5, 0, 0, TAU); x.fill();
+  x.fillStyle = css(COL.face, 0.85); x.beginPath(); x.ellipse(p.x, p.y - 4.5, 2.6, 2, 0, 0, TAU); x.fill();
+}
+
+function drawDevils(x, lvl) {
+  const pale = lvl.pal.lit;
+  for (const d of devils) {
+    const fade = clamp(d.age / 1.2) * clamp((F.h + 30 - d.y) / 60), img = soft(pale);
+    for (let i = 0; i < 12; i++) {
+      const a = d.spin + i * 0.8, r = 2 + i * 1.4;
+      x.globalAlpha = (0.22 - i * 0.012) * fade;
+      const s = 7 + i * 1.3;
+      x.drawImage(img, d.x + Math.cos(a) * r - s / 2, d.y + Math.sin(a) * r * 0.85 - s / 2, s, s);
+    }
+  }
+  x.globalAlpha = 1;
+}
+
+/* the storm, drawn into its own canvas so lightning lights the band only (92) */
+function stormCols(lvl) {
+  const base = mix(lvl.pal.base, [74, 48, 32], 0.5);
+  return {back: mix(base, [34, 22, 16], 0.55), mid: base, light: mix(lvl.pal.base, [250, 232, 206], 0.12)};
+}
+function drawStorm(x0, stK, lvl, dk) {
+  const st = storm.front, gale = storm.gale, rm = ui.still;
+  if (stK === 'T') {
+    const stripes = (t * 30 * (storm.phase === 'surge' ? 2.5 : 1));
+    x0.fillStyle = css(COL.storm, 0.85); x0.fillRect(0, 0, F.w, st);
+    x0.strokeStyle = css(COL.stormLine, 0.5); x0.lineWidth = 2;
+    for (let y = st - 6 - (stripes % 14); y > 0; y -= 14) { x0.beginPath(); x0.moveTo(0, y); x0.lineTo(F.w, y + 6); x0.stroke(); }
+    if (gale > 0) { x0.fillStyle = css(COL.ink, 0.35 * gale); x0.fillRect(0, Math.max(0, st - 46), F.w, Math.min(st, 46)); }
+    const amp = 3 + (rm ? 0 : 7 * gale), spin = t * (4 + (rm ? 0 : 5 * gale));
+    x0.beginPath(); for (let px = 0; px <= F.w + 12; px += 12) { const py = st + Math.sin(px * 0.15 + spin) * amp + (rm ? 0 : Math.sin(px * 0.41 - spin * 1.3) * amp * 0.5 * gale); px ? x0.lineTo(px, py) : x0.moveTo(px, py); }
+    x0.strokeStyle = css(COL.ink); x0.lineWidth = 3 + 2 * gale; x0.stroke();
+    return;
+  }
+  if (!storm.cv) { [storm.cv, storm.cx] = mk(F.w, F.h); }
+  const c = storm.cv, x = storm.cx, col = stormCols(lvl, dk), churn = rm ? 0 : gale, gustP = clamp((t - storm.gust) / 0.8);
+  const gustLift = gustP < 1 ? Math.sin(gustP * Math.PI) * 10 : 0;
+  x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.restore();
+  const R = rng(5), rnd = (a, b) => a + R() * (b - a);
+  const wrapX = (v, w) => ((v % w) + w) % w;
+  if (stK === 'A') {
+    // a base veil, opaque at the back, thinning fast at the front: a sharp change in density, not a line
+    const g = x.createLinearGradient(0, 0, 0, st + 4);
+    g.addColorStop(0, css(col.back, 0.97)); g.addColorStop(clamp((st - 40) / st), css(col.mid, 0.92)); g.addColorStop(clamp((st - 12) / (st + 4)), css(col.mid, 0.8)); g.addColorStop(1, css(col.mid, 0));
+    x.fillStyle = g; x.fillRect(0, 0, F.w, st + 4);
+    const layers = [
+      {c: col.back, n: 14, s: 90, v: 7, y0: -st, y1: -50, a: 0.55},
+      {c: col.mid, n: 18, s: 64, v: -12, y0: -120, y1: -14, a: 0.6},
+      {c: col.light, n: 22, s: 44, v: 20, y0: -46, y1: 2, a: 0.42},
+    ];
+    for (const l of layers) {
+      const img = soft(l.c);
+      for (let i = 0; i < l.n; i++) {
+        const bx = rnd(0, F.w + l.s), ry = rnd(l.y0, l.y1), ph = rnd(0, TAU);
+        const px = wrapX(bx + l.v * t * (1 + 1.6 * gale), F.w + l.s) - l.s / 2;
+        const py = st + ry + Math.sin(t * 0.9 + ph) * (2 + 8 * churn) - gustLift * (l.y1 > -20 ? 1 : 0) - (l.y1 > -20 ? 10 * churn : 0);
+        const s = l.s * (1 + 0.25 * churn);
+        x.globalAlpha = l.a; x.drawImage(img, px - s / 2, py - s / 2, s, s);
+      }
+    }
+    x.globalAlpha = 1;
+    if (gale > 0) { const dg = x.createLinearGradient(0, st - 60, 0, st + 6); dg.addColorStop(0, css(col.back, 0)); dg.addColorStop(0.7, css(col.back, 0.4 * gale)); dg.addColorStop(1, css(col.back, 0)); x.fillStyle = dg; x.fillRect(0, st - 60, F.w, 66); }
+  }
+  if (stK === 'B') {
+    const g = x.createLinearGradient(0, 0, 0, st);
+    g.addColorStop(0, css(col.back)); g.addColorStop(clamp((st - 40) / st), css(mix(col.back, col.mid, 0.6))); g.addColorStop(1, css(mix(col.back, col.mid, 0.6), 0));
+    x.fillStyle = g; x.fillRect(0, 0, F.w, st);
+    const lit = mix(col.light, [255, 244, 224], 0.1), bil = billow(lit, col.mid, col.back), bilDark = billow(col.mid, mix(col.mid, col.back, 0.5), col.back);
+    // billows inside the wall, of many sizes, overlapping, drifting slowly; then a ragged mass along the front that rolls and
+    // churns higher in a surge (each billow lit from the top left, the same light as the sand)
+    for (let i = 0; i < 46; i++) {
+      const depth = R(), s = 40 + R() * 60 * (1 - depth * 0.4), dy = -20 - depth * Math.max(60, st - 10), v = (R() - 0.5) * 14;
+      const px = wrapX(rnd(0, F.w + 80) + v * t * (1 + gale), F.w + 80) - 40, py = st + dy + Math.sin(t * 0.5 + i) * 3;
+      x.globalAlpha = 0.55 + 0.3 * (1 - depth); x.drawImage(depth > 0.5 ? bilDark : bil, px - s / 2, py - s / 2, s, s);
+    }
+    for (let i = 0; i < 26; i++) {
+      const base = rnd(0, F.w + 40), s0 = rnd(18, 42), ph = rnd(0, TAU), lift = rnd(0, 14);
+      const roll = t * (0.6 + 0.9 * gale) + ph, s = (s0 + 6 * Math.sin(roll)) * (1 + 0.45 * churn);
+      const px = wrapX(base + 5 * t, F.w + 40) - 20, py = st - 10 - lift + Math.sin(roll) * (2 + 7 * churn) - 12 * churn - gustLift;
+      x.globalAlpha = 0.92; x.drawImage(bil, px - s / 2, py - s / 2, s, s);
+    }
+    x.globalAlpha = 1;
+    const sk = x.createLinearGradient(0, st - 4, 0, st + 14); sk.addColorStop(0, css(col.mid, 0.35)); sk.addColorStop(1, css(col.mid, 0));
+    x.fillStyle = sk; x.fillRect(0, st - 4, F.w, 18);
+  }
+  if (stK === 'C') {
+    // the veil: its edge wanders with the dust, thins over a few units (a sharp change in density, not a line)
+    const edge = px => st + (vnoise(px / 45, t * (0.3 + 0.6 * gale), 3) - 0.5) * (10 + (rm ? 0 : 22 * gale)) - gustLift;
+    const veil = dy => { x.beginPath(); x.moveTo(0, 0); for (let px = 0; px <= F.w; px += 10) x.lineTo(px, edge(px) + dy); x.lineTo(F.w, 0); x.closePath(); };
+    const g = x.createLinearGradient(0, 0, 0, st);
+    g.addColorStop(0, css(col.back, 0.92)); g.addColorStop(1, css(col.mid, 0.66));
+    x.fillStyle = g; veil(-8); x.fill();
+    for (let k = 1; k <= 8; k++) { x.fillStyle = css(col.mid, 0.09); veil(-8 + k * 1.6); x.fill(); }
+    // streaks pouring down with the wind
+    const img = soft(col.light);
+    for (let i = 0; i < 46; i++) {
+      const bx = rnd(0, F.w), sp = rnd(30, 60) * (1 + 1.8 * gale), len = rnd(18, 40) * (1 + 0.8 * gale), y0 = rnd(0, 1);
+      const yy = ((y0 * st + sp * t) % (st + 20)) - 10, xx = wrapX(bx + yy * 0.28, F.w);
+      x.save(); x.translate(xx, yy); x.rotate(-0.27); x.globalAlpha = 0.22 * clamp((st - yy) / 30 + 0.2);
+      x.drawImage(img, -3, -len / 2, 6, len); x.restore();
+    }
+    x.globalAlpha = 1;
+  }
+  // lightning (92): a flash lights the band only (source-atop keeps it to the storm's own pixels), a double pulse
+  if (storm.flash) {
+    const a = t - storm.flash.t0, I = Math.max(0, Math.exp(-a * 18) + (a > 0.12 ? 0.7 * Math.exp(-(a - 0.12) * 14) : 0));
+    x.save(); x.globalCompositeOperation = 'source-atop';
+    const lg = x.createRadialGradient(storm.flash.x, storm.flash.y, 0, storm.flash.x, storm.flash.y, 170);
+    lg.addColorStop(0, `rgba(235,236,255,${0.7 * I})`); lg.addColorStop(1, 'rgba(235,236,255,0)');
+    x.fillStyle = lg; x.fillRect(0, 0, F.w, st + 30); x.restore();
+  }
+  // night: the band darkens too, less than the sand, so it still reads against it
+  if (dk.p > 0) { x.save(); x.globalCompositeOperation = 'source-atop'; x.fillStyle = css(mix(tintAt(dk.p), [20, 20, 40], 0.5), 0.5 * dk.p); x.fillRect(0, 0, F.w, st + 40); x.restore(); }
+  x0.drawImage(c, 0, 0, F.w, F.h);
+}
+
+function drawGrains(x, lvl, dk) {
+  const c = mix(lvl.pal.lit, [255, 250, 240], 0.3);
+  x.lineCap = 'round';
+  for (const g of grains) {
+    const a = Math.sin(clamp(g.age / g.life) * Math.PI) * (0.25 + 0.2 * storm.gale) * (1 - 0.4 * dk.dark), k = 0.02 + 0.03 * storm.gale;
+    x.strokeStyle = css(c, a); x.lineWidth = 0.8;
+    x.beginPath(); x.moveTo(g.x, g.y); x.lineTo(g.x - g.vx * k, g.y - g.vy * k); x.stroke();
+  }
+  // buried swirls (97)
+  const sw = soft(lvl.pal.lit);
+  for (const s of swirls) {
+    const a = (t - s.t0), r = 9 * (1 - a), ang = s.a + a * 7;
+    x.globalAlpha = 0.5 * (1 - a); x.drawImage(sw, s.x + Math.cos(ang) * r - 4, s.y + Math.sin(ang) * r - 4, 8, 8);
+  }
+  x.globalAlpha = 1;
+}
+
+function drawField(x, sandK, stK) {
+  const lvl = level(sandK, ui.lv), dk = darkness();
+  const lvlP = sandK === 'T' ? level('A', ui.lv) : lvl;   // palette for the storm and grains when today's sand is shown
+  drawGround(x, sandK, lvl, dk);
+  tintLayer(x, sandK, lvl, dk);
+  drawThings(x, dk);
+  if (sandK !== 'T' || stK !== 'T') drawDevils(x, lvlP);
+  drawStorm(x, stK, stK === 'T' ? lvl : lvlP, dk);
+  if (stK !== 'T') drawGrains(x, lvlP, dk);
+}
+
+let playView = {k: 1, ox: 0, oy: 0};
+function cell(sandK, stK, px, py, pw, ph, label) {
+  const k = Math.min(pw / F.w, ph / F.h), ox = px + (pw - F.w * k) / 2, oy = py + (ph - F.h * k) / 2;
+  ctx.save();
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.beginPath(); ctx.rect(ox, oy, F.w * k, F.h * k); ctx.clip();
+  ctx.setTransform(DPR * k, 0, 0, DPR * k, DPR * ox, DPR * oy);
+  drawField(ctx, sandK, stK);
+  ctx.restore();
+  if (label) {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.font = '11px monospace'; const w = ctx.measureText(label).width + 10;
+    ctx.fillStyle = '#000a'; ctx.fillRect(ox + 3, oy + 3, w, 17); ctx.fillStyle = '#ffd890'; ctx.fillText(label, ox + 8, oy + 15);
+  }
+  return {k, ox, oy};
+}
+function render() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = '#1a120b'; ctx.fillRect(0, 0, W, H);
+  if (ui.view === 'play') playView = cell(ui.sand, ui.storm, 0, 0, W, H);
+  else {
+    const pw = W / 2, ph = (H - 56) / 2;
+    SK.forEach((k, i) => {
+      const px = (i % 2) * pw, py = Math.floor(i / 2) * ph;
+      if (ui.view === 'sand') cell(k, ui.storm, px, py, pw, ph, SANDS[k].name);
+      else cell(ui.sand, k, px, py, pw, ph, STORMS[k].name);
+    });
+  }
+  const dk = darkness();
+  document.getElementById('info').textContent = `${SANDS[ui.sand].info}. ${STORMS[ui.storm].info}. Level ${ui.lv} sand rgb(${sandPal(ui.lv).base}); ` +
+    `light ${ui.time}${ui.time === 'dusk' ? ' ' + Math.round(dk.p * 100) + '%' : ''}, dark ${dk.dark.toFixed(2)}; wind ${wind().toFixed(2)}; storm ${storm.phase}, gale ${storm.gale.toFixed(2)}, ` +
+    `front ${Math.round(storm.front)}; ${grains.length} grains, ${devils.length} dust devils.`;
+}
+
+/* ---------- controls ---------- */
+const $ = id => document.getElementById(id);
+function sync() {
+  $('view').textContent = {play: 'View: Play', sand: 'View: Compare sand', storm: 'View: Compare storm'}[ui.view];
+  $('stormBtn').textContent = 'Storm: ' + ui.storm;
+  $('time').textContent = {day: 'Day', dusk: 'Dusk (loops)', night: 'Night'}[ui.time];
+  $('lv').textContent = 'Level ' + ui.lv;
+  $('wave').textContent = {auto: 'Waves: cycle', lull: 'Waves: lull', surge: 'Waves: surge'}[ui.wave];
+  $('sound').classList.toggle('on', ui.sound); $('still').classList.toggle('on', ui.still);
+  $('lab').textContent = `${ui.sand} (${SANDS[ui.sand].name.replace(/^. · /, '')})`;
+  const u = new URLSearchParams(); u.set('variant', ui.sand); u.set('storm', ui.storm); if (ui.view !== 'play') u.set('view', ui.view);
+  if (ui.time !== 'day') u.set('time', ui.time); if (ui.lv !== 1) u.set('lv', ui.lv); if (ui.wave !== 'auto') u.set('wave', ui.wave);
+  history.replaceState(null, '', '?' + u);
+  resize();
+}
+const next = (arr, v, d = 1) => arr[(arr.indexOf(v) + d + arr.length) % arr.length];
+$('view').onclick = () => { ui.view = next(['play', 'sand', 'storm'], ui.view); sync(); };
+$('stormBtn').onclick = () => { ui.storm = next(SK, ui.storm); sync(); };
+$('time').onclick = () => { ui.time = next(['day', 'dusk', 'night'], ui.time); duskT = 0; sync(); };
+$('lv').onclick = () => { ui.lv = next(LEVELS, ui.lv); grains = []; devils = []; resetSpice(); sync(); };   // grains swept away at a new level
+$('wave').onclick = () => { ui.wave = next(['auto', 'lull', 'surge'], ui.wave); sync(); };
+$('push').onclick = () => pushBack();
+$('sound').onclick = () => { ui.sound = !ui.sound; if (ui.sound && !ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac && ac.state === 'suspended') ac.resume(); sync(); };
+$('still').onclick = () => { ui.still = !ui.still; sync(); };
+const cycle = d => { ui.sand = next(SK, ui.sand, d); sync(); };
+$('prev').onclick = () => cycle(-1); $('fwd').onclick = () => cycle(1);
+addEventListener('keydown', e => { if (e.key === 'ArrowLeft') cycle(-1); if (e.key === 'ArrowRight') cycle(1); });
+function drag(e) {
+  if (ui.view !== 'play' || !(e.buttons || e.pointerType === 'touch')) return;
+  const r = cv.getBoundingClientRect();
+  player.x = clamp((e.clientX - r.left - playView.ox) / playView.k, 10, F.w - 10); player.y = clamp((e.clientY - r.top - playView.oy) / playView.k, 10, F.h - 10);
+}
+cv.addEventListener('pointerdown', drag); cv.addEventListener('pointermove', drag);
+addEventListener('resize', resize);
+
+/* ---------- loop ---------- */
+resetSpice(); sync();
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  update(dt); rippleOff += (4 + 10 * wind()) * dt; render(); requestAnimationFrame(loop);
+}
+window.__proto = {step: (s, n = 1) => { for (let i = 0; i < n; i++) { update(s); rippleOff += (4 + 10 * wind()) * s; } render(); }, ui, storm, sync};
+requestAnimationFrame(loop);
+</script>
+</body></html>
