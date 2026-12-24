@@ -21,7 +21,11 @@
      92 lightning with thunder (Sound on), 78/93/96 grains, 94 the storm's shadow, 95 the gust (Push back), 96 surge tint,
      97 buried swirls, 105 to 107 rocks (light, gravel, drifted sand on the storm side).
      Views: Play (game size; drag to move the walker), Compare sand and Compare storm (all four side by side). Reduced motion: no
-     lightning, dust devils, ripple drift, dusk fade or front churn. Canvas 2D, not Phaser; nothing here is the game's code. -->
+     lightning, dust devils, ripple drift, dusk fade or front churn. Canvas 2D, not Phaser; nothing here is the game's code.
+     Round 2 (the author, 2026-12-24): the stone of B, the sand of C (P · Picked, the default), storm A. The sand's colour
+     changes less (round 1's level 5 is now the darkest, at level 10; levels 1 to 10). Thunder twice as long. Details on
+     every level's sand, random each run (New run). Dust devils turn with their arms trailing. The stand-in worm (not the
+     game's: that keeps its 10.6 look) casts one soft, faint shadow instead of one per segment. Compare sand shows T, B, C, P. -->
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Spice Run sand, rocks and storm</title>
 <meta name="claude:search" content="A throwaway prototype comparing looks for the sand, rocks and dust storm of a top-down desert game under one light source: today's flat look beside soft painted dunes, crested dunes and open flats, and three storms, by day, at dusk, at night and in a surge.">
@@ -40,7 +44,7 @@
 </style></head><body>
 <div id="bar">
   <button id="view"></button><button id="stormBtn"></button><button id="time"></button><button id="lv"></button>
-  <button id="wave"></button><button id="push">Push back</button><button id="sound">Sound</button><button id="still">Reduced motion</button>
+  <button id="wave"></button><button id="run">New run</button><button id="push">Push back</button><button id="sound">Sound</button><button id="still">Reduced motion</button>
   <div id="info"></div>
 </div>
 <div id="sw"><button id="prev">‹</button><span id="lab"></span><button id="fwd">›</button></div>
@@ -60,7 +64,7 @@ function vnoise(x, y, s) {
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 function fbm(x, y, s, o = 4) { let t = 0, a = 0.5, f = 1, n = 0; for (let k = 0; k < o; k++) { t += a * vnoise(x * f, y * f, s + k * 17); n += a; a *= 0.5; f *= 2; } return t / n; }
-const RUN_SEED = 20261224;
+let RUN_SEED = Math.floor(Math.random() * 1e9);
 
 /* ---------- colours (today's from scenes/look.js; the rest first guesses) ---------- */
 const COL = {
@@ -72,8 +76,8 @@ const COL = {
   // stone: cool greys, so rocks stay clearly unlike every sand colour
   stoneLit: [184, 180, 176], stone: [128, 124, 122], stoneDark: [62, 60, 64],
 };
-// the sand by level (79): pale gold, deep orange, red-brown, redder and darker deeper into the run
-const SAND_STOPS = [[1, [228, 198, 142]], [3, [222, 174, 106]], [5, [214, 142, 80]], [7, [192, 114, 68]], [10, [158, 86, 58]]];
+// the sand by level (79): pale gold to deep orange, a little darker each level; round 2: gentler, round 1's level 5 is the darkest (level 10)
+const SAND_STOPS = [[1, [228, 198, 142]], [4, [224, 180, 116]], [7, [220, 162, 96]], [10, [214, 142, 80]]];
 function sandPal(lv) {
   let base = SAND_STOPS[0][1];
   for (let i = 1; i < SAND_STOPS.length; i++) {
@@ -91,6 +95,7 @@ const SANDS = {
   A: {name: 'A · Rolling dunes', info: 'A: broad soft dunes lit from the top left; round boulders'},
   B: {name: 'B · Crested dunes', info: 'B: gentle slopes up to lit crests, steep shaded lee sides; sandstone ledges'},
   C: {name: 'C · Open flats', info: 'C: low swells and patches of lighter and darker sand; rubble clusters'},
+  P: {name: 'P · Picked', info: 'P (round 2, the author\'s picks): the open flats of C with the sandstone ledges of B'},
 };
 const STORMS = {
   T: {name: 'Today', info: 'storm today: stripes and a dark front line'},
@@ -100,11 +105,12 @@ const STORMS = {
 };
 const SK = Object.keys(SANDS);
 const q = new URLSearchParams(location.search);
-const ui = {sand: SK.includes(q.get('variant')) ? q.get('variant') : 'A', storm: SK.includes(q.get('storm')) ? q.get('storm') : 'A',
+const STK = Object.keys(STORMS);
+const ui = {sand: SK.includes(q.get('variant')) ? q.get('variant') : 'P', storm: STK.includes(q.get('storm')) ? q.get('storm') : 'A',
   view: ['play', 'sand', 'storm'].includes(q.get('view')) ? q.get('view') : 'play', time: ['day', 'dusk', 'night'].includes(q.get('time')) ? q.get('time') : 'day',
   lv: +q.get('lv') || 1, wave: ['auto', 'lull', 'surge'].includes(q.get('wave')) ? q.get('wave') : 'auto',
   sound: false, still: matchMedia('(prefers-reduced-motion: reduce)').matches};
-const LEVELS = [1, 3, 5, 7, 9];
+const LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 /* ---------- canvas ---------- */
 const cv = document.getElementById('c'), ctx = cv.getContext('2d'), bar = document.getElementById('bar');
@@ -172,11 +178,11 @@ function layout(lv) {
     const r = rnd(22, 38), x = rnd(50, F.w - 50), y = rnd(270, F.h - 70);
     if (rocks.every(o => Math.hypot(o.x - x, o.y - y) > o.r + r + 50)) rocks.push({x, y, r, seed: Math.floor(R() * 1e9)});
   }
-  const details = [], nd = 7 + Math.floor(lv / 3);
+  const details = [], nd = 6 + Math.floor(R() * 4) + Math.floor(lv / 4);
   for (let tries = 0; details.length < nd && tries < 300; tries++) {
     const x = rnd(20, F.w - 20), y = rnd(30, F.h - 20);
     if (rocks.some(o => Math.hypot(o.x - x, o.y - y) < o.r + 22)) continue;
-    const u = R(), kind = u < 0.2 + 0.05 * lv ? 'bones' : u < 0.45 + 0.04 * lv ? 'machine' : 'plant';
+    const u = R(), kind = u < 0.25 + 0.015 * lv ? 'bones' : u < 0.6 ? 'machine' : 'plant';
     details.push({x, y, kind, a: rnd(0, TAU), s: rnd(0.8, 1.3), seed: Math.floor(R() * 1e9)});
   }
   const glints = Array.from({length: 40}, () => ({x: rnd(4, F.w - 4), y: rnd(4, F.h - 4), s: rnd(0.6, 1.3)}));
@@ -233,18 +239,18 @@ function paintDetails(x0, lay, pal) {   // bones, half-buried machinery, dead pl
     const R = rng(d.seed), rnd = (a, b) => a + R() * (b - a);
     x.save(); x.translate(d.x, d.y); x.rotate(d.a); x.scale(d.s, d.s);
     if (d.kind === 'bones') {
-      x.strokeStyle = css([236, 226, 204], 0.18); x.lineWidth = 1.8;
+      x.strokeStyle = css(mix(pal.lit, [255, 255, 250], 0.4), 0.3); x.lineWidth = 2;
       x.beginPath(); x.moveTo(-12, 0); x.quadraticCurveTo(0, -2, 12, 0); x.stroke();
       for (let k = -2; k <= 2; k++) for (const sgn of [-1, 1]) { x.beginPath(); x.moveTo(k * 4, -0.5); x.quadraticCurveTo(k * 4 + 2, sgn * 5, k * 4 - 1, sgn * rnd(7, 9)); x.stroke(); }
-      x.fillStyle = css([236, 226, 204], 0.18); x.beginPath(); x.ellipse(15, 0, 3.5, 2.6, 0, 0, TAU); x.fill();
+      x.fillStyle = css(mix(pal.lit, [255, 255, 250], 0.4), 0.3); x.beginPath(); x.ellipse(15, 0, 3.5, 2.6, 0, 0, TAU); x.fill();
     } else if (d.kind === 'machine') {
-      const g = x.createLinearGradient(-8, -6, 8, 6); g.addColorStop(0, css([128, 96, 78], 0.38)); g.addColorStop(1, css([54, 40, 34], 0.38));
+      const g = x.createLinearGradient(-8, -6, 8, 6); g.addColorStop(0, css([128, 96, 78], 0.5)); g.addColorStop(1, css([54, 40, 34], 0.5));
       x.fillStyle = g; x.beginPath(); x.roundRect ? x.roundRect(-9, -5, 18, 10, 2) : x.rect(-9, -5, 18, 10); x.fill();
       x.fillStyle = css([70, 56, 48], 0.45); x.beginPath(); x.arc(4, -1, 2.5, 0, TAU); x.fill();
       const s = x.createRadialGradient(-6, 4, 0, -6, 4, 12); s.addColorStop(0, css(pal.lit, 0.95)); s.addColorStop(0.6, css(pal.base, 0.6)); s.addColorStop(1, css(pal.base, 0));
       x.fillStyle = s; x.fillRect(-20, -10, 30, 25);
     } else {
-      x.strokeStyle = css([104, 78, 54], 0.3); x.lineWidth = 1.1;
+      x.strokeStyle = css(mix(pal.shade, [60, 40, 26], 0.5), 0.5); x.lineWidth = 1.1;
       for (let k = 0; k < 6; k++) { const a = rnd(0, TAU), l = rnd(4, 7); x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.cos(a) * l, Math.sin(a) * l); x.lineTo(Math.cos(a + 0.4) * l * 1.3, Math.sin(a + 0.4) * l * 1.3); x.stroke(); }
     }
     x.restore();
@@ -358,7 +364,7 @@ function level(style, lv) {
   if (cache.has(key)) return cache.get(key);
   const lay = layout(lv), pal = sandPal(lv);
   const out = {lay, pal};
-  if (style !== 'T') { Object.assign(out, paintSand(style, lv, lay)); out.rocks = lay.rocks.map(o => paintRock(style, o, pal)); }
+  if (style !== 'T') { Object.assign(out, paintSand(style === 'P' ? 'C' : style, lv, lay)); out.rocks = lay.rocks.map(o => paintRock(style === 'P' ? 'B' : style, o, pal)); }
   else out.today = {dunes: Array.from({length: 14}, (_, i) => { const R = rng(lv * 100 + i); return {y: R(), a: 4 + R() * 10, f: 0.006 + R() * 0.01, p: R() * 6.28}; }),
     rocks: lay.rocks.map((o, i) => todayRock(o, lv, i))};
   cache.set(key, out);
@@ -461,11 +467,11 @@ function update(dt) {
 let ac = null;
 function thunder(x) {
   if (!ui.sound || !ac) return;
-  const now = ac.currentTime + 0.4 + Math.random() * 0.8, len = 3, buf = ac.createBuffer(1, ac.sampleRate * len, ac.sampleRate), d = buf.getChannelData(0);
+  const now = ac.currentTime + 0.4 + Math.random() * 0.8, len = 6, buf = ac.createBuffer(1, ac.sampleRate * len, ac.sampleRate), d = buf.getChannelData(0);
   let b = 0; for (let i = 0; i < d.length; i++) { b = 0.985 * b + 0.015 * (Math.random() * 2 - 1); d[i] = b * 6; }
   const src = ac.createBufferSource(); src.buffer = buf;
   const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(260, now); lp.frequency.exponentialRampToValueAtTime(90, now + len);
-  const g = ac.createGain(); g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.16, now + 0.35); g.gain.exponentialRampToValueAtTime(0.0001, now + len);
+  const g = ac.createGain(); g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.16, now + 0.5); g.gain.exponentialRampToValueAtTime(0.06, now + 2.5); g.gain.exponentialRampToValueAtTime(0.0001, now + len);
   const pan = ac.createStereoPanner ? ac.createStereoPanner() : null;
   let node = src.connect(lp).connect(g);
   if (pan) { pan.pan.value = (x / F.w * 2 - 1) * 0.8; node = node.connect(pan); }
@@ -493,7 +499,7 @@ function drawGround(x, sandK, lvl, dk) {
   }
   x.drawImage(lvl.sand, 0, 0, F.w, F.h);
   // ripples drifting with the wind (77): moving the texture, never drawn lines
-  const rip = ripples(), amt = {A: 0.11, B: 0.12, C: 0.08}[sandK];
+  const rip = ripples(), amt = {A: 0.11, B: 0.12, C: 0.08, P: 0.08}[sandK];
   x.save(); x.globalCompositeOperation = 'overlay'; x.globalAlpha = amt;
   const off = ui.still ? 0 : (rippleOff % 48);
   x.translate(0, off - 48); x.scale(0.5, 0.5); x.fillStyle = x.createPattern(rip, 'repeat'); x.fillRect(0, 0, F.w * 2, (F.h + 96) * 2);
@@ -557,7 +563,14 @@ function drawThings(x, dk) {
     if (d >= j * 5.5) { segs.push({...worm.pts[i], r: 13 * (1 - 0.6 * Math.pow(j / 15, 1.15))}); j++; }
   }
   const wl = mix(COL.wormLit, [84, 80, 112], night * 0.7), ws = mix(COL.wormShade, [22, 20, 36], night * 0.7);
-  for (const s of segs) { x.fillStyle = css([20, 10, 4], 0.12); x.beginPath(); x.ellipse(s.x + shadowLen * 0.7, s.y + shadowLen, s.r, s.r * 0.9, 0, 0, TAU); x.fill(); }
+  if (segs.length) {
+    if (!worm.sh || worm.shK !== KT) { [worm.sh, worm.shx] = mk(F.w, F.h); worm.shK = KT; }
+    const sx = worm.shx; sx.save(); sx.setTransform(1, 0, 0, 1, 0, 0); sx.clearRect(0, 0, worm.sh.width, worm.sh.height); sx.restore();
+    sx.save(); sx.shadowColor = '#000'; sx.shadowBlur = 5 * KT; sx.shadowOffsetX = F.w * KT; sx.translate(-F.w, 0); sx.fillStyle = '#000'; sx.beginPath();
+    for (const s of segs) { sx.moveTo(s.x + s.r, s.y); sx.arc(s.x, s.y, s.r * 0.95, 0, TAU); }
+    sx.fill(); sx.restore();
+    x.globalAlpha = 0.16 * (1 - 0.4 * night); x.drawImage(worm.sh, shadowLen * 0.7, shadowLen, F.w, F.h); x.globalAlpha = 1;
+  }
   const bil = billow(wl, mix(wl, ws, 0.45), ws);
   for (let i = segs.length - 1; i >= 0; i--) { const s = segs[i]; x.drawImage(bil, s.x - s.r * 1.15, s.y - s.r * 1.15, s.r * 2.3, s.r * 2.3); }
   if (segs.length) for (const r0 of worm.rings) {
@@ -581,7 +594,7 @@ function drawDevils(x, lvl) {
   for (const d of devils) {
     const fade = clamp(d.age / 1.2) * clamp((F.h + 30 - d.y) / 60), img = soft(pale);
     for (let i = 0; i < 12; i++) {
-      const a = d.spin + i * 0.8, r = 2 + i * 1.4;
+      const a = d.spin * (1 - i * 0.04) - i * 0.55, r = 2 + i * 1.4;
       x.globalAlpha = (0.22 - i * 0.012) * fade;
       const s = 7 + i * 1.3;
       x.drawImage(img, d.x + Math.cos(a) * r - s / 2, d.y + Math.sin(a) * r * 0.85 - s / 2, s, s);
@@ -738,7 +751,7 @@ function render() {
   if (ui.view === 'play') playView = cell(ui.sand, ui.storm, 0, 0, W, H);
   else {
     const pw = W / 2, ph = (H - 56) / 2;
-    SK.forEach((k, i) => {
+    (ui.view === 'sand' ? ['T', 'B', 'C', 'P'] : STK).forEach((k, i) => {
       const px = (i % 2) * pw, py = Math.floor(i / 2) * ph;
       if (ui.view === 'sand') cell(k, ui.storm, px, py, pw, ph, SANDS[k].name);
       else cell(ui.sand, k, px, py, pw, ph, STORMS[k].name);
@@ -767,11 +780,12 @@ function sync() {
 }
 const next = (arr, v, d = 1) => arr[(arr.indexOf(v) + d + arr.length) % arr.length];
 $('view').onclick = () => { ui.view = next(['play', 'sand', 'storm'], ui.view); sync(); };
-$('stormBtn').onclick = () => { ui.storm = next(SK, ui.storm); sync(); };
+$('stormBtn').onclick = () => { ui.storm = next(STK, ui.storm); sync(); };
 $('time').onclick = () => { ui.time = next(['day', 'dusk', 'night'], ui.time); duskT = 0; sync(); };
 $('lv').onclick = () => { ui.lv = next(LEVELS, ui.lv); grains = []; devils = []; resetSpice(); sync(); };   // grains swept away at a new level
 $('wave').onclick = () => { ui.wave = next(['auto', 'lull', 'surge'], ui.wave); sync(); };
 $('push').onclick = () => pushBack();
+$('run').onclick = () => { RUN_SEED = Math.floor(Math.random() * 1e9); cache.clear(); grains = []; devils = []; resetSpice(); };
 $('sound').onclick = () => { ui.sound = !ui.sound; if (ui.sound && !ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac && ac.state === 'suspended') ac.resume(); sync(); };
 $('still').onclick = () => { ui.still = !ui.still; sync(); };
 const cycle = d => { ui.sand = next(SK, ui.sand, d); sync(); };
