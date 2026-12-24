@@ -294,11 +294,6 @@ function streak(pool, pts, every, w, c, a, ox = 0, oy = 0) {
   }
 }
 
-/* The sand's colours by day and at night (dark: how far night has fallen), and the sand's own colour under the night. */
-function sands(dark) {
-  return {lit: mix(COL.sandLit, COL.sandLitNight, dark), shade: mix(COL.sandShade, COL.sandShadeNight, dark), ground: mix(COL.sand, COL.night, 0.88 * dark)};
-}
-
 /* The tint that turns the worm's brown (the colour its segment was painted in) into colour c: a tint only scales, so c must be no
    lighter than the brown, as a hunting head (darker) and the night's faintness on the dark night sand are. */
 function tintTo(c) {
@@ -323,8 +318,8 @@ export function wormSeen(k, segs, hump) {
 /* What lies on the sand under a worm, from the pool under the worms: the furrow (65), the hole it dives into (68), the crater it
    bursts out of (67), and, under the sand, the borderless hump every waveEvery seconds with grains trickling off it (69). Returns
    whether the hump shows. */
-export function drawGround(pool, k, w, s, L, dark, still) {
-  const t = s.t, R = s.tuning.wormR, sd = sands(dark), nf = 1 - L.nightFaint * dark;
+export function drawGround(pool, k, w, s, L, li, still) {
+  const t = s.t, R = s.tuning.wormR, sd = li.sand, dark = li.dark, nf = 1 - L.nightFaint * dark;
   // the furrow: churned sand along where it went, fading
   const fade = i => 1 - (t - k.furrow[i].t) / L.furrowLife;
   streak(pool, k.furrow, 6, () => 9, sd.lit, i => 0.2 * fade(i) * nf);
@@ -364,15 +359,16 @@ export function drawGround(pool, k, w, s, L, dark, still) {
 
 /* The rings round its head (the author's playtest: soft, faint, half see-through), from the pool under the worms: one slow ring
    while it roams, three faster, a little stronger, while it hunts, fading as it starts to sink and none while it is under or coming
-   up; stuck in the water, splashing rings of water. c: the rings' colour (ink by day, pale at night). */
-export function drawRings(pool, w, s, dark, c) {
-  const C = s.tuning, R = C.wormR, t = s.t, hunt = w.state === 'hunt';
+   up; stuck in the water, splashing rings of water. li: the light (light.js); c: the rings' colour (ink by
+   day, pale at night). */
+export function drawRings(pool, w, s, li, c) {
+  const C = s.tuning, R = C.wormR, t = s.t, hunt = w.state === 'hunt', dark = li.dark;
   if (w.stuck > 0) {
     for (let r = 0; r < 3; r++) { const ph = (t * 3 + r / 3) % 1; ring(pool, w.x, w.y, R + ph * 22, COL.waterHi, (1 - ph) * 0.35); }
     return;
   }
   if (w.dive === 'rise' || w.dive === 'under') return;
-  const vis = w.dive === 'up' ? 1 : Math.max(0, w.diveT / C.diveSink), col = dark > 0.5 ? c : mix(c, COL.sand, 0.35), n = hunt ? 3 : 1;
+  const vis = w.dive === 'up' ? 1 : Math.max(0, w.diveT / C.diveSink), col = dark > 0.5 ? c : mix(c, li.sand.ground, 0.35), n = hunt ? 3 : 1;
   for (let r = 0; r < n; r++) {
     const ph = (t * (hunt ? 2.4 : 1.5) + r / n) % 1;
     ring(pool, w.x, w.y, R + 3 + ph * 26, col, (1 - ph) * (hunt ? 0.28 : 0.2) * vis);
@@ -382,9 +378,9 @@ export function drawRings(pool, w, s, dark, c) {
 /* Coming up (the author's playtest: soft, like the hump), from the pool under the worms: a mound of sand swells and trembles where
    it will burst out, grains running down it, and a ring of soft puffs of churned sand closes in on it (the warning of where it comes
    up). c: the rings' colour. */
-export function drawRise(pool, w, s, L, dark, still, c) {
+export function drawRise(pool, w, s, L, li, still, c) {
   if (w.dive !== 'rise') return;
-  const C = s.tuning, R = C.wormR, t = s.t, q = 1 - Math.max(0, w.diveT) / C.surfaceWarn, sd = sands(dark), nf = 1 - L.nightFaint * dark;
+  const C = s.tuning, R = C.wormR, t = s.t, q = 1 - Math.max(0, w.diveT) / C.surfaceWarn, sd = li.sand, dark = li.dark, nf = 1 - L.nightFaint * dark;
   const x = w.rx + (still ? 0 : Math.sin(t * 34) * 0.7 * q), y = w.ry, r = R * (0.5 + q);
   const hl = mix(sd.lit, dark > 0.5 ? COL.ringNight : COL.humpHi, 0.4);
   glow(pool, x + r * 0.22, y + r * 0.3, r * 1.15, sd.shade, 0.8 * q);
@@ -406,11 +402,11 @@ const emerged = (k, t, L) => clamp((t - k.surfacedAt) / L.emerge);
 
 /* The body behind the head (63), from the pool under the worms: sand banked along it and its soft shadow, a hunting worm's bow
    wave ahead (66), the segments from the tail to the head (their lit sides line up into the stripe along its back), then the ring
-   ridges across them. dark: night. Returns the segments drawn (none while it is under, once it has slid in), the head first. */
-export function drawBody(pool, k, w, s, L, dark, still) {
+   ridges across them. li: the light (light.js). Returns the segments drawn (none while it is under, once it has slid in), the head first. */
+export function drawBody(pool, k, w, s, L, li, still) {
   const C = s.tuning, R = C.wormR, t = s.t, vis = visible(k, w, C);
   if (vis <= 0) return [];
-  const segs = segments(k, w, s, L, still), sd = sands(dark), nf = 1 - L.nightFaint * dark;
+  const segs = segments(k, w, s, L, still), sd = li.sand, nf = 1 - L.nightFaint * li.dark;
   if (!segs.length) return segs;
   const e = emerged(k, t, L);
   for (const p of segs) p.r *= (p.j === 0 ? 0.55 + 0.45 * e : 1) * (k.sweep ? clamp(p.d / R, 0.35, 1) : 1);
@@ -433,10 +429,10 @@ export function drawBody(pool, k, w, s, L, dark, still) {
    hunts, 71) and the mouth with rings of teeth, wider and glowing orange inside while it hunts (64, 71), as faint as the body at
    night; and its soft shadow, from the pool under the worms. op: the ride's flicker, shake: how far it thrashes sideways. Returns
    where the head was drawn and its radius (for the ridden worm's rim), or null. */
-export function drawHead(lo, hi, k, w, s, segs, L, dark, {op = 1, shake = 0} = {}) {
+export function drawHead(lo, hi, k, w, s, segs, L, li, {op = 1, shake = 0} = {}) {
   const head = segs[0];
   if (!head || head.j !== 0) return null;
-  const t = s.t, vis = visible(k, w, s.tuning), nf = 1 - L.nightFaint * dark, sd = sands(dark), hunt = w.state === 'hunt';
+  const t = s.t, vis = visible(k, w, s.tuning), nf = 1 - L.nightFaint * li.dark, sd = li.sand, hunt = w.state === 'hunt';
   const x = head.x + shake, y = head.y, r = head.r, e = emerged(k, t, L), sk = 1 + 1.6 * (1 - e), size = BOX / DISC * r;
   const dir = k.sweep ? head.dir : w.dir, base = hunt ? COL.wormHunt : COL.worm;
   glow(lo, x + SHADOW.x * sk, y + SHADOW.y * sk, r * 1.3, COL.figShadow, 0.3 * vis * nf);
@@ -449,8 +445,8 @@ export function drawHead(lo, hi, k, w, s, segs, L, dark, {op = 1, shake = 0} = {
 
 /* The flying bits, from the pool over the rings: pouring sand and grains (sand, the grains with a faint shadow), spray (water) and
    the flash (steel) as soft dots; the sparks are short steel strokes on g. */
-export function drawBits(pool, g, bits, dark, L) {
-  const lit = sands(dark).lit, nf = 1 - L.nightFaint * dark;
+export function drawBits(pool, g, bits, li, L) {
+  const lit = li.sand.lit, nf = 1 - L.nightFaint * li.dark;
   for (const p of bits) {
     if (p.k === 'grain') {
       glow(pool, p.x + p.z * 0.25, p.y + p.z * 0.35, 2, COL.figShadow, 0.25);

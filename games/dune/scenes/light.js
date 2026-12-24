@@ -1,0 +1,71 @@
+/* Spice Run: the one light source for the whole world (README 10.7), worked out each frame and read by the sand, the footprints and
+   puffs, the worms (the sand they bank up, churn and throw), the rocks, the figure's night colours and the rings, instead of each
+   mixing its own day and night colours.
+   - The light stays fixed at the top left, for the sun by day and the moon at night (shadows fall to the lower right).
+   - The level's sand colour (SAND in look.js) gives the sand's base, lit and shaded colours.
+   - Night is a tint of the sand and what lies on it (multiplied, as the sand image's tint is): it fades in at the start of a level,
+     through dusk (DUSK: orange, then violet, then night blue), never mid-level; at once with reduced motion.
+   - One wind, blowing from the storm (the top) down the field, its strength following the storm's gale (storm.js); the sand's
+     ripples drift with it (none with reduced motion).
+   Later builds route the storm's shadow (94) and the surge tint (96) through here too. Phaser is never imported; lightAt() and
+   sandPalette() are pure, lightLook() follows a run frame by frame on the run's own time (state.t), as storm.js does. */
+import {COL, SAND, DUSK, mix} from './look.js';
+
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const smooth = (a, b, x) => { const f = clamp((x - a) / (b - a)); return f * f * (3 - 2 * f); };
+const ch = (c, s) => (c >> s) & 255;
+
+/* Colour c in light of colour t: each channel multiplied, as a Phaser tint multiplies an image. */
+export function inLight(c, t) {
+  const m = s => Math.round(ch(c, s) * ch(t, s) / 255);
+  return (m(16) << 16) | (m(8) << 8) | m(0);
+}
+
+/* The level's sand: its base colour, mixed between the stops of SAND (the last stop's past level 10), and its lit and shaded sides. */
+export function sandPalette(level) {
+  const lv = clamp(level, SAND[0][0], SAND[SAND.length - 1][0]);
+  let base = SAND[0][1];
+  for (let i = 1; i < SAND.length; i++) {
+    const [l0, c0] = SAND[i - 1], [l1, c1] = SAND[i];
+    if (lv <= l1) { base = mix(c0, c1, (lv - l0) / (l1 - l0)); break; }
+  }
+  return {base, lit: mix(base, COL.sandLight, 0.5), shade: mix(mix(base, COL.sandDeep, 0.5), COL.sandCool, 0.12)};
+}
+
+/* The light's colour as night falls (p: 0 day, 1 night): white, through dusk's orange and violet, to night blue. */
+export function duskTint(p) {
+  const f = clamp(p) * (DUSK.length - 1), i = Math.min(DUSK.length - 2, Math.floor(f));
+  return mix(DUSK[i], DUSK[i + 1], f - i);
+}
+
+/* The light for a level, p of the way into night, with the storm's gale (0 calm to 1 surging); L: the look values (tuning.js).
+   dark (0 day, 1 night) comes late in the fade, once the dusk colours have passed, and is what the night colours of the figure,
+   the worms' faintness, the rings and the HUD follow. sand: the sand's colours in this light. wind: the direction it blows (a
+   unit vector, down the field) and its strength (0 to 1). */
+export function lightAt(level, p, gale, L) {
+  const pal = sandPalette(level), tint = duskTint(p), n = Math.hypot(L.windLean, 1);
+  return {
+    level, pal, p, tint, dark: smooth(L.duskDark, 1, p),
+    sand: {ground: inLight(pal.base, tint), lit: inLight(pal.lit, tint), shade: inLight(pal.shade, tint)},
+    wind: {x: L.windLean / n, y: 1 / n, strength: L.windCalm + (1 - L.windCalm) * clamp(gale)},
+  };
+}
+
+/* Follows a run (once a frame): night's fade toward the level's day or night (at once with reduced motion, and from day at a new
+   run), and how far the ripples have drifted with the wind (units along it; not with reduced motion). */
+export function lightLook(L) {
+  let t = null, p = 0, drift = 0;
+  return {
+    /* s: the state; night: whether its level is played at night; gale: the storm's (storm.js); still: reduced motion. */
+    update(s, night, gale, still) {
+      const want = night ? 1 : 0, fresh = t === null || s.t < t, dt = fresh ? 0 : s.t - t;
+      if (fresh) { p = 0; drift = 0; }
+      t = s.t;
+      p = still ? want : want > p ? Math.min(want, p + dt / L.nightFade) : Math.max(want, p - dt / L.nightFade);
+      const li = lightAt(s.level, p, gale, L);
+      if (!still) drift += (L.driftCalm + L.driftWind * li.wind.strength) * dt;
+      li.drift = drift;
+      return li;
+    },
+  };
+}

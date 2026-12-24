@@ -9,8 +9,13 @@ export const COL = {
   // rich patch pieces: a brighter, hotter orange with a pale gold glow
   rich: rgb(255, 128, 24), richHi: rgb(255, 232, 150), worm: rgb(92, 60, 34), storm: rgb(120, 84, 52), stormLine: rgb(236, 214, 176),
   meter: rgb(60, 40, 22), quiet: rgb(244, 236, 218), gold: rgb(255, 196, 120),
-  // night: the sand darkens (drawn under everything else), dune lines and the worm's rings turn pale, the HUD text turns light
-  night: rgb(40, 38, 62), duneNight: rgb(104, 98, 132), ringNight: rgb(236, 222, 190), hudNight: rgb(244, 236, 218),
+  // the sand's lit and shaded sides are worked out from the level's colour (SAND below, scenes/light.js) toward these: a pale
+  // sunlit cream, a deep warm brown and a touch of cool violet in the shade; the details painted into it (README 10.7, idea 80):
+  // bones a little paler than the sand, half-buried machinery (rusty iron, its dark shade and a bolt) and dry plants darker
+  sandLight: rgb(255, 246, 228), sandDeep: rgb(70, 36, 24), sandCool: rgb(80, 60, 90),
+  bone: rgb(255, 255, 250), rust: rgb(128, 96, 78), rustShade: rgb(54, 40, 34), bolt: rgb(70, 56, 48), stem: rgb(60, 40, 26),
+  // night: the worm's rings turn pale, the HUD text turns light (the sand itself is tinted by the light, DUSK below)
+  ringNight: rgb(236, 222, 190), hudNight: rgb(244, 236, 218),
   // rocks: grey stone with a dark edge by day; at night darker stone with a pale edge, so they stay unlike the sand
   rock: rgb(128, 114, 104), rockHi: rgb(164, 150, 136), rockNight: rgb(86, 84, 104), rockHiNight: rgb(118, 116, 140), rockEdgeNight: rgb(214, 206, 226),
   // water: a clear blue with a pale rim, bright against the sand by day and at night
@@ -25,16 +30,34 @@ export const COL = {
   cloak: rgb(176, 168, 156), cloakShade: rgb(92, 84, 76), cloakLit: rgb(220, 214, 204), hem: rgb(138, 128, 116), face: rgb(34, 26, 20),
   cloakNight: rgb(112, 116, 142), cloakShadeNight: rgb(46, 46, 68), cloakLitNight: rgb(178, 188, 216), hemNight: rgb(84, 86, 112),
   faceNight: rgb(20, 18, 32), moon: rgb(206, 220, 255),
-  // footprints: the dent and its lit lip, by day and on the night sand; the puffs of sand kicked up at a run
-  // (puffHi: the lit side of a puff), and the figure's shadow cast on the sand
-  dent: rgb(170, 134, 88), lip: rgb(238, 214, 168), dentNight: rgb(26, 24, 44), lipNight: rgb(84, 80, 112), puff: rgb(232, 206, 158),
+  // footprints and the puffs of sand kicked up at a run take the sand's own colours from the light (scenes/light.js); puffHi: the
+  // lit side of a puff; the figure's shadow cast on the sand
   puffHi: rgb(255, 255, 255), figShadow: rgb(20, 10, 4),
   // the worm (README 10.6): its body lit and in shade, its head while it hunts, the mouth, the glow inside it while it hunts, the
-  // teeth; the sand it banks up, churns and throws, lit and in shade, by day and at night, and the hump's lit side by day
+  // teeth (the sand it banks up, churns and throws takes the sand's colours from the light), and the hump's lit side by day
   wormLit: rgb(156, 112, 70), wormShade: rgb(48, 30, 16), wormHunt: rgb(62, 38, 22), mouth: rgb(30, 16, 10), glow: rgb(255, 120, 30),
-  tooth: rgb(238, 226, 200), sandLit: rgb(240, 214, 168), sandShade: rgb(168, 128, 80), sandLitNight: rgb(92, 88, 120),
-  sandShadeNight: rgb(26, 24, 42), humpHi: rgb(255, 245, 225),
+  tooth: rgb(238, 226, 200), humpHi: rgb(255, 245, 225),
 };
+
+/* The sand's colour by level (README 10.7, idea 79 with 144): warm colours only, a little darker each level, from pale gold at
+   level 1 to deep orange at level 10 and on; between two stops the colour is mixed. From the author's prototype (round 2). */
+export const SAND = [[1, rgb(228, 198, 142)], [4, rgb(224, 180, 116)], [7, rgb(220, 162, 96)], [10, rgb(214, 142, 80)]];
+
+/* The light's colour (README 10.7, ideas 86 and 88): by day white, then through dusk (orange, violet) to the night's blue. The
+   sand and what lies on it are tinted by it (multiplied), never the player, the spice, the rings or the HUD. */
+export const DUSK = [rgb(255, 255, 255), rgb(255, 176, 118), rgb(178, 128, 186), rgb(80, 86, 142)];
+
+/* The scenes' own seeded randomness (mulberry32), apart from the simulation's streams: looks never change a rule. */
+export function looks(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
 /* Colour a to b by f (0 to 1). */
 export function mix(a, b, f) {

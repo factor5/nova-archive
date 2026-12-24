@@ -296,6 +296,41 @@ Given(/^level (\d+) is played (at night|by day)$/, async ({ env }, n, when) => {
   ok(s.night === (when === 'at night'), s);
 });
 
+// the light and the sand (README 10.7): only that each level shows its own sand, night turns it dark and day does not, details
+// lie on it and the ripples drift (never with reduced motion), never the colours, timings or how many details.
+// __gameState().look.light is what the world drew in the last frame.
+Given(/^the sand shows level (\d+)'s colour with details, (by day|and night falls on it)$/, async ({ env }, n, when) => {
+  const level = Number(n), s = await state(env), l = s.look.light;
+  ok(alive(s) && !onCard(s) && s.level === level && l.level === level && l.details > 0, l);
+  if (env.sands) ok(!env.sands.includes(l.sand), env.sands, l);   // a colour of its own, unlike the levels before it
+  env.sands = [...(env.sands || []), l.sand];
+  // after a night level the day comes back with the same fade, so wait for it either way
+  await until(env, 's.look.light.dark === a', when === 'by day' ? 0 : 1);
+});
+
+Given(/^the sand's ripples drift with the wind$/, async ({ env }) => {
+  const l = (await state(env)).look.light;
+  ok(l.wind.y > 0, l);   // from the storm at the top, down the field
+  await until(env, 's.look.light.drift > a', l.drift);
+});
+
+// the shell reads it as a run starts; the test browser prefers reduced motion unless told otherwise
+Given(/^the device prefers reduced motion$/, async ({ env }) => { await env.page.emulateMedia({ reducedMotion: 'reduce' }); });
+Given(/^motion is allowed$/, async ({ env }) => { await env.page.emulateMedia({ reducedMotion: 'no-preference' }); });
+
+Given(/^the sand is dark from the start of level (\d+)$/, async ({ env }, n) => {
+  // read at the start: with reduced motion no dusk fade, so the very first frames of play are already dark
+  const s = await state(env), l = s.look.light;
+  ok(alive(s) && s.level === Number(n) && l.level === Number(n) && l.dark === 1, s.t, l);
+});
+
+Given(/^the sand's ripples never drift$/, async ({ env }) => {
+  const t0 = (await state(env)).t;
+  await until(env, 's.t > a', t0 + 2);
+  const l = (await state(env)).look.light;
+  ok(l.drift === 0 && l.wind.strength > 0, l);
+});
+
 // the card is HTML in the game's layer (README 12.6): what it names comes from the page
 Given(/^the vision card names "([^"]+)"$/, async ({ env }, t) => {
   const s = await state(env);
