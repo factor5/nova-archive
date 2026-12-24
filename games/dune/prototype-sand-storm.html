@@ -31,7 +31,9 @@
      in game", like the game's banked sand), or half-buried (only arches of its back break the sand, the worm prototype's C).
      Round 4 (the author): the banks much smaller and close to the sand's colour (round its head too); arching very rarely
      (one hump rolls from head to tail every 9 to 17 s; Arches: rare or off); the long dark trail behind it (the trough)
-     short and faint. -->
+     short and faint.
+     Round 5 (the author: still looks planted on top; maybe the segmented banks or the shadow): drawn as sinking in, the body's
+     flanks fade into the sand through one continuous mask along its spine, the banks are two continuous ridges, no shadow. -->
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Spice Run sand, rocks and storm</title>
 <meta name="claude:search" content="A throwaway prototype comparing looks for the sand, rocks and dust storm of a top-down desert game under one light source: today's flat look beside soft painted dunes, crested dunes and open flats, and three storms, by day, at dusk, at night and in a surge.">
@@ -587,6 +589,13 @@ function segTex(lit, mid, shade) {
   x.fillStyle = g; x.beginPath(); x.arc(h, h, h - 1, 0, TAU); x.fill();
   return (soft.c[key] = c);
 }
+function maskTex() {     // solid in the middle, fading to nothing over the outer third: a soft-edged disc for masks
+  if (soft.c.mask) return soft.c.mask;
+  const size = 64, h = size / 2, c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d');
+  const g = x.createRadialGradient(h, h, 0, h, h, h); g.addColorStop(0, '#fff'); g.addColorStop(0.55, '#fff'); g.addColorStop(0.8, 'rgba(255,255,255,0.45)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, size, size);
+  return (soft.c.mask = c);
+}
 function drawWorm(x, dk, pal, ring) {
   const night = dk.dark, tint = tintAt(dk.p), lightOf = c => c.map((v, i) => Math.round(v * tint[i] / 255));
   const segs = [];
@@ -616,26 +625,31 @@ function drawWorm(x, dk, pal, ring) {
     const pos = (t - worm.arch) / 1.8 * (tail.d + 20) - 10, u = (d - pos) / 13;
     return Math.abs(u) < 1 ? 0.5 + 0.5 * Math.cos(u * Math.PI) : 0;
   };
-  // small banks along the flanks, the lit one on the top-left side
-  const bank = (k, al, out) => {
-    for (const p of segs) {
-      for (const side of [-1, 1]) {
-        const nx = Math.cos(p.dir + side * Math.PI / 2), ny = Math.sin(p.dir + side * Math.PI / 2), lit = nx * -0.6 + ny * -0.8 > 0;
-        const r = p.r * k, cx = p.x + nx * p.r * out, cy = p.y + ny * p.r * out;
-        x.globalAlpha = al; x.drawImage(lit ? litBlob : shadeBlob, cx - r, cy - r, r * 2, r * 2);
-      }
-    }
-  };
-  bank(0.55, 0.6, 0.85);
+  // round 5: drawn as sinking in. The body goes into its own canvas and is cut by one continuous soft mask along its spine, so
+  // its flanks fade into the sand and only its back shows clearly (no round silhouette sitting on top); the banks are two
+  // continuous ridges (one mask each, then one colour), not a row of blobs; no shadow, except a faint one under a rising arch.
+  if (!worm.cv || worm.cvK !== KT) { worm.cv = ['b', 'm', 'l', 's'].map(() => mk(F.w, F.h)); worm.cvK = KT; }
+  const [[bc, bx], [mc, mx2], [lc, lx], [sc, sx]] = worm.cv;
+  for (const [c, cx] of worm.cv) { cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = 1; cx.clearRect(0, 0, c.width, c.height); cx.restore(); }
+  const core = maskTex();
   const wl = mix(COL.wormLit, [84, 80, 112], night * 0.7), ws = mix(COL.wormShade, [22, 20, 36], night * 0.7);
-  const tex = segTex(wl, mix(wl, ws, 0.5), ws);
+  const tex = segTex(mix(wl, [235, 205, 165], 0.15), mix(wl, ws, 0.3), mix(ws, wl, 0.2));
   for (let i = segs.length - 1; i >= 0; i--) {
-    const p = segs[i], v = archAt(p.d), r = p.r * (0.8 + 0.22 * v);
-    if (v > 0.05) { x.globalAlpha = 0.12 * v; x.fillStyle = '#140a04'; x.beginPath(); x.arc(p.x + 3 * v, p.y + 4 * v, r, 0, TAU); x.fill(); }
-    x.globalAlpha = 1; x.drawImage(tex, p.x - r, p.y - r, r * 2, r * 2);
+    const p = segs[i], v = archAt(p.d), r = p.r * (1.05 + 0.15 * v), m = p.r * (1.12 + 0.2 * v);
+    bx.drawImage(tex, p.x - r, p.y - r, r * 2, r * 2);
+    mx2.drawImage(core, p.x - m, p.y - m, m * 2, m * 2);
+    if (v > 0.05) { x.globalAlpha = 0.1 * v; x.drawImage(troughBlob, p.x + 3 * v - r, p.y + 4 * v - r, r * 2, r * 2); }
+    for (const side of [-1, 1]) {
+      const nx = Math.cos(p.dir + side * Math.PI / 2), ny = Math.sin(p.dir + side * Math.PI / 2), lit = nx * -0.6 + ny * -0.8 > 0;
+      const br = p.r * 0.42 * (1 - 0.6 * v), cx = p.x + nx * p.r * 0.98, cy = p.y + ny * p.r * 0.98;
+      (lit ? lx : sx).drawImage(core, cx - br, cy - br, br * 2, br * 2);
+    }
   }
-  bank(0.32, 0.55, 0.78);    // a little sand spilling over the flanks, so the body sits in the sand
   x.globalAlpha = 1;
+  bx.save(); bx.setTransform(1, 0, 0, 1, 0, 0); bx.globalCompositeOperation = 'destination-in'; bx.drawImage(mc, 0, 0); bx.restore();
+  for (const [cx, col] of [[lx, sandLit], [sx, sandShade]]) { cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalCompositeOperation = 'source-in'; cx.fillStyle = css(col); cx.fillRect(0, 0, lc.width, lc.height); cx.restore(); }
+  x.drawImage(bc, 0, 0, F.w, F.h);
+  x.globalAlpha = 0.7; x.drawImage(lc, 0, 0, F.w, F.h); x.drawImage(sc, 0, 0, F.w, F.h); x.globalAlpha = 1;
   // the mouth at the head's front, and the rings (their own colour)
   const h = segs[0], mx = h.x + Math.cos(h.dir) * h.r * 0.35, my = h.y + Math.sin(h.dir) * h.r * 0.35;
   const mg = x.createRadialGradient(mx, my, 0, mx, my, h.r * 0.45); mg.addColorStop(0, css([30, 16, 10], 0.95)); mg.addColorStop(0.8, css([30, 16, 10], 0.8)); mg.addColorStop(1, css([30, 16, 10], 0));
