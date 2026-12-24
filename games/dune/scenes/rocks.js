@@ -6,7 +6,7 @@
    - its shadow (105): the silhouette in black, blurred, which the world lays to the lower right, longer by day, shorter, softer and
      fainter at night (light.js shadow);
    - its moonlit rim (88): the pale top-left edge of the silhouette, which the world lays over it as night falls.
-   The world tints the rock and its shadow with the light, as it tints the sand. rockOutline() is pure; paintRock() needs a Canvas 2D
+   The world tints the rock with the light, as it tints the sand. rockOutline() is pure; paintRock() needs a Canvas 2D
    context. */
 import {COL, looks, mix} from './look.js';
 
@@ -44,9 +44,9 @@ function trace(x, pts, rr, dx = 0, dy = 0) {
 }
 
 /* Paint rock o ({x, y, r}, the i-th of the level) into three cleared canvases of ROCK_BOX * r units a side, k pixels a unit, its
-   middle at their middle: img (the rock), shadow and rim. pal: the level's sand in day colours (light.js sandPalette); night:
-   whether the level is played at night (the shadow's blur is softer then); L: the look values (tuning.js). */
-export function paintRock({img, shadow, rim}, o, {seed, level, i, k, pal, night, L}) {
+   middle at their middle: img (the rock), shadow and rim. pal: the level's sand in day colours (light.js sandPalette); L: the
+   look values (tuning.js). */
+export function paintRock({img, shadow, rim}, o, {seed, level, i, k, pal, L}) {
   const r = o.r, c0 = r * ROCK_BOX / 2, pts = rockOutline(seed, level, i, r), R = looks(rockSeed(seed, level, i) + 3);
   // the side wall's height, and the top face moved up and left by half of it so the rock as seen stays centred on o
   const hgt = r * 0.32, ox = -hgt * 0.45 / 2, oy = -hgt / 2;
@@ -83,10 +83,10 @@ export function paintRock({img, shadow, rim}, o, {seed, level, i, k, pal, night,
   }
   img.restore();
   // the shadow: the silhouette from the foot of its wall, in black, blurred (drawn far off the canvas so only its shadow lands,
-  // which blurs on every browser); softer on a night level
+  // which blurs on every browser)
   const far = r * ROCK_BOX * 2;
   shadow.save();
-  shadow.shadowColor = '#000'; shadow.shadowBlur = r * L.rockBlur * (night ? L.shadowSoft : 1) * k; shadow.shadowOffsetX = far * k;
+  shadow.shadowColor = '#000'; shadow.shadowBlur = r * L.rockBlur * k; shadow.shadowOffsetX = far * k;
   shadow.fillStyle = '#000'; shape(shadow, r * 0.14 - far, r * 0.3); shadow.fill();
   shadow.restore();
   // the moonlit rim: the silhouette in moonlight, less itself moved toward the lower right, so only its top-left edge stays,

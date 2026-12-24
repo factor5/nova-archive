@@ -219,11 +219,16 @@ export function worldScene(Phaser, view) {
       this.drawStorm(this.top, s);
     }
 
-    /* A canvas texture under key, made afresh at w x h pixels (the image showing it let go of first). */
-    canvasTex(key, w, h, img) {
-      img.setTexture('__WHITE');
+    /* A canvas texture under key, made afresh at w x h pixels (any image showing it must have let go of it first). */
+    newCanvas(key, w, h) {
       if (this.textures.exists(key)) this.textures.remove(key);
       return this.textures.createCanvas(key, Math.max(1, Math.ceil(w)), Math.max(1, Math.ceil(h)));
+    }
+
+    /* The same for the texture an image shows: the image lets go of it first. */
+    canvasTex(key, w, h, img) {
+      img.setTexture('__WHITE');
+      return this.newCanvas(key, w, h);
     }
 
     /* The sand (sand.js): the level's texture and its moonlight, painted again only for a new level, a new size of the field
@@ -271,16 +276,12 @@ export function worldScene(Phaser, view) {
         for (const key of r.keys) if (this.textures.exists(key)) this.textures.remove(key);
       }
       this.rockLayer.removeAll();
-      const night = S.night(s);
       this.rocks = s.rocks.map((o, i) => {
-        const S2 = o.r * ROCK_BOX, px = S2 * k, keys = ['img', 'shadow', 'rim'].map(p => `dune-rock-${this.n}-${i}-${p}`);
-        const [ti, ts, tr] = keys.map(key => {
-          if (this.textures.exists(key)) this.textures.remove(key);
-          return this.textures.createCanvas(key, Math.ceil(px), Math.ceil(px));
-        });
-        paintRock({img: ti.context, shadow: ts.context, rim: tr.context}, o, {seed: view.seed, level: s.level, i, k, pal: li.pal, night, L: LOOK});
-        for (const t of [ti, ts, tr]) t.refresh();
-        const at = (key, blend) => this.add.image(o.x, o.y, key).setDisplaySize(S2, S2).setBlendMode(blend);
+        const size = o.r * ROCK_BOX, keys = ['img', 'shadow', 'rim'].map(p => `dune-rock-${this.n}-${i}-${p}`);
+        const tex = keys.map(key => this.newCanvas(key, size * k, size * k));
+        paintRock({img: tex[0].context, shadow: tex[1].context, rim: tex[2].context}, o, {seed: view.seed, level: s.level, i, k, pal: li.pal, L: LOOK});
+        for (const t of tex) t.refresh();
+        const at = (key, blend) => this.add.image(o.x, o.y, key).setDisplaySize(size, size).setBlendMode(blend);
         const shadows = Array.from({length: ROCK_SHADOWS}, () => at(keys[1], Phaser.BlendModes.NORMAL));
         const img = at(keys[0], Phaser.BlendModes.NORMAL), rim = at(keys[2], Phaser.BlendModes.SCREEN);
         this.rockLayer.add([...shadows, img, rim]);
@@ -288,12 +289,12 @@ export function worldScene(Phaser, view) {
       });
     }
 
-    /* The rocks in the light (README 10.7): the shadow to the lower right, long by day, shorter, softer and fainter at night; the
+    /* The rocks in the light (README 10.7): the shadow to the lower right, long by day, shorter and fainter at night; the
        rock tinted as the sand is; its moonlit rim as night falls. Returns how many were drawn (for the tests). */
     drawRocks(li) {
       const sh = li.shadow;
       for (const {o, shadows, img, rim} of this.rocks) {
-        const len = o.r * LOOK.rockShadow * sh.len;
+        const len = o.r * (LOOK.rockShadow + (LOOK.rockShadowNight - LOOK.rockShadow) * li.dark);   // as the prototype's, shorter than the others' at night
         shadows.forEach((im, j) => {
           const f = (j + 1) / ROCK_SHADOWS;
           im.setPosition(o.x + len * 0.6 * f, o.y + len * 0.8 * f).setAlpha(LOOK.rockShadowA * sh.alpha);

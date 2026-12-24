@@ -78,7 +78,7 @@ export function paintSand(ctx, {w, h, m, k, pal, seed, level, details, moon, gli
   const height = (x, y) => 7 * fbm(x / 170, y / 170, s0, 3) + 1.6 * fbm(x / 26, y / 26, s0 + 4, 2);
   const Hf = new Float32Array(gw * gh);
   for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) Hf[j * gw + i] = height((i - 1) * cell - m, (j - 1) * cell - m);
-  const small = canvas(gw - 2, gh - 2), sx = small.getContext('2d'), im = sx.createImageData(gw - 2, gh - 2), cm = sx.createImageData(gw - 2, gh - 2);
+  const small = canvas(gw - 2, gh - 2), sx = small.getContext('2d'), im = sx.createImageData(gw - 2, gh - 2), cm = moon ? sx.createImageData(gw - 2, gh - 2) : null;
   const c3 = c => [(c >> 16) & 255, (c >> 8) & 255, c & 255], B = c3(pal.base), Li = c3(pal.lit), Sh = c3(pal.shade);
   const lerp = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
   for (let j = 1; j < gh - 1; j++) for (let i = 1; i < gw - 1; i++) {
@@ -92,8 +92,10 @@ export function paintSand(ctx, {w, h, m, k, pal, seed, level, details, moon, gli
     const o = ((j - 1) * (gw - 2) + (i - 1)) * 4;
     im.data[o] = col[0] * edge; im.data[o + 1] = col[1] * edge; im.data[o + 2] = col[2] * edge; im.data[o + 3] = 255;
     // the moonlight on the crests: the most lit slopes, fading in softly (88)
-    cm.data[o] = (COL.moon >> 16) & 255; cm.data[o + 1] = (COL.moon >> 8) & 255; cm.data[o + 2] = COL.moon & 255;
-    cm.data[o + 3] = 255 * L.moonCrestA * smooth(L.moonCrest, 1, v);
+    if (cm) {
+      cm.data[o] = (COL.moon >> 16) & 255; cm.data[o + 1] = (COL.moon >> 8) & 255; cm.data[o + 2] = COL.moon & 255;
+      cm.data[o + 3] = 255 * L.moonCrestA * smooth(L.moonCrest, 1, v);
+    }
   }
   if (moon) paintMoon(moon, cm, glints, {w, h, m, k, cell, gw, gh}, L);
   sx.putImageData(im, 0, 0);
