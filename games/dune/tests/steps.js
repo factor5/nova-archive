@@ -921,6 +921,73 @@ Given(/^it is gone once it fades, and no other rich patch comes in this level$/,
   ok(alive(s) && s.level === 8 && s.patch === null, s);
 });
 
+// ---------------------------------------------------------------- how spice looks as it comes and goes (README 10.9)
+// Only what shows and when, never sizes, colours, timings or how many grains: __gameState().look.spice is what the world drew in the
+// last frame (pieces, flying, blowing, stain) with counts of what came this run (puffed, flown, blows, glints), and look.left
+// whether the HUD's counter shows that one is left to gather.
+Given(/^I am playing "Spice Run" fast from level 1 with two spices per level and still worms$/, async ({ env }) => {
+  await play(env, { tuning: stillStorm({ stormSpeed: 0, targets: [2] }) });
+});
+
+Given(/^the spice of the level lies there with no puff$/, async ({ env }) => {
+  const s = await state(env), k = s.look.spice;
+  ok(alive(s) && s.spice.length > 0 && k.pieces === s.spice.length && k.puffed === 0 && !s.look.left, k, s.spice);
+});
+
+Given(/^I walk to a spice and pick it up$/, async ({ env }) => {
+  const n = (await state(env)).score;
+  await walkToSpice(env, s => s.score > n);
+  const s = await state(env);
+  ok(alive(s) && s.score > n, s);
+});
+
+Given(/^grains fly to the counter, which shows that one is left to gather$/, async ({ env }) => {
+  await until(env, 's.look.spice.flown > 0 && s.look.left');
+  const s = await state(env);
+  ok(alive(s) && s.target - s.levelSpice === 1, s);
+});
+
+Given(/^a new piece appears with a puff$/, async ({ env }) => {
+  await until(env, 's.look.spice.puffed > 0');
+  ok(alive(await state(env)), 'the run ended before a new piece came');
+});
+
+Given(/^the counter is as usual again in level 2, with nothing in the air$/, async ({ env }) => {
+  await until(env, 's.look.light.level === 2');
+  const s = await state(env), k = s.look.spice;
+  ok(alive(s) && s.level === 2 && !s.look.left && k.flying === 0, s.look);
+});
+
+Given(/^its grains flew to the counter$/, async ({ env }) => { await until(env, 's.look.spice.flown > 0'); });
+
+Given(/^a spice blow shows, over a stain on the sand$/, async ({ env }) => {
+  await until(env, 's.look.spice.blowing && s.look.spice.stain');
+  const s = await state(env);
+  ok(alive(s) && s.look.spice.blows === 1, s.look.spice);
+});
+
+Given(/^the blow and the stain are gone once the patch is$/, async ({ env }) => {
+  await until(env, '!s.patch', null, 20_000);
+  await until(env, '!s.look.spice.blowing && !s.look.spice.stain');
+  const s = await state(env);
+  ok(alive(s) && s.look.spice.pieces === s.spice.length, s.look.spice, s.spice);
+});
+
+Given(/^only its stain shows on the sand$/, async ({ env }) => {
+  await until(env, 's.look.spice.stain');
+  const s = await state(env), k = s.look.spice;
+  ok(alive(s) && !!s.patch && !k.blowing && k.blows === 0, k);
+});
+
+Given(/^I wait longer than a glint takes to come$/, async ({ env }) => {
+  await until(env, 's.t > a', (await state(env)).t + LOOK.spiceGlintEvery[1] + 1, 20_000);
+});
+
+Given(/^spice has had no glint, puff, flying grain or blow$/, async ({ env }) => {
+  const s = await state(env), k = s.look.spice;
+  ok(alive(s) && s.score > 0 && k.pieces > 0 && k.glints === 0 && k.puffed === 0 && k.flown === 0 && k.blows === 0, k);
+});
+
 // ---------------------------------------------------------------- near misses (README.md 10.4)
 // The worm always hears you and hunts slowly, and the range is wide (setup, not a tuning check).
 Given(/^I stand still until the hunting worm is close, then run away from it$/, async ({ env }) => {

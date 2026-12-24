@@ -1,4 +1,4 @@
-/* Spice Run: the world, as a Phaser scene (README 12.6): the sand in the light (light.js, sand.js), rocks, spice and the rich patch, the water,
+/* Spice Run: the world, as a Phaser scene (README 12.6): the sand in the light (light.js, sand.js), rocks, spice and the rich patch (spice.js), the water,
    the device, the worms (their bodies sunk in the sand, rings and the hunting mark), near-miss sprays, a vision's routes,
    the player and the storm.
    It only draws: the state comes from the glue (view.get()), and nothing here works out a rule; drawn rule numbers (the worm's size,
@@ -9,15 +9,16 @@
    craters and dives, worked out from their positions and state each frame, README 10.6), the game-over shake, and the player's facing, footprints and puffs (figure.js, worked out from how
    the player moves). The player is a painted figure in a canvas texture of its own (README 10.5). Over all of it lie the wind and the
    storm (README 10.7): the band and its shadow on the sand (band.js), the blown grains, the dust devils and what the storm buries
-   (grains.js); how the storm moves comes from the glue (view.storm, ../storm.js). */
+   (grains.js), and what flies as spice comes and goes is in spice.js (README 10.9); how the storm moves comes from the glue (view.storm, ../storm.js). */
 import * as S from '../sim/index.js';
 import {C as LOOK} from '../tuning.js';
-import {COL, mix, looks, circle, line, poly, diamond, drawFlask, drawDevice} from './look.js';
+import {COL, mix, looks, circle, line, drawFlask, drawDevice} from './look.js';
 import {lightLook, lightOn} from './light.js';
 import {sandDetails, sandGlints, paintSand, paintRipples, RIPPLE} from './sand.js';
 import {paintRock, ROCK_BOX} from './rocks.js';
 import {stormShade, stormBand} from './band.js';
 import {blownLook, drawGrains, drawSwirls, drawDevils} from './grains.js';
+import {spiceLook, spiceSeen, spiceTextures, drawSpice, drawAir, drawFly, SPICE_IMAGES} from './spice.js';
 import {walker, track, drawPrints, drawPuffs, paintFigure, FIG_BOX} from './figure.js';
 import {wormLook, trackWorm, surfaced, swallowed, stepBits, drawGround, drawBody, drawRise, drawRings, drawHead, drawBits, wormSeen, wormTextures,
   imagePool} from './worm.js';
@@ -59,7 +60,14 @@ export function worldScene(Phaser, view) {
       this.rockLayer = this.add.container(0, 0);
       this.rocks = [];                       // per rock of the level: {o, shadows, img, rim, keys}
       this.shade = stormShade(Phaser, this, MARGIN);   // the storm's shadow, on the sand and the rocks only
+      // spice (spice.js, README 10.9): its stains and pale glows, the warm glow at night, the pieces, what shines on them; over the
+      // things on the sand but under the worms, its dust in the air; over everything, below, the grains flying to the counter
+      spiceTextures(this);
+      const spicePool = (n, blend) => imagePool(this, n, {...SPICE_IMAGES, blend}), {NORMAL, ADD} = Phaser.BlendModes;
+      this.spice = spiceLook(looks(view.seed ^ 0x5bd1e995), LOOK);
+      this.spicePools = {under: spicePool(24, NORMAL), warm: spicePool(24, ADD), dust: spicePool(24, NORMAL), shine: spicePool(24, ADD)};
       this.g = this.add.graphics();
+      this.air = spicePool(480, NORMAL);
       // the worms (README 10.6), as images of soft painted textures from two pools made here, so they keep their place: one under
       // the heads (what lies on the sand, the bodies, the rings, coming up) and one over (the heads, the flying bits); the hunting mark
       // and the ride's glow on a Graphics between them; the ridden worm's rim, the near-miss sprays, a vision's routes and the player's
@@ -81,6 +89,7 @@ export function worldScene(Phaser, view) {
       this.band = stormBand(this, MARGIN);
       this.dust = imagePool(this, 170);
       this.grains = imagePool(this, LOOK.grainMax + LOOK.gustGrains * 3 + 90);
+      this.fly = spicePool(180, NORMAL);
       this.worms = [];                       // per worm index: its look (worm.js)
       this.bits = [];                        // the worms' flying bits: pouring sand, grains, spray, sparks (worm.js)
       this.bitsT = null;                     // the run time the bits last moved on
@@ -164,12 +173,15 @@ export function worldScene(Phaser, view) {
       storm: {dust: view.storm.dust, front: view.storm.front, gusts: view.storm.gusts, flashes: view.storm.flashes,
         grains: blown.grains.length, devils: blown.devils.length, buried: blown.buried}};
       drawPrints(this.prints, k, t, li, LOOK);
-      for (const p of s.spice) {
-        const k = 1 + 0.15 * Math.sin(t * 5 + p.x);
-        circle(g, p.x, p.y, C.spiceR * 1.9 * k, {fill: COL.spiceHi, op: 0.35});
-        poly(g, diamond(p.x, p.y, C.spiceR), {fill: COL.spice});
-      }
-      this.drawPatch(g, s, ringCol);
+      // spice: its look follows the run and this frame's pickups, then the pieces, the patch's stain and its dust in the air (spice.js)
+      const sp = this.spice.update(s, view.events, rm), pools = [...Object.values(this.spicePools), this.air, this.fly];
+      view.look.spice = spiceSeen(sp);
+      for (const p of pools) p.begin();
+      drawSpice(this.spicePools, sp, s, blown.sunk, li, LOOK, rm);
+      drawAir(this.air, sp, t, li);
+      const css = s.w / (this.scale.width / view.dpr());   // units of the field a CSS pixel, in which the HUD says where its counter is
+      drawFly(this.fly, sp, t, {x: view.counter.x * css, y: view.counter.y * css});
+      for (const p of pools) p.end();
       this.drawSunk(g, s, blown.sunk);
       // water: the puddle (a dark wet patch with a blue sheen that fades as it dries) and the flask on the sand
       if (s.puddle) {
@@ -350,7 +362,8 @@ export function worldScene(Phaser, view) {
       this.fig.setPosition(s.player.x, s.player.y).setDisplaySize(box, box).setVisible(true);
     }
 
-    /* What the storm took (97), shrinking as it goes under; the swirl over it is drawn above the band (grains.js). */
+    /* The flask and the device the storm took (97), shrinking as they go under (spice: spice.js); the swirl over them is drawn above
+       the band (grains.js). */
     drawSunk(g, s, sunk) {
       const C = s.tuning;
       for (const p of sunk) {
@@ -358,29 +371,6 @@ export function worldScene(Phaser, view) {
         if (k < 0.05) continue;
         if (p.kind === 'flask') drawFlask(g, p.x, p.y, LOOK.flaskR * k);
         else if (p.kind === 'device') drawDevice(g, p.x, p.y, C.deviceR * k);
-        else poly(g, diamond(p.x, p.y, (p.kind === 'rich' ? C.richR : C.spiceR) * k), {fill: p.kind === 'rich' ? COL.rich : COL.spice});
-      }
-    }
-
-    /* The rich patch: pieces like spice but larger and brighter, each in a soft glow with a pale rim (clear on the night sand too); a
-       sparkle as it appears (none with reduced motion); they fade over the last patchFade seconds. */
-    drawPatch(g, s, ringCol) {
-      if (!s.patch) return;
-      const C = s.tuning, t = s.t, op = Math.min(1, Math.max(0, s.patch.t) / LOOK.patchFade), r = C.richR, age = C.patchLast - s.patch.t;
-      for (const q of s.patch.pieces) {
-        const k = 1 + 0.2 * Math.sin(t * 6 + q.x);
-        circle(g, q.x, q.y, r * 2.6 * k, {fill: COL.richHi, op: 0.3 * op});
-        circle(g, q.x, q.y, r * 1.6, {fill: COL.richHi, op: 0.45 * op});
-        poly(g, diamond(q.x, q.y, r), {fill: COL.rich, line: ringCol, lw: 1.5, op});
-        circle(g, q.x - r * 0.25, q.y - r * 0.4, r * 0.22, {fill: COL.player, op: 0.9 * op});
-        if (!view.reducedMotion && age < 1) {
-          const len = r * (1.5 + 3 * age);
-          for (let i = 0; i < 4; i++) {
-            const a = i * Math.PI / 2 + age * 1.5;
-            line(g, q.x + Math.cos(a) * r * 1.2, q.y + Math.sin(a) * r * 1.2, q.x + Math.cos(a) * len, q.y + Math.sin(a) * len, COL.richHi, 2, 1 - age);
-          }
-          circle(g, q.x, q.y, r * (1.5 + 4 * age), {line: COL.richHi, lw: 2, op: 0.8 * (1 - age)});
-        }
       }
     }
 

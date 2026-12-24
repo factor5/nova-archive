@@ -6,7 +6,7 @@
 import * as S from '../sim/index.js';
 import * as W from './text.js';
 import {C as LOOK} from '../tuning.js';
-import {COL, mix, css, circle, rect, line, drawFlask, drawDevice, drawWormHead} from './look.js';
+import {COL, SPICE, mix, css, circle, rect, line, drawFlask, drawDevice, drawWormHead} from './look.js';
 
 const FONT = 'monospace';
 const HAZE_STEPS = 8;   // the haze's bands from each edge inward (8 steps of 4 strips: 32 rectangles)
@@ -34,6 +34,7 @@ export function hudScene(Phaser, view) {
       this.statusText = text(12).setOrigin(0, 0);
       this.levelText = text(14).setOrigin(1, 0);
       this.labels = Array.from({length: 3}, () => text(11).setOrigin(0.5, 0.5).setVisible(false));
+      this.left = null;   // one spice left to gather: the run time the counter began to show it
       this.gTop = this.add.graphics();   // the joystick, over everything
       this.refit = () => {
         const dd = view.dpr();
@@ -52,7 +53,8 @@ export function hudScene(Phaser, view) {
       const s = view.get(), C = s.tuning, g = this.g.clear(), top = this.gTop.clear(), w = this.w, h = this.h;
       const dark = view.dark || 0, hud = mix(COL.ink, COL.hudNight, dark);
       // the text at the top turns light too once the storm's dark band lies under it
-      const [from, to] = LOOK.hudUnder, words = mix(hud, COL.hudNight, Math.min(1, Math.max(0, (view.storm.front - from) / (to - from))));
+      const [from, to] = LOOK.hudUnder, band = Math.min(1, Math.max(0, (view.storm.front - from) / (to - from)));
+      const words = mix(hud, COL.hudNight, band);
       // a vision: a soft amber haze at the screen's edges, pulsing gently (still with reduced motion)
       const vd = S.visionDepth(s);
       if (vd > 0) {
@@ -71,8 +73,16 @@ export function hudScene(Phaser, view) {
       rect(g, mx + 2, my + 2, Math.max(0, (mw - 4) * s.noise), 10, {fill: loud ? COL.ink : COL.meter, op: loud ? 1 : 0.6, radius: 3});
       line(g, mx + 2 + (mw - 4) * heard, my - 3, mx + 2 + (mw - 4) * heard, my + 17, COL.ink, 2);
       this.statusText.setText(status(s)).setColor(css(words)).setPosition(mx, my + 18);
-      // the level and its spice (top right)
-      this.levelText.setText(W.levelLine(s.level, s.levelSpice, S.target(s))).setColor(css(words)).setPosition(w - 12, my);
+      // the level and its spice (top right); with one left to gather it turns rose, deep by day and pale at night or over the storm,
+      // with one small pulse as it changes (README 10.9; no pulse with reduced motion)
+      const target = S.target(s), left = target - s.levelSpice === 1, line1 = W.levelLine(s.level, s.levelSpice, target);
+      if (!left) this.left = null;
+      else if (this.left === null) this.left = s.t;
+      const beat = left && !view.reducedMotion ? Math.min(1, (s.t - this.left) / LOOK.leftPulse) : 1;
+      this.levelText.setText(line1).setPosition(w - 12, my).setScale(1 + 0.22 * Math.sin(beat * Math.PI))
+        .setColor(css(left ? mix(mix(SPICE.leftDay, SPICE.leftNight, dark), SPICE.leftNight, band) : words));
+      const share = `${s.levelSpice}/${target}`.length / line1.length;   // of the line, that is the counter (monospace, at its right end)
+      view.counter = {x: w - 12 - this.levelText.width * share / 2, y: my + this.levelText.height / 2, left};
       // the buttons (levels-spec.md 2.11 and 2.13): Pour and Plant dimmed on rock, where they do nothing; Ride and Dismount show a
       // worm's head with a gold rim
       const onRock = S.onRock(s), buttons = view.buttons();

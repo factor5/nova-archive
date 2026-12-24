@@ -4,10 +4,7 @@
 const rgb = (r, g, b) => (r << 16) | (g << 8) | b;
 
 export const COL = {
-  ink: rgb(43, 28, 16), player: rgb(250, 244, 230),
-  spice: rgb(214, 96, 28), spiceHi: rgb(255, 196, 120),
-  // rich patch pieces: a brighter, hotter orange with a pale gold glow
-  rich: rgb(255, 128, 24), richHi: rgb(255, 232, 150),
+  ink: rgb(43, 28, 16),
   meter: rgb(60, 40, 22), quiet: rgb(244, 236, 218), gold: rgb(255, 196, 120),
   // the sand's lit and shaded sides are worked out from the level's colour (SAND below, scenes/light.js) toward these: a pale
   // sunlit cream, a deep warm brown and a touch of cool violet in the shade; the details painted into it (README 10.7, idea 80):
@@ -47,6 +44,17 @@ export const COL = {
   wormLit: rgb(214, 186, 128), wormShade: rgb(118, 94, 60), wormLitNight: rgb(132, 128, 162), wormShadeNight: rgb(34, 32, 52),
   wormButton: rgb(92, 60, 34), wormHuntTint: rgb(172, 162, 165), mouth: rgb(30, 16, 10), glow: rgb(255, 120, 30),
   tooth: rgb(238, 226, 200), humpHi: rgb(255, 245, 225),
+};
+
+/* Spice (README 10.9): rose gold, the even mix of violet and gold, the same on every level. A piece's and a rich piece's dark, middle
+   and light tones; the stain hardly seen under a piece and the one under a rich patch (two shades); the pale glow by day and the
+   warm one at night; the dust in the air, its paler part and what it darkens toward at night; the sparkles, glints and flying
+   grains; the HUD's counter with one left to gather, by day and at night (or over the dark storm). From the author's prototype. */
+export const SPICE = {
+  piece: [rgb(122, 44, 76), rgb(206, 100, 104), rgb(255, 214, 170)], rich: [rgb(140, 48, 88), rgb(236, 126, 112), rgb(255, 232, 194)],
+  stain: rgb(104, 44, 60), patch: [rgb(166, 82, 98), rgb(222, 142, 122)], halo: rgb(255, 238, 214), warm: rgb(255, 128, 120),
+  dust: rgb(206, 112, 110), dustPale: rgb(246, 172, 144), nightDust: rgb(30, 24, 48), spark: rgb(255, 222, 176),
+  leftDay: rgb(126, 30, 66), leftNight: rgb(255, 192, 160),
 };
 
 /* The sand's colour by level (README 10.7, idea 79 with 144): warm colours only, a little darker each level, from pale gold at
@@ -96,15 +104,6 @@ export function rect(g, x, y, w, h, {fill, line, lw = 1, op = 1, radius = 0}) {
 }
 
 export function line(g, x1, y1, x2, y2, c, lw, op = 1) { g.lineStyle(lw, c, op); g.lineBetween(x1, y1, x2, y2); }
-
-/* A closed shape through points {x, y}. */
-export function poly(g, pts, {fill, line: stroke, lw = 1, op = 1}) {
-  if (fill != null) { g.fillStyle(fill, op); g.fillPoints(pts, true); }
-  if (stroke != null) { g.lineStyle(lw, stroke, op); g.strokePoints(pts, true, true); }
-}
-
-/* A spice diamond of half-width r. */
-export const diamond = (x, y, r) => [{x, y: y - r * 1.3}, {x: x + r, y}, {x, y: y + r * 1.3}, {x: x - r, y}];
 
 /* The flask: a small bottle with a glint (r: its drawn size, p: how much the glint swells). k scales it (the buttons draw it larger). */
 export function drawFlask(g, x, y, r, p = 1, k = 1) {

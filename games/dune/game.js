@@ -75,6 +75,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
     events: [],     // each frame's events, in order, for the world (near-miss sprays, the game-over shake); it takes them
     dark: 0,        // how far night has fallen, from the world (the HUD's colours follow it)
     look: null,     // the player's look, from the world: {facing (radians), steps (footprints laid this run)}, for the tests
+    counter: {x: 0, y: 0, left: false},   // from the HUD: where its spice counter is (CSS pixels), for the grains flying to it, and whether it shows one left to gather
     fit: cam => fit(cam),
     buttons,
     joystick: () => (playing ? input.joystick() : null),
@@ -141,7 +142,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
       wavePhase: S.wavePhase(s), timeScale: S.timeScale(s), visionDepth: S.visionDepth(s),
       night: S.night(s), faster: S.faster(s), sharper: S.sharper(s), hasTwo: S.hasTwo(s), hasWaves: S.hasWaves(s),
       hasVisions: S.hasVisions(s), huntsLonger: S.huntsLonger(s), hasRide: S.hasRide(s),
-      buttons: buttons(), view: viewSize(), options: {ring, mark, side, joyR: input0.joyR}, look: view.look,
+      buttons: buttons(), view: viewSize(), options: {ring, mark, side, joyR: input0.joyR}, look: view.look && {...view.look, left: view.counter.left},
     }),
     destroy() {
       input.destroy();
