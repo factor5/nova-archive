@@ -45,7 +45,7 @@ export function duskTint(p) {
 
 /* The light for a level, p of the way into night, with the storm's gale (0 calm to 1 surging) and its front (y); L: the look values (tuning.js).
    dark (0 day, 1 night) comes late in the fade, once the dusk colours have passed, and is what the night colours of the figure,
-   the worms' faintness, the rings and the HUD follow, and the moonlight on the crests, the rocks' rims and the glints. sand: the
+   the worms' night colours, the rings and the HUD follow, and the moonlight on the crests, the rocks' rims and the glints. sand: the
    sand's colours in this light. shadow: how long (len), how blurred (soft) and how strong (alpha) every shadow is, against the
    day's (1, 1, 1). shade: the storm's shadow ahead of its front (y): its colour, to multiply by, at the front, fading out over
    reach. cast: the storm's own light on what lies on the sand but keeps its own night colours (the worms). wind: the direction it blows (a

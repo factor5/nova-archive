@@ -5,7 +5,7 @@
    the puddle and device radii, the sink and warning-ring times) come from the state's tuning, look numbers from tuning.js. The camera
    shows the world with its shorter side 360 units (the engine's fit()); lines and sizes are in world units, as in the KAPLAY game.
    Look state lives here, never in the simulation: the light (night's fade and the ripples' drift, light.js) and the level's sand
-   texture with its details and its moonlight (sand.js), the rocks' painted images (rocks.js), the worms' looks (worm.js: their trails, furrows, mouths, coils,
+   texture with its details and its moonlight (sand.js), the rocks' painted images (rocks.js), the worms' looks (worm.js: their trails, mouths, coils, arches,
    craters and dives, worked out from their positions and state each frame, README 10.6), the game-over shake, and the player's facing, footprints and puffs (figure.js, worked out from how
    the player moves). The player is a painted figure in a canvas texture of its own (README 10.5). Over all of it lie the wind and the
    storm (README 10.7): the band and its shadow on the sand (band.js), the blown grains, the dust devils and what the storm buries
