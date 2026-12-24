@@ -13,6 +13,7 @@ import {sounds} from './sounds.js';
 import {stormLook} from './storm.js';
 import {startRow} from './startrow.js';
 import {worldScene} from './scenes/world.js';
+import {looks} from './scenes/look.js';
 import {hudScene} from './scenes/hud.js';
 import {createCard} from './scenes/card.js';
 
@@ -53,7 +54,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
   let s = S.newRun(seed, area(), {difficulty: settings.difficulty, level: test.level || settings.start || 1, tuning: test.tuning || {}});
   let acc = 0, playing = false, pending = [], move = STILL;
   const snd = sounds(audio);
-  const storm = stormLook();
+  const storm = stormLook({rnd: looks(seed ^ 0x3c6ef372), still: reducedMotion});
   const buttons = () => { const v = viewSize(); return buttonsFor(s, v.w, v.h, LOOK.btnR, side); };
 
   /* A button touched, or its key: only in play, never on the card or after the run. True while the game takes that key now (as the
@@ -124,7 +125,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
     draw() {
       resize();
       flush();
-      if (playing) snd.frame(s, {share: Math.min(1, Math.max(0, move.amount)), gale: view.storm.gale});
+      if (playing) snd.frame(s, {share: Math.min(1, Math.max(0, move.amount)), gale: view.storm.gale, flash: view.storm.flash});
       card.render(s);
     },
     phase(p) {

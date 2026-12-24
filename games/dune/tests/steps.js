@@ -13,6 +13,7 @@
 import { expect } from '@playwright/test';
 import { Given } from '../../../tests/fixtures.js';
 import { T } from '../../../tests/steps/common.js';
+import { C as LOOK } from '../tuning.js';
 import { state, audio, phase, frames, startPlaying, tick, waitGame, STEP, setting } from '../../../tests/steps/games.js';
 
 const RUN = 60_000; // ms of page time: a whole run at test speed
@@ -344,6 +345,74 @@ Given(/^the sand's ripples never drift$/, async ({ env }) => {
   await until(env, 's.t > a', t0 + 2);
   const l = (await state(env)).look.light;
   ok(l.drift === 0 && l.wind.strength > 0, l);
+});
+
+// The storm and blown sand (README 10.7, build 3): __gameState().look.storm is what the world drew in the last frame (how far the
+// dust has moved, where the front is drawn, and how many gusts, flashes, grains, dust devils and buried things). Only that they
+// come, never how many, how fast or what they look like. The storm starts in view, so nothing waits for it to move in.
+Given(/^I am playing "Spice Run" fast by day with the storm in view(?: and still worms|, still worms and (two spices per level))$/, async ({ env }, two) => {
+  await play(env, { tuning: stillStorm({ stormStart: 150, ...(two ? { targets: [2], stormSpeed: 6 } : { stormSpeed: 4 }) }) });
+  // every frame drawn, for what lasts only a moment: the fewest grains drawn in each level
+  await env.page.evaluate(() => {
+    const seen = window.__sandRec = {}, read = () => {
+      const k = window.__gameState && window.__gameState()?.look;
+      if (k) { const n = k.light.level; seen[n] = Math.min(seen[n] ?? Infinity, k.storm.grains); }
+      requestAnimationFrame(read);
+    };
+    read();
+  });
+});
+
+Given(/^the storm's dust moves and sand blows on the wind$/, async ({ env }) => {
+  const k = (await state(env)).look.storm;
+  await until(env, 's.look.storm.dust > a && s.look.storm.grains > 0', k.dust);
+  const s = await state(env);
+  ok(alive(s) && s.look.storm.front === s.storm, s.storm, s.look.storm);
+});
+
+Given(/^the storm takes spice, which goes under the sand$/, async ({ env }) => {
+  await until(env, 's.look.storm.buried > 0', null, 30_000);
+  const s = await state(env);
+  ok(alive(s) && s.score === 0, s.score);
+});
+
+Given(/^lightning strikes in the storm, with thunder$/, async ({ env }) => {
+  await until(env, 's.look.storm.flashes > 0', null, 30_000);
+  ok(alive(await state(env)), 'the run ended before a flash');
+  await frames(env, 2);
+  const log = (await audio(env)).log;
+  ok(log.includes('thunder'), log);
+});
+
+Given(/^I collect a spice$/, async ({ env }) => {
+  // the storm further in than its start first, or there is nothing to push back
+  await until(env, 's.storm > s.tuning.stormStart + 4');
+  const n = (await state(env)).score;
+  await walkToSpice(env, s => s.score > n);
+});
+
+Given(/^the storm's front slides back with a gust$/, async ({ env }) => {
+  await until(env, 's.look.storm.gusts > 0');
+  await until(env, 's.look.storm.front === s.storm');   // and then it is drawn where the rules have it again
+  const s = await state(env);
+  ok(alive(s) && s.score === 1, s.score);
+});
+
+Given(/^level 2 starts with no blown sand on the field$/, async ({ env }) => {
+  await until(env, 's.look.light.level === 2');
+  const seen = await env.page.evaluate(() => window.__sandRec);
+  ok(seen[2] === 0, seen);
+});
+
+Given(/^I watch the storm longer than lightning and a dust devil take to come$/, async ({ env }) => {
+  const s = await state(env);
+  env.dust0 = s.look.storm.dust;
+  await until(env, 's.t > a', s.t + Math.max(LOOK.flashLull[1], LOOK.devilEvery[1]) + 1, 30_000);
+});
+
+Given(/^the storm's dust has moved, with no lightning, no thunder and no dust devil$/, async ({ env }) => {
+  const s = await state(env), k = s.look.storm, log = (await audio(env)).log;
+  ok(alive(s) && k.dust > env.dust0 && k.flashes === 0 && k.devils === 0 && !log.includes('thunder'), k, log);
 });
 
 // the card is HTML in the game's layer (README 12.6): what it names comes from the page

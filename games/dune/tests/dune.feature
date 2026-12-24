@@ -201,6 +201,31 @@ Feature: Spice Run (Dune)
     And I tap the vision card until it goes
     Then moonlight falls on the sand and on the rocks' rims, with glints, and the shadows are shorter than by day
 
+  @GM-133
+  Scenario: The storm's dust moves, sand blows on its wind and lightning strikes in it with thunder; what it takes goes under the sand
+    Given motion is allowed
+    And I am playing "Spice Run" fast by day with the storm in view and still worms
+    Then the storm's dust moves and sand blows on the wind
+    And the storm takes spice, which goes under the sand
+    And lightning strikes in the storm, with thunder
+
+  @GM-134
+  Scenario: Spice pushes the storm back with a gust, and a new level sweeps the blown sand away
+    Given motion is allowed
+    And I am playing "Spice Run" fast by day with the storm in view, still worms and two spices per level
+    When I collect a spice
+    Then the storm's front slides back with a gust
+    When I collect spice until the level is cleared
+    And I tap the vision card until it goes
+    Then level 2 starts with no blown sand on the field
+
+  @GM-135
+  Scenario: With reduced motion the storm's dust still moves, but there is no lightning, no thunder and no dust devil
+    Given the device prefers reduced motion
+    And I am playing "Spice Run" fast by day with the storm in view and still worms
+    When I watch the storm longer than lightning and a dust devil take to come
+    Then the storm's dust has moved, with no lightning, no thunder and no dust devil
+
   @GM-53
   Scenario: From level 1 rocks lie on the sand; the worm cannot go onto them, so standing on rock is safe
     Given I am playing "Spice Run" fast from level 1 with a worm that always hears me and dives quickly
@@ -523,6 +548,7 @@ Feature: Spice Run (Dune)
     And from level 6 the flask is easy to spot by day and at night, a tap pours it without moving me, and a worm stuck in the puddle is clear to see and hear
     And from level 7 I can tell the two worms apart by ear (the second deeper), and two worms are hard but still fair
     And from level 8 I notice every storm surge coming, by the wind and by the front, in time to step back, and the waves are hard but still fair
+    And the storm's front is as easy to read as before by day, at night and in a surge, its lightning and thunder never feel like a warning, and a dust devil never looks like a worm's sign
     And from level 8 I notice a rich spice patch when it appears, by sight and by its shimmer, by day and at night, and going for it feels like a risk worth weighing
     And from level 9 a vision is clear by sight and sound, by day and at night, its routes are easy to follow and help me pick a way, and the slow motion feels like a reward, not an interruption
     And from level 9, when I go quiet, I can see and hear the worm searching where it last heard me, and slipping away still feels possible

@@ -34,7 +34,24 @@ export const C={
   // fade, the puffs' life (from, to) in seconds and their speed (units per second) back from the step and out to the sides
   figSize:1, turn:0.1, strideWalk:5.5, strideRun:12, printFade:2, puffLife:[0.45, 0.65], puffSpeed:[18, 14],
   galeSettle:0.6,     // seconds the storm's gale (its look and wind) takes to settle after a surge
-  stripeSpeed:30, surgeStripes:2.5,   // units per second the storm's stripes move, and how many times faster in a surge
+  // the storm and blown sand (README 10.7, build 3), first guesses from the prototype: how much faster the band's dust runs at full
+  // gale; how long the front takes to slide back when spice pushes it (the gust); lightning: seconds between flashes (from, to) in a
+  // lull and in a surge, how long one lasts, how far the front must be in, how far its light reaches in the band and how strong it is
+  dustGale:1.6, gustLast:0.55, flashLull:[7, 14], flashSurge:[1.6, 3.6], flashLast:0.5, flashFrom:50, flashReach:170, flashA:0.7,
+  // how much darker the band's front is by day in a calm, and in a surge; the HUD's text turns light as the front passes these heights,
+  // once the dark back of the band lies under it
+  frontDark:[0.35, 0.55], hudUnder:[70, 100],
+  // the storm's shadow on the sand ahead of it: how far it reaches, how dark it is with the front far off and close (between
+  // these two fronts); how strongly a surge tints the sand
+  shadeReach:170, shadeA:[0.3, 0.7], shadeFront:[100, 320], surgeTint:0.6,
+  // blown grains: how many a second on a field of 360 x 640 (calm, more as the front nears between these two fronts, more at full
+  // gale), at most, the share thrown ahead of the front, their speed (calm, more at full gale, more ahead of the front), how many a gust
+  // blows back and how fast (from, to)
+  grainCalm:8, grainNear:70, grainFront:[120, 340], grainGale:260, grainMax:420, grainAhead:0.45, grainSpeed:[40, 140, 60],
+  gustGrains:70, gustSpeed:[50, 110],
+  // dust devils: seconds between them (from, to), at most at once, their speed down the field (calm, more with the wind); how long
+  // what the storm takes needs to go under
+  devilEvery:[6, 12], devilMax:2, devilSpeed:[14, 22], buryLast:0.9,
   // buttons on screen for the water, the device, Ride and Dismount (levels-spec.md 2.11), radius in CSS pixels
   btnR:28, btnGap:14,   // btnGap: CSS pixels between the buttons, and from the screen's right and bottom edges
   // joystick, in CSS pixels: full speed at joyR; nothing within joyDead; joyCurve > 1 gives more room for slow, quiet walking
@@ -59,6 +76,7 @@ export const S={
   worm2Deep:0.72,                   // the second worm's rumble and growl sit this much lower (pitch and filter), so the two are told apart by ear
   beatGain:0.2, deviceGain:0.14,    // the planted device's thump (louder the closer you are to it); picking it up, planting it, it running out
   gustGain:0.22, surgeGain:0.26,    // storm waves: the wind gathering before a surge, and the roar as it breaks (louder the closer the front)
+  thunderGain:0.2,                  // a distant roll after a flash, quieter than the warning gust, as loud as the front is close
   galeWind:0.18,                    // the steady wind swells by up to this much while a surge gathers and runs
   surgeVibrate:200,                 // a short pulse when a surge starts to gather within this distance of the front
   patchGain:0.1, richGain:0.13,     // rich patches: the shimmer as one appears (panned toward it), the chime for each piece picked up

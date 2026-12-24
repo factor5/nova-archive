@@ -7,14 +7,17 @@
    Look state lives here, never in the simulation: the light (night's fade and the ripples' drift, light.js) and the level's sand
    texture with its details and its moonlight (sand.js), the rocks' painted images (rocks.js), the worms' looks (worm.js: their trails, furrows, mouths, coils,
    craters and dives, worked out from their positions and state each frame, README 10.6), the game-over shake, and the player's facing, footprints and puffs (figure.js, worked out from how
-   the player moves). The player is a painted figure in a canvas texture of its own, between the world's Graphics and the storm's
-   (README 10.5). */
+   the player moves). The player is a painted figure in a canvas texture of its own (README 10.5). Over all of it lie the wind and the
+   storm (README 10.7): the band and its shadow on the sand (band.js), the blown grains, the dust devils and what the storm buries
+   (grains.js); how the storm moves comes from the glue (view.storm, ../storm.js). */
 import * as S from '../sim/index.js';
 import {C as LOOK} from '../tuning.js';
-import {COL, mix, looks, circle, rect, line, path, poly, diamond, drawFlask, drawDevice} from './look.js';
-import {lightLook} from './light.js';
+import {COL, mix, looks, circle, line, poly, diamond, drawFlask, drawDevice} from './look.js';
+import {lightLook, lightOn} from './light.js';
 import {sandDetails, sandGlints, paintSand, paintRipples, RIPPLE} from './sand.js';
 import {paintRock, ROCK_BOX} from './rocks.js';
+import {stormShade, stormBand} from './band.js';
+import {blownLook, drawGrains, drawSwirls, drawDevils} from './grains.js';
 import {walker, track, drawPrints, drawPuffs, paintFigure, FIG_BOX} from './figure.js';
 import {wormLook, trackWorm, surfaced, swallowed, stepBits, drawGround, drawBody, drawRise, drawRings, drawHead, drawBits, wormSeen, wormTextures,
   imagePool} from './worm.js';
@@ -55,6 +58,7 @@ export function worldScene(Phaser, view) {
       this.prints = this.add.graphics();
       this.rockLayer = this.add.container(0, 0);
       this.rocks = [];                       // per rock of the level: {o, shadows, img, rim, keys}
+      this.shade = stormShade(Phaser, this, MARGIN);   // the storm's shadow, on the sand and the rocks only
       this.g = this.add.graphics();
       // the worms (README 10.6), as images of soft painted textures from two pools made here, so they keep their place: one under
       // the heads (what lies on the sand, the bodies, the rings, coming up) and one over (the heads, the flying bits); the hunting mark
@@ -70,7 +74,13 @@ export function worldScene(Phaser, view) {
       this.figKey = `dune-figure-${n}`;
       this.figPx = 0;
       this.fig = this.add.image(0, 0, '__WHITE').setVisible(false);
-      this.top = this.add.graphics();
+      // the wind and the storm over all of it: the dust devils, the storm's band (its veil, then its puffs), and over the band the
+      // blown grains and the swirls where it takes something
+      this.blown = blownLook(looks(view.seed ^ 0x1f83d9ab), LOOK);
+      this.devils = imagePool(this, LOOK.devilMax * 17);
+      this.band = stormBand(this, MARGIN);
+      this.dust = imagePool(this, 170);
+      this.grains = imagePool(this, LOOK.grainMax + LOOK.gustGrains * 3 + 90);
       this.worms = [];                       // per worm index: its look (worm.js)
       this.bits = [];                        // the worms' flying bits: pouring sand, grains, spray, sparks (worm.js)
       this.bitsT = null;                     // the run time the bits last moved on
@@ -139,17 +149,20 @@ export function worldScene(Phaser, view) {
       this.prints.clear();
       this.mid.clear();
       this.over.clear();
-      this.top.clear();
       this.worms.length = Math.min(this.worms.length, s.worms.length);
       // the light (light.js): night fades in through dusk at the start of a level (at once with reduced motion), never mid-level;
       // the wind follows the storm's gale; the sand in it
-      const li = this.light.update(s, S.night(s), view.storm.gale, rm), dark = view.dark = li.dark;
+      const li = this.light.update(s, S.night(s), view.storm.gale, rm, view.storm.front), dark = view.dark = li.dark;
       this.drawSand(s, li);
+      this.shade.draw(li, s.w);
+      const blown = this.blown.update(s, view.storm, li, S.night(s), rm);
       const ringCol = mix(COL.ink, COL.ringNight, dark);
       // the player's look state, and the footprints on the sand (under the rocks, which hide any left on stone)
       const k = track(this.walker, s, LOOK, this.rnd, rm);
       view.look = {facing: k.a, steps: k.steps, worms: [], light: {level: li.level, sand: li.pal.base, dark, wind: li.wind, drift: li.drift,
-        details: this.details, glints: this.glints, shadow: li.shadow.len, moon: this.moon.visible ? this.moon.alpha : 0, rocks: this.drawRocks(li)}};
+        details: this.details, glints: this.glints, shadow: li.shadow.len, moon: this.moon.visible ? this.moon.alpha : 0, rocks: this.drawRocks(li)},
+      storm: {dust: view.storm.dust, front: view.storm.front, gusts: view.storm.gusts, flashes: view.storm.flashes,
+        grains: blown.grains.length, devils: blown.devils.length, buried: blown.buried}};
       drawPrints(this.prints, k, t, li, LOOK);
       for (const p of s.spice) {
         const k = 1 + 0.15 * Math.sin(t * 5 + p.x);
@@ -157,6 +170,7 @@ export function worldScene(Phaser, view) {
         poly(g, diamond(p.x, p.y, C.spiceR), {fill: COL.spice});
       }
       this.drawPatch(g, s, ringCol);
+      this.drawSunk(g, s, blown.sunk);
       // water: the puddle (a dark wet patch with a blue sheen that fades as it dries) and the flask on the sand
       if (s.puddle) {
         const pd = s.puddle, left = Math.min(1, pd.t / 3), ph = (t * 0.8) % 1;
@@ -190,8 +204,8 @@ export function worldScene(Phaser, view) {
       this.bits = stepBits(this.bits, dtBits, s.level);
       const canRide = S.rideable(s), looks = s.worms.map((w, i) => trackWorm(this.look(s, i, w), s, w, LOOK, this.bits, this.rnd, rm));
       this.wormLo.begin(); this.wormHi.begin();
-      const humps = s.worms.map((w, i) => drawGround(this.wormLo, looks[i], w, s, LOOK, li, rm));
-      const seen = s.worms.map((w, i) => this.drawWorm(this.mid, s, i, w, looks[i], {li, ringCol, canRide}));
+      const humps = s.worms.map((w, i) => drawGround(this.wormLo, looks[i], w, s, LOOK, lightOn(li, w.y), rm));
+      const seen = s.worms.map((w, i) => this.drawWorm(this.mid, s, i, w, looks[i], {li: lightOn(li, w.y), ringCol, canRide}));
       drawBits(this.wormHi, this.over, this.bits, li, LOOK);
       this.wormLo.end(); this.wormHi.end();
       view.look.worms = s.worms.map((w, i) => wormSeen(looks[i], seen[i], humps[i]));   // for the tests
@@ -214,9 +228,15 @@ export function worldScene(Phaser, view) {
         });
       }
       // the player: the puffs kicked up at a run, then the figure
-      drawPuffs(this.over, k, t, li, LOOK);
+      drawPuffs(this.over, k, t, lightOn(li, s.player.y), LOOK);
       this.drawFigure(s, k, li);
-      this.drawStorm(this.top, s);
+      // the wind and the storm (band.js, grains.js), over everything on the field
+      this.devils.begin(); this.dust.begin(); this.grains.begin();
+      drawDevils(this.devils, blown, s.h, li);
+      this.band.draw(this.dust, view.storm, li, s.w, t, rm);
+      drawSwirls(this.grains, blown, t, li, LOOK);
+      drawGrains(this.grains, blown, view.storm.gale, li);
+      this.devils.end(); this.dust.end(); this.grains.end();
     }
 
     /* A canvas texture under key, made afresh at w x h pixels (any image showing it must have let go of it first). */
@@ -330,6 +350,18 @@ export function worldScene(Phaser, view) {
       this.fig.setPosition(s.player.x, s.player.y).setDisplaySize(box, box).setVisible(true);
     }
 
+    /* What the storm took (97), shrinking as it goes under; the swirl over it is drawn above the band (grains.js). */
+    drawSunk(g, s, sunk) {
+      const C = s.tuning;
+      for (const p of sunk) {
+        const k = 1 - Math.min(1, (s.t - p.t0) / LOOK.buryLast);
+        if (k < 0.05) continue;
+        if (p.kind === 'flask') drawFlask(g, p.x, p.y, LOOK.flaskR * k);
+        else if (p.kind === 'device') drawDevice(g, p.x, p.y, C.deviceR * k);
+        else poly(g, diamond(p.x, p.y, (p.kind === 'rich' ? C.richR : C.spiceR) * k), {fill: p.kind === 'rich' ? COL.rich : COL.spice});
+      }
+    }
+
     /* The rich patch: pieces like spice but larger and brighter, each in a soft glow with a pale rim (clear on the night sand too); a
        sparkle as it appears (none with reduced motion); they fade over the last patchFade seconds. */
     drawPatch(g, s, ringCol) {
@@ -387,19 +419,6 @@ export function worldScene(Phaser, view) {
       const head = drawHead(this.wormLo, this.wormHi, k, w, s, segs, LOOK, li, {op, shake});
       if (head && ridden) circle(this.over, head.x, head.y, head.r, {line: COL.gold, lw: 3, op: head.alpha * op});
       return segs;
-    }
-
-    /* The storm: a band with moving stripes and a ragged front; from level 8, as a surge gathers and runs (gale), the front churns
-       higher and darkens and the stripes race (levels-spec.md 2.10); with reduced motion it darkens without the churn. */
-    drawStorm(g, s) {
-      if (s.storm <= 0) return;
-      const W = s.w, st = s.storm, t = s.t, rm = view.reducedMotion, {gale, stripes} = view.storm;
-      rect(g, 0, 0, W, st, {fill: COL.storm, op: 0.85});
-      for (let y = st - 6 - (stripes % 14); y > 0; y -= 14) line(g, 0, y, W, y + 6, COL.stormLine, 2, 0.5);
-      if (gale > 0) rect(g, 0, Math.max(0, st - 46), W, Math.min(st, 46), {fill: COL.ink, op: 0.35 * gale});
-      const amp = 3 + (rm ? 0 : 7 * gale), spin = t * (4 + (rm ? 0 : 5 * gale)), pts = [];
-      for (let x = 0; x <= W + 12; x += 12) pts.push({x, y: st + Math.sin(x * 0.15 + spin) * amp + (rm ? 0 : Math.sin(x * 0.41 - spin * 1.3) * amp * 0.5 * gale)});
-      path(g, pts, COL.ink, 3 + 2 * gale);
     }
   };
 }
