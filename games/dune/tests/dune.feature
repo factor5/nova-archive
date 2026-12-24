@@ -1,3 +1,5 @@
+# every Spice Run scenario runs in the phone window (README section 8): a game for the phone, drawn by the CPU in the test browser
+@mobile
 Feature: Spice Run (Dune)
   As a reader of Dune
   I want to play Spice Run
