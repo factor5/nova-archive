@@ -75,7 +75,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
     events: [],     // each frame's events, in order, for the world (near-miss sprays, the game-over shake); it takes them
     dark: 0,        // how far night has fallen, from the world (the HUD's colours follow it)
     look: null,     // the player's look, from the world: {facing (radians), steps (footprints laid this run)}, for the tests
-    counter: {x: 0, y: 0, left: false},   // from the HUD: where its spice counter is (CSS pixels), for the grains flying to it, and whether it shows one left to gather
+    counter: {x: 0, y: 0, oneLeft: false},   // from the HUD: where its spice counter is (CSS pixels), for the grains flying to it, and whether it shows one left to gather
     fit: cam => fit(cam),
     buttons,
     joystick: () => (playing ? input.joystick() : null),
@@ -135,14 +135,14 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
       if (p === 'over') input.release();
     },
     /* For the tests (README 12.7): the simulation's state, the queries the steps read under their names, the buttons and the view
-       in CSS pixels, the run's input and drawing options, and the player's look from the world (its facing and footprints). */
+       in CSS pixels, the run's input and drawing options, the player's look from the world (its facing and footprints) and the HUD's counter. */
     state: () => ({
       ...s,
       onRock: S.onRock(s), hearAt: S.hearAt(s), target: S.target(s), nearRange: S.nearRange(s), canRide: S.canRide(s),
       wavePhase: S.wavePhase(s), timeScale: S.timeScale(s), visionDepth: S.visionDepth(s),
       night: S.night(s), faster: S.faster(s), sharper: S.sharper(s), hasTwo: S.hasTwo(s), hasWaves: S.hasWaves(s),
       hasVisions: S.hasVisions(s), huntsLonger: S.huntsLonger(s), hasRide: S.hasRide(s),
-      buttons: buttons(), view: viewSize(), options: {ring, mark, side, joyR: input0.joyR}, look: view.look && {...view.look, left: view.counter.left},
+      buttons: buttons(), view: viewSize(), options: {ring, mark, side, joyR: input0.joyR}, look: view.look, counter: view.counter,
     }),
     destroy() {
       input.destroy();

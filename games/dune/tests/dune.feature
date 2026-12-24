@@ -227,13 +227,20 @@ Feature: Spice Run (Dune)
     Then the storm's dust has moved, with no lightning, no thunder and no dust devil
 
   @GM-136
-  Scenario: Spice lies there as a level starts; picked up, it sends grains to the counter, which shows when one is left, and a new piece comes with a puff
+  Scenario: Spice lies there as a level starts; picked up, it sends grains to the counter, and a new piece comes with a puff
     Given motion is allowed
     And I am playing "Spice Run" fast from level 1 with two spices per level and still worms
     Then the spice of the level lies there with no puff
     When I walk to a spice and pick it up
-    Then grains fly to the counter, which shows that one is left to gather
+    Then its grains fly to the counter
     And a new piece appears with a puff
+
+  @GM-139
+  Scenario: The counter shows when one spice is left to gather, and is as usual again in the next level
+    Given motion is allowed
+    And I am playing "Spice Run" fast from level 1 with two spices per level and still worms
+    When I walk to a spice and pick it up
+    Then the counter shows that one is left to gather
     When I collect spice until the level is cleared
     And I tap the vision card until it goes
     Then the counter is as usual again in level 2, with nothing in the air
@@ -515,7 +522,7 @@ Feature: Spice Run (Dune)
     And the sound log includes "ride, vibrate:ride"
     When I steer the worm to the nearest spice
     Then the spice counted while I still ride
-    And its grains flew to the counter
+    And its grains fly to the counter
     When I steer the worm down
     Then I face the worm's way and have left no footprints since I climbed on
     When I tap the "dismount" button

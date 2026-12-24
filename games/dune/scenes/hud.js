@@ -34,7 +34,7 @@ export function hudScene(Phaser, view) {
       this.statusText = text(12).setOrigin(0, 0);
       this.levelText = text(14).setOrigin(1, 0);
       this.labels = Array.from({length: 3}, () => text(11).setOrigin(0.5, 0.5).setVisible(false));
-      this.left = null;   // one spice left to gather: the run time the counter began to show it
+      this.oneLeftSince = null;   // one spice left to gather: the run time the counter began to show it
       this.gTop = this.add.graphics();   // the joystick, over everything
       this.refit = () => {
         const dd = view.dpr();
@@ -75,14 +75,14 @@ export function hudScene(Phaser, view) {
       this.statusText.setText(status(s)).setColor(css(words)).setPosition(mx, my + 18);
       // the level and its spice (top right); with one left to gather it turns rose, deep by day and pale at night or over the storm,
       // with one small pulse as it changes (README 10.9; no pulse with reduced motion)
-      const target = S.target(s), left = target - s.levelSpice === 1, line1 = W.levelLine(s.level, s.levelSpice, target);
-      if (!left) this.left = null;
-      else if (this.left === null) this.left = s.t;
-      const beat = left && !view.reducedMotion ? Math.min(1, (s.t - this.left) / LOOK.leftPulse) : 1;
-      this.levelText.setText(line1).setPosition(w - 12, my).setScale(1 + 0.22 * Math.sin(beat * Math.PI))
-        .setColor(css(left ? mix(mix(SPICE.leftDay, SPICE.leftNight, dark), SPICE.leftNight, band) : words));
-      const share = `${s.levelSpice}/${target}`.length / line1.length;   // of the line, that is the counter (monospace, at its right end)
-      view.counter = {x: w - 12 - this.levelText.width * share / 2, y: my + this.levelText.height / 2, left};
+      const target = S.target(s), oneLeft = target - s.levelSpice === 1, levelWords = W.levelLine(s.level, s.levelSpice, target);
+      if (!oneLeft) this.oneLeftSince = null;
+      else if (this.oneLeftSince === null) this.oneLeftSince = s.t;
+      const beat = oneLeft && !view.reducedMotion ? Math.min(1, (s.t - this.oneLeftSince) / LOOK.leftPulse) : 1;
+      this.levelText.setText(levelWords).setPosition(w - 12, my).setScale(1 + 0.22 * Math.sin(beat * Math.PI))
+        .setColor(css(oneLeft ? mix(mix(SPICE.leftDay, SPICE.leftNight, dark), SPICE.leftNight, band) : words));
+      const share = `${s.levelSpice}/${target}`.length / levelWords.length;   // of the line, that is the counter (monospace, at its right end)
+      view.counter = {x: w - 12 - this.levelText.width * share / 2, y: my + this.levelText.height / 2, oneLeft};
       // the buttons (levels-spec.md 2.11 and 2.13): Pour and Plant dimmed on rock, where they do nothing; Ride and Dismount show a
       // worm's head with a gold rim
       const onRock = S.onRock(s), buttons = view.buttons();

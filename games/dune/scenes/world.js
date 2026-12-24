@@ -62,6 +62,7 @@ export function worldScene(Phaser, view) {
       this.shade = stormShade(Phaser, this, MARGIN);   // the storm's shadow, on the sand and the rocks only
       // spice (spice.js, README 10.9): its stains and pale glows, the warm glow at night, the pieces, what shines on them; over the
       // things on the sand but under the worms, its dust in the air; over everything, below, the grains flying to the counter
+      // (room for every piece at once, for a patch's blow and grains, and for a whole patch picked up at once)
       spiceTextures(this);
       const spicePool = (n, blend) => imagePool(this, n, {...SPICE_IMAGES, blend}), {NORMAL, ADD} = Phaser.BlendModes;
       this.spice = spiceLook(looks(view.seed ^ 0x5bd1e995), LOOK);
@@ -177,10 +178,10 @@ export function worldScene(Phaser, view) {
       const sp = this.spice.update(s, view.events, rm), pools = [...Object.values(this.spicePools), this.air, this.fly];
       view.look.spice = spiceSeen(sp);
       for (const p of pools) p.begin();
-      drawSpice(this.spicePools, sp, s, blown.sunk, li, LOOK, rm);
+      drawSpice(this.spicePools, sp, s, li, LOOK, rm);
       drawAir(this.air, sp, t, li);
-      const css = s.w / (this.scale.width / view.dpr());   // units of the field a CSS pixel, in which the HUD says where its counter is
-      drawFly(this.fly, sp, t, {x: view.counter.x * css, y: view.counter.y * css});
+      const perPx = s.w / (this.scale.width / view.dpr());   // units of the field a CSS pixel, in which the HUD says where its counter is
+      drawFly(this.fly, sp, t, {x: view.counter.x * perPx, y: view.counter.y * perPx});
       for (const p of pools) p.end();
       this.drawSunk(g, s, blown.sunk);
       // water: the puddle (a dark wet patch with a blue sheen that fades as it dries) and the flask on the sand

@@ -9,6 +9,7 @@
    The light never touches spice (README 10.7); only the dust in the air darkens at night. Colours are in look.js (SPICE), the
    first-guess numbers in tuning.js; the shapes' numbers are the drawing, from the author's prototype. */
 import {SPICE, looks, mix} from './look.js';
+import {vnoise} from './sand.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -21,14 +22,15 @@ const LONG_AGO = -9;    // born then: a piece already lying there
 
 /* ---------------------------------------------------------------- the look state */
 
-/* Which variation a piece is: from where it lies, so what the storm buries there still looks the same (drawSpice). */
-const variation = p => Math.floor(Math.abs(p.x * 7.3 + p.y * 3.1)) % VARS;
+/* How much of a rich patch is left: 1 until it starts to fade, then down to 0. */
+const patchLeft = (s, L) => clamp(s.patch.t / L.patchFade);
 
 /* rnd: the scenes' seeded randomness; L: the look tuning. The state's lists: pieces {x, y, rich, v, born, glintAt (when the glint
-   showing now started, or null), next (when the next one is due)}; puffs, sparks, fly and drift, each with t0 and life; stain
+   showing now started, or null), next (when the next one is due), op (how much of it is there: a rich one's falls from 1 to 0 as its
+   patch fades)}; buried, the pieces the storm took, as they looked then, with t0; puffs, sparks, fly and drift, each with t0 and life; stain
    {x, y, a} or null. puffed, flown, blows and glints count what came this run (for the tests). */
 export function spiceLook(rnd, L) {
-  const k = {t: null, level: null, w: 0, h: 0, pieces: [], puffs: [], sparks: [], fly: [], drift: [], stain: null, patch: false,
+  const k = {t: null, level: null, w: 0, h: 0, pieces: [], buried: [], puffs: [], sparks: [], fly: [], drift: [], stain: null, patch: false,
     puffed: 0, flown: 0, blows: 0, glints: 0};
   const pick = (a, b) => a + rnd() * (b - a);
 
@@ -71,12 +73,17 @@ export function spiceLook(rnd, L) {
       return list.map(({x, y}, i) => {
         const old = turned ? was.length === list.length && was[i] : was.find(p => p.x === x && p.y === y);
         if (old) return Object.assign(old, {x, y});
-        const shows = !quiet && !turned && !still, p = {x, y, rich, v: variation({x, y}), born: shows ? s.t : LONG_AGO, glintAt: null, next: s.t + pick(0.5, L.spiceGlintEvery[1])};
+        const shows = !quiet && !turned && !still, p = {x, y, rich, v: Math.floor(rnd() * VARS), op: 1, born: shows ? s.t : LONG_AGO, glintAt: null, next: s.t + pick(0.5, L.spiceGlintEvery[1])};
         if (shows && !rich) puff(p, s.t);   // a rich one comes with its patch's blow
         return p;
       });
     };
-    k.pieces = [...on(s.spice, false), ...on(s.patch ? s.patch.pieces : [], true)];
+    const now = [...on(s.spice, false), ...on(s.patch ? s.patch.pieces : [], true)];
+    // gone from behind the storm's front: it took them (what you pick up never lies there)
+    if (!turned) for (const p of k.pieces) if (p.y < s.storm && !now.includes(p)) k.buried.push({...p, t0: s.t});
+    k.buried = k.buried.filter(p => s.t - p.t0 < L.buryLast);
+    k.pieces = now;
+    if (s.patch) for (const p of now) if (p.rich) p.op = patchLeft(s, L);
   }
 
   function patch(s, quiet, dt, still) {
@@ -92,7 +99,7 @@ export function spiceLook(rnd, L) {
       k.stain = {x: mean('x'), y: mean('y'), a: 0};
       if (!quiet && !still) blow(k.stain, s.t);
     }
-    const left = clamp(s.patch.t / L.patchFade);   // 1 until it starts to fade, then down to 0
+    const left = patchLeft(s, L);
     k.stain.a = left * (still ? 1 : smooth(0, 0.5, s.tuning.patchLast - s.patch.t));
     if (still || left >= 1) return;
     for (const p of list) for (let i = 0; i < 2; i++) if (rnd() < dt * 13) {
@@ -112,11 +119,11 @@ export function spiceLook(rnd, L) {
     update(s, events, still) {
       const fresh = k.t === null || s.t < k.t, quiet = fresh || s.level !== k.level;
       if (fresh) Object.assign(k, {puffed: 0, flown: 0, blows: 0, glints: 0});
-      if (quiet) Object.assign(k, {level: s.level, w: s.w, h: s.h, t: s.t, pieces: [], puffs: [], sparks: [], fly: [], drift: [], stain: null, patch: false});
+      if (quiet) Object.assign(k, {level: s.level, w: s.w, h: s.h, t: s.t, pieces: [], buried: [], puffs: [], sparks: [], fly: [], drift: [], stain: null, patch: false});
       const turned = k.w !== s.w || k.h !== s.h, dt = s.t - k.t;
       if (turned) {
         const sx = s.w / k.w, sy = s.h / k.h;
-        for (const p of [...k.puffs, ...k.sparks, ...k.fly, ...k.drift, ...(k.stain ? [k.stain] : [])]) { p.x *= sx; p.y *= sy; }
+        for (const p of [...k.buried, ...k.puffs, ...k.sparks, ...k.fly, ...k.drift, ...(k.stain ? [k.stain] : [])]) { p.x *= sx; p.y *= sy; }
         k.w = s.w; k.h = s.h;
       }
       k.t = s.t;
@@ -124,7 +131,7 @@ export function spiceLook(rnd, L) {
       patch(s, quiet, dt, still);
       if (!still) {
         glints(s.t);
-        // the pickup that clears the level stops the clock with it, so its grains could never fly: none are sent
+        // the pickup that clears the level stops the clock with it, so its sparkle and grains could never move: it has none
         if (s.mode === 'play') for (const e of events) if (e.type === 'spicePicked' || e.type === 'patchPicked') taken(e, e.type === 'patchPicked', s.t);
       }
       for (const list of ['puffs', 'sparks', 'fly', 'drift']) k[list] = k[list].filter(p => s.t - p.t0 < p.life);
@@ -146,19 +153,8 @@ const ATLAS = 'sr-spice', BOX = 128, REACH = 3.4, COLS = 8;
 const pieceKey = (rich, v, step = 0) => `${rich ? 'rich' : 'piece'}-${v}${step ? `-${step}` : ''}`;
 export const SPICE_IMAGES = {atlas: ATLAS, box: BOX};   // what the world's pools for spice show (worm.js, imagePool)
 
-/* Smooth value noise, 0 to 1. */
-function noise(seed) {
-  const h = (i, j) => {
-    let v = (Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(seed, 982451653)) | 0;
-    v = Math.imul(v ^ (v >>> 13), 1274126177);
-    return ((v ^ (v >>> 16)) >>> 0) / 4294967296;
-  };
-  const one = (x, y) => {
-    const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b);
-    return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v;
-  };
-  return (x, y) => (one(x, y) * 2 + one(x * 2.1 + 9, y * 2.1)) / 3;
-}
+/* Smooth noise from a seed, 0 to 1: the sand's, with a finer layer over it. */
+const noise = seed => (x, y) => (vnoise(x, y, seed) * 2 + vnoise(x * 2.1 + 9, y * 2.1, seed)) / 3;
 
 /* A cell painted pixel by pixel: f(x, y), in piece sizes from its middle, gives [colour, alpha]. */
 function pixels(ctx, x0, y0, f) {
@@ -242,34 +238,33 @@ export function spiceTextures(scene) {
 const dot = (pool, key, x, y, r, c, a) => { if (a > 0.004) pool.put(key, x, y, r * 2, r * 2, c, a); };
 const WHITE = 0xffffff;
 
-/* The pieces, the patch's stain and what the storm buries. pools: {under (stains and pale glows), warm (added: the night's glow),
-   dust (the pieces), shine (added: their brightness at night, the shimmer, the glints)}, from the bottom up; sunk: what the storm
-   took (grains.js); li: the light; still: reduced motion. */
-export function drawSpice(pools, k, s, sunk, li, L, still) {
-  const {under, warm, dust, shine} = pools, C = s.tuning, t = s.t, night = li.dark;
-  const left = s.patch ? clamp(s.patch.t / L.patchFade) : 0;
+/* The pieces, the patch's stain and the pieces the storm buries. pools: {under (stains and pale glows), warm (added: the night's glow),
+   dust (the pieces), shine (added: their brightness at night, the shimmer, the glints)}, from the bottom up; li: the light; still: reduced motion. */
+export function drawSpice(pools, k, s, li, L, still) {
+  const {under, warm, dust, shine} = pools, C = s.tuning, t = s.t, night = li.dark, radius = p => p.rich ? C.richR : C.spiceR;
+  // a rich piece fading: its grains blow off step by step; with reduced motion it only fades
+  const step = p => still ? 0 : Math.min(GONE - 1, Math.floor((1 - p.op) * GONE)), alpha = p => still ? p.op : Math.min(1, p.op * GONE);
   if (k.stain) dot(under, 'patch', k.stain.x, k.stain.y, 58, WHITE, 0.5 * k.stain.a * (1 - 0.55 * night));
   for (const p of k.pieces) {
-    const r = p.rich ? C.richR : C.spiceR, big = p.rich ? 1.2 : 1, op = p.rich ? left : 1;
+    const r = radius(p), big = p.rich ? 1.2 : 1, op = p.op;
     const grow = smooth(0, L.spiceGrow, t - p.born), a = op * grow, breathe = still ? 1 : 1 + 0.06 * Math.sin(t * 2.2 + p.x);
     dot(under, 'glow', p.x, p.y, r * 4.2 * breathe, SPICE.halo, a * 0.6 * (1 - night) * big);
     dot(under, 'stain', p.x + 0.4, p.y + 0.8, r * 2.15, WHITE, a * 0.12);
     dot(warm, 'glow', p.x, p.y, r * 5 * breathe, SPICE.warm, a * 0.42 * night * big);
     dot(warm, 'glow', p.x, p.y, r * 2.4, SPICE.warm, a * 0.25 * night * big);
-    // fading, its grains blow off step by step and shimmer; with reduced motion it only fades
-    const gone = still ? 0 : 1 - op, key = pieceKey(p.rich, p.v, Math.min(GONE - 1, Math.floor(gone * GONE))), size = r * REACH * (0.75 + 0.25 * grow);
-    dot(dust, key, p.x, p.y, size, WHITE, grow * (still ? op : Math.min(1, op * GONE)));
-    const shimmer = gone > 0 ? 0.35 * (0.5 + 0.5 * Math.sin(t * 17 + p.x)) * op : 0;
+    const key = pieceKey(p.rich, p.v, step(p)), size = r * REACH * (0.75 + 0.25 * grow);
+    dot(dust, key, p.x, p.y, size, WHITE, grow * alpha(p));
+    const shimmer = !still && op < 1 ? 0.35 * (0.5 + 0.5 * Math.sin(t * 17 + p.x)) * op : 0;
     dot(shine, key, p.x, p.y, size, WHITE, (0.3 * night + shimmer) * a);
     if (p.glintAt !== null) {
       const f = Math.sin(clamp((t - p.glintAt) / L.spiceGlintLast) * Math.PI);
       dot(shine, 'glint', p.x - r * 0.35, p.y - r * 0.45, r * 1.9 * (0.6 + 0.4 * f), SPICE.spark, f * a);
     }
   }
-  // going under in the storm (97), shrinking; the swirl over it is drawn above the band (grains.js)
-  for (const p of sunk) if (p.kind === 'spice' || p.kind === 'rich') {
-    const f = 1 - clamp((t - p.t0) / L.buryLast), rich = p.kind === 'rich';
-    dot(dust, pieceKey(rich, variation(p)), p.x, p.y, (rich ? C.richR : C.spiceR) * REACH * f, WHITE, f);
+  // going under in the storm (97), as they were when it took them, shrinking; the swirl over them is drawn above the band (grains.js)
+  for (const p of k.buried) {
+    const f = 1 - clamp((t - p.t0) / L.buryLast);
+    dot(dust, pieceKey(p.rich, p.v, step(p)), p.x, p.y, radius(p) * REACH * f, WHITE, f * alpha(p));
   }
 }
 
