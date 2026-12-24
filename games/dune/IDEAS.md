@@ -34,19 +34,19 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 | K (55 to 62), the player | 55 to 60 built 2026-12-23 (`README.md` 10.5); 61 and 62 dropped |
 | L (63 to 75, 146 to 148), the worm | 63 to 69, 71, 73 and 74 built 2026-12-23 in style B (ridged) from the prototype (`README.md` 10.6); 70, 72 and 75 dropped; 146 to 148 built 2026-12-24 from the sand prototype (`README.md` 10.8) |
 | M (76 to 83), sand and the world | Picked 2026-12-24 (`README.md` 10.7): 76 to 81 and 83, open flats (style C of the prototype); 82 dropped. 76, 77, 79, 80 and 83 built 2026-12-24 (build 1, the sand and the light source), 78 and 81 with the storm (build 3) |
-| N (84 to 90), day, night and light | Picked 2026-12-24 (`README.md` 10.7): 84, 86 to 88; 85 not recommended; 89 moved to P, 90 to U. 86 built 2026-12-24 (build 1); 84, 87 and 88 with build 2 |
+| N (84 to 90), day, night and light | Picked 2026-12-24 (`README.md` 10.7): 84, 86 to 88; 85 not recommended; 89 moved to P and built with it, 90 to U. 86 built 2026-12-24 (build 1); 84, 87 and 88 with build 2 |
 | O (91 to 97), the storm | All picked 2026-12-24 (`README.md` 10.7), layered dust (style A of the prototype); built 2026-12-24 (build 3) |
-| P (98 to 104), spice and rich patches | All picked 2026-12-24, with 89 and 124 (`README.md` 10.9): loose dust in rose gold, picked from the prototype; one build PR next |
+| P (98 to 104), spice and rich patches | All picked 2026-12-24, with 89 and 124 (`README.md` 10.9): loose dust in rose gold, picked from the prototype; built 2026-12-24 |
 | Q (105 to 109), rocks | 105 to 107 picked 2026-12-24 with M, N and O (`README.md` 10.7), sandstone ledges (style B of the prototype); 108 and 109 not picked yet |
 | R (110 to 115), water and the device | Not picked yet |
 | S (116 to 120), visions | Not picked yet |
-| T (121 to 125), riding | 124 picked 2026-12-24 with group P (`README.md` 10.9); the others not picked yet |
+| T (121 to 125), riding | 124 built 2026-12-24 with group P (`README.md` 10.9); the others not picked yet |
 | U (126 to 131), the vision card | Not picked yet |
 | V (132 to 136), hits, deaths and game over | Not picked yet |
 | W (137 to 141), screen-wide effects | Not picked yet |
 | X (142 to 145), milestones and progress | 144 built with 79 and 80 (`README.md` 10.7); the others not picked yet |
 
-Next is not decided; each new level or feature starts with the author's Q&A. The player's look (55 to 60) is built and waits for the author's phone playtest. The worm's look (group L) is built and waits for the playtest. The sand, light, rocks and storm (groups M, N and O, with 105 to 107) are decided (`README.md` 10.7) and their styles picked from the prototype, then three build PRs, all built and waiting for the playtest; the worm in the sand (146 to 148, `README.md` 10.8) was the fourth, built and waiting for the playtest too. Spice and rich patches (group P, `README.md` 10.9) are decided; their prototype comes next. Open candidates: ripening spice (20), a harder step for a level after 10 (group C), and the visual ideas (groups H to X), which Long Tour took a group at a time, each with a prototype of a few styles to pick from. The postponed idea's trigger, the next playtest, is still to come.
+Next is not decided; each new level or feature starts with the author's Q&A. The player's look (55 to 60) is built and waits for the author's phone playtest. The worm's look (group L) is built and waits for the playtest. The sand, light, rocks and storm (groups M, N and O, with 105 to 107) are decided (`README.md` 10.7) and their styles picked from the prototype, then three build PRs, all built and waiting for the playtest; the worm in the sand (146 to 148, `README.md` 10.8) was the fourth, built and waiting for the playtest too. Spice and rich patches (group P, `README.md` 10.9) are built and wait for the playtest. Open candidates: ripening spice (20), a harder step for a level after 10 (group C), and the visual ideas (groups H to X), which Long Tour took a group at a time, each with a prototype of a few styles to pick from. The postponed idea's trigger, the next playtest, is still to come.
 
 ## Gameplay
 
@@ -177,7 +177,7 @@ Decided with M and O on 2026-12-24 (`README.md` 10.7): night is a tint from the 
 86. **DONE** **M** Night falls as a dusk: the sand turns orange, then violet, then night blue over the fade, instead of straight to blue.
 87. **DONE** **S** Stars over the night sand, faint and still; one or two moons as pale discs in a corner. The view is top-down with no sky: built as faint glints on the night sand, no moons.
 88. **DONE** **S** Moonlight: pale highlights on the dune crests and rock edges at night.
-89. **PICKED** **S** Spice glows softly at night, so it reads as the brightest thing on the sand. Moved to group P on 2026-12-24 (decided with 98).
+89. **DONE** **S** Spice glows softly at night, so it reads as the brightest thing on the sand. Moved to group P on 2026-12-24 (decided with 98).
 90. **S** Dawn on the vision card after a night level: the card's backdrop warms from blue to gold. Moved to group U on 2026-12-24 (decided with 126).
 
 ### O. The storm
@@ -192,15 +192,15 @@ Decided with M and N on 2026-12-24 (`README.md` 10.7): 78, 93 and 96 are one gra
 97. **DONE** **S** Things the storm takes (spice, the flask, the device) are buried with a small swirl, instead of just vanishing.
 
 ### P. Spice and rich patches
-Decided with 89 (group N) and 124 (group T) on 2026-12-24 (`README.md` 10.9): looks only; loose dust in rose gold, picked from the prototype the same day; one build PR next.
+Decided with 89 (group N) and 124 (group T) on 2026-12-24 (`README.md` 10.9): looks only; loose dust in rose gold, picked from the prototype and built the same day.
 
-98. **PICKED** **S** Spice as a cluster of small glowing grains instead of one disc, with a soft glow.
-99. **PICKED** **S** Spice glints now and then, a tiny star of light.
-100. **PICKED** **S** Spice rises as a small puff of orange dust when it appears.
-101. **PICKED** **S** Picking up spice: grains fly to the HUD's counter, and a short orange sparkle where it lay.
-102. **PICKED** **S** The spice target's last piece flashes brighter, so you know which one clears the level. Decided as a change of the HUD's counter when one is left to gather, since any piece on the sand clears the level.
-103. **PICKED** **S** Rich patches as a spice blow: a small eruption of orange dust as they appear, and a stain of orange on the sand around them.
-104. **PICKED** **S** Rich patch pieces drift a little and shimmer as they fade, instead of only fading.
+98. **DONE** **S** Spice as a cluster of small glowing grains instead of one disc, with a soft glow.
+99. **DONE** **S** Spice glints now and then, a tiny star of light.
+100. **DONE** **S** Spice rises as a small puff of orange dust when it appears.
+101. **DONE** **S** Picking up spice: grains fly to the HUD's counter, and a short orange sparkle where it lay.
+102. **DONE** **S** The spice target's last piece flashes brighter, so you know which one clears the level. Decided as a change of the HUD's counter when one is left to gather, since any piece on the sand clears the level.
+103. **DONE** **S** Rich patches as a spice blow: a small eruption of orange dust as they appear, and a stain of orange on the sand around them.
+104. **DONE** **S** Rich patch pieces drift a little and shimmer as they fade, instead of only fading.
 
 ### Q. Rocks
 105 to 107 were taken with M, N and O on 2026-12-24 (`README.md` 10.7): rocks painted once per level, lit from the top left, a crisp shape with no drawn edge.
@@ -230,7 +230,7 @@ Decided with 89 (group N) and 124 (group T) on 2026-12-24 (`README.md` 10.9): lo
 121. **S** You drawn sitting on the worm's head, holding on, with your cloak flying.
 122. **S** A great spray of sand thrown up on both sides of the ridden worm.
 123. **S** Speed lines in the sand ahead of the ridden worm.
-124. **PICKED** **S** Spice swept up by the ride flies up in a stream to the counter.
+124. **DONE** **S** Spice swept up by the ride flies up in a stream to the counter.
 125. **S** The ride's time left as a ring of gold that shrinks round the worm's head, beside the flicker at the end.
 
 ### U. The vision card (between levels)
