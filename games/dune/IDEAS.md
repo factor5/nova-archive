@@ -32,12 +32,12 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 | I (35 to 43), menus and panels | Not picked yet |
 | J (44 to 54), HUD | Not picked yet |
 | K (55 to 62), the player | 55 to 60 built 2026-12-23 (`README.md` 10.5); 61 and 62 dropped |
-| L (63 to 75), the worm | 63 to 69, 71, 73 and 74 built 2026-12-23 in style B (ridged) from the prototype (`README.md` 10.6); 70, 72 and 75 dropped |
-| M (76 to 83), sand and the world | Picked 2026-12-24 (`README.md` 10.7): 76 to 81 and 83; 82 dropped |
+| L (63 to 75, 146 to 148), the worm | 63 to 69, 71, 73 and 74 built 2026-12-23 in style B (ridged) from the prototype (`README.md` 10.6); 70, 72 and 75 dropped; 146 to 148 picked 2026-12-24 from the sand prototype (`README.md` 10.8) |
+| M (76 to 83), sand and the world | Picked 2026-12-24 (`README.md` 10.7): 76 to 81 and 83, open flats (style C of the prototype); 82 dropped |
 | N (84 to 90), day, night and light | Picked 2026-12-24 (`README.md` 10.7): 84, 86 to 88; 85 not recommended; 89 moved to P, 90 to U |
-| O (91 to 97), the storm | All picked 2026-12-24 (`README.md` 10.7) |
+| O (91 to 97), the storm | All picked 2026-12-24 (`README.md` 10.7), layered dust (style A of the prototype) |
 | P (98 to 104), spice and rich patches | Not picked yet |
-| Q (105 to 109), rocks | 105 to 107 picked 2026-12-24 with M, N and O (`README.md` 10.7); 108 and 109 not picked yet |
+| Q (105 to 109), rocks | 105 to 107 picked 2026-12-24 with M, N and O (`README.md` 10.7), sandstone ledges (style B of the prototype); 108 and 109 not picked yet |
 | R (110 to 115), water and the device | Not picked yet |
 | S (116 to 120), visions | Not picked yet |
 | T (121 to 125), riding | Not picked yet |
@@ -46,7 +46,7 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 | W (137 to 141), screen-wide effects | Not picked yet |
 | X (142 to 145), milestones and progress | 144 picked with 79 and 80 (`README.md` 10.7); the others not picked yet |
 
-Next is not decided; each new level or feature starts with the author's Q&A. The player's look (55 to 60) is built and waits for the author's phone playtest. The worm's look (group L) is built and waits for the playtest. The sand, light, rocks and storm (groups M, N and O, with 105 to 107) are decided (`README.md` 10.7): a prototype first, then three build PRs. Open candidates: ripening spice (20), a harder step for a level after 10 (group C), and the visual ideas (groups H to X), which Long Tour took a group at a time, each with a prototype of a few styles to pick from. The postponed idea's trigger, the next playtest, is still to come.
+Next is not decided; each new level or feature starts with the author's Q&A. The player's look (55 to 60) is built and waits for the author's phone playtest. The worm's look (group L) is built and waits for the playtest. The sand, light, rocks and storm (groups M, N and O, with 105 to 107) are decided (`README.md` 10.7) and their styles picked from the prototype, then three build PRs; the worm in the sand (146 to 148, `README.md` 10.8) is a fourth. Open candidates: ripening spice (20), a harder step for a level after 10 (group C), and the visual ideas (groups H to X), which Long Tour took a group at a time, each with a prototype of a few styles to pick from. The postponed idea's trigger, the next playtest, is still to come.
 
 ## Gameplay
 
@@ -154,6 +154,9 @@ The panel layout is the shared shell's (`engine/shell.js`) and the same for ever
 71. **DONE** **S** A hunting worm's head darkens and its mouth glows a deep orange inside, so a hunt reads at a glance (with the rings, never instead of them).
 73. **DONE** **S** The worm stuck in water: steam or spray rising from where its body meets the puddle, and the body coiling.
 74. **DONE** **S** A worm swallowing the device: its mouth closes over it with a burst of steel sparks.
+146. **PICKED** **M** The worm sunk in the sand: its sides fade into the sand and only its back shows, a smooth body with faint ridges, small banks close to the sand's colour (none round the head), a short faint trough and no shadow. From the sand prototype, 2026-12-24 (`README.md` 10.8).
+147. **PICKED** **S** The worm in a pale, dusty yellow ochre by day instead of brown; moonlit blue-grey at night (`README.md` 10.8).
+148. **PICKED** **S** Now and then (rarely) one hump of the worm's back rises and rolls from the head to the tail (`README.md` 10.8).
 
 ### M. Sand and the world
 Decided with N and O on 2026-12-24 (`README.md` 10.7): the sand is one soft texture per level, lit by one light source fixed at the top left, with one wind from the storm.
@@ -161,7 +164,7 @@ Decided with N and O on 2026-12-24 (`README.md` 10.7): the sand is one soft text
 76. **PICKED** **M** Real dunes: soft light and shadow sides across the field instead of lines, with crests that catch the light.
 77. **PICKED** **S** Wind ripples on the sand, fine wavy lines that drift slowly with the wind.
 78. **PICKED** **S** Sand grains blowing across the field in thin streams, more as the storm comes close and in a surge.
-79. **PICKED** **M** The sand's colour changes by level: pale gold, deep orange, red-brown (no ash grey, which would blur into the grey rocks; 144 folded in: redder and darker deeper in), so every level looks like a new stretch of desert.
+79. **PICKED** **M** The sand's colour changes by level: pale gold, deep orange, red-brown (no ash grey, which would blur into the grey rocks; 144 folded in: redder and darker deeper in), so every level looks like a new stretch of desert. From the prototype: gentler, pale gold at level 1 to deep orange at level 10, no red-brown.
 80. **PICKED** **S** Small details on the sand: bleached bones, half-buried old machinery, dead plants, for variety (no use in play).
 81. **PICKED** **S** Dust devils: small whirls of sand that cross the field now and then (look only). Kept by the author against the agent's advice; always moving with the wind, never from a ring, by day only.
 83. **PICKED** **S** The field slopes darker toward the edges where the worms surface, as deep sand.
