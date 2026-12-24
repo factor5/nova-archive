@@ -1,13 +1,14 @@
-/* Spice Run: the worm's look (README 10.6, ideas 63 to 74), style B of the prototype: one smooth ridged tube from the head back, a
-   shaded head with a round mouth and rings of teeth. Two parts, both the scenes' own, never rules:
+/* Spice Run: the worm's look (README 10.6, ideas 63 to 74, and 10.8, ideas 146 to 148): one smooth tube sunk in the sand from the head
+   back, its sides fading into it so only the line of its back shows, with faint ridges, low banks of sand along it and a short trough
+   behind; a shaded head with a round mouth and rings of teeth. Two parts, both the scenes' own, never rules:
    - wormLook(), trackWorm(), surfaced(), swallowed(), stepBits(): the look state worked out each frame from the worm's positions and
-     state on the run's clock (its trail, the furrow, the mouth, the coil, the crater it bursts out of, the sweep as it dives) and
-     the flying bits (pouring sand, grains, spray, sparks). They read the state and never change it; only the head catches you
-     (the rules' wormR).
+     state on the run's clock (its trail, the mouth, the coil, the rare arch of its back, the crater it bursts out of, the sweep as it
+     dives) and the flying bits (pouring sand, grains, spray, sparks). They read the state and never change it; only the head catches
+     you (the rules' wormR).
    - drawGround(), drawBody(), drawHead(), drawBits(): drawn as images from the world's pools (imagePool), one quad each: textures
-     painted once with Canvas 2D gradients (wormTextures(): a soft glow, tinted for sand, shadow, spray; the body's segment; a soft
-     ridge band; the mouth per opening step), so everything is soft, with no outlines, and cheap to draw (Phaser's Graphics has no
-     gradients, and its shapes cost many triangles each frame; the Long Tour way, ../../forever-war/HISTORY.md).
+     painted once with Canvas 2D gradients (wormTextures(): a soft glow, tinted for sand, shadow, spray, ridges; the body's and the
+     head's disc by day, at night and between; the mouth per opening step), so everything is soft, with no outlines, and cheap to draw
+     (Phaser's Graphics has no gradients, and its shapes cost many triangles each frame; the Long Tour way, ../../forever-war/HISTORY.md).
    Colours are in look.js, the first-guess numbers (length, timings) in tuning.js; the shapes' numbers are the drawing. */
 import {COL, mix} from './look.js';
 import {inLight, lightOn} from './light.js';
@@ -16,14 +17,16 @@ const TAU = Math.PI * 2;
 // the light comes from the top left, as for the walker (figure.js): shadows fall to the lower right, lit sides face up and left
 const LIGHT = {x: -0.6, y: -0.8};
 const SHADOW = {x: 2.6, y: 3.6};
+const WHITE = 0xffffff;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const bodyLen = L => (L.wormSegs - 1) * L.wormGap;   // from the head's middle to the tail's, along the trail
 
 /* ---------------------------------------------------------------- the look state */
 
 /* A fresh look state for a worm (key: which worm, where it first surfaced): its trail is only its head. */
 export function wormLook(key, s, w) {
-  return {key, w: s.w, h: s.h, t: s.t, dive: w.dive, trail: [{x: w.x, y: w.y}], furrow: [], mouth: 0.3, coil: 0,
-    crater: null, sweep: null, surfacedAt: -9, swallowAt: -9, pour: 0, spray: 0, shown: null};
+  return {key, w: s.w, h: s.h, t: s.t, dive: w.dive, trail: [{x: w.x, y: w.y}], mouth: 0.3, coil: 0,
+    arch: null, nextArch: null, crater: null, sweep: null, surfacedAt: -9, swallowAt: -9, pour: 0, spray: 0, shown: null};
 }
 
 /* The points along a path from its start, d units in, with the direction there (towards the start). */
@@ -45,7 +48,7 @@ export function trackWorm(k, s, w, L, bits, rnd, still) {
   // the phone turned: everything on the sand scales with the world
   if (k.w !== s.w || k.h !== s.h) {
     const sx = s.w / k.w, sy = s.h / k.h, sc = p => { p.x *= sx; p.y *= sy; };
-    k.trail.forEach(sc); k.furrow.forEach(sc);
+    k.trail.forEach(sc);
     if (k.crater) sc(k.crater);
     if (k.sweep) { k.sweep.pts.forEach(sc); sc(k.sweep.hole); }
     k.w = s.w; k.h = s.h;
@@ -63,22 +66,26 @@ export function trackWorm(k, s, w, L, bits, rnd, still) {
     if (sw.end < 0 && sw.eaten > L.wormSegs * L.wormGap + C.wormR) sw.end = t;
     if (sw.end >= 0 && t - sw.end > L.holeClose) k.sweep = null;
   }
-  // the trail behind the head, and the furrow it churns, only while it is above the sand
+  // the trail behind the head, as long as the body and the trough behind it, only while it is above the sand
   if (w.dive === 'up') {
     const last = k.trail[0];
     if (Math.hypot(w.x - last.x, w.y - last.y) > L.trailStep) {
       k.trail.unshift({x: w.x, y: w.y});
-      if (k.trail.length > L.wormSegs * L.wormGap / L.trailStep + 4) k.trail.length = Math.ceil(L.wormSegs * L.wormGap / L.trailStep + 4);
+      k.trail.length = Math.min(k.trail.length, Math.ceil((L.wormSegs * L.wormGap + L.troughLen) / L.trailStep + 4));
     }
-    const h = k.furrow[0];
-    if (!h || Math.hypot(w.x - h.x, w.y - h.y) > 4) k.furrow.unshift({x: w.x, y: w.y, t});
   }
-  k.furrow = k.furrow.filter(h => t - h.t < L.furrowLife && t >= h.t);
   if (k.crater && t - k.crater.t0 > L.craterLife) k.crater = null;
   // the mouth: wider while it hunts, shut as it swallows; it coils while stuck in the water
   const want = t - k.swallowAt < L.mouthShut ? 0 : w.state === 'hunt' ? 1 : 0.3;
   k.mouth += clamp(want - k.mouth, -dt * 8, dt * 3);
   k.coil = clamp(k.coil + dt * (w.stuck > 0 ? 2.5 : -1.6));
+  // now and then one hump of its back rises and rolls from the head to the tail (148), while it moves freely above the sand
+  if (still || w.dive !== 'up' || w.stuck > 0) k.arch = k.nextArch = null;
+  else {
+    if (k.arch !== null && t - k.arch > L.archLast) k.arch = null;
+    if (k.nextArch === null) k.nextArch = t + L.archEvery[0] + rnd() * (L.archEvery[1] - L.archEvery[0]);
+    if (t >= k.nextArch) { k.arch = t; k.nextArch = null; }
+  }
   if (still || dt <= 0) return k;
   // sand pours off its back for a moment after it surfaces (65)
   if (w.dive === 'up' && t - k.surfacedAt < L.pourFor) {
@@ -164,22 +171,48 @@ function segments(k, w, s, L, still) {
   return out;
 }
 
+/* How high its back arches d units behind the head (0 to 1): the rare hump, rolling from the head to past the tail. */
+function archAt(k, t, d, L) {
+  if (k.arch === null) return 0;
+  const u = (d - ((t - k.arch) / L.archLast * (bodyLen(L) + 20) - 10)) / 13;
+  return Math.abs(u) < 1 ? 0.5 + 0.5 * Math.cos(u * Math.PI) : 0;
+}
+
+/* The body as a smooth tube: n places from each segment to the next, from the tail to the head, each {x, y, r, dir, d, j} (j: how many
+   segments behind the head, with a fraction). Where it is bunched up (streaming out of the crater) the places that fall together are
+   left out, so soft images laid along it never pile up into a hard blob. */
+function tube(segs, n) {
+  const out = [];
+  let was = null;
+  for (let i = segs.length - 1; i > 0; i--) {
+    const p = segs[i], q = segs[i - 1];
+    for (let m = 0; m < n; m++) {
+      const f = m / n, at = key => p[key] + (q[key] - p[key]) * f;
+      const o = {x: at('x'), y: at('y'), r: at('r'), d: at('d'), j: at('j'), dir: p.dir};
+      if (was && Math.hypot(o.x - was.x, o.y - was.y) < 1.2 / n) continue;
+      out.push(was = o);
+    }
+  }
+  return out;
+}
+
 /* ---------------------------------------------------------------- textures and image pools */
 
 // one texture, painted once with Canvas 2D gradients (soft, no outlines), a cell of BOX texture pixels for each shape: a soft glow,
-// a softer puff (the storm's dust), the body's segment, a soft ring, the segment with a ring ridge across it per direction, and the mouth per opening and glow step. One texture, so all of a frame's worm images draw in one
-// batch (many textures, or images changing texture, cost far more). A segment's or mouth's disc has radius DISC in its cell.
-const BOX = 128, DISC = 62, RING = 0.8, MOUTH_STEPS = 10, GLOW_STEPS = 4, DIRS = 16, COLS = 8, ATLAS = 'sr-worm';
-const KEY = {glow: 'glow', seg: 'seg', ring: 'ring', puff: 'puff'};
-const ridgedKey = dir => `ridged-${(Math.round(dir / TAU * DIRS) % DIRS + DIRS) % DIRS}`;
+// a softer puff (the storm's dust), a soft ring, the body's and the head's disc per step from day to night, and the mouth per opening and glow step. One texture, so all of a frame's worm images draw in one
+// batch (many textures, or images changing texture, cost far more). A body's, head's or mouth's disc has radius DISC in its cell.
+const BOX = 128, DISC = 62, RING = 0.8, MOUTH_STEPS = 10, GLOW_STEPS = 4, NIGHT_STEPS = 7, COLS = 8, ATLAS = 'sr-worm';
+const SUNK = 1.12;   // a body's or head's disc drawn this much wider than its radius, as its rim fades into the sand
+const KEY = {glow: 'glow', ring: 'ring', puff: 'puff'};
+const bodyKey = dark => `body-${Math.round(dark * NIGHT_STEPS)}`, headKey = dark => `head-${Math.round(dark * NIGHT_STEPS)}`;
 const mouthKey = (m, gl) => `mouth-${m}-${gl}`;
 const rgba = (c, a = 1) => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
 
 /* The worms' texture, once per game. */
 export function wormTextures(scene) {
   if (scene.textures.exists(ATLAS)) return;
-  const names = [KEY.glow, KEY.puff, KEY.seg, KEY.ring];
-  for (let d = 0; d < DIRS; d++) names.push(ridgedKey(d / DIRS * TAU));
+  const names = [KEY.glow, KEY.puff, KEY.ring];
+  for (let n = 0; n <= NIGHT_STEPS; n++) names.push(bodyKey(n / NIGHT_STEPS), headKey(n / NIGHT_STEPS));
   for (let m = 0; m <= MOUTH_STEPS; m++) for (let gl = 0; gl <= GLOW_STEPS; gl++) names.push(mouthKey(m, gl));
   const tex = scene.textures.createCanvas(ATLAS, COLS * BOX, Math.ceil(names.length / COLS) * BOX), ctx = tex.getContext();
   let cell = 0;
@@ -203,44 +236,32 @@ export function wormTextures(scene) {
     for (let i = 0; i <= 10; i++) { const u = i / 10; g.addColorStop(u, `rgba(255,255,255,${Math.pow(1 - u * u, 2)})`); }
     ctx.fillStyle = g; ctx.fillRect(0, 0, BOX, BOX);
   });
-  // a segment of the body seen from above, lit from the top left (fixed in the world, never turned): lit towards the light, the
-  // brown round the middle, dark at the rim away from it; overlapped along the body, the lit sides make the stripe along its back
   // a soft ring, white, its brightest line at RING of the cell's half (tinted for the rings round the head and in the water)
   canvas(KEY.ring, ctx => {
     const h = BOX / 2, g = ctx.createRadialGradient(h, h, 0, h, h, h);
     g.addColorStop(RING - 0.1, 'rgba(255,255,255,0)'); g.addColorStop(RING, 'rgba(255,255,255,1)'); g.addColorStop(RING + 0.1, 'rgba(255,255,255,0)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, BOX, BOX);
   });
-  const segment = ctx => {
-    const h = BOX / 2, r = DISC, b = COL.worm;
-    const g = ctx.createRadialGradient(h + r * LIGHT.x * 0.55, h + r * LIGHT.y * 0.55, r * 0.08, h, h, r * 1.05);
-    g.addColorStop(0, rgba(mix(b, COL.wormLit, 0.9))); g.addColorStop(0.55, rgba(b)); g.addColorStop(1, rgba(mix(b, COL.wormShade, 0.85)));
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(h, h, r, 0, TAU); ctx.fill();
-    // its rim feathered into what lies under it, so the segments blend into one body with no hard edge
-    ctx.globalCompositeOperation = 'destination-out';
-    const e = ctx.createRadialGradient(h, h, r * 0.86, h, h, r);
-    e.addColorStop(0, 'rgba(0,0,0,0)'); e.addColorStop(1, 'rgba(0,0,0,1)');
-    ctx.fillStyle = e; ctx.beginPath(); ctx.arc(h, h, r + 1, 0, TAU); ctx.fill();
+  // a disc of the body and the head, seen from above and lit from the top left (fixed in the world, never turned), by day a pale dusty
+  // ochre, at night a moonlit blue-grey, and the steps between for dusk (147). Its rim fades out (stops: [share of the radius,
+  // alpha]). The body's discs lie close together along its spine, so their faint rims add up to one soft edge and only its back
+  // shows clearly (146); what shows of each is the part just behind its middle, so there it is already most of the way to the shade
+  // (mid, end: where on the radius). The head is one disc, so its rim is as soft as the body's edge comes out
+  const disc = (dark, mid, end, stops) => ctx => {
+    const h = BOX / 2, r = DISC, lit = mix(COL.wormLit, COL.wormLitNight, dark), shade = mix(COL.wormShade, COL.wormShadeNight, dark);
+    let g = ctx.createRadialGradient(h + r * LIGHT.x * 0.5, h + r * LIGHT.y * 0.5, 0, h, h, r);
+    g.addColorStop(0, rgba(lit)); g.addColorStop(mid, rgba(mix(lit, shade, 0.3))); g.addColorStop(end, rgba(mix(shade, lit, 0.4)));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, BOX, BOX);
+    ctx.globalCompositeOperation = 'destination-in';
+    g = ctx.createRadialGradient(h, h, 0, h, h, r);
+    for (const [u, a] of stops) g.addColorStop(u, `rgba(0,0,0,${a})`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, BOX, BOX);
     ctx.globalCompositeOperation = 'source-over';
   };
-  canvas(KEY.seg, segment);
-  // the segment with a ring ridge across it, for each direction its front can point (a light fixed in the world, so the ridge is
-  // painted turned, not the image): a faint, soft dark band with a fainter lit band just ahead of it, bowed backwards, inside the disc
-  for (let d = 0; d < DIRS; d++) canvas(ridgedKey(d / DIRS * TAU), ctx => {
-    segment(ctx);
-    ctx.translate(BOX / 2, BOX / 2); ctx.rotate(d / DIRS * TAU); ctx.translate(-BOX / 2, -BOX / 2);
-    const h = BOX / 2, r = DISC * 0.95;
-    ctx.save(); ctx.beginPath(); ctx.arc(h, h, DISC, 0, TAU); ctx.clip();
-    const band = (dx, c, a) => {
-      for (const [lw, f] of [[r * 0.34, 0.2], [r * 0.22, 0.3], [r * 0.12, 0.4]]) {
-        ctx.beginPath(); ctx.moveTo(h + dx, h - r); ctx.quadraticCurveTo(h + dx - r * 0.5, h, h + dx, h + r);
-        ctx.strokeStyle = rgba(c, a * f); ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.stroke();
-      }
-    };
-    band(0, COL.wormShade, 0.45);
-    band(r * 0.14, COL.wormLit, 0.3);
-    ctx.restore();
-  });
+  for (let n = 0; n <= NIGHT_STEPS; n++) {
+    canvas(bodyKey(n / NIGHT_STEPS), disc(n / NIGHT_STEPS, 0.22, 0.6, [[0, 1], [0.5, 1], [0.72, 0.36], [0.87, 0.12], [1, 0]]));
+    canvas(headKey(n / NIGHT_STEPS), disc(n / NIGHT_STEPS, 0.5, 0.9, [[0, 1], [0.55, 1], [0.8, 0.45], [1, 0]]));
+  }
   // the mouth for each opening step (0 shut, MOUTH_STEPS wide) and glow step (0 none, GLOW_STEPS full; only while it hunts): two soft
   // ridges round the mouth, the lip, the mouth dark and glowing orange inside, and rings of teeth; its front along +x
   for (let m = 0; m <= MOUTH_STEPS; m++) for (let gl = 0; gl <= GLOW_STEPS; gl++) canvas(mouthKey(m, gl), ctx => {
@@ -251,7 +272,7 @@ export function wormTextures(scene) {
       ctx.strokeStyle = rgba(COL.wormShade, 0.35); ctx.lineWidth = R * 0.04; ctx.stroke();
     }
     let g = ctx.createRadialGradient(x, y, r * 0.8, x, y, r * 1.25);
-    g.addColorStop(0, rgba(mix(COL.wormLit, COL.worm, 0.3))); g.addColorStop(1, rgba(mix(COL.wormLit, COL.worm, 0.3), 0));
+    g.addColorStop(0, rgba(mix(COL.wormLit, COL.wormShade, 0.1))); g.addColorStop(1, rgba(mix(COL.wormLit, COL.wormShade, 0.1), 0));
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 1.25, 0, TAU); ctx.fill();
     g = ctx.createRadialGradient(x, y, 0, x, y, r);
     g.addColorStop(0, rgba(mix(COL.mouth, COL.glow, glow))); g.addColorStop(0.7, rgba(mix(COL.mouth, mix(COL.glow, COL.mouth, 0.5), glow)));
@@ -276,7 +297,7 @@ export function imagePool(scene, n) {
   return {
     begin() { used = 0; },
     /* An image of the cell key, its middle at x, y, w by h world units, turned by rot. */
-    put(key, x, y, w, h, tint = 0xffffff, alpha = 1, rot = 0) {
+    put(key, x, y, w, h, tint = WHITE, alpha = 1, rot = 0) {
       if (used >= imgs.length || alpha <= 0 || w <= 0 || h <= 0) return;
       const im = imgs[used++];
       if (im.frame.name !== key) im.setFrame(key, false, false);
@@ -295,21 +316,8 @@ export const glow = (pool, x, y, r, c, a, ry = r, rot = 0) => pool.put(KEY.glow,
 /* A puff of dust of radius r, or an oval rx by ry. */
 export const puff = (pool, x, y, r, c, a, ry = r) => pool.put(KEY.puff, x, y, r * 2, ry * 2, c, a);
 
-/* Soft ovals along a line of points, each over `every` steps of it (fewer, longer glows cost less to fill than one at each point):
-   w(i) is the half-width at point i; ox, oy move them. */
-function streak(pool, pts, every, w, c, a, ox = 0, oy = 0) {
-  for (let i = 0; i < pts.length - 1; i += every) {
-    const p = pts[i], q = pts[Math.min(pts.length - 1, i + every)], d = Math.hypot(q.x - p.x, q.y - p.y), hw = w(i);
-    glow(pool, (p.x + q.x) / 2 + ox, (p.y + q.y) / 2 + oy, d / 2 + hw, c, typeof a === 'function' ? a(i) : a, hw, Math.atan2(q.y - p.y, q.x - p.x));
-  }
-}
-
-/* The tint that turns the worm's brown (the colour its segment was painted in) into colour c: a tint only scales, so c must be no
-   lighter than the brown, as a hunting head (darker) and the night's faintness on the dark night sand are. */
-function tintTo(c) {
-  const ch = s => Math.round(255 * Math.min(1, ((c >> s) & 255) / Math.max(1, (COL.worm >> s) & 255)));
-  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
-}
+/* The tint of the worm's images in the light at its place: the storm's shadow and a surge's red (night is painted in). */
+const wormTint = (li, c = WHITE) => inLight(c, li.cast);
 
 /* How much of the worm shows above the sand: all of it while it slides into its hole; otherwise it fades as it starts to sink (a
    look made mid-dive), and nothing while it is under or rising. */
@@ -318,25 +326,41 @@ function visible(k, w, C) {
 }
 
 /* What the tests read of a worm's look (only what shows, never sizes): how many of its segments were drawn and where the first is,
-   whether the hump shows, whether it is coiled, and whether a crater or a hole is open on the sand. */
+   whether the hump shows, whether it is coiled, whether its back arches, and whether a crater or a hole is open on the sand. */
 export function wormSeen(k, segs, hump) {
-  return {body: segs.length, head: segs[0] ? {x: segs[0].x, y: segs[0].y} : null, hump, coiled: k.coil > 0.5, crater: !!k.crater, hole: !!k.sweep};
+  return {body: segs.length, head: segs[0] ? {x: segs[0].x, y: segs[0].y} : null, hump, coiled: k.coil > 0.5, arch: k.arch !== null, crater: !!k.crater, hole: !!k.sweep};
 }
 
 /* ---------------------------------------------------------------- drawing */
 
-/* What lies on the sand under a worm, from the pool under the worms: the furrow (65), the hole it dives into (68), the crater it
+/* The trough it leaves behind its tail (146): short, close to the sand's colour, fading out within troughLen; as the body slides into its
+   hole the trough follows it there and closes with it (close: 1 open to 0). */
+function drawTrough(pool, k, w, L, sd, close) {
+  const sw = k.sweep;
+  if (!sw && w.dive !== 'up') return;
+  const pts = sw ? sw.pts : [{x: w.x, y: w.y}, ...k.trail], c = mix(sd.ground, sd.shade, 0.45);
+  let u = (sw ? sw.eaten : 0) - bodyLen(L);   // how far behind the tail
+  for (let i = 1; i < pts.length; i++) {
+    const p = pts[i - 1], q = pts[i], d = Math.hypot(q.x - p.x, q.y - p.y), f = 1 - (u + d / 2) / L.troughLen;
+    if (f <= 0) return;
+    if (u >= 0) {
+      const hw = 6 * (0.6 + 0.4 * f);
+      glow(pool, (p.x + q.x) / 2, (p.y + q.y) / 2, d / 2 + hw, c, 0.4 * f * close * (1 - k.coil), hw, Math.atan2(q.y - p.y, q.x - p.x));
+    }
+    u += d;
+  }
+}
+
+/* What lies on the sand under a worm, from the pool under the worms: the trough behind it (146), the hole it dives into (68), the crater it
    bursts out of (67), and, under the sand, the borderless hump every waveEvery seconds with grains trickling off it (69). Returns
    whether the hump shows. */
 export function drawGround(pool, k, w, s, L, li, still) {
   const t = s.t, R = s.tuning.wormR, sd = li.sand, dark = li.dark, nf = 1 - L.nightFaint * dark;
-  // the furrow: churned sand along where it went, fading
-  const fade = i => 1 - (t - k.furrow[i].t) / L.furrowLife;
-  streak(pool, k.furrow, 6, () => 9, sd.lit, i => 0.2 * fade(i) * nf);
-  streak(pool, k.furrow, 6, () => 4.5, sd.shade, i => 0.28 * fade(i) * nf);
-  // the hole it slides into, closing over it once all of it is in
+  // the hole it slides into, closing over it (and the end of the trough) once all of it is in
+  const close = k.sweep && k.sweep.end >= 0 ? 1 - clamp((t - k.sweep.end) / L.holeClose) : 1;
+  drawTrough(pool, k, w, L, sd, close);
   if (k.sweep) {
-    const sw = k.sweep, close = sw.end >= 0 ? 1 - clamp((t - sw.end) / L.holeClose) : 1, r = R * 1.05 * close;
+    const sw = k.sweep, r = R * 1.05 * close;
     glow(pool, sw.hole.x, sw.hole.y, r + 7, sd.lit, 0.6 * close * nf);
     glow(pool, sw.hole.x, sw.hole.y, r * 1.2, COL.figShadow, 0.75 * close);
   }
@@ -410,19 +434,18 @@ export function drawRise(pool, w, s, L, li, still, c) {
 /* How far it has come out of the crater (67): the head small at first, its shadow further off. */
 const emerged = (k, t, L) => clamp((t - k.surfacedAt) / L.emerge);
 
-/* The body behind the head (63), from the pool under the worms: sand banked along it and its soft shadow, a hunting worm's bow
-   wave ahead (66), the segments from the tail to the head (their lit sides line up into the stripe along its back), then the ring
-   ridges across them. li: the light (light.js). Returns the segments drawn (none while it is under, once it has slid in), the head first. */
+/* The body behind the head (63, sunk in the sand: 146), from the pool under the worms: a hunting worm's bow wave ahead (66), a faint
+   shadow under a rising arch (148; none otherwise, as it lies in the sand), the smooth tube from the tail to the head, its faint
+   ridges, then the low banks of sand along its sides, lit on the side toward the light and darker on the other, smaller near the head
+   and none round its front. li: the light (light.js). Returns the segments drawn (none while it is under, once it has slid in), the
+   head first. */
 export function drawBody(pool, k, w, s, L, li, still) {
   const C = s.tuning, R = C.wormR, t = s.t, vis = visible(k, w, C);
   if (vis <= 0) return [];
   const segs = segments(k, w, s, L, still), sd = li.sand, nf = 1 - L.nightFaint * li.dark;
   if (!segs.length) return segs;
-  const e = emerged(k, t, L);
+  const e = emerged(k, t, L), arch = d => archAt(k, t, d, L);
   for (const p of segs) p.r *= (p.j === 0 ? 0.55 + 0.45 * e : 1) * (k.sweep ? clamp(p.d / R, 0.35, 1) : 1);
-  const sk = (1 + 1.6 * (1 - e)) * li.shadow.len, so = {x: SHADOW.x * sk, y: SHADOW.y * sk}, tint = tintTo(mix(sd.ground, inLight(COL.worm, li.cast), nf)), size = BOX / DISC;   // a cell's side for a disc of radius 1
-  streak(pool, segs, 5, i => segs[i].r * 1.6, sd.lit, 0.4 * vis * nf);
-  streak(pool, segs, 5, i => segs[i].r * 1.25 * li.shadow.soft, COL.figShadow, 0.24 * vis * nf * li.shadow.alpha, so.x, so.y);
   // the bow wave: sand heaped up in an arc ahead of a hunting worm, growing with its speed
   if (!still && w.state === 'hunt' && w.dive === 'up' && !(w.stuck > 0) && !k.sweep) {
     const a = clamp((w.speed - C.wormRoam) / Math.max(1, C.wormHunt - C.wormRoam));
@@ -431,24 +454,42 @@ export function drawBody(pool, k, w, s, L, li, still) {
       glow(pool, w.x + Math.cos(an) * rr, w.y + Math.sin(an) * rr, 4 + 3 * a, sd.lit, (0.45 + 0.35 * a) * nf * (i === 2 ? 1 : 0.8));
     }
   }
-  for (let i = segs.length - 1; i >= 1; i--) { const p = segs[i]; pool.put(ridgedKey(p.dir), p.x, p.y, p.r * size, p.r * size, tint, vis); }
+  if (k.arch !== null) for (const p of segs) {
+    const v = arch(p.d) * li.shadow.len;
+    glow(pool, p.x + SHADOW.x * 1.6 * v, p.y + SHADOW.y * 1.6 * v, p.r * 1.2 * li.shadow.soft, COL.figShadow, 0.12 * arch(p.d) * li.shadow.alpha * vis);
+  }
+  const key = bodyKey(li.dark), tint = wormTint(li);
+  for (const p of tube(segs, 4)) {
+    const side = p.r * SUNK * (1 + 0.15 * arch(p.d)) * BOX / DISC;
+    pool.put(key, p.x, p.y, side, side, tint, vis);
+  }
+  const ridge = wormTint(li, mix(COL.wormShade, COL.wormShadeNight, li.dark));
+  for (const p of tube(segs, 1)) glow(pool, p.x, p.y, p.r * 0.4, ridge, 0.22 * vis, p.r * 0.95, p.dir);
+  // the banks: only a step from the sand's own colour, passing through it as a side turns from the light to the shade
+  const lit = mix(sd.ground, sd.lit, L.bankLit), shade = mix(sd.ground, sd.shade, L.bankShade), flat = 1 - k.coil;
+  if (flat > 0) for (const p of tube(segs, 2)) {
+    const near = clamp((p.j - 0.5) / 3), b = p.r * (0.27 + 0.27 * near) * (1 - 0.6 * arch(p.d));
+    for (const side of [-1, 1]) {
+      const nx = -Math.sin(p.dir) * side, ny = Math.cos(p.dir) * side, face = clamp((nx * LIGHT.x + ny * LIGHT.y) * 6, -1, 1);
+      glow(pool, p.x + nx * p.r * 0.95, p.y + ny * p.r * 0.95, b + L.wormGap / 2, mix(sd.ground, face > 0 ? lit : shade, Math.abs(face)),
+        0.6 * Math.min(1, near * 3) * flat * vis, b, p.dir);
+    }
+  }
   return segs;
 }
 
-/* The head (on the first segment, if it is still above the sand), from the pool over the rings: the shaded dome (darker while it
-   hunts, 71) and the mouth with rings of teeth, wider and glowing orange inside while it hunts (64, 71), as faint as the body at
-   night; and its soft shadow, from the pool under the worms. op: the ride's flicker, shake: how far it thrashes sideways. Returns
-   where the head was drawn and its radius (for the ridden worm's rim), or null. */
+/* The head (on the first segment, if it is still above the sand), from the pool over the rings: the shaded dome, sunk in the sand as
+   the body is (darker while it hunts, 71), and the mouth with rings of teeth, wider and glowing orange inside while it hunts (64, 71);
+   its soft shadow, from the pool under the worms, only while it bursts out of the crater. op: the ride's flicker, shake: how far it
+   thrashes sideways. Returns where the head was drawn and its radius (for the ridden worm's rim), or null. */
 export function drawHead(lo, hi, k, w, s, segs, L, li, {op = 1, shake = 0} = {}) {
   const head = segs[0];
   if (!head || head.j !== 0) return null;
   const t = s.t, vis = visible(k, w, s.tuning), nf = 1 - L.nightFaint * li.dark, sd = li.sand, hunt = w.state === 'hunt';
-  const x = head.x + shake, y = head.y, r = head.r, e = emerged(k, t, L), sk = 1 + 1.6 * (1 - e), size = BOX / DISC * r;
-  const dir = k.sweep ? head.dir : w.dir, base = hunt ? COL.wormHunt : COL.worm;
-  const sl = sk * li.shadow.len;   // its shadow follows the light (84): long by day, shorter, softer and fainter at night
-  glow(lo, x + SHADOW.x * sl, y + SHADOW.y * sl, r * 1.3 * li.shadow.soft, COL.figShadow, 0.3 * vis * nf * li.shadow.alpha);
-  // the dome: the segment's texture, tinted darker while it hunts and fainter at night
-  hi.put(KEY.seg, x, y, size, size, tintTo(mix(sd.ground, inLight(base, li.cast), nf)), vis * op);
+  const x = head.x + shake, y = head.y, r = head.r, up = 1 - emerged(k, t, L), size = BOX / DISC * r;
+  const dir = k.sweep ? head.dir : w.dir, sl = (1 + 1.6 * up) * li.shadow.len;
+  glow(lo, x + SHADOW.x * sl, y + SHADOW.y * sl, r * 1.3 * li.shadow.soft, COL.figShadow, 0.3 * up * vis * li.shadow.alpha);
+  hi.put(headKey(li.dark), x, y, size * SUNK, size * SUNK, wormTint(li, hunt ? COL.wormHunt : WHITE), vis * op);
   const m = Math.round(k.mouth * MOUTH_STEPS), gl = hunt ? Math.round(k.mouth * GLOW_STEPS) : 0;
   hi.put(mouthKey(m, gl), x, y, size, size, mix(sd.ground, li.cast, nf), vis * op, dir);
   return {x, y, r, alpha: vis * nf};

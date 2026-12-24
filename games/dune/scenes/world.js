@@ -1,5 +1,5 @@
 /* Spice Run: the world, as a Phaser scene (README 12.6): the sand in the light (light.js, sand.js), rocks, spice and the rich patch, the water,
-   the device, the worms (their ridged bodies, the sand round them, rings and the hunting mark), near-miss sprays, a vision's routes,
+   the device, the worms (their bodies sunk in the sand, rings and the hunting mark), near-miss sprays, a vision's routes,
    the player and the storm.
    It only draws: the state comes from the glue (view.get()), and nothing here works out a rule; drawn rule numbers (the worm's size,
    the puddle and device radii, the sink and warning-ring times) come from the state's tuning, look numbers from tuning.js. The camera
@@ -384,7 +384,7 @@ export function worldScene(Phaser, view) {
       }
     }
 
-    /* A worm (README 10.6): its ridged body, then the soft rings round its head (one slow ring while it roams, three faster ones
+    /* A worm (README 10.6): its body sunk in the sand (10.8), then the soft rings round its head (one slow ring while it roams, three faster ones
        while it hunts; pale at night), then its head and mouth. Under the sand only the hump shows (drawGround); coming up, a mound of
        sand swells inside a ring of soft puffs closing in on the place. The second worm is drawn like the first. Returns the body's segments drawn. */
     drawWorm(g, s, i, w, k, {li, ringCol, canRide}) {
