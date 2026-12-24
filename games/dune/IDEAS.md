@@ -36,7 +36,7 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 | M (76 to 83), sand and the world | Picked 2026-12-24 (`README.md` 10.7): 76 to 81 and 83, open flats (style C of the prototype); 82 dropped. 76, 77, 79, 80 and 83 built 2026-12-24 (build 1, the sand and the light source), 78 and 81 with the storm (build 3) |
 | N (84 to 90), day, night and light | Picked 2026-12-24 (`README.md` 10.7): 84, 86 to 88; 85 not recommended; 89 moved to P, 90 to U. 86 built 2026-12-24 (build 1); 84, 87 and 88 with build 2 |
 | O (91 to 97), the storm | All picked 2026-12-24 (`README.md` 10.7), layered dust (style A of the prototype); built 2026-12-24 (build 3) |
-| P (98 to 104), spice and rich patches | All picked 2026-12-24, with 89 and 124 (`README.md` 10.9); a prototype picks the style, then one build PR |
+| P (98 to 104), spice and rich patches | All picked 2026-12-24, with 89 and 124 (`README.md` 10.9): loose dust in rose gold, picked from the prototype; one build PR next |
 | Q (105 to 109), rocks | 105 to 107 picked 2026-12-24 with M, N and O (`README.md` 10.7), sandstone ledges (style B of the prototype); 108 and 109 not picked yet |
 | R (110 to 115), water and the device | Not picked yet |
 | S (116 to 120), visions | Not picked yet |
@@ -192,7 +192,7 @@ Decided with M and N on 2026-12-24 (`README.md` 10.7): 78, 93 and 96 are one gra
 97. **DONE** **S** Things the storm takes (spice, the flask, the device) are buried with a small swirl, instead of just vanishing.
 
 ### P. Spice and rich patches
-Decided with 89 (group N) and 124 (group T) on 2026-12-24 (`README.md` 10.9): looks only, a prototype of three styles first, then one build PR.
+Decided with 89 (group N) and 124 (group T) on 2026-12-24 (`README.md` 10.9): looks only; loose dust in rose gold, picked from the prototype the same day; one build PR next.
 
 98. **PICKED** **S** Spice as a cluster of small glowing grains instead of one disc, with a soft glow.
 99. **PICKED** **S** Spice glints now and then, a tiny star of light.
