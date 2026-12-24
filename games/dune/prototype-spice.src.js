@@ -9,6 +9,10 @@
    Round 2 (the author: "i like A. glowing grains, but i dont like the color"): style A is the default and six colours can be tried,
    ?colour=orange|cinnamon|ember|gold|violet|blue, with the arrows; Compare shows every colour on the sand of levels 1, 5 and 10; the
    Style button still brings the other styles back.
+   Round 3 (the author: "make something between violet and gold, also it shouldn't look like a pile but like a dust"): two dust shapes,
+   ?variant=D (loose dust) and E (dust drifted by the wind), flat on the sand with no heap, no beads and hardly any stain; three colours
+   between violet and gold (rose gold, violet with gold sparks, violet edges with a gold heart) beside plain violet and gold. The other
+   styles and colours still open from the address (?variant=, ?colour=) but are out of the buttons.
    The sand, the light, the rocks, the walker and today's spice are the game's own code; the rest is Canvas 2D, not Phaser, and no rule
    is the game's (no storm, no worm, no level end). Nothing is saved. */
 import {COL, circle, line, poly, diamond, looks, mix} from './scenes/look.js';
@@ -31,6 +35,8 @@ const STYLES = {
   T: ['Today', 'Flat diamonds, drawn lines and a ring as a patch appears. Nothing else happens.'],
   A: ['Glowing grains', 'A loose cluster of small glowing grains, scattered on a stain.'],
   B: ['Dust mound', 'A small soft heap of orange dust with a few bright grains on top.'],
+  D: ['Loose dust', 'A thin layer of fine dust lying on the sand.'],
+  E: ['Drifted dust', 'Fine dust drawn out into wisps by the wind.'],
   C: ['Soft crystal', "Today's diamond, painted soft like a crystal, with small shards."],
 };
 const P = {
@@ -54,6 +60,15 @@ const COLOURS = {
   blue: col('Spice blue', 'The deep blue of eyes changed by spice. Close to the water flask.', [[14, 28, 104], [36, 78, 204], [166, 214, 255]], [[18, 36, 140], [48, 108, 246], [206, 236, 255]],
     [34, 38, 84], [244, 240, 232], [60, 120, 255], [66, 98, 178], [130, 166, 226], [190, 226, 255], [16, 36, 128], [150, 200, 255], [[70, 76, 128], [104, 124, 170]]),
 };
+Object.assign(COLOURS, {
+  rose: col('Rose gold', 'The even mix of violet and gold.', [[122, 44, 76], [206, 100, 104], [255, 214, 170]], [[140, 48, 88], [236, 126, 112], [255, 232, 194]],
+    [104, 44, 60], [255, 238, 214], [255, 128, 120], [206, 112, 110], [246, 172, 144], [255, 222, 176], [126, 30, 66], [255, 192, 160], [[166, 82, 98], [222, 142, 122]]),
+  sparks: col('Violet, gold sparks', 'Violet dust with fine gold specks in it.', [[92, 28, 110], [156, 62, 156], [255, 208, 84]], [[106, 32, 130], [186, 82, 184], [255, 220, 104]],
+    [80, 34, 78], [255, 238, 208], [214, 96, 214], [158, 78, 156], [226, 166, 120], [255, 214, 100], [104, 22, 112], [255, 210, 110], [[128, 62, 116], [180, 106, 140]]),
+  heart: col('Gold heart', 'Gold in the middle, violet at the edges.', [[132, 44, 142], [238, 170, 52], [255, 238, 164]], [[150, 50, 164], [255, 192, 62], [255, 246, 190]],
+    [90, 40, 78], [255, 240, 208], [240, 140, 130], [186, 100, 134], [246, 194, 104], [255, 230, 140], [116, 28, 104], [255, 212, 120], [[146, 74, 122], [222, 156, 88]]),
+});
+const PICK = ['rose', 'sparks', 'heart', 'violet', 'gold'], SHAPES = ['D', 'E', 'A', 'T'];   // what the buttons step through
 let paint = 'orange';
 const use = c => { paint = c; Object.assign(P, COLOURS[c]); };   // the colour the next textures and drawings take
 use('orange');
@@ -140,6 +155,27 @@ const PAINT = {
     });
   },
 };
+/* Dust: flat on the sand, no light and shade (which is what makes a heap): a thin veil, denser in uneven patches, that thins out to
+   nothing, and hundreds of tiny specks that scatter past its edge. wind: how far it is drawn out into wisps down the wind. */
+function dustTex(rich, seed, wind) {
+  const T = tones(rich), N = noise(seed & 1023), M = noise((seed + 311) & 1023), R = looks(seed), wa = Math.atan2(1, LOOK.windLean), ca = Math.cos(wa), sa = Math.sin(wa);
+  const heart = paint === 'heart' ? 0.4 : 0.55, across = wind ? 1.35 : 1, along = wind ? 0.72 : 0.94;
+  const cover = (x, y) => { const u = x * ca + y * sa, v = -x * sa + y * ca, d = Math.hypot(u * along, v * across) / 2.15;
+    const n = wind ? N(u * 0.7 + 20, v * 3.4 + 20 + 0.5 * Math.sin(u * 1.4 + seed)) : N(x * 1.5 + 20, y * 1.5 + 20); return [d + (wind ? 0.95 : 0.8) * (n - 0.5), d]; };
+  const o = pixels((x, y) => {
+    const [e, d] = cover(x, y), f = M(x * 9 + 60, y * 9 + 60), body = sstep(0.95, 0.1, e) * sstep(1.45, 0.9, d);
+    return [mix(T[0], T[1], clamp(sstep(1.0, 0.0, e) * (heart + 0.45) + (f - 0.5) * 0.7)), body * (0.62 + 0.75 * (f - 0.35))];
+  }), x = unitCtx(o), n = rich ? 420 : 300;
+  for (let i = 0; i < n; i++) {
+    const a = R() * TAU, q = Math.sqrt(R()) * 2.7, px = Math.cos(a) * q, py = Math.sin(a) * q, [e] = cover(px, py), z = R(), r = 0.035 + 0.05 * z * z;
+    if (R() > sstep(1.25, 0.35, e)) continue;
+    const c = z > 0.55 ? T[2] : z > 0.25 ? mix(T[1], T[2], 0.4) : T[0], g = x.createRadialGradient(px, py, 0, px, py, r * 1.7);
+    g.addColorStop(0, rgba(c, 0.95)); g.addColorStop(0.5, rgba(c, 0.6)); g.addColorStop(1, rgba(c, 0)); x.fillStyle = g; x.fillRect(px - r * 2, py - r * 2, r * 4, r * 4);
+  }
+  return o;
+}
+PAINT.D = (rich, seed) => dustTex(rich, seed, 0);
+PAINT.E = (rich, seed) => dustTex(rich, seed, 1);
 const VARS = 4, STEPS = 10;
 const pieceTex = (st, rich, v) => once(`${paint}${st}${rich}${v}`, () => PAINT[st](rich, 77 + v * 131 + (rich ? 7 : 0)));
 const gone = (st, rich, v, i) => i <= 0 ? pieceTex(st, rich, v) : once(`${paint}${st}${rich}${v}g${i}`, () => {   // the i-th step of its grains blowing off
@@ -198,7 +234,7 @@ function gfx(x) {
 
 /* ---------- one field of spice in one style: the play view has one, the compare view twelve ---------- */
 const q0 = new URLSearchParams(location.search);
-const ui = {style: STYLES[q0.get('variant')] ? q0.get('variant') : 'A', colour: COLOURS[q0.get('colour')] ? q0.get('colour') : 'cinnamon', view: q0.get('view') === 'compare' ? 'compare' : 'play', level: [1, 5, 10].includes(+q0.get('level')) ? +q0.get('level') : 1,
+const ui = {style: STYLES[q0.get('variant')] ? q0.get('variant') : 'D', colour: COLOURS[q0.get('colour')] ? q0.get('colour') : 'rose', view: q0.get('view') === 'compare' ? 'compare' : 'play', level: [1, 5, 10].includes(+q0.get('level')) ? +q0.get('level') : 1,
   night: q0.get('night') === '1', still: false};
 let t = 0;
 const piece = (x, y, rich = false) => ({x, y, rich, v: Math.floor(Math.random() * VARS), born: -9, glint: t + rnd(0.5, P.glintEvery[1])});
@@ -262,10 +298,10 @@ function step(f, dt) {
 const dot = (x, img, px, py, r, a) => { if (a > 0.004) { x.globalAlpha = Math.min(1, a); x.drawImage(img, px - r, py - r, 2 * r, 2 * r); } };
 function drawPiece(x, f, p, li, op, goneBy) {
   const r = p.rich ? RULES.richR : RULES.spiceR, night = li.dark, add = m => { x.globalCompositeOperation = m ? 'lighter' : 'source-over'; };
-  const breathe = ui.still ? 1 : 1 + 0.06 * Math.sin(t * 2.2 + p.x), grow = ui.still ? 1 : sstep(0, 0.35, t - p.born), a = op * grow, s = p.rich ? 1.2 : 1;
-  dot(x, soft(P.halo), p.x, p.y, r * 4.2 * breathe, a * 0.85 * (1 - night) * s);
-  dot(x, stainTex(), p.x + 0.4, p.y + 0.8, r * 2.15, a * (0.55 - 0.1 * night));
-  if (night > 0) { add(1); dot(x, soft(P.warm), p.x, p.y, r * 5 * breathe, a * 0.42 * night * s); dot(x, soft(P.warm), p.x, p.y, r * 2.4, a * 0.4 * night * s); add(0); }
+  const dust = f.style === 'D' || f.style === 'E', breathe = ui.still ? 1 : 1 + 0.06 * Math.sin(t * 2.2 + p.x), grow = ui.still ? 1 : sstep(0, 0.35, t - p.born), a = op * grow, s = p.rich ? 1.2 : 1;
+  dot(x, soft(P.halo), p.x, p.y, r * 4.2 * breathe, a * (dust ? 0.6 : 0.85) * (1 - night) * s);
+  dot(x, stainTex(), p.x + 0.4, p.y + 0.8, r * 2.15, a * (dust ? 0.12 : 0.55 - 0.1 * night));
+  if (night > 0) { add(1); dot(x, soft(P.warm), p.x, p.y, r * 5 * breathe, a * 0.42 * night * s); dot(x, soft(P.warm), p.x, p.y, r * 2.4, a * (dust ? 0.25 : 0.4) * night * s); add(0); }
   const img = gone(f.style, p.rich, p.v, Math.min(STEPS, Math.floor(goneBy * STEPS))), b = r * BOX * (0.75 + 0.25 * grow);
   dot(x, img, p.x, p.y, b, grow * (ui.still ? op : 1));
   const shimmer = goneBy > 0 ? 0.35 * (0.5 + 0.5 * Math.sin(t * 17 + p.x)) * (1 - goneBy) : 0;
@@ -340,11 +376,11 @@ function build() {
   main.counter = {x: F.w - 24, y: 17};
   for (let i = 0; i < RULES.spiceCount; i++) main.spice.push(piece(...place(main)));
   const cw = 120, ch = cellH();
-  cells = Object.keys(COLOURS).flatMap(c => [1, 5, 10].map(lv => field(ui.style, lv, {w: cw, h: ch, colour: c, home: [[22, ch * 0.45], [24, ch * 0.82]], patchAt: [[80, ch * 0.62], [60, ch * 0.5], [100, ch * 0.5], [80, ch * 0.83]]})));
+  cells = PICK.flatMap(c => [1, 5, 10].map(lv => field(ui.style, lv, {w: cw, h: ch, colour: c, home: [[22, ch * 0.45], [24, ch * 0.82]], patchAt: [[80, ch * 0.62], [60, ch * 0.5], [100, ch * 0.5], [80, ch * 0.83]]})));
   cells.forEach(blow); cells.forEach(f => { f.patch.t0 = -9; f.puffs = []; });
   lights = {}; blowAt = t + 2.5;
 }
-const cellH = () => H / Object.keys(COLOURS).length / (W / 360);
+const cellH = () => H / PICK.length / (W / 360);
 let blowAt = 2.5;
 function resize() {
   W = innerWidth; const top = Math.ceil($('bar').getBoundingClientRect().height); H = innerHeight - top;
@@ -371,7 +407,7 @@ function render() {
       ctx.beginPath(); ctx.rect(0.7, 0.7, 118.6, ch - 1.4); ctx.clip();
       ctx.save(); ctx.translate(-130, -Math.min(200, F.h - ch - 4)); drawGround(ctx, f.level, li); ctx.restore();
       drawSpice(ctx, f, li); drawFlying(ctx, f, li);
-      ctx.font = 'bold 10px monospace'; ctx.textBaseline = 'top'; ctx.fillStyle = rgba(mix(COL.ink, COL.hudNight, li.dark)); ctx.fillText(`${i % 3 ? 'L' + f.level : COLOURS[f.colour].name}`, 6, 9);
+      ctx.font = 'bold 10px monospace'; ctx.textBaseline = 'top'; ctx.fillStyle = rgba(mix(COL.ink, COL.hudNight, li.dark)); ctx.fillText(`${i % 3 ? 'L' + f.level : ({sparks: 'Violet+gold', heart: 'Gold heart'}[f.colour] || COLOURS[f.colour].name)}`, 6, 9);
       drawCounter(ctx, f, li, 12, `${f.got}/${f.target}`);
       ctx.restore();
     });
@@ -398,9 +434,9 @@ const next = (a, v, d = 1) => a[(a.indexOf(v) + d + a.length) % a.length];
 function sync() {
   const cmp = ui.view === 'compare';
   $('view').textContent = cmp ? 'Compare' : 'Play'; $('lv').textContent = cmp ? '1, 5, 10' : `Level ${ui.level}`; $('lv').disabled = cmp;
-  $('style').textContent = 'Style ' + ui.style; $('time').textContent = ui.night ? 'Night' : 'Day'; $('still').classList.toggle('on', ui.still);
+  $('style').textContent = STYLES[ui.style][0]; $('time').textContent = ui.night ? 'Night' : 'Day'; $('still').classList.toggle('on', ui.still);
   $('lab').textContent = COLOURS[ui.colour].name; $('sw').style.visibility = cmp ? 'hidden' : 'visible';
-  $('info').textContent = cmp ? 'Six colours on the sand of levels 1, 5 and 10. The buttons act on all.' : (ui.style === 'T' ? STYLES.T[1] : COLOURS[ui.colour].note + ' Drag to walk.');
+  $('info').textContent = cmp ? 'Columns: the sand of levels 1, 5 and 10. The dust button changes the shape.' : (ui.style === 'T' ? STYLES.T[1] : COLOURS[ui.colour].note + ' Drag to walk.');
   if (W && Math.ceil($('bar').getBoundingClientRect().height) !== parseInt(cv.style.top)) resize();
   const u = new URLSearchParams({variant: ui.style, colour: ui.colour, level: ui.level, view: ui.view, night: ui.night ? 1 : 0});
   try { history.replaceState(null, '', '?' + u); } catch { /* an embedded page may refuse it */ }
@@ -416,8 +452,8 @@ on('pick', () => all(f => { const n = ui.view === 'compare' ? (f.spice[0] ? [f.s
 on('left', () => all(f => { f.got = f.target - 1; f.leftAt = t; }));
 on('run', () => { SEED = Math.floor(Math.random() * 1e9); build(); });
 on('still', () => { ui.still = !ui.still; for (const f of [main, ...cells]) for (const k of ['puffs', 'sparks', 'fly', 'drift']) f[k] = []; });
-on('style', () => { setStyle(next(Object.keys(STYLES), ui.style)); cells.forEach(f => { f.style = ui.style; f.T = main.T; }); });
-const cycle = d => { ui.colour = main.colour = next(Object.keys(COLOURS), ui.colour, d); sync(); };
+on('style', () => { setStyle(next(SHAPES, ui.style)); cells.forEach(f => { f.style = ui.style; f.T = main.T; }); });
+const cycle = d => { ui.colour = main.colour = next(PICK, ui.colour, d); sync(); };
 $('prev').onclick = () => cycle(-1); $('fwd').onclick = () => cycle(1);
 addEventListener('keydown', e => { if (ui.view === 'play' && e.key === 'ArrowLeft') cycle(-1); if (ui.view === 'play' && e.key === 'ArrowRight') cycle(1); });
 const aim = e => { const r = cv.getBoundingClientRect(); man.want = {x: clamp((e.clientX - r.left) * 360 / W, 10, 350), y: clamp((e.clientY - r.top) * 360 / W, 10, F.h - 10)}; };
