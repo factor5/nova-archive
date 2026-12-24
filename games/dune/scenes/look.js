@@ -1,19 +1,23 @@
 /* Spice Run: the colours and the drawings of each item, shared by the world (scenes/world.js) and the HUD's buttons (scenes/hud.js),
    so each item's look lives in one place (README 12.6). Phaser is never imported: the scenes pass in their Graphics. Same colours
-   as the KAPLAY game; danger is shown by shape and motion, not only colour (worm rings, striped storm, LOUD label). */
+   as the KAPLAY game; danger is shown by shape and motion, not only colour (worm rings, the storm's moving dust, LOUD label). */
 const rgb = (r, g, b) => (r << 16) | (g << 8) | b;
 
 export const COL = {
   ink: rgb(43, 28, 16), player: rgb(250, 244, 230),
   spice: rgb(214, 96, 28), spiceHi: rgb(255, 196, 120),
   // rich patch pieces: a brighter, hotter orange with a pale gold glow
-  rich: rgb(255, 128, 24), richHi: rgb(255, 232, 150), worm: rgb(92, 60, 34), storm: rgb(120, 84, 52), stormLine: rgb(236, 214, 176),
+  rich: rgb(255, 128, 24), richHi: rgb(255, 232, 150), worm: rgb(92, 60, 34),
   meter: rgb(60, 40, 22), quiet: rgb(244, 236, 218), gold: rgb(255, 196, 120),
   // the sand's lit and shaded sides are worked out from the level's colour (SAND below, scenes/light.js) toward these: a pale
   // sunlit cream, a deep warm brown and a touch of cool violet in the shade; the details painted into it (README 10.7, idea 80):
   // bones a little paler than the sand, half-buried machinery (rusty iron, its dark shade and a bolt) and dry plants darker
   sandLight: rgb(255, 246, 228), sandDeep: rgb(70, 36, 24), sandCool: rgb(80, 60, 90),
   bone: rgb(255, 255, 250), rust: rgb(128, 96, 78), rustShade: rgb(54, 40, 34), bolt: rgb(70, 56, 48), stem: rgb(60, 40, 26),
+  // the storm (README 10.7, build 3): its dust is the level's sand mixed toward a dark brown, darker still at the back, paler in
+  // front, and toward stormNight at night; the lightning in it; its shadow on the sand ahead and a surge's tint (both multiplied)
+  stormDust: rgb(74, 48, 32), stormDeep: rgb(34, 22, 16), stormPale: rgb(250, 232, 206), stormNight: rgb(20, 20, 40),
+  flash: rgb(235, 236, 255), stormShade: rgb(150, 118, 104), surge: rgb(255, 192, 150), grain: rgb(255, 250, 240),
   // night: the worm's rings turn pale, the HUD text turns light (the sand itself is tinted by the light, DUSK below)
   ringNight: rgb(236, 222, 190), hudNight: rgb(244, 236, 218),
   // rocks (README 10.7, sandstone ledges): cool grey stone, its lit top, its middle and its dark side, so they stay clearly unlike
@@ -89,9 +93,6 @@ export function rect(g, x, y, w, h, {fill, line, lw = 1, op = 1, radius = 0}) {
 }
 
 export function line(g, x1, y1, x2, y2, c, lw, op = 1) { g.lineStyle(lw, c, op); g.lineBetween(x1, y1, x2, y2); }
-
-/* An open line through points {x, y}. */
-export function path(g, pts, c, lw, op = 1) { if (pts.length > 1) { g.lineStyle(lw, c, op); g.strokePoints(pts, false, false); } }
 
 /* A closed shape through points {x, y}. */
 export function poly(g, pts, {fill, line: stroke, lw = 1, op = 1}) {

@@ -10,6 +10,7 @@
      gradients, and its shapes cost many triangles each frame; the Long Tour way, ../../forever-war/HISTORY.md).
    Colours are in look.js, the first-guess numbers (length, timings) in tuning.js; the shapes' numbers are the drawing. */
 import {COL, mix} from './look.js';
+import {inLight} from './light.js';
 
 const TAU = Math.PI * 2;
 // the light comes from the top left, as for the walker (figure.js): shadows fall to the lower right, lit sides face up and left
@@ -169,7 +170,7 @@ function segments(k, w, s, L, still) {
 // the body's segment, a soft ring, the segment with a ring ridge across it per direction, and the mouth per opening and glow step. One texture, so all of a frame's worm images draw in one
 // batch (many textures, or images changing texture, cost far more). A segment's or mouth's disc has radius DISC in its cell.
 const BOX = 128, DISC = 62, RING = 0.8, MOUTH_STEPS = 10, GLOW_STEPS = 4, DIRS = 16, COLS = 8, ATLAS = 'sr-worm';
-const KEY = {glow: 'glow', seg: 'seg', ring: 'ring'};
+const KEY = {glow: 'glow', seg: 'seg', ring: 'ring', puff: 'puff'};
 const ridgedKey = dir => `ridged-${(Math.round(dir / TAU * DIRS) % DIRS + DIRS) % DIRS}`;
 const mouthKey = (m, gl) => `mouth-${m}-${gl}`;
 const rgba = (c, a = 1) => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
@@ -177,7 +178,7 @@ const rgba = (c, a = 1) => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255}
 /* The worms' texture, once per game. */
 export function wormTextures(scene) {
   if (scene.textures.exists(ATLAS)) return;
-  const names = [KEY.glow, KEY.seg, KEY.ring];
+  const names = [KEY.glow, KEY.puff, KEY.seg, KEY.ring];
   for (let d = 0; d < DIRS; d++) names.push(ridgedKey(d / DIRS * TAU));
   for (let m = 0; m <= MOUTH_STEPS; m++) for (let gl = 0; gl <= GLOW_STEPS; gl++) names.push(mouthKey(m, gl));
   const tex = scene.textures.createCanvas(ATLAS, COLS * BOX, Math.ceil(names.length / COLS) * BOX), ctx = tex.getContext();
@@ -195,6 +196,12 @@ export function wormTextures(scene) {
     const GLOW_PX = BOX, h = GLOW_PX / 2, g = ctx.createRadialGradient(h, h, 0, h, h, h);
     g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.45, 'rgba(255,255,255,0.7)'); g.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, GLOW_PX, GLOW_PX);
+  });
+  // a puff of dust: softer still, thinning out smoothly with no edge to see (the storm and the dust devils, band.js and grains.js)
+  canvas(KEY.puff, ctx => {
+    const h = BOX / 2, g = ctx.createRadialGradient(h, h, 0, h, h, h);
+    for (let i = 0; i <= 10; i++) { const u = i / 10; g.addColorStop(u, `rgba(255,255,255,${Math.pow(1 - u * u, 2)})`); }
+    ctx.fillStyle = g; ctx.fillRect(0, 0, BOX, BOX);
   });
   // a segment of the body seen from above, lit from the top left (fixed in the world, never turned): lit towards the light, the
   // brown round the middle, dark at the rim away from it; overlapped along the body, the lit sides make the stripe along its back
@@ -282,8 +289,11 @@ export function imagePool(scene, n) {
 /* A soft ring whose brightest line is at radius r. */
 const ring = (pool, x, y, r, c, a) => pool.put(KEY.ring, x, y, r / RING * 2, r / RING * 2, c, a);
 
-/* A soft glow of radius r, or an oval rx by ry turned by rot. */
-const glow = (pool, x, y, r, c, a, ry = r, rot = 0) => pool.put(KEY.glow, x, y, r * 2, ry * 2, c, a, rot);
+/* A soft glow of radius r, or an oval rx by ry turned by rot (the blown grains use it too). */
+export const glow = (pool, x, y, r, c, a, ry = r, rot = 0) => pool.put(KEY.glow, x, y, r * 2, ry * 2, c, a, rot);
+
+/* A puff of dust of radius r, or an oval rx by ry. */
+export const puff = (pool, x, y, r, c, a, ry = r) => pool.put(KEY.puff, x, y, r * 2, ry * 2, c, a);
 
 /* Soft ovals along a line of points, each over `every` steps of it (fewer, longer glows cost less to fill than one at each point):
    w(i) is the half-width at point i; ox, oy move them. */
@@ -410,7 +420,7 @@ export function drawBody(pool, k, w, s, L, li, still) {
   if (!segs.length) return segs;
   const e = emerged(k, t, L);
   for (const p of segs) p.r *= (p.j === 0 ? 0.55 + 0.45 * e : 1) * (k.sweep ? clamp(p.d / R, 0.35, 1) : 1);
-  const sk = (1 + 1.6 * (1 - e)) * li.shadow.len, so = {x: SHADOW.x * sk, y: SHADOW.y * sk}, tint = tintTo(mix(sd.ground, COL.worm, nf)), size = BOX / DISC;   // a cell's side for a disc of radius 1
+  const sk = (1 + 1.6 * (1 - e)) * li.shadow.len, so = {x: SHADOW.x * sk, y: SHADOW.y * sk}, tint = tintTo(mix(sd.ground, inLight(COL.worm, li.cast), nf)), size = BOX / DISC;   // a cell's side for a disc of radius 1
   streak(pool, segs, 5, i => segs[i].r * 1.6, sd.lit, 0.4 * vis * nf);
   streak(pool, segs, 5, i => segs[i].r * 1.25 * li.shadow.soft, COL.figShadow, 0.24 * vis * nf * li.shadow.alpha, so.x, so.y);
   // the bow wave: sand heaped up in an arc ahead of a hunting worm, growing with its speed
@@ -438,9 +448,9 @@ export function drawHead(lo, hi, k, w, s, segs, L, li, {op = 1, shake = 0} = {})
   const sl = sk * li.shadow.len;   // its shadow follows the light (84): long by day, shorter, softer and fainter at night
   glow(lo, x + SHADOW.x * sl, y + SHADOW.y * sl, r * 1.3 * li.shadow.soft, COL.figShadow, 0.3 * vis * nf * li.shadow.alpha);
   // the dome: the segment's texture, tinted darker while it hunts and fainter at night
-  hi.put(KEY.seg, x, y, size, size, tintTo(mix(sd.ground, base, nf)), vis * op);
+  hi.put(KEY.seg, x, y, size, size, tintTo(mix(sd.ground, inLight(base, li.cast), nf)), vis * op);
   const m = Math.round(k.mouth * MOUTH_STEPS), gl = hunt ? Math.round(k.mouth * GLOW_STEPS) : 0;
-  hi.put(mouthKey(m, gl), x, y, size, size, mix(sd.ground, 0xffffff, nf), vis * op, dir);
+  hi.put(mouthKey(m, gl), x, y, size, size, mix(sd.ground, li.cast, nf), vis * op, dir);
   return {x, y, r, alpha: vis * nf};
 }
 

@@ -1,11 +1,11 @@
 /* Spice Run sounds and vibration, made in code with the engine's audio service (games/engine/audio.js). It reads the run's state
    each frame and the frame's events (README 12.4), and works out distance and left/right from the player in the state; the gale
-   comes from the storm look helper (storm.js), and the input amount (share) from the glue.
+   and the lightning come from the storm look helper (storm.js), and the input amount (share) from the glue.
    Continuous layers: the worm's rumble and growl (louder, brighter and faster-pulsing as it gets closer, panned toward it;
    from level 7 the second worm has its own pair, deeper by worm2Deep, so the two are told apart by ear),
    the storm's wind and grit (grow as its edge gets near), and the start screen's wind and deep thrum.
    One-shots: footsteps, the worm hearing you, the worm diving and coming up, spice, water, the noise device (picked up, planted,
-   its thump, swallowed, running out), a near miss, the storm gathering and surging and a rich spice patch appearing and its pieces (level 8 on), climbing onto a worm, its warning before it dives and getting off (level 10 on), a vision beginning (level 9 on; while it
+   its thump, swallowed, running out), a near miss, the storm gathering and surging (level 8 on), thunder after its lightning, a rich spice patch appearing and its pieces (level 8 on), climbing onto a worm, its warning before it dives and getting off (level 10 on), a vision beginning (level 9 on; while it
    lasts a shimmering drone bends down with the slow motion and the worms and the wind dip), a level cleared, taken by the worm, lost in the storm. Levels: S in tuning.js.
    Phone speakers play little below about 150 Hz, so the low sounds carry their weight in the harmonics above that. */
 import {S} from './tuning.js';
@@ -38,7 +38,7 @@ export function sounds(a){
     gro.set({gain:S.wormGrowl*c2*(hunt?1.3:0.6)*(under?S.underGrowl:1)*dip,freq:(150+650*c)*deep,pitch:(46+18*c+(hunt?8:0))*deep,pan});
   }
 
-  let lastT=null,lastP=null,lastLevel=null;
+  let lastT=null,lastP=null,lastLevel=null,lastFlash=null;
   const one={
     /* engine phases: start (intro bed), play (game layers, driven by tick), paused and over (fade out) */
     phase(p){
@@ -175,6 +175,13 @@ export function sounds(a){
         a.noise({filter:'highpass',f:3000,dur:0.8,gain:S.grit*c,attack:0.1});
       });
     },
+    thunder(pan,gap){   // after a flash in the storm: a soft, distant roll, panned toward it, swelling and dying away over 6 s; two rolls overlap
+      const c=clamp(1-gap/400,0.3,1),at=0.4+0.8*Math.random();
+      a.play('thunder',()=>{
+        a.noise({filter:'lowpass',f:420,f1:110,dur:6,gain:S.thunderGain*c,attack:0.5,at,pan});
+        a.noise({filter:'lowpass',f:260,f1:90,dur:4.8,gain:S.thunderGain*0.7*c,attack:1.6,at:at+1.2,pan:pan*0.6});
+      });
+    },
     patch(dx){   // a rich spice patch appears: a rising shimmer, panned toward it
       const pan=clamp(dx/150,-1,1)*0.7;
       a.play('spice-patch',()=>{
@@ -262,14 +269,16 @@ export function sounds(a){
     phase:one.phase,stop:one.stop,
     /* Every frame while playing, from the state: each worm's rumble and growl, footsteps, the wind and the storm's buzz, the vision's
        drone. Nothing plays under the vision card or after the run. moved/share: the player's move this frame, as the glue shaped it
-       (share: speed as a share of full, 0..1); gale: the storm look helper's. */
-    frame(s,{share=0,gale=0}={}){
+       (share: speed as a share of full, 0..1); gale and flash (the lightning now, or null: a new one rolls its thunder): the storm look helper's. */
+    frame(s,{share=0,gale=0,flash=null}={}){
       const P=s.player,same=lastLevel===s.level&&lastT!==null&&s.t>=lastT;
       const dt=same?s.t-lastT:0,moved=same&&!s.ride&&lastP?dist(P,lastP):0;
       lastT=s.t;lastP={x:P.x,y:P.y};lastLevel=s.level;
       if(s.mode!=='play'||s.end)return;
       const ear=w=>w&&{dist:dist(w,P),dx:w.x-P.x,hunt:w.state==='hunt',under:w.dive!=='up'};
       one.tick({dt,worm:ear(s.worms[0]),worm2:ear(s.worms[1]),moved,share,stormGap:P.y-s.tuning.playerR-s.storm,gale,vision:visionDepth(s),scale:timeScale(s)});
+      if(flash&&flash!==lastFlash)one.thunder((flash.x/s.w*2-1)*0.8,P.y-s.tuning.playerR-s.storm);
+      lastFlash=flash;
     },
     /* The frame's events, in order (sim EVENT_TYPES), with the state after them for where the player is. */
     events(events,s){

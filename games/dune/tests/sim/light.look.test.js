@@ -1,10 +1,10 @@
 /* The light source and the sand's details (README 10.7), logic only: each level picks its own sand colour (the last one's past
    level 10); night falls at a level's start and day returns, at once with reduced motion; the wind blows down the field and grows
    with the gale; the ripples drift, but not with reduced motion; shadows are shorter, softer and fainter at night; the same seed
-   gives the same details, glints and rock outlines, never on rock. No tuned numbers, colours or timings. */
+   gives the same details, glints and rock outlines, never on rock; the storm darkens the sand near its front and a surge tints all of it. No tuned numbers, colours or timings. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {sandPalette, lightAt, lightLook} from '../../scenes/light.js';
+import {sandPalette, lightAt, lightOn, lightLook} from '../../scenes/light.js';
 import {sandDetails, sandGlints} from '../../scenes/sand.js';
 import {rockOutline} from '../../scenes/rocks.js';
 import {C as LOOK} from '../../tuning.js';
@@ -92,4 +92,20 @@ test('the same rock of the same run always gets the same outline, inside its edg
   assert.notDeepEqual(rockOutline(42, 3, 1, 30), one);
   assert.notDeepEqual(rockOutline(43, 3, 0, 30), one);
   for (const p of one) assert.ok(Math.hypot(p.x, p.y) < 30, JSON.stringify(p));
+});
+
+test('the storm darkens the sand ahead of its front, more the closer the place, and not at all while it is out of sight', () => {
+  const li = lightAt(1, 0, 0, LOOK, 300), sum = c => (c >> 16) + ((c >> 8) & 255) + (c & 255), ground = y => sum(lightOn(li, y).sand.ground);
+  assert.ok(ground(300) < ground(300 + LOOK.shadeReach / 2) && ground(300 + LOOK.shadeReach / 2) < sum(li.sand.ground));
+  assert.equal(lightOn(li, 301 + LOOK.shadeReach), li);
+  const off = lightAt(1, 0, 0, LOOK, -20);
+  assert.equal(lightOn(off, 0), off);
+});
+
+test('a surge tints the sand and what lies on it, by day and at night', () => {
+  for (const p of [0, 1]) {
+    const calm = lightAt(8, p, 0, LOOK), surge = lightAt(8, p, 1, LOOK);
+    assert.ok(surge.tint !== calm.tint && surge.sand.ground !== calm.sand.ground && surge.cast !== calm.cast);
+    assert.equal(surge.dark, calm.dark);
+  }
 });

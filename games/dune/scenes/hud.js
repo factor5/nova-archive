@@ -51,6 +51,8 @@ export function hudScene(Phaser, view) {
     update() {
       const s = view.get(), C = s.tuning, g = this.g.clear(), top = this.gTop.clear(), w = this.w, h = this.h;
       const dark = view.dark || 0, hud = mix(COL.ink, COL.hudNight, dark);
+      // the text at the top turns light too once the storm's dark band lies under it
+      const [from, to] = LOOK.hudUnder, words = mix(hud, COL.hudNight, Math.min(1, Math.max(0, (view.storm.front - from) / (to - from))));
       // a vision: a soft amber haze at the screen's edges, pulsing gently (still with reduced motion)
       const vd = S.visionDepth(s);
       if (vd > 0) {
@@ -68,9 +70,9 @@ export function hudScene(Phaser, view) {
       rect(g, mx, my, mw, 14, {fill: COL.quiet, line: COL.ink, lw: 2, op: 0.55 + 0.35 * dark, radius: 4});
       rect(g, mx + 2, my + 2, Math.max(0, (mw - 4) * s.noise), 10, {fill: loud ? COL.ink : COL.meter, op: loud ? 1 : 0.6, radius: 3});
       line(g, mx + 2 + (mw - 4) * heard, my - 3, mx + 2 + (mw - 4) * heard, my + 17, COL.ink, 2);
-      this.statusText.setText(status(s)).setColor(css(hud)).setPosition(mx, my + 18);
+      this.statusText.setText(status(s)).setColor(css(words)).setPosition(mx, my + 18);
       // the level and its spice (top right)
-      this.levelText.setText(W.levelLine(s.level, s.levelSpice, S.target(s))).setColor(css(hud)).setPosition(w - 12, my);
+      this.levelText.setText(W.levelLine(s.level, s.levelSpice, S.target(s))).setColor(css(words)).setPosition(w - 12, my);
       // the buttons (levels-spec.md 2.11 and 2.13): Pour and Plant dimmed on rock, where they do nothing; Ride and Dismount show a
       // worm's head with a gold rim
       const onRock = S.onRock(s), buttons = view.buttons();
