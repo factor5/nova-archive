@@ -4,7 +4,7 @@
 const rgb = (r, g, b) => (r << 16) | (g << 8) | b;
 
 export const COL = {
-  sand: rgb(216, 181, 124), dune: rgb(190, 150, 95), ink: rgb(43, 28, 16), player: rgb(250, 244, 230),
+  ink: rgb(43, 28, 16), player: rgb(250, 244, 230),
   spice: rgb(214, 96, 28), spiceHi: rgb(255, 196, 120),
   // rich patch pieces: a brighter, hotter orange with a pale gold glow
   rich: rgb(255, 128, 24), richHi: rgb(255, 232, 150), worm: rgb(92, 60, 34), storm: rgb(120, 84, 52), stormLine: rgb(236, 214, 176),

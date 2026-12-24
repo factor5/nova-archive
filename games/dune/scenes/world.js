@@ -22,7 +22,6 @@ import {wormLook, trackWorm, surfaced, swallowed, stepBits, drawGround, drawBody
 let scenes = 0;   // each world scene's textures get their own keys (Play again adds a new scene before the old one is gone)
 const MARGIN = 20;  // units of sand painted round the field, under the game-over shake
 
-export {looks};
 
 /* A rock's drawn shape, relative to its middle: an irregular outline close to r, and a couple of cracks. The same rock of the same
    run always gets the same shape. */
@@ -61,7 +60,7 @@ export function worldScene(Phaser, view) {
       // the sand: the level's texture painted once (sand.js) and the wind's ripples over it, both tinted by the light (light.js)
       this.light = lightLook(LOOK);
       this.sandKey = `dune-sand-${n}`; this.rippleKey = `dune-ripples-${n}`;
-      this.sandWas = null; this.details = 0;
+      this.sandWas = null; this.sandLevel = null; this.details = 0;
       this.sand = this.add.image(0, 0, '__WHITE').setOrigin(0, 0);
       this.ripples = this.add.tileSprite(0, 0, 8, 8, '__WHITE').setOrigin(0, 0);
       this.g = this.add.graphics();
@@ -251,7 +250,6 @@ export function worldScene(Phaser, view) {
       const zoom = this.cameras.main.zoom || 1, k = Math.min(LOOK.sandRes, Math.max(0.5, Math.ceil(zoom * 4) / 4)), m = MARGIN;
       const key = `${s.level}|${Math.round(s.w)}|${Math.round(s.h)}|${k}`;
       if (key !== this.sandWas) {
-        const level = this.sandWas && this.sandWas.split('|')[0];
         this.sandWas = key;
         const details = sandDetails(view.seed, s.level, s.rocks, s.w, s.h, LOOK);
         this.details = details.length;
@@ -261,7 +259,8 @@ export function worldScene(Phaser, view) {
         paintSand(tex.context, {w: s.w, h: s.h, m, k, pal: li.pal, seed: view.seed, level: s.level, details, L: LOOK});
         tex.refresh();
         this.sand.setTexture(this.sandKey).setPosition(-m, -m).setDisplaySize(s.w + 2 * m, s.h + 2 * m);
-        if (level !== String(s.level)) {
+        if (this.sandLevel !== s.level) {   // the ripples' tile takes the level's colours
+          this.sandLevel = s.level;
           const rk = 2;   // the ripples' pixels a unit
           this.ripples.setTexture('__WHITE');
           if (this.textures.exists(this.rippleKey)) this.textures.remove(this.rippleKey);
