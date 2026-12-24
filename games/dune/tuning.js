@@ -36,8 +36,10 @@ export const C={
   galeSettle:0.6,     // seconds the storm's gale (its look and wind) takes to settle after a surge
   // the storm and blown sand (README 10.7, build 3), first guesses from the prototype: how much faster the band's dust runs at full
   // gale; how long the front takes to slide back when spice pushes it (the gust); lightning: seconds between flashes (from, to) in a
-  // lull and in a surge, how long one lasts, how far the front must be in, how far its light reaches in the band and how strong it is
+  // lull and in a surge, how long one lasts, how far the front must be in, how far its light reaches in the band, how strong it is
+  // and how long after it the thunder comes (from, to)
   dustGale:1.6, gustLast:0.55, flashLull:[7, 14], flashSurge:[1.6, 3.6], flashLast:0.5, flashFrom:50, flashReach:170, flashA:0.7,
+  thunderDelay:[0.4, 1.2],
   // how much darker the band's front is by day in a calm, and in a surge; the HUD's text turns light as the front passes these heights,
   // once the dark back of the band lies under it
   frontDark:[0.35, 0.55], hudUnder:[70, 100],

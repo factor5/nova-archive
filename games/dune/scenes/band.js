@@ -16,12 +16,12 @@ const TEX = 'sr-storm', H = 128, COLW = 16;   // the gradients' texture: a colum
 const EDGE = 44, EDGE_OUT = 4, DARK = 66, DARK_OUT = 6;   // units: the veil's front strip and a surge's dark strip, and how far past the front they end
 
 /* The layers of puffs, from the back: how many on 360 units of width, their size, how fast they drift sideways (units per second of
-   storm.js's dust), where they lie from the front (from, to; the back layer reaches the top), how dense, and whether they churn
-   with the front. */
+   storm.js's dust), where they lie from the front (from, to; the back layer reaches the top), how dense, whether they churn
+   with the front, and whether they recoil in a gust (95). */
 const LAYERS = [
   {c: 'back', n: 14, size: 90, v: 7, from: null, to: -50, a: 0.55},
-  {c: 'mid', n: 18, size: 64, v: -12, from: -120, to: -14, a: 0.6},
-  {c: 'light', n: 22, size: 44, v: 20, from: -46, to: 2, a: 0.42, front: true},
+  {c: 'mid', n: 18, size: 64, v: -12, from: -120, to: -14, a: 0.6, recoils: true},
+  {c: 'light', n: 22, size: 44, v: 20, from: -46, to: 2, a: 0.42, front: true, recoils: true},
 ];
 
 /* The storm's colours from the level's sand and the light: its back, middle and front dust, darker at night but less than the sand,
@@ -42,8 +42,8 @@ function textures(scene) {
     shade: u => shadeFall((u * (EDGE + LOOK.shadeReach) - EDGE) / LOOK.shadeReach),   // from under the band's front, where it is darkest
   };
   names.forEach((name, i) => {
-    for (let y = 0; y < H; y++) { ctx.fillStyle = `rgba(255,255,255,${fall[name](y / (H - 1))})`; ctx.fillRect(i * COLW, y, COLW, 1); }
-    tex.add(name, 0, i * COLW + 4, 0, COLW - 8, H);   // the column's middle, so its neighbours never bleed in
+    for (let y = 0; y < H; y++) { ctx.fillStyle = `rgba(255,255,255,${fall[name](clamp((y - 1) / (H - 3)))})`; ctx.fillRect(i * COLW, y, COLW, 1); }
+    tex.add(name, 0, i * COLW + 4, 1, COLW - 8, H - 2);   // the column's middle, so neither its neighbours nor its other end bleed in as a line
   });
   tex.refresh();
 }
@@ -79,7 +79,7 @@ export function stormBand(scene, m) {
   return {
     /* storm: storm.js's look; w: the field's width; t: the run's clock; still: reduced motion. */
     draw(pool, storm, li, w, t, still) {
-      const {gale, dust, front: st, flash} = storm;
+      const {gale, dust, front: st, lift, flash} = storm;
       for (const s of [back, edge, dark]) s.im.setVisible(false);
       if (st <= -20) return;   // still out of sight above the field
       const col = bandColours(li), churn = still ? 0 : gale, W = w + 2 * m, split = onPixel(scene, st - EDGE + EDGE_OUT);
@@ -97,7 +97,7 @@ export function stormBand(scene, m) {
         const from = l.from ?? -Math.max(st, 60);
         for (let i = 0; i < n; i++) {
           const p = puffs[j][i], x = ((p.x * span + l.v * dust) % span + span) % span - l.size / 2;
-          const y = st + from + (l.to - from) * p.y + Math.sin(t * 0.9 + p.ph) * (2 + 8 * churn) - (l.front ? 10 * churn : 0);
+          const y = st + from + (l.to - from) * p.y + Math.sin(t * 0.9 + p.ph) * (2 + 8 * churn) - (l.front ? 10 * churn : 0) - (l.recoils ? 10 * lift : 0);
           if (y + size / 2 < -m) continue;
           const f = lit > 0 ? lit * clamp(1 - Math.hypot(x - flash.x, y - flash.y) / LOOK.flashReach) : 0;
           puff(pool, x, y, size / 2, mix(col[l.c], COL.flash, f), l.a);
