@@ -33,7 +33,10 @@
      (one hump rolls from head to tail every 9 to 17 s; Arches: rare or off); the long dark trail behind it (the trough)
      short and faint.
      Round 5 (the author: still looks planted on top; maybe the segmented banks or the shadow): drawn as sinking in, the body's
-     flanks fade into the sand through one continuous mask along its spine, the banks are two continuous ridges, no shadow. -->
+     flanks fade into the sand through one continuous mask along its spine, the banks are two continuous ridges, no shadow.
+     Round 6 (the author): the banks a small step from the sand's colour on every level (they were too bright on darker sand);
+     no bank round the head's front, smaller ones near it (it looked like a halo); a smooth body with faint ridges (it looked
+     like a wood screw); the stand-in's ring fades in as it leaves the head (with the gap it read as a halo of sand). -->
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Spice Run sand, rocks and storm</title>
 <meta name="claude:search" content="A throwaway prototype comparing looks for the sand, rocks and dust storm of a top-down desert game under one light source: today's flat look beside soft painted dunes, crested dunes and open flats, and three storms, by day, at dusk, at night and in a surge.">
@@ -259,7 +262,9 @@ function paintDetails(x0, lay, pal) {   // bones, half-buried machinery, dead pl
       x.fillStyle = s; x.fillRect(-20, -10, 30, 25);
     } else {
       x.strokeStyle = css(mix(pal.shade, [60, 40, 26], 0.5), 0.5); x.lineWidth = 1.1;
-      for (let k = 0; k < 6; k++) { const a = rnd(0, TAU), l = rnd(4, 7); x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.cos(a) * l, Math.sin(a) * l); x.lineTo(Math.cos(a + 0.4) * l * 1.3, Math.sin(a + 0.4) * l * 1.3); x.stroke(); }
+      // a dry tuft: thin curved stems from one root, all leaning the same way (never straight spokes with bends)
+      const lean = rnd(-0.6, 0.6);
+      for (let k = 0; k < 7; k++) { const a = -Math.PI / 2 + lean + (k - 3) * 0.32 + rnd(-0.1, 0.1), l = rnd(4, 7.5); x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(Math.cos(a) * l * 0.5, Math.sin(a) * l * 0.5, Math.cos(a + lean * 0.6) * l, Math.sin(a + lean * 0.6) * l); x.stroke(); }
     }
     x.restore();
   }
@@ -607,7 +612,7 @@ function drawWorm(x, dk, pal, ring) {
   segs.forEach((p, i) => { const a = segs[Math.max(0, i - 1)], b = segs[Math.min(segs.length - 1, i + 1)]; p.dir = Math.atan2(a.y - b.y, a.x - b.x); });
   const arches = ui.worm !== 'flat';
   // banks and trough: barely different from the sand around them (round 4)
-  const sandLit = lightOf(mix(pal.base, pal.lit, 0.35)), sandShade = lightOf(mix(pal.base, pal.shade, 0.3)), trough = lightOf(mix(pal.base, pal.shade, 0.45));
+  const sandLit = lightOf(mix(pal.base, pal.lit, 0.14)), sandShade = lightOf(mix(pal.base, pal.shade, 0.22)), trough = lightOf(mix(pal.base, pal.shade, 0.45));
   const litBlob = soft(sandLit), shadeBlob = soft(sandShade), troughBlob = soft(trough);
   // a short, faint trough behind the tail
   const tail = segs[segs.length - 1];
@@ -632,20 +637,34 @@ function drawWorm(x, dk, pal, ring) {
   const [[bc, bx], [mc, mx2], [lc, lx], [sc, sx]] = worm.cv;
   for (const [c, cx] of worm.cv) { cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = 1; cx.clearRect(0, 0, c.width, c.height); cx.restore(); }
   const core = maskTex();
-  const wl = mix(COL.wormLit, [84, 80, 112], night * 0.7), ws = mix(COL.wormShade, [22, 20, 36], night * 0.7);
-  const tex = segTex(mix(wl, [235, 205, 165], 0.15), mix(wl, ws, 0.3), mix(ws, wl, 0.2));
+  const wl = mix(COL.wormLit, [132, 128, 162], night * 0.8), ws = mix(COL.wormShade, [34, 32, 52], night * 0.7);   // moonlit at night, so it stays visible
+  const tex = segTex(mix(wl, [235, 205, 165], 0.1), mix(wl, ws, 0.25), mix(ws, wl, 0.45));
   for (let i = segs.length - 1; i >= 0; i--) {
     const p = segs[i], v = archAt(p.d), r = p.r * (1.05 + 0.15 * v), m = p.r * (1.12 + 0.2 * v);
-    bx.drawImage(tex, p.x - r, p.y - r, r * 2, r * 2);
+    const nxt = segs[i - 1];
+    for (let f = 0; f < 1; f += 0.25) {          // three more discs to the next segment: a smooth tube, not a screw
+      if (f > 0 && !nxt) break;
+      const qx = f ? p.x + (nxt.x - p.x) * f : p.x, qy = f ? p.y + (nxt.y - p.y) * f : p.y, qr = f ? r + (nxt.r * (1.05 + 0.15 * archAt(nxt.d)) - r) * f : r;
+      bx.drawImage(tex, qx - qr, qy - qr, qr * 2, qr * 2);
+    }
     mx2.drawImage(core, p.x - m, p.y - m, m * 2, m * 2);
     if (v > 0.05) { x.globalAlpha = 0.1 * v; x.drawImage(troughBlob, p.x + 3 * v - r, p.y + 4 * v - r, r * 2, r * 2); }
-    for (const side of [-1, 1]) {
-      const nx = Math.cos(p.dir + side * Math.PI / 2), ny = Math.sin(p.dir + side * Math.PI / 2), lit = nx * -0.6 + ny * -0.8 > 0;
-      const br = p.r * 0.42 * (1 - 0.6 * v), cx = p.x + nx * p.r * 0.98, cy = p.y + ny * p.r * 0.98;
-      (lit ? lx : sx).drawImage(core, cx - br, cy - br, br * 2, br * 2);
+    // the banks, laid as many small overlapping puffs (with the discs between segments too), so their edges stay smooth
+    if (p.j > 0) for (let f = 0; f < 1; f += 0.25) {
+      if (f > 0 && !nxt) break;
+      const qx = f ? p.x + (nxt.x - p.x) * f : p.x, qy = f ? p.y + (nxt.y - p.y) * f : p.y, qr = f ? p.r + (nxt.r - p.r) * f : p.r;
+      const near = clamp((p.j - 1 + (1 - f)) / 3), qv = f ? archAt(p.d + (nxt.d - p.d) * f) : v;
+      for (const side of [-1, 1]) {
+        const nx = Math.cos(p.dir + side * Math.PI / 2), ny = Math.sin(p.dir + side * Math.PI / 2), lit = nx * -0.6 + ny * -0.8 > 0;
+        const br = qr * (0.2 + 0.2 * near) * (1 - 0.6 * qv), cx = qx + nx * qr * 0.92, cy = qy + ny * qr * 0.92;
+        (lit ? lx : sx).drawImage(core, cx - br * 1.6, cy - br, br * 3.2, br * 2);
+      }
     }
   }
   x.globalAlpha = 1;
+  bx.save(); bx.globalCompositeOperation = 'source-atop'; bx.fillStyle = css(ws, 0.12);
+  for (const p of segs.slice(1)) { bx.beginPath(); bx.ellipse(p.x, p.y, p.r * 0.35, p.r * 1.1, p.dir, 0, TAU); bx.fill(); }
+  bx.restore();
   bx.save(); bx.setTransform(1, 0, 0, 1, 0, 0); bx.globalCompositeOperation = 'destination-in'; bx.drawImage(mc, 0, 0); bx.restore();
   for (const [cx, col] of [[lx, sandLit], [sx, sandShade]]) { cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalCompositeOperation = 'source-in'; cx.fillStyle = css(col); cx.fillRect(0, 0, lc.width, lc.height); cx.restore(); }
   x.drawImage(bc, 0, 0, F.w, F.h);
@@ -655,9 +674,9 @@ function drawWorm(x, dk, pal, ring) {
   const mg = x.createRadialGradient(mx, my, 0, mx, my, h.r * 0.45); mg.addColorStop(0, css([30, 16, 10], 0.95)); mg.addColorStop(0.8, css([30, 16, 10], 0.8)); mg.addColorStop(1, css([30, 16, 10], 0));
   x.fillStyle = mg; x.fillRect(mx - h.r, my - h.r, h.r * 2, h.r * 2);
   for (const r0 of worm.rings) {
-    const a = (t - r0) / 2, rr = 16 + a * 50;
+    const a = (t - r0) / 2, rr = 18 + a * 50, op = 0.5 * Math.sin(Math.PI * a);   // round 6: fades in as it leaves the head (no halo)
     const g = x.createRadialGradient(h.x, h.y, Math.max(0, rr - 5), h.x, h.y, rr + 5);
-    g.addColorStop(0, css(ring, 0)); g.addColorStop(0.5, css(ring, 0.55 * (1 - a))); g.addColorStop(1, css(ring, 0));
+    g.addColorStop(0, css(ring, 0)); g.addColorStop(0.5, css(ring, op)); g.addColorStop(1, css(ring, 0));
     x.fillStyle = g; x.fillRect(h.x - rr - 6, h.y - rr - 6, rr * 2 + 12, rr * 2 + 12);
   }
 }
@@ -881,7 +900,7 @@ function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   update(dt); rippleOff += (4 + 10 * wind()) * dt; render(); requestAnimationFrame(loop);
 }
-window.__proto = {step: (s, n = 1) => { for (let i = 0; i < n; i++) { update(s); rippleOff += (4 + 10 * wind()) * s; } render(); }, ui, storm, sync};
+window.__proto = {head: () => worm.pts[0], step: (s, n = 1) => { for (let i = 0; i < n; i++) { update(s); rippleOff += (4 + 10 * wind()) * s; } render(); }, ui, storm, sync};
 requestAnimationFrame(loop);
 </script>
 </body></html>
