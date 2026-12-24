@@ -3,8 +3,10 @@
    with lit and shaded sides, patches of lighter and darker sand (76, style C of the author's prototype), darker toward the edges
    where worms surface (83), a fine grain, and the small details (80): bones, half-buried machinery and dry plants, faint and soft,
    placed at random from the run's seed as the rocks are, never shaped or coloured like spice, the flask, the device or rock. The
-   wind's ripples (77) are a separate tile (rippleTile) the world moves with the wind, never drawn lines.
-   sandDetails() is pure; the painters need a Canvas 2D context (document only to make scratch canvases). */
+   wind's ripples (77) are a separate tile (rippleTile) the world moves with the wind, never drawn lines. The moonlight (88, 87) is
+   a layer of its own, painted with the sand (paintSand's moon): pale light on the swells' lit crests and faint, still glints, which
+   the world lays over the sand as night falls.
+   sandDetails() and sandGlints() are pure; the painters need a Canvas 2D context (document only to make scratch canvases). */
 import {COL, looks, mix} from './look.js';
 
 const TAU = Math.PI * 2;
@@ -46,6 +48,17 @@ export function sandDetails(seed, level, rocks, w, h, L) {
   return out;
 }
 
+/* The level's glints on the night sand (87), in place of stars: [{x, y, s (size)}], never on a rock. The same run's seed, level,
+   rocks and field always give the same glints. L: the look values (tuning.js). */
+export function sandGlints(seed, level, rocks, w, h, L) {
+  const R = looks(levelSeed(seed, level, 0x1b873593)), out = [];
+  for (let tries = 0; out.length < L.glints && tries < L.glints * 4; tries++) {
+    const x = 4 + R() * (w - 8), y = 4 + R() * (h - 8), sz = 0.6 + R() * 0.7;
+    if (!rocks.some(o => Math.hypot(o.x - x, o.y - y) < o.r + 4)) out.push({x, y, s: sz});
+  }
+  return out;
+}
+
 /* A scratch canvas of w x h pixels. */
 function canvas(w, h) {
   const c = document.createElement('canvas');
@@ -57,14 +70,15 @@ function canvas(w, h) {
 const SUN = (() => { const v = [-0.55, -0.7, 0.45], n = Math.hypot(...v); return v.map(c => c / n); })();
 
 /* Paint the level's sand into ctx (a canvas of (w + 2m) * k by (h + 2m) * k pixels: the w x h field and a margin m round it, k
-   pixels a unit), in its day colours pal (light.js sandPalette); the light's tint is the world's. details: sandDetails(). */
-export function paintSand(ctx, {w, h, m, k, pal, seed, level, details, L}) {
+   pixels a unit), in its day colours pal (light.js sandPalette); the light's tint is the world's. details: sandDetails(). moon: a
+   second canvas of the same size for the moonlight, see-through but for the crests that catch it and the glints (sandGlints()). */
+export function paintSand(ctx, {w, h, m, k, pal, seed, level, details, moon, glints, L}) {
   const s0 = levelSeed(seed, level, 0x68e31da4), cell = 2, gw = Math.ceil((w + 2 * m) / cell) + 3, gh = Math.ceil((h + 2 * m) / cell) + 3;
   // the swells: a gentle height field; the patches: broad lighter and darker areas
   const height = (x, y) => 7 * fbm(x / 170, y / 170, s0, 3) + 1.6 * fbm(x / 26, y / 26, s0 + 4, 2);
   const Hf = new Float32Array(gw * gh);
   for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) Hf[j * gw + i] = height((i - 1) * cell - m, (j - 1) * cell - m);
-  const small = canvas(gw - 2, gh - 2), sx = small.getContext('2d'), im = sx.createImageData(gw - 2, gh - 2);
+  const small = canvas(gw - 2, gh - 2), sx = small.getContext('2d'), im = sx.createImageData(gw - 2, gh - 2), cm = sx.createImageData(gw - 2, gh - 2);
   const c3 = c => [(c >> 16) & 255, (c >> 8) & 255, c & 255], B = c3(pal.base), Li = c3(pal.lit), Sh = c3(pal.shade);
   const lerp = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
   for (let j = 1; j < gh - 1; j++) for (let i = 1; i < gw - 1; i++) {
@@ -77,7 +91,11 @@ export function paintSand(ctx, {w, h, m, k, pal, seed, level, details, L}) {
     const edge = 1 - L.sandEdge * smooth(L.sandEdgeIn, 0, Math.min(X, w - X, h - Y));
     const o = ((j - 1) * (gw - 2) + (i - 1)) * 4;
     im.data[o] = col[0] * edge; im.data[o + 1] = col[1] * edge; im.data[o + 2] = col[2] * edge; im.data[o + 3] = 255;
+    // the moonlight on the crests: the most lit slopes, fading in softly (88)
+    cm.data[o] = (COL.moon >> 16) & 255; cm.data[o + 1] = (COL.moon >> 8) & 255; cm.data[o + 2] = COL.moon & 255;
+    cm.data[o + 3] = 255 * L.moonCrestA * smooth(L.moonCrest, 1, v);
   }
+  if (moon) paintMoon(moon, cm, glints, {w, h, m, k, cell, gw, gh}, L);
   sx.putImageData(im, 0, 0);
   ctx.save();
   ctx.setTransform(k, 0, 0, k, k * m, k * m);   // world units from here, the field's top left at 0, 0
@@ -90,6 +108,23 @@ export function paintSand(ctx, {w, h, m, k, pal, seed, level, details, L}) {
   ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   ctx.restore();
   paintDetails(ctx, details, pal, {w, h, m, k});
+}
+
+/* The moonlight's layer: the crests' light (cm, one value a cell of the sand's grid) scaled up smooth, then the glints, each a
+   small soft point of cool light. */
+function paintMoon(ctx, cm, glints, {w, h, m, k, cell, gw, gh}, L) {
+  const small = canvas(gw - 2, gh - 2);
+  small.getContext('2d').putImageData(cm, 0, 0);
+  ctx.save();
+  ctx.setTransform(k, 0, 0, k, k * m, k * m);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(small, -m - cell / 2, -m - cell / 2, (gw - 2) * cell, (gh - 2) * cell);
+  for (const p of glints) {
+    const r = 2.6 * p.s, g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+    g.addColorStop(0, rgba(COL.glint, L.glintA)); g.addColorStop(0.3, rgba(COL.moon, L.glintA / 3)); g.addColorStop(1, rgba(COL.moon, 0));
+    ctx.fillStyle = g; ctx.fillRect(p.x - r, p.y - r, 2 * r, 2 * r);
+  }
+  ctx.restore();
 }
 
 let grain = null;

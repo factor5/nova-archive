@@ -5,16 +5,16 @@
    the puddle and device radii, the sink and warning-ring times) come from the state's tuning, look numbers from tuning.js. The camera
    shows the world with its shorter side 360 units (the engine's fit()); lines and sizes are in world units, as in the KAPLAY game.
    Look state lives here, never in the simulation: the light (night's fade and the ripples' drift, light.js) and the level's sand
-   texture with its details (sand.js), the worms' looks (worm.js: their trails, furrows, mouths, coils,
-   craters and dives, worked out from their positions and state each frame, README 10.6), the rocks' outlines (the scenes' own
-   seeded randomness), the game-over shake, and the player's facing, footprints and puffs (figure.js, worked out from how
+   texture with its details and its moonlight (sand.js), the rocks' painted images (rocks.js), the worms' looks (worm.js: their trails, furrows, mouths, coils,
+   craters and dives, worked out from their positions and state each frame, README 10.6), the game-over shake, and the player's facing, footprints and puffs (figure.js, worked out from how
    the player moves). The player is a painted figure in a canvas texture of its own, between the world's Graphics and the storm's
    (README 10.5). */
 import * as S from '../sim/index.js';
 import {C as LOOK} from '../tuning.js';
 import {COL, mix, looks, circle, rect, line, path, poly, diamond, drawFlask, drawDevice} from './look.js';
 import {lightLook} from './light.js';
-import {sandDetails, paintSand, paintRipples, RIPPLE} from './sand.js';
+import {sandDetails, sandGlints, paintSand, paintRipples, RIPPLE} from './sand.js';
+import {paintRock, ROCK_BOX} from './rocks.js';
 import {walker, track, drawPrints, drawPuffs, paintFigure, FIG_BOX} from './figure.js';
 import {wormLook, trackWorm, surfaced, swallowed, stepBits, drawGround, drawBody, drawRise, drawRings, drawHead, drawBits, wormSeen, wormTextures,
   imagePool} from './worm.js';
@@ -22,22 +22,7 @@ import {wormLook, trackWorm, surfaced, swallowed, stepBits, drawGround, drawBody
 let scenes = 0;   // each world scene's textures get their own keys (Play again adds a new scene before the old one is gone)
 const MARGIN = 20;  // units of sand painted round the field, under the game-over shake
 
-
-/* A rock's drawn shape, relative to its middle: an irregular outline close to r, and a couple of cracks. The same rock of the same
-   run always gets the same shape. */
-export function rockShape(seed, level, i, r) {
-  const R = looks((seed ^ Math.imul(level + 1, 0x9E3779B1) ^ Math.imul(i + 1, 0x85EBCA77)) >>> 0), rnd = (a, b) => a + R() * (b - a);
-  const m = 7 + Math.floor(R() * 3), a0 = R() * 6.28;
-  const pts = Array.from({length: m}, (_, k) => {
-    const a = a0 + k / m * 6.28 + rnd(-0.2, 0.2), f = rnd(0.9, 1.06);
-    return {x: Math.cos(a) * r * f, y: Math.sin(a) * r * f};
-  });
-  const cracks = Array.from({length: 2}, () => {
-    const a = R() * 6.28, b = a + rnd(-0.6, 0.6);
-    return [{x: Math.cos(a) * r * 0.15, y: Math.sin(a) * r * 0.15}, {x: Math.cos(b) * r * 0.7, y: Math.sin(b) * r * 0.7}];
-  });
-  return {pts, cracks};
-}
+const ROCK_SHADOWS = 4;   // a rock's shadow is its blurred silhouette laid this many times along its length, so it fades out soft
 
 /* A vision's dots along one worm's route (points a tick apart): one every visionDot units, the first a worm's radius out. */
 export function routeDots(route, dot, start) {
@@ -57,12 +42,19 @@ export function worldScene(Phaser, view) {
     create() {
       this.rnd = looks(view.seed);
       const n = ++scenes;
-      // the sand: the level's texture painted once (sand.js) and the wind's ripples over it, both tinted by the light (light.js)
+      // the sand: the level's texture painted once (sand.js) and the wind's ripples over it, both tinted by the light (light.js),
+      // then the moonlight on its crests and its glints, shown as night falls; the footprints; the rocks (rocks.js: each one's
+      // shadow, the rock tinted by the light, its moonlit rim), over the footprints, which stay hidden on stone
+      this.n = n;
       this.light = lightLook(LOOK);
-      this.sandKey = `dune-sand-${n}`; this.rippleKey = `dune-ripples-${n}`;
-      this.sandWas = null; this.sandLevel = null; this.details = 0;
+      this.sandKey = `dune-sand-${n}`; this.rippleKey = `dune-ripples-${n}`; this.moonKey = `dune-moon-${n}`;
+      this.sandWas = null; this.sandLevel = null; this.details = 0; this.glints = 0;
       this.sand = this.add.image(0, 0, '__WHITE').setOrigin(0, 0);
       this.ripples = this.add.tileSprite(0, 0, 8, 8, '__WHITE').setOrigin(0, 0);
+      this.moon = this.add.image(0, 0, '__WHITE').setOrigin(0, 0).setBlendMode(Phaser.BlendModes.SCREEN).setVisible(false);
+      this.prints = this.add.graphics();
+      this.rockLayer = this.add.container(0, 0);
+      this.rocks = [];                       // per rock of the level: {o, shadows, img, rim, keys}
       this.g = this.add.graphics();
       // the worms (README 10.6), as images of soft painted textures from two pools made here, so they keep their place: one under
       // the heads (what lies on the sand, the bodies, the rings, coming up) and one over (the heads, the flying bits); the hunting mark
@@ -82,7 +74,6 @@ export function worldScene(Phaser, view) {
       this.worms = [];                       // per worm index: its look (worm.js)
       this.bits = [];                        // the worms' flying bits: pouring sand, grains, spray, sparks (worm.js)
       this.bitsT = null;                     // the run time the bits last moved on
-      this.shapes = new Map();               // rock outlines by level and index
       this.shake = 0;
       this.sprays = [];                      // near misses' sprays of sand: {x, y, dir, t: the run time it started, level}
       this.refit = () => view.fit(this.cameras.main);
@@ -94,7 +85,7 @@ export function worldScene(Phaser, view) {
       // a removed scene (Restart, Play again) is destroyed without a shutdown first, so let go on either
       const done = () => {
         this.scale.off('resize', this.refit); this.game.events.off('prerender', this.onPre);
-        for (const key of [this.figKey, this.sandKey, this.rippleKey]) if (this.textures.exists(key)) this.textures.remove(key);
+        for (const key of [this.figKey, this.sandKey, this.rippleKey, this.moonKey, ...this.rocks.flatMap(r => r.keys)]) if (this.textures.exists(key)) this.textures.remove(key);
       };
       this.events.once('shutdown', done);
       this.events.once('destroy', done);
@@ -142,18 +133,10 @@ export function worldScene(Phaser, view) {
       return this.worms[i];
     }
 
-    shape(s, i, o) {
-      const key = `${s.level}:${i}`;
-      if (!this.shapes.has(key)) {
-        if (this.shapes.size > 12) this.shapes.clear();
-        this.shapes.set(key, rockShape(view.seed, s.level, i, o.r));
-      }
-      return this.shapes.get(key);
-    }
-
     update() {
       const s = view.get(), C = s.tuning, g = this.g, t = s.t, rm = view.reducedMotion;
       g.clear();
+      this.prints.clear();
       this.mid.clear();
       this.over.clear();
       this.top.clear();
@@ -165,17 +148,9 @@ export function worldScene(Phaser, view) {
       const ringCol = mix(COL.ink, COL.ringNight, dark);
       // the player's look state, and the footprints on the sand (under the rocks, which hide any left on stone)
       const k = track(this.walker, s, LOOK, this.rnd, rm);
-      view.look = {facing: k.a, steps: k.steps, worms: [], light: {level: li.level, sand: li.pal.base, dark, wind: li.wind, drift: li.drift, details: this.details}};
-      drawPrints(g, k, t, li, LOOK);
-      // rocks: hard shapes with an edge, a lighter facet and cracks, clearly unlike sand by day and at night
-      const rockCol = mix(COL.rock, COL.rockNight, dark), rockHi = mix(COL.rockHi, COL.rockHiNight, dark), rockEdge = mix(COL.ink, COL.rockEdgeNight, dark);
-      s.rocks.forEach((o, i) => {
-        const {pts, cracks} = this.shape(s, i, o);
-        poly(g, pts.map(p => ({x: o.x + p.x + 2, y: o.y + p.y + 3})), {fill: COL.ink, op: 0.25});
-        poly(g, pts.map(p => ({x: o.x + p.x, y: o.y + p.y})), {fill: rockCol, line: rockEdge, lw: 3});
-        poly(g, pts.map(p => ({x: o.x - o.r * 0.18 + p.x * 0.5, y: o.y - o.r * 0.22 + p.y * 0.5})), {fill: rockHi, op: 0.8});
-        for (const c of cracks) line(g, o.x + c[0].x, o.y + c[0].y, o.x + c[1].x, o.y + c[1].y, rockEdge, 1.5, 0.7);
-      });
+      view.look = {facing: k.a, steps: k.steps, worms: [], light: {level: li.level, sand: li.pal.base, dark, wind: li.wind, drift: li.drift,
+        details: this.details, glints: this.glints, shadow: li.shadow.len, moon: this.moon.visible ? this.moon.alpha : 0, rocks: this.drawRocks(li)}};
+      drawPrints(this.prints, k, t, li, LOOK);
       for (const p of s.spice) {
         const k = 1 + 0.15 * Math.sin(t * 5 + p.x);
         circle(g, p.x, p.y, C.spiceR * 1.9 * k, {fill: COL.spiceHi, op: 0.35});
@@ -240,25 +215,33 @@ export function worldScene(Phaser, view) {
       }
       // the player: the puffs kicked up at a run, then the figure
       drawPuffs(this.over, k, t, li, LOOK);
-      this.drawFigure(s, k, dark);
+      this.drawFigure(s, k, li);
       this.drawStorm(this.top, s);
     }
 
-    /* The sand (sand.js): the level's texture, painted again only for a new level, a new size of the field (turning the phone)
-       or a new zoom, and the ripples' tile over it, moved along the wind by how far they have drifted; both tinted by the light. */
+    /* A canvas texture under key, made afresh at w x h pixels (the image showing it let go of first). */
+    canvasTex(key, w, h, img) {
+      img.setTexture('__WHITE');
+      if (this.textures.exists(key)) this.textures.remove(key);
+      return this.textures.createCanvas(key, Math.max(1, Math.ceil(w)), Math.max(1, Math.ceil(h)));
+    }
+
+    /* The sand (sand.js): the level's texture and its moonlight, painted again only for a new level, a new size of the field
+       (turning the phone) or a new zoom, with the level's rocks (rocks.js); the ripples' tile over it, moved along the wind by how
+       far they have drifted; the sand and the ripples tinted by the light, the moonlight shown as night falls. */
     drawSand(s, li) {
       const zoom = this.cameras.main.zoom || 1, k = Math.min(LOOK.sandRes, Math.max(0.5, Math.ceil(zoom * 4) / 4)), m = MARGIN;
-      const key = `${s.level}|${Math.round(s.w)}|${Math.round(s.h)}|${k}`;
+      const key = `${s.level}|${Math.round(s.w)}|${Math.round(s.h)}|${k}|${s.rocks.map(o => `${Math.round(o.x)},${Math.round(o.y)}`).join(';')}`;
       if (key !== this.sandWas) {
         this.sandWas = key;
-        const details = sandDetails(view.seed, s.level, s.rocks, s.w, s.h, LOOK);
-        this.details = details.length;
-        this.sand.setTexture('__WHITE');
-        if (this.textures.exists(this.sandKey)) this.textures.remove(this.sandKey);
-        const tex = this.textures.createCanvas(this.sandKey, Math.ceil((s.w + 2 * m) * k), Math.ceil((s.h + 2 * m) * k));
-        paintSand(tex.context, {w: s.w, h: s.h, m, k, pal: li.pal, seed: view.seed, level: s.level, details, L: LOOK});
-        tex.refresh();
+        const details = sandDetails(view.seed, s.level, s.rocks, s.w, s.h, LOOK), glints = sandGlints(view.seed, s.level, s.rocks, s.w, s.h, LOOK);
+        this.details = details.length; this.glints = glints.length;
+        const W = (s.w + 2 * m) * k, H = (s.h + 2 * m) * k, tex = this.canvasTex(this.sandKey, W, H, this.sand), moon = this.canvasTex(this.moonKey, W, H, this.moon);
+        paintSand(tex.context, {w: s.w, h: s.h, m, k, pal: li.pal, seed: view.seed, level: s.level, details, moon: moon.context, glints, L: LOOK});
+        tex.refresh(); moon.refresh();
         this.sand.setTexture(this.sandKey).setPosition(-m, -m).setDisplaySize(s.w + 2 * m, s.h + 2 * m);
+        this.moon.setTexture(this.moonKey).setPosition(-m, -m).setDisplaySize(s.w + 2 * m, s.h + 2 * m);
+        this.paintRocks(s, li, k);
         if (this.sandLevel !== s.level) {   // the ripples' tile takes the level's colours
           this.sandLevel = s.level;
           const rk = 2;   // the ripples' pixels a unit
@@ -273,13 +256,58 @@ export function worldScene(Phaser, view) {
       }
       this.sand.setTint(li.tint);
       this.ripples.setTint(li.tint);
+      this.moon.setVisible(li.dark > 0).setAlpha(li.dark);
       const px = 2 / RIPPLE.scale;   // the tile's pixels a unit of the field
       this.ripples.tilePositionX = -li.wind.x * li.drift * px;
       this.ripples.tilePositionY = -li.wind.y * li.drift * px;
     }
 
-    /* The figure (README 10.5), painted into its canvas texture at the camera's pixels per unit, made afresh when the zoom changes. */
-    drawFigure(s, k, dark) {
+    /* The level's rocks (rocks.js), each painted once into its own three canvas textures (the rock, its shadow, its moonlit rim)
+       at k pixels a unit, shown as images in the rocks' layer: the shadow laid ROCK_SHADOWS times along its length, the rock, the
+       rim over it (screened, as the moonlight). */
+    paintRocks(s, li, k) {
+      for (const r of this.rocks) {
+        r.shadows.forEach(im => im.destroy()); r.img.destroy(); r.rim.destroy();
+        for (const key of r.keys) if (this.textures.exists(key)) this.textures.remove(key);
+      }
+      this.rockLayer.removeAll();
+      const night = S.night(s);
+      this.rocks = s.rocks.map((o, i) => {
+        const S2 = o.r * ROCK_BOX, px = S2 * k, keys = ['img', 'shadow', 'rim'].map(p => `dune-rock-${this.n}-${i}-${p}`);
+        const [ti, ts, tr] = keys.map(key => {
+          if (this.textures.exists(key)) this.textures.remove(key);
+          return this.textures.createCanvas(key, Math.ceil(px), Math.ceil(px));
+        });
+        paintRock({img: ti.context, shadow: ts.context, rim: tr.context}, o, {seed: view.seed, level: s.level, i, k, pal: li.pal, night, L: LOOK});
+        for (const t of [ti, ts, tr]) t.refresh();
+        const at = (key, blend) => this.add.image(o.x, o.y, key).setDisplaySize(S2, S2).setBlendMode(blend);
+        const shadows = Array.from({length: ROCK_SHADOWS}, () => at(keys[1], Phaser.BlendModes.NORMAL));
+        const img = at(keys[0], Phaser.BlendModes.NORMAL), rim = at(keys[2], Phaser.BlendModes.SCREEN);
+        this.rockLayer.add([...shadows, img, rim]);
+        return {o, shadows, img, rim, keys};
+      });
+    }
+
+    /* The rocks in the light (README 10.7): the shadow to the lower right, long by day, shorter, softer and fainter at night; the
+       rock tinted as the sand is; its moonlit rim as night falls. Returns how many were drawn (for the tests). */
+    drawRocks(li) {
+      const sh = li.shadow;
+      for (const {o, shadows, img, rim} of this.rocks) {
+        const len = o.r * LOOK.rockShadow * sh.len;
+        shadows.forEach((im, j) => {
+          const f = (j + 1) / ROCK_SHADOWS;
+          im.setPosition(o.x + len * 0.6 * f, o.y + len * 0.8 * f).setAlpha(LOOK.rockShadowA * sh.alpha);
+        });
+        img.setTint(li.tint);
+        rim.setVisible(li.dark > 0).setAlpha(LOOK.rockRim * li.dark);
+      }
+      return this.rocks.length;
+    }
+
+    /* The figure (README 10.5), painted into its canvas texture at the camera's pixels per unit, made afresh when the zoom changes;
+       its shadow follows the light (li.shadow). */
+    drawFigure(s, k, li) {
+      const dark = li.dark;
       const box = FIG_BOX * LOOK.figSize, zoom = this.cameras.main.zoom || 1, px = Math.max(8, Math.ceil(box * zoom));
       if (px !== this.figPx) {
         if (this.textures.exists(this.figKey)) this.textures.remove(this.figKey);
@@ -295,7 +323,7 @@ export function worldScene(Phaser, view) {
         const ctx = this.figTex.context, f = px / box;
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, px, px);
-        paintFigure(ctx, {cx: px / 2, cy: px / 2, unit: f * LOOK.figSize, a: k.a, sp: k.sp, t: s.t, dark, still});
+        paintFigure(ctx, {cx: px / 2, cy: px / 2, unit: f * LOOK.figSize, a: k.a, sp: k.sp, t: s.t, dark, shadow: li.shadow, still});
         this.figTex.refresh();
       }
       this.fig.setPosition(s.player.x, s.player.y).setDisplaySize(box, box).setVisible(true);

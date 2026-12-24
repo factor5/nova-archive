@@ -410,9 +410,9 @@ export function drawBody(pool, k, w, s, L, li, still) {
   if (!segs.length) return segs;
   const e = emerged(k, t, L);
   for (const p of segs) p.r *= (p.j === 0 ? 0.55 + 0.45 * e : 1) * (k.sweep ? clamp(p.d / R, 0.35, 1) : 1);
-  const sk = 1 + 1.6 * (1 - e), so = {x: SHADOW.x * sk, y: SHADOW.y * sk}, tint = tintTo(mix(sd.ground, COL.worm, nf)), size = BOX / DISC;   // a cell's side for a disc of radius 1
+  const sk = (1 + 1.6 * (1 - e)) * li.shadow.len, so = {x: SHADOW.x * sk, y: SHADOW.y * sk}, tint = tintTo(mix(sd.ground, COL.worm, nf)), size = BOX / DISC;   // a cell's side for a disc of radius 1
   streak(pool, segs, 5, i => segs[i].r * 1.6, sd.lit, 0.4 * vis * nf);
-  streak(pool, segs, 5, i => segs[i].r * 1.25, COL.figShadow, 0.24 * vis * nf, so.x, so.y);
+  streak(pool, segs, 5, i => segs[i].r * 1.25 * li.shadow.soft, COL.figShadow, 0.24 * vis * nf * li.shadow.alpha, so.x, so.y);
   // the bow wave: sand heaped up in an arc ahead of a hunting worm, growing with its speed
   if (!still && w.state === 'hunt' && w.dive === 'up' && !(w.stuck > 0) && !k.sweep) {
     const a = clamp((w.speed - C.wormRoam) / Math.max(1, C.wormHunt - C.wormRoam));
@@ -435,7 +435,8 @@ export function drawHead(lo, hi, k, w, s, segs, L, li, {op = 1, shake = 0} = {})
   const t = s.t, vis = visible(k, w, s.tuning), nf = 1 - L.nightFaint * li.dark, sd = li.sand, hunt = w.state === 'hunt';
   const x = head.x + shake, y = head.y, r = head.r, e = emerged(k, t, L), sk = 1 + 1.6 * (1 - e), size = BOX / DISC * r;
   const dir = k.sweep ? head.dir : w.dir, base = hunt ? COL.wormHunt : COL.worm;
-  glow(lo, x + SHADOW.x * sk, y + SHADOW.y * sk, r * 1.3, COL.figShadow, 0.3 * vis * nf);
+  const sl = sk * li.shadow.len;   // its shadow follows the light (84): long by day, shorter, softer and fainter at night
+  glow(lo, x + SHADOW.x * sl, y + SHADOW.y * sl, r * 1.3 * li.shadow.soft, COL.figShadow, 0.3 * vis * nf * li.shadow.alpha);
   // the dome: the segment's texture, tinted darker while it hunts and fainter at night
   hi.put(KEY.seg, x, y, size, size, tintTo(mix(sd.ground, base, nf)), vis * op);
   const m = Math.round(k.mouth * MOUTH_STEPS), gl = hunt ? Math.round(k.mouth * GLOW_STEPS) : 0;
@@ -449,7 +450,7 @@ export function drawBits(pool, g, bits, li, L) {
   const lit = li.sand.lit, nf = 1 - L.nightFaint * li.dark;
   for (const p of bits) {
     if (p.k === 'grain') {
-      glow(pool, p.x + p.z * 0.25, p.y + p.z * 0.35, 2, COL.figShadow, 0.25);
+      glow(pool, p.x + p.z * 0.25 * li.shadow.len, p.y + p.z * 0.35 * li.shadow.len, 2, COL.figShadow, 0.25 * li.shadow.alpha);
       glow(pool, p.x, p.y - p.z * 0.4, 2.4, lit, nf * (p.landed ? 1 - p.landed / 0.4 : 1));
     } else if (p.k === 'pour') glow(pool, p.x, p.y, 2, lit, clamp(p.life / 0.4) * nf);
     else if (p.k === 'spray') glow(pool, p.x, p.y - p.z * 0.4, 2.2, COL.waterHi, p.landed ? 1 - p.landed / 0.4 : 0.9);

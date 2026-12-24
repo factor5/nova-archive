@@ -1,11 +1,12 @@
 /* The light source and the sand's details (README 10.7), logic only: each level picks its own sand colour (the last one's past
    level 10); night falls at a level's start and day returns, at once with reduced motion; the wind blows down the field and grows
-   with the gale; the ripples drift, but not with reduced motion; the same seed gives the same details, never on rock. No tuned
-   numbers, colours or timings. */
+   with the gale; the ripples drift, but not with reduced motion; shadows are shorter, softer and fainter at night; the same seed
+   gives the same details, glints and rock outlines, never on rock. No tuned numbers, colours or timings. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {sandPalette, lightAt, lightLook} from '../../scenes/light.js';
-import {sandDetails} from '../../scenes/sand.js';
+import {sandDetails, sandGlints} from '../../scenes/sand.js';
+import {rockOutline} from '../../scenes/rocks.js';
 import {C as LOOK} from '../../tuning.js';
 
 const run = (level, t) => ({level, t});
@@ -66,4 +67,29 @@ test('the same seed gives the same details, another seed others, and none lies o
   assert.notDeepEqual(sandDetails(42, 4, rocks, 360, 640, LOOK), one);
   for (const d of one) for (const o of rocks) assert.ok(Math.hypot(d.x - o.x, d.y - o.y) > o.r, JSON.stringify({d, o}));
   for (const d of one) assert.ok(['bones', 'machine', 'plant'].includes(d.kind) && d.x > 0 && d.x < 360 && d.y > 0 && d.y < 640);
+});
+
+test('shadows follow the light: as by day at the start of a fade, shorter, softer and fainter once night has fallen', () => {
+  const day = lightAt(2, 0, 0, LOOK).shadow, night = lightAt(2, 1, 0, LOOK).shadow;
+  assert.deepEqual(day, {len: 1, soft: 1, alpha: 1});
+  assert.ok(night.len < day.len && night.soft > day.soft && night.alpha < day.alpha, JSON.stringify(night));
+});
+
+test('the same seed gives the same glints, another seed or level others, and none lies on rock', () => {
+  const rocks = [{x: 100, y: 200, r: 30}, {x: 250, y: 400, r: 38}];
+  const one = sandGlints(42, 3, rocks, 360, 640, LOOK);
+  assert.ok(one.length > 0);
+  assert.deepEqual(sandGlints(42, 3, rocks, 360, 640, LOOK), one);
+  assert.notDeepEqual(sandGlints(43, 3, rocks, 360, 640, LOOK), one);
+  assert.notDeepEqual(sandGlints(42, 4, rocks, 360, 640, LOOK), one);
+  for (const p of one) for (const o of rocks) assert.ok(Math.hypot(p.x - o.x, p.y - o.y) > o.r, JSON.stringify({p, o}));
+  for (const p of one) assert.ok(p.x > 0 && p.x < 360 && p.y > 0 && p.y < 640);
+});
+
+test('the same rock of the same run always gets the same outline, inside its edge', () => {
+  const one = rockOutline(42, 3, 0, 30);
+  assert.deepEqual(rockOutline(42, 3, 0, 30), one);
+  assert.notDeepEqual(rockOutline(42, 3, 1, 30), one);
+  assert.notDeepEqual(rockOutline(43, 3, 0, 30), one);
+  for (const p of one) assert.ok(Math.hypot(p.x, p.y) < 30, JSON.stringify(p));
 });
