@@ -79,6 +79,19 @@ test('a rich patch brings one blow and its stain; its grains blow off as it fade
   assert.equal(out.k.puffed, 0, 'the blow, not a puff for each piece');
 });
 
+test('a piece the storm takes goes under as it looked, half faded too; one you pick up does not', () => {
+  const s = change(until(patchDue(), x => !!x.patch).state, c => { c.patch.t = LOOK.patchFade / 2; }), k = fresh(), q = s.patch.pieces[0];
+  const {v, op} = k.update(s, [], false).pieces.find(p => p.x === q.x && p.y === q.y);
+  assert.ok(op > 0 && op < 1);
+  const out = k.update(change(s, c => { c.patch.pieces.shift(); c.storm = q.y + 1; }), [], false);
+  assert.deepEqual(out.buried.map(p => [p.x, p.y, p.v, p.op]), [[q.x, q.y, v, op]]);
+
+  const a = spiceUnderfoot(calm()), l = fresh();
+  l.update(a, [], false);
+  const b = ticks(a, 1);
+  assert.equal(l.update(b.state, b.events, false).buried.length, 0);
+});
+
 test('each piece glints now and then, not all at one moment', () => {
   const starts = new Set();
   const {k} = follow(fresh(), calm(), {seconds: LOOK.spiceGlintEvery[1] * 2, each: l => { for (const p of l.pieces) if (p.glintAt !== null) starts.add(p.glintAt); }});

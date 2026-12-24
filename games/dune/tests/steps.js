@@ -923,7 +923,7 @@ Given(/^it is gone once it fades, and no other rich patch comes in this level$/,
 
 // ---------------------------------------------------------------- how spice looks as it comes and goes (README 10.9)
 // Only what shows and when, never sizes, colours, timings or how many grains: __gameState().look.spice is what the world drew in the
-// last frame (pieces, flying, blowing, stain) with counts of what came this run (puffed, flown, blows, glints), and look.left
+// last frame (pieces, flying, blowing, stain) with counts of what came this run (puffed, flown, blows, glints), and counter.oneLeft
 // whether the HUD's counter shows that one is left to gather.
 Given(/^I am playing "Spice Run" fast from level 1 with two spices per level and still worms$/, async ({ env }) => {
   await play(env, { tuning: stillStorm({ stormSpeed: 0, targets: [2] }) });
@@ -931,7 +931,7 @@ Given(/^I am playing "Spice Run" fast from level 1 with two spices per level and
 
 Given(/^the spice of the level lies there with no puff$/, async ({ env }) => {
   const s = await state(env), k = s.look.spice;
-  ok(alive(s) && s.spice.length > 0 && k.pieces === s.spice.length && k.puffed === 0 && !s.look.left, k, s.spice);
+  ok(alive(s) && s.spice.length > 0 && k.pieces === s.spice.length && k.puffed === 0 && !s.counter.oneLeft, k, s.spice);
 });
 
 Given(/^I walk to a spice and pick it up$/, async ({ env }) => {
@@ -941,8 +941,8 @@ Given(/^I walk to a spice and pick it up$/, async ({ env }) => {
   ok(alive(s) && s.score > n, s);
 });
 
-Given(/^grains fly to the counter, which shows that one is left to gather$/, async ({ env }) => {
-  await until(env, 's.look.spice.flown > 0 && s.look.left');
+Given(/^the counter shows that one is left to gather$/, async ({ env }) => {
+  await until(env, 's.counter.oneLeft');
   const s = await state(env);
   ok(alive(s) && s.target - s.levelSpice === 1, s);
 });
@@ -955,10 +955,10 @@ Given(/^a new piece appears with a puff$/, async ({ env }) => {
 Given(/^the counter is as usual again in level 2, with nothing in the air$/, async ({ env }) => {
   await until(env, 's.look.light.level === 2');
   const s = await state(env), k = s.look.spice;
-  ok(alive(s) && s.level === 2 && !s.look.left && k.flying === 0, s.look);
+  ok(alive(s) && s.level === 2 && !s.counter.oneLeft && k.flying === 0, s.counter, k);
 });
 
-Given(/^its grains flew to the counter$/, async ({ env }) => { await until(env, 's.look.spice.flown > 0'); });
+Given(/^its grains fly to the counter$/, async ({ env }) => { await until(env, 's.look.spice.flown > 0'); });
 
 Given(/^a spice blow shows, over a stain on the sand$/, async ({ env }) => {
   await until(env, 's.look.spice.blowing && s.look.spice.stain');
