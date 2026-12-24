@@ -36,7 +36,8 @@
      flanks fade into the sand through one continuous mask along its spine, the banks are two continuous ridges, no shadow.
      Round 6 (the author): the banks a small step from the sand's colour on every level (they were too bright on darker sand);
      no bank round the head's front, smaller ones near it (it looked like a halo); a smooth body with faint ridges (it looked
-     like a wood screw); the stand-in's ring fades in as it leaves the head (with the gap it read as a halo of sand). -->
+     like a wood screw); the stand-in's ring fades in as it leaves the head (with the gap it read as a halo of sand).
+     Round 7 (the author: it looks much better at night, so the colour): a lighter, yellowish ochre body by day; night unchanged. -->
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Spice Run sand, rocks and storm</title>
 <meta name="claude:search" content="A throwaway prototype comparing looks for the sand, rocks and dust storm of a top-down desert game under one light source: today's flat look beside soft painted dunes, crested dunes and open flats, and three storms, by day, at dusk, at night and in a surge.">
@@ -637,8 +638,11 @@ function drawWorm(x, dk, pal, ring) {
   const [[bc, bx], [mc, mx2], [lc, lx], [sc, sx]] = worm.cv;
   for (const [c, cx] of worm.cv) { cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = 1; cx.clearRect(0, 0, c.width, c.height); cx.restore(); }
   const core = maskTex();
-  const wl = mix(COL.wormLit, [132, 128, 162], night * 0.8), ws = mix(COL.wormShade, [34, 32, 52], night * 0.7);   // moonlit at night, so it stays visible
-  const tex = segTex(mix(wl, [235, 205, 165], 0.1), mix(wl, ws, 0.25), mix(ws, wl, 0.45));
+  // round 7: a pale, dusty yellow ochre by day (it was brown), still darker than the palest sand so it reads on level 1; the night
+  // colours stay as round 6 (moonlit), which the author liked
+  const WORM_DAY = {lit: [214, 186, 128], shade: [118, 94, 60]}, WORM_NIGHT = {lit: [132, 128, 162], shade: [34, 32, 52]};
+  const wl = mix(WORM_DAY.lit, WORM_NIGHT.lit, night), ws = mix(WORM_DAY.shade, WORM_NIGHT.shade, night);
+  const tex = segTex(mix(wl, [255, 240, 200], 0.08), mix(wl, ws, 0.3), mix(ws, wl, 0.4));
   for (let i = segs.length - 1; i >= 0; i--) {
     const p = segs[i], v = archAt(p.d), r = p.r * (1.05 + 0.15 * v), m = p.r * (1.12 + 0.2 * v);
     const nxt = segs[i - 1];
