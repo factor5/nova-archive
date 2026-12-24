@@ -13,7 +13,8 @@ import * as S from '../sim/index.js';
 import {C as LOOK} from '../tuning.js';
 import {COL, mix, circle, rect, line, path, poly, diamond, drawFlask, drawDevice} from './look.js';
 import {walker, track, drawPrints, drawPuffs, paintFigure, FIG_BOX} from './figure.js';
-import {wormLook, trackWorm, surfaced, swallowed, stepBits, drawGround, drawBody, drawHead, drawBits, wormSeen, wormTextures, imagePool} from './worm.js';
+import {wormLook, trackWorm, surfaced, swallowed, stepBits, drawGround, drawBody, drawRise, drawRings, drawHead, drawBits, wormSeen, wormTextures,
+  imagePool} from './worm.js';
 
 let figures = 0;   // each world scene's figure texture gets its own key (Play again adds a new scene before the old one is gone)
 
@@ -66,9 +67,9 @@ export function worldScene(Phaser, view) {
       const rnd = this.rnd;
       this.dunes = Array.from({length: 14}, () => ({y: rnd(), a: 4 + rnd() * 10, f: 0.006 + rnd() * 0.01, p: rnd() * 6.28}));
       this.g = this.add.graphics();
-      // the worms (README 10.6), as images of soft painted textures from two pools made here, so they keep their place: under the
-      // worms' rings (what lies on the sand, the bodies) and over them (the heads, the flying bits); the rings, the hunting mark and
-      // the ride's glow on a Graphics between them; the ridden worm's rim, the near-miss sprays, a vision's routes and the player's
+      // the worms (README 10.6), as images of soft painted textures from two pools made here, so they keep their place: one under
+      // the heads (what lies on the sand, the bodies, the rings, coming up) and one over (the heads, the flying bits); the hunting mark
+      // and the ride's glow on a Graphics between them; the ridden worm's rim, the near-miss sprays, a vision's routes and the player's
       // puffs on a Graphics over all of it
       wormTextures(this);
       this.wormLo = imagePool(this, LOOK.wormPoolLo);
@@ -301,24 +302,14 @@ export function worldScene(Phaser, view) {
       }
     }
 
-    /* A worm (README 10.6): its ridged body, then the rings round its head (one slow ring while it roams, three faster, thicker ones
-       while it hunts; pale at night and as clear as by day), then its head and mouth. Under the sand only the hump shows (drawGround);
-       coming up, a ring on the sand closes in on the place. The second worm is drawn like the first. Returns the body's segments drawn. */
+    /* A worm (README 10.6): its ridged body, then the soft rings round its head (one slow ring while it roams, three faster ones
+       while it hunts; pale at night), then its head and mouth. Under the sand only the hump shows (drawGround); coming up, a mound of
+       sand swells inside a ring of soft puffs closing in on the place. The second worm is drawn like the first. Returns the body's segments drawn. */
     drawWorm(g, s, i, w, k, {dark, ringCol, canRide}) {
       const C = s.tuning, t = s.t, rm = view.reducedMotion;
       const segs = drawBody(this.wormLo, k, w, s, LOOK, dark, rm);
-      // how much of the rings shows: they fade as it starts to sink, and none while it is under
-      const vis = w.dive === 'up' ? 1 : w.dive === 'sink' ? Math.max(0, w.diveT / C.diveSink) : 0;
-      // coming up: a ring on the sand closes in on the place, which darkens, with grains thrown up around it
-      if (w.dive === 'rise') {
-        const q = 1 - Math.max(0, w.diveT) / C.surfaceWarn;
-        circle(g, w.rx, w.ry, C.wormR * (0.4 + 0.8 * q), {fill: COL.worm, op: 0.15 + 0.35 * q});
-        circle(g, w.rx, w.ry, C.wormR + 6 + 28 * (1 - q), {line: ringCol, lw: 3, op: 0.9});
-        for (let j = 0; j < 8; j++) {
-          const a = j / 8 * 6.28 + t * 2, r = C.wormR + 4 + 10 * ((t * 3 + j * 0.37) % 1);
-          circle(g, w.rx + Math.cos(a) * r, w.ry + Math.sin(a) * r, 1.6, {fill: ringCol, op: 0.7 * q});
-        }
-      }
+      // coming up: a mound of sand swells where it will burst out, inside a ring of soft puffs closing in on it (worm.js)
+      drawRise(this.wormLo, w, s, LOOK, dark, rm, ringCol);
       // hunting (if the Hunting mark setting shows it): where it last heard you, a ring with a cross, and a dotted line from its head
       // (none while it is under the sand, where it would give away where the worm is)
       const hunt = w.state === 'hunt';
@@ -330,13 +321,8 @@ export function worldScene(Phaser, view) {
         line(g, w.tx - pr * 0.6, w.ty - pr * 0.6, w.tx + pr * 0.6, w.ty + pr * 0.6, ringCol, 2, 0.75);
         line(g, w.tx - pr * 0.6, w.ty + pr * 0.6, w.tx + pr * 0.6, w.ty - pr * 0.6, ringCol, 2, 0.75);
       }
-      // stuck at a puddle: coiled (worm.js), inside splashing rings of water, with spray rising (none with reduced motion)
-      if (w.stuck > 0) for (let r = 0; r < 3; r++) { const ph = (t * 3 + r / 3) % 1; circle(g, w.x, w.y, C.wormR + ph * 22, {line: COL.waterHi, lw: 2.5, op: (1 - ph) * 0.9}); }
-      const rings = hunt ? 3 : 1;
-      if (w.dive !== 'rise' && !(w.stuck > 0)) for (let r = 0; r < rings; r++) {
-        const ph = (t * (hunt ? 2.4 : 1.5) + r / rings) % 1;
-        circle(g, w.x, w.y, C.wormR + ph * 26, {line: ringCol, lw: hunt ? 3 : 2, op: (1 - ph) * 0.8 * vis});
-      }
+      // its rings, soft and faint; stuck at a puddle, coiled inside splashing rings of water, with spray rising (worm.js)
+      drawRings(this.wormLo, w, s, dark, ringCol);
       // a worm you can mount (level 10 on): a pale gold glow pulses round its head
       if (canRide === i) {
         const ph = (t * 2) % 1;

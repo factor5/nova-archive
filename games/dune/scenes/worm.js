@@ -166,10 +166,10 @@ function segments(k, w, s, L, still) {
 /* ---------------------------------------------------------------- textures and image pools */
 
 // one texture, painted once with Canvas 2D gradients (soft, no outlines), a cell of BOX texture pixels for each shape: a soft glow,
-// the body's segment, the segment with a ring ridge across it per direction, and the mouth per opening and glow step. One texture, so all of a frame's worm images draw in one
+// the body's segment, a soft ring, the segment with a ring ridge across it per direction, and the mouth per opening and glow step. One texture, so all of a frame's worm images draw in one
 // batch (many textures, or images changing texture, cost far more). A segment's or mouth's disc has radius DISC in its cell.
-const BOX = 128, DISC = 62, MOUTH_STEPS = 10, GLOW_STEPS = 4, DIRS = 16, COLS = 8, ATLAS = 'sr-worm';
-const KEY = {glow: 'glow', seg: 'seg'};
+const BOX = 128, DISC = 62, RING = 0.8, MOUTH_STEPS = 10, GLOW_STEPS = 4, DIRS = 16, COLS = 8, ATLAS = 'sr-worm';
+const KEY = {glow: 'glow', seg: 'seg', ring: 'ring'};
 const ridgedKey = dir => `ridged-${(Math.round(dir / TAU * DIRS) % DIRS + DIRS) % DIRS}`;
 const mouthKey = (m, gl) => `mouth-${m}-${gl}`;
 const rgba = (c, a = 1) => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
@@ -177,7 +177,7 @@ const rgba = (c, a = 1) => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255}
 /* The worms' texture, once per game. */
 export function wormTextures(scene) {
   if (scene.textures.exists(ATLAS)) return;
-  const names = [KEY.glow, KEY.seg];
+  const names = [KEY.glow, KEY.seg, KEY.ring];
   for (let d = 0; d < DIRS; d++) names.push(ridgedKey(d / DIRS * TAU));
   for (let m = 0; m <= MOUTH_STEPS; m++) for (let gl = 0; gl <= GLOW_STEPS; gl++) names.push(mouthKey(m, gl));
   const tex = scene.textures.createCanvas(ATLAS, COLS * BOX, Math.ceil(names.length / COLS) * BOX), ctx = tex.getContext();
@@ -198,6 +198,12 @@ export function wormTextures(scene) {
   });
   // a segment of the body seen from above, lit from the top left (fixed in the world, never turned): lit towards the light, the
   // brown round the middle, dark at the rim away from it; overlapped along the body, the lit sides make the stripe along its back
+  // a soft ring, white, its brightest line at RING of the cell's half (tinted for the rings round the head and in the water)
+  canvas(KEY.ring, ctx => {
+    const h = BOX / 2, g = ctx.createRadialGradient(h, h, 0, h, h, h);
+    g.addColorStop(RING - 0.1, 'rgba(255,255,255,0)'); g.addColorStop(RING, 'rgba(255,255,255,1)'); g.addColorStop(RING + 0.1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, BOX, BOX);
+  });
   const segment = ctx => {
     const h = BOX / 2, r = DISC, b = COL.worm;
     const g = ctx.createRadialGradient(h + r * LIGHT.x * 0.55, h + r * LIGHT.y * 0.55, r * 0.08, h, h, r * 1.05);
@@ -212,20 +218,20 @@ export function wormTextures(scene) {
   };
   canvas(KEY.seg, segment);
   // the segment with a ring ridge across it, for each direction its front can point (a light fixed in the world, so the ridge is
-  // painted turned, not the image): a soft dark band with a soft lit band just ahead of it, bowed backwards, inside the disc
+  // painted turned, not the image): a faint, soft dark band with a fainter lit band just ahead of it, bowed backwards, inside the disc
   for (let d = 0; d < DIRS; d++) canvas(ridgedKey(d / DIRS * TAU), ctx => {
     segment(ctx);
     ctx.translate(BOX / 2, BOX / 2); ctx.rotate(d / DIRS * TAU); ctx.translate(-BOX / 2, -BOX / 2);
     const h = BOX / 2, r = DISC * 0.95;
     ctx.save(); ctx.beginPath(); ctx.arc(h, h, DISC, 0, TAU); ctx.clip();
     const band = (dx, c, a) => {
-      for (const [lw, f] of [[r * 0.22, 0.25], [r * 0.14, 0.35], [r * 0.07, 0.5]]) {
+      for (const [lw, f] of [[r * 0.34, 0.2], [r * 0.22, 0.3], [r * 0.12, 0.4]]) {
         ctx.beginPath(); ctx.moveTo(h + dx, h - r); ctx.quadraticCurveTo(h + dx - r * 0.5, h, h + dx, h + r);
         ctx.strokeStyle = rgba(c, a * f); ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.stroke();
       }
     };
-    band(0, COL.wormShade, 1);
-    band(r * 0.12, COL.wormLit, 0.8);
+    band(0, COL.wormShade, 0.45);
+    band(r * 0.14, COL.wormLit, 0.3);
     ctx.restore();
   });
   // the mouth for each opening step (0 shut, MOUTH_STEPS wide) and glow step (0 none, GLOW_STEPS full; only while it hunts): two soft
@@ -272,6 +278,9 @@ export function imagePool(scene, n) {
     end() { for (let i = used; i < imgs.length; i++) if (imgs[i].visible) imgs[i].setVisible(false); },
   };
 }
+
+/* A soft ring whose brightest line is at radius r. */
+const ring = (pool, x, y, r, c, a) => pool.put(KEY.ring, x, y, r / RING * 2, r / RING * 2, c, a);
 
 /* A soft glow of radius r, or an oval rx by ry turned by rot. */
 const glow = (pool, x, y, r, c, a, ry = r, rot = 0) => pool.put(KEY.glow, x, y, r * 2, ry * 2, c, a, rot);
@@ -351,6 +360,45 @@ export function drawGround(pool, k, w, s, L, dark, still) {
     }
   }
   return hump;
+}
+
+/* The rings round its head (the author's playtest: soft, faint, half see-through), from the pool under the worms: one slow ring
+   while it roams, three faster, a little stronger, while it hunts, fading as it starts to sink and none while it is under or coming
+   up; stuck in the water, splashing rings of water. c: the rings' colour (ink by day, pale at night). */
+export function drawRings(pool, w, s, dark, c) {
+  const C = s.tuning, R = C.wormR, t = s.t, hunt = w.state === 'hunt';
+  if (w.stuck > 0) {
+    for (let r = 0; r < 3; r++) { const ph = (t * 3 + r / 3) % 1; ring(pool, w.x, w.y, R + ph * 22, COL.waterHi, (1 - ph) * 0.35); }
+    return;
+  }
+  if (w.dive === 'rise' || w.dive === 'under') return;
+  const vis = w.dive === 'up' ? 1 : Math.max(0, w.diveT / C.diveSink), col = dark > 0.5 ? c : mix(c, COL.sand, 0.35), n = hunt ? 3 : 1;
+  for (let r = 0; r < n; r++) {
+    const ph = (t * (hunt ? 2.4 : 1.5) + r / n) % 1;
+    ring(pool, w.x, w.y, R + 3 + ph * 26, col, (1 - ph) * (hunt ? 0.28 : 0.2) * vis);
+  }
+}
+
+/* Coming up (the author's playtest: soft, like the hump), from the pool under the worms: a mound of sand swells and trembles where
+   it will burst out, grains running down it, and a ring of soft puffs of churned sand closes in on it (the warning of where it comes
+   up). c: the rings' colour. */
+export function drawRise(pool, w, s, L, dark, still, c) {
+  if (w.dive !== 'rise') return;
+  const C = s.tuning, R = C.wormR, t = s.t, q = 1 - Math.max(0, w.diveT) / C.surfaceWarn, sd = sands(dark), nf = 1 - L.nightFaint * dark;
+  const x = w.rx + (still ? 0 : Math.sin(t * 34) * 0.7 * q), y = w.ry, r = R * (0.5 + q);
+  const hl = mix(sd.lit, dark > 0.5 ? COL.ringNight : COL.humpHi, 0.4);
+  glow(pool, x + r * 0.22, y + r * 0.3, r * 1.15, sd.shade, 0.8 * q);
+  glow(pool, x - r * 0.15, y - r * 0.2, r, hl, 0.95 * q);
+  const rr = R + 6 + 28 * (1 - q), n = 14;
+  for (let k = 0; k < n; k++) {
+    const a = k / n * TAU + t * 0.8, px = w.rx + Math.cos(a) * rr, py = w.ry + Math.sin(a) * rr;
+    glow(pool, px, py, 6, sd.lit, (0.35 + 0.4 * q) * nf);
+    glow(pool, px, py, 3.2, c, 0.35 + 0.35 * q);
+  }
+  if (!still) for (let k = 0; k < 8; k++) {
+    const a = k / 8 * TAU + k * 0.7, u = (t * 1.6 + k * 0.29) % 1;
+    glow(pool, x + Math.cos(a) * r * (0.3 + 0.8 * u), y + Math.sin(a) * r * (0.3 + 0.8 * u), 1.8, sd.lit, (1 - u) * q);
+  }
 }
 
 /* How far it has come out of the crater (67): the head small at first, its shadow further off. */
