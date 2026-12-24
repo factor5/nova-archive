@@ -6,7 +6,7 @@
      took (97: spice, a rich piece, the flask, the device), going under with a small swirl. All swept away at a new level.
    - drawGrains(), drawSwirls(), drawDevils(): drawn as images of the worms' soft glow and puff (worm.js), one quad each, so nothing is a line.
    Colours are in look.js and the light, first-guess numbers in tuning.js; the shapes' numbers are the drawing. */
-import {COL, mix} from './look.js';
+import {COL, SPICE, mix} from './look.js';
 import {lightOn} from './light.js';
 import {glow, puff} from './worm.js';
 
@@ -105,14 +105,15 @@ export function drawGrains(pool, k, gale, li) {
   }
 }
 
-/* The swirl of sand closing over what the storm took: as pale as the grains, or the band would hide it at night. */
+/* The swirl of sand closing over what the storm took (of rose gold dust over spice, 10.9): as pale as the grains, or the band would
+   hide it at night. */
 export function drawSwirls(pool, k, t, li, L) {
   const op = 0.6 * (1 - 0.4 * li.dark);
   for (const p of k.sunk) {
-    const q = clamp((t - p.t0) / L.buryLast), r = 10 * (1 - q);
+    const q = clamp((t - p.t0) / L.buryLast), r = 10 * (1 - q), c = p.kind === 'spice' || p.kind === 'rich' ? SPICE.dustPale : li.pal.lit;
     for (let i = 0; i < 9; i++) {
       const a = p.a + i / 9 * TAU + q * 7;
-      glow(pool, p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, 4.5, li.pal.lit, op * (1 - q));
+      glow(pool, p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, 4.5, c, op * (1 - q));
     }
   }
 }

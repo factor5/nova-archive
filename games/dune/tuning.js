@@ -19,6 +19,12 @@ export const C={
   waveEvery:1.6, waveShow:0.5,   // under the sand it is invisible but for a hump of sand above its head, every 1.6 s for 0.5 s (playtest Levels 5)
   flaskR:7,           // drawn size of the flask (it is picked up within pickup, like spice)
   patchFade:3,        // a rich patch's pieces fade out over their last 3 s
+  // spice (README 10.9), first guesses from the prototype: seconds between a piece's glints (from, to) and how long one lasts; how long a
+  // piece takes to show as it appears, and its puff; the sparkle where one was picked up, how many grains fly to the counter (a
+  // piece, a rich piece) and how long they take (from, to); the spice blow; how long a patch's stain takes to go once it is empty;
+  // the counter's pulse as one is left to gather
+  spiceGlintEvery:[3, 7.5], spiceGlintLast:0.55, spiceGrow:0.35, spicePuffLast:0.65, sparkLast:0.4, flyGrains:[4, 6], flyLast:[0.4, 0.62],
+  blowLast:1.1, stainOut:0.5, leftPulse:0.4,
   nearSpray:0.5,      // seconds the spray of sand at the worm's head lasts after a near miss
   visionDot:9,        // units between the dots of a vision's route
   // the worm's look (README 10.6), first guesses from the prototype: its body's segments, the units between them along its trail and

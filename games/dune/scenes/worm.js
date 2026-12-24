@@ -296,9 +296,11 @@ export function wormTextures(scene) {
 }
 
 /* A pool of images made at once, so they keep their place in the scene's drawing order: each frame begin(), put() as many as the
-   frame needs (past the pool's size an image is skipped), end() hides the rest. */
-export function imagePool(scene, n) {
-  const imgs = Array.from({length: n}, () => scene.add.image(0, 0, ATLAS, KEY.glow).setVisible(false));
+   frame needs (past the pool's size an image is skipped), end() hides the rest. They show the worms' texture, or another (atlas) with
+   a cell of box pixels a shape and one named 'glow'; blend: a Phaser blend mode for all of them. */
+export function imagePool(scene, n, {atlas = ATLAS, box = BOX, blend = null} = {}) {
+  const imgs = Array.from({length: n}, () => scene.add.image(0, 0, atlas, KEY.glow).setVisible(false));
+  if (blend !== null) for (const im of imgs) im.setBlendMode(blend);
   let used = 0;
   return {
     begin() { used = 0; },
@@ -307,7 +309,7 @@ export function imagePool(scene, n) {
       if (used >= imgs.length || alpha <= 0 || w <= 0 || h <= 0) return;
       const im = imgs[used++];
       if (im.frame.name !== key) im.setFrame(key, false, false);
-      im.setPosition(x, y).setScale(w / BOX, h / BOX).setRotation(rot).setTint(tint).setAlpha(Math.min(1, alpha)).setVisible(true);
+      im.setPosition(x, y).setScale(w / box, h / box).setRotation(rot).setTint(tint).setAlpha(Math.min(1, alpha)).setVisible(true);
     },
     end() { for (let i = used; i < imgs.length; i++) if (imgs[i].visible) imgs[i].setVisible(false); },
   };
