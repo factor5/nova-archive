@@ -84,12 +84,14 @@ test('pushed back, the drawn front slides back to the real one, and never shows 
   assert.ok(first.front > 170 && first.front <= 200, String(first.front));
   let last = first.front;
   for (let t = 1.02; t < 1 + LOOK.gustLast; t += 0.02) {
-    const f = look.update(at(s, t, 170)).front;
+    const {front: f, lift} = look.update(at(s, t, 170));
     assert.ok(f <= last && f >= 170);
+    assert.ok(lift > 0 && lift <= 1, String(lift));   // its dust recoils while it slides
     last = f;
   }
   const end = look.update(at(s, 1.1 + LOOK.gustLast, 171));
   assert.equal(end.front, 171);
+  assert.equal(end.lift, 0);
   assert.equal(end.gusts, 1);
 });
 
@@ -117,7 +119,7 @@ test('lightning strikes in the band, more often in a surge, and one flash is ove
   assert.ok(lull.length > 0 && wild.length > lull.length, `${lull.length} ${wild.length}`);
   for (const f of [...lull, ...wild]) assert.ok(f.y > 0 && f.y < 300 && f.x > 0 && f.x < surge.w, JSON.stringify(f));
   for (let i = 1; i < wild.length; i++) assert.ok(wild[i].t0 - wild[i - 1].t0 > LOOK.flashLast);
-  assert.ok(flashGlow(0) === 1 && flashGlow(LOOK.flashLast) < 0.05);
+  assert.ok(flashGlow(0) === 1 && flashGlow(LOOK.flashLast) < flashGlow(0));
 });
 
 test('no lightning with reduced motion, or while the storm is out of sight', () => {

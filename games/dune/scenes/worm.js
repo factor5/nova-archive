@@ -10,7 +10,7 @@
      gradients, and its shapes cost many triangles each frame; the Long Tour way, ../../forever-war/HISTORY.md).
    Colours are in look.js, the first-guess numbers (length, timings) in tuning.js; the shapes' numbers are the drawing. */
 import {COL, mix} from './look.js';
-import {inLight} from './light.js';
+import {inLight, lightOn} from './light.js';
 
 const TAU = Math.PI * 2;
 // the light comes from the top left, as for the walker (figure.js): shadows fall to the lower right, lit sides face up and left
@@ -167,7 +167,7 @@ function segments(k, w, s, L, still) {
 /* ---------------------------------------------------------------- textures and image pools */
 
 // one texture, painted once with Canvas 2D gradients (soft, no outlines), a cell of BOX texture pixels for each shape: a soft glow,
-// the body's segment, a soft ring, the segment with a ring ridge across it per direction, and the mouth per opening and glow step. One texture, so all of a frame's worm images draw in one
+// a softer puff (the storm's dust), the body's segment, a soft ring, the segment with a ring ridge across it per direction, and the mouth per opening and glow step. One texture, so all of a frame's worm images draw in one
 // batch (many textures, or images changing texture, cost far more). A segment's or mouth's disc has radius DISC in its cell.
 const BOX = 128, DISC = 62, RING = 0.8, MOUTH_STEPS = 10, GLOW_STEPS = 4, DIRS = 16, COLS = 8, ATLAS = 'sr-worm';
 const KEY = {glow: 'glow', seg: 'seg', ring: 'ring', puff: 'puff'};
@@ -457,8 +457,9 @@ export function drawHead(lo, hi, k, w, s, segs, L, li, {op = 1, shake = 0} = {})
 /* The flying bits, from the pool over the rings: pouring sand and grains (sand, the grains with a faint shadow), spray (water) and
    the flash (steel) as soft dots; the sparks are short steel strokes on g. */
 export function drawBits(pool, g, bits, li, L) {
-  const lit = li.sand.lit, nf = 1 - L.nightFaint * li.dark;
+  const nf = 1 - L.nightFaint * li.dark;
   for (const p of bits) {
+    const lit = lightOn(li, p.y).sand.lit;
     if (p.k === 'grain') {
       glow(pool, p.x + p.z * 0.25 * li.shadow.len, p.y + p.z * 0.35 * li.shadow.len, 2, COL.figShadow, 0.25 * li.shadow.alpha);
       glow(pool, p.x, p.y - p.z * 0.4, 2.4, lit, nf * (p.landed ? 1 - p.landed / 0.4 : 1));

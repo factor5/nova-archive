@@ -7,6 +7,7 @@
    - drawGrains(), drawSwirls(), drawDevils(): drawn as images of the worms' soft glow and puff (worm.js), one quad each, so nothing is a line.
    Colours are in look.js and the light, first-guess numbers in tuning.js; the shapes' numbers are the drawing. */
 import {COL, mix} from './look.js';
+import {lightOn} from './light.js';
 import {glow, puff} from './worm.js';
 
 const TAU = Math.PI * 2;
@@ -104,13 +105,14 @@ export function drawGrains(pool, k, gale, li) {
   }
 }
 
-/* The swirl of sand closing over what the storm took. */
+/* The swirl of sand closing over what the storm took: as pale as the grains, or the band would hide it at night. */
 export function drawSwirls(pool, k, t, li, L) {
+  const op = 0.6 * (1 - 0.4 * li.dark);
   for (const p of k.sunk) {
     const q = clamp((t - p.t0) / L.buryLast), r = 10 * (1 - q);
     for (let i = 0; i < 9; i++) {
       const a = p.a + i / 9 * TAU + q * 7;
-      glow(pool, p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, 4.5, li.sand.lit, 0.6 * (1 - q));
+      glow(pool, p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, 4.5, li.pal.lit, op * (1 - q));
     }
   }
 }
@@ -118,8 +120,8 @@ export function drawSwirls(pool, k, t, li, L) {
 /* The dust devils: a pale, soft spiral seen from above, two arms trailing the way it turns round a middle that turns faster; it
    fades in, and out again at the field's lower edge. */
 export function drawDevils(pool, k, h, li) {
-  const c = li.sand.lit;
   for (const d of k.devils) {
+    const c = lightOn(li, d.y).sand.lit;   // in the storm's shadow near its front
     const fade = clamp(d.age / 1.2) * clamp((h + 30 - d.y) / 60);
     const at = (a, r, size, op) => puff(pool, d.x + Math.cos(a) * r, d.y + Math.sin(a) * r * 0.85, size, c, op * fade);
     for (let i = 0; i < 3; i++) at(d.spin * 1.8 + i / 3 * TAU, 2.2, 4, 0.45);

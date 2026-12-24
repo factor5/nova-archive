@@ -175,8 +175,8 @@ export function sounds(a){
         a.noise({filter:'highpass',f:3000,dur:0.8,gain:S.grit*c,attack:0.1});
       });
     },
-    thunder(pan,gap){   // after a flash in the storm: a soft, distant roll, panned toward it, swelling and dying away over 6 s; two rolls overlap
-      const c=clamp(1-gap/400,0.3,1),at=0.4+0.8*Math.random();
+    thunder(pan,gap,at){   // at seconds after a flash in the storm: a soft, distant roll, panned toward it, swelling and dying away over 6 s; two rolls overlap
+      const c=clamp(1-gap/400,0.3,1);
       a.play('thunder',()=>{
         a.noise({filter:'lowpass',f:420,f1:110,dur:6,gain:S.thunderGain*c,attack:0.5,at,pan});
         a.noise({filter:'lowpass',f:260,f1:90,dur:4.8,gain:S.thunderGain*0.7*c,attack:1.6,at:at+1.2,pan:pan*0.6});
@@ -277,7 +277,7 @@ export function sounds(a){
       if(s.mode!=='play'||s.end)return;
       const ear=w=>w&&{dist:dist(w,P),dx:w.x-P.x,hunt:w.state==='hunt',under:w.dive!=='up'};
       one.tick({dt,worm:ear(s.worms[0]),worm2:ear(s.worms[1]),moved,share,stormGap:P.y-s.tuning.playerR-s.storm,gale,vision:visionDepth(s),scale:timeScale(s)});
-      if(flash&&flash!==lastFlash)one.thunder((flash.x/s.w*2-1)*0.8,P.y-s.tuning.playerR-s.storm);
+      if(flash&&flash!==lastFlash)one.thunder((flash.x/s.w*2-1)*0.8,P.y-s.tuning.playerR-s.storm,flash.delay);
       lastFlash=flash;
     },
     /* The frame's events, in order (sim EVENT_TYPES), with the state after them for where the player is. */
