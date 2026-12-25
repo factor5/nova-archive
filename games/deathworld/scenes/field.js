@@ -23,7 +23,7 @@ export function fieldScene(Phaser, view) {
       for (const f of [0, 1]) { this.paint('vine' + f, P.vine(f)); this.paint('bud' + f, P.bud(f)); }
       for (const [k, p] of Object.entries({glow: P.glow(), pool: P.pool(), mood: P.mood(), ring: P.ring(), streak: P.streak(), drone: P.drone(), defender: P.defender(), minus: P.minusOne(), trough: P.trough(), fill: P.fill(), piece: P.wallPiece(), rubble: P.rubble(), city: P.city(view.seed)})) this.paint(k, p);
 
-      // depths: ground 0, lamps 1, vines 3, city 4, walls 5, animals 6, people 6.2 (each mood just under its creature), light 7, canopy 9,
+      // depths: ground 0, lamps 1, vines 3, city 4, walls 5, the drone's light 5.2, animals 6, people 6.2 (each mood just under its creature), light 7, canopy 9,
       // the chosen wall 10.5, meters 11, signs 12, marks and -1 12 to 13, drone 14
       this.pic('city', 0, 0, 4).setScale(1 / P.PX);
       this.pic('glow', 0, 0, 1).setBlendMode(add).setTint(0xffb060).setDisplaySize(180, 180).setAlpha(0.25);
@@ -44,7 +44,7 @@ export function fieldScene(Phaser, view) {
           badge: this.pic('o-kill', at.x, at.y, 12).setScale(1 / P.PX)};
       });
       this.drones = view.get().drones.map(() => ({
-        pool: this.pic('pool', 0, 0, 1.1).setBlendMode(add).setTint(C.drone).setDisplaySize(T.drone.light * 2, T.drone.light * 2).setAlpha(C.droneA),
+        pool: this.pic('pool', 0, 0, 5.2).setBlendMode(add).setTint(C.drone).setDisplaySize(T.drone.light * 2, T.drone.light * 2).setAlpha(C.droneA),
         body: this.pic('drone', 0, 0, 14).setScale(C.droneSize / P.PX)}));
       this.marks = [];
       this.input.on('pointerup', p => this.tap(p));
@@ -255,7 +255,7 @@ export function fieldScene(Phaser, view) {
         if (this.clock < this.puff[e.gate]) return;
         this.puff[e.gate] = this.clock + 0.05;
         for (const n of [0, 1, 2]) {   // tongues of fire all along the wall
-          const from = S.outside(e.gate, 2, Math.sin(this.clock * 23 + n * 2.1)), to = S.outside(e.gate, T.range.burn * (0.6 + 0.3 * Math.sin(this.clock * 31 + n)), 1.25 * Math.sin(this.clock * 23 + n * 2.1));
+          const from = S.outside(e.gate, 2, Math.sin(this.clock * 23 + n * 2.1)), to = S.outside(e.gate, T.range.burn * (0.6 + 0.3 * Math.sin(this.clock * 31 + n)), Math.sin(this.clock * 23 + n * 2.1));
           this.spark('glow', from.x, from.y, 0.45, 8, C.flame, (i, p) => i.setPosition(from.x + (to.x - from.x) * p, from.y + (to.y - from.y) * p).setDisplaySize(9 + 26 * p, 9 + 26 * p).setTint(mix(0xffe0a0, 0xd8401c, p)).setAlpha(0.6 * (1 - p * p)));
         }
       } else if (e.type === 'siren') {

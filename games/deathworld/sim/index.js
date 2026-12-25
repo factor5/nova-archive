@@ -369,9 +369,14 @@ function shoot(s, i, g, ev) {
   if (best.kind === 'vines') cut(s, best, T.gun.vineCut * f, ev); else wound(s, best, T.gun.damage * f, ev);
 }
 
+/* How far a creature is from gate i's wall, anywhere along it. */
+function fromWall(i, c) {
+  const p = placeOf(c), {x, y} = GATES[i], out = p.x * x + p.y * y - WALL, along = Math.abs(p.x * y - p.y * x);
+  return Math.hypot(out, Math.max(0, along - HALF));
+}
 /* Fire: everything it hurts close to this gate's wall, all at once. */
 function flame(s, i, g, ev) {
-  const list = [...s.vines, ...s.creatures].filter(c => !c.gone && c.gate === i && works('burn', c.kind, c.traits) > 0 && (c.alight || reachFrom(i, c) <= T.range.burn));
+  const list = [...s.vines, ...s.creatures].filter(c => !c.gone && c.gate === i && works('burn', c.kind, c.traits) > 0 && (c.alight || fromWall(i, c) <= T.range.burn));
   if (!list.length) return;
   warm(g); s.used.fire += TICK; s.power -= T.power.burn * TICK;
   ev.push({type: 'burnt', gate: i});

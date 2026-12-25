@@ -82,7 +82,7 @@ The city stands in the centre, seen from above, and is attacked from all sides. 
 | Creature | Habit |
 |---|---|
 | **Swarm** | Small animals that go towards light |
-| **Predator** | Follows swarms; when calm, attacks the wall only if shot at or if its prey is there |
+| **Predator** | Follows swarms; when calm, attacks the wall only if shot at or burnt, or if its prey is there |
 | **Vines** | Grow towards heat, including the city's own guns and fire: at a gate that fires or burns they grow faster |
 
 Each creature is either an **attacker** or a **passer-by**. How many are attackers depends on anger. Attackers go straight and fast for the wall; passers-by drift, stop now and then and turn away before it.
@@ -91,7 +91,7 @@ Each creature is either an **attacker** or a **passer-by**. How many are attacke
 
 **The drone** flies round the city by itself and sheds light from above. It changes nothing but what the player can see: it draws nothing in, helps no gun and uses no power. A tap on the jungle sends it there; it circles that place for a while (playtest 1), then goes back to its round. Chosen by the agent for the playtest to confirm: one drone (the author: "one or two"; the number is tuning).
 
-**Moods change during a wave:** a passer-by that is shot, or that is near any creature as it is killed, turns on the city.
+**Moods change during a wave:** a passer-by that is shot or burnt, or that is near any creature as it is killed, turns on the city.
 
 ### 4.6 Anger (hidden)
 - A run **starts with high anger**, after generations of war: most creatures are attackers, so Guard alone lets the walls fall.
@@ -147,7 +147,7 @@ Rules only, never tuning values (`../README.md` 9.1); no fixed waits.
 - **Simulation (Node):** needless kills raise anger and self-defence costs little; each weapon causes its own adaptation, which fades when unused; an order changed during a wave takes effect after the delay; a wave can end without everything being killed; the last light cannot be switched off; without power sirens and fire stop and the lights stay on; Guard never shoots and a gate works only on what comes to it; fire reaches everything close to the wall; people fight what gets in and it never leaves by itself; the drone changes nothing but what is seen; the run ends on the last wave or when nobody is left.
 - **Browser:** one `@smoke` scenario with a fixed seed: the real game launches, takes an order and can finish. The others cover the best score, the taps, the layout and the fight behind a broken wall.
 - **Strategy script** (`node games/deathworld/tests/strategies.mjs`; run by hand, not a test, never served): plays fixed strategies such as Kill everywhere, Guard everywhere or Siren everywhere over many seeds and reports how often each wins. No fixed strategy should always win.
-  - After playtest round 2's changes (20 runs each): Kill everywhere won 30% with 2 people left on average, Guard everywhere 35% with 9, two sirens beside two Guards 85% with 50; every other fixed strategy 0%. A scripted careful player (sirens on red crowds, Guard otherwise, fire on vines once they have touched a wall, guns only at a broken wall) won 85% with 53 people.
+  - After playtest round 2's changes (20 runs each): Kill everywhere won 30% with 2 people left on average, Guard everywhere 35% with 9, two sirens beside two Guards 85% with 50; every other fixed strategy 0%. A scripted careful player (sirens on red crowds, Guard otherwise, fire on vines that have touched a wall while no pale animal is in sight there, guns only at a broken wall) won all of them with 95 people; without that look at the pale ones before burning, 35%.
   - Killing red crowds early won none, so the spec no longer says that early killing is needed (4.6).
 
 ## 8. Playtest log
