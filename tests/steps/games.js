@@ -437,6 +437,13 @@ Given(/^the game panel shows the best score on "([^"]+)"$/, async ({ env }, d) =
   await expect(env.page.locator('#bookBest')).toHaveText(`Best: ${d} ${env.final}`);
 });
 
+/** The whole button is on the screen and inside the panel before any scrolling, whatever the system's font (GM-144). */
+Given(/^the game button "([^"]+)" shows without scrolling$/, async ({ env }, b) => {
+  const button = env.page.locator('#gPanel').getByRole('button', { name: b, exact: true });
+  expect(await env.page.locator('#gPanel').evaluate(e => e.scrollTop)).toBe(0);
+  await expect(button).toBeInViewport({ ratio: 1 });
+});
+
 Given(/^the game panel fits without scrolling$/, async ({ env }) => {
   const d = await env.page.evaluate(() => { const e = document.getElementById('gPanel'); return [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth]; });
   expect(d[0] <= 1 && d[1] <= 1, JSON.stringify({ d, viewport: env.page.viewportSize() })).toBe(true);
