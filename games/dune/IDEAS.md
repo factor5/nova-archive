@@ -28,7 +28,7 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 | **Technical** | |
 | G (21, 22), after the Phaser port | 21 postponed; 22 not picked yet |
 | **Visual** | |
-| H (26 to 34, 153), frame | Picked 2026-12-25 (`README.md` 10.11): 26, 27 in part, 31, 32, 33 and 153, a wind-worn rock ledge (style C of the prototype), built 2026-12-25; 29 postponed to the HUD (group J); 28, 30 and 34 dropped |
+| H (26 to 34, 153), frame | 26, 27 in part, 31, 32, 33 and 153 built 2026-12-25 as a wind-worn rock ledge (style C of the prototype, `README.md` 10.11); 29 postponed to the HUD (group J); 28, 30 and 34 dropped |
 | I (35 to 43), menus and panels | Not picked yet |
 | J (44 to 54), HUD | Not picked yet |
 | K (55 to 62, 149 to 151), the player | 55 to 60 built 2026-12-23 (`README.md` 10.5); 61 and 62 dropped; 149 to 151 built 2026-12-25 (`README.md` 10.10), 149 in place of 55 and 59 |
@@ -101,13 +101,13 @@ Drafted by the agent on 2026-12-23, after the author asked for "as many ideas as
 ### H. Frame around the play area (`frame.js`, `frame.css`)
 Decided 2026-12-25 (`README.md` 10.11): the frame redrawn soft (153) before anything is added to it; as a wind-worn rock ledge (style C of the prototype). Built 2026-12-25.
 
-26. **PICKED** **S** The dune-wave edge under the top bar drifts slowly sideways, like wind moving sand.
-27. **PICKED** **S** The corner stars turn slowly, and spin once at each level cleared. Picked in part: only the turn at each level cleared.
+26. **DONE** **S** The dune-wave edge under the top bar drifts slowly sideways, like wind moving sand.
+27. **DONE** **S** The corner stars turn slowly, and spin once at each level cleared. Built in part: only the turn at each level cleared (the turning all the time is dropped).
 29. **POSTPONED** **M** The frame's diamonds light up one by one, spice orange, as the level's spice target fills: the frame becomes a second progress bar.
-31. **PICKED** **S** The frame cools to blue-grey and silver at night, and back to gold by day. Would read the shared light source (`README.md` 10.7).
-32. **PICKED** **S** The frame's edge darkens and roughens on the storm's side as the storm comes close. Would read the shared light source (`README.md` 10.7).
-33. **PICKED** **M** Wear on the frame that grows level by level: scratches, chipped diamonds, sand caught in the corners. Kept subtle: mostly the sand in the corners.
-153. **PICKED** **M** The frame itself redrawn: soft carved stone with worn gold (picked from the prototype: a wind-worn rock ledge), lit from the top left like the rocks, with whole diamonds that fit the narrow border, instead of thin gold line drawing.
+31. **DONE** **S** The frame cools to blue-grey and silver at night, and back to gold by day. Reads the shared light source (`README.md` 10.7).
+32. **DONE** **S** The frame's edge darkens and roughens on the storm's side as the storm comes close. Reads the shared light source (`README.md` 10.7). Built: it darkens and gathers dust at the top; the rock does not roughen.
+33. **DONE** **M** Wear on the frame that grows level by level: scratches, chipped diamonds, sand caught in the corners. Kept subtle: mostly the sand in the corners. Built: the sand, and the corner stars' gold a little duller; no scratches or chipped diamonds.
+153. **DONE** **M** The frame itself redrawn: soft carved stone with worn gold (picked from the prototype: a wind-worn rock ledge), lit from the top left like the rocks, with whole diamonds that fit the narrow border, instead of thin gold line drawing. Built (`README.md` 10.11).
 
 ### I. Menus and panels (start, pause, settings, game over)
 The panel layout is the shared shell's (`engine/shell.js`) and the same for every game; these change only the look, through this game's `frame.css`.
