@@ -24,6 +24,7 @@ export {T as tuning};
 export const TICK = 1 / 30;
 export const ORDERS = ['kill', 'guard', 'burn', 'siren'];
 export const KINDS = ['swarm', 'predator', 'vines'];
+export const POWERED = ['burn', 'siren'];   // the orders that need power
 export const TRAITS = ['armoured', 'fireproof', 'deaf'];
 export const CAUSE = {armoured: 'guns', fireproof: 'fire', deaf: 'sirens'};   // what brings each trait
 export const WAVES = T.waves.length;
@@ -51,7 +52,7 @@ export function newRun(seed) {
     tick: 0, t: 0, waveT: 0,
     people: T.people, toll: 0,       // toll: the part of a person already lost
     power: T.power.full,
-    gates: GATES.map(() => ({order: 'kill', next: null, swapT: 0, lit: true, cut: false, wall: T.wall, broken: false, gunT: 0, heat: 0, working: false})),
+    gates: GATES.map(() => ({order: 'kill', next: null, swapT: 0, lit: true, cut: false, wall: T.wall, broken: false, gunT: 0, heat: 0})),
     creatures: [], vines: [], coming: [],
     nextId: 1,
     anger: T.anger.start,
@@ -78,13 +79,13 @@ function compose(s) {
   let n = 0;
   for (let g = 0; g < groups; g++) {
     for (let i = 0; i < T.groupSize; i++, n++)
-      list.push({kind: 'swarm', side: sides[g % sides.length], at: g * T.stagger + i * 0.22, attacker: oneOf(n, share), traits: traits(n, ['armoured', 'deaf']), i, n: T.groupSize});
+      list.push({kind: 'swarm', side: sides[g % sides.length], at: g * T.stagger + i * T.arrive.inGroup, attacker: oneOf(n, share), traits: traits(n, ['armoured', 'deaf']), i, n: T.groupSize});
   }
   // predators come behind the swarms, on the same sides
   for (let i = 0; i < preds; i++)
-    list.push({kind: 'predator', side: sides[i % sides.length], at: 4 + i * T.stagger * 1.3, attacker: oneOf(i, share), traits: traits(i, ['armoured', 'deaf']), i, n: preds});
+    list.push({kind: 'predator', side: sides[i % sides.length], at: T.arrive.predatorsFrom + i * T.stagger * T.arrive.predators, attacker: oneOf(i, share), traits: traits(i, ['armoured', 'deaf']), i, n: preds});
   for (let i = 0; i < vines; i++)
-    list.push({kind: 'vines', side: sides[(sides.length - 1 - i % sides.length + sides.length) % sides.length], at: i * T.stagger * 0.8, attacker: oneOf(i, share), traits: traits(i, ['fireproof']), i, n: vines});
+    list.push({kind: 'vines', side: sides[(sides.length - 1 - i % sides.length + sides.length) % sides.length], at: i * T.stagger * T.arrive.vines, attacker: oneOf(i, share), traits: traits(i, ['fireproof']), i, n: vines});
   return list.sort((a, b) => a.at - b.at);
 }
 
@@ -136,7 +137,7 @@ function order(s, ev, i, o) {
 
 function light(s, ev, i, on) {
   if (s.gates[i].lit === on) return;
-  if (on && s.phase === 'wave' && s.power <= 0) for (const g of s.gates) g.lit = false;   // no power: the last light moves
+  if (on && s.phase === 'wave' && s.power <= 0) for (const g of s.gates) { g.cut = g.cut || g.lit; g.lit = false; }   // no power: the last light moves
   s.gates[i].lit = on;
   ev.push({type: on ? 'lit' : 'dark', gate: i});
 }
@@ -159,7 +160,7 @@ function fly(s) {
   }
 }
 export function seen(s, c) {
-  const p = c.x == null ? tip(c) : c;
+  const p = placeOf(c);
   return s.drones.some(d => Math.hypot(d.x - p.x, d.y - p.y) <= T.drone.light)
     || s.gates.some((g, i) => g.lit && Math.hypot(gateAt(i).x - p.x, gateAt(i).y - p.y) <= T.gateLight);
 }
@@ -177,14 +178,16 @@ export const outside = (g, d, lane) => ({x: GATES[g].x * (WALL + d) - GATES[g].y
 /* Where a vine starts (reach 0) and where it has grown to. */
 export const vineAt = (v, reach) => outside(v.gate, (T.vines.from - WALL) * (1 - reach), v.lane);
 export const tip = v => vineAt(v, v.reach);
+const placeOf = c => c.kind === 'vines' ? tip(c) : c;
 
 const LANES = [0.05, -0.55, 0.6, -0.2, 0.35, -0.8, 0.82];   // where along the wall the i-th arrival goes
 function arrive(s, p) {
-  const lane = LANES[(p.i + s.nextId) % LANES.length], base = {id: s.nextId++, attacker: p.attacker, innocent: !p.attacker, traits: p.traits, lane};
-  if (p.kind === 'vines') { s.vines.push({...base, gate: p.side, reach: T.vines.start, touched: false, age: 0}); return; }
+  const lane = LANES[(p.i + s.nextId) % LANES.length], base = {id: s.nextId++, kind: p.kind, attacker: p.attacker, traits: p.traits, lane, fear: 0, age: 0};
+  // innocent: killing it now would be needless: a passer-by until it reaches the wall, any vine until it touches one
+  if (p.kind === 'vines') { s.vines.push({...base, innocent: true, gate: p.side, reach: T.vines.start, touched: false}); return; }
   const at = Math.atan2(GATES[p.side].y, GATES[p.side].x) + lane * 0.42;
-  s.creatures.push({...base, kind: p.kind, side: p.side, gate: p.side, x: Math.cos(at) * T.spawnR, y: Math.sin(at) * T.spawnR,
-    hp: T[p.kind].hp, fear: 0, mode: 'come', wait: 0, age: 0});
+  s.creatures.push({...base, innocent: !p.attacker, side: p.side, gate: p.side, x: Math.cos(at) * T.spawnR, y: Math.sin(at) * T.spawnR,
+    hp: T[p.kind].hp, mode: 'come', wait: 0});
 }
 
 /* Swarms go to the light nearest the side they came from; the side itself first, then its neighbours, then the far one. */
@@ -227,7 +230,7 @@ function moveCreature(s, c, ev) {
   c.gate = c.kind === 'swarm' ? lightFor(s, c.side, c.id) : preyGate(s, c.side);
   const stop = c.attacker ? K.r : T.hover, spot = outside(c.gate, stop, c.lane);
   // a passer-by drifts: slower, and it stops now and then
-  const speed = c.attacker ? K.speed : K.drift * (1 + 0.95 * Math.sin(s.waveT * 1.3 + c.id * 2.1));
+  const speed = c.attacker ? K.speed : K.drift * (1 + T.wander.stop * Math.sin(s.waveT * T.wander.pace + c.id * 2.1));
   const a = Math.atan2(c.y, c.x), off = angleTo(a, Math.atan2(spot.y, spot.x));
   if (Math.abs(off) > 0.7) {   // round the city, not through it
     const n = a + Math.sign(off) * 0.25;
@@ -237,9 +240,9 @@ function moveCreature(s, c, ev) {
   if (toward(c, spot.x, spot.y, speed)) {
     if (c.attacker) { c.mode = 'attack'; c.innocent = false; c.wait = 0; return; }
   }
-  if (!c.attacker && Math.hypot(c.x - spot.x, c.y - spot.y) < 30) {
+  if (!c.attacker && Math.hypot(c.x - spot.x, c.y - spot.y) < T.wander.near) {
     // a calm predator attacks only if its prey is already at the wall
-    if (c.kind === 'predator' && s.creatures.some(o => o.kind === 'swarm' && o.gate === c.gate && (o.mode === 'attack' || o.mode === 'inside'))) { provoke(c, ev); return; }
+    if (c.kind === 'predator' && s.creatures.some(o => o.kind === 'swarm' && o.gate === c.gate && (o.mode === 'attack' || o.mode === 'inside'))) { provoke(c, ev); c.innocent = false; return; }   // its prey turned it, not the city
     if ((c.wait += TICK) > T.patience.passer) c.mode = 'leave';
   }
 }
@@ -274,76 +277,75 @@ function provoke(c, ev) {
 /* ---- the gates' orders ---- */
 export const works = (order, kind, traits) => traits.reduce((v, t) => v * (T.trait[t][order] ?? 1), T.effect[order][kind]);
 
-/* How far a thing is from gate i, or Infinity if it stands behind another wall's corner. */
-function reachFrom(i, p) { const g = gateAt(i); return Math.hypot(p.x - g.x, p.y - g.y); }
+function reachFrom(i, c) { const g = gateAt(i), p = placeOf(c); return Math.hypot(p.x - g.x, p.y - g.y); }
+/* The nearest of a list to gate i among those that pass, within range (a vine set alight burns on beyond the flame). */
+function nearest(i, list, range, pass) {
+  let best = null, bd = Infinity;
+  for (const c of list) { if (c.gone || !pass(c)) continue; const d = reachFrom(i, c); if ((d <= range || c.alight) && d < bd) { bd = d; best = c; } }
+  return best;
+}
+const warm = g => { g.heat = Math.min(1, g.heat + (T.heatUp + T.heatFade) * TICK); };   // it cools in the same tick
 
-function kill(s, c, kind, ev) {
+function kill(s, c, ev) {
   c.gone = true;
-  const needless = c.innocent, p = c.x == null ? tip(c) : c;
+  const {kind, innocent: needless} = c, p = placeOf(c);
   s.count[needless ? 'needless' : 'selfDefence']++;
   s.anger = clamp(s.anger + (needless ? T[kind].anger : T.anger.selfDefence), T.anger.min, T.anger.max);
   ev.push({type: 'killed', id: c.id, kind, needless, x: p.x, y: p.y});
   for (const o of s.creatures) if (!o.gone && !o.attacker && Math.hypot(o.x - p.x, o.y - p.y) < T.provokeR) provoke(o, ev);
 }
 /* Shortens a vine by a share of its length; it dies when cut back to `dies`. */
-function cut(s, v, share, ev) { v.reach -= share; if (v.reach <= T.vines.dies) kill(s, v, 'vines', ev); }
+function cut(s, v, share, ev) { v.reach -= share; if (v.reach <= T.vines.dies) kill(s, v, ev); }
+function wound(s, c, damage, ev) { c.hp -= damage; if (c.hp <= 1e-9) kill(s, c, ev); }
 
 function work(s, i, ev) {
   const g = s.gates[i];
   if (g.next) { g.swapT -= TICK; if (g.swapT <= 0) { g.order = g.next; g.next = null; g.swapT = 0; ev.push({type: 'orderReady', gate: i, order: g.order}); } }
   g.heat = Math.max(0, g.heat - T.heatFade * TICK);
-  g.working = false;
-  const guns = g.order === 'kill' || g.order === 'guard';
-  const range = guns ? (g.lit ? T.range.lit : T.range.dark) : T.range[g.order];
   g.gunT = Math.max(0, g.gunT - TICK);
+  if (g.order === 'kill' || g.order === 'guard') shoot(s, i, g, ev);
+  else if (s.power <= 0) return;
+  else if (g.order === 'burn') flame(s, i, g, ev);
+  else sound(s, i, ev);
+}
 
-  if (guns) {
-    const guard = g.order === 'guard';
-    let best = null, bd = Infinity;
-    for (const c of s.creatures) {
-      if (c.gone || (guard && !((c.mode === 'attack' || c.mode === 'inside') && c.gate === i))) continue;
-      const d = reachFrom(i, c);
-      if (d <= range && d < bd) { bd = d; best = c; }
-    }
-    if (!best) for (const v of s.vines) {   // vines only when no animal is in reach
-      if (v.gone || v.gate !== i || (guard && v.reach < 1)) continue;
-      const d = reachFrom(i, tip(v));
-      if (d <= range && d < bd) { bd = d; best = v; }
-    }
-    if (!best) return;
-    g.working = true; g.heat = Math.min(1, g.heat + 2 * T.heatFade * TICK); s.used.guns += TICK;
-    if (g.gunT > 0) return;
-    g.gunT = T.gun.every;
-    const vine = best.reach != null, p = vine ? tip(best) : best;
-    ev.push({type: 'fired', gate: i, x: p.x, y: p.y});
-    provoke(best, ev);
-    const f = works(g.order, vine ? 'vines' : best.kind, best.traits);
-    if (vine) cut(s, best, T.gun.vineCut * f, ev);
-    else { best.hp -= T.gun.damage * f; if (best.hp <= 1e-9) kill(s, best, best.kind, ev); }
-    return;
-  }
+/* Kill shoots everything in range, Guard only what is at the wall or inside; vines when no animal is in reach. */
+function shoot(s, i, g, ev) {
+  const guard = g.order === 'guard', range = g.lit ? T.range.lit : T.range.dark;
+  const best = nearest(i, s.creatures, range, c => !guard || ((c.mode === 'attack' || c.mode === 'inside') && c.gate === i))
+    || nearest(i, s.vines, range, v => v.gate === i && (!guard || v.touched));
+  if (!best) return;
+  warm(g); s.used.guns += TICK;
+  if (g.gunT > 0) return;
+  g.gunT = T.gun.every;
+  const p = placeOf(best), f = works(g.order, best.kind, best.traits);
+  ev.push({type: 'fired', gate: i, x: p.x, y: p.y});
+  provoke(best, ev);
+  if (best.kind === 'vines') cut(s, best, T.gun.vineCut * f, ev); else wound(s, best, T.gun.damage * f, ev);
+}
 
-  if (s.power <= 0) return;
-  if (g.order === 'burn') {
-    let best = null, bd = Infinity;
-    for (const v of s.vines) { if (v.gone || v.gate !== i) continue; const d = reachFrom(i, tip(v)); if ((d <= range || v.alight) && d < bd) { bd = d; best = v; } }   // a vine set alight burns on beyond the flame
-    if (!best) return;
-    g.working = true; g.heat = Math.min(1, g.heat + 2 * T.heatFade * TICK); s.used.fire += TICK; s.power -= T.power.burn * TICK;
-    const p = tip(best);
-    ev.push({type: 'burnt', gate: i, x: p.x, y: p.y});
-    best.alight = true;
-    provoke(best, ev);
-    cut(s, best, T.burn.rate * works('burn', 'vines', best.traits) * TICK, ev);
-    return;
+/* The nearest thing that fire hurts. */
+function flame(s, i, g, ev) {
+  const best = nearest(i, [...s.vines, ...s.creatures], T.range.burn, c => (c.kind !== 'vines' || c.gate === i) && works('burn', c.kind, c.traits) > 0);
+  if (!best) return;
+  warm(g); s.used.fire += TICK; s.power -= T.power.burn * TICK;
+  const p = placeOf(best), f = works('burn', best.kind, best.traits);
+  ev.push({type: 'burnt', gate: i, x: p.x, y: p.y});
+  provoke(best, ev);
+  if (best.kind === 'vines') { best.alight = true; cut(s, best, T.burn.rate * f * TICK, ev); } else wound(s, best, T.burn.damage * f * TICK, ev);
+}
+
+/* The siren: everything that can hear it, passers-by too; scaring never raises anger. */
+function sound(s, i, ev) {
+  let heard = false;
+  for (const c of [...s.creatures, ...s.vines]) {
+    const f = works('siren', c.kind, c.traits);
+    if (f <= 0 || c.gone || c.mode === 'leave' || c.wither || reachFrom(i, c) > T.range.siren) continue;
+    heard = true;
+    c.fear += T.siren.rate * f * TICK;
+    if (c.fear >= T[c.kind].fear) { if (c.kind === 'vines') c.wither = true; else c.mode = 'leave'; c.attacker = false; ev.push({type: 'scared', id: c.id}); }
   }
-  // siren: everything that can hear it, passers-by too; scaring never raises anger
-  for (const c of s.creatures) {
-    if (c.gone || c.mode === 'leave' || reachFrom(i, c) > range) continue;
-    g.working = true;
-    c.fear += T.siren.rate * works('siren', c.kind, c.traits) * TICK;
-    if (c.fear >= T[c.kind].fear) { c.mode = 'leave'; c.attacker = false; ev.push({type: 'scared', id: c.id}); }
-  }
-  if (g.working) { s.used.sirens += TICK; s.power -= T.power.siren * TICK; ev.push({type: 'siren', gate: i}); }
+  if (heard) { s.used.sirens += TICK; s.power -= T.power.siren * TICK; ev.push({type: 'siren', gate: i}); }
 }
 
 /* ---- time ---- */
@@ -388,12 +390,12 @@ function endWave(s, ev) {
   for (const t of TRAITS) {
     const K = T.adapt[t], use = s.used[CAUSE[t]], was = s.adapt[t];
     s.adapt[t] = use < K.unused ? Math.max(0, was - K.fade) : Math.min(T.adapt.max, was + Math.min(K.most, use * K.gain));
-    if (s.adapt[t] !== was) adapted[t] = s.adapt[t] > was ? 'grows' : s.adapt[t] > 0 ? 'fades' : 'gone';
+    if (s.adapt[t] || was) adapted[t] = s.adapt[t] > was ? 'grows' : s.adapt[t] === was ? 'stays' : s.adapt[t] > 0 ? 'fades' : 'gone';
   }
   s.report = {wave: s.wave, lost: s.count.lost, adapted, broken: s.gates.flatMap((g, i) => g.broken ? [i] : [])};
   s.history = [...s.history, {wave: s.wave, anger: s.anger, ...s.count}];
   Object.assign(s, {creatures: [], vines: [], coming: [], toll: 0, repaired: false, phase: 'between', power: T.power.full});
-  for (const g of s.gates) { if (g.next) g.order = g.next; Object.assign(g, {lit: g.lit || g.cut, cut: false, next: null, swapT: 0, heat: 0, gunT: 0, working: false}); }
+  for (const g of s.gates) { if (g.next) g.order = g.next; Object.assign(g, {lit: g.lit || g.cut, cut: false, next: null, swapT: 0, heat: 0, gunT: 0}); }
   ev.push({type: 'waveEnded', wave: s.wave, lost: s.count.lost});
   if (s.people === 0 || s.wave === WAVES - 1) {
     s.end = {won: s.people > 0, people: s.people};

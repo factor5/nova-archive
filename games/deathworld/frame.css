@@ -64,7 +64,7 @@
 .game-deathworld .dzn{font-size:11px;fill:#a3ad9d;text-anchor:middle}.game-deathworld .dzk{font-size:11px;font-weight:700;fill:#fff;text-anchor:middle}
 .game-deathworld .dzdot{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:50%;background:radial-gradient(#ff6a4a,#c23a26)}
 @media (orientation:landscape){
-  .game-deathworld .dz{grid-template:"map card" minmax(0,1fr) "map panel" auto/minmax(0,1fr) minmax(270px,34%);background:linear-gradient(90deg,transparent 60%,transparent)}
+  .game-deathworld .dz{grid-template:"map card" minmax(0,1fr) "map panel" auto/minmax(0,1fr) minmax(270px,34%)}
   .game-deathworld .dzcard{grid-area:card;align-self:stretch;width:auto;margin:6px 8px 0 0;overflow:auto;padding:8px 12px}
   .game-deathworld .dzcard .dzgo{margin-top:6px;position:sticky;bottom:0;box-shadow:0 0 14px 8px rgba(16,28,21,.9)}
   .game-deathworld .dzpanel{background:linear-gradient(180deg,#14231b,#0d1712);border-radius:14px;margin:6px 8px 6px 0}

@@ -5,14 +5,14 @@ export const GATE = ['Top gate', 'Right gate', 'Bottom gate', 'Left gate'];
 export const REASON = {won: 'The city stands', lost: 'The city has fallen'};
 export const UI = {
   people: 'People', power: 'Power', wave: n => `Wave ${n}`, of: n => ` of ${n}`, start: 'Start wave',
-  light: 'Light', on: 'on', off: 'off', repair: 'Repair', next: 'Continue', noPower: 'No power', last: 'the last light', getReady: 'Get ready',
+  light: 'Light', on: 'on', off: 'off', repair: 'Repair', next: 'Continue', last: 'the last light', getReady: 'Get ready', report: 'Report',
 };
 export const wall = (wall, full) => wall <= 0 ? 'wall broken' : wall >= full ? 'wall whole' : `wall ${Math.max(1, Math.round(wall / full * 100))}%`;
 
 const TRAIT = {
-  armoured: {grows: 'Creatures are growing armour.', fades: 'The armour is thinning.', gone: 'The armour is gone.'},
-  fireproof: {grows: 'Vines are growing fireproof bark.', fades: 'The fireproof bark is thinning.', gone: 'The fireproof bark is gone.'},
-  deaf: {grows: 'Creatures are going deaf to the sirens.', fades: 'Fewer creatures are deaf.', gone: 'The creatures hear the sirens again.'},
+  armoured: {grows: 'Creatures are growing armour.', stays: 'Most creatures still have armour.', fades: 'The armour is thinning.', gone: 'The armour is gone.'},
+  fireproof: {grows: 'Vines are growing fireproof bark.', stays: 'Most vines are still fireproof.', fades: 'The fireproof bark is thinning.', gone: 'The fireproof bark is gone.'},
+  deaf: {grows: 'Creatures are going deaf to the sirens.', stays: 'Most creatures are still deaf to the sirens.', fades: 'Fewer creatures are deaf.', gone: 'The creatures hear the sirens again.'},
 };
 /* The report between waves: losses, then what has adapted (README 4.8). */
 export function report(r) {
