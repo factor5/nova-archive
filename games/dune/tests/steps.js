@@ -1230,9 +1230,11 @@ Given(/^I am playing "Spice Run" fast from level (9|10) with a slow worm that al
   async ({ env }, n, two, rides, storm) => {
     const tuning = { stormSpeed: 0, hearAt: -1, wormHunt: 10, wormHuntLoud: 0, puddleLast: 120, diveEvery: [1000, 1000],
       wormStuck: 120, worm2At: two ? 0.5 : 10000, patchAt: [10000, 10000], visionEvery: 10000, rideLast: rides === 'short' ? 3 : 120 };
-    if (storm) tuning.stormStart = 80;
+    // up into the storm needs no fine steering, so the ride keeps the game's own speed, and the worm comes sooner (still too slow to
+    // win the race to the flask): fewer frames to draw, as a slow CI machine took over a minute for them
+    if (storm) Object.assign(tuning, { stormStart: 80, wormHunt: 20 });
     // a long ride is steered with short key taps toward a spice: slower and turning tighter, so the worm cannot circle it
-    if (rides !== 'short') Object.assign(tuning, { rideSpeed: 60, rideTurn: 8 });
+    else if (rides !== 'short') Object.assign(tuning, { rideSpeed: 60, rideTurn: 8 });
     // the second worm comes far slower, so it cannot reach you before the first is stuck in the water
     if (two) tuning.worm2Slow = 0.3;
     await play(env, { level: Number(n), tuning });
