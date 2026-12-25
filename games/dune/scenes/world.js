@@ -13,7 +13,7 @@
 import * as S from '../sim/index.js';
 import {C as LOOK} from '../tuning.js';
 import {COL, mix, looks, circle, line, drawFlask, drawDevice} from './look.js';
-import {lightLook, lightOn} from './light.js';
+import {lightLook, lightOn, shadowAt} from './light.js';
 import {sandDetails, sandGlints, paintSand, paintRipples, RIPPLE} from './sand.js';
 import {paintRock, ROCK_BOX} from './rocks.js';
 import {stormShade, stormBand} from './band.js';
@@ -21,7 +21,7 @@ import {blownLook, drawGrains, drawSwirls, drawDevils} from './grains.js';
 import {spiceLook, spiceSeen, spiceTextures, drawSpice, drawAir, drawFly, SPICE_IMAGES} from './spice.js';
 import {walker, track, stand, stepPhase, pulled, drawPrints, drawPuffs, drawLines} from './figure.js';
 import {poseOf, stepsAhead, pictures, BOX as FIG_BOX, FOOT} from './stillsuit.js';
-import {wormLook, trackWorm, surfaced, swallowed, stepBits, drawGround, drawBody, drawRise, drawRings, drawHead, drawBits, backAt, wormSeen,
+import {wormLook, trackWorm, surfaced, swallowed, stepBits, drawGround, drawBody, drawRise, drawRings, drawHead, drawBits, backAt, hookSides, wormSeen,
   wormTextures, imagePool} from './worm.js';
 
 let scenes = 0;   // each world scene's textures get their own keys (Play again adds a new scene before the old one is gone)
@@ -84,7 +84,7 @@ export function worldScene(Phaser, view) {
       this.walker = walker();
       this.figKey = `dune-figure-${n}`;
       this.figPx = 0;
-      this.pictures = pictures(LOOK.figKeep);
+      this.pictures = pictures(LOOK.figKeep, dark => shadowAt(dark, LOOK));
       this.linesBehind = this.add.graphics();
       this.fig = this.add.image(0, 0, '__WHITE').setOrigin(0.5, FOOT).setVisible(false);
       this.linesBefore = this.add.graphics();
@@ -355,20 +355,21 @@ export function worldScene(Phaser, view) {
         this.figPx = px;
         this.figWas = null;
         this.fig.setTexture(this.figKey);
-        for (const pose of stepsAhead(k.a)) this.pictures.get(pose, res, li.shadow);
+        if (!this.stepped) for (const pose of stepsAhead(k.a)) this.pictures.get(pose, res);   // once, under the start screen
+        this.stepped = true;
       }
-      const pic = this.pictures.get(poseOf({a: k.a, pace: k.pace, step: stepPhase(k), low: k.low, ride: k.ride, steer: k.steer, sway: k.sway, dark: li.dark}), res, li.shadow);
+      const pic = this.pictures.get(poseOf({a: k.a, pace: k.pace, step: stepPhase(k), low: k.low, ride: k.ride, steer: k.steer, sway: k.sway, dark: li.dark}), res);
       if (pic !== this.figWas) {
         this.figWas = pic;
         this.figTex.context.clearRect(0, 0, px, px);
         this.figTex.context.putImageData(new ImageData(pic.data, pic.w, pic.h), pic.x, pic.y);
         this.figTex.refresh();
       }
-      const place = stand(k, backAt(segs, LOOK.rideBack) || s.player, LOOK);
+      const place = stand(k, segs.length ? backAt(segs, LOOK.rideBack) : s.player, LOOK);
       this.fig.setPosition(place.x, place.y).setDisplaySize(box, box).setVisible(true);
       if (!segs.length) return;
       // the lines, reaching out to the hooks as it mounts; behind the figure when it faces up the field, before it when it faces down
-      const hands = {}, hooks = {}, side = backAt(segs, LOOK.hookBack).side;
+      const hands = {}, hooks = {}, side = hookSides(segs[0], s.worms[k.worm].dir, LOOK.hookBack);
       for (const sd of [-1, 1]) {
         const h = hands[sd] = {x: place.x + pic.hands[sd].x * LOOK.figSize, y: place.y + pic.hands[sd].y * LOOK.figSize}, to = side[sd];
         hooks[sd] = {x: h.x + (to.x - h.x) * k.ride, y: h.y + (to.y - h.y) * k.ride, a: to.a};
