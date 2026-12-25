@@ -50,6 +50,7 @@
 .game-dune .dpn-under{position:absolute;inset:0;overflow:hidden;z-index:1;pointer-events:none}   /* over the field, under the ledge */
 .game-dune .dpn-sheet,.game-dune .dpn-seal,.game-dune .dpn-plaque,.game-dune .dpn-wave,.game-dune .dpn-tile{position:absolute;display:block;pointer-events:none}
 .game-dune .dpn-seal{z-index:3}
+.game-dune .gpanel .dpn-wave{width:100%!important}   /* over its inline width, so it follows a turned phone */
 .game-dune .gpanel h2{font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;color:#5a2410;letter-spacing:.04em}
 .game-dune .gpanel .gintro{color:#4a2410}
 .game-dune .gpanel .gtip{opacity:1}
@@ -76,7 +77,7 @@
 @keyframes dpn-glint{from{transform:translateX(-110%)}to{transform:translateX(450%)}}
 .game-dune .gsteps{gap:3px;margin:8px 0 0}
 .game-dune .gstep{flex:0 1 24px;min-width:0;height:auto}
-.game-dune .gpanel:not(.dpn-on) .gstep{height:24px;border:0;background:rgba(168,116,64,.4);clip-path:polygon(50% 8%,86% 50%,50% 92%,14% 50%)}
+.game-dune .gpanel:not(.dpn-on) .gstep{height:26px;border:0;background:rgba(168,116,64,.4);clip-path:polygon(50% 8%,86% 50%,50% 92%,14% 50%)}
 .game-dune .gpanel:not(.dpn-on) .gstep[data-on]{background:#c9822f}
 .game-dune .dpn-on .gstep{border:0;border-radius:0;background:none}
 .game-dune .gstep canvas{display:block;width:100%}

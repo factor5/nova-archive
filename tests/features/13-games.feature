@@ -107,6 +107,23 @@ Feature: Book games: the shared game shell
     Then the framed play area fills the screen below the top bar
     And nothing on the game screen overflows horizontally
 
+  @GM-148
+  Scenario: A game's own look comes and goes with each panel, one that fails leaves the panel working, and a run's record shows at game over
+    Given games (beta) are switched on
+    And I open the book page of the beta test game
+    When I tap Play
+    Then the game's look is on the "start" panel
+    When I tap the game button "How to play"
+    Then the game's look is on no panel
+    And How to play says "A longer note"
+    When I tap the game button "Done"
+    Then the game's look is on the "start" panel
+    When I tap the game button "Start"
+    Then the game's look is on no panel
+    When I press the key "X"
+    Then the game's look is on the "over" panel
+    And the run's record "2 of 3 steps" shows 2 of 3 marks filled, between the best score and the detail line
+
   @GM-122 @mobile
   Scenario: A game's strip shows under the top bar, and on a phone on its side right of the play area
     Given I am playing the beta test game from its book page

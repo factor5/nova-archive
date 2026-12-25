@@ -219,13 +219,15 @@ function makeLook(root, el) {
     const me = open = {kind, end, glint: !!isNew && first && !reducedMotion, laid: '', extra: {under, seal: null}};
     if (end) el.dataset.end = end;
     measure();
-    if (ready()) lay();
-    if (!loop && ALL.some(stale)) loop = requestAnimationFrame(tick);
-    return () => {
+    const undo = () => {
       under.remove();
       if (me.extra.seal) me.extra.seal.remove();
       el.classList.remove('dpn-on'); delete el.dataset.end;
       if (open === me) open = null;
     };
+    try { if (ready()) lay(); }
+    catch (e) { undo(); throw e; }   // back to plain parchment; the engine says so in the console
+    if (!loop && ALL.some(stale)) loop = requestAnimationFrame(tick);
+    return undo;
   };
 }
