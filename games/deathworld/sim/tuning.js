@@ -31,20 +31,23 @@ export default {
 
   wall: 100,             // a gate's wall when whole
   mend: 0.5,             // share of its damage every wall gets back after a wave
+  crack: [0.66, 0.33],   // shares of the wall at which it is heard to crack
   guardTires: 2,         // what attacks a guarded wall gives up this many times sooner
 
-  /* The people who fight in the city (README 4.10). most: out at once; every: seconds until the next comes out; reach: how near they
+  /* The people who fight in the city (README 4.10). out: how far from the square's middle they appear; body: share of a creature's
+     size they keep off besides their reach; most: out at once; every: seconds until the next comes out; reach: how near they
      fight; damage and cut: per second, to an animal and to a vine (share of its length); hp against a creature's bite. */
-  defender: {most: 4, every: 0.6, speed: 26, reach: 5, hp: 4, damage: 1.4, cut: 0.025},
-  crack: [0.66, 0.33],   // shares of the wall at which it is heard to crack
+  defender: {out: 6, body: 0.6, most: 4, every: 0.6, speed: 26, reach: 5, hp: 4, damage: 1.4, cut: 0.025},
+  prowl: 8,              // how far off the square's middle an animal inside waits for them
+
 
   swarm: {hp: 2, speed: 16, drift: 11, damage: 1.9, bite: 1, fear: 1.6, anger: 0.012, r: 3.5},
   predator: {hp: 9, speed: 14, drift: 10, damage: 8, bite: 3, fear: 4, anger: 0.05, r: 7.5},
   /* grow: share of the way to the wall per second; heat: added at a gate that has been firing or burning all the time */
-  vines: {grow: 0.05, heat: 0.03, damage: 5, bite: 1.5, anger: 0.05, calmReach: 0.7, inside: 1.09, fear: 4, start: 0.26, dies: 0.16, from: 200, wither: 0.3},
+  vines: {grow: 0.05, heat: 0.03, damage: 5, bite: 1.5, anger: 0.05, calmReach: 0.7, inside: 1.09, fear: 4, start: 0.26, dies: 0.16, tough: 0.9, from: 200, wither: 0.3},
   heatUp: 0.35, heatFade: 0.35,   // how fast a gate that fires or burns heats up, and how fast one at rest cools, per second
   /* hp, speed, damage (to the wall per second), bite (to a defender per second), fear (seconds of siren it stands), anger (what
-     needlessly killing one adds), dies: a vine cut back to this share of the way is dead, inside: how far it pushes in through a broken wall, drift (a passer-by's speed), r (its size) */
+     needlessly killing one adds), dies: a vine cut back to this share of the way is dead, tough: so is one that has lost this much in all, regrown or not, inside: how far it pushes in through a broken wall, drift (a passer-by's speed), r (its size) */
 
   spawnR: 205,           // creatures come out of the jungle this far from the city's centre
   orbitR: 90,            // and go round the city at this distance

@@ -31,6 +31,6 @@ export function creature(kind, gate, attacker, dist, o = {}) {
   return {id: 900 + Math.round(dist) + gate * 200, kind, side: gate, gate, attacker, innocent: !attacker, traits: [], lane: 0, x: p.x, y: p.y, hp: T[kind].hp, fear: 0,
     mode: 'come', wait: 0, age: 0, ...o};
 }
-export const vine = (gate, attacker, reach, o = {}) => ({id: 800 + gate, kind: 'vines', gate, attacker, innocent: true, traits: [], lane: 0, reach, touched: false, age: 0, fear: 0, ...o});
+export const vine = (gate, attacker, reach, o = {}) => ({id: 800 + gate, kind: 'vines', gate, attacker, innocent: true, traits: [], lane: 0, reach, lost: 0, touched: false, age: 0, fear: 0, ...o});
 /* A whole wave with every gate on one order, from a fresh run. */
 export function wave(s, order) { return until(play(all(s, order), {type: 'start'}).state, x => x.phase === 'between'); }

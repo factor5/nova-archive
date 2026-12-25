@@ -35,3 +35,13 @@ test('people cut a vine back out of the city', () => {
   const r = until(s, (_, ev) => ev.some(e => e.type === 'cutBack'));
   assert.ok(r.events.some(e => e.type === 'cutBack'));
 });
+
+test('a calm vine at a broken gate still loses interest', () => {
+  const s = field(1, 'guard', c => { gap(c); c.vines = [vine(0, false, T.vines.calmReach)]; });
+  assert.ok(until(s, x => x.vines[0].wither, T.patience.passer * 2).state.vines[0].wither);
+});
+
+test('people never leave the city', () => {
+  let s = field(1, 'kill', c => { gap(c); c.gates[0].order = 'kill'; c.people = 1e6; c.vines = [vine(0, true, 1, {touched: true, innocent: false})]; c.creatures = [creature('predator', 0, true, 30)]; });
+  for (let i = 0; i < 30 / S.TICK; i++) { s = S.step(s, {type: 'tick'}).state; for (const d of s.defenders) assert.ok(Math.max(Math.abs(d.x), Math.abs(d.y)) <= S.WALL); }
+});

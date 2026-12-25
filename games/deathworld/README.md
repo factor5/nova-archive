@@ -62,7 +62,7 @@ The city stands in the centre, seen from above, and is attacked from all sides. 
 ### 4.3 Orders
 | Order | What the gate does | Price |
 |---|---|---|
-| **Kill** (every gate starts here) | Shoots everything in range that comes to this gate, never what goes to another (playtest 1); cuts vines slowly | Needless kills; guns cause armour |
+| **Kill** (every gate starts here) | Shoots everything in range that comes to this gate, never what goes to another (playtest 1); cuts vines slowly, until a vine that has lost enough dies | Needless kills; guns cause armour |
 | **Guard** | Never shoots (playtest 1). The wall takes much less damage, and what attacks it gives up sooner | Kills nothing; does nothing once the wall is broken, so its button is dimmed there |
 | **Burn** | Clears vines | Power; fire causes fireproof vines |
 | **Siren** | Scares away every animal that hears it, whichever gate it goes to; does nothing to vines | Power; sirens cause deaf creatures |
@@ -147,7 +147,7 @@ Rules only, never tuning values (`../README.md` 9.1); no fixed waits.
 - **Simulation (Node):** needless kills raise anger and self-defence costs little; each weapon causes its own adaptation, which fades when unused; an order changed during a wave takes effect after the delay; a wave can end without everything being killed; the last light cannot be switched off; without power sirens and fire stop and one light stays; Guard never shoots and a gate works only on what comes to it; people fight what gets in and it never leaves by itself; the drone changes nothing but what is seen; the run ends on the last wave or when nobody is left.
 - **Browser:** one `@smoke` scenario with a fixed seed: the real game launches, takes an order and can finish. The others cover the best score, the taps, the layout and the fight behind a broken wall.
 - **Strategy script** (`node games/deathworld/tests/strategies.mjs`; run by hand, not a test, never served): plays fixed strategies such as Kill everywhere, Guard everywhere or Siren everywhere over many seeds and reports how often each wins. No fixed strategy should always win.
-  - After playtest round 1's changes (16 runs each): Guard everywhere won 44%, with about 6 people left on average; Kill everywhere 6%; every other fixed strategy 0%. A scripted careful player (sirens on red crowds, Guard otherwise, fire on vines once they have touched a wall, guns only at a broken wall) won all of them with about 91 people, and still won all when it acted only every 8 seconds.
+  - After playtest round 1's changes (16 runs each): Guard everywhere won 44%, with about 6 people left on average; every other fixed strategy 0%. A scripted careful player (sirens on red crowds, Guard otherwise, fire on vines once they have touched a wall, guns only at a broken wall) won all of them with about 90 people, and still won all when it acted only every 8 seconds.
   - Killing red crowds early won 6%, against 100% for never killing, so 4.6's "early killing is needed" does not hold with these numbers: a question for the next playtest.
 
 ## 8. Playtest log
