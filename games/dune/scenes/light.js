@@ -43,6 +43,9 @@ export function duskTint(p) {
   return mix(DUSK[i], DUSK[i + 1], f - i);
 }
 
+/* How long, how blurred and how strong every shadow is against the day's (1, 1, 1), dark: 0 by day to 1 at night. */
+export const shadowAt = (dark, L) => ({len: 1 - (1 - L.shadowNight) * dark, soft: 1 + (L.shadowSoft - 1) * dark, alpha: 1 - L.shadowFaint * dark});
+
 /* The light for a level, p of the way into night, with the storm's gale (0 calm to 1 surging) and its front (y); L: the look values (tuning.js).
    dark (0 day, 1 night) comes late in the fade, once the dusk colours have passed, and is what the night colours of the figure,
    the worms' night colours, the rings and the HUD follow, and the moonlight on the crests, the rocks' rims and the glints. sand: the
@@ -57,7 +60,7 @@ export function lightAt(level, p, gale, L, front = 0) {
   return {
     level, pal, p, tint, dark, cast,
     shade: {y: front, reach: L.shadeReach, color: mix(WHITE, COL.stormShade, shadeA)},
-    shadow: {len: 1 - (1 - L.shadowNight) * dark, soft: 1 + (L.shadowSoft - 1) * dark, alpha: 1 - L.shadowFaint * dark},
+    shadow: shadowAt(dark, L),
     sand: {ground: inLight(pal.base, tint), lit: inLight(pal.lit, tint), shade: inLight(pal.shade, tint)},
     wind: {x: L.windLean / n, y: 1 / n, strength: L.windCalm + (1 - L.windCalm) * clamp(gale)},
   };

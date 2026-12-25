@@ -257,18 +257,18 @@ export function paint(pose, res, shadow) {
   return {x: bx0, y: by0, w, h, data, hands: on};
 }
 
-/* The pictures kept for reuse, keep of them at most (the longest unused goes first). get(pose, res, shadow) gives a pose's picture, painted
+/* The pictures kept for reuse, keep of them at most (the longest unused goes first). shadowOf(dark): the light's shadow then. get(pose, res) gives a pose's picture, painted
    if it is not kept yet. */
-export function pictures(keep) {
+export function pictures(keep, shadowOf) {
   const kept = new Map();
   let at = 0;
   return {
-    get(pose, res, shadow) {
+    get(pose, res) {
       if (res !== at) { kept.clear(); at = res; }   // the phone turned
       const key = Object.values(pose).map(v => v.toFixed(2)).join();
       let p = kept.get(key);
       if (p) kept.delete(key);
-      else { p = paint(pose, res, shadow); if (kept.size >= keep) kept.delete(kept.keys().next().value); }
+      else { p = paint(pose, res, shadowOf(pose.dark)); if (kept.size >= keep) kept.delete(kept.keys().next().value); }
       kept.set(key, p);
       return p;
     },

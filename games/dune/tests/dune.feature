@@ -449,7 +449,7 @@ Feature: Spice Run (Dune)
 
   @GM-128
   Scenario: The player faces the way it last moved, leaves footprints on foot, and crouches only while it walks silently
-    Given I am playing "Spice Run" fast from level 1 with a worm that never hears me and never dives
+    Given I am playing "Spice Run" fast from level 1 with still worms that always hear me and never dives
     When I walk right with the arrow keys
     Then the player faces right and has left footprints
     And it was crouched as it moved
@@ -523,7 +523,7 @@ Feature: Spice Run (Dune)
     When I stand still until the worm reaches the puddle
     Then a Ride button shows
     When I tap the "ride" button
-    Then I ride the worm that was stuck, sitting on its head
+    Then I ride the worm that was stuck, on its head
     And the sound log includes "ride, vibrate:ride"
     When I steer the worm to the nearest spice
     Then the spice counted while I still ride
@@ -564,7 +564,7 @@ Feature: Spice Run (Dune)
     When I stand still until I am silent
     Then a Ride button shows
     When I press R
-    Then I ride the worm, sitting on its head
+    Then I ride the worm, on its head
 
   @GM-63 @mobile
   Scenario: With the playtest tools on, the settings panel still fits a phone upright, and on its side looks the same and scrolls

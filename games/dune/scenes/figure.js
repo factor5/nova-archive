@@ -18,9 +18,9 @@ const ang = a => ((a + Math.PI) % TAU + TAU) % TAU - Math.PI;
 /* A fresh look state: facing up, standing, nothing on the sand. steps counts every footprint laid (the tests read it); stride: how
    far into the next one (0 to 1); pace, low, ride: how fast it is drawn moving, how far it crouches and how far into the riding stance
    (0 to 1 each); worm: the one it rides (-1 on foot), wdir: the way that one faced, steer: how hard it turns (-1 left to 1 right);
-   sway: the ride's slow give of the knees; move: the way from one place to stand to another as it mounts or gets off (stand()). */
+   sway: the ride's slow give of the knees; noise: yours at the last frame; move: the way from one place to stand to another as it mounts or gets off (stand()). */
 export function walker() {
-  return {a: -Math.PI / 2, x: null, y: null, t: null, w: 0, h: 0, level: 0, stride: 0, side: 1, steps: 0, prints: [], puffs: [],
+  return {a: -Math.PI / 2, x: null, y: null, t: null, w: 0, h: 0, level: 0, stride: 0, side: 1, noise: 0, steps: 0, prints: [], puffs: [],
     pace: 0, low: 0, ride: 0, worm: -1, wdir: 0, steer: 0, sway: 0, at: null, move: null};
 }
 
@@ -53,7 +53,10 @@ export function track(k, s, L, rnd, still) {
   // a jump (mounting, getting off) is no walk
   const jump = moved > C.maxSpeed * dt * 1.5 + 1, speed = w || jump ? 0 : moved / dt, run = speed > C.quietBelow * C.maxSpeed + 1e-6;
   k.pace += (Math.min(1, speed / C.maxSpeed) - k.pace) * ease(L.poseFor);
-  k.low += ((speed > 0 && !run ? 1 : 0) - k.low) * ease(L.poseFor);
+  // the crouch says you are silent, so none while your noise rises or holds (running against the field's edge moves you slowly, but loudly)
+  const loud = s.noise > 0 && s.noise >= k.noise;
+  k.noise = s.noise;
+  k.low += ((speed > 0 && !run && !loud ? 1 : 0) - k.low) * ease(L.poseFor);
   k.ride = clamp(k.ride + (w ? dt : -dt) / L.mountFor);
   // riding: you face the worm's way, pull in the line on the side it turns to, and leave no footprints
   if (w) {

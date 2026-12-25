@@ -1264,7 +1264,7 @@ function ridingOnHead(s) {
   return w;
 }
 
-Given(/^I ride the worm that was stuck, sitting on its head$/, async ({ env }) => {
+Given(/^I ride the worm that was stuck, on its head$/, async ({ env }) => {
   const s = await state(env), w = ridingOnHead(s);
   ok(!stuck(w) && !under(w), w);
   expect(s.buttons.map(b => b.id)).toEqual(['dismount']);
@@ -1390,7 +1390,7 @@ Given(/^I stand still until I am silent$/, async ({ env }) => {
 
 Given(/^I press R$/, async ({ env }) => { await env.page.keyboard.press('r'); });
 
-Given(/^I ride the worm, sitting on its head$/, async ({ env }) => {
+Given(/^I ride the worm, on its head$/, async ({ env }) => {
   await until(env, '!!s.ride', null, 10_000);
   ridingOnHead(await state(env));
 });

@@ -356,7 +356,7 @@ function die(s, by, ev) {
 
 /* ---- riding the worm (levels-spec.md 2.13, level 10 on) ---- */
 
-/* You sit on its head: it stops being stuck, roams, and the other worm loses you (unless the device draws it). */
+/* You ride on its head: it stops being stuck, roams, and the other worm loses you (unless the device draws it). */
 function mount(s, ev) {
   const C = s.tuning, P = s.player, i = rideable(s), w = s.worms[i];
   s.ride = {worm: i, t: C.rideLast, warned: false};
@@ -587,7 +587,7 @@ function tick(s, move, ev) {
   s.t += dt; s.levelT += dt;
   const d = diff(s);
 
-  if (s.ride) rideStep(s, move, dt, ev);   // riding, the joystick steers the worm and you sit on its head, silent
+  if (s.ride) rideStep(s, move, dt, ev);   // riding, the joystick steers the worm and you ride on its head, silent
   else {
     // you: noise follows speed; slow walking is silent
     const amount = clamp(move.amount, 0, 1), sp = C.maxSpeed * amount;
