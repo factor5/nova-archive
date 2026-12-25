@@ -153,16 +153,16 @@ Rules only, never tuning values (`../README.md` 9.1); no fixed waits.
 ## 8. Playtest log
 | Round | Feedback | Change | PR |
 |---|---|---|---|
-| 1 (2026-12-25) | "creatures are too fast, too close and are comming to the wall before i can be able to react"; "creatures are too big" | Smaller city, creatures and drone in the same field; an attacker needs about three times as long to reach the wall | |
-| 1 | "i didnt saw their attitude higlight nowhere" | A stronger glow, a wider lit area round a gate, dimmer lamps under it | |
-| 1 | "the drone is too big too"; sent somewhere, "it freezes at that point"; flies under the signs at the edge; "looks like a flower. This can be improved later" | Smaller; circles where it was sent; drawn above the signs. Its shape is postponed (`POSTPONED.md`) | |
-| 1 | "The city should be drawn in greater detail"; "Draw more fine jungle trees. Now they are low detail." | Both painted at the screen's sharpness, with new, finer drawing | |
-| 1 | "the selected gate is almost undistinguishable from the other gates" | Its whole wall lights up, the other signs dim, a tap anywhere on a side chooses it | |
-| 1 | "guns from the nearest gate start shooting at creatures coming to a gate with siren or lights on" | A gate's guns and fire work only on what comes to that gate | |
-| 1 | "it also happens that a gate with guard( shield) action to start shooting" | Guard never shoots; it makes the wall hold better | |
-| 1 | "Repairing a single wall per wave is unfortunate." | Every wall is half mended after a wave, and one more is repaired fully | |
-| 1 | "it is unclear what happens when a creature enters the city. How many people will be killed." | People come out and fight (4.10) | |
-| 1 | "it'd be helpful for the player to know how long a particular wall will survive" | A meter at every gate | |
+| 1 (2026-12-25) | "creatures are too fast, too close and are comming to the wall before i can be able to react"; "creatures are too big" | Smaller city, creatures and drone in the same field; an attacker needs about three times as long to reach the wall | #253 |
+| 1 | "i didnt saw their attitude higlight nowhere" | A stronger glow, a wider lit area round a gate, dimmer lamps under it | #253 |
+| 1 | "the drone is too big too"; sent somewhere, "it freezes at that point"; flies under the signs at the edge; "looks like a flower. This can be improved later" | Smaller; circles where it was sent; drawn above the signs. Its shape is postponed (`POSTPONED.md`) | #253 |
+| 1 | "The city should be drawn in greater detail"; "Draw more fine jungle trees. Now they are low detail." | Both painted at the screen's sharpness, with new, finer drawing | #253 |
+| 1 | "the selected gate is almost undistinguishable from the other gates" | Its whole wall lights up, the other signs dim, a tap anywhere on a side chooses it | #253 |
+| 1 | "guns from the nearest gate start shooting at creatures coming to a gate with siren or lights on" | A gate's guns and fire work only on what comes to that gate | #253 |
+| 1 | "it also happens that a gate with guard( shield) action to start shooting" | Guard never shoots; it makes the wall hold better | #253 |
+| 1 | "Repairing a single wall per wave is unfortunate." | Every wall is half mended after a wave, and one more is repaired fully | #253 |
+| 1 | "it is unclear what happens when a creature enters the city. How many people will be killed." | People come out and fight (4.10) | #253 |
+| 1 | "it'd be helpful for the player to know how long a particular wall will survive" | A meter at every gate | #253 |
 
 ## 9. Build plan
 1. This spec.
