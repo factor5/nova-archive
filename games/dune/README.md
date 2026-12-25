@@ -477,6 +477,7 @@ Decided 2026-12-25 in the author's Q&A; not built yet. Looks only: no rule chang
 - **Wear (33):** grows level by level and stays subtle, mostly sand gathering in the corners.
 - **Not in this group:** the diamonds as a progress bar (29) wait for the HUD (group J), with 47. Dropped: stars that turn all the time, grains along the inner rule (28), a flash when a worm hears you (30), carved patterns between the diamonds (34).
 - **How it is built:** a throwaway prototype first, with a few styles by day, at night and near the storm; the author picks one, then one pull request.
+- **Prototype (round 1, 2026-12-25):** branch `prototype/spice-run-frame`, `games/dune/prototype-frame.html` (built from `prototype-frame.src.html`), never merged. Today's frame beside A (carved stone with a chain of small gold diamonds), B (a rounded band of beaten metal with fewer, longer diamonds) and C (a wind-worn rock ledge with an uneven inner edge and a few diamonds at the middle of each side), on levels 1, 3, 5 and 10, the storm far or close. Waits for the author's pick.
 
 ## 11. Settings
 Part of the Settings panel all games share (main spec 4.8). Normal is the approved tuning; Hard is still a first guess.
