@@ -267,7 +267,7 @@ Given(/^nothing on the game screen overflows horizontally$/, async ({ env }) => 
   expect(d.every(x => x <= 0), JSON.stringify(d)).toBe(true);
 });
 
-// ---------------------------------------------------------------- the panels' look and the run's record (games/engine/README.md, GM-148)
+// ---------------------------------------------------------------- the panels' look and the run's record (games/engine/README.md, GM-152)
 Given(/^the game's look is on (?:the "([a-z]+)" panel|no panel)$/, async ({ env }, kind) => {
   await expect(env.page.locator(`${GAME} .tlook`)).toHaveCount(kind ? 1 : 0);
   if (kind) await expect(env.page.locator(`${GAME} .tlook`)).toHaveAttribute('data-kind', kind);

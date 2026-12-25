@@ -107,7 +107,7 @@ Feature: Book games: the shared game shell
     Then the framed play area fills the screen below the top bar
     And nothing on the game screen overflows horizontally
 
-  @GM-148
+  @GM-152
   Scenario: A game's own look comes and goes with each panel, one that fails leaves the panel working, and a run's record shows at game over
     Given games (beta) are switched on
     And I open the book page of the beta test game

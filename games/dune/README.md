@@ -216,9 +216,9 @@ A step where the player only stands and waits (`quick()` in `tests/steps.js`: th
 - GM-18: turning the phone mid-run keeps the game going.
 - GM-22: a full run plays its key sounds (start, footsteps, spice, the ending, new best) and vibrates (spice, the ending, new best). Only that each moment fires; how it sounds is for the playtest.
 - GM-144: Start shows without scrolling on an upright phone, and the notes for later levels are in How to play, not on the start screen (opening and closing it is the shell's, GM-143).
-- GM-145: the start panel is painted, with the seal; the Settings panel is painted without it, and a tapped choice looks chosen in place of the one before.
-- GM-146: "Lost in the storm" (one level cleared, then the storm comes) has the drift on its panel, one of ten diamonds filled and a new best score with a glint; back from Settings it looks the same, with no second glint (motion allowed).
-- GM-147: "Taken by the worm" (a run started at level 3) has the bites on its panel, no diamond filled for the skipped levels, and a new best score with no glint (reduced motion). GM-145 to GM-147 read that the pictures are painted, never their colours, sizes or timings.
+- GM-149: the start panel is painted, with the seal; the Settings panel is painted without it, and a tapped choice looks chosen in place of the one before.
+- GM-150: "Lost in the storm" (one level cleared, then the storm comes) has the drift on its panel, one of ten diamonds filled and a new best score with a glint; back from Settings it looks the same, with no second glint (motion allowed).
+- GM-151: "Taken by the worm" (a run started at level 3) has the bites on its panel, no diamond filled for the skipped levels, and a new best score with no glint (reduced motion). GM-149 to GM-151 read that the pictures are painted, never their colours, sizes or timings.
 
 **Settings**
 - GM-45: choosing Hard is kept, the run plays on Hard, and its best score is kept separately ("Best: Hard n" on the book page); Settings and Done on the game-over screen go back to it, and Play again plays on Hard.
