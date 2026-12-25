@@ -28,7 +28,7 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 | **Technical** | |
 | G (21, 22), after the Phaser port | 21 postponed; 22 not picked yet |
 | **Visual** | |
-| H (26 to 34), frame | Not picked yet |
+| H (26 to 34, 153), frame | Picked 2026-12-25 (`README.md` 10.11): 26, 27 in part, 31, 32, 33 and 153, the style to come from a prototype; 29 postponed to the HUD (group J); 28, 30 and 34 dropped |
 | I (35 to 43), menus and panels | Not picked yet |
 | J (44 to 54), HUD | Not picked yet |
 | K (55 to 62, 149 to 151), the player | 55 to 60 built 2026-12-23 (`README.md` 10.5); 61 and 62 dropped; 149 to 151 built 2026-12-25 (`README.md` 10.10), 149 in place of 55 and 59 |
@@ -46,7 +46,7 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 | W (137 to 141), screen-wide effects | Not picked yet |
 | X (142 to 145), milestones and progress | 144 built with 79 and 80 (`README.md` 10.7); the others not picked yet |
 
-Next is not decided; each new level or feature starts with the author's Q&A. The player's look (55 to 60) is built and waits for the author's phone playtest. The worm's look (group L) is built and waits for the playtest. The sand, light, rocks and storm (groups M, N and O, with 105 to 107) are decided (`README.md` 10.7) and their styles picked from the prototype, then three build PRs, all built and waiting for the playtest; the worm in the sand (146 to 148, `README.md` 10.8) was the fourth, built and waiting for the playtest too. Spice and rich patches (group P, `README.md` 10.9) are built and wait for the playtest. The player in a stillsuit (149 to 151 with 121, `README.md` 10.10) is built and waits for the playtest. Open candidates: ripening spice (20), a harder step for a level after 10 (group C), and the visual ideas (groups H to X), which Long Tour took a group at a time, each with a prototype of a few styles to pick from. The postponed ideas' trigger, the next playtest, is still to come.
+Next is the frame (group H, `README.md` 10.11): decided 2026-12-25, a prototype of a few styles first, then one build PR. The looks built until then (groups K to P, 105 to 107, 124) were played on the phone: "the game plays very well now" (the author, 2026-12-25). Each new level or feature starts with the author's Q&A. Open candidates: ripening spice (20), a harder step for a level after 10 (group C), and the visual ideas not picked yet (groups H to X), taken a group at a time, each with a prototype of a few styles to pick from. The postponed ideas' trigger, the next playtest, has come with that playtest: 21 and 152 wait for the author's answer.
 
 ## Gameplay
 
@@ -99,15 +99,15 @@ From level 5 difficulty rises in a different way each level, one step picked in 
 Drafted by the agent on 2026-12-23, after the author asked for "as many ideas as possible" to improve the look now that the game is on Phaser, as Long Tour's look was. None is picked yet. They change only the look and the sounds that go with it, never a rule, and each keeps the game's art rules (`README.md` section 4, Art): danger shown by shape and motion, not only colour, and as clear at night as by day. Reduced motion applies to everything that moves: it stays still, or shows its end state. Anything drawn over the whole field (glows, blur, particles by the hundred) needs a frame-cost check on the phone. Words or marks on screen are made up or generic, with no names from the book.
 
 ### H. Frame around the play area (`frame.css`)
-26. **S** The dune-wave edge under the top bar drifts slowly sideways, like wind moving sand.
-27. **S** The corner stars turn slowly, and spin once at each level cleared.
-28. **S** Fine sand grains slide along the gold inner rule now and then, as if blown across the frame.
-29. **M** The frame's diamonds light up one by one, spice orange, as the level's spice target fills: the frame becomes a second progress bar.
-30. **S** The frame's gold edge flashes a hot orange when a worm hears you.
-31. **S** The frame cools to blue-grey and silver at night, and back to gold by day. Would read the shared light source (`README.md` 10.7).
-32. **S** The frame's edge darkens and roughens on the storm's side as the storm comes close. Would read the shared light source (`README.md` 10.7).
-33. **M** Wear on the frame that grows level by level: scratches, chipped diamonds, sand caught in the corners.
-34. **S** Glyph-like made-up patterns cut into the rust between the diamonds, like an old carved border.
+Decided 2026-12-25 (`README.md` 10.11): the frame redrawn soft (153) before anything is added to it; its style comes from a prototype.
+
+26. **PICKED** **S** The dune-wave edge under the top bar drifts slowly sideways, like wind moving sand.
+27. **PICKED** **S** The corner stars turn slowly, and spin once at each level cleared. Picked in part: only the turn at each level cleared.
+29. **POSTPONED** **M** The frame's diamonds light up one by one, spice orange, as the level's spice target fills: the frame becomes a second progress bar.
+31. **PICKED** **S** The frame cools to blue-grey and silver at night, and back to gold by day. Would read the shared light source (`README.md` 10.7).
+32. **PICKED** **S** The frame's edge darkens and roughens on the storm's side as the storm comes close. Would read the shared light source (`README.md` 10.7).
+33. **PICKED** **M** Wear on the frame that grows level by level: scratches, chipped diamonds, sand caught in the corners. Kept subtle: mostly the sand in the corners.
+153. **PICKED** **M** The frame itself redrawn: soft carved sandstone with worn gold, lit from the top left like the rocks, with whole diamonds that fit the narrow border, instead of thin gold line drawing.
 
 ### I. Menus and panels (start, pause, settings, game over)
 The panel layout is the shared shell's (`engine/shell.js`) and the same for every game; these change only the look, through this game's `frame.css`.
@@ -272,6 +272,7 @@ Idea 90 (dawn on the vision card, group N) is decided with this group.
 |---|---|---|---|
 | 21. Rocks scaled when the phone turns | [Spice Run's simulation actions, state and events](https://github.com/factor5/nova-archive/issues/210), 2026-12-22 | The Phaser port keeps the game exactly as it is; fixing this is a change of behaviour | Next playtest |
 | 152. A bigger worm, closer to the book's | The stillsuit prototype, which showed it at 150 % and 200 % (`README.md` 10.10), 2026-12-25 | "keep the worm size for now"; it changes the rules too: the catch distance, the room between rocks, the difficulty | Next playtest |
+| 29. The frame's diamonds light up as the level's spice target fills | Frame Q&A (`README.md` 10.11), 2026-12-25 | "maybe leave it for the HUD later?": it shows the same thing as 47, so the two are decided together | When the HUD (group J) is decided |
 
 ## Dropped
 
@@ -285,3 +286,7 @@ Idea 90 (dawn on the vision card, group N) is decided with this group.
 | 61. What you carry shows on the figure (flask at the hip, device on the back) | Player look Q&A (`README.md` 10.5) | 2026-12-23 | "Dont show the flask and the device." |
 | 62. A pulse of sound from your steps while a worm hunts you | Player look Q&A (`README.md` 10.5) | 2026-12-23 | The noise meter and the LOUD label already show that your noise carries, and more rings near you could be mistaken for the worm's (the agent's advice; the author: "all yes") |
 | 25. Peak noise on the game-over stats line (part of idea 5) | Polish Q&A (`HISTORY.md` 10.4) | 2026-12-02 | Every run reaches full noise, so it would nearly always read 100% |
+| 27 in part. The corner stars turning all the time | Frame Q&A (`README.md` 10.11) | 2026-12-25 | It would pull the eye from the worm (the agent's advice; the author: "all yes") |
+| 28. Sand grains sliding along the gold inner rule | Frame Q&A (`README.md` 10.11) | 2026-12-25 | Grains already blow across the field (the agent's advice; the author: "all yes") |
+| 30. The frame's gold edge flashing hot orange when a worm hears you | Frame Q&A (`README.md` 10.11) | 2026-12-25 | The LOUD label and the worm's rings already say it (the agent's advice; the author: "all yes") |
+| 34. Made-up patterns cut into the rust between the diamonds | Frame Q&A (`README.md` 10.11) | 2026-12-25 | The border is about 10 px wide, where the carving would read as noise (the agent's advice; the author: "all yes") |
