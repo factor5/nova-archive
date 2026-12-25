@@ -40,7 +40,7 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 | Q (105 to 109), rocks | 105 to 107 picked 2026-12-24 with M, N and O (`README.md` 10.7), sandstone ledges (style B of the prototype); 108 and 109 not picked yet |
 | R (110 to 115), water and the device | Not picked yet |
 | S (116 to 120), visions | Not picked yet |
-| T (121 to 125), riding | 124 built 2026-12-24 with group P (`README.md` 10.9); the others not picked yet |
+| T (121 to 125), riding | 124 built 2026-12-24 with group P (`README.md` 10.9); 121 decided 2026-12-25 with 149 to 151 (`README.md` 10.10); the others not picked yet |
 | U (126 to 131), the vision card | Not picked yet |
 | V (132 to 136), hits, deaths and game over | Not picked yet |
 | W (137 to 141), screen-wide effects | Not picked yet |
@@ -160,6 +160,7 @@ The panel layout is the shared shell's (`engine/shell.js`) and the same for ever
 146. **DONE** **M** The worm sunk in the sand: its sides fade into the sand and only its back shows, a smooth body with faint ridges, small banks close to the sand's colour (none round the head), a short faint trough and no shadow. From the sand prototype, 2026-12-24 (`README.md` 10.8).
 147. **DONE** **S** The worm in a pale, dusty yellow ochre by day instead of brown; moonlit blue-grey at night (`README.md` 10.8).
 148. **DONE** **S** Now and then (rarely) one hump of the worm's back rises and rolls from the head to the tail (`README.md` 10.8).
+
 ### M. Sand and the world
 Decided with N and O on 2026-12-24 (`README.md` 10.7): the sand is one soft texture per level, lit by one light source fixed at the top left, with one wind from the storm.
 
