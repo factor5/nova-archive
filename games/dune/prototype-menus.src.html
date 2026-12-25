@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE, throwaway: materials for Spice Run's panels (README 10.12). Built into prototype-menus.html by prototype-menus.build.sh. -->
+<html lang="en"><head><meta charset="utf-8"><title>Spice Run menus prototype</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>__CSS__</style><style>
+html,body{margin:0;height:100%;background:#140b06}
+.game{max-width:480px;margin:0 auto}
+@media(min-width:700px){.game{height:844px;width:390px;top:max(0px,calc(50% - 422px));bottom:auto}}
+#field{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top}
+/* the switcher, over the game's top bar */
+#proto{position:absolute;left:0;right:0;top:env(safe-area-inset-top);height:64px;z-index:9;background:#10151c;color:#fff;font:600 13px system-ui;display:flex;flex-direction:column;box-shadow:0 2px 8px #000a}
+#proto[hidden]{display:none}#proto div{display:flex;flex:1;min-height:0}
+#proto button{all:unset;flex:1;text-align:center;cursor:pointer;color:#cfe0f5;box-sizing:border-box}#proto #pv{flex:5}
+#proto [aria-pressed=true]{background:#2f7de0;color:#fff;border-radius:6px}#proto button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+/* both new materials */
+.psheet,.pseal{position:absolute;z-index:2;pointer-events:none}.pseal{z-index:3}
+.sk .gpanel{background:none!important;border:0;box-shadow:none;padding:20px;-webkit-mask-image:linear-gradient(transparent 2px,#000 14px,#000 calc(100% - 14px),transparent calc(100% - 2px));mask-image:linear-gradient(transparent 2px,#000 14px,#000 calc(100% - 14px),transparent calc(100% - 2px))}
+.sk .gpanel::before{display:none}.sk .gpanel[data-s=start]{padding-top:44px}.sk .gpanel[data-s=worm]{padding-top:26px}
+.sk .gpanel .gtip{border:0;padding-top:0}
+.sk .gpanel .gbtn,.sk .gpanel .gbtn.ghost{position:relative;isolation:isolate;border:0;background:none;color:var(--ink);padding:10px 14px;-webkit-tap-highlight-color:transparent;transition:transform .06s}
+.sk .gpanel .gseg .gbtn{padding:8px 6px}.sk .gpanel .gbtn.big{padding:14px 26px}
+.sk .gpanel .gbtn.hot{color:var(--hotink)}
+.sk .gpanel .pt{position:absolute;left:-4px;top:-4px;width:calc(100% + 8px);height:calc(100% + 8px);z-index:-1}
+.sk .gbtn .dn,.sk .gbtn:active .up,.sk .gbtn[aria-pressed=true] .up{visibility:hidden}.sk .gbtn:active .dn,.sk .gbtn[aria-pressed=true] .dn{visibility:visible}
+.sk .gpanel .gbtn:active{transform:translateY(1px) scale(.985)}
+.sk .gpanel .gbtn:focus-visible{outline:none;box-shadow:0 0 0 2px #f0bd5e,0 0 9px 3px rgba(240,180,80,.75)}
+.sk .gpane.ggame{border:0;padding-top:0}.pwave{display:block;margin:-4px 0 -6px}
+.pcart{position:relative;width:max-content;min-width:150px;padding:11px 34px;margin:10px auto 8px;font-weight:700;font-size:16px;color:#3a1a06;isolation:isolate}
+.pcart canvas{position:absolute;left:-6px;top:-6px;z-index:-1}
+.pgems{display:flex;justify-content:center;gap:3px;margin:8px 0 0}.sk .gpanel .pgems+.gdetail{margin-top:2px}
+.skA .gpanel{--ink:#2f180a;--hotink:#fdeccb;color:#2b170a}
+.skB .gpanel{--ink:#fbe9c8;--hotink:#331604;color:#f3e2bd}
+.skB .gpanel h2{color:#f4c983;text-shadow:0 1px 2px #0009}.skB .gpanel .gintro{color:#e6cda0}.skB .dsr-val{color:#f3e2bd}
+</style></head><body>
+<div id="gameRoot" class="game game-dune" data-phase="paused">
+<div class="gbar"><button type="button" class="gbtn" aria-label="Back to book">←</button><div class="gtitle">Spice Run</div><div class="gscore"><span>Spice <b>57</b></span><span>Best <b>203</b></span></div></div>
+<div class="gframe"><div class="gstage"><img id="field" alt=""><div class="gpanel" id="gPanel"></div></div><i class="gc tl"></i><i class="gc tr"></i><i class="gc bl"></i><i class="gc br"></i></div>
+<div id="proto"><div><button id="pl" aria-label="Previous look">◀</button><button id="pv"></button><button id="pr" aria-label="Next look">▶</button><button id="px" aria-label="Hide the switcher (tap the title to bring it back)">✕</button></div><div id="ps"></div></div>
+</div><script type="module">__JS__</script></body></html>
