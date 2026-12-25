@@ -57,7 +57,7 @@ Feature: Spice Run (Dune)
     And How to play says "From level 6"
     And How to play says "From level 10"
 
-  @GM-145
+  @GM-149
   Scenario: The panels are painted as parchment: the seal is on the start screen only, and in Settings a tapped choice looks chosen
     Given I open the book page for "Dune"
     When I tap Play
@@ -68,7 +68,7 @@ Feature: Spice Run (Dune)
     When I tap the game button "Large"
     Then the choice "Large" of "Joystick size" looks chosen, and "Normal" does not
 
-  @GM-146
+  @GM-150
   Scenario: Lost in the storm: the drift on the panel, a diamond for each level cleared, and one glint over a new best score
     Given motion is allowed
     And I am playing "Spice Run" fast with one spice per level, a still worm and a storm that is soon here
@@ -84,7 +84,7 @@ Feature: Spice Run (Dune)
     Then the panel is painted with the storm's marks
     And the best score is marked as new, with no glint
 
-  @GM-147
+  @GM-151
   Scenario: Taken by the worm: the bites on the panel, no diamond for levels a run skipped, and no glint with reduced motion
     Given the device prefers reduced motion
     And I am playing "Spice Run" fast from level 3 with a worm that comes straight for me

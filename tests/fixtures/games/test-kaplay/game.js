@@ -22,7 +22,7 @@ export const rows = {
   broken() { throw new Error('test row that fails to draw'); },
 };
 
-/* The panels' look for GM-148: an element beside the panel, gone with it; it throws on How to play, which the engine must survive. */
+/* The panels' look for GM-152: an element beside the panel, gone with it; it throws on How to play, which the engine must survive. */
 export function panel(el,{kind}){
   if(kind==='howto')throw new Error('test panel look that fails');
   const mark=document.createElement('i');
