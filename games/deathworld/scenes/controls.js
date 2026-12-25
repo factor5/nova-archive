@@ -52,13 +52,12 @@ export function createControls(root, {on}) {
       attr(el.bar, 'style', `width:${p}%`);
       el.power.classList.toggle('low', p < 25);
       text(el.gate, W.GATE[sel]);
-      text(el.wall, W.wall(g.wall, T.wall));
-      el.wall.classList.toggle('bad', g.wall < T.wall / 3);
+      text(el.wall, g.broken ? W.UI.broken : '');
       for (const b of el.orders) {
         const o = b.dataset.order;
         attr(b, 'aria-pressed', String(o === g.order));
         b.classList.toggle('next', o === g.next);
-        b.classList.toggle('dead', s.power <= 0 && S.POWERED.includes(o));
+        b.classList.toggle('dead', (s.power <= 0 && S.POWERED.includes(o)) || (g.broken && o === 'guard'));
       }
       const last = g.lit && !S.canDo(s, {type: 'light', gate: sel, on: false});
       attr(el.light, 'aria-pressed', String(g.lit));

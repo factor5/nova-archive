@@ -1,11 +1,14 @@
 /* Deadly Zone: looks and sound levels. The numbers the rules use are in sim/tuning.js. */
 
 export const C = {
-  attacker: 0xff4a34, passer: 0xa8ecd8,          // the mood glows: red beats, pale is steady (README 4.5)
-  beat: 5.5, beatDepth: 0.35, glow: 0.62,        // the red glow's pace (radians a second) and depth, and both glows' strength
+  attacker: 0xff4a34, passer: 0x6fc8e8,          // the mood glows: red beats, pale is steady (README 4.5)
+  beat: 5.5, beatDepth: 0.3, glow: 1, core: 0.85, pale: 0.55, glowSize: 5.2,   // the red glow's pace (radians a second) and depth; both glows' strength, that of the colour under the body, and their size in body radii; pale: the passer-by's share of it all
   lamp: 0xffcf8a, drone: 0xcfe6ff, flame: 0xff9a3c, siren: 0x9fd0ff, shot: 0xffe2a8,
-  lampA: 0.42, droneA: 0.34,
-  canopyFrom: 140,                               // the leaves that hide what comes begin this far from the centre
+  lampA: 0.26, droneA: 0.3,
+  meter: [0xff4a30, 0xffb43c, 0x9fdc7c],         // a wall meter's colour: nearly gone, half, whole
+  size: 0.62, droneSize: 0.55,                   // the creatures' and the drone's drawn size
+  picked: 0.95, others: 0.75,                     // the chosen gate's light and the other gates' signs
+  canopyFrom: 158,                               // the leaves that hide what comes begin this far from the centre
   sway: 0.006,                                   // how much the canopy breathes
 };
 

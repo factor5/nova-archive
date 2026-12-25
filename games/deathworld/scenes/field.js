@@ -6,7 +6,7 @@ import {C} from '../tuning.js';
 import * as P from './paint.js';
 
 let runs = 0;   // each scene's textures get their own keys: Play again adds a new scene before the old one is gone
-const T = S.tuning, PIECES = 5, HOT = [0, 1, 2, 3];
+const T = S.tuning, PIECES = 5, HOT = [0, 1, 2, 3], METER = 15;   // METER: how far outside a wall its meter lies
 const ANGLE = [0, Math.PI / 2, Math.PI, -Math.PI / 2];   // a wall piece's turn at each gate
 const ease = (v, to, dt, pace) => v + (to - v) * (1 - Math.exp(-dt * pace));
 const mix = (a, b, f) => [16, 8, 0].reduce((n, s) => n | Math.round((a >> s & 255) + ((b >> s & 255) - (a >> s & 255)) * f) << s, 0);
@@ -16,33 +16,35 @@ export function fieldScene(Phaser, view) {
     constructor() { super('dz-field'); }
 
     create() {
-      this.id = 'dz' + runs++; this.keys = []; this.size = ''; this.clock = 0; this.fx = []; this.animals = new Map(); this.vines = new Map(); this.rings = [0, 0, 0, 0]; this.puff = [0, 0, 0, 0];
+      this.id = 'dz' + runs++; this.keys = []; this.size = ''; this.clock = 0; this.fx = []; this.animals = new Map(); this.vines = new Map(); this.people = new Map(); this.rings = [0, 0, 0, 0]; this.puff = [0, 0, 0, 0];
       const add = Phaser.BlendModes.ADD;
       for (const o of S.ORDERS) this.paint('o-' + o, P.badge(o));
       for (const a of [0, 1]) for (const d of [0, 1]) { this.paint(`swarm${a}${d}`, P.swarm(a, d)); this.paint(`predator${a}${d}`, P.predator(a, d)); }
       for (const f of [0, 1]) { this.paint('vine' + f, P.vine(f)); this.paint('bud' + f, P.bud(f)); }
-      for (const [k, p] of Object.entries({glow: P.glow(), ring: P.ring(), streak: P.streak(), drone: P.drone(), piece: P.wallPiece(), rubble: P.rubble(), city: P.city(view.seed)})) this.paint(k, p);
+      for (const [k, p] of Object.entries({glow: P.glow(), ring: P.ring(), streak: P.streak(), drone: P.drone(), defender: P.defender(), minus: P.minusOne(), trough: P.trough(), fill: P.fill(), piece: P.wallPiece(), rubble: P.rubble(), city: P.city(view.seed)})) this.paint(k, p);
 
-      // depths: ground 0, moods 2, vines 3, city 4, walls 5, animals 6, light 7, canopy 9, drone 10, marks 12
+      // depths: ground 0, moods 2, vines 3, city 4, walls 5, animals 6, people 6.2, light 7, canopy 9, meters 11, signs 12, drone 14
       this.pic('city', 0, 0, 4).setScale(1 / P.PX);
-      this.pic('glow', 0, 0, 1).setBlendMode(add).setTint(0xffb060).setDisplaySize(230, 230).setAlpha(0.3);
-      this.windows = P.HOUSES.map(([x, y]) => this.pic('glow', x, y, 5).setBlendMode(add).setTint(0xffc878).setDisplaySize(26, 26));
+      this.pic('glow', 0, 0, 1).setBlendMode(add).setTint(0xffb060).setDisplaySize(180, 180).setAlpha(0.25);
+      this.windows = P.HOUSES.map(([x, y]) => this.pic('glow', x, y, 5).setBlendMode(add).setTint(0xffc878).setDisplaySize(15, 15));
       this.gates = S.GATES.map((g, i) => {
         const at = S.gateAt(i);
         const pieces = Array.from({length: PIECES}, (_, n) => {
-          const p = S.outside(i, 0, (n - 2) * 0.42);
+          const p = S.outside(i, 0, (n - 2) * 0.4);
           return {on: this.pic('piece', p.x, p.y, 5).setScale(1 / P.PX).setRotation(ANGLE[i]), off: this.pic('rubble', p.x, p.y, 5).setScale(1 / P.PX).setRotation(ANGLE[i]).setVisible(false)};
         });
-        const lamp = S.outside(i, T.gateLight * 0.3, 0);
-        return {pieces, hurt: 0, was: T.wall,
+        const lamp = S.outside(i, T.gateLight * 0.3, 0), bar = S.outside(i, METER, 0);
+        return {pieces,
+          trough: this.pic('trough', bar.x, bar.y, 11).setScale(1 / P.PX).setRotation(g.x ? Math.PI / 2 : 0),
+          fill: this.pic('fill', bar.x, bar.y, 11.1).setScale(1 / P.PX).setRotation(g.x ? Math.PI / 2 : 0), hurt: 0, was: T.wall,
           lamp: this.pic('glow', lamp.x, lamp.y, 1).setBlendMode(add).setTint(C.lamp).setDisplaySize(T.gateLight * 2.2, T.gateLight * 2.2).setAlpha(0),
-          bulb: this.pic('glow', at.x, at.y, 7).setBlendMode(add).setTint(C.lamp).setDisplaySize(34, 34).setAlpha(0),
-          pick: this.pic('glow', at.x * 0.72, at.y * 0.72, 11).setBlendMode(add).setTint(0xfff0cc).setDisplaySize(66, 66).setAlpha(0),
-          badge: this.pic('o-kill', at.x * 0.72, at.y * 0.72, 12).setScale(1 / P.PX)};
+          bulb: this.pic('glow', at.x, at.y, 7).setBlendMode(add).setTint(C.lamp).setDisplaySize(26, 26).setAlpha(0),
+          pick: [[94, 34], [78, 14]].map(([w, h]) => this.pic('glow', at.x, at.y, 10.5).setBlendMode(add).setTint(0xfff2cf).setDisplaySize(w, h).setRotation(ANGLE[i]).setAlpha(0)),
+          badge: this.pic('o-kill', at.x, at.y, 12).setScale(1 / P.PX)};
       });
       this.drones = view.get().drones.map(() => ({
         pool: this.pic('glow', 0, 0, 8).setBlendMode(add).setTint(C.drone).setDisplaySize(T.drone.light * 2.3, T.drone.light * 2.3).setAlpha(C.droneA),
-        body: this.pic('drone', 0, 0, 10).setScale(1 / P.PX)}));
+        body: this.pic('drone', 0, 0, 14).setScale(C.droneSize / P.PX)}));
       this.marks = [];
       this.input.on('pointerup', p => this.tap(p));
       this.events.once('shutdown', () => this.wipe());
@@ -65,9 +67,8 @@ export function fieldScene(Phaser, view) {
       if (!view.box) return;
       const w = this.cameras.main.getWorldPoint(p.x, p.y), {x, y} = w;
       if (Math.abs(x) > this.W / 2 || Math.abs(y) > this.H / 2) return;   // below the field: the controls' side
-      let g = -1, near = 40;
-      HOT.forEach(i => { const at = S.gateAt(i), d = Math.hypot(at.x - x, at.y - y); if (d < near) { near = d; g = i; } });
-      if (g < 0 && Math.max(Math.abs(x), Math.abs(y)) < S.WALL) g = Math.abs(x) > Math.abs(y) ? (x > 0 ? 1 : 3) : (y > 0 ? 2 : 0);
+      let g = -1;   // anywhere on a side of the city, its wall and its meter chooses that side
+      if (Math.max(Math.abs(x), Math.abs(y)) < S.WALL + METER + 8) g = Math.abs(x) > Math.abs(y) ? (x > 0 ? 1 : 3) : (y > 0 ? 2 : 0);
       if (g >= 0) view.onGate(g); else view.onJungle(x, y);
     }
 
@@ -78,20 +79,21 @@ export function fieldScene(Phaser, view) {
       const key = [b.x, b.y, b.width, b.height, this.scale.width, this.scale.height].join();
       if (key === this.size) return true;
       this.size = key;
-      const m = Math.min(b.width, b.height), cam = this.cameras.main;
+      const m = Math.min(b.width, b.height), cam = this.cameras.main, k = m / 360, px = Math.min(4, k * this.scale.width / cv.clientWidth);   // px: the screen's pixels a unit
       this.W = 360 * b.width / m; this.H = 360 * b.height / m;
       view.fit(cam);
       cam.setScroll(-this.W / 2, -this.H / 2);
-      const jungle = this.W + 'x' + this.H;
+      const jungle = [this.W, this.H, px].join();
       if (jungle !== this.jungle) {
         this.jungle = jungle;
         for (const i of [this.floor, this.leaves]) if (i) i.destroy();
-        this.paint('ground', P.ground(this.W + 8, this.H + 8, view.seed));
-        this.paint('canopy', P.canopy(this.W + 24, this.H + 24, view.seed, C.canopyFrom));
-        this.floor = this.pic('ground', 0, 0, 0); this.leaves = this.pic('canopy', 0, 0, 9);
+        this.paint('ground', P.ground(this.W + 8, this.H + 8, view.seed, px));
+        this.paint('canopy', P.canopy(this.W + 24, this.H + 24, view.seed, C.canopyFrom, px));
+        this.floor = this.pic('ground', 0, 0, 0).setScale(1 / px); this.leaves = this.pic('canopy', 0, 0, 9).setScale(1 / px);
+        this.leafScale = 1 / px;
       }
       // the gates' and a jungle point's place on the page, for the tests
-      const c = this.game.canvas.getBoundingClientRect(), k = m / 360, on = (x, y) => ({x: c.left + b.x + b.width / 2 + x * k, y: c.top + b.y + b.height / 2 + y * k});
+      const c = this.game.canvas.getBoundingClientRect(), on = (x, y) => ({x: c.left + b.x + b.width / 2 + x * k, y: c.top + b.y + b.height / 2 + y * k});
       view.points = {gates: HOT.map(i => { const at = S.gateAt(i); return on(at.x, at.y); }), jungle: on(-130, -130)};
       return true;
     }
@@ -100,10 +102,11 @@ export function fieldScene(Phaser, view) {
       if (!this.layout()) return;
       const s = view.get(), dt = Math.min(0.1, ms / 1000), still = view.reducedMotion;
       this.clock += dt;
-      if (!still) this.leaves.setScale(1 + C.sway * Math.sin(this.clock * 0.8), 1 + C.sway * Math.sin(this.clock * 0.63 + 1));
+      if (!still) this.leaves.setScale(this.leafScale * (1 + C.sway * Math.sin(this.clock * 0.8)), this.leafScale * (1 + C.sway * Math.sin(this.clock * 0.63 + 1)));
       this.drawCity(s, dt);
       this.drawVines(s, dt);
       this.drawAnimals(s, dt);
+      this.drawPeople(s, dt);
       this.drawDrones(s);
       if (view.box) this.drawMarks(s);
       const events = view.events; view.events = [];
@@ -113,7 +116,7 @@ export function fieldScene(Phaser, view) {
 
     drawCity(s, dt) {
       const lit = Math.ceil(s.people / T.people * this.windows.length);
-      this.windows.forEach((w, i) => w.setAlpha(ease(w.alpha, i < lit ? 0.5 : 0, dt, 3)));   // fewer people, fewer windows
+      this.windows.forEach((w, i) => w.setAlpha(ease(w.alpha, i < lit ? 0.26 : 0, dt, 3)));   // fewer people, fewer windows
       s.gates.forEach((g, i) => {
         const v = this.gates[i], left = Math.ceil(g.wall / T.wall * PIECES), f = g.wall / T.wall;
         if (g.wall < v.was) v.hurt = 1;
@@ -122,18 +125,26 @@ export function fieldScene(Phaser, view) {
         [2, 1, 3, 0, 4].forEach((n, k) => { const on = k >= PIECES - left; v.pieces[n].on.setVisible(on).setTint(tint); v.pieces[n].off.setVisible(!on); });
         v.lamp.setAlpha(ease(v.lamp.alpha, g.lit ? C.lampA : 0, dt, 9));
         v.bulb.setAlpha(ease(v.bulb.alpha, g.lit ? 0.9 : 0, dt, 9));
-        const on = view.sel() === i;
-        v.pick.setAlpha(ease(v.pick.alpha, on ? 0.6 : 0, dt, 14));
-        v.badge.setTexture(this.id + 'o-' + (g.next || g.order)).setAlpha(g.next ? 0.45 + 0.35 * Math.sin(this.clock * 12) : s.power <= 0 && S.POWERED.includes(g.order) ? 0.4 : 1).setScale((on ? 1.2 : 0.95) / P.PX);
+        const on = view.sel() === i, [low, half, whole] = C.meter;
+        v.fill.setTint(f > 0.5 ? mix(half, whole, f * 2 - 1) : mix(low, half, f * 2)).setScale(f / P.PX, 1 / P.PX).setAlpha(v.hurt > 0 ? 0.7 + 0.3 * Math.sin(this.clock * 14) : 1);
+        v.pick.forEach(p => p.setAlpha(ease(p.alpha, on ? C.picked : 0, dt, 14)));
+        v.badge.setTexture(this.id + 'o-' + (g.next || g.order)).setAlpha(g.next ? 0.45 + 0.35 * Math.sin(this.clock * 12) : s.power <= 0 && S.POWERED.includes(g.order) ? 0.3 : on ? 1 : C.others).setScale((on ? 0.9 : 0.72) / P.PX);
       });
     }
 
     /* The mood under a creature: red beats, pale is steady, nothing where no lamp or drone looks (README 4.5). */
     mood(img, s, c, dt) {
-      const red = c.attacker, beat = red && !view.reducedMotion ? 1 - C.beatDepth + C.beatDepth * Math.sin(this.clock * C.beat + c.id) : 1;
-      img.setTint(red ? C.attacker : C.passer);
-      img.shown = ease(img.shown || 0, S.seen(s, c) ? C.glow : 0, dt, 8);
-      img.setAlpha(img.shown * beat);
+      const red = c.attacker, beat = red && !view.reducedMotion ? 1 - C.beatDepth + C.beatDepth * Math.sin(this.clock * C.beat + c.id) : red ? 1 : C.pale;
+      img.shown = ease(img.shown || 0, S.seen(s, c) ? 1 : 0, dt, 8);
+      img.core.setTint(red ? C.attacker : C.passer).setPosition(img.x, img.y).setAlpha(img.shown * C.core * beat);
+      img.setTint(red ? C.attacker : C.passer).setAlpha(img.shown * C.glow * beat);
+    }
+    /* Two lights: a wide one that adds to the ground, and a smaller plain one whose colour a lamp cannot wash out. */
+    moodLight(size, depth) {
+      const img = this.pic('glow', 0, 0, depth).setBlendMode(Phaser.BlendModes.ADD).setDisplaySize(size, size);
+      img.core = this.pic('glow', 0, 0, depth - 0.1).setDisplaySize(size * 0.8, size * 0.8);
+      img.once('destroy', () => img.core.destroy());
+      return img;
     }
 
     drawAnimals(s, dt) {
@@ -143,8 +154,8 @@ export function fieldScene(Phaser, view) {
         let b = this.animals.get(c.id);
         const big = c.kind === 'predator';
         if (!b) {
-          const a = c.traits.includes('armoured') ? 1 : 0, d = c.traits.includes('deaf') ? 1 : 0, size = big ? 74 : 38;
-          b = {x: c.x, y: c.y, body: this.pic(`${c.kind}${a}${d}`, c.x, c.y, 6).setScale((big ? 1 : 0.95) / P.PX), glow: this.pic('glow', c.x, c.y, 5.5).setBlendMode(Phaser.BlendModes.ADD).setDisplaySize(size, size)};
+          const a = c.traits.includes('armoured') ? 1 : 0, d = c.traits.includes('deaf') ? 1 : 0, size = T[c.kind].r * 2 * C.glowSize * (big ? 0.7 : 1);
+          b = {x: c.x, y: c.y, body: this.pic(`${c.kind}${a}${d}`, c.x, c.y, 6).setScale(C.size / P.PX), glow: this.moodLight(size, 5.5)};
           b.body.rotation = Math.atan2(-c.y, -c.x);
           this.animals.set(c.id, b);
         }
@@ -163,17 +174,17 @@ export function fieldScene(Phaser, view) {
     }
 
     drawVines(s, dt) {
-      const seen = new Set(), N = 11;
+      const seen = new Set(), N = 15;
       for (const v of s.vines) {
         seen.add(v.id);
         let b = this.vines.get(v.id);
         const f = v.traits.includes('fireproof') ? 1 : 0;
         if (!b) {
-          b = {parts: Array.from({length: N}, () => this.pic('vine' + f, 0, 0, 3).setScale(1 / P.PX)), bud: this.pic('bud' + f, 0, 0, 3.5).setScale(1 / P.PX), glow: this.pic('glow', 0, 0, 2).setBlendMode(Phaser.BlendModes.ADD).setDisplaySize(64, 64)};
+          b = {parts: Array.from({length: N}, () => this.pic('vine' + f, 0, 0, 3).setScale(C.size * 1.15 / P.PX)), bud: this.pic('bud' + f, 0, 0, 5.6).setScale(C.size / P.PX), glow: this.moodLight(46, 2.9)};
           this.vines.set(v.id, b);
         }
         // a winding path from the jungle to the tip
-        const out = S.GATES[v.gate], at = u => { const p = S.vineAt(v, u), w = Math.sin(u * 9 + v.id) * 11 * (1 - u); return {x: p.x - out.y * w, y: p.y + out.x * w}; };
+        const out = S.GATES[v.gate], at = u => { const p = S.vineAt(v, u), w = Math.sin(u * 9 + v.id) * 10 * Math.max(0, 1 - u); return {x: p.x - out.y * w, y: p.y + out.x * w}; };
         b.parts.forEach((img, i) => {
           const u = (i + 0.5) / N, show = u < v.reach;
           img.setVisible(show);
@@ -185,6 +196,23 @@ export function fieldScene(Phaser, view) {
         this.mood(b.glow, s, v, dt);
       }
       for (const [id, b] of this.vines) if (!seen.has(id)) { b.parts.forEach(p => p.destroy()); b.bud.destroy(); b.glow.destroy(); this.vines.delete(id); }
+    }
+
+    /* The people out fighting (README 4.10): each faces what they fight and thrusts at it. */
+    drawPeople(s, dt) {
+      const seen = new Set();
+      for (const m of s.defenders) {
+        seen.add(m.id);
+        let b = this.people.get(m.id);
+        if (!b) { b = this.pic('defender', m.x, m.y, 6.2).setScale(1 / P.PX).setAlpha(0); b.was = {x: m.x, y: m.y}; this.people.set(m.id, b); }
+        const foe = s.creatures.find(c => c.id === m.foe) || s.vines.find(v => v.id === m.foe), at = foe && (foe.kind === 'vines' ? S.tip(foe) : foe);
+        const dx = at ? at.x - m.x : m.x - b.was.x, dy = at ? at.y - m.y : m.y - b.was.y, still = Math.hypot(m.x - b.was.x, m.y - b.was.y) < 0.01;
+        if (Math.hypot(dx, dy) > 0.01) b.rotation = Math.atan2(dy, dx);
+        const thrust = at && still ? 1.2 * Math.max(0, Math.sin(this.clock * 11 + m.id)) : 0;
+        b.setPosition(m.x + Math.cos(b.rotation) * thrust, m.y + Math.sin(b.rotation) * thrust).setAlpha(ease(b.alpha, 1, dt, 8));
+        b.was = {x: m.x, y: m.y};
+      }
+      for (const [id, b] of this.people) if (!seen.has(id)) { b.destroy(); this.people.delete(id); }
     }
 
     drawDrones(s) {
@@ -220,19 +248,22 @@ export function fieldScene(Phaser, view) {
       const at = e.gate != null ? S.gateAt(e.gate) : null;
       if (e.type === 'fired') {
         const d = Math.hypot(e.x - at.x, e.y - at.y), a = Math.atan2(e.y - at.y, e.x - at.x);
-        this.spark('streak', at.x, at.y, 0.12, 8, C.shot, (i, p) => i.setOrigin(0, 0.5).setRotation(a).setDisplaySize(d, 5).setAlpha(0.9 * (1 - p)));
-        this.spark('glow', e.x, e.y, 0.16, 8, C.shot, (i, p) => i.setDisplaySize(18, 18).setAlpha(0.8 * (1 - p)));
+        this.spark('streak', at.x, at.y, 0.12, 8, C.shot, (i, p) => i.setOrigin(0, 0.5).setRotation(a).setDisplaySize(d, 3.5).setAlpha(0.9 * (1 - p)));
+        this.spark('glow', e.x, e.y, 0.16, 8, C.shot, (i, p) => i.setDisplaySize(12, 12).setAlpha(0.8 * (1 - p)));
       } else if (e.type === 'burnt') {
         if (this.clock < this.puff[e.gate]) return;
         this.puff[e.gate] = this.clock + 0.05;
         const w = Math.sin(this.clock * 23) * 6;
-        this.spark('glow', at.x, at.y, 0.45, 8, C.flame, (i, p) => i.setPosition(at.x + (e.x - at.x) * p + w * p, at.y + (e.y - at.y) * p + w * p).setDisplaySize(12 + 34 * p, 12 + 34 * p).setTint(mix(0xffe0a0, 0xd8401c, p)).setAlpha(0.75 * (1 - p * p)));
+        this.spark('glow', at.x, at.y, 0.45, 8, C.flame, (i, p) => i.setPosition(at.x + (e.x - at.x) * p + w * p, at.y + (e.y - at.y) * p + w * p).setDisplaySize(9 + 24 * p, 9 + 24 * p).setTint(mix(0xffe0a0, 0xd8401c, p)).setAlpha(0.75 * (1 - p * p)));
       } else if (e.type === 'siren') {
         if (this.clock < this.rings[e.gate]) return;
         this.rings[e.gate] = this.clock + 0.55;
         this.spark('ring', at.x, at.y, 1.1, 8, C.siren, (i, p) => i.setDisplaySize(20 + T.range.siren * 2 * p, 20 + T.range.siren * 2 * p).setAlpha(0.5 * (1 - p)));
       } else if (e.type === 'killed') {
         this.spark('glow', e.x, e.y, 0.4, 7, e.kind === 'vines' ? 0xc8d890 : 0xe8c8a0, (i, p) => i.setDisplaySize(16 + 26 * p, 16 + 26 * p).setAlpha(0.6 * (1 - p)));
+      } else if (e.type === 'lost') {
+        const img = this.pic('minus', e.x, e.y, 13);
+        this.fx.push({img, t: 0, dur: 1.1, step: (i, p) => i.setPosition(e.x, e.y - 12 * p).setScale((1 + 0.25 * p) / P.PX).setAlpha(Math.min(1, 1.6 * (1 - p)))});
       } else if (e.type === 'broke') {
         this.spark('glow', at.x, at.y, 0.9, 8, 0xff7a50, (i, p) => i.setDisplaySize(60 + 120 * p, 60 + 120 * p).setAlpha(0.8 * (1 - p)));
         if (!view.reducedMotion) this.cameras.main.shake(280, 0.006);
