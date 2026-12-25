@@ -488,7 +488,7 @@ Decided 2026-12-25 in the author's Q&A, the style picked from a prototype the sa
 - **It follows the world's light (31, 32):** it cools to silver and blue-grey at night and warms back by day; as the storm comes close it darkens and gathers dust at the top, the storm's side. Both read the shared light source (10.7).
 - **Movement (26, 27):** the wave edge under the top bar drifts slowly sideways, and the corner stars turn once when a level is cleared. Nothing moves with reduced motion.
 - **Wear (33):** grows level by level and stays subtle, mostly sand gathering in the corners.
-- **Not in this group:** the diamonds as a progress bar (29) wait for the HUD (group J), with 47. Dropped: stars that turn all the time, grains along the inner rule (28), a flash when a worm hears you (30), carved patterns between the diamonds (34).
+- **Not in this group:** the diamonds as a progress bar (29), left to the HUD (group J) and dropped there the same day (10.13). Dropped: stars that turn all the time, grains along the inner rule (28), a flash when a worm hears you (30), carved patterns between the diamonds (34).
 - **Prototype (round 1, 2026-12-25):** branch `prototype/spice-run-frame`, `games/dune/prototype-frame.html` (built from `prototype-frame.src.html`), never merged. Today's frame beside A (carved stone with a chain of small gold diamonds), B (a rounded band of beaten metal with fewer, longer diamonds) and C (a wind-worn rock ledge with an uneven inner edge and a few diamonds at the middle of each side), on levels 1, 3, 5 and 10, the storm far or close. The author picked C, with no notes on its strength, so the prototype's colours and amounts are the first guess for the phone.
 - **As built** (`frame.js` on the page, `scenes/ledge.js` the painting):
   - **Layers:** one pass over the relief paints four layers of each picture (the ledge's four strips, the stars, the bar, the bank): by day, at night, and the storm's dust over each. They are blended again only when the shared light has changed enough to see (64 steps).
@@ -533,6 +533,26 @@ Decided 2026-12-25 in the author's Q&A ("yes to all your recommendations", twice
   - Turning the phone keeps the old pictures, fitted to the new size, until the new ones are painted.
 - **Order of work:** (1) a pull request with the shorter start screen and How to play, which does not wait for the prototype (built 2026-12-25); (2) the prototype and the author's pick (parchment, 2026-12-25); (3) a pull request with all the looks (built 2026-12-25).
 - **Tests (wiring, never values):** Start shows without scrolling on an upright phone; How to play opens, and closes back to the screen it came from; each ending gets its own panel look; the diamonds match the levels cleared; the cartouche marks a new best, with no glint under reduced motion.
+
+### 10.13 The HUD (group J: ideas 44 to 48 and 50 to 54, with 145)
+Decided 2026-12-25 in the author's Q&A ("yes all", then "yes to all your recommendations"); not built yet. Looks only: no rule changes, and everything stays where it is. The style and the meter's shape are picked from a prototype first.
+
+- **Noise meter (44):** either a row of soft sound-wave bars that grow and ripple with your steps, or today's flat bar painted softer; the author picks from the prototype. Not a curved gauge: it takes more height and is harder to read at a glance.
+- **Hearing mark (45):** a small worm's head in place of the plain line, with a fine notch under it so the exact point stays clear. It moves as today when the worm listens closer (level 6 on).
+- **While the worm hears you (46, in part):** the meter glows hot. It does not shake: you are fleeing then, and a shaking meter is harder to read. The LOUD words stay.
+- **Status line (54, changed):** a quick, soft fade when its words change, not a slide, which would draw the eye from the worm. The LOUD warning always appears at once. The word "noise" shows in levels 1 and 2 only; after that the line is empty until there is something to say. The other words stay as in section 3.
+- **Level (48):** the number in a small carved badge at the top right, in the frame's rock with worn gold, in place of the word "Level".
+- **Spice (47, in part):** the number stays ("5/12"), beside the badge, with one small spice diamond. No row of diamonds: with targets up to 20 they would be tiny on a phone, and the number reads fastest. The grains still fly to the count. With one left to gather, the diamond glows rose with the count.
+- **Passing your best (145, from group X):** a gold shimmer crosses the spice count once a run. If one is left to gather at that moment, the count then goes back to rose.
+- **Joystick (50, 51):** a soft ring of sand with a smooth stone thumb, the silent ring a fine line of grains, and a faint ripple where the thumb first lands. As see-through as now, so a worm under it still shows; size and response stay exactly the same.
+- **Item buttons (52, in part):** carved stone; Pour and Plant glow a soft gold while usable and dim on rock as now, with no cracks, which would clutter the small drawing.
+- **Ride button (53):** pulses in time with the worm's own glow while the chance lasts; a steady glow with reduced motion.
+- **Lettering:** the frame title's serif for the badge and the spice count, a clean plain font for the status line and the button labels, in place of `monospace`.
+- **Light:** the stone parts cool to silver at night like the frame, and the text turns pale at night and under the storm as now. The meter's fill and its hearing mark keep their strength in every light.
+- **Reduced motion:** nothing pulses, ripples or shimmers.
+- **Dropped:** the arrow to a hidden worm (49), the frame's diamonds as a progress bar (29), and the parts of 46, 47, 52 and 54 named above (`IDEAS.md`, Dropped).
+- **Order of work:** (1) a prototype on its own branch, never merged: today's HUD beside A (carved stone and worn gold, like the frame) and B (lighter: sand and soft light, no solid plates), each with both meters, by day, at night and under the storm; (2) the author's pick; (3) one pull request with the whole HUD.
+- **Tests (wiring, never values):** the hot glow comes on while the worm hears you; the hearing mark moves when the worm listens closer; the badge and the count follow the level; the Ride button glows only while you can ride; the shimmer plays once when you pass your best; with reduced motion nothing pulses or ripples.
 
 ## 11. Settings
 Part of the Settings panel all games share (main spec 4.8). Normal is the approved tuning; Hard is still a first guess.

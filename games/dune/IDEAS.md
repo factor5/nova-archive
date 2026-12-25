@@ -28,9 +28,9 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 | **Technical** | |
 | G (21, 22), after the Phaser port | 21 postponed; 22 not picked yet |
 | **Visual** | |
-| H (26 to 34, 153), frame | 26, 27 in part, 31, 32, 33 and 153 built 2026-12-25 as a wind-worn rock ledge (style C of the prototype, `README.md` 10.11); 29 postponed to the HUD (group J); 28, 30 and 34 dropped |
+| H (26 to 34, 153), frame | 26, 27 in part, 31, 32, 33 and 153 built 2026-12-25 as a wind-worn rock ledge (style C of the prototype, `README.md` 10.11); 28, 29, 30 and 34 dropped |
 | I (35 to 43), menus and panels | 35, 36, 38 to 40, 42 and 41 in part picked 2026-12-25 (`README.md` 10.12), with a shorter start screen and a How to play panel (those two built the same day); the material, weathered parchment, picked from the prototype; all built the same day; 37, 43 and 41's worm marks dropped |
-| J (44 to 54), HUD | Not picked yet |
+| J (44 to 54), HUD | Picked 2026-12-25 (`README.md` 10.13), with 145: 44, 45, 48, 50, 51 and 53, and 46, 47, 52 and 54 in part; 49 dropped. A prototype first, to pick the style and the meter |
 | K (55 to 62, 149 to 151), the player | 55 to 60 built 2026-12-23 (`README.md` 10.5); 61 and 62 dropped; 149 to 151 built 2026-12-25 (`README.md` 10.10), 149 in place of 55 and 59 |
 | L (63 to 75, 146 to 148), the worm | 63 to 69, 71, 73 and 74 built 2026-12-23 in style B (ridged) from the prototype (`README.md` 10.6); 70, 72 and 75 dropped; 146 to 148 built 2026-12-24 from the sand prototype (`README.md` 10.8) |
 | M (76 to 83), sand and the world | Picked 2026-12-24 (`README.md` 10.7): 76 to 81 and 83, open flats (style C of the prototype); 82 dropped. 76, 77, 79, 80 and 83 built 2026-12-24 (build 1, the sand and the light source), 78 and 81 with the storm (build 3) |
@@ -44,9 +44,9 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 | U (126 to 131), the vision card | Not picked yet |
 | V (132 to 136), hits, deaths and game over | Not picked yet |
 | W (137 to 141), screen-wide effects | Not picked yet |
-| X (142 to 145), milestones and progress | 144 built with 79 and 80 (`README.md` 10.7); the others not picked yet |
+| X (142 to 145), milestones and progress | 144 built with 79 and 80 (`README.md` 10.7); 145 picked with the HUD (`README.md` 10.13); the others not picked yet |
 
-The frame (group H, `README.md` 10.11) was built 2026-12-25 and waits for the author's phone playtest. The looks built before it (groups K to P, 105 to 107, 124) were played on the phone: "the game plays very well now" (the author, 2026-12-25). Each new level or feature starts with the author's Q&A. Open candidates: ripening spice (20), a harder step for a level after 10 (group C), and the visual ideas not picked yet (groups J to X), taken a group at a time, each with a prototype of a few styles to pick from. The postponed ideas' trigger, the next playtest, came with that playtest, and the author keeps both waiting (2026-12-25): 21 until the next one, 152 until the visual groups are done.
+The frame (group H, `README.md` 10.11) was built 2026-12-25 and waits for the author's phone playtest. The looks built before it (groups K to P, 105 to 107, 124) were played on the phone: "the game plays very well now" (the author, 2026-12-25). Each new level or feature starts with the author's Q&A. Open candidates: ripening spice (20), a harder step for a level after 10 (group C), and the visual ideas not picked yet (groups Q to X), taken a group at a time, each with a prototype of a few styles to pick from. The postponed ideas' trigger, the next playtest, came with that playtest, and the author keeps both waiting (2026-12-25): 21 until the next one, 152 until the visual groups are done.
 
 ## Gameplay
 
@@ -103,7 +103,6 @@ Decided 2026-12-25 (`README.md` 10.11): the frame redrawn soft (153) before anyt
 
 26. **DONE** **S** The dune-wave edge under the top bar drifts slowly sideways, like wind moving sand.
 27. **DONE** **S** The corner stars turn slowly, and spin once at each level cleared. Built in part: only the turn at each level cleared (the turning all the time is dropped).
-29. **POSTPONED** **M** The frame's diamonds light up one by one, spice orange, as the level's spice target fills: the frame becomes a second progress bar.
 31. **DONE** **S** The frame cools to blue-grey and silver at night, and back to gold by day. Reads the shared light source (`README.md` 10.7).
 32. **DONE** **S** The frame's edge darkens and roughens on the storm's side as the storm comes close. Reads the shared light source (`README.md` 10.7). Built: it darkens and gathers dust at the top; the rock does not roughen.
 33. **DONE** **M** Wear on the frame that grows level by level: scratches, chipped diamonds, sand caught in the corners. Kept subtle: mostly the sand in the corners. Built: the sand, and the corner stars' gold a little duller; no scratches or chipped diamonds.
@@ -121,17 +120,18 @@ The panel layout is the shared shell's (`engine/shell.js`) and the same for ever
 42. **DONE** **S** The best score shown in a gold cartouche, with a glint when it is beaten.
 
 ### J. HUD
-44. **M** The noise meter as a curved gauge or a row of sound-wave bars that grow and ripple with your steps, instead of a flat bar.
-45. **S** The hearing mark on the meter as a small worm-head icon, so it reads as "the worm hears from here".
-46. **S** The meter shakes slightly and glows hot while the worm hears you (none with reduced motion), alongside the LOUD label.
-47. **S** The level's spice as a row of small spice diamonds that fill as you collect, beside or instead of "5/12".
-48. **S** The level number in a small carved badge at the top right.
-49. **S** A compass-style arrow at the screen's edge pointing to each worm while it is off screen or under the sand (unlike the others, this changes play: it gives away where a worm is, which night and diving now hide).
-50. **S** The joystick as a ring of sand with a smooth stone thumb, the silent ring as a fine dotted line of grains.
-51. **S** The joystick leaves a faint sand ripple where the thumb first lands.
-52. **S** The item buttons with a soft gold glow while usable, and grey cracks over them while dimmed on rock.
-53. **S** The Ride button pulses with the worm's own glow while the chance lasts, so the two read as one.
-54. **S** The status line under the meter slides in and out when it changes, instead of switching at once.
+Decided 2026-12-25 (`README.md` 10.13): looks only, the style and the meter's shape picked from a prototype.
+
+44. **PICKED** **M** The noise meter as a curved gauge or a row of sound-wave bars that grow and ripple with your steps, instead of a flat bar. Picked: the bars or a softer flat bar, by the prototype; no curved gauge.
+45. **PICKED** **S** The hearing mark on the meter as a small worm-head icon, so it reads as "the worm hears from here".
+46. **PICKED in part** **S** The meter shakes slightly and glows hot while the worm hears you (none with reduced motion), alongside the LOUD label. Picked: the glow, not the shake.
+47. **PICKED in part** **S** The level's spice as a row of small spice diamonds that fill as you collect, beside or instead of "5/12". Picked: one diamond beside the number.
+48. **PICKED** **S** The level number in a small carved badge at the top right.
+50. **PICKED** **S** The joystick as a ring of sand with a smooth stone thumb, the silent ring as a fine dotted line of grains.
+51. **PICKED** **S** The joystick leaves a faint sand ripple where the thumb first lands.
+52. **PICKED in part** **S** The item buttons with a soft gold glow while usable, and grey cracks over them while dimmed on rock. Picked: the glow, not the cracks.
+53. **PICKED** **S** The Ride button pulses with the worm's own glow while the chance lasts, so the two read as one.
+54. **PICKED in part** **S** The status line under the meter slides in and out when it changes, instead of switching at once. Picked: a soft fade, not a slide.
 
 ### K. The player
 55. **DONE** **M** A real top-down figure instead of the disc: a small hooded walker in a cloak, with a clear front. Built: a painted, slim hooded walker (`README.md` 10.5).
@@ -262,7 +262,7 @@ Idea 90 (dawn on the vision card, group N) is decided with this group.
 142. **S** Each level's new feature shown the first time it appears with a short highlight ring round it (the first flask, the first device, the first rich patch).
 143. **S** A star-like flash and a chime-coloured ring at the player when a level is cleared, before the card.
 144. **DONE** **M** Later levels look harsher: redder sand, more bones, a darker sky, so going deep feels like going further into the desert. Folded into 79 and 80 on 2026-12-24 (`README.md` 10.7); no sky in the top-down view.
-145. **S** A best-score moment during the run: a gold shimmer across the HUD when you pass your best.
+145. **PICKED** **S** A best-score moment during the run: a gold shimmer across the HUD when you pass your best. Picked with group J, on the spice count.
 
 ## Postponed
 
@@ -270,7 +270,6 @@ Idea 90 (dawn on the vision card, group N) is decided with this group.
 |---|---|---|---|
 | 21. Rocks scaled when the phone turns | [Spice Run's simulation actions, state and events](https://github.com/factor5/nova-archive/issues/210), 2026-12-22 | The Phaser port keeps the game exactly as it is; fixing this is a change of behaviour | Next playtest |
 | 152. A bigger worm, closer to the book's | The stillsuit prototype, which showed it at 150 % and 200 % (`README.md` 10.10), 2026-12-25 | "keep the worm size for now"; it changes the rules too: the catch distance, the room between rocks, the difficulty | When the visual groups (H to X) are done |
-| 29. The frame's diamonds light up as the level's spice target fills | Frame Q&A (`README.md` 10.11), 2026-12-25 | "maybe leave it for the HUD later?": it shows the same thing as 47, so the two are decided together | When the HUD (group J) is decided |
 
 ## Dropped
 
@@ -291,3 +290,10 @@ Idea 90 (dawn on the vision card, group N) is decided with this group.
 | 37. Dunes drifting behind the start panel, with a worm's ridge passing far off | Menus Q&A (`README.md` 10.12) | 2026-12-25 | On a phone the panel hides nearly all of it (the agent's advice; the author: "yes to all your recommendations") |
 | 41 in part. Near misses as small worm marks | Menus Q&A (`README.md` 10.12) | 2026-12-25 | Many near misses would make a long row, and a number reads faster (the agent's advice; the author: "yes to all your recommendations") |
 | 43. Panel text fading in line by line | Menus Q&A (`README.md` 10.12) | 2026-12-25 | The panels are seen every run, and waiting for text gets old (the agent's advice; the author: "yes to all your recommendations") |
+| 29. The frame's diamonds light up as the level's spice target fills | Postponed in the frame Q&A (`README.md` 10.11), decided in the HUD Q&A (`README.md` 10.13) | 2026-12-25 | The frame is far from where you look, and the number reads fastest (the agent's advice; the author: "yes all") |
+| 49. An arrow at the screen's edge to each hidden or off-screen worm | HUD Q&A (`README.md` 10.13) | 2026-12-25 | It gives away what night and diving hide, and sound already hints at the direction (the agent's advice; the author: "yes all") |
+| 44 in part. The noise meter as a curved gauge | HUD Q&A (`README.md` 10.13) | 2026-12-25 | It takes more height and is harder to read at a glance (the agent's advice; the author: "yes all") |
+| 46 in part. The meter shaking while the worm hears you | HUD Q&A (`README.md` 10.13) | 2026-12-25 | You are fleeing then, and a shaking meter is harder to read (the agent's advice; the author: "yes all") |
+| 47 in part. The level's spice as a row of diamonds | HUD Q&A (`README.md` 10.13) | 2026-12-25 | With targets up to 20 they would be tiny on a phone (the agent's advice; the author: "yes all") |
+| 52 in part. Cracks over the item buttons on rock | HUD Q&A (`README.md` 10.13) | 2026-12-25 | They would clutter the small drawing, and dimming already says it (the agent's advice; the author: "yes all") |
+| 54 in part. The status line sliding in and out | HUD Q&A (`README.md` 10.13) | 2026-12-25 | A slide draws the eye from the worm; it fades instead (the agent's advice; the author: "yes all") |
