@@ -234,8 +234,10 @@ export async function open(g,opts){
     const b=panel.querySelector('[data-g=settings]');if(b)b.focus({preventScroll:true});
   }
   /* How to play, from the start or pause screen: every note, those on the start screen first; the phase stays as it was. Done or
-     Escape goes back to that screen, focus on its How to play button. */
+     Escape goes back to that screen, scrolled as it was, focus on its How to play button. */
+  let howScroll=0;
   function showHowto(){
+    howScroll=panel.scrollTop;
     panel.innerHTML=`<h2>How to play</h2>${lines(meta.help)}${lines(meta.helpMore)}
       <div class="gacts"><button type="button" class="gbtn big" data-g="done">Done</button></div>`;
     root.dataset.panel='howto';panel.scrollTop=0;
@@ -243,6 +245,7 @@ export async function open(g,opts){
   }
   function howtoDone(){
     if(phase==='paused')showPause();else showStart();
+    panel.scrollTop=howScroll;
     panel.querySelector('[data-g=howto]').focus({preventScroll:true});
   }
   const panelDone=()=>{ui.click();if(root.dataset.panel==='howto')howtoDone();else settingsDone()};

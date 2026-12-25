@@ -41,7 +41,7 @@ A game lives in `games/<slug>/` (the slug is the folder name).
 | `background` | no | Canvas background colour |
 | `frame` | no | `true` to load `frame.css` |
 | `intro` | no | One line at the top of the start screen |
-| `help` | no | How-to-play lines on the start screen |
+| `help` | no | How-to-play lines on the start screen, and first in the How to play panel if the game has one |
 | `helpMore` | no | More how-to-play lines, shown only in the How to play panel (see How to play); without it the game has no such panel |
 | `tips` | no | `{reason: line}`: shown on the game-over screen for that reason |
 | `difficulty` | no | `true` to offer Easy / Normal / Hard in Settings |
@@ -139,7 +139,7 @@ Scope every rule with `.game-<slug>`. A game may also add its own painted canvas
 Rules: CSS and inline SVG, or canvases painted in code, no image files; leave the play area at least the screen width minus 80 px; panels look the same on a phone on its side as upright, with no landscape-only rules, and scroll there if too tall (`../README.md` 4.6, 2026-12-20). On the Settings panel's hooks a game restyles the look only: colours, fonts, borders, backgrounds and button styles; where the panes and rows sit, their order and widths stay the engine's (decided 2026-12-20; no automatic check). Inside its own custom rows a game styles anything.
 
 ## How to play
-Decided 2026-12-25 in Spice Run's menus Q&A (`../dune/README.md` 10.12). A game with `helpMore` in its `game.json` gets a **How to play** button on the start and pause screens, so the start screen can stay short. It opens a panel (`#gameRoot[data-panel=howto]`; the phase stays as it was) with every note, `help` first, then `helpMore`; the panel scrolls if it is too tall. **Done** or Escape goes back to the screen that opened it, with focus on its How to play button. A game without `helpMore` has no button.
+Decided 2026-12-25 in Spice Run's menus Q&A (`../dune/README.md` 10.12). A game with `helpMore` in its `game.json` gets a **How to play** button on the start and pause screens, so the start screen can stay short. It opens a panel (`#gameRoot[data-panel=howto]`; the phase stays as it was) with every note, `help` first, then `helpMore`; the panel scrolls if it is too tall. **Done** or Escape goes back to the screen that opened it, scrolled as it was, with focus on its How to play button. A game without `helpMore` has no button.
 
 ## Settings
 Decided 2026-12-20 on the wayfinder map [Game settings panel](https://github.com/factor5/nova-archive/issues/162) ([ADR 0002](../../docs/adr/0002-settings-panel-game-rows-plug-in.md); design and build plan: `../README.md` section 4.8; diagrams: `../../docs/settings-panel-architecture.md`). Built by four pull requests (Settings data, panel layout, custom rows, Long Tour's Ship stepper); all four are built; Long Tour's Ship is the first real game's custom row.
