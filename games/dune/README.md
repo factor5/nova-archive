@@ -45,20 +45,21 @@ Drafted from the Wikipedia plot section of *Dune* (novel) in our own words; no n
 | 5 | The desert people take the fugitives in; in the end they ride giant sandworms into battle. | A vision line; riding the worm from level 10 (`levels-spec.md` 2.13) |
 
 ## 3. Text in the game
-In `game.json` (`intro`, `help`, `tips`; the score is labelled "Spice" via `scoreLabel`) and, for every word in the game itself (the vision card, the HUD, the buttons, the game-over line), `scenes/text.js`. All approved by the author unless marked as a draft.
+In `game.json` (`intro`, `help`, `helpMore`, `tips`; the score is labelled "Spice" via `scoreLabel`) and, for every word in the game itself (the vision card, the HUD, the buttons, the game-over line), `scenes/text.js`. All approved by the author unless marked as a draft.
 
 - **Intro** (start screen, from moments 1 and 3): "Betrayed and hunted, you have fled into the deep desert. The storm that hid you is still at your back, and something vast moves under the sand."
-- **How to play** (start screen):
+- **Rules on the start screen** (`help`; also first in How to play):
   - "Drag anywhere to move (arrow keys or WASD on a keyboard, hold Shift to run)."
   - "The further you drag, the faster you go, and the more noise you make. Noise draws the worm."
   - "The storm moves in from the top. Collect spice to push it back."
   - "The worm cannot go onto rock: on rock you are safe from it."
+  - "Collect the spice target to clear a level; each level brings something new."
+- **How to play** (`helpMore`; a panel opened from the start and pause screens, 10.12), after the rules above:
   - "From level 6, pick up the flask of water and tap its button (Space on a keyboard) to pour it: a worm that reaches the puddle is stuck there for a moment." (draft: "tap" became "tap its button")
   - "From level 7, pick up the device among the rocks and tap its button (E on a keyboard) to plant it: for a few seconds both worms go for its beat instead of your noise." (draft)
   - "From level 8 the storm comes in waves: listen for the wind rising before it surges. Rich patches of spice appear now and then, far away; take them before they fade." (draft)
   - "From level 9, every fifth spice in a level brings a vision: time slows, and you see where each worm is heading." (draft)
   - "From level 10 you can ride a worm: tap Ride (R on a keyboard) next to a worm stuck in the water, or next to a surfaced worm while you are silent. Steer it to sweep up spice, but keep out of the storm." (draft)
-  - "Collect the spice target to clear a level; each level brings something new."
 - **Vision card** (between levels, HTML over the canvas): "LEVEL N CLEARED", "Spice: n" (the run's total), one vision line, the name of what comes next, and "Tap to continue".
   - Vision lines, one after each level, then round again from level 5:
     1. (moment 2) "The spice is thick here. For a moment you see the desert ahead as if you had already crossed it."
@@ -198,6 +199,7 @@ Rule values and the difficulty table `D` are in `sim/tuning.js`; look, input and
 | Look 8 | (group P with 89 and 124, spice and rich patches, 2026-12-24) | Spice becomes loose dust in rose gold lying flat on the sand (before: a flat orange diamond on a disc), with a pale glow by day and a warm one at night, glinting now and then; a new piece comes with a puff; picked up, on foot or riding, it leaves a short sparkle and a few grains fly to the counter, which turns rose with one left to gather; a rich patch bursts out of the sand with a stain under it (before: drawn lines and a ring) and its grains blow off as it fades (`scenes/spice.js`, 10.9). Waits for the author's phone playtest | #239 |
 | Look 9 | "I dont like how the player figure is drawn now" (ideas 149 to 151 with 121, the player in a stillsuit, 2026-12-25) | The hooded walker and its cloak become a walker in a stillsuit seen at a slant, its limbs swinging with the steps, crouched low while it walks silently; riding, it stands on the worm's back a little behind the head, a line in each hand to a hook in the worm's side, pulling in the one on the side it turns to (`scenes/stillsuit.js`, 10.10). Played on the phone with Looks 1 to 8 (2026-12-25): "the game plays very well now" | #241 |
 | Look 10 | (group H: ideas 26, 27, 31 to 33 and 153, the frame, 2026-12-25) | The thin gold line drawing with its cut diamonds becomes a wind-worn rock ledge (`frame.js`, `scenes/ledge.js`, 10.11) with whole worn gold diamonds, sand gathering in the corners level by level, silver-blue at night and dusty at the top as the storm comes close; the bank of sand under the top bar drifts and the corner stars turn once when a level is cleared. Waits for the author's phone playtest | #244 |
+| Menus 1 | (group I in part, the start screen and How to play, 2026-12-25) | The start screen keeps the intro and five short rules, so Start shows without scrolling (before: ten notes, Start below the edge); a How to play button on the start and pause screens opens all the notes (10.12). Waits for the author's phone playtest | |
 
 ## 8. Game-specific tests
 In `tests/dune.feature` (the shared shell is covered by `tests/features/13-games.feature` at the repo root). **Every scenario runs in the phone window** (390 × 844): the feature is tagged `@mobile` as a whole, an exception to "untagged scenarios must pass in both" (`tests/README.md`) approved by the author on 2026-12-24. With the sand and light source (10.7, #233) every frame draws two full-screen layers, which the test browser draws in software; in the desktop window four scenarios timed out in CI. In the phone window the suite took 133 s against 91 s on `origin/main` (one machine), faster than `origin/main` in the desktop window (191 s). The author: CI time is not a reason to cut looks; the phone playtest decides whether it plays smoothly. Level tests use the engine's test hook: one spice per level and a still worm unless noted, so they check the wiring, not the tuning. The steps read `window.__gameState()`: the simulation's state under its own names (`end` for a finished run, `mode` for the card, `worms[0]` for the first worm, a worm's own fields for hearing, diving and being stuck), the query results under the queries' names, `buttons` and `view` in CSS pixels, and `options` (the drawing settings). `test.tuning` takes rule values only (a key not in `sim/tuning.js` throws); the vision card's words are read from the HTML card.
@@ -211,6 +213,7 @@ A step where the player only stands and waits (`quick()` in `tests/steps.js`: th
 - GM-16: changing direction after a long drag is immediate (the base follows the thumb): the player comes back left (a wait for that, not a fixed time).
 - GM-18: turning the phone mid-run keeps the game going.
 - GM-22: a full run plays its key sounds (start, footsteps, spice, the ending, new best) and vibrates (spice, the ending, new best). Only that each moment fires; how it sounds is for the playtest.
+- GM-144: Start shows without scrolling on an upright phone, and the notes for later levels are in How to play, not on the start screen (opening and closing it is the shell's, GM-143).
 
 **Settings**
 - GM-45: choosing Hard is kept, the run plays on Hard, and its best score is kept separately ("Best: Hard n" on the book page); Settings and Done on the game-over screen go back to it, and Play again plays on Hard.
@@ -315,7 +318,7 @@ Sound effects only, no music. Everything is made in code (`sounds.js`, on the en
 The engine adds the sounds every game shares (button clicks, pause and resume, Start and Play again, the new-best cue during a run and the flourish on the game-over screen) and the settings: a sound button in the top bar (or **M**), and "Vibration: on/off" on the start and pause screens. See `../engine/README.md`.
 
 ## 10. Ideas and polish
-Every idea, built or not, is in [`IDEAS.md`](IDEAS.md). This section keeps only the polish (idea 5), which code comments cite as 10.4 (how it was decided is in `HISTORY.md` 10.4), the player's look (ideas 55 to 60, 10.5) the worm's look (ideas 63 to 74, 10.6), both built 2026-12-23, the sand, light, rocks and storm (groups M, N and O with 105 to 107, 10.7) and the worm in the sand (146 to 148, 10.8), all built 2026-12-24, and spice and rich patches (group P with 89 and 124, 10.9), built 2026-12-24, and the player in a stillsuit (149 to 151, 10.10), built 2026-12-25, the frame (group H, 10.11), built 2026-12-25, and the menus and panels (group I, 10.12), decided 2026-12-25 and not built yet.
+Every idea, built or not, is in [`IDEAS.md`](IDEAS.md). This section keeps only the polish (idea 5), which code comments cite as 10.4 (how it was decided is in `HISTORY.md` 10.4), the player's look (ideas 55 to 60, 10.5) the worm's look (ideas 63 to 74, 10.6), both built 2026-12-23, the sand, light, rocks and storm (groups M, N and O with 105 to 107, 10.7) and the worm in the sand (146 to 148, 10.8), all built 2026-12-24, and spice and rich patches (group P with 89 and 124, 10.9), built 2026-12-24, and the player in a stillsuit (149 to 151, 10.10), built 2026-12-25, the frame (group H, 10.11), built 2026-12-25, and the menus and panels (group I, 10.12), decided 2026-12-25: the start screen and How to play are built, the looks not yet.
 
 ### 10.4 Polish: near misses and the stats line
 The surfacing warning is the diving worm's ring (section 4, Diving).
@@ -496,12 +499,12 @@ Decided 2026-12-25 in the author's Q&A, the style picked from a prototype the sa
 - **Tests (wiring, never values):** the frame turns with the level's night and day and with the storm coming close, the stars turn when a level is cleared, and with reduced motion nothing on the frame moves.
 
 ### 10.12 Menus and panels (group I: ideas 35, 36 and 38 to 42)
-Decided 2026-12-25 in the author's Q&A ("yes to all your recommendations", twice); not built yet. The look and the start screen only: no rule changes. The vision card (group U), the HUD (J) and the death scenes (V) are not touched.
+Decided 2026-12-25 in the author's Q&A ("yes to all your recommendations", twice). Step 1 of the order of work, the start screen and How to play, was built the same day; the looks are not built yet. The look and the start screen only: no rule changes. The vision card (group U), the HUD (J) and the death scenes (V) are not touched.
 
-**Why the start screen changes:** measured at 390 × 844, its panel needs 1175 px of height and has 728, so the Start button is off screen until you scroll. Settings (551 px), pause (320 px) and game over (459 px) fit. Panels are 326 px wide in a 358 px play area.
+**Why the start screen changed:** measured at 390 × 844, its panel needed 1175 px of height and had 728, so the Start button was off screen until you scrolled. Settings (551 px), pause (320 px) and game over (459 px) fit. Panels are 326 px wide in a 358 px play area.
 
-- **Start screen:** keeps the intro, the four basic rules (moving, noise, the storm, rocks) and the spice target line. The five notes for levels 6 to 10 leave it, so Start shows without scrolling on an upright phone.
-- **How to play:** a button on the start and pause screens opens a panel with all the notes, the basic ones included; closing it goes back to the screen it came from. Not on the vision card, which closes by itself and is a poor place for long text.
+- **Start screen:** keeps the intro, the four basic rules (moving, noise, the storm, rocks) and the spice target line. The five notes for levels 6 to 10 leave it, so Start shows without scrolling on an upright phone. As built it needs 685 px at 390 × 844 and fits; at 390 × 664 the Start button shows and the ones under it scroll; on small phones (375 × 667, 360 × 640) it needs 748 px and Start is still below the edge.
+- **How to play:** a button on the start and pause screens opens a panel with all the notes, the basic ones included; closing it goes back to the screen it came from. Not on the vision card, which closes by itself and is a poor place for long text. As built: the engine draws the panel for a game with `helpMore` in its `game.json` (`../engine/README.md`, "How to play"); it scrolls, with Done at its end, and Escape closes it too.
 - **Material (35):** weathered parchment (soft worn edges, a faint fold, a spice stain in a corner) or dark smooth stone with light text, like the bar's buttons; the author picks from a prototype. Soft and painted, no drawn outlines. Always in the same light: the panels do not follow the night or the storm, so the text always reads the same.
 - **Buttons (38):** carved sandstone tiles that press in when touched, with a gold rim on focus. The main button stays the strongest, and the chosen option in Settings stays obvious.
 - **Seal (36):** an eight-point star in spice orange wax on the start panel only, in place of the three diamonds.
@@ -510,10 +513,10 @@ Decided 2026-12-25 in the author's Q&A ("yes to all your recommendations", twice
 - **Run record (41, in part):** at game over, a row of ten diamonds, one filled for each level cleared in this run (dying on level 5 fills four; from level 11 all ten are filled), above today's line with the level, the time and the near misses. In a test run started at a later level, the skipped levels stay empty.
 - **Best score (42):** in a gold cartouche at game over, with one glint when it is beaten.
 - **Movement:** only a button pressing in and the glint; no glint with reduced motion.
-- **Engine:** How to play, the diamonds and the cartouche need hooks in the engine, which draws these panels. They are optional and general, not made for Spice Run alone, and the other games look and work as now (`../README.md` 4.6). The drawings stay in this folder.
+- **Engine:** How to play (built: `helpMore`), the diamonds and the cartouche need hooks in the engine, which draws these panels. They are optional and general, not made for Spice Run alone, and the other games look and work as now (`../README.md` 4.6). The drawings stay in this folder.
 - **Dropped:** dunes and a far worm behind the start panel (37), text fading in line by line (43), near misses as worm marks (part of 41).
 - **Prototype:** both materials side by side, each on the start, pause and Settings panels and both endings, one of them with a new best score; on its own branch, never merged.
-- **Order of work:** (1) a pull request with the shorter start screen and How to play, which does not wait for the prototype; (2) the prototype and the author's pick; (3) a pull request with all the looks.
+- **Order of work:** (1) a pull request with the shorter start screen and How to play, which does not wait for the prototype (built 2026-12-25); (2) the prototype and the author's pick; (3) a pull request with all the looks.
 - **Tests (wiring, never values):** Start shows without scrolling on an upright phone; How to play opens, and closes back to the screen it came from; each ending gets its own panel look; the diamonds match the levels cleared; the cartouche marks a new best, with no glint under reduced motion.
 
 ## 11. Settings

@@ -46,6 +46,17 @@ Feature: Spice Run (Dune)
     Then the game is still running with the player on the screen
     And the play area fills the wider screen
 
+  @GM-144 @mobile
+  Scenario: Start shows without scrolling on an upright phone, and the later levels' notes are in How to play
+    Given I open the book page for "Dune"
+    When I tap Play
+    Then the game panel fits without scrolling
+    And the start screen does not say "From level 6"
+    When I tap the game button "How to play"
+    Then How to play says "Drag anywhere to move"
+    And How to play says "From level 6"
+    And How to play says "From level 10"
+
   @GM-22
   Scenario: Key moments play their sound and vibrate
     Given I am playing "Spice Run" fast from the Dune book page

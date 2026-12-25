@@ -403,6 +403,21 @@ Given(/^the start screen says "([^"]+)"$/, async ({ env }, t) => {
   await expect(env.page.locator('#gPanel p', { hasText: t })).toBeVisible();
 });
 
+Given(/^the start screen does not say "([^"]+)"$/, async ({ env }, t) => {
+  await phase(env, 'start');
+  await expect(env.page.locator('#gPanel')).not.toContainText(t);
+});
+
+/** The How to play panel is open and holds this text (GM-143). */
+Given(/^How to play says "([^"]+)"$/, async ({ env }, t) => {
+  await expect(env.page.locator(`${GAME}[data-panel=howto]`)).toHaveCount(1);
+  await expect(env.page.locator('#gPanel p', { hasText: t })).toHaveCount(1);
+});
+
+Given(/^there is no game button "([^"]+)"$/, async ({ env }, b) => {
+  await expect(env.page.locator('#gPanel').getByRole('button', { name: b, exact: true })).toHaveCount(0);
+});
+
 Given(/^the pause screen says the new settings start with the next run$/, async ({ env }) => {
   await phase(env, 'paused');
   await expect(env.page.locator('#gPanel .gnote')).toContainText('next run');

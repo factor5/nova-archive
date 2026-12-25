@@ -141,10 +141,13 @@ export async function open(g,opts){
   }
   const backBtn='<button type="button" class="gbtn ghost" data-g="back">Back to book</button>';
   const setBtn='<button type="button" class="gbtn ghost" data-g="settings">Settings</button>';
+  /* How to play (README.md): only for a game with later notes ("helpMore"), so the others keep their start and pause screens. */
+  const lines=l=>(l||[]).map(t=>`<p>${esc(t)}</p>`).join('');
+  const howBtn=(meta.helpMore||[]).length?'<button type="button" class="gbtn ghost" data-g="howto">How to play</button>':'';
   function showStart(){
-    panel.innerHTML=`<h2>${esc(g.title)}</h2>${meta.intro?`<p class="gintro">${esc(meta.intro)}</p>`:''}${(meta.help||[]).map(l=>`<p>${esc(l)}</p>`).join('')}
+    panel.innerHTML=`<h2>${esc(g.title)}</h2>${meta.intro?`<p class="gintro">${esc(meta.intro)}</p>`:''}${lines(meta.help)}
       ${hardness()?`<p class="gdiff">Difficulty: ${levelName(runCfg.difficulty)}</p>`:''}${testRun()?`<p class="gdiff gtest">${TESTNOTE}</p>`:''}
-      <div class="gacts"><button type="button" class="gbtn big" data-g="go">Start</button>${setBtn}${backBtn}</div>`;
+      <div class="gacts"><button type="button" class="gbtn big" data-g="go">Start</button>${howBtn}${setBtn}${backBtn}</div>`;
     setPhase('start');
   }
   function play(){setPhase('play')}
@@ -155,7 +158,7 @@ export async function open(g,opts){
   const changed=()=>defs.some(d=>cfg[d.id]!==runCfg[d.id]);
   function showPause(){
     panel.innerHTML=`<h2>Paused</h2>${changed()?'<p class="gnote">The new settings start with the next run. Restart to use them now.</p>':''}
-      <div class="gacts"><button type="button" class="gbtn big" data-g="resume">Resume</button><button type="button" class="gbtn" data-g="restart">Restart</button>${setBtn}${backBtn}</div>`;
+      <div class="gacts"><button type="button" class="gbtn big" data-g="resume">Resume</button><button type="button" class="gbtn" data-g="restart">Restart</button>${howBtn}${setBtn}${backBtn}</div>`;
     setPhase('paused');
   }
   /* Settings panel, from the start, pause or game-over screen; the phase stays as it was (README.md, Settings). Two panes: the
@@ -230,6 +233,19 @@ export async function open(g,opts){
     else{if(changed())newGame();showStart()}
     const b=panel.querySelector('[data-g=settings]');if(b)b.focus({preventScroll:true});
   }
+  /* How to play, from the start or pause screen: every note, those on the start screen first; the phase stays as it was. Done or
+     Escape goes back to that screen, focus on its How to play button. */
+  function showHowto(){
+    panel.innerHTML=`<h2>How to play</h2>${lines(meta.help)}${lines(meta.helpMore)}
+      <div class="gacts"><button type="button" class="gbtn big" data-g="done">Done</button></div>`;
+    root.dataset.panel='howto';panel.scrollTop=0;
+    panel.querySelector('button').focus({preventScroll:true});
+  }
+  function howtoDone(){
+    if(phase==='paused')showPause();else showStart();
+    panel.querySelector('[data-g=howto]').focus({preventScroll:true});
+  }
+  const panelDone=()=>{ui.click();if(root.dataset.panel==='howto')howtoDone();else settingsDone()};
   let ended=null;   // the last run's game-over screen: {reason, detail, test, isNew}, drawn again when Settings closes
   function over(reason,detail){
     const test=testRun(),isNew=!test&&opts.saveBest(score,runCfg.difficulty);
@@ -255,7 +271,8 @@ export async function open(g,opts){
     else if(a==='restart'||a==='again'){ui.start();newGame();play()}
     else if(a==='sound'){setSound(!audio.sound);refreshRow('sound')}
     else if(a==='settings'){ui.click();setFrom=phase;showSettings()}
-    else if(a==='done'){ui.click();settingsDone()}
+    else if(a==='howto'){ui.click();showHowto()}
+    else if(a==='done')panelDone()
     else if(a==='set'){let v;try{v=JSON.parse(b.dataset.v)}catch(x){return}setOne(b.dataset.k,v);refreshRow(b.dataset.k)}
   });
   // browsers start audio only after a tap or key press
@@ -265,8 +282,8 @@ export async function open(g,opts){
     if(e.key==='Escape'||e.key==='p'||e.key==='P'){if(phase==='play'){pause();e.preventDefault()}else if(phase==='paused'&&e.key!=='Escape'){ui.resume();play()}}
     else if((e.key==='m'||e.key==='M')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){unlock();setSound(!audio.sound);refreshRow('sound')}
   };
-  /* Escape closes Settings, read in the capture phase so a custom row cannot keep it (README.md, Settings). */
-  const onEsc=e=>{if(e.key==='Escape'&&root.dataset.panel==='settings'){ui.click();settingsDone();e.preventDefault();e.stopPropagation()}};
+  /* Escape closes Settings and How to play, read in the capture phase so a custom row cannot keep it (README.md, Settings). */
+  const onEsc=e=>{if(e.key==='Escape'&&root.dataset.panel){panelDone();e.preventDefault();e.stopPropagation()}};
   const onHide=()=>{if(document.hidden)pause();runAudio()};
   const onBlur=()=>pause();
   document.addEventListener('keydown',onEsc,true);
