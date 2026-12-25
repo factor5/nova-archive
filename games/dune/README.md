@@ -315,7 +315,7 @@ Sound effects only, no music. Everything is made in code (`sounds.js`, on the en
 The engine adds the sounds every game shares (button clicks, pause and resume, Start and Play again, the new-best cue during a run and the flourish on the game-over screen) and the settings: a sound button in the top bar (or **M**), and "Vibration: on/off" on the start and pause screens. See `../engine/README.md`.
 
 ## 10. Ideas and polish
-Every idea, built or not, is in [`IDEAS.md`](IDEAS.md). This section keeps only the polish (idea 5), which code comments cite as 10.4 (how it was decided is in `HISTORY.md` 10.4), the player's look (ideas 55 to 60, 10.5) the worm's look (ideas 63 to 74, 10.6), both built 2026-12-23, the sand, light, rocks and storm (groups M, N and O with 105 to 107, 10.7) and the worm in the sand (146 to 148, 10.8), all built 2026-12-24, and spice and rich patches (group P with 89 and 124, 10.9), built 2026-12-24, and the player in a stillsuit (149 to 151, 10.10), built 2026-12-25, and the frame (group H, 10.11), decided 2026-12-25 and not built yet.
+Every idea, built or not, is in [`IDEAS.md`](IDEAS.md). This section keeps only the polish (idea 5), which code comments cite as 10.4 (how it was decided is in `HISTORY.md` 10.4), the player's look (ideas 55 to 60, 10.5) the worm's look (ideas 63 to 74, 10.6), both built 2026-12-23, the sand, light, rocks and storm (groups M, N and O with 105 to 107, 10.7) and the worm in the sand (146 to 148, 10.8), all built 2026-12-24, and spice and rich patches (group P with 89 and 124, 10.9), built 2026-12-24, and the player in a stillsuit (149 to 151, 10.10), built 2026-12-25, the frame (group H, 10.11), built 2026-12-25, and the menus and panels (group I, 10.12), decided 2026-12-25 and not built yet.
 
 ### 10.4 Polish: near misses and the stats line
 The surfacing warning is the diving worm's ring (section 4, Diving).
@@ -494,6 +494,27 @@ Decided 2026-12-25 in the author's Q&A, the style picked from a prototype the sa
   - Night's fade and the storm's dust change gradually with the shared light source (10.7), as layers faded over the painted frame, never by painting it again each frame.
   - Turning the phone and a new level paint it anew. The panels (group I) and the vision card (group U) keep their looks.
 - **Tests (wiring, never values):** the frame turns with the level's night and day and with the storm coming close, the stars turn when a level is cleared, and with reduced motion nothing on the frame moves.
+
+### 10.12 Menus and panels (group I: ideas 35, 36 and 38 to 42)
+Decided 2026-12-25 in the author's Q&A ("yes to all your recommendations", twice); not built yet. The look and the start screen only: no rule changes. The vision card (group U), the HUD (J) and the death scenes (V) are not touched.
+
+**Why the start screen changes:** measured at 390 × 844, its panel needs 1175 px of height and has 728, so the Start button is off screen until you scroll. Settings (551 px), pause (320 px) and game over (459 px) fit. Panels are 326 px wide in a 358 px play area.
+
+- **Start screen:** keeps the intro, the four basic rules (moving, noise, the storm, rocks) and the spice target line. The five notes for levels 6 to 10 leave it, so Start shows without scrolling on an upright phone.
+- **How to play:** a button on the start and pause screens opens a panel with all the notes, the basic ones included; closing it goes back to the screen it came from. Not on the vision card, which closes by itself and is a poor place for long text.
+- **Material (35):** weathered parchment (soft worn edges, a faint fold, a spice stain in a corner) or dark smooth stone with light text, like the bar's buttons; the author picks from a prototype. Soft and painted, no drawn outlines. Always in the same light: the panels do not follow the night or the storm, so the text always reads the same.
+- **Buttons (38):** carved sandstone tiles that press in when touched, with a gold rim on focus. The main button stays the strongest, and the chosen option in Settings stays obvious.
+- **Seal (36):** an eight-point star in spice orange wax on the start panel only, in place of the three diamonds.
+- **Settings (39):** one soft, thin dune-wave line between the shared settings and the game's own, not between every row.
+- **Endings (40):** "Taken by the worm" has a panel edge bitten by teeth, "Lost in the storm" a panel half buried in drifted sand. Both are still pictures, and the text and buttons stay clear.
+- **Run record (41, in part):** at game over, a row of ten diamonds, one filled for each level cleared in this run (dying on level 5 fills four; from level 11 all ten are filled), above today's line with the level, the time and the near misses. In a test run started at a later level, the skipped levels stay empty.
+- **Best score (42):** in a gold cartouche at game over, with one glint when it is beaten.
+- **Movement:** only a button pressing in and the glint; no glint with reduced motion.
+- **Engine:** How to play, the diamonds and the cartouche need hooks in the engine, which draws these panels. They are optional and general, not made for Spice Run alone, and the other games look and work as now (`../README.md` 4.6). The drawings stay in this folder.
+- **Dropped:** dunes and a far worm behind the start panel (37), text fading in line by line (43), near misses as worm marks (part of 41).
+- **Prototype:** both materials side by side, each on the start, pause and Settings panels and both endings, one of them with a new best score; on its own branch, never merged.
+- **Order of work:** (1) a pull request with the shorter start screen and How to play, which does not wait for the prototype; (2) the prototype and the author's pick; (3) a pull request with all the looks.
+- **Tests (wiring, never values):** Start shows without scrolling on an upright phone; How to play opens, and closes back to the screen it came from; each ending gets its own panel look; the diamonds match the levels cleared; the cartouche marks a new best, with no glint under reduced motion.
 
 ## 11. Settings
 Part of the Settings panel all games share (main spec 4.8). Normal is the approved tuning; Hard is still a first guess.

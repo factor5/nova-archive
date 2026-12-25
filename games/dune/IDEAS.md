@@ -29,7 +29,7 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 | G (21, 22), after the Phaser port | 21 postponed; 22 not picked yet |
 | **Visual** | |
 | H (26 to 34, 153), frame | 26, 27 in part, 31, 32, 33 and 153 built 2026-12-25 as a wind-worn rock ledge (style C of the prototype, `README.md` 10.11); 29 postponed to the HUD (group J); 28, 30 and 34 dropped |
-| I (35 to 43), menus and panels | Not picked yet |
+| I (35 to 43), menus and panels | 35, 36, 38 to 40, 42 and 41 in part picked 2026-12-25 (`README.md` 10.12), with a shorter start screen and a How to play panel; the material to be picked from a prototype; 37, 43 and 41's worm marks dropped |
 | J (44 to 54), HUD | Not picked yet |
 | K (55 to 62, 149 to 151), the player | 55 to 60 built 2026-12-23 (`README.md` 10.5); 61 and 62 dropped; 149 to 151 built 2026-12-25 (`README.md` 10.10), 149 in place of 55 and 59 |
 | L (63 to 75, 146 to 148), the worm | 63 to 69, 71, 73 and 74 built 2026-12-23 in style B (ridged) from the prototype (`README.md` 10.6); 70, 72 and 75 dropped; 146 to 148 built 2026-12-24 from the sand prototype (`README.md` 10.8) |
@@ -46,7 +46,7 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 | W (137 to 141), screen-wide effects | Not picked yet |
 | X (142 to 145), milestones and progress | 144 built with 79 and 80 (`README.md` 10.7); the others not picked yet |
 
-The frame (group H, `README.md` 10.11) was built 2026-12-25 and waits for the author's phone playtest. The looks built before it (groups K to P, 105 to 107, 124) were played on the phone: "the game plays very well now" (the author, 2026-12-25). Each new level or feature starts with the author's Q&A. Open candidates: ripening spice (20), a harder step for a level after 10 (group C), and the visual ideas not picked yet (groups H to X), taken a group at a time, each with a prototype of a few styles to pick from. The postponed ideas' trigger, the next playtest, came with that playtest, and the author keeps both waiting (2026-12-25): 21 until the next one, 152 until the visual groups are done.
+The frame (group H, `README.md` 10.11) was built 2026-12-25 and waits for the author's phone playtest. The looks built before it (groups K to P, 105 to 107, 124) were played on the phone: "the game plays very well now" (the author, 2026-12-25). Each new level or feature starts with the author's Q&A. Open candidates: ripening spice (20), a harder step for a level after 10 (group C), and the visual ideas not picked yet (groups J to X), taken a group at a time, each with a prototype of a few styles to pick from. The postponed ideas' trigger, the next playtest, came with that playtest, and the author keeps both waiting (2026-12-25): 21 until the next one, 152 until the visual groups are done.
 
 ## Gameplay
 
@@ -110,17 +110,15 @@ Decided 2026-12-25 (`README.md` 10.11): the frame redrawn soft (153) before anyt
 153. **DONE** **M** The frame itself redrawn: soft carved stone with worn gold (picked from the prototype: a wind-worn rock ledge), lit from the top left like the rocks, with whole diamonds that fit the narrow border, instead of thin gold line drawing. Built (`README.md` 10.11).
 
 ### I. Menus and panels (start, pause, settings, game over)
-The panel layout is the shared shell's (`engine/shell.js`) and the same for every game; these change only the look, through this game's `frame.css`.
+The panel layout is the shared shell's (`engine/shell.js`) and the same for every game; these change only the look, through this game's `frame.css`. Decided 2026-12-25 (`README.md` 10.12), with optional engine hooks for How to play, the run record and the best score.
 
-35. **S** Panels as a weathered map or scroll: torn edges, a faint fold line, a stain of spice in a corner.
-36. **S** A wax-style seal stamped on the start panel, an eight-point star in spice orange.
-37. **M** The start screen: dunes drifting slowly behind the panel, with a worm's ridge passing far off now and then.
-38. **S** Buttons as carved sandstone tiles that press in, with a gold rim on focus.
-39. **S** Settings rows separated by a thin dune-wave rule instead of plain lines.
-40. **S** Game over "Taken by the worm": the panel's edge torn by a ring of teeth marks; "Lost in the storm": the panel half buried in drifting sand.
-41. **M** A run record at game over: levels as a row of diamonds (filled for each cleared), the spice, the time, the near misses as small worm marks.
-42. **S** The best score shown in a gold cartouche, with a glint when it is beaten.
-43. **S** Panel text fades in line by line, like writing appearing on the sand.
+35. **PICKED** **S** Panels as a weathered map or scroll: torn edges, a faint fold line, a stain of spice in a corner.
+36. **PICKED** **S** A wax-style seal stamped on the start panel, an eight-point star in spice orange.
+38. **PICKED** **S** Buttons as carved sandstone tiles that press in, with a gold rim on focus.
+39. **PICKED** **S** Settings rows separated by a thin dune-wave rule instead of plain lines.
+40. **PICKED** **S** Game over "Taken by the worm": the panel's edge torn by a ring of teeth marks; "Lost in the storm": the panel half buried in drifting sand.
+41. **PICKED** **M** A run record at game over: levels as a row of diamonds (filled for each cleared), the spice, the time, the near misses as small worm marks. Picked without the worm marks: the near misses stay in the line below (see Dropped).
+42. **PICKED** **S** The best score shown in a gold cartouche, with a glint when it is beaten.
 
 ### J. HUD
 44. **M** The noise meter as a curved gauge or a row of sound-wave bars that grow and ripple with your steps, instead of a flat bar.
@@ -290,3 +288,6 @@ Idea 90 (dawn on the vision card, group N) is decided with this group.
 | 28. Sand grains sliding along the gold inner rule | Frame Q&A (`README.md` 10.11) | 2026-12-25 | Grains already blow across the field (the agent's advice; the author: "all yes") |
 | 30. The frame's gold edge flashing hot orange when a worm hears you | Frame Q&A (`README.md` 10.11) | 2026-12-25 | The LOUD label and the worm's rings already say it (the agent's advice; the author: "all yes") |
 | 34. Made-up patterns cut into the rust between the diamonds | Frame Q&A (`README.md` 10.11) | 2026-12-25 | The border is about 10 px wide, where the carving would read as noise (the agent's advice; the author: "all yes") |
+| 37. Dunes drifting behind the start panel, with a worm's ridge passing far off | Menus Q&A (`README.md` 10.12) | 2026-12-25 | On a phone the panel hides nearly all of it (the agent's advice; the author: "yes to all your recommendations") |
+| 41 in part. Near misses as small worm marks | Menus Q&A (`README.md` 10.12) | 2026-12-25 | Many near misses would make a long row, and a number reads faster (the agent's advice; the author: "yes to all your recommendations") |
+| 43. Panel text fading in line by line | Menus Q&A (`README.md` 10.12) | 2026-12-25 | The panels are seen every run, and waiting for text gets old (the agent's advice; the author: "yes to all your recommendations") |
