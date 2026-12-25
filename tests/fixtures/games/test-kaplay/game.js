@@ -22,6 +22,14 @@ export const rows = {
   broken() { throw new Error('test row that fails to draw'); },
 };
 
+/* The panels' look for GM-148: an element beside the panel, gone with it; it throws on How to play, which the engine must survive. */
+export function panel(el,{kind}){
+  if(kind==='howto')throw new Error('test panel look that fails');
+  const mark=document.createElement('i');
+  mark.className='tlook';mark.dataset.kind=kind;el.before(mark);
+  return ()=>mark.remove();
+}
+
 export default function start(k,{canvas,frame,audio,settings,onScore,onGameOver}){
   let t=0,score=0,playing=false;
   frame.strip.innerHTML='<span class="tstrip">Test strip</span>';
@@ -31,7 +39,7 @@ export default function start(k,{canvas,frame,audio,settings,onScore,onGameOver}
     audio.play('point',()=>audio.tone({f:660,dur:0.08,gain:0.1,type:'triangle'}));
     audio.vibrate('point',20);
   };
-  const key=e=>{if(playing&&(e.key==='x'||e.key==='X')){frame.set('ended',true);onGameOver(score,'Ended')}};
+  const key=e=>{if(playing&&(e.key==='x'||e.key==='X')){frame.set('ended',true);onGameOver(score,'Ended',{detail:'Three steps',steps:{done:[true,false,true],label:'2 of 3 steps'}})}};
   canvas.addEventListener('pointerdown',tap);
   canvas.addEventListener('keydown',key);
   return {

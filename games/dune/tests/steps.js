@@ -230,13 +230,6 @@ Given(/^the panel is painted, (with|without) the seal$/, async ({ env }, seal) =
 Given(/^the panel is painted with the (storm|worm)'s marks$/, async ({ env }, end) => {
   await painted(env);
   await expect(env.page.locator(PANEL)).toHaveAttribute('data-end', end);
-  // the picture itself: the storm's drift lies past the sheet's foot; the worm's bite leaves nothing at its top right corner
-  const [corner, foot] = await env.page.evaluate(() => {
-    const c = document.querySelector('.dpn-sheet'), g = c.getContext('2d'), p = document.getElementById('gPanel'), k = c.width / c.clientWidth;
-    const at = (x, y) => g.getImageData(Math.round((x + (c.clientWidth - p.offsetWidth) / 2) * k), Math.round((y + 16) * k), 1, 1).data[3];
-    return [at(p.offsetWidth - 14, 14), at(p.offsetWidth / 2, p.offsetHeight + 12)];
-  });
-  ok(end === 'worm' ? corner < 200 && foot < 200 : corner === 255 && foot > 200, corner, foot);
 });
 Given(/^the choice "([^"]+)" of "([^"]+)" looks chosen, and "([^"]+)" does not$/, async ({ env }, on, name, off) => {
   const tile = l => env.page.locator(`#gPanel [aria-label="${name}"] button:has-text("${l}") .dpn-tile[data-state=chosen]`);

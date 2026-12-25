@@ -267,6 +267,18 @@ Given(/^nothing on the game screen overflows horizontally$/, async ({ env }) => 
   expect(d.every(x => x <= 0), JSON.stringify(d)).toBe(true);
 });
 
+// ---------------------------------------------------------------- the panels' look and the run's record (games/engine/README.md, GM-148)
+Given(/^the game's look is on (?:the "([a-z]+)" panel|no panel)$/, async ({ env }, kind) => {
+  await expect(env.page.locator(`${GAME} .tlook`)).toHaveCount(kind ? 1 : 0);
+  if (kind) await expect(env.page.locator(`${GAME} .tlook`)).toHaveAttribute('data-kind', kind);
+});
+Given(/^the run's record "([^"]+)" shows (\d+) of (\d+) marks filled, between the best score and the detail line$/, async ({ env }, label, n, all) => {
+  const row = env.page.locator('#gPanel .gbest + .gsteps:has(+ .gdetail)');
+  await expect(row).toHaveAttribute('aria-label', label);
+  await expect(row.locator('.gstep')).toHaveCount(Number(all));
+  await expect(row.locator('.gstep[data-on]')).toHaveCount(Number(n));
+});
+
 // ---------------------------------------------------------------- the frame's strip and marks (games/engine/README.md, GM-122, GM-123)
 Given(/^the frame's strip shows (under the top bar|right of the play area)$/, async ({ env }, where) => {
   const strip = env.page.locator(`${GAME} .gstrip`);

@@ -1,6 +1,6 @@
 /* The panels' pictures (README 10.12), logic only: a picture laid over another leaves it alone where it is flat and clear; a bite's cut
-   takes the panel's corner and leaves the rest; the sheet is solid where the text stands and clear outside. No tuned numbers, colours
-   or amounts. */
+   takes the panel's corner and leaves the rest; the sheet is solid where the text stands and clear outside. No tuned numbers or
+   colours; the one limit is that a rim ends too faint to show as a line. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {painter, sheetAt, cutAt, rimAt, biteBox, BITES, PAST} from '../../scenes/parchment.js';
