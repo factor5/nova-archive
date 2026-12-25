@@ -12,6 +12,7 @@ import {makeInput} from './input.js';
 import {sounds} from './sounds.js';
 import {stormLook} from './storm.js';
 import {startRow} from './startrow.js';
+import {rockFrame} from './frame.js';
 import {worldScene} from './scenes/world.js';
 import {looks} from './scenes/look.js';
 import {hudScene} from './scenes/hud.js';
@@ -74,12 +75,14 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
     storm: storm.update(s),
     events: [],     // each frame's events, in order, for the world (near-miss sprays, the game-over shake); it takes them
     dark: 0,        // how far night has fallen, from the world (the HUD's colours follow it)
+    light: null,    // the light itself, from the world (the frame around the play area follows it)
     look: null,     // the player's look, from the world: {facing (radians), steps (footprints laid this run), crouched, lines (a ride's: null or {pulled: left, right or null})}, for the tests
     counter: {x: 0, y: 0, oneLeft: false},   // from the HUD: where its spice counter is (CSS pixels), for the grains flying to it, and whether it shows one left to gather
     fit: cam => fit(cam),
     buttons,
     joystick: () => (playing ? input.joystick() : null),
   };
+  const frame = rockFrame(canvas.closest('.game'), {reducedMotion});
   game.scene.add('dune-world', worldScene(Phaser, view), true);
   game.scene.add('dune-hud', hudScene(Phaser, view), true);
 
@@ -104,6 +107,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
     pending = [];
     view.events.push(...events);
     snd.events(events, s);
+    frame.events(events);
     for (const e of events) {
       if (e.type === 'spicePicked' || e.type === 'patchPicked') onScore(s.score);
       else if (e.type === 'died') onGameOver(s.score, W.DIED[e.by], {detail: W.detail(s.level, s.t, s.nearMisses)});
@@ -128,6 +132,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
       flush();
       if (playing) snd.frame(s, {share: Math.min(1, Math.max(0, move.amount)), gale: view.storm.gale, flash: view.storm.flash});
       card.render(s);
+      frame.follow(s, view.light);
     },
     phase(p) {
       playing = p === 'play';
@@ -135,14 +140,14 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
       if (p === 'over') input.release();
     },
     /* For the tests (README 12.7): the simulation's state, the queries the steps read under their names, the buttons and the view
-       in CSS pixels, the run's input and drawing options, the player's look from the world (its facing, footprints, crouch and hook lines) and the HUD's counter. */
+       in CSS pixels, the run's input and drawing options, the player's look from the world (its facing, footprints, crouch and hook lines), the HUD's counter and what the frame shows. */
     state: () => ({
       ...s,
       onRock: S.onRock(s), hearAt: S.hearAt(s), target: S.target(s), nearRange: S.nearRange(s), canRide: S.canRide(s),
       wavePhase: S.wavePhase(s), timeScale: S.timeScale(s), visionDepth: S.visionDepth(s),
       night: S.night(s), faster: S.faster(s), sharper: S.sharper(s), hasTwo: S.hasTwo(s), hasWaves: S.hasWaves(s),
       hasVisions: S.hasVisions(s), huntsLonger: S.huntsLonger(s), hasRide: S.hasRide(s),
-      buttons: buttons(), view: viewSize(), options: {ring, mark, side, joyR: input0.joyR}, look: view.look, counter: view.counter,
+      buttons: buttons(), view: viewSize(), options: {ring, mark, side, joyR: input0.joyR}, look: view.look, counter: view.counter, frame: frame.state(),
     }),
     destroy() {
       input.destroy();

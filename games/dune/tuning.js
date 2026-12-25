@@ -68,6 +68,11 @@ export const C={
   // dust devils: seconds between them (from, to), at most at once, their speed down the field (calm, more with the wind); how long
   // what the storm takes needs to go under
   devilEvery:[6, 12], devilMax:2, devilSpeed:[14, 22], buryLast:0.9,
+  // the frame (README 10.11), first guesses from the prototype: how worn it is, [level, 0 new to 1] with the levels between mixed;
+  // the storm's fronts between which its dust settles on the frame; its painting's pixels for each CSS pixel at most, and how long it
+  // may paint in one frame of play, and of a start screen or a vision card (milliseconds); seconds a new level's frame takes to
+  // fade in, and the corner stars to turn once
+  frameWear:[[1, 0], [3, 0.25], [5, 0.5], [10, 0.9]], frameDust:[40, 240], frameRes:2, framePaint:[3, 10], frameFade:0.6, starTurn:1.4,
   // buttons on screen for the water, the device, Ride and Dismount (levels-spec.md 2.11), radius in CSS pixels
   btnR:28, btnGap:14,   // btnGap: CSS pixels between the buttons, and from the screen's right and bottom edges
   // joystick, in CSS pixels: full speed at joyR; nothing within joyDead; joyCurve > 1 gives more room for slow, quiet walking
