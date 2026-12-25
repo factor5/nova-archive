@@ -1,0 +1,1545 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE, throwaway (branch prototype/spice-run-stillsuit, never merged): how should Spice Run's player look (README 10.5)?
+     Built from prototype-stillsuit.src.js, where the question, the variants and what is the game's own code are written down. -->
+<html lang="en"><head><meta charset="utf-8"><title>Spice Run player prototype</title>
+<meta name="claude:search" content="A throwaway prototype comparing looks for the player of a desert game: a walker in a grey stillsuit with charcoal plates, seen from above, at a slant or almost from the side, beside the hooded figure of today. Compare them close up walking and running, or drag to walk on the sand by day and at night.">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>
+  :root{color-scheme:dark}
+  html,body{margin:0;height:100%;background:#1a120b;color:#f4ecda;font:14px sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+  #bar{position:fixed;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:6px;padding:6px;background:#2b1c10;z-index:2}
+  #bar button{font:14px sans-serif;background:#3a2716;color:#f4ecda;border:1px solid #6e5236;border-radius:6px;padding:0 10px;min-height:44px}
+  #bar button.on,#view{border-color:#ffc478!important;color:#ffd890!important}
+  #bar [hidden]{display:none}
+  #info{flex-basis:100%;color:#e6d6b8;padding:2px;min-height:2.6em;line-height:1.3}
+  #sw{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:#f4ecda;color:#2b1c10;border-radius:999px;padding:4px;box-shadow:0 2px 10px #0008;z-index:3;font:bold 14px sans-serif}
+  #sw button{border:0;background:#2b1c10;color:#fff;border-radius:999px;width:44px;height:44px;font-size:20px}
+  #sw span{min-width:130px;text-align:center}
+  canvas{display:block;position:fixed;left:0;width:100vw}
+</style></head><body>
+<div id="bar"><button id="view"></button><button id="time"></button><button id="lv"></button><button id="gait"></button><button id="size"></button><button id="circle">Catch circle</button><div id="info"></div></div>
+<div id="sw"><button id="prev" aria-label="Previous figure">‹</button><span id="lab"></span><button id="fwd" aria-label="Next figure">›</button></div>
+<canvas id="c"></canvas><script>
+(() => {
+  // games/dune/scenes/look.js
+  var rgb = (r, g, b) => r << 16 | g << 8 | b;
+  var COL = {
+    ink: rgb(43, 28, 16),
+    meter: rgb(60, 40, 22),
+    quiet: rgb(244, 236, 218),
+    gold: rgb(255, 196, 120),
+    // the sand's lit and shaded sides are worked out from the level's colour (SAND below, scenes/light.js) toward these: a pale
+    // sunlit cream, a deep warm brown and a touch of cool violet in the shade; the details painted into it (README 10.7, idea 80):
+    // bones a little paler than the sand, half-buried machinery (rusty iron, its dark shade and a bolt) and dry plants darker
+    sandLight: rgb(255, 246, 228),
+    sandDeep: rgb(70, 36, 24),
+    sandCool: rgb(80, 60, 90),
+    bone: rgb(255, 255, 250),
+    rust: rgb(128, 96, 78),
+    rustShade: rgb(54, 40, 34),
+    bolt: rgb(70, 56, 48),
+    stem: rgb(60, 40, 26),
+    // the storm (README 10.7, build 3): its dust is the level's sand mixed toward a dark brown, darker still at the back, paler in
+    // front, and toward stormNight at night; the lightning in it; its shadow on the sand ahead and a surge's tint (both multiplied)
+    stormDust: rgb(74, 48, 32),
+    stormDeep: rgb(34, 22, 16),
+    stormPale: rgb(250, 232, 206),
+    stormNight: rgb(20, 20, 40),
+    flash: rgb(235, 236, 255),
+    stormShade: rgb(150, 118, 104),
+    surge: rgb(255, 192, 150),
+    grain: rgb(255, 250, 240),
+    // night: the worm's rings turn pale, the HUD text turns light (the sand itself is tinted by the light, DUSK below)
+    ringNight: rgb(236, 222, 190),
+    hudNight: rgb(244, 236, 218),
+    // rocks (README 10.7, sandstone ledges): cool grey stone, its lit top, its middle and its dark side, so they stay clearly unlike
+    // every sand colour (the light tints them as it tints the sand), and the shade the side wall's layers darken toward
+    stoneLit: rgb(184, 180, 176),
+    stone: rgb(128, 124, 122),
+    stoneDark: rgb(62, 60, 64),
+    stoneDeep: rgb(40, 36, 40),
+    // the glints on the night sand (README 10.7, idea 87), brighter than the moonlight (moon, below)
+    glint: rgb(230, 236, 255),
+    // water: a clear blue with a pale rim, bright against the sand by day and at night
+    water: rgb(58, 132, 200),
+    waterHi: rgb(196, 230, 255),
+    wet: rgb(96, 78, 58),
+    // the device: dark iron with a pale steel cap and glint, unlike rock, sand, spice and water by day and at night
+    iron: rgb(52, 54, 66),
+    steel: rgb(214, 222, 236),
+    btn: rgb(40, 24, 12),
+    // visions: an amber haze at the screen's edges; each worm's route in its own shade (gold, then rose), with a dark rim for the day sand
+    haze: rgb(236, 150, 48),
+    vision: [rgb(255, 206, 96), rgb(255, 150, 186)],
+    // the player, a hooded walker (README 10.5): a dusty grey-tan cloak by day, its shade, its lit side, the darker hem, the face's
+    // opening; at night (the *Night colours) cooler and darker, a moonlit blue-grey with a pale moonlight edge (moon)
+    cloak: rgb(176, 168, 156),
+    cloakShade: rgb(92, 84, 76),
+    cloakLit: rgb(220, 214, 204),
+    hem: rgb(138, 128, 116),
+    face: rgb(34, 26, 20),
+    cloakNight: rgb(112, 116, 142),
+    cloakShadeNight: rgb(46, 46, 68),
+    cloakLitNight: rgb(178, 188, 216),
+    hemNight: rgb(84, 86, 112),
+    faceNight: rgb(20, 18, 32),
+    moon: rgb(206, 220, 255),
+    // footprints and the puffs of sand kicked up at a run take the sand's own colours from the light (scenes/light.js); puffHi: the
+    // lit side of a puff; the figure's shadow cast on the sand
+    puffHi: rgb(255, 255, 255),
+    figShadow: rgb(20, 10, 4),
+    // the worm (README 10.6, 10.8): its body lit and in shade, a pale dusty yellow ochre by day and a moonlit blue-grey at night; the
+    // brown head on the Ride and Dismount buttons (wormButton), dark inside its gold rim; what its head is multiplied by while it hunts (darker); the mouth, the glow
+    // inside it while it hunts, the teeth (the sand it banks up and throws takes the sand's colours from the light), and the hump's
+    // lit side by day
+    wormLit: rgb(214, 186, 128),
+    wormShade: rgb(118, 94, 60),
+    wormLitNight: rgb(132, 128, 162),
+    wormShadeNight: rgb(34, 32, 52),
+    wormButton: rgb(92, 60, 34),
+    wormHuntTint: rgb(172, 162, 165),
+    mouth: rgb(30, 16, 10),
+    glow: rgb(255, 120, 30),
+    tooth: rgb(238, 226, 200),
+    humpHi: rgb(255, 245, 225)
+  };
+  var SPICE = {
+    piece: [rgb(122, 44, 76), rgb(206, 100, 104), rgb(255, 214, 170)],
+    rich: [rgb(140, 48, 88), rgb(236, 126, 112), rgb(255, 232, 194)],
+    stain: rgb(104, 44, 60),
+    patch: [rgb(166, 82, 98), rgb(222, 142, 122)],
+    halo: rgb(255, 238, 214),
+    warm: rgb(255, 128, 120),
+    dust: rgb(206, 112, 110),
+    dustPale: rgb(246, 172, 144),
+    nightDust: rgb(30, 24, 48),
+    spark: rgb(255, 222, 176),
+    leftDay: rgb(126, 30, 66),
+    leftNight: rgb(255, 192, 160)
+  };
+  var SAND = [[1, rgb(228, 198, 142)], [4, rgb(224, 180, 116)], [7, rgb(220, 162, 96)], [10, rgb(214, 142, 80)]];
+  var DUSK = [rgb(255, 255, 255), rgb(255, 176, 118), rgb(178, 128, 186), rgb(80, 86, 142)];
+  function looks(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = a + 1831565813 >>> 0;
+      let t2 = a;
+      t2 = Math.imul(t2 ^ t2 >>> 15, t2 | 1);
+      t2 ^= t2 + Math.imul(t2 ^ t2 >>> 7, t2 | 61);
+      return ((t2 ^ t2 >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function mix(a, b, f) {
+    if (f <= 0) return a;
+    if (f >= 1) return b;
+    const ch2 = (c, s) => c >> s & 255, m = (s) => Math.round(ch2(a, s) + (ch2(b, s) - ch2(a, s)) * f);
+    return rgb(m(16), m(8), m(0));
+  }
+
+  // games/dune/scenes/light.js
+  var clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  var smooth = (a, b, x) => {
+    const f = clamp((x - a) / (b - a));
+    return f * f * (3 - 2 * f);
+  };
+  var WHITE = 16777215;
+  var ch = (c, s) => c >> s & 255;
+  function inLight(c, t2) {
+    const m = (s) => Math.round(ch(c, s) * ch(t2, s) / 255);
+    return m(16) << 16 | m(8) << 8 | m(0);
+  }
+  function sandPalette(level) {
+    const lv = clamp(level, SAND[0][0], SAND[SAND.length - 1][0]);
+    let base = SAND[0][1];
+    for (let i = 1; i < SAND.length; i++) {
+      const [l0, c0] = SAND[i - 1], [l1, c1] = SAND[i];
+      if (lv <= l1) {
+        base = mix(c0, c1, (lv - l0) / (l1 - l0));
+        break;
+      }
+    }
+    return { base, lit: mix(base, COL.sandLight, 0.5), shade: mix(mix(base, COL.sandDeep, 0.5), COL.sandCool, 0.12) };
+  }
+  function duskTint(p) {
+    const f = clamp(p) * (DUSK.length - 1), i = Math.min(DUSK.length - 2, Math.floor(f));
+    return mix(DUSK[i], DUSK[i + 1], f - i);
+  }
+  function lightAt(level, p, gale, L, front = 0) {
+    const cast = mix(WHITE, COL.surge, L.surgeTint * clamp(gale)), near = clamp((front - L.shadeFront[0]) / (L.shadeFront[1] - L.shadeFront[0]));
+    const shadeA = (L.shadeA[0] + (L.shadeA[1] - L.shadeA[0]) * near) * clamp(front / 60);
+    const pal = sandPalette(level), tint = inLight(duskTint(p), cast), n = Math.hypot(L.windLean, 1), dark = smooth(L.duskDark, 1, p);
+    return {
+      level,
+      pal,
+      p,
+      tint,
+      dark,
+      cast,
+      shade: { y: front, reach: L.shadeReach, color: mix(WHITE, COL.stormShade, shadeA) },
+      shadow: { len: 1 - (1 - L.shadowNight) * dark, soft: 1 + (L.shadowSoft - 1) * dark, alpha: 1 - L.shadowFaint * dark },
+      sand: { ground: inLight(pal.base, tint), lit: inLight(pal.lit, tint), shade: inLight(pal.shade, tint) },
+      wind: { x: L.windLean / n, y: 1 / n, strength: L.windCalm + (1 - L.windCalm) * clamp(gale) }
+    };
+  }
+  function lightLook(L) {
+    let t2 = null, p = 0, drift = 0;
+    return {
+      /* s: the state; night: whether its level is played at night; gale and front: the storm's (storm.js); still: reduced motion. */
+      update(s, night, gale, still, front = 0) {
+        const want = night ? 1 : 0, fresh2 = t2 === null || s.t < t2, dt = fresh2 ? 0 : s.t - t2;
+        if (fresh2) {
+          p = 0;
+          drift = 0;
+        }
+        t2 = s.t;
+        p = still ? want : want > p ? Math.min(want, p + dt / L.nightFade) : Math.max(want, p - dt / L.nightFade);
+        const li = lightAt(s.level, p, gale, L, front);
+        if (!still) drift += (L.driftCalm + L.driftWind * li.wind.strength) * dt;
+        li.drift = drift;
+        return li;
+      }
+    };
+  }
+
+  // games/dune/scenes/sand.js
+  var TAU = Math.PI * 2;
+  var clamp2 = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  var smooth2 = (a, b, x) => {
+    const f = clamp2((x - a) / (b - a));
+    return f * f * (3 - 2 * f);
+  };
+  var rgba = (c, a = 1) => `rgba(${c >> 16 & 255},${c >> 8 & 255},${c & 255},${a})`;
+  function hash(i, j, s) {
+    let h = Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(s, 982451653) | 0;
+    h = Math.imul(h ^ h >>> 13, 1274126177);
+    return ((h ^ h >>> 16) >>> 0) / 4294967296;
+  }
+  function vnoise(x, y, s) {
+    const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+    const a = hash(i, j, s), b = hash(i + 1, j, s), c = hash(i, j + 1, s), d = hash(i + 1, j + 1, s);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  }
+  function fbm(x, y, s, o) {
+    let t2 = 0, a = 0.5, f = 1, n = 0;
+    for (let k = 0; k < o; k++) {
+      t2 += a * vnoise(x * f, y * f, s + k * 17);
+      n += a;
+      a *= 0.5;
+      f *= 2;
+    }
+    return t2 / n;
+  }
+  var levelSeed = (seed, level, salt) => (seed ^ Math.imul(level + 1, 668265263) ^ salt) >>> 0;
+  function sandDetails(seed, level, rocks, w, h, L) {
+    const R = looks(levelSeed(seed, level, 1540483477)), rnd = (a, b) => a + R() * (b - a), out = [];
+    const [lo, hi] = L.sandDetails, n = lo + Math.floor(R() * (hi - lo + 1)) + Math.floor(level / 4);
+    for (let tries = 0; out.length < n && tries < 300; tries++) {
+      const x = rnd(20, w - 20), y = rnd(30, h - 20), u = R(), a = rnd(0, TAU), s = rnd(0.8, 1.3), ds = Math.floor(R() * 1e9);
+      if (rocks.some((o) => Math.hypot(o.x - x, o.y - y) < o.r + 22)) continue;
+      out.push({ x, y, kind: u < 0.25 + 0.015 * level ? "bones" : u < 0.6 ? "machine" : "plant", a, s, seed: ds });
+    }
+    return out;
+  }
+  function sandGlints(seed, level, rocks, w, h, L) {
+    const R = looks(levelSeed(seed, level, 461845907)), out = [];
+    for (let tries = 0; out.length < L.glints && tries < L.glints * 4; tries++) {
+      const x = 4 + R() * (w - 8), y = 4 + R() * (h - 8), sz = 0.6 + R() * 0.7;
+      if (!rocks.some((o) => Math.hypot(o.x - x, o.y - y) < o.r + 4)) out.push({ x, y, s: sz });
+    }
+    return out;
+  }
+  function canvas(w, h) {
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.ceil(w));
+    c.height = Math.max(1, Math.ceil(h));
+    return c;
+  }
+  var SUN = (() => {
+    const v = [-0.55, -0.7, 0.45], n = Math.hypot(...v);
+    return v.map((c) => c / n);
+  })();
+  function paintSand(ctx2, { w, h, m, k, pal, seed, level, details, moon, glints, L }) {
+    const s0 = levelSeed(seed, level, 1759714724), cell = 2, gw = Math.ceil((w + 2 * m) / cell) + 3, gh = Math.ceil((h + 2 * m) / cell) + 3;
+    const height = (x, y) => 7 * fbm(x / 170, y / 170, s0, 3) + 1.6 * fbm(x / 26, y / 26, s0 + 4, 2);
+    const Hf = new Float32Array(gw * gh);
+    for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) Hf[j * gw + i] = height((i - 1) * cell - m, (j - 1) * cell - m);
+    const small = canvas(gw - 2, gh - 2), sx = small.getContext("2d"), im = sx.createImageData(gw - 2, gh - 2), cm = moon ? sx.createImageData(gw - 2, gh - 2) : null;
+    const c3 = (c) => [c >> 16 & 255, c >> 8 & 255, c & 255], B = c3(pal.base), Li = c3(pal.lit), Sh = c3(pal.shade);
+    const lerp = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+    for (let j = 1; j < gh - 1; j++) for (let i = 1; i < gw - 1; i++) {
+      const dx = (Hf[j * gw + i + 1] - Hf[j * gw + i - 1]) / (2 * cell), dy = (Hf[(j + 1) * gw + i] - Hf[(j - 1) * gw + i]) / (2 * cell);
+      const d = (-dx * SUN[0] - dy * SUN[1] + SUN[2]) / Math.hypot(dx, dy, 1), v = clamp2(0.5 + (d - SUN[2]) * L.sandRelief, 0.12, 1);
+      const X = (i - 1) * cell - m, Y = (j - 1) * cell - m, p = fbm(X / 70, Y / 70, s0 + 11, 3);
+      let col = v < 0.5 ? lerp(Sh, B, v / 0.5) : lerp(B, Li, (v - 0.5) / 0.5);
+      col = p > 0.5 ? lerp(col, Li, (p - 0.5) * 0.9) : lerp(col, Sh, (0.5 - p) * 0.7);
+      const edge = 1 - L.sandEdge * smooth2(L.sandEdgeIn, 0, Math.min(X, w - X, h - Y));
+      const o = ((j - 1) * (gw - 2) + (i - 1)) * 4;
+      im.data[o] = col[0] * edge;
+      im.data[o + 1] = col[1] * edge;
+      im.data[o + 2] = col[2] * edge;
+      im.data[o + 3] = 255;
+      if (cm) {
+        cm.data[o] = COL.moon >> 16 & 255;
+        cm.data[o + 1] = COL.moon >> 8 & 255;
+        cm.data[o + 2] = COL.moon & 255;
+        cm.data[o + 3] = 255 * L.moonCrestA * smooth2(L.moonCrest, 1, v);
+      }
+    }
+    if (moon) paintMoon(moon, cm, glints, { w, h, m, k, cell, gw, gh }, L);
+    sx.putImageData(im, 0, 0);
+    ctx2.save();
+    ctx2.setTransform(k, 0, 0, k, k * m, k * m);
+    ctx2.imageSmoothingEnabled = true;
+    ctx2.imageSmoothingQuality = "high";
+    ctx2.drawImage(small, -m - cell / 2, -m - cell / 2, (gw - 2) * cell, (gh - 2) * cell);
+    ctx2.setTransform(1, 0, 0, 1, 0, 0);
+    ctx2.globalCompositeOperation = "overlay";
+    ctx2.globalAlpha = L.sandGrain;
+    ctx2.fillStyle = ctx2.createPattern(grainTile(), "repeat");
+    ctx2.fillRect(0, 0, ctx2.canvas.width, ctx2.canvas.height);
+    ctx2.restore();
+    paintDetails(ctx2, details, pal, { w, h, m, k });
+  }
+  function paintMoon(ctx2, cm, glints, { w, h, m, k, cell, gw, gh }, L) {
+    const small = canvas(gw - 2, gh - 2);
+    small.getContext("2d").putImageData(cm, 0, 0);
+    ctx2.save();
+    ctx2.setTransform(k, 0, 0, k, k * m, k * m);
+    ctx2.imageSmoothingEnabled = true;
+    ctx2.imageSmoothingQuality = "high";
+    ctx2.drawImage(small, -m - cell / 2, -m - cell / 2, (gw - 2) * cell, (gh - 2) * cell);
+    for (const p of glints) {
+      const r = 2.6 * p.s, g = ctx2.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+      g.addColorStop(0, rgba(COL.glint, L.glintA));
+      g.addColorStop(0.3, rgba(COL.moon, L.glintA / 3));
+      g.addColorStop(1, rgba(COL.moon, 0));
+      ctx2.fillStyle = g;
+      ctx2.fillRect(p.x - r, p.y - r, 2 * r, 2 * r);
+    }
+    ctx2.restore();
+  }
+  var grain = null;
+  function grainTile() {
+    if (grain) return grain;
+    const c = canvas(128, 128), x = c.getContext("2d"), d = x.createImageData(128, 128), R = looks(7);
+    for (let i = 0; i < d.data.length; i += 4) {
+      const v = 104 + R() * 48;
+      d.data[i] = d.data[i + 1] = d.data[i + 2] = v;
+      d.data[i + 3] = 255;
+    }
+    x.putImageData(d, 0, 0);
+    return grain = c;
+  }
+  function paintDetails(ctx2, details, pal, { w, h, m, k }) {
+    const q = Math.max(0.5, k / 3.2), c = canvas((w + 2 * m) * q, (h + 2 * m) * q), x = c.getContext("2d");
+    x.setTransform(q, 0, 0, q, q * m, q * m);
+    x.lineCap = x.lineJoin = "round";
+    const bone = rgba(mix(pal.lit, COL.bone, 0.4), 0.3), stem = rgba(mix(pal.shade, COL.stem, 0.5), 0.5);
+    for (const d of details) {
+      const R = looks(d.seed), rnd = (a, b) => a + R() * (b - a);
+      x.save();
+      x.translate(d.x, d.y);
+      x.rotate(d.a);
+      x.scale(d.s, d.s);
+      if (d.kind === "bones") {
+        x.strokeStyle = bone;
+        x.fillStyle = bone;
+        x.lineWidth = 2;
+        x.beginPath();
+        x.moveTo(-12, 0);
+        x.quadraticCurveTo(0, -2, 12, 0);
+        x.stroke();
+        for (let r = -2; r <= 2; r++) for (const sg of [-1, 1]) {
+          x.beginPath();
+          x.moveTo(r * 4, -0.5);
+          x.quadraticCurveTo(r * 4 + 2, sg * 5, r * 4 - 1, sg * rnd(7, 9));
+          x.stroke();
+        }
+        x.beginPath();
+        x.ellipse(15, 0, 3.5, 2.6, 0, 0, TAU);
+        x.fill();
+      } else if (d.kind === "machine") {
+        const g = x.createLinearGradient(-8, -6, 8, 6);
+        g.addColorStop(0, rgba(COL.rust, 0.5));
+        g.addColorStop(1, rgba(COL.rustShade, 0.5));
+        x.fillStyle = g;
+        x.beginPath();
+        x.rect(-9, -5, 18, 10);
+        x.fill();
+        x.fillStyle = rgba(COL.bolt, 0.45);
+        x.beginPath();
+        x.arc(4, -1, 2.5, 0, TAU);
+        x.fill();
+        const s = x.createRadialGradient(-6, 4, 0, -6, 4, 12);
+        s.addColorStop(0, rgba(pal.lit, 0.95));
+        s.addColorStop(0.6, rgba(pal.base, 0.6));
+        s.addColorStop(1, rgba(pal.base, 0));
+        x.fillStyle = s;
+        x.fillRect(-20, -10, 30, 25);
+      } else {
+        x.strokeStyle = stem;
+        x.lineWidth = 1.1;
+        const lean = rnd(-0.6, 0.6);
+        for (let r = 0; r < 7; r++) {
+          const a = -Math.PI / 2 + lean + (r - 3) * 0.32 + rnd(-0.1, 0.1), l = rnd(4, 7.5);
+          x.beginPath();
+          x.moveTo(0, 0);
+          x.quadraticCurveTo(Math.cos(a) * l * 0.5, Math.sin(a) * l * 0.5, Math.cos(a + lean * 0.6) * l, Math.sin(a + lean * 0.6) * l);
+          x.stroke();
+        }
+      }
+      x.restore();
+    }
+    ctx2.save();
+    ctx2.setTransform(1, 0, 0, 1, 0, 0);
+    ctx2.imageSmoothingEnabled = true;
+    ctx2.imageSmoothingQuality = "high";
+    ctx2.drawImage(c, 0, 0, ctx2.canvas.width, ctx2.canvas.height);
+    ctx2.restore();
+  }
+
+  // games/dune/scenes/rocks.js
+  var TAU2 = Math.PI * 2;
+  var rgba2 = (c, a = 1) => `rgba(${c >> 16 & 255},${c >> 8 & 255},${c & 255},${a})`;
+  var tone = (c, d) => {
+    const f = (v) => Math.max(0, Math.min(255, v + d));
+    return f(c >> 16 & 255) << 16 | f(c >> 8 & 255) << 8 | f(c & 255);
+  };
+  var ROCK_BOX = 4;
+  var rockSeed = (seed, level, i) => (seed ^ Math.imul(level + 1, 2654435761) ^ Math.imul(i + 1, 2246822519)) >>> 0;
+  function rockOutline(seed, level, i, r) {
+    const R = looks(rockSeed(seed, level, i)), rnd = (a, b) => a + R() * (b - a), m = 8 + Math.floor(R() * 3), a0 = R() * TAU2;
+    return Array.from({ length: m }, (_, k) => {
+      const a = a0 + k / m * TAU2 + rnd(-0.2, 0.2), f = rnd(0.88, 1.06) * 0.8;
+      return { x: Math.cos(a) * r * f, y: Math.sin(a) * r * f };
+    });
+  }
+  function trace(x, pts, rr, dx = 0, dy = 0) {
+    const n = pts.length;
+    x.beginPath();
+    x.moveTo((pts[n - 1].x + pts[0].x) / 2 + dx, (pts[n - 1].y + pts[0].y) / 2 + dy);
+    for (let i = 0; i < n; i++) {
+      const a = pts[i], b = pts[(i + 1) % n];
+      x.arcTo(a.x + dx, a.y + dy, b.x + dx, b.y + dy, rr);
+    }
+    x.closePath();
+  }
+  function paintRock({ img, shadow, rim: rim2 }, o, { seed, level, i, k, pal, L }) {
+    const r = o.r, c0 = r * ROCK_BOX / 2, pts = rockOutline(seed, level, i, r), R = looks(rockSeed(seed, level, i) + 3);
+    const hgt = r * 0.32, ox = -hgt * 0.45 / 2, oy = -hgt / 2;
+    const rnd = (a, b) => a + R() * (b - a), shape2 = (x, dx, dy) => trace(x, pts, 6, dx + ox, dy + oy);
+    for (const x of [img, shadow, rim2]) {
+      x.setTransform(k, 0, 0, k, k * c0, k * c0);
+      x.lineJoin = "round";
+    }
+    for (let n = 0; n < 18; n++) {
+      const a = rnd(0, TAU2), d = r * (0.95 + Math.pow(R(), 1.6) * 0.8), px = Math.cos(a) * d, py = Math.sin(a) * d, pr = rnd(0.9, 2.4), tn = rnd(-14, 14);
+      img.fillStyle = rgba2(COL.figShadow, 0.16);
+      img.beginPath();
+      img.ellipse(px + pr * 0.5, py + pr * 0.6, pr, pr * 0.8, 0, 0, TAU2);
+      img.fill();
+      const g2 = img.createRadialGradient(px - pr * 0.4, py - pr * 0.4, 0, px, py, pr);
+      g2.addColorStop(0, rgba2(tone(COL.stoneLit, tn)));
+      g2.addColorStop(1, rgba2(tone(COL.stone, tn - 20)));
+      img.fillStyle = g2;
+      img.beginPath();
+      img.arc(px, py, pr, 0, TAU2);
+      img.fill();
+    }
+    const dg = img.createRadialGradient(-r * 0.25, -r * 0.92, 0, 0, -r * 0.78, r * 0.85);
+    dg.addColorStop(0, rgba2(pal.lit, 0.9));
+    dg.addColorStop(0.55, rgba2(pal.base, 0.55));
+    dg.addColorStop(1, rgba2(pal.base, 0));
+    img.fillStyle = dg;
+    img.beginPath();
+    img.ellipse(0, -r * 0.78, r, r * 0.5, 0, 0, TAU2);
+    img.fill();
+    for (let s = hgt; s > 0; s -= 0.25) {
+      const band = 0.5 + 0.5 * Math.sin(s * 0.9), t2 = s / hgt;
+      img.fillStyle = rgba2(mix(mix(COL.stoneDark, COL.stone, 0.4 + 0.07 * band), COL.stoneDeep, 0.3 * (1 - t2)));
+      shape2(img, s * 0.45, s);
+      img.fill();
+    }
+    img.save();
+    shape2(img, 0, 0);
+    img.clip();
+    const g = img.createLinearGradient(-r, -r, r * 0.8, r * 0.8);
+    g.addColorStop(0, rgba2(COL.stoneLit));
+    g.addColorStop(1, rgba2(mix(COL.stone, COL.stoneLit, 0.25)));
+    img.fillStyle = g;
+    img.fillRect(-r * 1.2, -r * 1.2, r * 2.4, r * 2.4);
+    for (let n = 0; n < 46; n++) {
+      const px = (R() - 0.5) * 2 * r, py = (R() - 0.5) * 2 * r, pr = 1 + R() * 3, c = R() < 0.5 ? COL.stoneLit : COL.stoneDeep;
+      const f = img.createRadialGradient(px, py, 0, px, py, pr);
+      f.addColorStop(0, rgba2(c, c === COL.stoneLit ? 0.22 : 0.16));
+      f.addColorStop(1, rgba2(c, 0));
+      img.fillStyle = f;
+      img.fillRect(px - pr, py - pr, 2 * pr, 2 * pr);
+    }
+    img.restore();
+    const far = r * ROCK_BOX * 2;
+    shadow.save();
+    shadow.shadowColor = "#000";
+    shadow.shadowBlur = r * L.rockBlur * k;
+    shadow.shadowOffsetX = far * k;
+    shadow.fillStyle = "#000";
+    shape2(shadow, r * 0.14 - far, r * 0.3);
+    shadow.fill();
+    shadow.restore();
+    rim2.fillStyle = rgba2(COL.moon);
+    shape2(rim2, 0, 0);
+    rim2.fill();
+    rim2.globalCompositeOperation = "destination-out";
+    rim2.globalAlpha = 0.42;
+    const step = Math.max(1, r / 30);
+    for (const d of [1, 1.8, 2.7, 3.8]) {
+      shape2(rim2, d * 0.8 * step, d * step);
+      rim2.fill();
+    }
+    rim2.globalCompositeOperation = "source-over";
+    rim2.globalAlpha = 1;
+  }
+
+  // games/dune/scenes/figure.js
+  var TAU3 = Math.PI * 2;
+  var LIGHT = { x: -0.6, y: -0.8 };
+  var FIG_BOX = 56;
+  var ang = (a) => ((a + Math.PI) % TAU3 + TAU3) % TAU3 - Math.PI;
+  function walker() {
+    return { a: -Math.PI / 2, x: null, y: null, t: null, w: 0, h: 0, level: 0, dist: 0, side: 1, sp: 0, steps: 0, prints: [], puffs: [] };
+  }
+  function track(k, s, L, rnd, still) {
+    const P = s.player, t2 = s.t, C2 = s.tuning;
+    if (k.t === null || t2 < k.t) Object.assign(k, walker(), { t: t2, x: P.x, y: P.y, w: s.w, h: s.h, level: s.level });
+    if (k.level !== s.level) {
+      k.level = s.level;
+      k.prints.length = k.puffs.length = 0;
+      k.dist = 0;
+    }
+    if (k.w !== s.w || k.h !== s.h) {
+      const sx = s.w / k.w, sy = s.h / k.h;
+      for (const p of [...k.prints, ...k.puffs]) {
+        p.x *= sx;
+        p.y *= sy;
+      }
+      k.x *= sx;
+      k.y *= sy;
+      k.w = s.w;
+      k.h = s.h;
+    }
+    const dt = t2 - k.t;
+    k.t = t2;
+    k.prints = k.prints.filter((p) => t2 - p.t0 < L.printFade);
+    k.puffs = k.puffs.filter((p) => t2 - p.t0 < p.life);
+    if (dt <= 0) return k;
+    const dx = P.x - k.x, dy = P.y - k.y, moved = Math.hypot(dx, dy);
+    k.x = P.x;
+    k.y = P.y;
+    const speed = moved / dt, turn = (want) => {
+      k.a += ang(want - k.a) * (1 - Math.exp(-dt / L.turn));
+      k.a = ang(k.a);
+    };
+    k.sp = Math.min(1, speed / C2.maxSpeed);
+    if (s.ride) {
+      const w = s.worms[s.ride.worm];
+      if (w) turn(w.dir);
+      k.dist = 0;
+      return k;
+    }
+    if (moved > C2.maxSpeed * dt * 1.5 + 1) {
+      k.dist = 0;
+      return k;
+    }
+    if (moved < 1e-6) return k;
+    const run = speed > C2.quietBelow * C2.maxSpeed + 1e-6;
+    turn(Math.atan2(dy, dx));
+    k.dist += moved;
+    if (k.dist < (run ? L.strideRun : L.strideWalk)) return k;
+    k.dist = 0;
+    k.side = -k.side;
+    k.steps++;
+    const a = Math.atan2(dy, dx), f = L.figSize, x = P.x - Math.sin(a) * 2.2 * f * k.side, y = P.y + Math.cos(a) * 2.2 * f * k.side;
+    k.prints.push({ x, y, a, run, t0: t2, spray: run ? Array.from({ length: 3 }, () => [-3.5 - rnd() * 3, (rnd() - 0.5) * 3, 0.35 + rnd() * 0.35]) : [] });
+    if (run && !still) for (let i = 0; i < 4; i++) {
+      const q = (rnd() - 0.5) * 2;
+      const [back, out] = L.puffSpeed;
+      k.puffs.push({
+        x,
+        y,
+        vx: -Math.cos(a) * back - Math.sin(a) * q * out,
+        vy: -Math.sin(a) * back + Math.cos(a) * q * out,
+        t0: t2,
+        life: L.puffLife[0] + rnd() * (L.puffLife[1] - L.puffLife[0])
+      });
+    }
+    return k;
+  }
+  function ellipse(g, x, y, rx, ry, a, c, op) {
+    const pts = [], ca = Math.cos(a), sa = Math.sin(a);
+    for (let i = 0; i < 12; i++) {
+      const u = i / 12 * TAU3, px = Math.cos(u) * rx, py = Math.sin(u) * ry;
+      pts.push({ x: x + px * ca - py * sa, y: y + px * sa + py * ca });
+    }
+    g.fillStyle(c, op);
+    g.fillPoints(pts, true);
+  }
+  function drawPrints(g, k, t2, li, L) {
+    const dent = li.sand.shade, lip = li.sand.lit, f = L.figSize;
+    for (const p of k.prints) {
+      const op = Math.min(1, (1 - (t2 - p.t0) / L.printFade) * 1.6), ca = Math.cos(p.a), sa = Math.sin(p.a);
+      if (op <= 0) continue;
+      if (p.run) {
+        ellipse(g, p.x - 2.6 * f * ca, p.y - 2.6 * f * sa, 2.6 * f, 0.9 * f, p.a, dent, 0.28 * op);
+        g.fillStyle(lip, 0.7 * op);
+        for (const [dx, dy, r] of p.spray) g.fillCircle(p.x + (dx * ca - dy * sa) * f, p.y + (dx * sa + dy * ca) * f, r * f);
+      }
+      const rx = (p.run ? 2.1 : 1.6) * f, ry = (p.run ? 1.15 : 0.95) * f;
+      ellipse(g, p.x - LIGHT.x * 0.45 * f, p.y - LIGHT.y * 0.45 * f, rx, ry, p.a, lip, 0.75 * op);
+      ellipse(g, p.x + LIGHT.x * 0.25 * f, p.y + LIGHT.y * 0.25 * f, rx, ry, p.a, dent, 0.7 * op);
+    }
+  }
+  function drawPuffs(g, k, t2, li, L) {
+    const shade = li.sand.shade, c = mix(li.sand.ground, li.sand.lit, 0.6), hi = mix(c, COL.puffHi, 0.3), f = L.figSize;
+    for (const p of k.puffs) {
+      const q = (t2 - p.t0) / p.life;
+      if (q < 0 || q >= 1) continue;
+      const x = p.x + p.vx * q * p.life, y = p.y + p.vy * q * p.life, r = (1 + 3 * q) * f, op = 0.6 * (1 - q);
+      ellipse(g, x + 0.7 * f * li.shadow.len, y + f * li.shadow.len, r, r * 0.8, 0, shade, op * 0.45);
+      g.fillStyle(c, op * 0.45);
+      g.fillCircle(x, y, r);
+      g.fillStyle(hi, op * 0.7);
+      g.fillCircle(x - r * 0.2, y - r * 0.25, r * 0.55);
+    }
+  }
+  var rgba3 = (c, a = 1) => `rgba(${c >> 16 & 255},${c >> 8 & 255},${c & 255},${a})`;
+  function smooth3(ctx2, pts, ten) {
+    const n = pts.length, d = 6 / ten;
+    ctx2.beginPath();
+    ctx2.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 0; i < n; i++) {
+      const p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+      ctx2.bezierCurveTo(p1[0] + (p2[0] - p0[0]) / d, p1[1] + (p2[1] - p0[1]) / d, p2[0] - (p3[0] - p1[0]) / d, p2[1] - (p3[1] - p1[1]) / d, p2[0], p2[1]);
+    }
+    ctx2.closePath();
+  }
+  function lin(ctx2, x0, y0, x1, y1, stops) {
+    const g = ctx2.createLinearGradient(x0, y0, x1, y1);
+    for (const [o, c] of stops) g.addColorStop(o, c);
+    return g;
+  }
+  function rad(ctx2, x0, y0, r0, x1, y1, r1, stops) {
+    const g = ctx2.createRadialGradient(x0, y0, r0, x1, y1, r1);
+    for (const [o, c] of stops) g.addColorStop(o, c);
+    return g;
+  }
+  function shape(sp, t2, still) {
+    const Wd = 6.2, hr = 4.2, hx = 3.2, back = -11, point = 2.8;
+    const trail = 1 + 3.4 * sp, amp = still ? 0 : (0.15 + 1.5 * Math.pow(sp, 1.3)) * Math.min(1, sp * 6), fr = 7 + 9 * sp;
+    const side = [[4.6, 2.4], [2.6, 4.8], [-1.6, Wd], [-6.8, Wd - 0.4]], cloak = [[5.6, 0], ...side], n = 7;
+    for (let i = 0; i < n; i++) {
+      const u = i / (n - 1), y = (Wd - 1.8) * (1 - 2 * u), mid = 1 - Math.abs(1 - 2 * u);
+      cloak.push([
+        back - trail * (0.7 + 0.3 * mid) - point * mid + amp * 0.7 * Math.sin(t2 * fr * 1.3 + i * 0.7),
+        y + amp * Math.sin(t2 * fr + i * 1.1) * (0.4 + 0.6 * (1 - mid * 0.3))
+      ]);
+    }
+    cloak.push(...side.slice().reverse().map(([x, y]) => [x, -y]));
+    const hood = [];
+    for (let i = 0; i <= 10; i++) {
+      const a = -2.2 + 4.4 * i / 10;
+      hood.push([hx + Math.cos(a) * hr * 1.12, Math.sin(a) * hr * 0.92]);
+    }
+    hood.push([hx - hr - 3.2, 0]);
+    return { cloak, hood, hx, hr, Wd, back: back - trail };
+  }
+  function castShadow(ctx2, path, base, unit, off, blur, alpha) {
+    const far = 4e3;
+    ctx2.save();
+    ctx2.setTransform(unit, 0, 0, unit, base.x - far, base.y);
+    ctx2.rotate(base.a);
+    ctx2.shadowColor = rgba3(COL.figShadow, alpha);
+    ctx2.shadowBlur = blur * unit;
+    ctx2.shadowOffsetX = far + off.x * unit;
+    ctx2.shadowOffsetY = off.y * unit;
+    ctx2.fillStyle = "#000";
+    path();
+    ctx2.fill();
+    ctx2.restore();
+  }
+  function rim(ctx2, path, L, cl, w) {
+    ctx2.save();
+    path();
+    ctx2.clip();
+    path();
+    ctx2.strokeStyle = lin(ctx2, L.x * 10, L.y * 10, -L.x * 4, -L.y * 4, [[0, rgba3(cl.rim, cl.rimA)], [0.6, rgba3(cl.rim, cl.rimA * 0.4)], [1, rgba3(cl.rim, 0)]]);
+    ctx2.lineWidth = w * 2;
+    ctx2.stroke();
+    ctx2.restore();
+  }
+  function paintFigure(ctx2, { cx, cy, unit, a, sp, t: t2, dark, shadow = { len: 1, soft: 1, alpha: 1 }, still }) {
+    const g = shape(sp, t2, still), m = (d, n) => mix(COL[d], COL[n], dark);
+    const cl = {
+      cloak: m("cloak", "cloakNight"),
+      shade: m("cloakShade", "cloakShadeNight"),
+      lit: m("cloakLit", "cloakLitNight"),
+      hem: m("hem", "hemNight"),
+      face: m("face", "faceNight"),
+      rim: m("cloakLit", "moon"),
+      rimA: 0.55 + 0.35 * dark
+    };
+    const L = { x: LIGHT.x * Math.cos(-a) - LIGHT.y * Math.sin(-a), y: LIGHT.x * Math.sin(-a) + LIGHT.y * Math.cos(-a) };
+    const cloakPath = () => smooth3(ctx2, g.cloak, 0.55), hoodPath = () => smooth3(ctx2, g.hood, 0.55), base = { x: cx, y: cy, a };
+    const sA = 0.42 * shadow.alpha, sl = shadow.len, sb = 2.6 * shadow.soft;
+    castShadow(ctx2, cloakPath, base, unit, { x: 2 * sl, y: 2.8 * sl }, sb, sA);
+    castShadow(ctx2, hoodPath, base, unit, { x: 2.6 * sl, y: 3.64 * sl }, sb, sA * 0.7);
+    ctx2.save();
+    ctx2.setTransform(unit, 0, 0, unit, cx, cy);
+    ctx2.rotate(a);
+    const lit = rgba3(cl.lit), mid = rgba3(cl.cloak), dk = rgba3(mix(cl.cloak, cl.shade, 0.75));
+    cloakPath();
+    ctx2.fillStyle = lin(ctx2, L.x * 11, L.y * 11, -L.x * 11 - 3, -L.y * 11, [[0, lit], [0.42, mid], [1, dk]]);
+    ctx2.fill();
+    ctx2.save();
+    cloakPath();
+    ctx2.clip();
+    ctx2.fillStyle = lin(ctx2, -4, 0, g.back, 0, [[0, rgba3(cl.hem, 0)], [1, rgba3(cl.hem, 0.6)]]);
+    ctx2.fillRect(g.back - 3, -12, 12, 24);
+    for (const sd of [-1, 1]) for (const f of [0.35, 0.7]) {
+      const y0 = sd * g.Wd * f;
+      ctx2.beginPath();
+      ctx2.moveTo(0, y0 * 0.7);
+      ctx2.quadraticCurveTo(-5, y0 * 1.05, g.back + 1.5, y0 * 1.1);
+      ctx2.strokeStyle = rgba3(cl.shade, 0.16);
+      ctx2.lineWidth = 2;
+      ctx2.stroke();
+      ctx2.beginPath();
+      ctx2.moveTo(0.3, y0 * 0.7 - 0.6 * sd);
+      ctx2.quadraticCurveTo(-4.7, y0 * 1.05 - 0.6 * sd, g.back + 1.8, y0 * 1.1 - 0.6 * sd);
+      ctx2.strokeStyle = rgba3(cl.lit, 0.2);
+      ctx2.lineWidth = 1.2;
+      ctx2.stroke();
+    }
+    const sx = g.hx - L.x * 2.2, sy = -L.y * 2.2;
+    ctx2.fillStyle = rad(ctx2, sx, sy, 0, sx, sy, g.hr * 1.6, [[0, rgba3(cl.shade, 0.45)], [1, rgba3(cl.shade, 0)]]);
+    ctx2.fillRect(-12, -12, 24, 24);
+    ctx2.restore();
+    rim(ctx2, cloakPath, L, cl, 0.9);
+    hoodPath();
+    ctx2.fillStyle = rad(ctx2, g.hx + L.x * g.hr * 0.45, L.y * g.hr * 0.45, 0.3, g.hx, 0, g.hr * 1.5, [[0, lit], [0.45, mid], [1, dk]]);
+    ctx2.fill();
+    ctx2.save();
+    hoodPath();
+    ctx2.clip();
+    const fx = g.hx + g.hr * 0.66;
+    ctx2.fillStyle = rad(ctx2, fx + 0.6, 0, 0.2, fx + 0.2, 0, g.hr * 0.6, [[0, rgba3(cl.face, 0.855)], [0.7, rgba3(cl.face, 0.675)], [1, rgba3(cl.face, 0)]]);
+    ctx2.beginPath();
+    ctx2.ellipse(fx + 0.3, 0, g.hr * 0.42, g.hr * 0.6, 0, 0, TAU3);
+    ctx2.fill();
+    ctx2.beginPath();
+    ctx2.moveTo(g.hx - g.hr * 0.1, 0);
+    ctx2.lineTo(g.hx - g.hr - 2, 0);
+    ctx2.strokeStyle = rgba3(cl.shade, 0.35);
+    ctx2.lineWidth = 0.8;
+    ctx2.stroke();
+    ctx2.restore();
+    rim(ctx2, hoodPath, L, cl, 0.8);
+    ctx2.restore();
+  }
+
+  // games/dune/tuning.js
+  var C = {
+    nightFade: 1.5,
+    nightFaint: 0.55,
+    // night falls over 1.5 s at the start of a level; at night the sand round the worm, its bow wave and its mouth are drawn 55% fainter
+    // the light and the sand (README 10.7), first guesses from the author's prototype: how far into night's fade (through dusk) it
+    // counts as dark; the wind's strength when calm (it follows the storm's gale up to 1) and how far it leans sideways as it blows
+    // down the field; how fast the ripples drift (units per second, calm, and more at full wind); the sand texture's pixels per unit
+    // at most, how strongly the swells are lit and shaded, how much darker it is at the edges and over how many units, the grain's
+    // strength, the ripples' strength, and how many details (from, to; a few more deeper in)
+    duskDark: 0.45,
+    windCalm: 0.25,
+    windLean: 0.45,
+    driftCalm: 4,
+    driftWind: 10,
+    sandRes: 2,
+    sandRelief: 2,
+    sandEdge: 0.2,
+    sandEdgeIn: 70,
+    sandGrain: 0.22,
+    sandRipples: 0.12,
+    sandDetails: [6, 9],
+    // light on things (README 10.7, build 2), first guesses from the prototype: every shadow at night against the day's, its length,
+    // its blur and how much fainter; the moonlight on the crests (from how lit a slope is, the share that catches it, and how strong),
+    // how many glints on the night sand and how bright; a rock's shadow (its length as a share of its radius by day and at night,
+    // how dark by day), its blur (a share of its radius), and how strong its moonlit rim is
+    shadowNight: 0.42,
+    shadowSoft: 1.6,
+    shadowFaint: 0.33,
+    moonCrest: 0.68,
+    moonCrestA: 0.16,
+    glints: 40,
+    glintA: 0.75,
+    rockShadow: 0.75,
+    rockShadowNight: 0.14,
+    rockShadowA: 0.2,
+    rockBlur: 0.18,
+    rockRim: 0.75,
+    waveEvery: 1.6,
+    waveShow: 0.5,
+    // under the sand it is invisible but for a hump of sand above its head, every 1.6 s for 0.5 s (playtest Levels 5)
+    flaskR: 7,
+    // drawn size of the flask (it is picked up within pickup, like spice)
+    patchFade: 3,
+    // a rich patch's pieces fade out over their last 3 s
+    // spice (README 10.9), first guesses from the prototype: seconds between a piece's glints (from, to) and how long one lasts; how long a
+    // piece takes to show as it appears, and its puff; the sparkle where one was picked up, how many grains fly to the counter (a
+    // piece, a rich piece) and how long they take (from, to); the spice blow; how long a patch's stain takes to go once it is empty;
+    // the counter's pulse as one is left to gather
+    spiceGlintEvery: [3, 7.5],
+    spiceGlintLast: 0.55,
+    spiceGrow: 0.35,
+    spicePuffLast: 0.65,
+    sparkLast: 0.4,
+    flyGrains: [4, 6],
+    flyLast: [0.4, 0.62],
+    blowLast: 1.1,
+    stainOut: 0.5,
+    leftPulse: 0.4,
+    nearSpray: 0.5,
+    // seconds the spray of sand at the worm's head lasts after a near miss
+    visionDot: 9,
+    // units between the dots of a vision's route
+    // the worm's look (README 10.6), first guesses from the prototype: its body's segments, the units between them along its trail and
+    // the tail's thickness (a share of the head's); units between the trail's points; the crater's
+    // life and how long it takes to open; how long the head takes to rise out of it and sand pours off the back; how fast the body
+    // slides into the hole as it dives (times its speed) and how long the hole takes to close; how long the mouth stays shut on the device
+    wormSegs: 16,
+    wormGap: 5.5,
+    wormTail: 0.4,
+    trailStep: 3,
+    craterLife: 1.6,
+    craterOpen: 0.2,
+    emerge: 0.35,
+    pourFor: 0.9,
+    sweepSpeed: 2.6,
+    holeClose: 0.4,
+    mouthShut: 0.35,
+    // the worm in the sand (README 10.8), first guesses from the prototype: how far the trough behind its tail reaches; how far the banks'
+    // lit and darker sides are from the sand's colour (shares of the way to its lit and shaded sides); seconds between the rare arches
+    // of its back (from, to) and how long one takes to roll from the head to the tail
+    troughLen: 45,
+    bankLit: 0.14,
+    bankShade: 0.22,
+    archEvery: [9, 17],
+    archLast: 1.8,
+    wormPoolLo: 480,
+    wormPoolHi: 220,
+    // images for the worms under their rings and over them (two worms at most; past these a part is skipped)
+    shakeTime: 0.35,
+    shakePx: 8,
+    // the game-over shake: seconds, and its widest swing in CSS pixels
+    // the player's look (README 10.5), first guesses from the prototype: the figure's size (1 = about 24 units long, 12 wide), how
+    // fast it turns to face where it moves (seconds), the footprints' strides walking silently and running and how long they take to
+    // fade, the puffs' life (from, to) in seconds and their speed (units per second) back from the step and out to the sides
+    figSize: 1,
+    turn: 0.1,
+    strideWalk: 5.5,
+    strideRun: 12,
+    printFade: 2,
+    puffLife: [0.45, 0.65],
+    puffSpeed: [18, 14],
+    galeSettle: 0.6,
+    // seconds the storm's gale (its look and wind) takes to settle after a surge
+    // the storm and blown sand (README 10.7, build 3), first guesses from the prototype: how much faster the band's dust runs at full
+    // gale; how long the front takes to slide back when spice pushes it (the gust); lightning: seconds between flashes (from, to) in a
+    // lull and in a surge, how long one lasts, how far the front must be in, how far its light reaches in the band, how strong it is
+    // and how long after it the thunder comes (from, to)
+    dustGale: 1.6,
+    gustLast: 0.55,
+    flashLull: [7, 14],
+    flashSurge: [1.6, 3.6],
+    flashLast: 0.5,
+    flashFrom: 50,
+    flashReach: 170,
+    flashA: 0.7,
+    thunderDelay: [0.4, 1.2],
+    // how much darker the band's front is by day in a calm, and in a surge; the HUD's text turns light as the front passes these heights,
+    // once the dark back of the band lies under it
+    frontDark: [0.35, 0.55],
+    hudUnder: [70, 100],
+    // the storm's shadow on the sand ahead of it: how far it reaches, how dark it is with the front far off and close (between
+    // these two fronts); how strongly a surge tints the sand
+    shadeReach: 170,
+    shadeA: [0.3, 0.7],
+    shadeFront: [100, 320],
+    surgeTint: 0.6,
+    // blown grains: how many a second on a field of 360 x 640 (calm, more as the front nears between these two fronts, more at full
+    // gale), at most, the share thrown ahead of the front, their speed (calm, more at full gale, more ahead of the front), how many a gust
+    // blows back and how fast (from, to)
+    grainCalm: 8,
+    grainNear: 70,
+    grainFront: [120, 340],
+    grainGale: 260,
+    grainMax: 420,
+    grainAhead: 0.45,
+    grainSpeed: [40, 140, 60],
+    gustGrains: 70,
+    gustSpeed: [50, 110],
+    // dust devils: seconds between them (from, to), at most at once, their speed down the field (calm, more with the wind); how long
+    // what the storm takes needs to go under
+    devilEvery: [6, 12],
+    devilMax: 2,
+    devilSpeed: [14, 22],
+    buryLast: 0.9,
+    // buttons on screen for the water, the device, Ride and Dismount (levels-spec.md 2.11), radius in CSS pixels
+    btnR: 28,
+    btnGap: 14,
+    // btnGap: CSS pixels between the buttons, and from the screen's right and bottom edges
+    // joystick, in CSS pixels: full speed at joyR; nothing within joyDead; joyCurve > 1 gives more room for slow, quiet walking
+    joyR: 110,
+    joyDead: 8,
+    joyCurve: 1.6
+  };
+
+  // games/dune/sim/tuning.js
+  var tuning_default = {
+    side: 360,
+    playerR: 9,
+    maxSpeed: 140,
+    quietBelow: 0.35,
+    noiseUp: 2.5,
+    noiseDown: 0.6,
+    hearAt: 0.3,
+    wormR: 13,
+    wormRoam: 35,
+    wormHunt: 58,
+    wormHuntLoud: 47,
+    wormTurn: 2.2,
+    wormStartAway: 140,
+    // the worm surfaces on the left, right or bottom edge, at least this far from you when possible
+    wormAccel: 40,
+    wormBrake: 80,
+    // the worm speeds up gradually when it hears you (units/s per second), slows down faster
+    stormSpeed: 9,
+    stormPush: 28,
+    stormStart: -20,
+    spiceCount: 4,
+    spiceR: 6,
+    pickup: 15,
+    respawn: 0.6,
+    maxDiff: 1.8,
+    // levels (levels-spec.md): spice to collect in each level (the last one repeats); each level starts levelStep harder
+    // and rises levelRamp over its first levelRampSeconds, never above maxDiff
+    targets: [8, 12, 16, 20],
+    levelStep: 0.15,
+    levelRamp: 0.2,
+    levelRampSeconds: 60,
+    cardSeconds: 8,
+    cardPerNews: 3,
+    cardSkipAfter: 0.6,
+    // the vision card: 8 s, +3 s if it names something new; a tap goes on after 0.6 s
+    rockMin: 22,
+    rockMax: 38,
+    // radius of each rock
+    rockLook: 70,
+    // how far ahead the worm sees a rock in its way and steers round it
+    // diving (levels-spec.md 2.7; level 3: only while it roams, level 4 on: also while it hunts)
+    diveEvery: [7, 12],
+    // seconds above the sand between dives (picked at random in this range)
+    diveFor: [3, 5],
+    // seconds under the sand
+    diveSink: 0.5,
+    // seconds for the body to sink out of sight (harmless from the moment it starts to sink)
+    surfaceWarn: 1.2,
+    // the ring on the sand warns this long before it comes up; it holds still meanwhile
+    surfaceAway: 70,
+    // it never starts to come up closer to you than this (it stays under a little longer instead)
+    surfaceNear: 90,
+    // in level 3, if it hears you while under, it comes up once it is this close to where it heard you
+    // harder levels (levels-spec.md 2.8): factors, so Easy and Hard take the same step
+    wormFaster: 1.15,
+    // from level 5: hunt speed (with its loud part) and how fast it speeds up after hearing you
+    hearSharper: 0.8,
+    // from level 6 it hears you at this share of hearAt
+    // water (levels-spec.md 2.9; level 6 on)
+    puddleR: 24,
+    // radius of the puddle; the worm is caught once its head is within puddleR + wormR/2 of the middle
+    puddleLast: 12,
+    // seconds before an unused puddle dries up
+    wormStuck: 3,
+    // seconds the worm stays stuck at the puddle, surfaced and harmless; then it roams on
+    // two worms (levels-spec.md 2.10; level 7 on)
+    worm2At: 15,
+    // seconds into the level before the second worm surfaces
+    worm2Slow: 0.9,
+    // the second worm's roam and hunt speeds and its speed-up, as a share of the first's
+    // the noise device (levels-spec.md 2.9; level 7 on)
+    deviceR: 7,
+    // a worm swallows it once its head is within wormR + deviceR (picked up within pickup)
+    deviceBeat: 8,
+    // seconds it beats once planted
+    deviceEvery: 0.5,
+    // seconds between its thumps
+    // storm waves (levels-spec.md 2.10; level 8 on): a lull, then a surge; factors on stormSpeed
+    stormCycle: 20,
+    // seconds from the start of one lull to the start of the next
+    stormSurgeLast: 4,
+    // seconds of each surge, at the end of the cycle
+    stormSurge: 3,
+    // storm speed during a surge, as a share of its usual speed
+    stormLull: 0.5,
+    // storm speed during a lull (warning included)
+    stormWarn: 2,
+    // seconds before a surge that the wind rises
+    // rich spice patches (levels-spec.md 2.10; level 8 on)
+    patchAt: [10, 40],
+    // seconds into the level when it appears (picked at random in this range), if the level is still going
+    patchMin: 3,
+    patchMax: 5,
+    // pieces in a patch
+    patchSpread: 36,
+    // every piece lies within this of the patch's middle
+    patchLast: 15,
+    // seconds before pieces not taken are gone
+    patchFront: 120,
+    // never within this of the storm's front
+    patchWorm: 60,
+    // never within this of a worm's head
+    richR: 8,
+    // size of a piece, kept apart from rock and the other pieces; picked up within pickup, like spice
+    // near misses (README 10.4): a hunting worm's head within nearMiss times the catch distance (wormR + playerR), off rock, then
+    // nearPast away from its closest point; it must go back beyond nearRearm times that range before another counts
+    nearMiss: 1.5,
+    nearPast: 3,
+    nearRearm: 2,
+    // visions (levels-spec.md 2.12; level 9 on)
+    visionEvery: 5,
+    // a vision at every 5th spice picked up in a level (patch pieces count)
+    visionAhead: 3,
+    // seconds of each worm's route the vision shows
+    visionLast: 3,
+    // seconds a vision lasts, in real time
+    visionSlow: 0.5,
+    // the speed of time at the vision's deepest
+    visionEase: 0.6,
+    // seconds the slow motion takes to ease in, and to ease back out
+    // longer hunts (levels-spec.md 2.6; level 9 on)
+    searchLonger: 4,
+    // seconds it searches round where it heard you before it roams
+    searchR: 36,
+    // it circles about this far round the place
+    // riding the worm (levels-spec.md 2.13; level 10 on)
+    mountRange: 45,
+    // its head within this of you to climb on
+    rideLast: 10,
+    // seconds a ride lasts at most
+    rideWarn: 2,
+    // its warning over the ride's last 2 s
+    rideSpeed: 190,
+    // the ridden worm's speed with the joystick at full
+    rideIdle: 0.4,
+    // with the joystick let go it keeps going at this share of rideSpeed
+    rideAccel: 160,
+    // how fast it speeds up or slows down (units/s per second)
+    rideTurn: 3.2,
+    // how fast it turns toward the joystick (radians/s)
+    rideSweep: 22
+    // its wide head sweeps up spice within this (on foot: pickup)
+  };
+
+  // games/dune/prototype-stillsuit.src.js
+  var TAU4 = Math.PI * 2;
+  var clamp3 = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  var sstep = (a, b, x) => {
+    const f = clamp3((x - a) / (b - a));
+    return f * f * (3 - 2 * f);
+  };
+  var rgba4 = (c, a = 1) => `rgba(${c >> 16 & 255},${c >> 8 & 255},${c & 255},${a})`;
+  var $ = (id) => document.getElementById(id);
+  var cv0 = (w, h = w) => {
+    const c = document.createElement("canvas");
+    c.width = Math.ceil(w);
+    c.height = Math.ceil(h);
+    return c;
+  };
+  var cache = /* @__PURE__ */ new Map();
+  var once = (k, f) => {
+    if (!cache.has(k)) cache.set(k, f());
+    return cache.get(k);
+  };
+  var STYLES = {
+    T: { name: "Today", note: "The hooded walker as it is in the game now." },
+    A: { name: "A \xB7 From above", note: "Straight down, like the worm. You see hair, shoulders, arms and boots.", pitch: 86, k: 1.2 },
+    B: { name: "B \xB7 Tilted", note: "From above at a slant. The whole suit shows, front, side and back.", pitch: 48, k: 1 },
+    C: { name: "C \xB7 Upright", note: "Almost from the side, closest to your picture.", pitch: 22, k: 0.95 }
+  };
+  var ORDER = ["B", "C", "A", "T"];
+  var BOX = 60;
+  var SUIT = [168, 157, 140];
+  var SUITD = [134, 123, 108];
+  var PLATE = [84, 91, 102];
+  var PLATEL = [122, 129, 140];
+  var HOSE = [164, 166, 168];
+  var SKIN = [214, 166, 132];
+  var HAIR = [46, 32, 25];
+  var SOLE = [40, 40, 44];
+  var GLOVE = [162, 151, 135];
+  var mx = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+  var wave = (v) => 0.5 + 0.5 * Math.sin(v);
+  function model(sp, ph2) {
+    const m = Math.min(1, sp * 6), parts = [], lean = (0.05 + 0.24 * sp) * m, HIP = 16, LEG = 7.3;
+    const limb = (a, b, ra, rb, col) => parts.push({ a, b, ra, rb, col }), egg = (c, r, col, tilt = 0) => parts.push({ c, r, col, tilt });
+    const feet2 = [];
+    let low = 99;
+    for (const sd of [-1, 1]) {
+      const p = ph2 + (sd > 0 ? Math.PI : 0), th = m * (0.32 + 0.24 * sp) * Math.sin(p) + 0.04, kn = m * (0.35 + 0.85 * sp) * Math.max(0, Math.cos(p)) + 0.08;
+      const hip = [0, sd * 2.1, HIP], knee = [Math.sin(th) * LEG, sd * 2.75, HIP - Math.cos(th) * LEG], an = [knee[0] + Math.sin(th - kn) * LEG, sd * 3.1, knee[2] - Math.cos(th - kn) * LEG];
+      low = Math.min(low, an[2]);
+      feet2.push({ sd, hip, knee, an, kn });
+    }
+    const dz = 1.5 - low, up = (p) => [p[0], p[1], p[2] + dz];
+    const L = ([f, s, z]) => {
+      const h = z - HIP, c = Math.cos(lean), n = Math.sin(lean);
+      return up([f * c + h * n, s, HIP + h * c - f * n]);
+    };
+    for (const { sd, hip, knee, an, kn } of feet2) {
+      const H2 = up(hip), K0 = up(knee), A = up(an), toe = [A[0] + 2.7, A[1] + sd * 0.35, A[2] - 0.25 - Math.min(1.2, kn)];
+      limb(H2, K0, 2.35, 1.8, (q) => q.s * sd > 3.6 && q.u > 0.2 && q.u < 0.85 ? PLATE : mx(SUIT, SUITD, 0.45 * wave(q.u * 32 + q.f)));
+      limb(K0, A, 1.85, 1.45, (q) => mx(SUIT, SUITD, 0.4 * wave(q.u * 22 + q.s * 1.5)));
+      egg([K0[0] + 1, K0[1], K0[2]], [1.25, 1.5, 1.8], () => PLATE);
+      limb([A[0] - 0.3, A[1], A[2]], toe, 1.5, 1.2, (q) => q.z < 0.75 ? SOLE : SUITD);
+    }
+    egg(L([0, 0, 17.6]), [2.8, 3.9, 4], (q) => mx(SUIT, SUITD, 0.5 * wave(q.h * 5.5)), lean);
+    egg(L([0, 0, 18.4]), [3.15, 4.1, 1.05], () => PLATEL, lean);
+    egg(L([2.5, 0, 16.7]), [0.9, 1.7, 2.3], () => PLATE, lean);
+    egg(L([0, 0, 23.6]), [3.35, 5.1, 4.9], (q) => mx(PLATE, PLATEL, 0.4 * wave(q.h * 3.6) * (q.ff > 0 ? 1 : 0.6)), lean);
+    egg(L([2.6, 0, 22.2]), [1.3, 1.35, 3], (q) => mx(PLATEL, SOLE, 0.8 * sstep(0.5, 0.9, wave(q.h * 4.4))), lean);
+    egg(L([-2.7, 0, 24]), [1.6, 2.7, 3.7], (q) => mx(PLATEL, PLATE, sstep(0.3, 0.8, wave(q.h * 3.4))), lean);
+    for (const sd of [-1, 1]) {
+      limb(L([2.2, sd * 1.3, 28.2]), L([3.35, sd * 2.5, 25]), 0.5, 0.5, () => HOSE);
+      limb(L([3.35, sd * 2.5, 25]), L([2.7, sd * 3.1, 21]), 0.5, 0.5, () => HOSE);
+      limb(L([-1.4, sd * 1.6, 28.2]), L([-3.2, sd * 2.6, 25]), 0.5, 0.5, () => HOSE);
+      const p = ph2 + (sd > 0 ? 0 : Math.PI), an = m * (0.3 + 0.55 * sp) * Math.sin(p), el = 0.18 + m * (0.25 + 1 * sp), U = 5.6;
+      const sh = [0, sd * 5.5, 26.2], eb = [Math.sin(an) * U, sd * (6.9 - 0.3 * m), 26.2 - Math.cos(an) * U], ha = [eb[0] + Math.sin(an + el) * 5.4, sd * (7.5 - 1.3 * sp), eb[2] - Math.cos(an + el) * 5.4];
+      limb(L(sh), L(eb), 1.85, 1.5, (q) => mx(SUIT, SUITD, 0.4 * wave(q.u * 26)));
+      limb(L(eb), L(ha), 1.55, 1.2, (q) => q.u < 0.22 ? PLATE : mx(SUIT, SUITD, 0.4 * wave(q.u * 24)));
+      egg(L([sh[0] + Math.sin(an), sd * 6.1, 25.4]), [1.95, 1.6, 2.4], () => PLATE, lean);
+      egg(L([ha[0] + 0.2, ha[1], ha[2] - 0.6]), [1.35, 1.15, 1.5], () => GLOVE);
+    }
+    limb(L([0, 0, 27.6]), L([0.3, 0, 29.4]), 2.6, 2.15, (q) => mx(SUIT, SUITD, 0.6 * wave(q.h * 5)));
+    const hd = (v) => {
+      const q = L([0, 0, 28.5]);
+      return [q[0] + v[0], v[1], q[2] + v[2]];
+    };
+    egg(hd([2.3, 0, 1]), [1.25, 1.45, 1.25], () => PLATE);
+    egg(hd([0.6, 0, 4]), [2.75, 2.4, 3.2], (q) => {
+      if (q.dz < -0.75 + 0.35 * Math.abs(q.ds)) return HAIR;
+      const eye = Math.hypot((Math.abs(q.ds) - 1) / 0.55, (q.dz - 0.55) / 0.38), brow = Math.hypot((Math.abs(q.ds) - 1.05) / 0.8, (q.dz - 1.3) / 0.2);
+      return q.df > 0 && (eye < 1 || brow < 1) ? eye < 1 ? [40, 52, 92] : HAIR : SKIN;
+    });
+    egg(hd([1, 0, 3.9]), [2.75, 0.5, 0.75], () => SKIN);
+    egg(hd([-0.35, 0, 4.9]), [2.95, 2.75, 3], (q) => mx(HAIR, [92, 66, 50], 0.7 * wave(q.ds * 5 + q.df * 1.7) * wave(q.df * 3)));
+    return parts;
+  }
+  var LW = (() => {
+    const v = [-0.6, -0.42, 0.85], n = Math.hypot(...v);
+    return v.map((x) => x / n);
+  })();
+  function sprite(pitch, a, sp, ph2, dark, unit) {
+    const N = Math.ceil(BOX * unit), half = N / 2, Z = new Float32Array(N * N).fill(-1e9), C2 = new Float32Array(N * N * 3), NR = new Float32Array(N * N * 3);
+    const ca = Math.cos(a), sa = Math.sin(a), cp = Math.cos(pitch), spi = Math.sin(pitch), foot = BOX * footAt(pitch) * unit;
+    const cam = ([f, s, z]) => {
+      const x2 = f * ca - s * sa, y = f * sa + s * ca;
+      return [x2, y * spi - z * cp, z * spi + y * cp];
+    };
+    const back = (X, Y, D) => {
+      const y = Y * spi + D * cp, z = -Y * cp + D * spi;
+      return [X * ca + y * sa, -X * sa + y * ca, z];
+    };
+    for (const P of model(sp, ph2)) {
+      let x0, x1, y0, y1, hit;
+      if (P.c) {
+        const c2 = cam(P.c), ct = Math.cos(P.tilt), st = Math.sin(P.tilt), ax = [cam([ct, 0, -st]), cam([0, 1, 0]), cam([st, 0, ct])].map((v, i) => v.map((q) => q / P.r[i])), R = Math.max(...P.r);
+        const A = ax[0][2] ** 2 + ax[1][2] ** 2 + ax[2][2] ** 2;
+        x0 = c2[0] - R;
+        x1 = c2[0] + R;
+        y0 = c2[1] - R;
+        y1 = c2[1] + R;
+        hit = (X, Y) => {
+          const dx = X - c2[0], dy = Y - c2[1], u = ax.map((v) => v[0] * dx + v[1] * dy), B = u[0] * ax[0][2] + u[1] * ax[1][2] + u[2] * ax[2][2], q = B * B - A * (u[0] ** 2 + u[1] ** 2 + u[2] ** 2 - 1);
+          if (q <= 0) return null;
+          const D = (-B + Math.sqrt(q)) / A, w = u.map((v, i) => v + D * ax[i][2]), n = [0, 1, 2].map((j) => w[0] * ax[0][j] + w[1] * ax[1][j] + w[2] * ax[2][j]), l = Math.hypot(...n);
+          return { D: c2[2] + D, n: n.map((v) => v / l), u: 0, h: w[2] * P.r[2], ff: w[0] };
+        };
+      } else {
+        const p = cam(P.a), q = cam(P.b), d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], dr = P.rb - P.ra, R = Math.max(P.ra, P.rb);
+        x0 = Math.min(p[0], q[0]) - R;
+        x1 = Math.max(p[0], q[0]) + R;
+        y0 = Math.min(p[1], q[1]) - R;
+        y1 = Math.max(p[1], q[1]) + R;
+        hit = (X, Y) => {
+          const ex = X - p[0], ey = Y - p[1], g = (t3) => (P.ra + dr * t3) ** 2 - (ex - d[0] * t3) ** 2 - (ey - d[1] * t3) ** 2;
+          const den = d[0] ** 2 + d[1] ** 2 - dr * dr;
+          let t2 = den > 1e-6 ? clamp3((ex * d[0] + ey * d[1] + P.ra * dr) / den) : g(1) > g(0) ? 1 : 0;
+          if (g(t2) <= 0) return null;
+          let lo = d[2] > 0 ? t2 : 0, hi = d[2] > 0 ? 1 : t2;
+          const D = (v) => {
+            const G2 = g(v);
+            return G2 > 0 ? d[2] * v + Math.sqrt(G2) : -1e6 - Math.abs(v - t2);
+          };
+          for (let i = 0; i < 11; i++) {
+            const a1 = lo + (hi - lo) * 0.4, b1 = lo + (hi - lo) * 0.6;
+            if (D(a1) < D(b1)) lo = a1;
+            else hi = b1;
+          }
+          t2 = (lo + hi) / 2;
+          const G = g(t2);
+          if (G <= 0) return null;
+          const n = [ex - d[0] * t2, ey - d[1] * t2, Math.sqrt(G)], l = Math.hypot(...n);
+          return { D: p[2] + d[2] * t2 + n[2], n: n.map((v) => v / l), u: t2, h: 0, ff: 0 };
+        };
+      }
+      const c = P.c || P.a;
+      for (let j = Math.max(0, Math.floor(y0 * unit + foot)); j <= Math.min(N - 1, y1 * unit + foot); j++) for (let i = Math.max(0, Math.floor(x0 * unit + half)); i <= Math.min(N - 1, x1 * unit + half); i++) {
+        const X = (i + 0.5 - half) / unit, Y = (j + 0.5 - foot) / unit, h = hit(X, Y), o = j * N + i;
+        if (!h || h.D <= Z[o]) continue;
+        const w = back(X, Y, h.D);
+        Z[o] = h.D;
+        const col = P.col({ f: w[0], s: w[1], z: w[2], u: h.u, h: P.c ? h.h : w[2], ff: h.ff, df: w[0] - c[0], ds: w[1] - c[1], dz: w[2] - c[2] });
+        for (let k = 0; k < 3; k++) {
+          C2[o * 3 + k] = col[k];
+          NR[o * 3 + k] = h.n[k];
+        }
+      }
+    }
+    const LC = [LW[0], LW[1] * spi - LW[2] * cp, LW[2] * spi + LW[1] * cp], UP = [0, -cp, spi], cvs = cv0(N), x = cvs.getContext("2d"), im = x.createImageData(N, N);
+    LC[2] = Math.max(LC[2], 0.6);
+    {
+      const l = Math.hypot(...LC);
+      LC.forEach((v, i) => {
+        LC[i] = v / l;
+      });
+    }
+    const day = [1.04, 1, 0.94], ni = [0.62, 0.68, 0.88], tint = mx(day, ni, dark), ring = Array.from({ length: 12 }, (_, i) => {
+      const r = (i % 2 ? 1.5 : 0.75) * unit;
+      return [Math.round(Math.cos(i / 12 * TAU4) * r), Math.round(Math.sin(i / 12 * TAU4) * r)];
+    });
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const o = j * N + i;
+      if (Z[o] < -1e8) continue;
+      let occ = 0;
+      for (const [a1, b1] of ring) {
+        const u = i + a1, v = j + b1;
+        if (u >= 0 && v >= 0 && u < N && v < N) occ += clamp3((Z[v * N + u] - Z[o] - 0.35) / 2);
+      }
+      const n = [NR[o * 3], NR[o * 3 + 1], NR[o * 3 + 2]], df = Math.max(0, n[0] * LC[0] + n[1] * LC[1] + n[2] * LC[2]), sky = 0.5 + 0.5 * (n[0] * UP[0] + n[1] * UP[1] + n[2] * UP[2]);
+      const lum = (0.4 + 0.24 * sky + 0.7 * df) * (1 - 0.6 * occ / 12), edge = (1 - n[2]) ** 2 * df, moon = [206, 220, 255], sun = [255, 240, 214];
+      for (let k = 0; k < 3; k++) im.data[o * 4 + k] = C2[o * 3 + k] * lum * tint[k] + edge * (dark * 120 * moon[k] / 255 + (1 - dark) * 70 * sun[k] / 255);
+      let cover = 0;
+      for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) if (Z[o + v * N + u] > -1e8) cover++;
+      im.data[o * 4 + 3] = 255 * Math.min(1, cover / 8);
+    }
+    x.putImageData(im, 0, 0);
+    return cvs;
+  }
+  var footAt = (pitch) => 0.5 + 0.3 * Math.cos(pitch);
+  var shCv = cv0(8);
+  var sprites = /* @__PURE__ */ new Map();
+  var lastAt = /* @__PURE__ */ new Map();
+  var fresh = 0;
+  function drawStillsuit(x, st, px, py, { a, sp, ph: ph2, li, size, k, slot = "play" }) {
+    const S = STYLES[st], unit = S.k * size, pitch = S.pitch * Math.PI / 180, q = (v, n2) => Math.round(v * n2) / n2;
+    const ai = (Math.round(a / TAU4 * 32) % 32 + 32) % 32, sv = sp < 0.03 ? 0 : Math.max(0.2, q(sp, 5)), pi = sv ? (Math.round(ph2 / TAU4 * 16) % 16 + 16) % 16 : 0, dk = q(li.dark, 4);
+    const res = Math.min(7, unit * k * 1.7), key = [st, ai, sv, pi, dk, res.toFixed(2)].join();
+    let im = sprites.get(key);
+    if (!im && fresh >= 3 && lastAt.has(slot + st)) im = lastAt.get(slot + st);
+    if (!im) {
+      fresh++;
+      if (sprites.size > 500) sprites.delete(sprites.keys().next().value);
+      sprites.set(key, im = sprite(pitch, ai / 32 * TAU4, sv, pi / 16 * TAU4, dk, res));
+    }
+    lastAt.set(slot + st, im);
+    const n = Math.ceil(100 * unit * k), kk = unit * k, far = 4e3, s = shCv.getContext("2d");
+    shCv.width = shCv.height = n;
+    s.setTransform(kk, 0, 0, kk, n * 0.35 - far, n * 0.35);
+    s.shadowColor = "#140a04";
+    s.shadowOffsetX = far;
+    s.shadowBlur = 1.6 * li.shadow.soft * kk;
+    s.lineCap = "round";
+    const c = Math.cos(ai / 32 * TAU4), e = Math.sin(ai / 32 * TAU4), lay = ([f, r, z]) => [f * c - r * e + z * 0.27 * li.shadow.len, f * e + r * c + z * 0.27 * li.shadow.len];
+    for (const p of model(sv, pi / 16 * TAU4)) {
+      const [A, B] = p.c ? [[p.c[0], p.c[1], p.c[2] - p.r[2] * 0.6], [p.c[0], p.c[1], p.c[2] + p.r[2] * 0.6]] : [p.a, p.b];
+      s.lineWidth = 2 * (p.c ? Math.min(p.r[0], p.r[1]) : p.ra);
+      s.beginPath();
+      s.moveTo(...lay(A));
+      s.lineTo(...lay(B));
+      s.stroke();
+    }
+    x.globalAlpha = 0.4 * li.shadow.alpha;
+    x.drawImage(shCv, px - 35 * unit, py - 35 * unit, 100 * unit, 100 * unit);
+    x.globalAlpha = 1;
+    const b = BOX * unit;
+    x.imageSmoothingQuality = "high";
+    x.drawImage(im, px - b / 2, py - b * footAt(pitch), b, b);
+  }
+  var figCv = cv0(8);
+  function drawToday(x, px, py, { a, sp, li, size, k }) {
+    const b = FIG_BOX * size, n = Math.ceil(b * k);
+    figCv.width = figCv.height = n;
+    paintFigure(figCv.getContext("2d"), { cx: n / 2, cy: n / 2, unit: size * k, a, sp, t, dark: li.dark, shadow: li.shadow, still: false });
+    x.drawImage(figCv, px - b / 2, py - b / 2, b, b);
+  }
+  var drawMan = (x, st, px, py, o) => st === "T" ? drawToday(x, px, py, o) : drawStillsuit(x, st, px, py, o);
+  var F = { w: 360, h: 600 };
+  var K = 2;
+  var SEED = Math.floor(Math.random() * 1e9);
+  function ground(level) {
+    return once(`ground${level}|${SEED}|${F.h}|${K}`, () => {
+      const R = looks(SEED + level * 13), rocks = [[70 + R() * 50, F.h * 0.36], [230 + R() * 70, F.h * 0.7]].map(([x, y]) => ({ x, y, r: 24 + R() * 10 }));
+      const li = lightLook(C).update({ t: 0, level }, false, 0, true), m = 0, k = Math.min(2, K);
+      const s = cv0(F.w * k, F.h * k), moon = cv0(F.w * k, F.h * k);
+      paintSand(s.getContext("2d"), { w: F.w, h: F.h, m, k, pal: li.pal, seed: SEED, level, details: sandDetails(SEED, level, rocks, F.w, F.h, C), moon: moon.getContext("2d"), glints: sandGlints(SEED, level, rocks, F.w, F.h, C), L: C });
+      const art = rocks.map((o, i) => {
+        const n = o.r * ROCK_BOX * K, [img, shadow, rim2] = [cv0(n), cv0(n), cv0(n)];
+        paintRock({ img: img.getContext("2d"), shadow: shadow.getContext("2d"), rim: rim2.getContext("2d") }, o, { seed: SEED, level, i, k: K, pal: li.pal, L: C });
+        return { img, shadow, rim: rim2 };
+      });
+      return { s, moon, rocks, art };
+    });
+  }
+  function drawGround(x, level, li, rocks = true) {
+    const gr = ground(level);
+    x.drawImage(gr.s, 0, 0, F.w, F.h);
+    if (rocks) gr.rocks.forEach((o, i) => {
+      const b = o.r * ROCK_BOX, len = o.r * (C.rockShadow + (C.rockShadowNight - C.rockShadow) * li.dark);
+      x.globalAlpha = C.rockShadowA * li.shadow.alpha;
+      for (let j = 1; j <= 4; j++) x.drawImage(gr.art[i].shadow, o.x + len * 0.15 * j - b / 2, o.y + len * 0.2 * j - b / 2, b, b);
+      x.globalAlpha = 1;
+      x.drawImage(gr.art[i].img, o.x - b / 2, o.y - b / 2, b, b);
+    });
+    if (li.tint !== 16777215) {
+      x.globalCompositeOperation = "multiply";
+      x.fillStyle = rgba4(li.tint);
+      x.fillRect(0, 0, F.w, F.h);
+    }
+    if (li.dark > 0) {
+      x.globalCompositeOperation = "screen";
+      x.globalAlpha = li.dark;
+      x.drawImage(gr.moon, 0, 0, F.w, F.h);
+      x.globalAlpha = C.rockRim * li.dark;
+      if (rocks) gr.rocks.forEach((o, i) => {
+        const b = o.r * ROCK_BOX;
+        x.drawImage(gr.art[i].rim, o.x - b / 2, o.y - b / 2, b, b);
+      });
+    }
+    x.globalCompositeOperation = "source-over";
+    x.globalAlpha = 1;
+  }
+  function gfx(x) {
+    let f = "", s = "", lw = 1;
+    const path = (p, close) => {
+      x.beginPath();
+      p.forEach((q, i) => i ? x.lineTo(q.x, q.y) : x.moveTo(q.x, q.y));
+      if (close) x.closePath();
+    };
+    return {
+      fillStyle(c, a) {
+        f = rgba4(c, a);
+      },
+      lineStyle(w, c, a) {
+        lw = w;
+        s = rgba4(c, a);
+      },
+      fillCircle(a, b, r) {
+        x.fillStyle = f;
+        x.beginPath();
+        x.arc(a, b, r, 0, TAU4);
+        x.fill();
+      },
+      strokeCircle(a, b, r) {
+        x.strokeStyle = s;
+        x.lineWidth = lw;
+        x.beginPath();
+        x.arc(a, b, r, 0, TAU4);
+        x.stroke();
+      },
+      fillPoints(p) {
+        x.fillStyle = f;
+        path(p, true);
+        x.fill();
+      },
+      strokePoints(p) {
+        x.strokeStyle = s;
+        x.lineWidth = lw;
+        path(p, true);
+        x.stroke();
+      },
+      lineBetween(a, b, c, d) {
+        x.strokeStyle = s;
+        x.lineWidth = lw;
+        x.beginPath();
+        x.moveTo(a, b);
+        x.lineTo(c, d);
+        x.stroke();
+      }
+    };
+  }
+  var q0 = new URLSearchParams(location.search);
+  var ui = { style: STYLES[q0.get("variant")] ? q0.get("variant") : "B", view: q0.get("view") === "play" ? "play" : "compare", level: [1, 5, 10].includes(+q0.get("level")) ? +q0.get("level") : 1, night: q0.get("night") === "1", size: 1, gait: "run", circle: false };
+  var cv = $("c");
+  var ctx = cv.getContext("2d");
+  var man = { x: 180, y: 330, want: null };
+  var light = lightLook(C);
+  var feet = walker();
+  var turnRow = 0;
+  var t = 0;
+  var W = 0;
+  var H = 0;
+  var ph = 0;
+  var shown = 0;
+  function resize() {
+    W = innerWidth;
+    const top = Math.ceil($("bar").getBoundingClientRect().height);
+    H = innerHeight - top;
+    const d = Math.min(3, devicePixelRatio || 1);
+    cv.width = W * d;
+    cv.height = H * d;
+    cv.style.top = top + "px";
+    cv.style.height = H + "px";
+    K = d * W / 360;
+    F = { w: 360, h: Math.round(H / (W / 360)) };
+    man.y = Math.min(man.y, F.h - 90);
+    cache.clear();
+  }
+  function update(dt) {
+    t += dt;
+    if (man.want) {
+      const dx = man.want.x - man.x, dy = man.want.y - man.y, d = Math.hypot(dx, dy), s = Math.min(d, tuning_default.maxSpeed * dt * clamp3(d / 70, 0.2, 1));
+      if (d > 1) {
+        man.x += dx / d * s;
+        man.y += dy / d * s;
+      }
+    }
+  }
+  var GAITS = { stand: 0, walk: 0.3, run: 1 };
+  function render() {
+    fresh = 0;
+    const li = light.update({ t, level: ui.level }, ui.night, 0, false);
+    ctx.setTransform(K, 0, 0, K, 0, 0);
+    if (ui.view === "compare") {
+      const ch2 = F.h / 4, sp = GAITS[ui.gait], z = Math.min(3.2, ch2 / 54);
+      ctx.save();
+      ctx.scale(2, 2);
+      drawGround(ctx, ui.level, li, false);
+      ctx.restore();
+      const rows = ["T", "A", "B", "C"], from = turnRow++ % 4;
+      rows.map((_, i) => (i + from) % 4).forEach((r) => {
+        const st = rows[r];
+        [Math.PI / 2, 0.35, -Math.PI / 2].forEach((a, c) => drawMan(ctx, st, 62 + c * 112, ch2 * r + ch2 * (st === "T" || st === "A" ? 0.55 : 0.86), { a, sp, ph: t * (sp > 0.5 ? 11 : 6), li, size: z / (STYLES[st].k || 1), k: K, slot: c }));
+        ctx.font = "bold 11px sans-serif";
+        ctx.textBaseline = "top";
+        ctx.fillStyle = rgba4(mix(COL.ink, COL.hudNight, li.dark));
+        ctx.fillText(STYLES[st].name, 6, ch2 * r + 6);
+      });
+      return;
+    }
+    drawGround(ctx, ui.level, li);
+    const s = { t, w: F.w, h: F.h, level: ui.level, player: man, tuning: tuning_default, ride: null }, g = gfx(ctx), k = track(feet, s, C, Math.random, false);
+    shown += (k.sp - shown) * 0.25;
+    const run = k.sp > tuning_default.quietBelow;
+    ph = Math.PI * (k.steps + clamp3(k.dist / (run ? C.strideRun : C.strideWalk)));
+    drawPrints(g, k, t, li, C);
+    drawPuffs(g, k, t, li, C);
+    if (ui.circle) {
+      ctx.strokeStyle = "rgba(255,60,40,.9)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(man.x, man.y, tuning_default.playerR, 0, TAU4);
+      ctx.stroke();
+    }
+    drawMan(ctx, ui.style, man.x, man.y, { a: k.a, sp: shown, ph, li, size: ui.size, k: K });
+  }
+  var next = (a, v, d = 1) => a[(a.indexOf(v) + d + a.length) % a.length];
+  function sync() {
+    const cmp = ui.view === "compare";
+    $("view").textContent = cmp ? "Try it in play" : "Compare close up";
+    $("lv").textContent = `Level ${ui.level} sand`;
+    $("time").textContent = ui.night ? "Night" : "Day";
+    $("gait").textContent = { stand: "Standing", walk: "Walking", run: "Running" }[ui.gait];
+    $("size").textContent = `Size ${ui.size * 100} %`;
+    $("gait").hidden = !cmp;
+    $("size").hidden = $("circle").hidden = cmp;
+    $("circle").classList.toggle("on", ui.circle);
+    $("lab").textContent = STYLES[ui.style].name;
+    $("sw").style.display = cmp ? "none" : "flex";
+    $("info").textContent = cmp ? "Coming toward you, sideways, going away. About 3 times the size in play." : STYLES[ui.style].note + " Drag to walk; a short drag is a quiet walk.";
+    if (W && Math.ceil($("bar").getBoundingClientRect().height) !== parseInt(cv.style.top)) resize();
+  }
+  var on = (id, f) => $(id).addEventListener("click", () => {
+    f();
+    sync();
+  });
+  on("view", () => {
+    ui.view = ui.view === "play" ? "compare" : "play";
+  });
+  on("lv", () => {
+    ui.level = next([1, 5, 10], ui.level);
+  });
+  on("time", () => {
+    ui.night = !ui.night;
+  });
+  on("gait", () => {
+    ui.gait = next(["run", "stand", "walk"], ui.gait);
+  });
+  on("size", () => {
+    ui.size = next([1, 1.25, 1.5], ui.size);
+  });
+  on("circle", () => {
+    ui.circle = !ui.circle;
+  });
+  on("prev", () => {
+    ui.style = next(ORDER, ui.style, -1);
+  });
+  on("fwd", () => {
+    ui.style = next(ORDER, ui.style);
+  });
+  var aim = (e) => {
+    const r = cv.getBoundingClientRect();
+    man.want = { x: clamp3((e.clientX - r.left) * 360 / W, 10, 350), y: clamp3((e.clientY - r.top) * 360 / W, 10, F.h - 10) };
+  };
+  cv.addEventListener("pointerdown", (e) => {
+    if (ui.view === "compare") return;
+    cv.setPointerCapture(e.pointerId);
+    aim(e);
+  });
+  cv.addEventListener("pointermove", (e) => {
+    if (man.want) aim(e);
+  });
+  for (const n of ["pointerup", "pointercancel"]) cv.addEventListener(n, () => {
+    man.want = null;
+  });
+  addEventListener("resize", resize);
+  sync();
+  resize();
+  var last = performance.now();
+  var auto = true;
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1e3);
+    last = now;
+    if (auto) {
+      update(dt);
+      render();
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  window.__proto = { ui, man, sync, sprite, hold: () => {
+    auto = false;
+  }, step: (dt, n = 1) => {
+    for (let i = 0; i < n; i++) {
+      update(dt);
+      render();
+    }
+  } };
+})();
+</script></body></html>
