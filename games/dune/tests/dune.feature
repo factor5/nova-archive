@@ -46,7 +46,7 @@ Feature: Spice Run (Dune)
     Then the game is still running with the player on the screen
     And the play area fills the wider screen
 
-  @GM-144 @mobile
+  @GM-144
   Scenario: Start shows without scrolling on an upright phone, and the later levels' notes are in How to play
     Given I open the book page for "Dune"
     When I tap Play
