@@ -2,15 +2,17 @@
 import {open} from '../games/engine/shell.js';
 import G from '../games/dune/game.json';
 import {P} from '../games/dune/prototype-hud.js';
+import {C as LOOK} from '../games/dune/tuning.js';
 
 const $ = q => document.querySelector(q), q = new URLSearchParams(location.search);
-const STYLES = {0: "Today's HUD", A: 'A: Carved stone and gold', B: 'B: Sand and soft light'}, SK = ['0', 'A', 'B'];
-const METERS = {bars: 'Sound-wave bars', flat: 'Soft flat bar'};
+const STYLES = {0: "Today's HUD", B: 'B, as in round 1', C: 'B, round 2'}, SK = ['0', 'B', 'C'];
+const ICONS = {rider: 'Rider', hooks: 'Hooks', rearing: 'Worm'}, MORE = {small: 'Smaller', labels: 'Labels'};
 // a level for each light; the storm stands still, far off or over the HUD
 const SCENES = {day: ['Day', 1, -20], night: ['Night', 6, -20], storm: ['Storm', 3, 210], late: ['Night storm', 10, 210]};
 const MOMENTS = {loud: 'Loud', left: 'One left', best: 'New best', rock: 'On rock', ride: 'Ride'};
-P.style = STYLES[q.get('variant')] ? q.get('variant') : 'A';
-P.meter = METERS[q.get('meter')] ? q.get('meter') : 'bars';
+P.style = STYLES[q.get('variant')] ? q.get('variant') : 'C';
+if (ICONS[q.get('icon')]) P.icon = q.get('icon');
+if (q.get('small')) P.size = 19;
 let scene = SCENES[q.get('scene')] ? q.get('scene') : 'day';
 P.loud = false;
 
@@ -46,10 +48,11 @@ function moment(k) {
   H.set(s);
 }
 function show() {
-  const row = (id, all, on) => { $(id).innerHTML = Object.entries(all).map(([k, v]) => `<button data-k="${k}" aria-pressed="${on(k)}"${id === '#pm' && P.style === '0' ? ' disabled' : ''}>${Array.isArray(v) ? v[0] : v}</button>`).join(''); };
+  const row = (id, all, on) => { $(id).innerHTML = Object.entries(all).map(([k, v]) => `<button data-k="${k}" aria-pressed="${on(k)}"${id === '#pm' && P.style !== 'C' ? ' disabled' : ''}>${Array.isArray(v) ? v[0] : v}</button>`).join(''); };
   $('#pv').textContent = STYLES[P.style];
-  row('#pm', METERS, k => k === P.meter && P.style !== '0'); row('#ps', SCENES, k => k === scene); row('#pe', MOMENTS, k => k === 'loud' && P.loud);
-  try { history.replaceState(null, '', `?variant=${P.style}&meter=${P.meter}&scene=${scene}`); } catch (e) { /* a sandboxed frame */ }
+  LOOK.btnR = P.style === 'C' ? P.size : 28;
+  row('#pm', {...ICONS, ...MORE}, k => k === P.icon || (k === 'small' && P.size === 19) || (k === 'labels' && P.labels)); row('#ps', SCENES, k => k === scene); row('#pe', MOMENTS, k => k === 'loud' && P.loud);
+  try { history.replaceState(null, '', `?variant=${P.style}&icon=${P.icon}&scene=${scene}`); } catch (e) { /* a sandboxed frame */ }
 }
 const turn = d => { P.style = SK[(SK.indexOf(P.style) + d + 3) % 3]; show(); };
 const live = () => { if ($('#gameRoot').dataset.phase === 'paused') $('[data-g=resume]')?.click(); };
@@ -59,7 +62,7 @@ document.addEventListener('click', e => {
   const k = b.dataset.k, row = b.parentNode.id;
   if (b.id === 'pl') turn(-1); else if (b.id === 'pr' || b.id === 'pv') turn(1);
   else if (b.id === 'px') document.body.classList.add('bare'); else if (b.id === 'more') document.body.classList.remove('bare');
-  else if (row === 'pm') P.meter = k; else if (row === 'ps') setScene(k); else moment(k);
+  else if (row === 'pm') { if (k === 'small') P.size = P.size === 19 ? 23 : 19; else if (k === 'labels') P.labels = !P.labels; else { P.icon = k; if (!globalThis.__P.view.buttons().some(b => b.id === 'ride')) moment('ride'); } } else if (row === 'ps') setScene(k); else moment(k);
   show();
 });
 await open(G, {best: () => 203, saveBest: () => false, back() {}, prefs: {sound: false, vibrate: false}, savePrefs() {}, settings: {}, saveSettings() {}});

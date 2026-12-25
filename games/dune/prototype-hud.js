@@ -7,7 +7,7 @@ import {COL, SPICE, mix} from './scenes/look.js';
 import {hudScene as today, status} from './scenes/hud.js';
 import {cl, sm, fbm, stuff, painter} from './scenes/ledge.js';
 
-export const P = {style: 'A', meter: 'bars', loud: false, bestAt: -1e9};
+export const P = {style: 'A', meter: 'bars', loud: false, bestAt: -1e9, icon: 'rider', size: 23, labels: false};
 const SERIF = "'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif", SANS = 'system-ui,-apple-system,Roboto,sans-serif', TAU = Math.PI * 2;
 const rgba = (c, a = 1) => `rgba(${c >> 16 & 255},${c >> 8 & 255},${c & 255},${a})`;
 const hex = (r, g, b) => (r << 16) | (g << 8) | b;
@@ -92,7 +92,7 @@ export function hudScene(Phaser, view) {
       const now = performance.now() / 1000, dt = Math.min(0.1, now - this.last); this.last = now;
       const A = P.style === 'A', still = view.reducedMotion, dark = view.dark || 0, [f0, f1] = LOOK.hudUnder, band = cl((view.storm.front - f0) / (f1 - f0));
       const e = {s, x, w: W1, h: H1, now, dt, A, still, dark, pale: Math.max(dark, band)};
-      this.haze(e); this.meter(e); this.level(e); this.buttons(e); this.stick(e);
+      this.haze(e); this.meter(e); this.level(e); if (P.style === 'C') this.buttons2(e); else this.buttons(e); this.stick(e);
     }
 
     pic(x, p, cx, cy, dark, a = 1) {
@@ -199,6 +199,59 @@ export function hudScene(Phaser, view) {
       const g = x.createLinearGradient(cx - r * 0.7, cy - r, cx + r * 0.7, cy + r); g.addColorStop(0, rgba(lit)); g.addColorStop(0.5, rgba(mid)); g.addColorStop(1, rgba(d));
       x.fillStyle = g; x.beginPath(); x.moveTo(cx, cy - r); x.quadraticCurveTo(cx + r * 0.42, cy - r * 0.42, cx + r * 0.82, cy); x.quadraticCurveTo(cx + r * 0.42, cy + r * 0.42, cx, cy + r); x.quadraticCurveTo(cx - r * 0.42, cy + r * 0.42, cx - r * 0.82, cy); x.quadraticCurveTo(cx - r * 0.42, cy - r * 0.42, cx, cy - r); x.fill();
       this.glow(x, cx - r * 0.22, cy - r * 0.3, r * 0.4, r * 0.4, 0xffffff, 0.8);
+    }
+
+    /* Round 2: smaller, a fainter glow, no labels, a new Ride icon. */
+    buttons2({s, x, still, dark}) {
+      const rock = S.onRock(s);
+      for (const b of view.buttons()) {
+        const item = b.id === 'water' || b.id === 'device', off = rock && item, r = b.r;
+        const beat = item || still ? 0.5 : 0.5 + 0.5 * Math.cos(s.t * 1.5 * TAU);
+        if (!off) this.glow(x, b.x, b.y, r * (item ? 1.25 : 1.28 + 0.1 * beat), r * (item ? 1.25 : 1.28 + 0.1 * beat), item ? GOLD : mix(GOLD, HOT, 0.3), item ? 0.38 : 0.3 + 0.35 * beat, 0.78);
+        x.globalAlpha = off ? 0.42 : 1;
+        const g = x.createRadialGradient(b.x, b.y, r * 0.3, b.x, b.y, r * 1.04); g.addColorStop(0, rgba(SMOKE, 0.62)); g.addColorStop(0.74, rgba(SMOKE, 0.5)); g.addColorStop(1, rgba(SMOKE, 0)); x.fillStyle = g; x.beginPath(); x.arc(b.x, b.y, r * 1.04, 0, TAU); x.fill();
+        const q = sandRing(r - 1, 1.1, Math.round(r * 6.5), false, 0.9); x.globalAlpha = off ? 0.3 : 0.8; x.drawImage(q.c, b.x - q.M, b.y - q.M, q.M * 2, q.M * 2);
+        x.globalAlpha = off ? 0.42 : 1; x.save(); x.translate(b.x, b.y - (P.labels ? r * 0.2 : 0)); const k = r / 23 * (P.labels ? 0.85 : 1.1); x.scale(k, k);
+        if (b.id === 'water') this.flask(x, 0, 1.5); else if (b.id === 'device') this.stake(x, 0, 0.8); else if (b.id === 'dismount') this.getOff(x, dark); else this[P.icon](x, dark);
+        x.restore(); x.globalAlpha = 1;
+        if (P.labels) this.text(x, W.BUTTONS[b.id], b.x, b.y + r * 0.62, `600 ${b.id === 'dismount' ? 8 : 9.5}px ${SANS}`, rgba(CREAM), hex(24, 12, 8), 'center', off ? 0.6 : 1);
+      }
+    }
+    tube(x, pts, w, dark) {   // a soft round body along a curve, lit from above
+      const [a, b, c, d] = pts, path = o => { x.beginPath(); x.moveTo(a[0], a[1] + o); x.bezierCurveTo(b[0], b[1] + o, c[0], c[1] + o, d[0], d[1] + o); };
+      x.lineCap = 'round';
+      for (const [k, o, day, night] of [[1, 0, 0x7c5a34, 0x4a4868], [0.82, -0.4, 0xb08a54, 0x77749c], [0.52, -1, 0xd8b87c, 0xa3a2c8], [0.22, -1.7, 0xf6e0b0, 0xd0d2ee]]) { x.lineWidth = w * k; x.strokeStyle = rgba(mix(day, night, dark * 0.7)); path(o); x.stroke(); }
+    }
+    maw(x, cx, cy, r, turn) {
+      x.save(); x.translate(cx, cy); x.rotate(turn); x.scale(0.62, 1);
+      const g = x.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, '#ff9a3c'); g.addColorStop(0.45, '#7a2c10'); g.addColorStop(0.85, '#1c0d07'); g.addColorStop(1, '#e8cc92'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, r, 0, TAU); x.fill();
+      x.fillStyle = '#fff3d8'; for (let i = 0; i < 8; i++) { x.save(); x.rotate(i / 8 * TAU); x.beginPath(); x.moveTo(r * 0.9, -r * 0.2); x.lineTo(r * 0.9, r * 0.2); x.lineTo(r * 0.45, 0); x.fill(); x.restore(); }
+      x.restore();
+    }
+    drift(x, y, w) { const g = x.createLinearGradient(0, y - 3, 0, y + 4); g.addColorStop(0, '#f0d49a'); g.addColorStop(1, 'rgba(190,140,80,0)'); x.fillStyle = g; x.beginPath(); x.ellipse(0, y + 1.5, w, 3.4, 0, 0, TAU); x.fill(); }
+    man(x, px, py, k = 1, lean = 0) {   // a small standing figure, its feet at (px, py)
+      x.save(); x.translate(px, py); x.rotate(lean); x.scale(k, k); x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = '#f7f1e4'; x.fillStyle = '#f7f1e4';
+      x.lineWidth = 2; x.beginPath(); x.moveTo(-2, 0); x.lineTo(-0.4, -5); x.lineTo(2, 0); x.stroke(); x.lineWidth = 3; x.beginPath(); x.moveTo(-0.3, -5.4); x.lineTo(0, -8.6); x.stroke(); x.beginPath(); x.arc(0.3, -12, 1.9, 0, TAU); x.fill(); x.restore();
+    }
+    /* Ride 1: a rider standing on an arched worm, a line to its head. */
+    rider(x, dark) {
+      this.tube(x, [[-12, 11], [-9, -1], [3, -1], [9, 5]], 9, dark); this.maw(x, 11.2, 7, 4.6, 0.7); this.drift(x, 12.5, 14);
+      this.man(x, -3, -1.2, 0.95, -0.12); x.strokeStyle = '#f7f1e4'; x.lineWidth = 1; x.beginPath(); x.moveTo(-3, -9); x.quadraticCurveTo(4, -8, 7, 0.5); x.stroke();
+    }
+    /* Ride 2: the two hooks that hold a worm. */
+    hooks(x) {
+      for (const f of [-1, 1]) {
+        x.save(); x.scale(f, 1); x.rotate(0.5); x.lineCap = 'round';
+        for (const [w, c, o] of [[3.4, '#5a6074', 0], [2.2, '#c2cadb', -0.3], [0.9, '#ffffff', -0.7]]) { x.lineWidth = w; x.strokeStyle = c; x.beginPath(); x.moveTo(o, 13); x.lineTo(o, -7); x.bezierCurveTo(o, -14, 9 + o, -14, 8.5 + o, -6.5); x.stroke(); }
+        x.lineWidth = 3.8; x.strokeStyle = '#b07a44'; x.beginPath(); x.moveTo(0, 13); x.lineTo(0, 6.5); x.stroke(); x.restore();
+      }
+    }
+    /* Ride 3: the worm rearing out of the sand, its mouth open. */
+    rearing(x, dark) { this.tube(x, [[-8, 13], [-11, -2], [-6, -9], [3, -6]], 11, dark); this.maw(x, 5.4, -4.8, 6.4, 0.45); this.drift(x, 12, 13); }
+    /* Dismount: the figure stepping down to the sand. */
+    getOff(x) {
+      this.man(x, -4.5, 10, 1.25); this.drift(x, 11.5, 13); x.strokeStyle = rgba(GOLD); x.lineWidth = 2.2; x.lineCap = x.lineJoin = 'round';
+      x.beginPath(); x.moveTo(6, -9); x.lineTo(6, 5); x.moveTo(2.4, 1.6); x.lineTo(6, 5.4); x.lineTo(9.6, 1.6); x.stroke();
     }
 
     buttons(e) {
