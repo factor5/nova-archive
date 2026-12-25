@@ -6,7 +6,6 @@ const at = ([a, b], f) => a + (b - a) * f;
 
 export function sounds(a) {
   const jungle = a.layer({source: 'noise', filter: 'bandpass', freq: S.jungleFreq[0], q: 0.8, rate: S.jungleRate[0], depth: S.jungleDepth[0]});
-  const insects = a.layer({source: 'triangle', filter: 'highpass', freq: 1800, pitch: S.insectsPitch[0], rate: 9, depth: 0.9});
   const last = {};
   /* At most one of a sound every `gap` seconds of audio time. */
   const every = (name, gap, fn) => { const n = a.now(); if (last[name] != null && n - last[name] < gap && n >= last[name]) return; last[name] = n; a.play(name, fn); };
@@ -32,10 +31,9 @@ export function sounds(a) {
     jungle(anger) {
       const on = playing ? 1 : 0;
       jungle.set({gain: at(S.jungle, anger) * on, freq: at(S.jungleFreq, anger), depth: at(S.jungleDepth, anger), rate: at(S.jungleRate, anger * anger)}, 0.6);
-      insects.set({gain: at(S.insects, anger) * on, pitch: at(S.insectsPitch, anger)}, 0.6);
     },
     events(list) { for (const e of list) if (ON[e.type]) ON[e.type](e); },
-    phase(p) { playing = p === 'play'; if (!playing) for (const l of [jungle, insects]) l.set({gain: 0}, 0.3); },
-    stop() { jungle.stop(); insects.stop(); },
+    phase(p) { playing = p === 'play'; if (!playing) jungle.set({gain: 0}, 0.3); },
+    stop() { jungle.stop(); },
   };
 }

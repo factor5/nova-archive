@@ -276,6 +276,18 @@ export const glow = () => ({w: 256, h: 256, draw(c) {
   for (const [at, a] of [[0, 1], [0.2, 0.72], [0.45, 0.32], [0.7, 0.1], [1, 0]]) g.addColorStop(at, `rgba(255,255,255,${a})`);
   c.fillStyle = g; c.fillRect(0, 0, 256, 256);
 }});
+/* A pool of light: wide and even in the middle, fading softly to nothing where it ends. */
+export const pool = () => ({w: 256, h: 256, draw(c) {
+  const g = c.createRadialGradient(128, 128, 0, 128, 128, 128);
+  for (const [at, a] of [[0, 0.85], [0.35, 0.72], [0.6, 0.5], [0.78, 0.27], [0.9, 0.09], [1, 0]]) g.addColorStop(at, `rgba(255,255,255,${a})`);
+  c.fillStyle = g; c.fillRect(0, 0, 256, 256);
+}});
+/* The mood's small light: full nearly to its soft rim. */
+export const mood = () => ({w: 64, h: 64, draw(c) {
+  const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+  for (const [at, a] of [[0, 1], [0.45, 0.85], [0.75, 0.35], [1, 0]]) g.addColorStop(at, `rgba(255,255,255,${a})`);
+  c.fillStyle = g; c.fillRect(0, 0, 64, 64);
+}});
 /* A soft ring for the siren. */
 export const ring = () => ({w: 256, h: 256, draw(c) {
   const g = c.createRadialGradient(128, 128, 0, 128, 128, 128);
@@ -290,9 +302,16 @@ export const streak = () => ({w: 128, h: 16, draw(c) {
     c.fillStyle = g; c.fillRect(0, y, 128, 1);
   }
 }});
-export const drone = () => centred(24, 24, c => {
-  for (const x of [-6, 6]) for (const y of [-6, 6]) ball(c, x, y, 5, 5, [[0, 'rgba(236,246,255,.75)'], [0.7, 'rgba(180,205,226,.4)'], [1, 'rgba(180,205,226,0)']]);
-  ball(c, 0, 0, 5.4, 5.4, [[0, '#ffffff'], [0.5, '#b8c6d2'], [1, '#4c5966']]);
+/* The drone, flying right: a slim hull with swept wings, a tail and a bright lamp in its nose. */
+export const drone = () => centred(34, 34, c => {
+  ball(c, 9, 0, 7.5, 7.5, [[0, 'rgba(255,250,225,.75)'], [0.4, 'rgba(220,238,255,.3)'], [1, 'rgba(220,238,255,0)']]);
+  const wing = (x, y, len, wide, turn, dark, lit) => { c.save(); c.translate(x, y); c.rotate(turn); leaf(c, len, wide, dark, lit, 1); c.restore(); };
+  for (const s of [-1, 1]) {
+    wing(3, s, 15.5, 2.9, s * 2.05, [70, 84, 98], [206, 220, 232]);
+    wing(-7, s * 0.4, 7, 1.6, s * 2.3, [58, 70, 84], [170, 186, 200]);
+  }
+  ball(c, 0, 0, 10.5, 2.9, [[0, '#ffffff'], [0.45, '#c4d1dc'], [1, '#46525f']]);
+  ball(c, 8.2, 0, 1.9, 1.5, [[0, '#ffffff'], [0.6, '#fff0c0'], [1, 'rgba(255,220,140,.3)']]);
 });
 /* One of the people out in the streets, facing right: shoulders, a head, a spear and a little lamplight round them. */
 export const defender = () => centred(13, 13, c => {
@@ -309,8 +328,8 @@ export const minusOne = () => centred(18, 12, c => {
   c.fillStyle = '#ffd9c8'; c.font = '700 9px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('−1', 0, 0.4);
 });
 /* A wall meter's trough and its fill, lying along x. */
-export const trough = () => centred(48, 8, c => { c.fillStyle = 'rgba(5,9,6,.86)'; c.shadowColor = 'rgba(0,0,0,.7)'; c.shadowBlur = 5; c.beginPath(); c.roundRect(-22, -2.4, 44, 4.8, 2.4); c.fill(); });
-export const fill = () => centred(42, 4, c => { const g = c.createLinearGradient(0, -1.6, 0, 1.6); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#b4b4b4'); c.fillStyle = g; c.beginPath(); c.roundRect(-21, -1.5, 42, 3, 1.5); c.fill(); });
+export const trough = () => centred(28, 7, c => { c.fillStyle = 'rgba(5,9,6,.86)'; c.shadowColor = 'rgba(0,0,0,.7)'; c.shadowBlur = 4; c.beginPath(); c.roundRect(-11.6, -1.3, 23.2, 2.6, 1.3); c.fill(); });
+export const fill = () => centred(22, 3, c => { const g = c.createLinearGradient(0, -0.8, 0, 0.8); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#b4b4b4'); c.fillStyle = g; c.beginPath(); c.roundRect(-11, -0.8, 22, 1.6, 0.8); c.fill(); });
 /* An order's icon on a soft dark disc. */
 export const badge = name => centred(28, 28, c => {
   ball(c, 0, 0, 14, 14, [[0, 'rgba(16,12,8,.95)'], [0.7, 'rgba(16,12,8,.85)'], [1, 'rgba(16,12,8,0)']]);

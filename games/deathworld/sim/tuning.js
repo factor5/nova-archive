@@ -10,24 +10,24 @@ export default {
   effect: {
     kill: {swarm: 1, predator: 1, vines: 0.35},
     guard: {swarm: 0.7, predator: 0.65, vines: 0.55},
-    burn: {swarm: 0, predator: 0, vines: 1},
+    burn: {swarm: 1, predator: 1, vines: 1},
     siren: {swarm: 1, predator: 0.8, vines: 0},
     fight: {swarm: 1, predator: 1, vines: 1},
   },
   trait: {
-    armoured: {kill: 0.3, fight: 0.5},
-    fireproof: {burn: 0.2},
-    deaf: {siren: 0.12},
+    armoured: {kill: 0.45, fight: 0.7},
+    fireproof: {burn: 0.5},
+    deaf: {siren: 0.5},
   },
 
   /* What each order does at effect 1. */
-  gun: {every: 0.26, damage: 1, vineCut: 0.1},   // seconds between shots, damage a shot, share of a vine's length a shot cuts
-  burn: {rate: 0.42, damage: 3},                   // share of a vine's length burnt per second; damage per second to animals, if the table lets fire hurt them
+  gun: {every: 0.26, damage: 1.5, vineCut: 0.1},   // seconds between shots, damage a shot, share of a vine's length a shot cuts
+  burn: {rate: 0.42, damage: 3},                   // share of a vine's length burnt per second; damage per second to animals
   siren: {rate: 1},                                // fear per second; a creature flees at its own `fear`
-  range: {lit: 78, dark: 40, burn: 62, siren: 80},   // from the gate; guns see less far when it is dark, the rest do not
+  range: {lit: 80, dark: 40, burn: 50, siren: 80},   // from the gate; lit: how far its light falls, so how far its guns shoot and moods show
   orderDelay: 1.2,       // a new order given during a wave takes this long to take effect
 
-  power: {full: 100, light: 0.5, burn: 4, siren: 3},   // the supply per wave, and what each uses per second
+  power: {full: 100, burn: 6, siren: 5},   // the supply per wave, and what each uses per second
 
   wall: 100,             // a gate's wall when whole
   mend: 0.5,             // share of its damage every wall gets back after a wave
@@ -57,32 +57,31 @@ export default {
   wander: {stop: 0.95, pace: 1.3, near: 22},   // a passer-by's stops (share of its speed), their pace, and how near its turning point counts as there
   provokeR: 23,          // a passer-by this near a killed creature turns on the city
 
-  anger: {start: 0.85, selfDefence: 0.0015, calm: 0.15, min: 0.05, max: 1},   // calm: how much a wave without needless killing lowers it
+  anger: {start: 0.75, selfDefence: 0.0015, calm: 0.17, min: 0.05, max: 1},   // calm: how much a wave without needless killing lowers it
   attackers: {base: 0.05, anger: 0.85},   // share of attackers: base + anger * this
 
   /* adaptation, per trait: gain for each second its cause was used (all gates together), at most `most` a wave; below `unused`
      seconds in a wave it counts as unused and fades. What it adds up to (0 to `max`) is the share of the creatures with the trait. */
   adapt: {
-    armoured: {gain: 0.012, most: 0.32, unused: 6, fade: 0.25},
-    fireproof: {gain: 0.03, most: 0.35, unused: 3, fade: 0.3},
-    deaf: {gain: 0.022, most: 0.35, unused: 4, fade: 0.3},
-    max: 0.85,
+    armoured: {gain: 0.012, most: 0.2, unused: 6, fade: 0.2},
+    fireproof: {gain: 0.03, most: 0.15, unused: 3, fade: 0.2},
+    deaf: {gain: 0.022, most: 0.15, unused: 4, fade: 0.2},
+    max: 0.6,
   },
 
-  /* One line per wave: groups of swarm animals, predators and vines, before anger. sides: how many sides it may come from. */
+  /* One line per wave: groups of swarm animals, predators and vines, before anger multiplies and rounds them. sides: how many sides it may come from. */
   waves: [
-    {swarms: 3, predators: 1, vines: 1, sides: 2},
-    {swarms: 4, predators: 2, vines: 2, sides: 2},
-    {swarms: 5, predators: 2, vines: 2, sides: 3},
-    {swarms: 5, predators: 3, vines: 3, sides: 3},
-    {swarms: 6, predators: 4, vines: 3, sides: 4},
-    {swarms: 7, predators: 4, vines: 4, sides: 4},
+    {swarms: 1, predators: 0.6, vines: 0.6, sides: 2},
+    {swarms: 2, predators: 1, vines: 1, sides: 2},
+    {swarms: 3, predators: 2, vines: 2, sides: 3},
+    {swarms: 4, predators: 3, vines: 2, sides: 3},
+    {swarms: 5, predators: 4, vines: 3, sides: 4},
+    {swarms: 6, predators: 5, vines: 3, sides: 4},
   ],
   groupSize: 5,          // swarm animals in a group
-  angerMore: 0.5,        // at full anger each count above is this much larger
+  angerMore: 3.6,        // at full anger a wave has this many times more on top: killing everything loses by numbers
   stagger: 2.2,          // seconds between groups
   arrive: {inGroup: 0.22, predatorsFrom: 4, predators: 1.3, vines: 0.8},   // seconds between a group's animals; when the first predator comes; predators' and vines' spacing, in staggers
 
   drone: {count: 1, r: 104, turn: 0.3, speed: 70, hold: 9, loop: 15, loopTurn: 1.3, light: 60},   // its round's radius and pace, flight speed, how long it stays where sent, the small round it flies there, how far its light shows moods
-  gateLight: 100,        // how far from a lit gate moods show
 };

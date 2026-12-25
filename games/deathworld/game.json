@@ -11,8 +11,8 @@
   "frame": true,
   "intro": "Your people have fought this planet for generations, and every year there are fewer of them. Tonight the walls are yours.",
   "help": [
-    "Tap a gate, then give it an order. Kill shoots what comes to it. Guard never shoots, but its wall holds far better. Burn clears vines. Siren scares animals away.",
-    "Lights help your guns see, but they also draw things in.",
+    "Tap a gate, then give it an order. Kill shoots what comes to it. Guard never shoots, but its wall holds far better. Burn sets fire to everything close to the wall. Siren scares animals away.",
+    "A lit gate's guns shoot as far as its light falls, but light also draws swarms in. Lights need no power; Burn and Siren do.",
     "Lit gates and your drone show moods: a red, beating glow has come to attack, a pale one has not. Tap the jungle to send the drone there.",
     "If a wall breaks, your people fight in the streets. After a wave every wall is half mended, and you repair one fully."
   ],

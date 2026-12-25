@@ -5,7 +5,7 @@ export const GATE = ['Top gate', 'Right gate', 'Bottom gate', 'Left gate'];
 export const REASON = {won: 'The city stands', lost: 'The city has fallen'};
 export const UI = {
   people: 'People', power: 'Power', wave: n => `Wave ${n}`, of: n => ` of ${n}`, start: 'Start wave',
-  light: 'Light', on: 'on', off: 'off', repair: 'Repair', next: 'Continue', last: 'the last light', getReady: 'Get ready', report: 'Report', broken: 'wall broken: Guard does nothing here',
+  light: 'Light', on: 'on', off: 'off', lightOn: 'guns see far, draws swarms', lightOff: 'guns see little, swarms turn away', repair: 'Repair', next: 'Continue', last: 'the last light', getReady: 'Get ready', report: 'Report', broken: 'wall broken: Guard does nothing here',
 };
 
 const TRAIT = {

@@ -210,7 +210,7 @@ Each game is a folder `games/<slug>/`:
 | Spice Run | *Dune* | released | [`dune/`](dune/README.md) |
 | Long Tour | *The Forever War* | released | [`forever-war/`](forever-war/README.md) |
 | Icebreaker | *Neuromancer* | released | [`neuromancer/`](neuromancer/README.md) |
-| The Weight of the Living | *Doomsday Book* | beta (playtest round 2 built; the author plays it next) | [`doomsday-book/`](doomsday-book/README.md) |
+| The Weight of the Living | *Doomsday Book* | beta (playtest round 1 built; the author plays it next) | [`doomsday-book/`](doomsday-book/README.md) |
 | Deadly Zone | *Deathworld* | beta (playtest round 2 built; the author plays it next) | [`deathworld/`](deathworld/README.md) |
 
 ## 7. Data and sync

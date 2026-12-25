@@ -9,7 +9,7 @@
    Actions:
      {type: 'tick'}                       one fixed tick of TICK seconds; between waves only the drone moves
      {type: 'order', gate, order}         any time; at once between waves, after tuning.orderDelay during one
-     {type: 'light', gate, on}            any time; never the last light. Without power, switching one on moves the last light there
+     {type: 'light', gate, on}            any time; never the last light
      {type: 'drone', x, y}                any time: send the nearest drone there
      {type: 'repair', gate}               between waves, one gate
      {type: 'start'}                      between waves
@@ -55,7 +55,7 @@ export function newRun(seed) {
     people: T.people,
     defenders: [], outT: 0,          // the people out fighting (README 4.10), and the seconds until the next may come out
     power: T.power.full,
-    gates: GATES.map(() => ({order: 'kill', next: null, swapT: 0, lit: true, cut: false, wall: T.wall, broken: false, gunT: 0, heat: 0})),
+    gates: GATES.map(() => ({order: 'kill', next: null, swapT: 0, lit: true, wall: T.wall, broken: false, gunT: 0, heat: 0})),
     creatures: [], vines: [], coming: [],
     nextId: 1,
     anger: T.anger.start,
@@ -140,7 +140,6 @@ function order(s, ev, i, o) {
 
 function light(s, ev, i, on) {
   if (s.gates[i].lit === on) return;
-  if (on && s.phase === 'wave' && s.power <= 0) for (const g of s.gates) { g.cut = g.cut || g.lit; g.lit = false; }   // no power: the last light moves
   s.gates[i].lit = on;
   ev.push({type: on ? 'lit' : 'dark', gate: i});
 }
@@ -168,7 +167,7 @@ function fly(s) {
 export function seen(s, c) {
   const p = placeOf(c);
   return s.drones.some(d => Math.hypot(d.x - p.x, d.y - p.y) <= T.drone.light)
-    || s.gates.some((g, i) => g.lit && Math.hypot(gateAt(i).x - p.x, gateAt(i).y - p.y) <= T.gateLight);
+    || s.gates.some((g, i) => g.lit && Math.hypot(gateAt(i).x - p.x, gateAt(i).y - p.y) <= T.range.lit);
 }
 
 /* ---- creatures ---- */
@@ -324,10 +323,10 @@ function defend(s, ev) {
 export const works = (order, kind, traits) => traits.reduce((v, t) => v * (T.trait[t][order] ?? 1), T.effect[order][kind]);
 
 function reachFrom(i, c) { const g = gateAt(i), p = placeOf(c); return Math.hypot(p.x - g.x, p.y - g.y); }
-/* The nearest of a list to gate i among those that pass, within range (a vine set alight burns on beyond the flame). */
+/* The nearest of a list to gate i among those that pass, within range. */
 function nearest(i, list, range, pass) {
   let best = null, bd = Infinity;
-  for (const c of list) { if (c.gone || !pass(c)) continue; const d = reachFrom(i, c); if ((d <= range || c.alight) && d < bd) { bd = d; best = c; } }
+  for (const c of list) { if (c.gone || !pass(c)) continue; const d = reachFrom(i, c); if (d <= range && d < bd) { bd = d; best = c; } }
   return best;
 }
 const warm = g => { g.heat = Math.min(1, g.heat + (T.heatUp + T.heatFade) * TICK); };   // it cools in the same tick
@@ -370,15 +369,17 @@ function shoot(s, i, g, ev) {
   if (best.kind === 'vines') cut(s, best, T.gun.vineCut * f, ev); else wound(s, best, T.gun.damage * f, ev);
 }
 
-/* The nearest thing that fire hurts. */
+/* Fire: everything it hurts close to this gate's wall, all at once. */
 function flame(s, i, g, ev) {
-  const best = nearest(i, [...s.vines, ...s.creatures], T.range.burn, c => c.gate === i && works('burn', c.kind, c.traits) > 0);
-  if (!best) return;
+  const list = [...s.vines, ...s.creatures].filter(c => !c.gone && c.gate === i && works('burn', c.kind, c.traits) > 0 && (c.alight || reachFrom(i, c) <= T.range.burn));
+  if (!list.length) return;
   warm(g); s.used.fire += TICK; s.power -= T.power.burn * TICK;
-  const p = placeOf(best), f = works('burn', best.kind, best.traits);
-  ev.push({type: 'burnt', gate: i, x: p.x, y: p.y});
-  provoke(best, ev);
-  if (best.kind === 'vines') { best.alight = true; cut(s, best, T.burn.rate * f * TICK, ev); } else wound(s, best, T.burn.damage * f * TICK, ev);
+  ev.push({type: 'burnt', gate: i});
+  for (const c of list) {
+    const f = works('burn', c.kind, c.traits) * TICK;
+    provoke(c, ev);
+    if (c.kind === 'vines') { c.alight = true; cut(s, c, T.burn.rate * f, ev); } else wound(s, c, T.burn.damage * f, ev);
+  }
 }
 
 /* The siren: everything that can hear it, passers-by too; scaring never raises anger. */
@@ -405,16 +406,9 @@ function tick(s, ev) {
   const due = s.coming.filter(p => p.at <= s.waveT);
   if (due.length) { s.coming = s.coming.filter(p => p.at > s.waveT); for (const p of due) arrive(s, p); }
 
-  if (s.power > 0) {
-    s.power -= lights(s) * T.power.light * TICK;
-    for (let i = 0; i < 4; i++) work(s, i, ev);
-    if (s.power <= 0) {
-      s.power = 0;
-      const keep = s.gates.findIndex(g => g.lit);
-      s.gates.forEach((g, i) => { g.cut = g.lit && i !== keep; g.lit = i === keep; });   // cut: comes back with the power
-      ev.push({type: 'powerOut', gate: keep});
-    }
-  } else for (let i = 0; i < 4; i++) work(s, i, ev);
+  const had = s.power > 0;
+  for (let i = 0; i < 4; i++) work(s, i, ev);
+  if (had && s.power <= 0) { s.power = 0; ev.push({type: 'powerOut'}); }
 
   for (const c of s.creatures) if (!c.gone) moveCreature(s, c, ev);
   for (const v of s.vines) if (!v.gone) moveVine(s, v, ev);
@@ -437,7 +431,7 @@ function endWave(s, ev) {
   s.report = {wave: s.wave, lost: s.count.lost, adapted};
   s.history = [...s.history, {wave: s.wave, anger: s.anger, ...s.count}];
   Object.assign(s, {creatures: [], vines: [], coming: [], repaired: false, phase: 'between', power: T.power.full});
-  for (const g of s.gates) { if (g.next) g.order = g.next; Object.assign(g, {wall: g.wall + (T.wall - g.wall) * T.mend, broken: false, lit: g.lit || g.cut, cut: false, next: null, swapT: 0, heat: 0, gunT: 0}); }
+  for (const g of s.gates) { if (g.next) g.order = g.next; Object.assign(g, {wall: g.wall + (T.wall - g.wall) * T.mend, broken: false, next: null, swapT: 0, heat: 0, gunT: 0}); }
   ev.push({type: 'waveEnded', wave: s.wave, lost: s.count.lost});
   if (s.people === 0 || s.wave === WAVES - 1) {
     s.end = {won: s.people > 0, people: s.people};

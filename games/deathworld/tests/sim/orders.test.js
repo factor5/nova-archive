@@ -26,33 +26,29 @@ test('the last light cannot be switched off', () => {
   assert.throws(() => S.step(s, {type: 'light', gate: 3, on: false}));
 });
 
-test('without power sirens and fire stop and one light stays, which can be moved', () => {
-  const s = field(1, 'siren', c => { c.power = 0.01; });
-  const out = until(s, x => x.power === 0).state;
-  assert.equal(out.gates.filter(g => g.lit).length, 1);
-  const moved = play(out, {type: 'light', gate: 2, on: true}).state;
-  assert.deepEqual(moved.gates.map(g => g.lit), [false, false, true, false]);
-  assert.ok(moved.gates[0].cut, 'the gate the light left gets it back with the power');
-  const siren = until(change(moved, c => { c.creatures = [creature('swarm', 0, true, 30)]; }), () => false, 1);
-  assert.ok(!siren.events.some(e => e.type === 'siren'));
-  const fire = until(change(moved, c => { c.gates[0].order = 'burn'; c.vines = [vine(0, true, 0.9)]; }), () => false, 1);
-  assert.ok(!fire.events.some(e => e.type === 'burnt'));
-  const guns = until(change(moved, c => { c.gates[0].order = 'kill'; c.creatures = [creature('swarm', 0, true, 30)]; }), () => false, 1);
-  assert.ok(guns.events.some(e => e.type === 'fired'), 'guns need no power');
+test('without power sirens and fire stop, while guns and lights go on', () => {
+  const {state, events} = until(field(1, 'siren', c => { c.power = 0.01; c.creatures = [creature('predator', 0, true, 30, {hp: 1e3})]; }), x => x.power === 0);
+  assert.equal(events.filter(e => e.type === 'powerOut').length, 1);
+  assert.ok(state.gates.every(g => g.lit));
+  const does = order => until(change(state, c => { c.gates[0].order = order; }), () => false, 1).events.map(e => e.type);
+  assert.ok(!does('siren').includes('siren'));
+  assert.ok(!does('burn').includes('burnt'));
+  assert.ok(does('kill').includes('fired'));
 });
 
-test('lights a power cut switched off come back with the power after the wave', () => {
-  const s = field(1, 'guard', c => { c.power = 0.01; c.gates[2].lit = false; c.creatures = [creature('swarm', 0, false, 60)]; }, {late: false});
-  const r = until(s, x => x.phase === 'between');
-  assert.ok(r.events.some(e => e.type === 'powerOut'));
-  assert.deepEqual(r.state.gates.map(g => g.lit), [true, true, false, true]);
+test('fire burns everything close to the wall at once, animals and vines', () => {
+  const s = field(1, 'burn', c => { c.creatures = [creature('swarm', 0, true, 10), creature('predator', 0, true, 25)]; c.vines = [vine(0, true, 1)]; });
+  const r = until(s, () => false, 0.1).state;
+  for (const c of r.creatures) assert.ok(c.hp < T[c.kind].hp, c.kind);
+  assert.ok(r.vines[0].lost > 0);
 });
 
 test('sirens and fire use power only while they have something to work on', () => {
   const used = (order, put) => { const s = field(1, order, put); return T.power.full - until(s, () => false, 1).state.power; };
-  const idle = used('siren', () => {});
-  assert.ok(used('siren', c => { c.creatures = [creature('predator', 0, true, 30)]; }) > idle);
-  assert.ok(Math.abs(used('burn', () => {}) - idle) < 1e-9);
+  for (const o of S.POWERED) {
+    assert.equal(used(o, () => {}), 0, 'nor do the lights');
+    assert.ok(used(o, c => { c.creatures = [creature('predator', 0, true, 30)]; }) > 0);
+  }
 });
 
 test('Guard never shoots; the wall holds better and what attacks it gives up sooner', () => {
@@ -87,7 +83,7 @@ test('the effect table decides what each order works on', () => {
 });
 
 test('swarms go to the light, and predators follow the swarms', () => {
-  const s = field(1, 'burn', c => {
+  const s = field(1, 'guard', c => {
     c.gates.forEach((g, i) => { g.lit = i === 1; });
     c.creatures = [creature('swarm', 0, true, 100), creature('swarm', 0, true, 110), creature('predator', 0, true, 130)];
   });
