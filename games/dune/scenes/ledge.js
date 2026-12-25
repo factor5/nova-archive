@@ -6,9 +6,10 @@
      shared light source (light.js) changes, so nothing is painted again within a level.
    - painter() paints row by row, so a picture can be painted in parts over several frames; it comes out the same however it is cut up.
    Colours are day and night together: six numbers, r g b by day, then r g b at night. No Phaser, page or canvas here. */
-import {FRAME, DUSK} from './look.js';
+import {FRAME, FRAME_GLINT, DUSK} from './look.js';
 import {C} from '../tuning.js';
 import {inLight, sandPalette} from './light.js';
+import {vnoise} from './sand.js';
 
 const cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 const sm = (a, b, x) => { const f = cl((x - a) / (b - a)); return f * f * (3 - 2 * f); };
@@ -17,17 +18,14 @@ const six = ([day, night]) => [...rgb(day), ...rgb(night)];
 const mixIn = (c, to, f) => { if (f > 0) for (let i = 0; i < 6; i++) c[i] += (to[i] - c[i]) * f; };
 const set = (c, from) => { for (let i = 0; i < 6; i++) c[i] = from[i]; };
 
-const hash = (i, j) => { let n = Math.imul(i, 374761393) + Math.imul(j, 668265263) | 0; n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; };
-function noise(x, y) {
-  const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
-  return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v;
-}
+const noise = (x, y) => vnoise(x, y, 0);
 const fbm = (x, y) => noise(x, y) * 0.55 + noise(x * 2.1 + 9, y * 2.1) * 0.3 + noise(x * 4.3, y * 4.3 + 7) * 0.15;
 
 /* In CSS pixels: the border's width outside the field, how far in from the frame's outer edge anything is painted along the top, the
    bottom, the left and the right (the ledge's uneven edge and its soft shade on the field), a star's box, and the bank of sand under
-   the bar (its height and the length of the tile that repeats along it). */
-export const BORDER = 16, SIDE = {top: 32, bottom: 24, left: 28, right: 24}, STAR = 34, BANK = {h: 14, tile: 130};
+   the bar (its height and the length of the tile that repeats along it). frame.css places the pictures by these same sizes: change both. */
+const BORDER = 16;
+export const SIDE = {top: 32, bottom: 24, left: 28, right: 24}, STAR = 34, BANK = {h: 14, tile: 130};
 
 /* How worn the frame is at a level (0 new to 1), between the stops of wear ([level, how worn], tuning.js); past the last it stays. */
 export function wearAt(level, wear) {
@@ -42,8 +40,8 @@ export function wearAt(level, wear) {
    ledge's edge by day and at night (ground). */
 export function stuff(level) {
   const {base} = sandPalette(level), m = {};
-  for (const k in FRAME) m[k] = six(FRAME[k]);
-  m.sand = six([base, FRAME.sand[1]]);
+  for (const k of ['rock', 'dark', 'gold', 'spice', 'dust', 'dustDeep', 'shade']) m[k] = six(FRAME[k]);
+  m.sand = six([base, FRAME.sandNight]);
   m.ground = six([base, inLight(base, DUSK[DUSK.length - 1])]).map(v => v * (1 - C.sandEdge));   // as dark as the field is at its edges (sand.js)
   return m;
 }
@@ -142,7 +140,7 @@ export function painter({at, m, W, H, res, x0 = 0, y0 = 0}) {
   const cell = () => ({h: 0, a: 0, shine: 0, dust: 0, flat: 0, c: new Float32Array(6)});
   const line = () => Array.from({length: W + 1}, cell);
   const out = {}; for (const k of ['day', 'night', 'dustDay', 'dustNight']) out[k] = new Uint8ClampedArray(W * H * 4);
-  const layers = [[out.day, out.dustDay, 0, 32, [1, 0.88, 0.6]], [out.night, out.dustNight, 3, 34, [0.8, 0.9, 1.1]]];
+  const layers = [[out.day, out.dustDay, 0, 32, FRAME_GLINT[0]], [out.night, out.dustNight, 3, 34, FRAME_GLINT[1]]];
   let j = 0, row = line(), next = line();
   const fill = (cells, y) => { for (let i = 0; i <= W; i++) at(x0 + (i + 0.5) / res, y0 + (y + 0.5) / res, cells[i]); };
   return {

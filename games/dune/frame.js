@@ -38,7 +38,7 @@ function makeFrame(root, still) {
   stars.forEach((c, i) => { views['star' + i] = c; });
   bar.append(bank);
 
-  let size = null, set = null, job = null, blend = '', fade = null, turns = 0;
+  let size = null, set = null, job = null, blend = '', fade = null, turns = 0, spins = [];
   const measure = () => { size = {w: box.clientWidth + 2 * OUT, h: box.clientHeight + 2 * OUT, bw: bar.clientWidth, bh: bar.clientHeight}; };
   measure();
   const ro = new ResizeObserver(measure);
@@ -46,10 +46,11 @@ function makeFrame(root, still) {
 
   /* A level's set of pictures at the size now: what tells it from another, and its painting, one row at a time (a generator that
      returns the set). */
+  const sizeNow = () => [size.w, size.h, size.bw, size.bh].join();
   const res = () => Math.min(LOOK.frameRes, Math.max(1, window.devicePixelRatio || 1));
-  const keyOf = level => [wearAt(level, LOOK.frameWear), sandPalette(level).base, size.w, size.h, size.bw, size.bh, res()].join();
+  const keyOf = level => [wearAt(level, LOOK.frameWear), sandPalette(level).base, sizeNow(), res()].join();
   function* paint(level) {
-    const {w, h, bw, bh} = size, r = res(), m = stuff(level), wear = wearAt(level, LOOK.frameWear), ledge = ledgeAt(m, wear, w, h), pics = {};
+    const {w, h, bw, bh} = size, made = sizeNow(), r = res(), m = stuff(level), wear = wearAt(level, LOOK.frameWear), ledge = ledgeAt(m, wear, w, h), pics = {};
     const tall = h - SIDE.top - SIDE.bottom + 1;   // a pixel under the bottom strip, so no seam shows
     const plan = [
       ['top', ledge, w, SIDE.top], ['bottom', ledge, w, SIDE.bottom, 0, h - SIDE.bottom],
@@ -68,13 +69,13 @@ function makeFrame(root, still) {
       }
       yield;
     }
-    return {level, pics, size: [w, h, bw, bh].join()};
+    return {level, pics, size: made};
   }
 
   /* Paint for up to ms milliseconds; a set that is ready waits in job until its level starts. */
   function work(level, ms) {
     const key = keyOf(level);
-    if (set && set.key === key) { set.level = level; if (job && job.key !== key) job = null; return; }
+    if (set && set.key === key) { if (job && job.key !== key) job = null; return; }
     if (!job || job.key !== key) job = {key, rows: paint(level), set: null};
     const until = performance.now() + ms;
     while (!job.set && performance.now() < until) {
@@ -84,12 +85,12 @@ function makeFrame(root, still) {
   }
 
   /* Show the set that is ready: the one shown before fades into it, unless the size changed. */
-  function swap(now) {
+  function swap(t) {
     fade = null;
     if (set && !still && set.size === job.set.size) {
       const old = {};
       for (const k in views) { old[k] = canvasOf(views[k].width, views[k].height); old[k].getContext('2d').drawImage(views[k], 0, 0); }
-      fade = {old, t0: now};
+      fade = {old, t0: t};
     }
     set = job.set; job = null; blend = '';
     for (const k in views) {
@@ -120,27 +121,30 @@ function makeFrame(root, still) {
     }
     // the bar's buttons, smooth stone in the same light, and its words
     const of = ([a, b]) => mix(a, b, dark), rock = mix(of(FRAME.rock), of(FRAME.dust), 0.45 * dust), put = (n, c) => bar.style.setProperty('--drk-' + n, css(c));
-    put('lit', mix(rock, 0xfff0dc, 0.12)); put('low', mix(rock, of(FRAME.dark), 0.55));
-    put('rim', mix(rock, dark > 0.5 ? 0xc8d7ff : 0xffe2aa, 0.4)); put('ink', mix(mix(0xfbe3b4, 0xe2c8a2, dust), 0xdfe6fb, dark));
+    put('lit', mix(rock, FRAME.lit, 0.12)); put('low', mix(rock, of(FRAME.dark), 0.55));
+    put('rim', mix(rock, of(FRAME.rim), 0.4)); put('ink', mix(mix(FRAME.ink[0], FRAME.inkDust, dust), FRAME.ink[1], dark));
   }
 
-  let now = {dark: 0, dust: 0};
+  let light = {dark: 0, dust: 0};
   return {
-    /* A new run: whatever turned or faded in the last one is over. */
-    fresh() { turns = 0; },
+    /* A new run: stars still turning from the last one stop. */
+    fresh() { turns = 0; for (const a of spins) a.cancel(); spins = []; },
 
     /* Every frame, paused or not. s: the state; li: the world's light (light.js), null before the world's first frame. */
     follow(s, li) {
-      const t = performance.now(), card = s.mode === 'card', idle = card || root.dataset.phase !== 'play';
-      if (size.w > 40 && size.h > 80) work(card ? s.level + 1 : s.level, LOOK.framePaint[idle ? 1 : 0]);
-      if (job && job.set && (!card || !set)) swap(t);
+      const t = performance.now(), card = s.mode === 'card', playing = root.dataset.phase === 'play';
+      // on the card the next level's set is painted ahead and waits, unless the phone was turned: then this level's comes first
+      const ahead = card && set && set.size === sizeNow();
+      if (size.w > 40 && size.h > 80) work(ahead ? s.level + 1 : s.level, LOOK.framePaint[card || !playing ? 1 : 0]);
+      if (job && job.set && !ahead) swap(t);
+      for (const a of spins) if (playing ? a.playState === 'paused' : a.playState === 'running') playing ? a.play() : a.pause();
       if (!set) return;
       const [far, near] = LOOK.frameDust, step = v => Math.round(clamp(v) * STEPS) / STEPS;
-      now = {dark: step(li ? li.dark : 0), dust: step(li ? (li.shade.y - far) / (near - far) : 0)};
-      const shownBy = fade ? clamp((t - fade.t0) / 1000 / LOOK.frameFade) : 1, want = [now.dark, now.dust, shownBy].join();
+      light = {dark: step(li ? li.dark : 0), dust: step(li ? (li.shade.y - far) / (near - far) : 0)};
+      const shownBy = fade ? clamp((t - fade.t0) / 1000 / LOOK.frameFade) : 1, want = [light.dark, light.dust, shownBy].join();
       if (want === blend) return;
       blend = want;
-      draw(now.dark, now.dust, shownBy);
+      draw(light.dark, light.dust, shownBy);
       if (shownBy >= 1) fade = null;
     },
 
@@ -149,11 +153,12 @@ function makeFrame(root, still) {
       for (const e of list) {
         if (e.type !== 'levelCleared' || still) continue;
         turns++;
-        for (const c of stars) c.animate([{transform: 'rotate(0deg)'}, {transform: 'rotate(360deg)'}], {duration: LOOK.starTurn * 1000, easing: 'cubic-bezier(.3,.1,.2,1)'});
+        spins = stars.map(c => c.animate([{transform: 'rotate(0deg)'}, {transform: 'rotate(360deg)'}], {duration: LOOK.starTurn * 1000, easing: 'cubic-bezier(.3,.1,.2,1)'}));
       }
     },
 
-    /* For the tests: the level painted (0 before the first), how dark and dusty it is shown, and how often the stars have turned in this run. */
-    state: () => ({level: set ? set.level : 0, dark: now.dark, dust: now.dust, turns}),
+    /* For the tests: the level painted (0 before the first), how dark and dusty it is shown, how often the stars have
+       turned in this run, and whether it is painted for the screen as it is now (not stretched). */
+    state: () => ({level: set ? set.level : 0, dark: light.dark, dust: light.dust, turns, fits: !!set && set.size === sizeNow()}),
   };
 }

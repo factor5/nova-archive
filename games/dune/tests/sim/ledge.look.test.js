@@ -4,7 +4,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {painter, ledgeAt, stuff, wearAt} from '../../scenes/ledge.js';
-import {C as LOOK} from '../../tuning.js';
 
 const m = stuff(3), at = ledgeAt(m, 0.5, 120, 160);
 const paint = more => { const p = painter({at, m, res: 1, ...more}); while (p.step()); return p.out; };
@@ -28,8 +27,7 @@ test('the frame is solid round the field and leaves its middle clear, by day and
 });
 
 test('wear grows level by level, never back, and stays past the last stop', () => {
-  const wear = Array.from({length: 14}, (_, i) => wearAt(i + 1, LOOK.frameWear));
+  const wear = Array.from({length: 14}, (_, i) => wearAt(i + 1, [[1, 0], [4, 0.3], [9, 1]]));
   for (let i = 1; i < wear.length; i++) assert.ok(wear[i] >= wear[i - 1]);
-  assert.ok(wear[9] > wear[0]);
-  assert.equal(wear[13], wear[9]);
+  assert.deepEqual([wear[0], wear[8], wear[13]], [0, 1, 1]);
 });
