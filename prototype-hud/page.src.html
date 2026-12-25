@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- PROTOTYPE, throwaway: round 2 of Spice Run's HUD over the real game (README 10.13). Built by build.mjs. -->
 <html lang="en"><head><meta charset="utf-8"><title>Spice Run HUD prototype</title>
-<meta name="claude:search" content="A throwaway prototype of the HUD for Spice Run, a desert arcade game played in the page. Switch between today's HUD and a sand and soft light style with smaller buttons and three Ride icons, by day, at night and under a storm.">
+<meta name="claude:search" content="A throwaway prototype of the HUD for Spice Run, a desert arcade game played in the page. Switch between today's HUD and a sand and soft light style with smaller buttons and four Ride icons, by day, at night and under a storm.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>__CSS__</style><style>
 :root{--ph:112px}html,body{margin:0;height:100%;background:#140b06;overflow:hidden;overscroll-behavior:none}
@@ -13,6 +13,7 @@ body.bare{--ph:0px}
 #proto div{display:flex;flex:1;gap:4px;min-height:0}
 #proto button{all:unset;flex:1;text-align:center;cursor:pointer;color:#cfe0f5;background:#1d2733;border-radius:6px;box-sizing:border-box;white-space:nowrap;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #proto #pv{flex:4;font-size:14px;color:#fff}#proto #px{flex:.7}
+#proto #pm button{font-size:12px}
 #proto [aria-pressed=true]{background:#2f7de0;color:#fff}#proto button:active{background:#4b94ee}
 #proto button:disabled{opacity:.35}#proto button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
 #more{display:none;position:fixed;right:calc(50% - 26px);top:0;z-index:9999;border:0;border-radius:0 0 10px 10px;background:#10151ccc;color:#cfe0f5;font:600 12px system-ui;padding:4px 12px}

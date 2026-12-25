@@ -6,7 +6,7 @@ import {C as LOOK} from '../games/dune/tuning.js';
 
 const $ = q => document.querySelector(q), q = new URLSearchParams(location.search);
 const STYLES = {0: "Today's HUD", B: 'B, as in round 1', C: 'B, round 2'}, SK = ['0', 'B', 'C'];
-const ICONS = {rider: 'Rider', hooks: 'Hooks', rearing: 'Worm'}, MORE = {small: 'Smaller', labels: 'Labels'};
+const ICONS = {rider: 'Rider', hooks: 'Hooks', rearing: 'Worm', saddle: 'Saddle'}, MORE = {small: 'Smaller', labels: 'Labels'};
 // a level for each light; the storm stands still, far off or over the HUD
 const SCENES = {day: ['Day', 1, -20], night: ['Night', 6, -20], storm: ['Storm', 3, 210], late: ['Night storm', 10, 210]};
 const MOMENTS = {loud: 'Loud', left: 'One left', best: 'New best', rock: 'On rock', ride: 'Ride'};

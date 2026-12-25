@@ -248,6 +248,21 @@ export function hudScene(Phaser, view) {
     }
     /* Ride 3: the worm rearing out of the sand, its mouth open. */
     rearing(x, dark) { this.tube(x, [[-8, 13], [-11, -2], [-6, -9], [3, -6]], 11, dark); this.maw(x, 5.4, -4.8, 6.4, 0.45); this.drift(x, 12, 13); }
+    /* Ride 4: a leather saddle from the side: the high back, the seat, the horn at the front, the flap and a stirrup. */
+    saddle(x) {
+      const fill = (y0, y1, stops, draw) => { const g = x.createLinearGradient(-6, y0, 4, y1); stops.forEach((c, i) => g.addColorStop(i / (stops.length - 1), c)); x.fillStyle = g; x.beginPath(); draw(); x.fill(); };
+      x.lineCap = x.lineJoin = 'round';
+      // the blanket under it
+      fill(-3, 7, ['#e2694a', '#a83a2c'], () => { x.moveTo(-13, -2.5); x.quadraticCurveTo(0, 3, 12.5, -3.5); x.lineTo(13, 3.5); x.quadraticCurveTo(0, 8.5, -13.5, 4.5); x.closePath(); });
+      // the stirrup on its strap
+      x.strokeStyle = '#8a5228'; x.lineWidth = 2.2; x.beginPath(); x.moveTo(0.5, 4); x.lineTo(0.5, 9); x.stroke();
+      for (const [w, c] of [[2.4, '#6d7488'], [1.2, '#f2f5fb']]) { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.moveTo(0.5, 8.6); x.quadraticCurveTo(-3.6, 10, -3.4, 14); x.lineTo(4.4, 14); x.quadraticCurveTo(4.6, 10, 0.5, 8.6); x.stroke(); }
+      // the flap
+      fill(-3, 9, ['#d08a4c', '#a5622f', '#74401d'], () => { x.moveTo(-7, -3); x.quadraticCurveTo(-7.5, 6, -3.5, 8); x.quadraticCurveTo(1, 9.4, 5, 7.6); x.quadraticCurveTo(8, 5, 7.5, -3.5); x.closePath(); });
+      // the seat, from the high back down and up to the horn
+      fill(-12, 3, ['#ffd9a0', '#d9924f', '#8a4d22'], () => { x.moveTo(-13.5, -10.5); x.quadraticCurveTo(-11.5, -12.6, -9.6, -10); x.quadraticCurveTo(-6.5, -3.6, 0, -4); x.quadraticCurveTo(5, -4.4, 6.8, -9.4); x.lineTo(6.2, -11.6); x.quadraticCurveTo(8.6, -13.6, 11, -11.8); x.quadraticCurveTo(11.4, -10.4, 9.8, -9.6); x.quadraticCurveTo(10.4, -5.5, 13, -3); x.quadraticCurveTo(6, 1.8, -1, 1.4); x.quadraticCurveTo(-9, 1.4, -13, -1.6); x.quadraticCurveTo(-12, -6, -13.5, -10.5); });
+      this.glow(x, -3.5, -2.6, 6, 1.5, 0xfff0d0, 0.75);
+    }
     /* Dismount: the figure stepping down to the sand. */
     getOff(x) {
       this.man(x, -4.5, 10, 1.25); this.drift(x, 11.5, 13); x.strokeStyle = rgba(GOLD); x.lineWidth = 2.2; x.lineCap = x.lineJoin = 'round';
