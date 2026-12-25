@@ -1,7 +1,7 @@
-/* PROTOTYPE, throwaway: the switcher round the real game. Styles and meters are in prototype-hud.js. */
-import {open} from '../engine/shell.js';
-import G from './game.json';
-import {P} from './prototype-hud.js';
+/* PROTOTYPE, throwaway: the switcher round the real game. Styles and meters are in games/dune/prototype-hud.js. */
+import {open} from '../games/engine/shell.js';
+import G from '../games/dune/game.json';
+import {P} from '../games/dune/prototype-hud.js';
 
 const $ = q => document.querySelector(q), q = new URLSearchParams(location.search);
 const STYLES = {0: "Today's HUD", A: 'A: Carved stone and gold', B: 'B: Sand and soft light'}, SK = ['0', 'A', 'B'];

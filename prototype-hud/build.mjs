@@ -1,5 +1,5 @@
-// PROTOTYPE, throwaway: builds prototype-hud.html (one file: engine, Phaser, the game, the new HUDs).
-// Usage: node prototype-hud.build.mjs <folder with node_modules/esbuild>
+// PROTOTYPE, throwaway: builds index.html (one file: engine, Phaser, the game, the new HUDs).
+// Usage: node build.mjs <folder with node_modules/esbuild>
 import {createRequire} from 'node:module';
 import {readFileSync as rd, writeFileSync} from 'node:fs';
 import {resolve, dirname} from 'node:path';
@@ -28,10 +28,10 @@ const plugin = {name: 'patch', setup(b) {
     return k ? {contents: PATCH[k](rd(a.path, 'utf8')), loader: 'js'} : undefined;
   });
 }};
-const out = await esbuild.build({entryPoints: [at('prototype-hud.main.js')], bundle: true, format: 'esm', minify: true, charset: 'utf8', write: false, plugins: [plugin], loader: {'.json': 'json'}, logLevel: 'warning', define: {'import.meta.url': '"https://proto.invalid/games/engine/shell.js"'}});
+const out = await esbuild.build({entryPoints: [at('main.js')], bundle: true, format: 'esm', minify: true, charset: 'utf8', write: false, plugins: [plugin], loader: {'.json': 'json'}, logLevel: 'warning', define: {'import.meta.url': '"https://proto.invalid/games/engine/shell.js"'}});
 const js = out.outputFiles[0].text.replace(/<\/script/g, '<\\/script').replace(/<!--/g, '<\\!--');
-let html = rd(at('prototype-hud.src.html'), 'utf8');
-html = swap(html, '__CSS__', rd(at('../engine/shell.css'), 'utf8') + rd(at('frame.css'), 'utf8'));
+let html = rd(at('page.src.html'), 'utf8');
+html = swap(html, '__CSS__', rd(at('../games/engine/shell.css'), 'utf8') + rd(at('../games/dune/frame.css'), 'utf8'));
 html = swap(html, '__JS__', js);
-writeFileSync(at('prototype-hud.html'), html);
+writeFileSync(at('index.html'), html);
 console.log((html.length / 1e6).toFixed(2) + ' MB');
