@@ -36,6 +36,8 @@ html.game-open{overflow:hidden}
   background:rgba(43,28,16,.94);border:2px solid #f2c97f;border-radius:14px;padding:18px;text-align:center}
 .gpanel[hidden]{display:none}
 .gpanel h2{margin:0 0 10px;font-size:22px}.gpanel p{margin:8px 0;font-size:15px;line-height:1.4}.gpanel .gbig{font-size:20px}.gpanel .gbig+.gdetail{margin-top:-4px}
+.gsteps{display:flex;justify-content:center;gap:8px;margin:12px 0}   /* the run's record at game over: a mark per step, filled when done */
+.gstep{flex:0 1 auto;box-sizing:border-box;width:10px;height:10px;border:2px solid currentColor;border-radius:50%}.gstep[data-on]{background:currentColor}
 .gacts{display:flex;flex-direction:column;gap:10px;margin-top:14px;align-items:stretch}
 /* settings panel (../README.md 4.8): the shared pane (Sound, Vibration, Difficulty), then the game pane (the game's own settings),
    one row per line, each label beside its choices (the chosen one filled, aria-pressed). The panes are stacked with a line between

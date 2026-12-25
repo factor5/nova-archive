@@ -58,7 +58,7 @@ export default function start(k, {seed, canvas, layer, frame, reducedMotion, aud
 - `frame`: `{strip, set(name, value)}`, the frame's strip and marks, for a frame that reacts to play (see The frame's strip and marks).
 - `seed`: use it for all randomness, so tests can repeat a run.
 - `best`: the best score for this run's difficulty when the run started (`0` if none), for a game that shows it in its own HUD; the engine's top bar shows it too.
-- `onScore(n)`: report the running score. `onGameOver(score, reason, {detail})`: end the run; `reason` is shown as the heading and picks the tip; `detail` (optional) is one line shown under the score, for example "Reached level 3".
+- `onScore(n)`: report the running score. `onGameOver(score, reason, {detail, steps})`: end the run; `reason` is shown as the heading and picks the tip; `detail` (optional) is one line shown under the score, for example "Reached level 3"; `steps` (optional) is the run's record (see The run's record).
 - `update(dt)`: called only while playing, in steps of at most 1/30 s. Use `dt` for all movement (screens may run at 144 Hz).
 - `draw()`: called every frame, also while paused.
 - `audio`: the sound and vibration service (below).
@@ -67,6 +67,7 @@ export default function start(k, {seed, canvas, layer, frame, reducedMotion, aud
 - `destroy()`: remove anything you added, such as pointer listeners on `canvas`, and stop your sound layers.
 - `state()`: optional, for tests only.
 - `export const rows = {<setting id>(el, {value, choices, choose}) {…}}`: optional named export, the game's custom rows (see Settings); one for each setting marked `"row": "custom"` and no others (repo check DI-23). The row's code may live in its own module that `game.js` imports.
+- `export const panel = (el, info) => cleanup`: optional named export, the game's own look for the panels (see The panels' look).
 - `test`: test-only options from the test hook (`window.__gameTest.game`, below); `{}` in normal use. A game may read its own keys from it, for example Spice Run's `tuning` (rule overrides for `sim/tuning.js`, such as one spice per level and a worm that stays still; an unknown key throws) and `level` (the level the run starts at), so a test reaches a later level without playing it out.
 - Resizing: check `k.width()` and `k.height()` each frame. KAPLAY resizes the canvas after the window's resize event.
 - Imports: only from your own package.
@@ -133,10 +134,22 @@ Scope every rule with `.game-<slug>`. A game may also add its own painted canvas
 | `.glayer` | The game's HTML layer over the canvas (see The HTML layer) |
 | `.gpanel`, `.gintro`, `.gtip`, `.gacts` | Start, How to play, settings, pause and game-over panels |
 | `.gdetail` | The game-over detail line under the score (`onGameOver`'s `detail`) |
+| `.gbest`, `.gbest[data-new]` | The game-over screen's best score, and a new one (not in a test run) |
+| `.gsteps`, `.gstep`, `.gstep[data-on]` | The run's record (see The run's record) |
 | `.gsets`, `.gpane.gshared`, `.gpane.ggame` | The Settings panel's two panes: the shared settings and the game settings (only if the game has any) |
 | `.gset`, `.gsetl`, `.gseg`, `.gset.gcustom .gcrow`, `.gnote` | Settings rows, their labels, a text row's choices, a custom row's space (the chosen button is `.gbtn`, the others `.gbtn.ghost`; they wrap onto more lines if they do not fit; the agent's choice, for the author to confirm: `../README.md` 4.8), the pause screen's note |
 
 Rules: CSS and inline SVG, or canvases painted in code, no image files; leave the play area at least the screen width minus 80 px; panels look the same on a phone on its side as upright, with no landscape-only rules, and scroll there if too tall (`../README.md` 4.6, 2026-12-20). On the Settings panel's hooks a game restyles the look only: colours, fonts, borders, backgrounds and button styles; where the panes and rows sit, their order and widths stay the engine's (decided 2026-12-20; no automatic check). Inside its own custom rows a game styles anything.
+
+## The run's record
+Decided 2026-12-25 in Spice Run's menus Q&A (`../dune/README.md` 10.12). `onGameOver`'s `steps: {done: [true, false, …], label}` draws a row of marks on the game-over screen, one for each step of the run (a level, a wave), filled where `done` is true; `label` says the same in words for screen readers. With it the screen reads: the score, the best score, the marks, the detail line, the tip. Plain dots unless the game's `frame.css` styles them (`.gsteps`, `.gstep`, `.gstep[data-on]`). Without `steps` the screen is as before.
+
+## The panels' look
+Decided 2026-12-25 in the same Q&A. The engine draws every panel, and `frame.css` styles it; a game that also paints one (Spice Run's parchment) exports `panel(el, {kind, first, reason, isNew, reducedMotion})` from `game.js`. The engine calls it each time it has drawn a panel, visible and at its size:
+- `el`: the panel (`.gpanel`). The game may add its own canvases to it, to its buttons, and beside it in `.gstage` (`aria-hidden`, `pointer-events: none`), and classes and data attributes of its own. It never changes the words, the buttons or where they sit.
+- `kind`: `start`, `paused`, `settings`, `howto` or `over`; `first`: `false` when the player comes back to a screen from Settings or How to play; for `over` also `reason` (as given to `onGameOver`) and `isNew` (a new best score).
+- It may return a cleanup, called before the next panel is dressed, when play starts and when the game closes: remove what was added beside the panel and the classes set on it (its content the engine replaces itself).
+- If it throws, the panel stays as `frame.css` styles it, with a console warning.
 
 ## How to play
 Decided 2026-12-25 in Spice Run's menus Q&A (`../dune/README.md` 10.12). A game with `helpMore` in its `game.json` gets a **How to play** button on the start and pause screens, so the start screen can stay short. It opens a panel (`#gameRoot[data-panel=howto]`; the phase stays as it was) with every note, `help` first, then `helpMore`; the panel scrolls if it is too tall. **Done** or Escape goes back to the screen that opened it, scrolled as it was, with focus on its How to play button. A game without `helpMore` has no button.

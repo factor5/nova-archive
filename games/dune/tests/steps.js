@@ -209,6 +209,58 @@ Given(/^the game over screen is headed "([^"]+)"$/, async ({ env }, t) => {
   await expect(env.page.locator('#gPanel h2')).toHaveText(t, { timeout: T });
 });
 
+// ---------------------------------------------------------------- the panels' look (README 10.12): panels.js marks a painted panel with
+// .dpn-on; its sheet, seal, glint and button tiles are elements of their own. Never the colours, sizes or timings.
+const PANEL = '#gPanel.dpn-on';
+/** The panel is painted: its sheet is on the page behind it, and it is no empty picture. */
+async function painted(env) {
+  await waitGame(env, () => !!document.querySelector('#gPanel.dpn-on'), null, 20_000);
+  await expect(env.page.locator(PANEL)).toHaveCount(1);
+  await expect(env.page.locator('.dpn-sheet')).toHaveCount(1);
+  const solid = await env.page.evaluate(() => {
+    const c = document.querySelector('.dpn-sheet');
+    return c.getContext('2d').getImageData(c.width >> 1, c.height >> 2, 1, 1).data[3];
+  });
+  expect(solid, 'the sheet is painted').toBe(255);
+}
+Given(/^the panel is painted, (with|without) the seal$/, async ({ env }, seal) => {
+  await painted(env);
+  await expect(env.page.locator('.dpn-seal')).toHaveCount(seal === 'with' ? 1 : 0);
+});
+Given(/^the panel is painted with the (storm|worm)'s marks$/, async ({ env }, end) => {
+  await painted(env);
+  await expect(env.page.locator(PANEL)).toHaveAttribute('data-end', end);
+  // the picture itself: the storm's drift lies past the sheet's foot; the worm's bite leaves nothing at its top right corner
+  const [corner, foot] = await env.page.evaluate(() => {
+    const c = document.querySelector('.dpn-sheet'), g = c.getContext('2d'), p = document.getElementById('gPanel'), k = c.width / c.clientWidth;
+    const at = (x, y) => g.getImageData(Math.round((x + (c.clientWidth - p.offsetWidth) / 2) * k), Math.round((y + 16) * k), 1, 1).data[3];
+    return [at(p.offsetWidth - 14, 14), at(p.offsetWidth / 2, p.offsetHeight + 12)];
+  });
+  ok(end === 'worm' ? corner < 200 && foot < 200 : corner === 255 && foot > 200, corner, foot);
+});
+Given(/^the choice "([^"]+)" of "([^"]+)" looks chosen, and "([^"]+)" does not$/, async ({ env }, on, name, off) => {
+  const tile = l => env.page.locator(`#gPanel [aria-label="${name}"] button:has-text("${l}") .dpn-tile[data-state=chosen]`);
+  await expect(tile(on)).toBeVisible();
+  await expect(tile(off)).toBeHidden();
+});
+Given(/^(\d+) of the 10 diamonds (?:is|are) filled$/, async ({ env }, n) => {
+  const row = env.page.locator('#gPanel .gsteps');
+  await expect(row).toHaveAttribute('aria-label', `Levels cleared in this run: ${n}`);
+  await expect(row.locator('.gstep')).toHaveCount(10);
+  await expect(row.locator('.gstep[data-on]')).toHaveCount(Number(n));
+});
+Given(/^the best score is marked as new, with (a|no) glint$/, async ({ env }, glint) => {
+  await expect(env.page.locator('#gPanel .gbest[data-new]')).toHaveText('New best score!');
+  await expect(env.page.locator('#gPanel .dpn-glint')).toHaveCount(glint === 'a' ? 1 : 0);
+});
+Given(/^I am playing "Spice Run" fast with one spice per level, a still worm and a storm that is soon here$/, async ({ env }) => {
+  await play(env, { tuning: { ...ONE_SPICE(), stormStart: 100, stormSpeed: 20, stormPush: 0 } });
+});
+Given(/^I am playing "Spice Run" fast from level (\d+) with a worm that comes straight for me$/, async ({ env }, n) => {
+  await play(env, { level: Number(n), tuning: { hearAt: -1, stormSpeed: 0 } });
+});
+Given(/^I stand still until the run ends$/, async ({ env }) => { await phase(env, 'over', RUN); });
+
 // ---------------------------------------------------------------- settings that reach the game
 Given(/^the game has the silent ring (on|off)$/, async ({ env }, v) => {
   await phase(env, 'play');

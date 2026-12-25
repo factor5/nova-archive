@@ -11,15 +11,16 @@ import {C} from '../tuning.js';
 import {inLight, sandPalette} from './light.js';
 import {vnoise} from './sand.js';
 
-const cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
-const sm = (a, b, x) => { const f = cl((x - a) / (b - a)); return f * f * (3 - 2 * f); };
+// the shaping and the noise the frame's pictures and the panels' (parchment.js) share
+export const cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
+export const sm = (a, b, x) => { const f = cl((x - a) / (b - a)); return f * f * (3 - 2 * f); };
 const rgb = c => [(c >> 16) & 255, (c >> 8) & 255, c & 255];
 const six = ([day, night]) => [...rgb(day), ...rgb(night)];
 const mixIn = (c, to, f) => { if (f > 0) for (let i = 0; i < 6; i++) c[i] += (to[i] - c[i]) * f; };
 const set = (c, from) => { for (let i = 0; i < 6; i++) c[i] = from[i]; };
 
-const noise = (x, y) => vnoise(x, y, 0);
-const fbm = (x, y) => noise(x, y) * 0.55 + noise(x * 2.1 + 9, y * 2.1) * 0.3 + noise(x * 4.3, y * 4.3 + 7) * 0.15;
+export const noise = (x, y) => vnoise(x, y, 0);
+export const fbm = (x, y) => noise(x, y) * 0.55 + noise(x * 2.1 + 9, y * 2.1) * 0.3 + noise(x * 4.3, y * 4.3 + 7) * 0.15;
 
 /* In CSS pixels: the border's width outside the field, how far in from the frame's outer edge anything is painted along the top, the
    bottom, the left and the right (the ledge's uneven edge and its soft shade on the field), a star's box, and the bank of sand under

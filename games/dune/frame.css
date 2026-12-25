@@ -1,5 +1,5 @@
 /* Spice Run (Dune): the frame, the panels and the vision card. Loaded by the game shell only when this game opens (meta.frame).
-   A rock ledge round the play area, painted in code by frame.js; parchment panels. No image files. */
+   A rock ledge round the play area, painted in code by frame.js; parchment panels, painted in code by panels.js. No image files. */
 .game-dune{
   --d-rust:#3a1f10; --d-spice:#d9772b; --d-gold:#e8b45a; --d-sand:#f3e2bd;
   background:#1d120c;color:var(--d-sand)}
@@ -38,16 +38,49 @@
 .game-dune .gc.tl{left:-11px;top:-11px}.game-dune .gc.tr{right:-11px;top:-11px}
 .game-dune .gc.bl{left:-11px;bottom:-11px}.game-dune .gc.br{right:-11px;bottom:-11px}
 
-/* panels: parchment with a gold and rust double rule */
-.game-dune .gpanel{background:radial-gradient(120% 90% at 50% 0%,#f8ebcd,#e7c991);color:#2b170a;border:2px solid #8a4a1c;border-radius:6px;
-  box-shadow:0 0 0 4px var(--d-gold),0 0 0 6px var(--d-rust),0 12px 30px rgba(0,0,0,.5)}
-.game-dune .gpanel::before{content:"◆  ◆  ◆";display:block;color:#a8501c;font-size:11px;letter-spacing:.3em;margin-bottom:6px}
+/* panels: weathered parchment (README 10.12), painted on canvases by panels.js, scenes/parchment.js; here is where they sit. Until they
+   are painted (.dpn-on) a panel is plain parchment with plain stone buttons, at the same size. Always in the same light. */
+.game-dune .gpanel{padding:20px;color:#2b170a;border:0;border-radius:8px;background:radial-gradient(120% 90% at 50% 40%,#f2e0b8,#d9b883);box-shadow:0 4px 14px rgba(20,8,2,.5)}
+.game-dune[data-phase=start]:not([data-panel]) .gpanel{padding-top:44px}   /* room for the seal */
+.game-dune .gpanel[data-end=worm]{padding-top:26px}
+/* what scrolls fades out at the sheet's worn edges, on the start screen under the seal */
+.game-dune .gpanel{--fade:2px;--full:14px;-webkit-mask-image:linear-gradient(transparent var(--fade),#000 var(--full),#000 calc(100% - 14px),transparent calc(100% - 2px));mask-image:linear-gradient(transparent var(--fade),#000 var(--full),#000 calc(100% - 14px),transparent calc(100% - 2px))}
+.game-dune[data-phase=start]:not([data-panel]) .gpanel.dpn-on{--fade:20px;--full:42px}
+.game-dune .gpanel.dpn-on{background:none;box-shadow:none}
+.game-dune .dpn-under{position:absolute;inset:0;overflow:hidden;z-index:1;pointer-events:none}   /* over the field, under the ledge */
+.game-dune .dpn-sheet,.game-dune .dpn-seal,.game-dune .dpn-plaque,.game-dune .dpn-wave,.game-dune .dpn-tile{position:absolute;display:block;pointer-events:none}
+.game-dune .dpn-seal{z-index:3}
 .game-dune .gpanel h2{font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;color:#5a2410;letter-spacing:.04em}
 .game-dune .gpanel .gintro{color:#4a2410}
-.game-dune .gpanel .gtip{border-top:1px solid rgba(138,74,28,.4);padding-top:8px;opacity:1}
-.game-dune .gpanel .gbtn{background:#8a3f16;color:#fbe9c6;border-color:var(--d-gold)}
-.game-dune .gpanel .gbtn.ghost{background:transparent;color:#3a1f10;border-color:#8a4a1c}
+.game-dune .gpanel .gtip{opacity:1}
+/* buttons: carved sandstone tiles that press in, the main one and the chosen settings in deep rust, a gold rim on focus */
+.game-dune .gpanel .gbtn{position:relative;isolation:isolate;border:0;color:#2f180a;background:#c49b69;-webkit-tap-highlight-color:transparent}
+.game-dune .gpanel .gbtn.big,.game-dune .gpanel .gbtn[aria-pressed=true]{color:#fdeccb;background:#97431c}
+.game-dune .gpanel .gbtn:active{transform:translateY(1px) scale(.985)}
+.game-dune .gpanel.dpn-on .gbtn{background:none}
+.game-dune .dpn-tile{z-index:-1}
+.game-dune .dpn-tile:not([data-state=up]),.game-dune .gbtn:active>.dpn-tile[data-state=up],.game-dune .gbtn[aria-pressed=true]>.dpn-tile{visibility:hidden}
+.game-dune .gbtn:active>.dpn-tile[data-state=down],.game-dune .gbtn[aria-pressed=true]>.dpn-tile[data-state=chosen]{visibility:visible}
+.game-dune .gbtn[aria-pressed=true]:active>.dpn-tile[data-state=down]{visibility:hidden}
 .game-dune .gbtn:focus-visible{outline-color:var(--d-spice)}
+.game-dune .gpanel .gbtn:focus-visible{outline:none;box-shadow:0 0 0 2px #f0bd5e,0 0 9px 3px rgba(240,180,80,.75)}
+/* Settings: the engine's line between the panes becomes one soft dune wave */
+.game-dune .gpane.ggame{position:relative;border-top-color:rgba(160,98,48,.35)}
+.game-dune .dpn-on .gpane.ggame{border-top-color:transparent}
+/* game over: the best score in a gold cartouche with one glint over a new one, the run record in diamonds */
+.game-dune .gpanel .gbest{position:relative;isolation:isolate;box-sizing:border-box;width:216px;height:40px;margin:12px auto 10px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;color:#3a1a06}
+.game-dune .dpn-plaque{z-index:-1}
+.game-dune .dpn-glint{position:absolute;inset:3px 10px;overflow:hidden;border-radius:8px;pointer-events:none}
+.game-dune .dpn-glint::before{content:"";position:absolute;top:0;bottom:0;left:0;width:30%;transform:translateX(-110%);
+  background:linear-gradient(100deg,rgba(255,250,225,0),rgba(255,250,225,.85) 50%,rgba(255,250,225,0));animation:dpn-glint .9s .35s ease-in-out both}
+@keyframes dpn-glint{from{transform:translateX(-110%)}to{transform:translateX(450%)}}
+.game-dune .gsteps{gap:3px;margin:8px 0 0}
+.game-dune .gstep{flex:0 1 24px;min-width:0;height:auto}
+.game-dune .gpanel:not(.dpn-on) .gstep{height:24px;border:0;background:rgba(168,116,64,.4);clip-path:polygon(50% 8%,86% 50%,50% 92%,14% 50%)}
+.game-dune .gpanel:not(.dpn-on) .gstep[data-on]{background:#c9822f}
+.game-dune .dpn-on .gstep{border:0;border-radius:0;background:none}
+.game-dune .gstep canvas{display:block;width:100%}
+.game-dune .gpanel .gsteps+.gdetail{margin-top:2px}
 /* the Start at level stepper in Settings (README section 11, startrow.js): the game's own custom row, on one line */
 .game-dune .dsr{display:flex;align-items:center;gap:8px}
 .game-dune .dsr .dsr-arr{flex:none;width:48px;min-height:44px}
