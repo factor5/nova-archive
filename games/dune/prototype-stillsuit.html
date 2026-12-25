@@ -2,23 +2,19 @@
 <!-- PROTOTYPE, throwaway (branch prototype/spice-run-stillsuit, never merged): how should Spice Run's player look (README 10.5)?
      Built from prototype-stillsuit.src.js, where the question, the variants and what is the game's own code are written down. -->
 <html lang="en"><head><meta charset="utf-8"><title>Spice Run player prototype</title>
-<meta name="claude:search" content="A throwaway prototype comparing looks for the player of a desert game: a walker in a grey stillsuit with charcoal plates, seen from above, at a slant or almost from the side, beside the hooded figure of today. Compare them close up walking and running, or drag to walk on the sand by day and at night.">
+<meta name="claude:search" content="A throwaway prototype of the player of a desert game: a walker in a grey stillsuit with charcoal plates, seen from above at a slant. Ride a sandworm standing on its back with a hook line in each hand, walk silently crouched or run on the sand, and see the poses close up, by day and at night.">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <style>
   :root{color-scheme:dark}
   html,body{margin:0;height:100%;background:#1a120b;color:#f4ecda;font:14px sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
   #bar{position:fixed;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:6px;padding:6px;background:#2b1c10;z-index:2}
   #bar button{font:14px sans-serif;background:#3a2716;color:#f4ecda;border:1px solid #6e5236;border-radius:6px;padding:0 10px;min-height:44px}
-  #bar button.on,#view{border-color:#ffc478!important;color:#ffd890!important}
+  #bar button.on{border-color:#ffc478!important;color:#ffd890!important}
   #bar [hidden]{display:none}
   #info{flex-basis:100%;color:#e6d6b8;padding:2px;min-height:2.6em;line-height:1.3}
-  #sw{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:#f4ecda;color:#2b1c10;border-radius:999px;padding:4px;box-shadow:0 2px 10px #0008;z-index:3;font:bold 14px sans-serif}
-  #sw button{border:0;background:#2b1c10;color:#fff;border-radius:999px;width:44px;height:44px;font-size:20px}
-  #sw span{min-width:130px;text-align:center}
   canvas{display:block;position:fixed;left:0;width:100vw}
 </style></head><body>
-<div id="bar"><button id="view"></button><button id="time"></button><button id="lv"></button><button id="gait"></button><button id="size"></button><button id="circle">Catch circle</button><div id="info"></div></div>
-<div id="sw"><button id="prev" aria-label="Previous figure">‹</button><span id="lab"></span><button id="fwd" aria-label="Next figure">›</button></div>
+<div id="bar"><button id="ride">Ride</button><button id="walk">Walk</button><button id="poses">Poses</button><button id="time"></button><button id="lv"></button><button id="close"></button><button id="big"></button><div id="info"></div></div>
 <canvas id="c"></canvas><script>
 (() => {
   // games/dune/scenes/look.js
@@ -231,10 +227,10 @@
   }
   var levelSeed = (seed, level, salt) => (seed ^ Math.imul(level + 1, 668265263) ^ salt) >>> 0;
   function sandDetails(seed, level, rocks, w, h, L) {
-    const R = looks(levelSeed(seed, level, 1540483477)), rnd = (a, b) => a + R() * (b - a), out = [];
+    const R = looks(levelSeed(seed, level, 1540483477)), rnd2 = (a, b) => a + R() * (b - a), out = [];
     const [lo, hi] = L.sandDetails, n = lo + Math.floor(R() * (hi - lo + 1)) + Math.floor(level / 4);
     for (let tries = 0; out.length < n && tries < 300; tries++) {
-      const x = rnd(20, w - 20), y = rnd(30, h - 20), u = R(), a = rnd(0, TAU), s = rnd(0.8, 1.3), ds = Math.floor(R() * 1e9);
+      const x = rnd2(20, w - 20), y = rnd2(30, h - 20), u = R(), a = rnd2(0, TAU), s = rnd2(0.8, 1.3), ds = Math.floor(R() * 1e9);
       if (rocks.some((o) => Math.hypot(o.x - x, o.y - y) < o.r + 22)) continue;
       out.push({ x, y, kind: u < 0.25 + 0.015 * level ? "bones" : u < 0.6 ? "machine" : "plant", a, s, seed: ds });
     }
@@ -259,17 +255,17 @@
     return v.map((c) => c / n);
   })();
   function paintSand(ctx2, { w, h, m, k, pal, seed, level, details, moon, glints, L }) {
-    const s0 = levelSeed(seed, level, 1759714724), cell = 2, gw = Math.ceil((w + 2 * m) / cell) + 3, gh = Math.ceil((h + 2 * m) / cell) + 3;
+    const s0 = levelSeed(seed, level, 1759714724), cell2 = 2, gw = Math.ceil((w + 2 * m) / cell2) + 3, gh = Math.ceil((h + 2 * m) / cell2) + 3;
     const height = (x, y) => 7 * fbm(x / 170, y / 170, s0, 3) + 1.6 * fbm(x / 26, y / 26, s0 + 4, 2);
     const Hf = new Float32Array(gw * gh);
-    for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) Hf[j * gw + i] = height((i - 1) * cell - m, (j - 1) * cell - m);
+    for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) Hf[j * gw + i] = height((i - 1) * cell2 - m, (j - 1) * cell2 - m);
     const small = canvas(gw - 2, gh - 2), sx = small.getContext("2d"), im = sx.createImageData(gw - 2, gh - 2), cm = moon ? sx.createImageData(gw - 2, gh - 2) : null;
     const c3 = (c) => [c >> 16 & 255, c >> 8 & 255, c & 255], B = c3(pal.base), Li = c3(pal.lit), Sh = c3(pal.shade);
     const lerp = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
     for (let j = 1; j < gh - 1; j++) for (let i = 1; i < gw - 1; i++) {
-      const dx = (Hf[j * gw + i + 1] - Hf[j * gw + i - 1]) / (2 * cell), dy = (Hf[(j + 1) * gw + i] - Hf[(j - 1) * gw + i]) / (2 * cell);
+      const dx = (Hf[j * gw + i + 1] - Hf[j * gw + i - 1]) / (2 * cell2), dy = (Hf[(j + 1) * gw + i] - Hf[(j - 1) * gw + i]) / (2 * cell2);
       const d = (-dx * SUN[0] - dy * SUN[1] + SUN[2]) / Math.hypot(dx, dy, 1), v = clamp2(0.5 + (d - SUN[2]) * L.sandRelief, 0.12, 1);
-      const X = (i - 1) * cell - m, Y = (j - 1) * cell - m, p = fbm(X / 70, Y / 70, s0 + 11, 3);
+      const X = (i - 1) * cell2 - m, Y = (j - 1) * cell2 - m, p = fbm(X / 70, Y / 70, s0 + 11, 3);
       let col = v < 0.5 ? lerp(Sh, B, v / 0.5) : lerp(B, Li, (v - 0.5) / 0.5);
       col = p > 0.5 ? lerp(col, Li, (p - 0.5) * 0.9) : lerp(col, Sh, (0.5 - p) * 0.7);
       const edge = 1 - L.sandEdge * smooth2(L.sandEdgeIn, 0, Math.min(X, w - X, h - Y));
@@ -285,13 +281,13 @@
         cm.data[o + 3] = 255 * L.moonCrestA * smooth2(L.moonCrest, 1, v);
       }
     }
-    if (moon) paintMoon(moon, cm, glints, { w, h, m, k, cell, gw, gh }, L);
+    if (moon) paintMoon(moon, cm, glints, { w, h, m, k, cell: cell2, gw, gh }, L);
     sx.putImageData(im, 0, 0);
     ctx2.save();
     ctx2.setTransform(k, 0, 0, k, k * m, k * m);
     ctx2.imageSmoothingEnabled = true;
     ctx2.imageSmoothingQuality = "high";
-    ctx2.drawImage(small, -m - cell / 2, -m - cell / 2, (gw - 2) * cell, (gh - 2) * cell);
+    ctx2.drawImage(small, -m - cell2 / 2, -m - cell2 / 2, (gw - 2) * cell2, (gh - 2) * cell2);
     ctx2.setTransform(1, 0, 0, 1, 0, 0);
     ctx2.globalCompositeOperation = "overlay";
     ctx2.globalAlpha = L.sandGrain;
@@ -300,14 +296,14 @@
     ctx2.restore();
     paintDetails(ctx2, details, pal, { w, h, m, k });
   }
-  function paintMoon(ctx2, cm, glints, { w, h, m, k, cell, gw, gh }, L) {
+  function paintMoon(ctx2, cm, glints, { w, h, m, k, cell: cell2, gw, gh }, L) {
     const small = canvas(gw - 2, gh - 2);
     small.getContext("2d").putImageData(cm, 0, 0);
     ctx2.save();
     ctx2.setTransform(k, 0, 0, k, k * m, k * m);
     ctx2.imageSmoothingEnabled = true;
     ctx2.imageSmoothingQuality = "high";
-    ctx2.drawImage(small, -m - cell / 2, -m - cell / 2, (gw - 2) * cell, (gh - 2) * cell);
+    ctx2.drawImage(small, -m - cell2 / 2, -m - cell2 / 2, (gw - 2) * cell2, (gh - 2) * cell2);
     for (const p of glints) {
       const r = 2.6 * p.s, g = ctx2.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
       g.addColorStop(0, rgba(COL.glint, L.glintA));
@@ -336,7 +332,7 @@
     x.lineCap = x.lineJoin = "round";
     const bone = rgba(mix(pal.lit, COL.bone, 0.4), 0.3), stem = rgba(mix(pal.shade, COL.stem, 0.5), 0.5);
     for (const d of details) {
-      const R = looks(d.seed), rnd = (a, b) => a + R() * (b - a);
+      const R = looks(d.seed), rnd2 = (a, b) => a + R() * (b - a);
       x.save();
       x.translate(d.x, d.y);
       x.rotate(d.a);
@@ -352,7 +348,7 @@
         for (let r = -2; r <= 2; r++) for (const sg of [-1, 1]) {
           x.beginPath();
           x.moveTo(r * 4, -0.5);
-          x.quadraticCurveTo(r * 4 + 2, sg * 5, r * 4 - 1, sg * rnd(7, 9));
+          x.quadraticCurveTo(r * 4 + 2, sg * 5, r * 4 - 1, sg * rnd2(7, 9));
           x.stroke();
         }
         x.beginPath();
@@ -379,9 +375,9 @@
       } else {
         x.strokeStyle = stem;
         x.lineWidth = 1.1;
-        const lean = rnd(-0.6, 0.6);
+        const lean = rnd2(-0.6, 0.6);
         for (let r = 0; r < 7; r++) {
-          const a = -Math.PI / 2 + lean + (r - 3) * 0.32 + rnd(-0.1, 0.1), l = rnd(4, 7.5);
+          const a = -Math.PI / 2 + lean + (r - 3) * 0.32 + rnd2(-0.1, 0.1), l = rnd2(4, 7.5);
           x.beginPath();
           x.moveTo(0, 0);
           x.quadraticCurveTo(Math.cos(a) * l * 0.5, Math.sin(a) * l * 0.5, Math.cos(a + lean * 0.6) * l, Math.sin(a + lean * 0.6) * l);
@@ -408,9 +404,9 @@
   var ROCK_BOX = 4;
   var rockSeed = (seed, level, i) => (seed ^ Math.imul(level + 1, 2654435761) ^ Math.imul(i + 1, 2246822519)) >>> 0;
   function rockOutline(seed, level, i, r) {
-    const R = looks(rockSeed(seed, level, i)), rnd = (a, b) => a + R() * (b - a), m = 8 + Math.floor(R() * 3), a0 = R() * TAU2;
+    const R = looks(rockSeed(seed, level, i)), rnd2 = (a, b) => a + R() * (b - a), m = 8 + Math.floor(R() * 3), a0 = R() * TAU2;
     return Array.from({ length: m }, (_, k) => {
-      const a = a0 + k / m * TAU2 + rnd(-0.2, 0.2), f = rnd(0.88, 1.06) * 0.8;
+      const a = a0 + k / m * TAU2 + rnd2(-0.2, 0.2), f = rnd2(0.88, 1.06) * 0.8;
       return { x: Math.cos(a) * r * f, y: Math.sin(a) * r * f };
     });
   }
@@ -424,16 +420,16 @@
     }
     x.closePath();
   }
-  function paintRock({ img, shadow, rim: rim2 }, o, { seed, level, i, k, pal, L }) {
+  function paintRock({ img, shadow, rim }, o, { seed, level, i, k, pal, L }) {
     const r = o.r, c0 = r * ROCK_BOX / 2, pts = rockOutline(seed, level, i, r), R = looks(rockSeed(seed, level, i) + 3);
     const hgt = r * 0.32, ox = -hgt * 0.45 / 2, oy = -hgt / 2;
-    const rnd = (a, b) => a + R() * (b - a), shape2 = (x, dx, dy) => trace(x, pts, 6, dx + ox, dy + oy);
-    for (const x of [img, shadow, rim2]) {
+    const rnd2 = (a, b) => a + R() * (b - a), shape = (x, dx, dy) => trace(x, pts, 6, dx + ox, dy + oy);
+    for (const x of [img, shadow, rim]) {
       x.setTransform(k, 0, 0, k, k * c0, k * c0);
       x.lineJoin = "round";
     }
     for (let n = 0; n < 18; n++) {
-      const a = rnd(0, TAU2), d = r * (0.95 + Math.pow(R(), 1.6) * 0.8), px = Math.cos(a) * d, py = Math.sin(a) * d, pr = rnd(0.9, 2.4), tn = rnd(-14, 14);
+      const a = rnd2(0, TAU2), d = r * (0.95 + Math.pow(R(), 1.6) * 0.8), px = Math.cos(a) * d, py = Math.sin(a) * d, pr = rnd2(0.9, 2.4), tn = rnd2(-14, 14);
       img.fillStyle = rgba2(COL.figShadow, 0.16);
       img.beginPath();
       img.ellipse(px + pr * 0.5, py + pr * 0.6, pr, pr * 0.8, 0, 0, TAU2);
@@ -457,11 +453,11 @@
     for (let s = hgt; s > 0; s -= 0.25) {
       const band = 0.5 + 0.5 * Math.sin(s * 0.9), t2 = s / hgt;
       img.fillStyle = rgba2(mix(mix(COL.stoneDark, COL.stone, 0.4 + 0.07 * band), COL.stoneDeep, 0.3 * (1 - t2)));
-      shape2(img, s * 0.45, s);
+      shape(img, s * 0.45, s);
       img.fill();
     }
     img.save();
-    shape2(img, 0, 0);
+    shape(img, 0, 0);
     img.clip();
     const g = img.createLinearGradient(-r, -r, r * 0.8, r * 0.8);
     g.addColorStop(0, rgba2(COL.stoneLit));
@@ -483,32 +479,31 @@
     shadow.shadowBlur = r * L.rockBlur * k;
     shadow.shadowOffsetX = far * k;
     shadow.fillStyle = "#000";
-    shape2(shadow, r * 0.14 - far, r * 0.3);
+    shape(shadow, r * 0.14 - far, r * 0.3);
     shadow.fill();
     shadow.restore();
-    rim2.fillStyle = rgba2(COL.moon);
-    shape2(rim2, 0, 0);
-    rim2.fill();
-    rim2.globalCompositeOperation = "destination-out";
-    rim2.globalAlpha = 0.42;
+    rim.fillStyle = rgba2(COL.moon);
+    shape(rim, 0, 0);
+    rim.fill();
+    rim.globalCompositeOperation = "destination-out";
+    rim.globalAlpha = 0.42;
     const step = Math.max(1, r / 30);
     for (const d of [1, 1.8, 2.7, 3.8]) {
-      shape2(rim2, d * 0.8 * step, d * step);
-      rim2.fill();
+      shape(rim, d * 0.8 * step, d * step);
+      rim.fill();
     }
-    rim2.globalCompositeOperation = "source-over";
-    rim2.globalAlpha = 1;
+    rim.globalCompositeOperation = "source-over";
+    rim.globalAlpha = 1;
   }
 
   // games/dune/scenes/figure.js
   var TAU3 = Math.PI * 2;
   var LIGHT = { x: -0.6, y: -0.8 };
-  var FIG_BOX = 56;
   var ang = (a) => ((a + Math.PI) % TAU3 + TAU3) % TAU3 - Math.PI;
   function walker() {
     return { a: -Math.PI / 2, x: null, y: null, t: null, w: 0, h: 0, level: 0, dist: 0, side: 1, sp: 0, steps: 0, prints: [], puffs: [] };
   }
-  function track(k, s, L, rnd, still) {
+  function track(k, s, L, rnd2, still) {
     const P = s.player, t2 = s.t, C2 = s.tuning;
     if (k.t === null || t2 < k.t) Object.assign(k, walker(), { t: t2, x: P.x, y: P.y, w: s.w, h: s.h, level: s.level });
     if (k.level !== s.level) {
@@ -559,9 +554,9 @@
     k.side = -k.side;
     k.steps++;
     const a = Math.atan2(dy, dx), f = L.figSize, x = P.x - Math.sin(a) * 2.2 * f * k.side, y = P.y + Math.cos(a) * 2.2 * f * k.side;
-    k.prints.push({ x, y, a, run, t0: t2, spray: run ? Array.from({ length: 3 }, () => [-3.5 - rnd() * 3, (rnd() - 0.5) * 3, 0.35 + rnd() * 0.35]) : [] });
+    k.prints.push({ x, y, a, run, t0: t2, spray: run ? Array.from({ length: 3 }, () => [-3.5 - rnd2() * 3, (rnd2() - 0.5) * 3, 0.35 + rnd2() * 0.35]) : [] });
     if (run && !still) for (let i = 0; i < 4; i++) {
-      const q = (rnd() - 0.5) * 2;
+      const q = (rnd2() - 0.5) * 2;
       const [back, out] = L.puffSpeed;
       k.puffs.push({
         x,
@@ -569,7 +564,7 @@
         vx: -Math.cos(a) * back - Math.sin(a) * q * out,
         vy: -Math.sin(a) * back + Math.cos(a) * q * out,
         t0: t2,
-        life: L.puffLife[0] + rnd() * (L.puffLife[1] - L.puffLife[0])
+        life: L.puffLife[0] + rnd2() * (L.puffLife[1] - L.puffLife[0])
       });
     }
     return k;
@@ -611,139 +606,412 @@
       g.fillCircle(x - r * 0.2, y - r * 0.25, r * 0.55);
     }
   }
-  var rgba3 = (c, a = 1) => `rgba(${c >> 16 & 255},${c >> 8 & 255},${c & 255},${a})`;
-  function smooth3(ctx2, pts, ten) {
-    const n = pts.length, d = 6 / ten;
-    ctx2.beginPath();
-    ctx2.moveTo(pts[0][0], pts[0][1]);
-    for (let i = 0; i < n; i++) {
-      const p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
-      ctx2.bezierCurveTo(p1[0] + (p2[0] - p0[0]) / d, p1[1] + (p2[1] - p0[1]) / d, p2[0] - (p3[0] - p1[0]) / d, p2[1] - (p3[1] - p1[1]) / d, p2[0], p2[1]);
-    }
-    ctx2.closePath();
-  }
-  function lin(ctx2, x0, y0, x1, y1, stops) {
-    const g = ctx2.createLinearGradient(x0, y0, x1, y1);
-    for (const [o, c] of stops) g.addColorStop(o, c);
-    return g;
-  }
-  function rad(ctx2, x0, y0, r0, x1, y1, r1, stops) {
-    const g = ctx2.createRadialGradient(x0, y0, r0, x1, y1, r1);
-    for (const [o, c] of stops) g.addColorStop(o, c);
-    return g;
-  }
-  function shape(sp, t2, still) {
-    const Wd = 6.2, hr = 4.2, hx = 3.2, back = -11, point = 2.8;
-    const trail = 1 + 3.4 * sp, amp = still ? 0 : (0.15 + 1.5 * Math.pow(sp, 1.3)) * Math.min(1, sp * 6), fr = 7 + 9 * sp;
-    const side = [[4.6, 2.4], [2.6, 4.8], [-1.6, Wd], [-6.8, Wd - 0.4]], cloak = [[5.6, 0], ...side], n = 7;
-    for (let i = 0; i < n; i++) {
-      const u = i / (n - 1), y = (Wd - 1.8) * (1 - 2 * u), mid = 1 - Math.abs(1 - 2 * u);
-      cloak.push([
-        back - trail * (0.7 + 0.3 * mid) - point * mid + amp * 0.7 * Math.sin(t2 * fr * 1.3 + i * 0.7),
-        y + amp * Math.sin(t2 * fr + i * 1.1) * (0.4 + 0.6 * (1 - mid * 0.3))
-      ]);
-    }
-    cloak.push(...side.slice().reverse().map(([x, y]) => [x, -y]));
-    const hood = [];
-    for (let i = 0; i <= 10; i++) {
-      const a = -2.2 + 4.4 * i / 10;
-      hood.push([hx + Math.cos(a) * hr * 1.12, Math.sin(a) * hr * 0.92]);
-    }
-    hood.push([hx - hr - 3.2, 0]);
-    return { cloak, hood, hx, hr, Wd, back: back - trail };
-  }
-  function castShadow(ctx2, path, base, unit, off, blur, alpha) {
-    const far = 4e3;
-    ctx2.save();
-    ctx2.setTransform(unit, 0, 0, unit, base.x - far, base.y);
-    ctx2.rotate(base.a);
-    ctx2.shadowColor = rgba3(COL.figShadow, alpha);
-    ctx2.shadowBlur = blur * unit;
-    ctx2.shadowOffsetX = far + off.x * unit;
-    ctx2.shadowOffsetY = off.y * unit;
-    ctx2.fillStyle = "#000";
-    path();
-    ctx2.fill();
-    ctx2.restore();
-  }
-  function rim(ctx2, path, L, cl, w) {
-    ctx2.save();
-    path();
-    ctx2.clip();
-    path();
-    ctx2.strokeStyle = lin(ctx2, L.x * 10, L.y * 10, -L.x * 4, -L.y * 4, [[0, rgba3(cl.rim, cl.rimA)], [0.6, rgba3(cl.rim, cl.rimA * 0.4)], [1, rgba3(cl.rim, 0)]]);
-    ctx2.lineWidth = w * 2;
-    ctx2.stroke();
-    ctx2.restore();
-  }
-  function paintFigure(ctx2, { cx, cy, unit, a, sp, t: t2, dark, shadow = { len: 1, soft: 1, alpha: 1 }, still }) {
-    const g = shape(sp, t2, still), m = (d, n) => mix(COL[d], COL[n], dark);
-    const cl = {
-      cloak: m("cloak", "cloakNight"),
-      shade: m("cloakShade", "cloakShadeNight"),
-      lit: m("cloakLit", "cloakLitNight"),
-      hem: m("hem", "hemNight"),
-      face: m("face", "faceNight"),
-      rim: m("cloakLit", "moon"),
-      rimA: 0.55 + 0.35 * dark
+
+  // games/dune/scenes/worm.js
+  var TAU4 = Math.PI * 2;
+  var LIGHT2 = { x: -0.6, y: -0.8 };
+  var SHADOW = { x: 2.6, y: 3.6 };
+  var WHITE2 = 16777215;
+  var clamp3 = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  var bodyLen = (L) => (L.wormSegs - 1) * L.wormGap;
+  function wormLook(key, s, w) {
+    return {
+      key,
+      w: s.w,
+      h: s.h,
+      t: s.t,
+      dive: w.dive,
+      trail: [{ x: w.x, y: w.y }],
+      mouth: 0.3,
+      coil: 0,
+      arch: null,
+      nextArch: null,
+      crater: null,
+      sweep: null,
+      surfacedAt: -9,
+      swallowAt: -9,
+      pour: 0,
+      spray: 0,
+      shown: null
     };
-    const L = { x: LIGHT.x * Math.cos(-a) - LIGHT.y * Math.sin(-a), y: LIGHT.x * Math.sin(-a) + LIGHT.y * Math.cos(-a) };
-    const cloakPath = () => smooth3(ctx2, g.cloak, 0.55), hoodPath = () => smooth3(ctx2, g.hood, 0.55), base = { x: cx, y: cy, a };
-    const sA = 0.42 * shadow.alpha, sl = shadow.len, sb = 2.6 * shadow.soft;
-    castShadow(ctx2, cloakPath, base, unit, { x: 2 * sl, y: 2.8 * sl }, sb, sA);
-    castShadow(ctx2, hoodPath, base, unit, { x: 2.6 * sl, y: 3.64 * sl }, sb, sA * 0.7);
-    ctx2.save();
-    ctx2.setTransform(unit, 0, 0, unit, cx, cy);
-    ctx2.rotate(a);
-    const lit = rgba3(cl.lit), mid = rgba3(cl.cloak), dk = rgba3(mix(cl.cloak, cl.shade, 0.75));
-    cloakPath();
-    ctx2.fillStyle = lin(ctx2, L.x * 11, L.y * 11, -L.x * 11 - 3, -L.y * 11, [[0, lit], [0.42, mid], [1, dk]]);
-    ctx2.fill();
-    ctx2.save();
-    cloakPath();
-    ctx2.clip();
-    ctx2.fillStyle = lin(ctx2, -4, 0, g.back, 0, [[0, rgba3(cl.hem, 0)], [1, rgba3(cl.hem, 0.6)]]);
-    ctx2.fillRect(g.back - 3, -12, 12, 24);
-    for (const sd of [-1, 1]) for (const f of [0.35, 0.7]) {
-      const y0 = sd * g.Wd * f;
-      ctx2.beginPath();
-      ctx2.moveTo(0, y0 * 0.7);
-      ctx2.quadraticCurveTo(-5, y0 * 1.05, g.back + 1.5, y0 * 1.1);
-      ctx2.strokeStyle = rgba3(cl.shade, 0.16);
-      ctx2.lineWidth = 2;
-      ctx2.stroke();
-      ctx2.beginPath();
-      ctx2.moveTo(0.3, y0 * 0.7 - 0.6 * sd);
-      ctx2.quadraticCurveTo(-4.7, y0 * 1.05 - 0.6 * sd, g.back + 1.8, y0 * 1.1 - 0.6 * sd);
-      ctx2.strokeStyle = rgba3(cl.lit, 0.2);
-      ctx2.lineWidth = 1.2;
-      ctx2.stroke();
+  }
+  function along(pts, d, dir) {
+    let acc = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i], l2 = Math.hypot(b.x - a.x, b.y - a.y);
+      if (l2 > 0 && acc + l2 >= d) {
+        const u = (d - acc) / l2;
+        return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, dir: Math.atan2(a.y - b.y, a.x - b.x) };
+      }
+      acc += l2;
     }
-    const sx = g.hx - L.x * 2.2, sy = -L.y * 2.2;
-    ctx2.fillStyle = rad(ctx2, sx, sy, 0, sx, sy, g.hr * 1.6, [[0, rgba3(cl.shade, 0.45)], [1, rgba3(cl.shade, 0)]]);
-    ctx2.fillRect(-12, -12, 24, 24);
-    ctx2.restore();
-    rim(ctx2, cloakPath, L, cl, 0.9);
-    hoodPath();
-    ctx2.fillStyle = rad(ctx2, g.hx + L.x * g.hr * 0.45, L.y * g.hr * 0.45, 0.3, g.hx, 0, g.hr * 1.5, [[0, lit], [0.45, mid], [1, dk]]);
-    ctx2.fill();
-    ctx2.save();
-    hoodPath();
-    ctx2.clip();
-    const fx = g.hx + g.hr * 0.66;
-    ctx2.fillStyle = rad(ctx2, fx + 0.6, 0, 0.2, fx + 0.2, 0, g.hr * 0.6, [[0, rgba3(cl.face, 0.855)], [0.7, rgba3(cl.face, 0.675)], [1, rgba3(cl.face, 0)]]);
-    ctx2.beginPath();
-    ctx2.ellipse(fx + 0.3, 0, g.hr * 0.42, g.hr * 0.6, 0, 0, TAU3);
-    ctx2.fill();
-    ctx2.beginPath();
-    ctx2.moveTo(g.hx - g.hr * 0.1, 0);
-    ctx2.lineTo(g.hx - g.hr - 2, 0);
-    ctx2.strokeStyle = rgba3(cl.shade, 0.35);
-    ctx2.lineWidth = 0.8;
-    ctx2.stroke();
-    ctx2.restore();
-    rim(ctx2, hoodPath, L, cl, 0.8);
-    ctx2.restore();
+    const l = pts[pts.length - 1], p = pts[pts.length - 2];
+    return { x: l.x, y: l.y, dir: p ? Math.atan2(p.y - l.y, p.x - l.x) : dir };
+  }
+  function trackWorm(k, s, w, L, bits, rnd2, still) {
+    const t2 = s.t, C2 = s.tuning;
+    if (k.w !== s.w || k.h !== s.h) {
+      const sx = s.w / k.w, sy = s.h / k.h, sc = (p) => {
+        p.x *= sx;
+        p.y *= sy;
+      };
+      k.trail.forEach(sc);
+      if (k.crater) sc(k.crater);
+      if (k.sweep) {
+        k.sweep.pts.forEach(sc);
+        sc(k.sweep.hole);
+      }
+      k.w = s.w;
+      k.h = s.h;
+    }
+    const dt = Math.max(0, t2 - k.t);
+    k.t = t2;
+    if (k.dive !== "up" && w.dive === "up") surfaced(k, w, s, bits, rnd2, still);
+    if (k.dive === "up" && w.dive === "sink") k.sweep = { pts: [{ x: w.x, y: w.y }, ...k.trail], eaten: 0, end: -1, hole: { x: w.x, y: w.y } };
+    k.dive = w.dive;
+    if (k.sweep) {
+      const sw = k.sweep;
+      sw.eaten += Math.max(w.speed, 40) * dt * L.sweepSpeed;
+      if (sw.end < 0 && sw.eaten > L.wormSegs * L.wormGap + C2.wormR) sw.end = t2;
+      if (sw.end >= 0 && t2 - sw.end > L.holeClose) k.sweep = null;
+    }
+    if (w.dive === "up") {
+      const last2 = k.trail[0];
+      if (Math.hypot(w.x - last2.x, w.y - last2.y) > L.trailStep) {
+        k.trail.unshift({ x: w.x, y: w.y });
+        k.trail.length = Math.min(k.trail.length, Math.ceil((L.wormSegs * L.wormGap + L.troughLen) / L.trailStep + 4));
+      }
+    }
+    if (k.crater && t2 - k.crater.t0 > L.craterLife) k.crater = null;
+    const want = t2 - k.swallowAt < L.mouthShut ? 0 : w.state === "hunt" ? 1 : 0.3;
+    k.mouth += clamp3(want - k.mouth, -dt * 8, dt * 3);
+    k.coil = clamp3(k.coil + dt * (w.stuck > 0 ? 2.5 : -1.6));
+    if (still) k.arch = k.nextArch = null;
+    else {
+      if (k.arch !== null && t2 - k.arch > L.archLast) k.arch = null;
+      if (k.nextArch === null) k.nextArch = t2 + L.archEvery[0] + rnd2() * (L.archEvery[1] - L.archEvery[0]);
+      if (t2 >= k.nextArch && w.dive === "up" && !(w.stuck > 0) && t2 - k.surfacedAt > L.pourFor) {
+        k.arch = t2;
+        k.nextArch = null;
+      }
+    }
+    if (still || dt <= 0) return k;
+    if (w.dive === "up" && t2 - k.surfacedAt < L.pourFor) {
+      k.pour += dt * 150;
+      const segs = segments(k, w, s, L, still);
+      for (; k.pour >= 1; k.pour--) {
+        const g = segs[Math.floor(rnd2() * Math.min(10, segs.length))], side = rnd2() < 0.5 ? -1 : 1, a = g.dir + side * Math.PI / 2, v = 10 + rnd2() * 14;
+        bits.push({ k: "pour", x: g.x + Math.cos(a) * g.r * 0.6, y: g.y + Math.sin(a) * g.r * 0.6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.4 + rnd2() * 0.3, level: s.level });
+      }
+    }
+    if (w.stuck > 0) {
+      k.spray += dt * 48;
+      for (; k.spray >= 1; k.spray--) {
+        const a = rnd2() * TAU4, r = C2.puddleR * (0.8 + rnd2() * 0.3), v = 5 + rnd2() * 15;
+        bits.push({ k: "spray", x: w.x + Math.cos(a) * r, y: w.y + Math.sin(a) * r, vx: Math.cos(a) * v, vy: Math.sin(a) * v, z: 0, vz: 30 + rnd2() * 30, life: 1.5, level: s.level });
+      }
+    }
+    return k;
+  }
+  function surfaced(k, e, s, bits, rnd2, still) {
+    k.trail = [{ x: e.x, y: e.y }];
+    k.sweep = null;
+    k.surfacedAt = s.t;
+    k.crater = { x: e.x, y: e.y, t0: s.t };
+    if (!still) for (let i = 0; i < 26; i++) {
+      const a = rnd2() * TAU4, v = 30 + rnd2() * 60;
+      bits.push({ k: "grain", x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, z: 4, vz: 60 + rnd2() * 60, life: 2, level: s.level });
+    }
+  }
+  function segments(k, w, s, L, still) {
+    const R = s.tuning.wormR, sw = k.sweep, src = sw ? sw.pts : [{ x: w.x, y: w.y }, ...k.trail], out = [];
+    for (let j = 0; j < L.wormSegs; j++) {
+      const d = j * L.wormGap - (sw ? sw.eaten : 0);
+      if (sw && d < 0) continue;
+      const p = along(src, Math.max(0, d), w.dir);
+      p.d = d;
+      p.j = j;
+      p.r = R * (1 - (1 - L.wormTail) * Math.pow(j / (L.wormSegs - 1), 1.15));
+      out.push(p);
+    }
+    if (k.coil > 0 && !sw && out.length) {
+      const h = out[0], e = k.coil * k.coil * (3 - 2 * k.coil);
+      let th = w.dir + Math.PI * 0.6;
+      for (let j = 1; j < out.length; j++) {
+        const rr = R * 0.95 + j * 0.9;
+        th += L.wormGap * 0.95 / rr;
+        const wob = still ? 0 : Math.sin(s.t * 7 - j * 0.5) * 1.6 * (j / L.wormSegs);
+        const cx = h.x + Math.cos(th) * (rr + wob), cy = h.y + Math.sin(th) * (rr + wob);
+        out[j].x += (cx - out[j].x) * e;
+        out[j].y += (cy - out[j].y) * e;
+        if (e > 0.5) out[j].dir = th + Math.PI / 2;
+      }
+    }
+    return out;
+  }
+  function archAt(k, t2, d, L) {
+    if (k.arch === null) return 0;
+    const u = (d - ((t2 - k.arch) / L.archLast * (bodyLen(L) + 20) - 10)) / 13;
+    return Math.abs(u) < 1 ? (0.5 + 0.5 * Math.cos(u * Math.PI)) * (1 - k.coil) : 0;
+  }
+  var shadeOf = (dark) => mix(COL.wormShade, COL.wormShadeNight, dark);
+  function tube(segs, n) {
+    const out = [];
+    let was = null;
+    for (let i = segs.length - 1; i > 0; i--) {
+      const p = segs[i], q = segs[i - 1];
+      for (let m = 0; m < n; m++) {
+        const f = m / n, at = (key) => p[key] + (q[key] - p[key]) * f;
+        const o = { x: at("x"), y: at("y"), r: at("r"), d: at("d"), j: at("j"), dir: p.dir };
+        if (was && Math.hypot(o.x - was.x, o.y - was.y) < 1.2 / n) continue;
+        out.push(was = o);
+      }
+    }
+    return out;
+  }
+  var BOX = 128;
+  var DISC = 62;
+  var RING = 0.8;
+  var MOUTH_STEPS = 10;
+  var GLOW_STEPS = 4;
+  var NIGHT_STEPS = 7;
+  var COLS = 8;
+  var ATLAS = "sr-worm";
+  var SUNK = 1.12;
+  var KEY = { glow: "glow", ring: "ring", puff: "puff" };
+  var bodyKey = (dark) => `body-${Math.round(dark * NIGHT_STEPS)}`;
+  var headKey = (dark) => `head-${Math.round(dark * NIGHT_STEPS)}`;
+  var mouthKey = (m, gl) => `mouth-${m}-${gl}`;
+  var rgba3 = (c, a = 1) => `rgba(${c >> 16 & 255},${c >> 8 & 255},${c & 255},${a})`;
+  function wormTextures(scene) {
+    if (scene.textures.exists(ATLAS)) return;
+    const names = [KEY.glow, KEY.puff, KEY.ring];
+    for (let n = 0; n <= NIGHT_STEPS; n++) names.push(bodyKey(n / NIGHT_STEPS), headKey(n / NIGHT_STEPS));
+    for (let m = 0; m <= MOUTH_STEPS; m++) for (let gl = 0; gl <= GLOW_STEPS; gl++) names.push(mouthKey(m, gl));
+    const tex = scene.textures.createCanvas(ATLAS, COLS * BOX, Math.ceil(names.length / COLS) * BOX), ctx2 = tex.getContext();
+    let cell2 = 0;
+    const canvas2 = (name, paint) => {
+      const x = cell2 % COLS * BOX, y = Math.floor(cell2 / COLS) * BOX;
+      cell2++;
+      ctx2.save();
+      ctx2.beginPath();
+      ctx2.rect(x, y, BOX, BOX);
+      ctx2.clip();
+      ctx2.translate(x, y);
+      paint(ctx2);
+      ctx2.restore();
+      tex.add(name, 0, x, y, BOX, BOX);
+    };
+    canvas2(KEY.glow, (ctx3) => {
+      const GLOW_PX = BOX, h = GLOW_PX / 2, g = ctx3.createRadialGradient(h, h, 0, h, h, h);
+      g.addColorStop(0, "rgba(255,255,255,1)");
+      g.addColorStop(0.45, "rgba(255,255,255,0.7)");
+      g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx3.fillStyle = g;
+      ctx3.fillRect(0, 0, GLOW_PX, GLOW_PX);
+    });
+    canvas2(KEY.puff, (ctx3) => {
+      const h = BOX / 2, g = ctx3.createRadialGradient(h, h, 0, h, h, h);
+      for (let i = 0; i <= 10; i++) {
+        const u = i / 10;
+        g.addColorStop(u, `rgba(255,255,255,${Math.pow(1 - u * u, 2)})`);
+      }
+      ctx3.fillStyle = g;
+      ctx3.fillRect(0, 0, BOX, BOX);
+    });
+    canvas2(KEY.ring, (ctx3) => {
+      const h = BOX / 2, g = ctx3.createRadialGradient(h, h, 0, h, h, h);
+      g.addColorStop(RING - 0.1, "rgba(255,255,255,0)");
+      g.addColorStop(RING, "rgba(255,255,255,1)");
+      g.addColorStop(RING + 0.1, "rgba(255,255,255,0)");
+      ctx3.fillStyle = g;
+      ctx3.fillRect(0, 0, BOX, BOX);
+    });
+    const disc = (dark, mid, end, stops) => (ctx3) => {
+      const h = BOX / 2, r = DISC, lit = mix(COL.wormLit, COL.wormLitNight, dark), shade = shadeOf(dark);
+      let g = ctx3.createRadialGradient(h + r * LIGHT2.x * 0.5, h + r * LIGHT2.y * 0.5, 0, h, h, r);
+      g.addColorStop(0, rgba3(lit));
+      g.addColorStop(mid, rgba3(mix(lit, shade, 0.3)));
+      g.addColorStop(end, rgba3(mix(shade, lit, 0.4)));
+      ctx3.fillStyle = g;
+      ctx3.fillRect(0, 0, BOX, BOX);
+      ctx3.globalCompositeOperation = "destination-in";
+      g = ctx3.createRadialGradient(h, h, 0, h, h, r);
+      for (const [u, a] of stops) g.addColorStop(u, `rgba(0,0,0,${a})`);
+      ctx3.fillStyle = g;
+      ctx3.fillRect(0, 0, BOX, BOX);
+      ctx3.globalCompositeOperation = "source-over";
+    };
+    for (let n = 0; n <= NIGHT_STEPS; n++) {
+      canvas2(bodyKey(n / NIGHT_STEPS), disc(n / NIGHT_STEPS, 0.22, 0.6, [[0, 1], [0.5, 1], [0.72, 0.36], [0.87, 0.12], [1, 0]]));
+      canvas2(headKey(n / NIGHT_STEPS), disc(n / NIGHT_STEPS, 0.5, 0.9, [[0, 1], [0.55, 1], [0.8, 0.45], [1, 0]]));
+    }
+    for (let m = 0; m <= MOUTH_STEPS; m++) for (let gl = 0; gl <= GLOW_STEPS; gl++) canvas2(mouthKey(m, gl), (ctx3) => {
+      const R = DISC, mouth = m / MOUTH_STEPS, glow2 = gl / GLOW_STEPS, x = BOX / 2 + R * 0.32, y = BOX / 2, r = R * (0.26 + 0.38 * mouth);
+      for (const f of [0.92, 0.75]) {
+        ctx3.beginPath();
+        ctx3.arc(x, y, R * f * (0.6 + 0.25 * mouth), 0, TAU4);
+        ctx3.strokeStyle = rgba3(COL.wormShade, 0.25);
+        ctx3.lineWidth = R * 0.09;
+        ctx3.stroke();
+        ctx3.strokeStyle = rgba3(COL.wormShade, 0.35);
+        ctx3.lineWidth = R * 0.04;
+        ctx3.stroke();
+      }
+      let g = ctx3.createRadialGradient(x, y, r * 0.8, x, y, r * 1.25);
+      g.addColorStop(0, rgba3(mix(COL.wormLit, COL.wormShade, 0.1)));
+      g.addColorStop(1, rgba3(mix(COL.wormLit, COL.wormShade, 0.1), 0));
+      ctx3.fillStyle = g;
+      ctx3.beginPath();
+      ctx3.arc(x, y, r * 1.25, 0, TAU4);
+      ctx3.fill();
+      g = ctx3.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, rgba3(mix(COL.mouth, COL.glow, glow2)));
+      g.addColorStop(0.7, rgba3(mix(COL.mouth, mix(COL.glow, COL.mouth, 0.5), glow2)));
+      g.addColorStop(1, rgba3(COL.mouth));
+      ctx3.fillStyle = g;
+      ctx3.beginPath();
+      ctx3.arc(x, y, r, 0, TAU4);
+      ctx3.fill();
+      ctx3.fillStyle = rgba3(COL.tooth, 0.95);
+      for (const [n, rr, len] of [[12, 0.95, 0.34], [9, 0.62, 0.26]]) for (let i = 0; i < n; i++) {
+        const a = i / n * TAU4 + rr, ca = Math.cos(a), sa = Math.sin(a), wd = r * 0.11;
+        ctx3.beginPath();
+        ctx3.moveTo(x + ca * r * rr - sa * wd, y + sa * r * rr + ca * wd);
+        ctx3.lineTo(x + ca * r * (rr - len), y + sa * r * (rr - len));
+        ctx3.lineTo(x + ca * r * rr + sa * wd, y + sa * r * rr - ca * wd);
+        ctx3.closePath();
+        ctx3.fill();
+      }
+    });
+    tex.refresh();
+  }
+  var ring = (pool2, x, y, r, c, a) => pool2.put(KEY.ring, x, y, r / RING * 2, r / RING * 2, c, a);
+  var glow = (pool2, x, y, r, c, a, ry = r, rot = 0) => pool2.put(KEY.glow, x, y, r * 2, ry * 2, c, a, rot);
+  var wormTint = (li, c = WHITE2) => inLight(c, li.cast);
+  function visible(k, w, C2) {
+    return k.sweep || w.dive === "up" ? 1 : w.dive === "sink" ? Math.max(0, w.diveT / C2.diveSink) : 0;
+  }
+  function drawTrough(pool2, k, w, L, sd, close) {
+    const sw = k.sweep;
+    if (!sw && w.dive !== "up") return;
+    const pts = sw ? sw.pts : [{ x: w.x, y: w.y }, ...k.trail], c = mix(sd.ground, sd.shade, 0.45);
+    let u = (sw ? sw.eaten : 0) - bodyLen(L);
+    for (let i = 1; i < pts.length; i++) {
+      const p = pts[i - 1], q = pts[i], d = Math.hypot(q.x - p.x, q.y - p.y), f = 1 - (u + d / 2) / L.troughLen;
+      if (f <= 0) return;
+      if (u >= 0) {
+        const hw = 6 * (0.6 + 0.4 * f);
+        glow(pool2, (p.x + q.x) / 2, (p.y + q.y) / 2, d / 2 + hw, c, 0.4 * f * close * (1 - k.coil), hw, Math.atan2(q.y - p.y, q.x - p.x));
+      }
+      u += d;
+    }
+  }
+  function drawGround(pool2, k, w, s, L, li, still) {
+    const t2 = s.t, R = s.tuning.wormR, sd = li.sand, dark = li.dark, nf = 1 - L.nightFaint * dark;
+    const close = k.sweep && k.sweep.end >= 0 ? 1 - clamp3((t2 - k.sweep.end) / L.holeClose) : 1;
+    drawTrough(pool2, k, w, L, sd, close);
+    if (k.sweep) {
+      const sw = k.sweep, r = R * 1.05 * close;
+      glow(pool2, sw.hole.x, sw.hole.y, r + 7, sd.lit, 0.6 * close * nf);
+      glow(pool2, sw.hole.x, sw.hole.y, r * 1.2, COL.figShadow, 0.75 * close);
+    }
+    if (k.crater) {
+      const c = k.crater, age = t2 - c.t0, open = clamp3(age / L.craterOpen), f = 1 - clamp3((age - 0.5) / (L.craterLife - 0.5)), r = R * 1.7 * open;
+      glow(pool2, c.x, c.y, r + 9, sd.lit, 0.7 * f * nf);
+      glow(pool2, c.x, c.y, r * 1.05, sd.shade, 0.75 * f);
+      glow(pool2, c.x + r * 0.25, c.y + r * 0.3, r * 0.8, COL.figShadow, 0.7 * f);
+    }
+    let hump = false;
+    if (w.dive === "under") {
+      const ph2 = (t2 - w.underAt + L.waveEvery * 0.5) % L.waveEvery;
+      if (ph2 >= 0 && ph2 < L.waveShow) {
+        hump = true;
+        const op = Math.sin(Math.PI * ph2 / L.waveShow), cx = w.x - Math.cos(w.dir) * 3, cy = w.y - Math.sin(w.dir) * 3, ca = Math.cos(w.dir), sa = Math.sin(w.dir);
+        const at = (px, py) => ({ x: cx + (px * ca - py * 0.62 * sa), y: cy + (px * sa + py * 0.62 * ca) });
+        const hl = mix(sd.lit, dark > 0.5 ? COL.ringNight : COL.humpHi, 0.4), p1 = at(3, 4), p2 = at(-1.5, -2.5);
+        glow(pool2, p1.x, p1.y, 18, sd.shade, 0.85 * op, 18 * 0.62, w.dir);
+        glow(pool2, p2.x, p2.y, 16, hl, op, 16 * 0.62, w.dir);
+        if (!still) for (let j = 0; j < 6; j++) {
+          const side = j % 2 ? 1 : -1, u = (t2 * 2 + j * 0.37) % 1, a = w.dir + side * Math.PI / 2;
+          glow(pool2, cx + Math.cos(a) * (8 + u * 7) - ca * (j - 3) * 3, cy + Math.sin(a) * (8 + u * 7) - sa * (j - 3) * 3, 1.8, sd.lit, (1 - u) * op);
+        }
+      }
+    }
+    return hump;
+  }
+  function drawRings(pool2, w, s, li, c) {
+    const C2 = s.tuning, R = C2.wormR, t2 = s.t, hunt = w.state === "hunt", dark = li.dark;
+    if (w.stuck > 0) {
+      for (let r = 0; r < 3; r++) {
+        const ph2 = (t2 * 3 + r / 3) % 1;
+        ring(pool2, w.x, w.y, R + ph2 * 22, COL.waterHi, (1 - ph2) * 0.35);
+      }
+      return;
+    }
+    if (w.dive === "rise" || w.dive === "under") return;
+    const vis = w.dive === "up" ? 1 : Math.max(0, w.diveT / C2.diveSink), col = dark > 0.5 ? c : mix(c, li.sand.ground, 0.35), n = hunt ? 3 : 1;
+    for (let r = 0; r < n; r++) {
+      const ph2 = (t2 * (hunt ? 2.4 : 1.5) + r / n) % 1;
+      ring(pool2, w.x, w.y, R + 3 + ph2 * 26, col, (1 - ph2) * (hunt ? 0.28 : 0.2) * vis);
+    }
+  }
+  var emerged = (k, t2, L) => clamp3((t2 - k.surfacedAt) / L.emerge);
+  function drawBody(pool2, k, w, s, L, li, still) {
+    const C2 = s.tuning, R = C2.wormR, t2 = s.t, vis = visible(k, w, C2);
+    if (vis <= 0) return [];
+    const segs = segments(k, w, s, L, still), sd = li.sand, nf = 1 - L.nightFaint * li.dark;
+    if (!segs.length) return segs;
+    const e = emerged(k, t2, L), arch = (d) => archAt(k, t2, d, L);
+    for (const p of segs) p.r *= (p.j === 0 ? 0.55 + 0.45 * e : 1) * (k.sweep ? clamp3(p.d / R, 0.35, 1) : 1);
+    if (!still && w.state === "hunt" && w.dive === "up" && !(w.stuck > 0) && !k.sweep) {
+      const a = clamp3((w.speed - C2.wormRoam) / Math.max(1, C2.wormHunt - C2.wormRoam));
+      if (a > 0.02) for (let i = 0; i < 5; i++) {
+        const an = w.dir + (i - 2) * 0.55, rr = R + 2 + 5 * a;
+        glow(pool2, w.x + Math.cos(an) * rr, w.y + Math.sin(an) * rr, 4 + 3 * a, sd.lit, (0.45 + 0.35 * a) * nf * (i === 2 ? 1 : 0.8));
+      }
+    }
+    if (k.arch !== null) for (const p of segs) {
+      const v = arch(p.d) * li.shadow.len;
+      glow(pool2, p.x + SHADOW.x * 1.6 * v, p.y + SHADOW.y * 1.6 * v, p.r * 1.2 * li.shadow.soft, COL.figShadow, 0.12 * arch(p.d) * li.shadow.alpha * vis);
+    }
+    const key = bodyKey(li.dark), tint = wormTint(li);
+    for (const p of tube(segs, 4)) {
+      const side = p.r * SUNK * (1 + 0.15 * arch(p.d)) * BOX / DISC;
+      pool2.put(key, p.x, p.y, side, side, tint, vis);
+    }
+    const ridge = wormTint(li, shadeOf(li.dark));
+    for (const p of tube(segs, 1)) glow(pool2, p.x, p.y, p.r * 0.4, ridge, 0.22 * vis, p.r * 0.95, p.dir);
+    const lit = mix(sd.ground, sd.lit, L.bankLit), shade = mix(sd.ground, sd.shade, L.bankShade), flat = 1 - k.coil;
+    if (flat > 0) for (const p of tube(segs, 2)) {
+      const near = clamp3((p.j - 0.5) / 3), b = p.r * (0.27 + 0.27 * near) * (1 - 0.6 * arch(p.d));
+      for (const side of [-1, 1]) {
+        const nx = -Math.sin(p.dir) * side, ny = Math.cos(p.dir) * side, face = clamp3((nx * LIGHT2.x + ny * LIGHT2.y) * 6, -1, 1);
+        glow(
+          pool2,
+          p.x + nx * p.r * 0.95,
+          p.y + ny * p.r * 0.95,
+          b + L.wormGap / 2,
+          mix(sd.ground, face > 0 ? lit : shade, Math.abs(face)),
+          0.6 * Math.min(1, near * 3) * flat * vis,
+          b,
+          p.dir
+        );
+      }
+    }
+    return segs;
+  }
+  function drawHead(lo, hi, k, w, s, segs, L, li, { op = 1, shake = 0 } = {}) {
+    const head = segs[0];
+    if (!head || head.j !== 0) return null;
+    const t2 = s.t, vis = visible(k, w, s.tuning), nf = 1 - L.nightFaint * li.dark, sd = li.sand, hunt = w.state === "hunt";
+    const x = head.x + shake, y = head.y, r = head.r, up = 1 - emerged(k, t2, L), size = BOX / DISC * r;
+    const dir = k.sweep ? head.dir : w.dir, sl = (1 + 1.6 * up) * li.shadow.len;
+    glow(lo, x + SHADOW.x * sl, y + SHADOW.y * sl, r * 1.3 * li.shadow.soft, COL.figShadow, 0.3 * up * vis * li.shadow.alpha);
+    hi.put(headKey(li.dark), x, y, size * SUNK, size * SUNK, wormTint(li, hunt ? COL.wormHuntTint : WHITE2), vis * op);
+    const m = Math.round(k.mouth * MOUTH_STEPS), gl = hunt ? Math.round(k.mouth * GLOW_STEPS) : 0;
+    hi.put(mouthKey(m, gl), x, y, size, size, mix(sd.ground, li.cast, nf), vis * op, dir);
+    return { x, y, r, alpha: vis * nf };
   }
 
   // games/dune/tuning.js
@@ -1048,10 +1316,10 @@
   };
 
   // games/dune/prototype-stillsuit.src.js
-  var TAU4 = Math.PI * 2;
-  var clamp3 = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  var TAU5 = Math.PI * 2;
+  var clamp4 = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   var sstep = (a, b, x) => {
-    const f = clamp3((x - a) / (b - a));
+    const f = clamp4((x - a) / (b - a));
     return f * f * (3 - 2 * f);
   };
   var rgba4 = (c, a = 1) => `rgba(${c >> 16 & 255},${c >> 8 & 255},${c & 255},${a})`;
@@ -1068,13 +1336,9 @@
     return cache.get(k);
   };
   var STYLES = {
-    T: { name: "Today", note: "The hooded walker as it is in the game now." },
-    A: { name: "A \xB7 From above", note: "Straight down, like the worm. You see hair, shoulders, arms and boots.", pitch: 86, k: 1.2 },
-    B: { name: "B \xB7 Tilted", note: "From above at a slant. The whole suit shows, front, side and back.", pitch: 48, k: 1 },
-    C: { name: "C \xB7 Upright", note: "Almost from the side, closest to your picture.", pitch: 22, k: 0.95 }
+    B: { name: "B \xB7 Tilted", note: "From above at a slant. The whole suit shows, front, side and back.", pitch: 48, k: 1 }
   };
-  var ORDER = ["B", "C", "A", "T"];
-  var BOX = 60;
+  var BOX2 = 60;
   var SUIT = [168, 157, 140];
   var SUITD = [134, 123, 108];
   var PLATE = [84, 91, 102];
@@ -1086,21 +1350,30 @@
   var GLOVE = [162, 151, 135];
   var mx = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
   var wave = (v) => 0.5 + 0.5 * Math.sin(v);
-  function model(sp, ph2) {
-    const m = Math.min(1, sp * 6), parts = [], lean = (0.05 + 0.24 * sp) * m, HIP = 16, LEG = 7.3;
+  function model({ sp = 0, ph: ph2 = 0, low: cr = 0, ride = false, steer = 0 }) {
+    const m = Math.min(1, sp * 6), parts = [], HIP = 16, LEG = 7.3, roll = ride ? 0.24 * steer : 0;
+    const lean = ride ? 0.2 - 0.12 * Math.abs(steer) : (0.05 + 0.24 * sp) * m + 0.42 * cr;
     const limb = (a, b, ra, rb, col) => parts.push({ a, b, ra, rb, col }), egg = (c, r, col, tilt = 0) => parts.push({ c, r, col, tilt });
-    const feet2 = [];
-    let low = 99;
+    const feet2 = [], hands = {};
+    let low2 = 99;
     for (const sd of [-1, 1]) {
-      const p = ph2 + (sd > 0 ? Math.PI : 0), th = m * (0.32 + 0.24 * sp) * Math.sin(p) + 0.04, kn = m * (0.35 + 0.85 * sp) * Math.max(0, Math.cos(p)) + 0.08;
+      let p = ph2 + (sd > 0 ? Math.PI : 0), th = m * (0.32 + 0.24 * sp) * Math.sin(p) + 0.04, kn = m * (0.35 + 0.85 * sp) * Math.max(0, Math.cos(p)) + 0.08;
+      if (ride) {
+        const give = 0.05 * Math.sin(ph2);
+        th = sd < 0 ? 0.98 + give : -0.5 - give;
+        kn = sd < 0 ? 1.1 + 2 * give : 0.16;
+      } else {
+        th += 0.62 * cr;
+        kn += 1.15 * cr;
+      }
       const hip = [0, sd * 2.1, HIP], knee = [Math.sin(th) * LEG, sd * 2.75, HIP - Math.cos(th) * LEG], an = [knee[0] + Math.sin(th - kn) * LEG, sd * 3.1, knee[2] - Math.cos(th - kn) * LEG];
-      low = Math.min(low, an[2]);
+      low2 = Math.min(low2, an[2]);
       feet2.push({ sd, hip, knee, an, kn });
     }
-    const dz = 1.5 - low, up = (p) => [p[0], p[1], p[2] + dz];
+    const dz = 1.5 - low2, up = (p) => [p[0], p[1], p[2] + dz];
     const L = ([f, s, z]) => {
       const h = z - HIP, c = Math.cos(lean), n = Math.sin(lean);
-      return up([f * c + h * n, s, HIP + h * c - f * n]);
+      return up([f * c + h * n, s + h * roll, HIP + h * c - f * n]);
     };
     for (const { sd, hip, knee, an, kn } of feet2) {
       const H2 = up(hip), K0 = up(knee), A = up(an), toe = [A[0] + 2.7, A[1] + sd * 0.35, A[2] - 0.25 - Math.min(1.2, kn)];
@@ -1120,7 +1393,15 @@
       limb(L([3.35, sd * 2.5, 25]), L([2.7, sd * 3.1, 21]), 0.5, 0.5, () => HOSE);
       limb(L([-1.4, sd * 1.6, 28.2]), L([-3.2, sd * 2.6, 25]), 0.5, 0.5, () => HOSE);
       const p = ph2 + (sd > 0 ? 0 : Math.PI), an = m * (0.3 + 0.55 * sp) * Math.sin(p), el = 0.18 + m * (0.25 + 1 * sp), U = 5.6;
-      const sh = [0, sd * 5.5, 26.2], eb = [Math.sin(an) * U, sd * (6.9 - 0.3 * m), 26.2 - Math.cos(an) * U], ha = [eb[0] + Math.sin(an + el) * 5.4, sd * (7.5 - 1.3 * sp), eb[2] - Math.cos(an + el) * 5.4];
+      const sh = [0, sd * 5.5, 26.2];
+      let eb = [Math.sin(an) * U, sd * (6.9 - 0.3 * m), 26.2 - Math.cos(an) * U], ha = [eb[0] + Math.sin(an + el) * 5.4, sd * (7.5 - 1.3 * sp), eb[2] - Math.cos(an + el) * 5.4];
+      if (ride) {
+        const pull = clamp4(0.35 + 0.65 * steer * sd), out = [8.6, sd * 4.6, 24.2], inn = [0.2, sd * 7.6, 18.6];
+        ha = out.map((v, i) => v + (inn[i] - v) * pull);
+        const mid = ha.map((v, i) => (v + sh[i]) / 2), d = Math.hypot(...ha.map((v, i) => v - sh[i])), b = Math.sqrt(Math.max(0.2, 30 - d * d / 4));
+        eb = [mid[0] - b * 0.55, mid[1] + sd * b * 0.45, mid[2] - b * 0.7];
+        hands[sd] = L(ha);
+      }
       limb(L(sh), L(eb), 1.85, 1.5, (q) => mx(SUIT, SUITD, 0.4 * wave(q.u * 26)));
       limb(L(eb), L(ha), 1.55, 1.2, (q) => q.u < 0.22 ? PLATE : mx(SUIT, SUITD, 0.4 * wave(q.u * 24)));
       egg(L([sh[0] + Math.sin(an), sd * 6.1, 25.4]), [1.95, 1.6, 2.4], () => PLATE, lean);
@@ -1139,15 +1420,16 @@
     });
     egg(hd([1, 0, 3.9]), [2.75, 0.5, 0.75], () => SKIN);
     egg(hd([-0.35, 0, 4.9]), [2.95, 2.75, 3], (q) => mx(HAIR, [92, 66, 50], 0.7 * wave(q.ds * 5 + q.df * 1.7) * wave(q.df * 3)));
+    parts.hands = hands;
     return parts;
   }
   var LW = (() => {
     const v = [-0.6, -0.42, 0.85], n = Math.hypot(...v);
     return v.map((x) => x / n);
   })();
-  function sprite(pitch, a, sp, ph2, dark, unit) {
-    const N = Math.ceil(BOX * unit), half = N / 2, Z = new Float32Array(N * N).fill(-1e9), C2 = new Float32Array(N * N * 3), NR = new Float32Array(N * N * 3);
-    const ca = Math.cos(a), sa = Math.sin(a), cp = Math.cos(pitch), spi = Math.sin(pitch), foot = BOX * footAt(pitch) * unit;
+  function sprite(pitch, a, pose, dark, unit) {
+    const N = Math.ceil(BOX2 * unit), half = N / 2, Z = new Float32Array(N * N).fill(-1e9), C2 = new Float32Array(N * N * 3), NR = new Float32Array(N * N * 3);
+    const ca = Math.cos(a), sa = Math.sin(a), cp = Math.cos(pitch), spi = Math.sin(pitch), foot = BOX2 * footAt(pitch) * unit;
     const cam = ([f, s, z]) => {
       const x2 = f * ca - s * sa, y = f * sa + s * ca;
       return [x2, y * spi - z * cp, z * spi + y * cp];
@@ -1156,7 +1438,7 @@
       const y = Y * spi + D * cp, z = -Y * cp + D * spi;
       return [X * ca + y * sa, -X * sa + y * ca, z];
     };
-    for (const P of model(sp, ph2)) {
+    for (const P of model(pose)) {
       let x0, x1, y0, y1, hit;
       if (P.c) {
         const c2 = cam(P.c), ct = Math.cos(P.tilt), st = Math.sin(P.tilt), ax = [cam([ct, 0, -st]), cam([0, 1, 0]), cam([st, 0, ct])].map((v, i) => v.map((q) => q / P.r[i])), R = Math.max(...P.r);
@@ -1180,7 +1462,7 @@
         hit = (X, Y) => {
           const ex = X - p[0], ey = Y - p[1], g = (t3) => (P.ra + dr * t3) ** 2 - (ex - d[0] * t3) ** 2 - (ey - d[1] * t3) ** 2;
           const den = d[0] ** 2 + d[1] ** 2 - dr * dr;
-          let t2 = den > 1e-6 ? clamp3((ex * d[0] + ey * d[1] + P.ra * dr) / den) : g(1) > g(0) ? 1 : 0;
+          let t2 = den > 1e-6 ? clamp4((ex * d[0] + ey * d[1] + P.ra * dr) / den) : g(1) > g(0) ? 1 : 0;
           if (g(t2) <= 0) return null;
           let lo = d[2] > 0 ? t2 : 0, hi = d[2] > 0 ? 1 : t2;
           const D = (v) => {
@@ -1220,17 +1502,17 @@
         LC[i] = v / l;
       });
     }
-    const day = [1.04, 1, 0.94], ni = [0.62, 0.68, 0.88], tint = mx(day, ni, dark), ring = Array.from({ length: 12 }, (_, i) => {
+    const day = [1.04, 1, 0.94], ni = [0.62, 0.68, 0.88], tint = mx(day, ni, dark), ring2 = Array.from({ length: 12 }, (_, i) => {
       const r = (i % 2 ? 1.5 : 0.75) * unit;
-      return [Math.round(Math.cos(i / 12 * TAU4) * r), Math.round(Math.sin(i / 12 * TAU4) * r)];
+      return [Math.round(Math.cos(i / 12 * TAU5) * r), Math.round(Math.sin(i / 12 * TAU5) * r)];
     });
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       const o = j * N + i;
       if (Z[o] < -1e8) continue;
       let occ = 0;
-      for (const [a1, b1] of ring) {
+      for (const [a1, b1] of ring2) {
         const u = i + a1, v = j + b1;
-        if (u >= 0 && v >= 0 && u < N && v < N) occ += clamp3((Z[v * N + u] - Z[o] - 0.35) / 2);
+        if (u >= 0 && v >= 0 && u < N && v < N) occ += clamp4((Z[v * N + u] - Z[o] - 0.35) / 2);
       }
       const n = [NR[o * 3], NR[o * 3 + 1], NR[o * 3 + 2]], df = Math.max(0, n[0] * LC[0] + n[1] * LC[1] + n[2] * LC[2]), sky = 0.5 + 0.5 * (n[0] * UP[0] + n[1] * UP[1] + n[2] * UP[2]);
       const lum = (0.4 + 0.24 * sky + 0.7 * df) * (1 - 0.6 * occ / 12), edge = (1 - n[2]) ** 2 * df, moon = [206, 220, 255], sun = [255, 240, 214];
@@ -1247,16 +1529,17 @@
   var sprites = /* @__PURE__ */ new Map();
   var lastAt = /* @__PURE__ */ new Map();
   var fresh = 0;
-  function drawStillsuit(x, st, px, py, { a, sp, ph: ph2, li, size, k, slot = "play" }) {
+  function drawStillsuit(x, st, px, py, { a, sp, ph: ph2, low: low2 = 0, ride = false, steer = 0, hooks = null, li, size, k, slot = "play" }) {
     const S = STYLES[st], unit = S.k * size, pitch = S.pitch * Math.PI / 180, q = (v, n2) => Math.round(v * n2) / n2;
-    const ai = (Math.round(a / TAU4 * 32) % 32 + 32) % 32, sv = sp < 0.03 ? 0 : Math.max(0.2, q(sp, 5)), pi = sv ? (Math.round(ph2 / TAU4 * 16) % 16 + 16) % 16 : 0, dk = q(li.dark, 4);
-    const res = Math.min(7, unit * k * 1.7), key = [st, ai, sv, pi, dk, res.toFixed(2)].join();
+    const ai = (Math.round(a / TAU5 * 32) % 32 + 32) % 32, sv = sp < 0.03 ? 0 : Math.max(0.2, q(sp, 5)), pi = sv ? (Math.round(ph2 / TAU5 * 16) % 16 + 16) % 16 : 0, dk = q(li.dark, 4);
+    const pose = { sp: ride ? 0 : sv, ph: (ride ? Math.round(ph2 / TAU5 * 8) / 8 : pi / 16) * TAU5, low: q(low2, 3), ride, steer: q(steer, 3) };
+    const res = Math.min(7, unit * k * 1.7), key = [st, ai, pose.sp, pose.ph.toFixed(2), pose.low, ride, pose.steer, dk, res.toFixed(2)].join();
     let im = sprites.get(key);
     if (!im && fresh >= 3 && lastAt.has(slot + st)) im = lastAt.get(slot + st);
     if (!im) {
       fresh++;
       if (sprites.size > 500) sprites.delete(sprites.keys().next().value);
-      sprites.set(key, im = sprite(pitch, ai / 32 * TAU4, sv, pi / 16 * TAU4, dk, res));
+      sprites.set(key, im = sprite(pitch, ai / 32 * TAU5, pose, dk, res));
     }
     lastAt.set(slot + st, im);
     const n = Math.ceil(100 * unit * k), kk = unit * k, far = 4e3, s = shCv.getContext("2d");
@@ -1266,8 +1549,9 @@
     s.shadowOffsetX = far;
     s.shadowBlur = 1.6 * li.shadow.soft * kk;
     s.lineCap = "round";
-    const c = Math.cos(ai / 32 * TAU4), e = Math.sin(ai / 32 * TAU4), lay = ([f, r, z]) => [f * c - r * e + z * 0.27 * li.shadow.len, f * e + r * c + z * 0.27 * li.shadow.len];
-    for (const p of model(sv, pi / 16 * TAU4)) {
+    const c = Math.cos(ai / 32 * TAU5), e = Math.sin(ai / 32 * TAU5), lay = ([f, r, z]) => [f * c - r * e + z * 0.27 * li.shadow.len, f * e + r * c + z * 0.27 * li.shadow.len];
+    const body = model(pose);
+    for (const p of body) {
       const [A, B] = p.c ? [[p.c[0], p.c[1], p.c[2] - p.r[2] * 0.6], [p.c[0], p.c[1], p.c[2] + p.r[2] * 0.6]] : [p.a, p.b];
       s.lineWidth = 2 * (p.c ? Math.min(p.r[0], p.r[1]) : p.ra);
       s.beginPath();
@@ -1278,18 +1562,46 @@
     x.globalAlpha = 0.4 * li.shadow.alpha;
     x.drawImage(shCv, px - 35 * unit, py - 35 * unit, 100 * unit, 100 * unit);
     x.globalAlpha = 1;
-    const b = BOX * unit;
+    const lines = () => {
+      if (hooks) for (const sd of [-1, 1]) {
+        const [f, r, z] = body.hands[sd], hx = px + (f * c - r * e) * unit, hy = py + ((f * e + r * c) * Math.sin(pitch) - z * Math.cos(pitch)) * unit, k1 = hooks[sd], sag = 3 * (1 - clamp4(0.5 + 0.5 * steer * sd));
+        drawLine(x, hx, hy, k1, sag, li);
+      }
+    };
+    if (e < 0) lines();
+    const b = BOX2 * unit;
     x.imageSmoothingQuality = "high";
     x.drawImage(im, px - b / 2, py - b * footAt(pitch), b, b);
+    if (e >= 0) lines();
   }
-  var figCv = cv0(8);
-  function drawToday(x, px, py, { a, sp, li, size, k }) {
-    const b = FIG_BOX * size, n = Math.ceil(b * k);
-    figCv.width = figCv.height = n;
-    paintFigure(figCv.getContext("2d"), { cx: n / 2, cy: n / 2, unit: size * k, a, sp, t, dark: li.dark, shadow: li.shadow, still: false });
-    x.drawImage(figCv, px - b / 2, py - b / 2, b, b);
+  function drawLine(x, hx, hy, k, sag, li) {
+    const path = (dx, dy) => {
+      x.beginPath();
+      x.moveTo(hx + dx, hy + dy);
+      x.quadraticCurveTo((hx + k.x) / 2 + dx, (hy + k.y) / 2 + sag + dy, k.x + dx * 0.3, k.y + dy * 0.3);
+      x.stroke();
+    };
+    const dim = (c1, c2) => rgba4(mix(c1, c2, li.dark));
+    x.lineCap = "round";
+    x.strokeStyle = "rgba(20,10,4,.28)";
+    x.lineWidth = 1.5;
+    path(1.6, 2.2);
+    x.strokeStyle = dim(4864556, 2894910);
+    x.lineWidth = 1.05;
+    path(0, 0);
+    x.strokeStyle = dim(13219740, 10134724);
+    x.lineWidth = 0.4;
+    path(-0.15, -0.2);
+    x.strokeStyle = dim(3421759, 2237486);
+    x.lineWidth = 1.7;
+    x.beginPath();
+    x.moveTo(k.x, k.y);
+    x.lineTo(k.x + Math.cos(k.a) * 3.2, k.y + Math.sin(k.a) * 3.2);
+    x.stroke();
+    x.strokeStyle = dim(14081772, 11056342);
+    x.lineWidth = 0.6;
+    x.stroke();
   }
-  var drawMan = (x, st, px, py, o) => st === "T" ? drawToday(x, px, py, o) : drawStillsuit(x, st, px, py, o);
   var F = { w: 360, h: 600 };
   var K = 2;
   var SEED = Math.floor(Math.random() * 1e9);
@@ -1300,14 +1612,14 @@
       const s = cv0(F.w * k, F.h * k), moon = cv0(F.w * k, F.h * k);
       paintSand(s.getContext("2d"), { w: F.w, h: F.h, m, k, pal: li.pal, seed: SEED, level, details: sandDetails(SEED, level, rocks, F.w, F.h, C), moon: moon.getContext("2d"), glints: sandGlints(SEED, level, rocks, F.w, F.h, C), L: C });
       const art = rocks.map((o, i) => {
-        const n = o.r * ROCK_BOX * K, [img, shadow, rim2] = [cv0(n), cv0(n), cv0(n)];
-        paintRock({ img: img.getContext("2d"), shadow: shadow.getContext("2d"), rim: rim2.getContext("2d") }, o, { seed: SEED, level, i, k: K, pal: li.pal, L: C });
-        return { img, shadow, rim: rim2 };
+        const n = o.r * ROCK_BOX * K, [img, shadow, rim] = [cv0(n), cv0(n), cv0(n)];
+        paintRock({ img: img.getContext("2d"), shadow: shadow.getContext("2d"), rim: rim.getContext("2d") }, o, { seed: SEED, level, i, k: K, pal: li.pal, L: C });
+        return { img, shadow, rim };
       });
       return { s, moon, rocks, art };
     });
   }
-  function drawGround(x, level, li, rocks = true) {
+  function drawGround2(x, level, li, rocks = true) {
     const gr = ground(level);
     x.drawImage(gr.s, 0, 0, F.w, F.h);
     if (rocks) gr.rocks.forEach((o, i) => {
@@ -1353,14 +1665,14 @@
       fillCircle(a, b, r) {
         x.fillStyle = f;
         x.beginPath();
-        x.arc(a, b, r, 0, TAU4);
+        x.arc(a, b, r, 0, TAU5);
         x.fill();
       },
       strokeCircle(a, b, r) {
         x.strokeStyle = s;
         x.lineWidth = lw;
         x.beginPath();
-        x.arc(a, b, r, 0, TAU4);
+        x.arc(a, b, r, 0, TAU5);
         x.stroke();
       },
       fillPoints(p) {
@@ -1384,19 +1696,62 @@
       }
     };
   }
+  var atlas = { cv: null, at: /* @__PURE__ */ new Map() };
+  var tinted = /* @__PURE__ */ new Map();
+  wormTextures({ textures: { exists: () => false, createCanvas: (key, w, h) => {
+    atlas.cv = cv0(w, h);
+    return { getContext: () => atlas.cv.getContext("2d"), add: (n, i, x, y, w1) => atlas.at.set(n, [x, y, w1]), refresh() {
+    } };
+  } } });
+  function cell(key, tint) {
+    const id = key + tint;
+    let c = tinted.get(id);
+    if (!c) {
+      if (tinted.size > 600) tinted.clear();
+      const [x, y, n] = atlas.at.get(key), g = (c = cv0(n)).getContext("2d");
+      g.drawImage(atlas.cv, x, y, n, n, 0, 0, n, n);
+      if (tint !== 16777215) {
+        g.globalCompositeOperation = "multiply";
+        g.fillStyle = rgba4(tint);
+        g.fillRect(0, 0, n, n);
+        g.globalCompositeOperation = "destination-in";
+        g.drawImage(atlas.cv, x, y, n, n, 0, 0, n, n);
+      }
+      tinted.set(id, c);
+    }
+    return c;
+  }
+  var pool = { put(key, x, y, w, h, tint = 16777215, alpha = 1, rot = 0) {
+    if (alpha <= 3e-3 || w <= 0 || h <= 0) return;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, alpha);
+    ctx.translate(x, y);
+    if (rot) ctx.rotate(rot);
+    ctx.drawImage(cell(key, tint), -w / 2, -h / 2, w, h);
+    ctx.restore();
+  } };
   var q0 = new URLSearchParams(location.search);
-  var ui = { style: STYLES[q0.get("variant")] ? q0.get("variant") : "B", view: q0.get("view") === "play" ? "play" : "compare", level: [1, 5, 10].includes(+q0.get("level")) ? +q0.get("level") : 1, night: q0.get("night") === "1", size: 1, gait: "run", circle: false };
+  var VIEWS = ["poses", "walk", "ride"];
+  var ui = { view: VIEWS.includes(q0.get("view")) ? q0.get("view") : "ride", level: 1, night: false, close: true, big: 1 };
   var cv = $("c");
   var ctx = cv.getContext("2d");
   var man = { x: 180, y: 330, want: null };
   var light = lightLook(C);
   var feet = walker();
-  var turnRow = 0;
+  var rnd = looks(5);
+  var worm = { x: 90, y: 160, dir: 0.4, speed: 35, state: "roam", dive: "up", diveT: 0, stuck: 0, steer: 0, tx: 260, ty: 200 };
+  var LK = () => ({ ...C, wormGap: C.wormGap * ui.big });
   var t = 0;
   var W = 0;
   var H = 0;
   var ph = 0;
   var shown = 0;
+  var low = 0;
+  var wl = null;
+  var riding = () => ui.view === "ride";
+  var BACK = 24;
+  var state = () => ({ t, w: F.w, h: F.h, level: ui.level, player: man, tuning: { ...tuning_default, wormR: tuning_default.wormR * ui.big }, worms: [worm], ride: riding() ? { worm: 0, t: 9 } : null });
+  var turnBy = (a, b) => ((b - a + Math.PI) % TAU5 + TAU5) % TAU5 - Math.PI;
   function resize() {
     W = innerWidth;
     const top = Math.ceil($("bar").getBoundingClientRect().height);
@@ -1413,74 +1768,127 @@
   }
   function update(dt) {
     t += dt;
-    if (man.want) {
-      const dx = man.want.x - man.x, dy = man.want.y - man.y, d = Math.hypot(dx, dy), s = Math.min(d, tuning_default.maxSpeed * dt * clamp3(d / 70, 0.2, 1));
-      if (d > 1) {
-        man.x += dx / d * s;
-        man.y += dy / d * s;
+    if (ui.view === "poses") return;
+    const w = worm;
+    if (riding()) {
+      const amount = man.want ? 1 : 0, off = amount ? turnBy(w.dir, Math.atan2(man.want.y - w.y, man.want.x - w.x)) : 0, turn = tuning_default.rideTurn * dt, by = clamp4(off, -turn, turn);
+      w.dir += by;
+      const want = tuning_default.rideSpeed * (tuning_default.rideIdle + (1 - tuning_default.rideIdle) * amount);
+      w.speed += clamp4(want - w.speed, -tuning_default.rideAccel * dt, tuning_default.rideAccel * dt);
+      w.steer += (clamp4(off * 1.6, -1, 1) - w.steer) * (1 - Math.exp(-dt / 0.12));
+    } else {
+      if (Math.hypot(w.tx - w.x, w.ty - w.y) < 40) {
+        w.tx = 40 + rnd() * 280;
+        w.ty = 60 + rnd() * (F.h - 120);
+      }
+      w.dir += clamp4(turnBy(w.dir, Math.atan2(w.ty - w.y, w.tx - w.x)), -1.2 * dt, 1.2 * dt);
+      w.speed += clamp4(tuning_default.wormRoam - w.speed, -160 * dt, 160 * dt);
+      if (man.want) {
+        const dx = man.want.x - man.x, dy = man.want.y - man.y, d = Math.hypot(dx, dy), v = Math.min(d, tuning_default.maxSpeed * dt * clamp4(d / 90, 0.25, 1));
+        if (d > 1) {
+          man.x += dx / d * v;
+          man.y += dy / d * v;
+        }
       }
     }
+    w.x += Math.cos(w.dir) * w.speed * dt;
+    w.y += Math.sin(w.dir) * w.speed * dt;
+    if (w.x < 12 || w.x > F.w - 12 || w.y < 12 || w.y > F.h - 12) {
+      w.x = clamp4(w.x, 12, F.w - 12);
+      w.y = clamp4(w.y, 12, F.h - 12);
+      if (!man.want) {
+        w.dir += turnBy(w.dir, Math.atan2(F.h / 2 - w.y, F.w / 2 - w.x)) > 0 ? 3 * dt : -3 * dt;
+      }
+    }
+    for (const o of ground(ui.level).rocks) {
+      const d = Math.hypot(w.x - o.x, w.y - o.y) || 1, m = o.r + tuning_default.wormR * ui.big;
+      if (d < m) {
+        w.x = o.x + (w.x - o.x) / d * m;
+        w.y = o.y + (w.y - o.y) / d * m;
+      }
+    }
+    if (riding()) {
+      man.x = w.x;
+      man.y = w.y;
+    }
+    wl = trackWorm(wl || wormLook(0, state(), w), state(), w, LK(), [], rnd, false);
   }
-  var GAITS = { stand: 0, walk: 0.3, run: 1 };
   function render() {
     fresh = 0;
     const li = light.update({ t, level: ui.level }, ui.night, 0, false);
     ctx.setTransform(K, 0, 0, K, 0, 0);
-    if (ui.view === "compare") {
-      const ch2 = F.h / 4, sp = GAITS[ui.gait], z = Math.min(3.2, ch2 / 54);
+    if (ui.view === "poses") {
+      const ch2 = F.h / 3, z = Math.min(4, ch2 / 52);
       ctx.save();
       ctx.scale(2, 2);
-      drawGround(ctx, ui.level, li, false);
+      drawGround2(ctx, ui.level, li, false);
       ctx.restore();
-      const rows = ["T", "A", "B", "C"], from = turnRow++ % 4;
-      rows.map((_, i) => (i + from) % 4).forEach((r) => {
-        const st = rows[r];
-        [Math.PI / 2, 0.35, -Math.PI / 2].forEach((a, c) => drawMan(ctx, st, 62 + c * 112, ch2 * r + ch2 * (st === "T" || st === "A" ? 0.55 : 0.86), { a, sp, ph: t * (sp > 0.5 ? 11 : 6), li, size: z / (STYLES[st].k || 1), k: K, slot: c }));
+      [["Standing", 0, 0, 0], ["Silent walk", 0.3, 1, 5.5], ["Running", 1, 0, 11]].forEach(([name, sp, lw, rate], r) => {
+        [Math.PI / 2, 0.35, -Math.PI / 2].forEach((a, c) => drawStillsuit(ctx, "B", 58 + c * 116, ch2 * (r + 0.84), { a, sp, low: lw, ph: t * rate, li, size: z, k: K, slot: name + c }));
         ctx.font = "bold 11px sans-serif";
         ctx.textBaseline = "top";
         ctx.fillStyle = rgba4(mix(COL.ink, COL.hudNight, li.dark));
-        ctx.fillText(STYLES[st].name, 6, ch2 * r + 6);
+        ctx.fillText(name, 6, ch2 * r + 6);
       });
       return;
     }
-    drawGround(ctx, ui.level, li);
-    const s = { t, w: F.w, h: F.h, level: ui.level, player: man, tuning: tuning_default, ride: null }, g = gfx(ctx), k = track(feet, s, C, Math.random, false);
+    const BK = 10 + (BACK - 10) * ui.big, zoom = ui.close ? 2.2 : 1, cx = clamp4(man.x, F.w / 2 / zoom, F.w - F.w / 2 / zoom), cy = clamp4(man.y, F.h / 2 / zoom, F.h - F.h / 2 / zoom);
+    view = { zoom, x: cx - F.w / 2 / zoom, y: cy - F.h / 2 / zoom };
+    ctx.scale(zoom, zoom);
+    ctx.translate(-view.x, -view.y);
+    drawGround2(ctx, ui.level, li);
+    const s = state(), g = gfx(ctx), k = track(feet, s, C, rnd, false), run = k.sp > tuning_default.quietBelow + 0.01, size = 1, ringCol = mix(COL.ink, COL.ringNight, li.dark);
     shown += (k.sp - shown) * 0.25;
-    const run = k.sp > tuning_default.quietBelow;
-    ph = Math.PI * (k.steps + clamp3(k.dist / (run ? C.strideRun : C.strideWalk)));
+    low += ((!riding() && !run && k.sp > 0.03 && man.want ? 1 : 0) - low) * 0.2;
     drawPrints(g, k, t, li, C);
-    drawPuffs(g, k, t, li, C);
-    if (ui.circle) {
-      ctx.strokeStyle = "rgba(255,60,40,.9)";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.arc(man.x, man.y, tuning_default.playerR, 0, TAU4);
-      ctx.stroke();
+    if (wl) {
+      drawGround(pool, wl, worm, s, LK(), li, false);
+      const segs = drawBody(pool, wl, worm, s, LK(), li, false);
+      drawRings(pool, worm, s, li, ringCol);
+      const head = drawHead(pool, pool, wl, worm, s, segs, LK(), li);
+      if (riding() && head && segs.length > 2) {
+        ctx.strokeStyle = rgba4(COL.gold);
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(head.x, head.y, head.r, 0, TAU5);
+        ctx.stroke();
+        const at = (d) => {
+          let q = segs[0];
+          for (const p of segs) if (Math.abs(p.d - d) < Math.abs(q.d - d)) q = p;
+          return q;
+        }, a1 = segs.findIndex((p) => p.d >= BK), A = segs[Math.max(1, a1)], B = segs[Math.max(0, a1 - 1)], f = clamp4((A.d - BK) / (A.d - B.d || 1));
+        const x = A.x + (B.x - A.x) * f, y = A.y + (B.y - A.y) * f, hk = at(6 * ui.big), hooks = {};
+        for (const sd of [-1, 1]) hooks[sd] = { x: hk.x - Math.sin(worm.dir) * sd * hk.r * 0.86, y: hk.y + Math.cos(worm.dir) * sd * hk.r * 0.86, a: worm.dir + sd * 1.9 };
+        drawStillsuit(ctx, "B", x, y + 2, { a: k.a, sp: 0, ride: true, steer: worm.steer, hooks, ph: t * 7, li, size, k: K * zoom });
+        return;
+      }
     }
-    drawMan(ctx, ui.style, man.x, man.y, { a: k.a, sp: shown, ph, li, size: ui.size, k: K });
+    drawPuffs(g, k, t, li, C);
+    ph = Math.PI * (k.steps + clamp4(k.dist / (run ? C.strideRun : C.strideWalk)));
+    drawStillsuit(ctx, "B", man.x, man.y, { a: k.a, sp: shown, low, ph, li, size, k: K * zoom });
   }
-  var next = (a, v, d = 1) => a[(a.indexOf(v) + d + a.length) % a.length];
+  var view = { zoom: 1, x: 0, y: 0 };
+  var next = (a, v) => a[(a.indexOf(v) + 1) % a.length];
   function sync() {
-    const cmp = ui.view === "compare";
-    $("view").textContent = cmp ? "Try it in play" : "Compare close up";
-    $("lv").textContent = `Level ${ui.level} sand`;
+    for (const v of VIEWS) $(v).classList.toggle("on", ui.view === v);
     $("time").textContent = ui.night ? "Night" : "Day";
-    $("gait").textContent = { stand: "Standing", walk: "Walking", run: "Running" }[ui.gait];
-    $("size").textContent = `Size ${ui.size * 100} %`;
-    $("gait").hidden = !cmp;
-    $("size").hidden = $("circle").hidden = cmp;
-    $("circle").classList.toggle("on", ui.circle);
-    $("lab").textContent = STYLES[ui.style].name;
-    $("sw").style.display = cmp ? "none" : "flex";
-    $("info").textContent = cmp ? "Coming toward you, sideways, going away. About 3 times the size in play." : STYLES[ui.style].note + " Drag to walk; a short drag is a quiet walk.";
+    $("lv").textContent = `Level ${ui.level}`;
+    $("close").textContent = ui.close ? "Close up" : "Real size";
+    $("big").textContent = `Worm ${ui.big * 100} %`;
+    $("big").hidden = $("close").hidden = ui.view === "poses";
+    $("info").textContent = { poses: "Coming toward you, sideways, going away.", walk: "Drag to walk. A finger close to the figure is a silent walk, further away a run.", ride: "Hold a finger where the worm should go. The figure pulls the line on that side." }[ui.view];
     if (W && Math.ceil($("bar").getBoundingClientRect().height) !== parseInt(cv.style.top)) resize();
   }
   var on = (id, f) => $(id).addEventListener("click", () => {
     f();
     sync();
   });
-  on("view", () => {
-    ui.view = ui.view === "play" ? "compare" : "play";
+  for (const v of VIEWS) on(v, () => {
+    if (ui.view === "ride" && v === "walk") {
+      man.x = clamp4(worm.x + 50, 20, 340);
+      man.want = null;
+    }
+    ui.view = v;
   });
   on("lv", () => {
     ui.level = next([1, 5, 10], ui.level);
@@ -1488,52 +1896,58 @@
   on("time", () => {
     ui.night = !ui.night;
   });
-  on("gait", () => {
-    ui.gait = next(["run", "stand", "walk"], ui.gait);
+  on("big", () => {
+    ui.big = next([1, 1.5, 2], ui.big);
+    wl = null;
+    for (let i = 0; i < 40; i++) update(1 / 30);
   });
-  on("size", () => {
-    ui.size = next([1, 1.25, 1.5], ui.size);
+  on("close", () => {
+    ui.close = !ui.close;
   });
-  on("circle", () => {
-    ui.circle = !ui.circle;
-  });
-  on("prev", () => {
-    ui.style = next(ORDER, ui.style, -1);
-  });
-  on("fwd", () => {
-    ui.style = next(ORDER, ui.style);
-  });
-  var aim = (e) => {
+  var finger = null;
+  var aim = () => {
+    if (!finger) return;
+    const u = 360 / W;
+    man.want = { x: finger.x * u / view.zoom + view.x, y: finger.y * u / view.zoom + view.y };
+    if (!riding()) {
+      man.want.x = clamp4(man.want.x, 10, 350);
+      man.want.y = clamp4(man.want.y, 10, F.h - 10);
+    }
+  };
+  var touch = (e) => {
     const r = cv.getBoundingClientRect();
-    man.want = { x: clamp3((e.clientX - r.left) * 360 / W, 10, 350), y: clamp3((e.clientY - r.top) * 360 / W, 10, F.h - 10) };
+    finger = { x: e.clientX - r.left, y: e.clientY - r.top };
+    aim();
   };
   cv.addEventListener("pointerdown", (e) => {
-    if (ui.view === "compare") return;
+    if (ui.view === "poses") return;
     cv.setPointerCapture(e.pointerId);
-    aim(e);
+    touch(e);
   });
   cv.addEventListener("pointermove", (e) => {
-    if (man.want) aim(e);
+    if (finger) touch(e);
   });
   for (const n of ["pointerup", "pointercancel"]) cv.addEventListener(n, () => {
-    man.want = null;
+    finger = man.want = null;
   });
   addEventListener("resize", resize);
   sync();
   resize();
+  for (let i = 0; i < 60; i++) update(1 / 30);
   var last = performance.now();
   var auto = true;
   function loop(now) {
     const dt = Math.min(0.05, (now - last) / 1e3);
     last = now;
     if (auto) {
+      aim();
       update(dt);
       render();
     }
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
-  window.__proto = { ui, man, sync, sprite, hold: () => {
+  window.__proto = { ui, man, worm, sync, hold: () => {
     auto = false;
   }, step: (dt, n = 1) => {
     for (let i = 0; i < n; i++) {
