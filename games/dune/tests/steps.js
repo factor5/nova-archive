@@ -450,6 +450,13 @@ Given(/^the frame's corner stars have turned once$/, async ({ env }) => {
   ok(s.frame.turns === 1, s.frame);
 });
 
+Given(/^the frame is painted for the turned phone, still on the vision card$/, async ({ env }) => {
+  // the play area is wide now, and the frame's top strip was painted for that width, not stretched to it
+  await until(env, 's.view.w > s.view.h && s.frame.fits');
+  const s = await state(env), wide = await env.page.evaluate(() => { const c = document.querySelector('.drk-top'); return c.width / c.clientWidth >= 1; });
+  ok(onCard(s) && s.frame.level === s.level && wide, s.mode, s.frame);
+});
+
 Given(/^nothing on the frame moves$/, async ({ env }) => {
   await frames(env, 3);
   const s = await state(env), on = await moving(env);

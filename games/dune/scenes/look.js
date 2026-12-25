@@ -74,14 +74,17 @@ export const SAND = [[1, rgb(228, 198, 142)], [4, rgb(224, 180, 116)], [7, rgb(2
    sand and what lies on it are tinted by it (multiplied), never the player, the spice, the rings or the HUD. */
 export const DUSK = [rgb(255, 255, 255), rgb(255, 176, 118), rgb(178, 128, 186), rgb(80, 86, 142)];
 
-/* The frame (README 10.11), each by day and at night: the ledge's rock and its dark hollows, worn gold, the spice stones, the sand
-   lying on it (by day it is the level's own, so only the night's is used), the storm's dust and what it darkens toward, and the
-   ledge's shade on the field. From the author's prototype (style C). */
+/* The frame (README 10.11), each by day and at night: the ledge's rock and its dark hollows, worn gold, the spice stones, the storm's
+   dust and what it darkens toward, and the ledge's shade on the field; the sand lying on it at night (by day it is the level's own);
+   the bar's words, by day under the storm's dust too; the light and the pale rim on its buttons; the glint on the gold (red, green
+   and blue shares). From the author's prototype (style C). */
 export const FRAME = {
   rock: [rgb(116, 86, 66), rgb(62, 62, 88)], dark: [rgb(70, 42, 26), rgb(30, 29, 48)], gold: [rgb(232, 180, 92), rgb(134, 144, 176)],
-  spice: [rgb(206, 100, 84), rgb(196, 116, 128)], sand: [rgb(228, 192, 132), rgb(82, 84, 122)],
+  spice: [rgb(206, 100, 84), rgb(196, 116, 128)], sandNight: rgb(82, 84, 122),
   dust: [rgb(112, 74, 50), rgb(66, 50, 54)], dustDeep: [rgb(34, 22, 16), rgb(34, 22, 16)], shade: [rgb(20, 10, 6), rgb(20, 10, 6)],
+  ink: [rgb(251, 227, 180), rgb(223, 230, 251)], inkDust: rgb(226, 200, 162), lit: rgb(255, 240, 220), rim: [rgb(255, 226, 170), rgb(200, 215, 255)],
 };
+export const FRAME_GLINT = [[1, 0.88, 0.6], [0.8, 0.9, 1.1]];
 
 /* The scenes' own seeded randomness (mulberry32), apart from the simulation's streams: looks never change a rule. */
 export function looks(seed) {

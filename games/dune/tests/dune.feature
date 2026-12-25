@@ -246,6 +246,13 @@ Feature: Spice Run (Dune)
     When I collect spice until the level is cleared
     Then nothing on the frame moves
 
+  @GM-142
+  Scenario: Turning the phone while the vision card shows paints the frame anew at once
+    Given I am playing "Spice Run" fast with one spice per level from the Dune book page
+    When I collect spice until the level is cleared
+    And I turn the phone to landscape
+    Then the frame is painted for the turned phone, still on the vision card
+
   @GM-136
   Scenario: Spice lies there as a level starts; picked up, it sends grains to the counter, and a new piece comes with a puff
     Given motion is allowed

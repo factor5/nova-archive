@@ -7,7 +7,7 @@
 /* the frame (README 10.11): a wind-worn rock ledge, painted on canvases (.drk) by frame.js, scenes/ledge.js; here is where they sit.
    Until they are painted the bar and the border show plain rock. */
 .game-dune .drk{position:absolute;display:block;pointer-events:none}
-.game-dune .gbar{position:relative;isolation:isolate;margin-bottom:8px;background:linear-gradient(180deg,#5a3b28,#4a2d1c)}
+.game-dune .gbar{position:relative;isolation:isolate;min-height:58px;margin-bottom:8px;background:linear-gradient(180deg,#5a3b28,#4a2d1c)}
 .game-dune .drk-bar{left:0;top:0;width:100%;height:calc(100% + 8px);z-index:-1}
 /* the bank of sand under the bar: it drifts sideways by one tile (BANK.tile in ledge.js), in play only */
 .game-dune .drk-bank{position:absolute;left:0;right:0;bottom:-9px;height:14px;overflow:hidden;pointer-events:none}
