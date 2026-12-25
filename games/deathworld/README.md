@@ -83,7 +83,7 @@ The city stands in the centre, seen from above, and is attacked from all sides. 
 |---|---|
 | **Swarm** | Small animals that go towards light |
 | **Predator** | Follows swarms; when calm, attacks the wall only if shot at or if its prey is there |
-| **Vines** | Grow towards heat, including the city's own guns and fire |
+| **Vines** | Grow towards heat, including the city's own guns and fire: at a gate that fires or burns they grow faster |
 
 Each creature is either an **attacker** or a **passer-by**. How many are attackers depends on anger. Attackers go straight and fast for the wall; passers-by drift, stop now and then and turn away before it.
 
@@ -91,11 +91,11 @@ Each creature is either an **attacker** or a **passer-by**. How many are attacke
 
 **The drone** flies round the city by itself and sheds light from above. It changes nothing but what the player can see: it draws nothing in, helps no gun and uses no power. A tap on the jungle sends it there; after a while it goes back to its round. Chosen by the agent for the playtest to confirm: one drone (the author: "one or two"; the number is tuning).
 
-**Moods change during a wave:** a passer-by that is shot, or near one that is killed, turns on the city.
+**Moods change during a wave:** a passer-by that is shot, or that is near any creature as it is killed, turns on the city.
 
 ### 4.6 Anger (hidden)
 - A run **starts with high anger**, after generations of war: most creatures are attackers, so Guard alone lets the walls fall and early killing is needed.
-- **Needless kills raise it**: killing a passer-by, and burning or cutting vines that have not touched a wall. A passer-by the city itself provoked still counts, until it reaches the wall. **Self-defence** costs little.
+- **Needless kills raise it**: killing a passer-by, and burning or cutting vines that have not touched a wall. A passer-by the city itself provoked still counts, until it reaches the wall. A vine that glows red is still a needless kill until it touches a wall. **Self-defence** costs little.
 - Each wave without needless killing lowers it. Lower anger turns attackers into passers-by.
 - Nothing on screen names or measures it during a run. Its symptoms are the waves and the sound of the jungle (section 6).
 
@@ -111,7 +111,7 @@ The trait shows in how creatures look and as one line in the report between wave
 ### 4.8 Waves
 - **Before a wave**, icons at the screen edge show which creatures come and from which side, but not how many.
 - **What a wave contains** follows fixed rules from anger, adaptation and what the player did. The run's seed decides only the arrival sides. No other chance.
-- **A wave ends** when every creature is dead, scared off or gone. Unprovoked creatures lose interest after a while, so the player never has to kill everything.
+- **A wave ends** when every creature is dead, scared off or gone. Unprovoked creatures lose interest after a while, so the player never has to kill everything. Chosen by the agent for the playtest to confirm: attackers give up too, after a longer while at the wall, so that every wave ends.
 - **A broken wall** lets creatures in, and people die until the wave ends or the creatures are driven out. A broken gate can be repaired between waves. Until then its orders work at full strength (build Q&A), so switching orders can still stop some of what gets in; how much depends on the creatures.
 - **Between waves:** a short report (losses, what has adapted), repair **one** gate, set orders and lights, then tap Start.
 
@@ -122,11 +122,11 @@ Shown after a win and after a loss, before the engine's game-over screen. It dra
 - **Touch:** tap a gate to select it; four large order buttons and the light switch are at the bottom of the screen, always in the same place. A tap on the jungle sends the drone (4.5). Portrait first, playable in landscape. On desktop the same controls work with mouse and keyboard.
 - **Look:** a dense, dark jungle with the city as a small pool of warm light. Soft gradients and natural shapes, no outlines or hard lines between layers. Drawn in code.
 - **Frame:** its own, in the spirit of the same look: a soft green border with leaves in the corners. The top bar shows no score; the people left are in the game's own status line. For the author to confirm at the playtest.
-- **Desktop keys:** arrows choose a gate, 1 to 4 give an order, L switches the light, R repairs, Enter starts the wave.
+- **Desktop keys:** arrows choose a gate, 1 to 4 give an order, L switches the light, R repairs, D sends the drone to the chosen gate, Enter starts the wave.
 
 ## 6. Sound and vibration
 - **Continuous:** jungle noise that grows louder and harsher as anger rises: the only clue to it during a wave besides the creatures.
-- **Short:** guns, flames, siren, a wall cracking.
+- **Short:** guns, flames, siren, a wall cracking. The build added quiet cues for a wave's start and end, people lost, the power running out, orders, the light and a repair (for the author to confirm).
 - **Vibration:** only when a wall breaks.
 
 ## 7. Tests
@@ -134,8 +134,8 @@ Rules only, never tuning values (`../README.md` 9.1); no fixed waits.
 - **Simulation (Node):** needless kills raise anger and self-defence costs little; each weapon causes its own adaptation, which fades when unused; an order changed during a wave takes effect after the delay; a wave can end without everything being killed; the last light cannot be switched off; without power sirens and fire stop and one light stays; the drone changes nothing but what is seen; the run ends on the last wave or when nobody is left.
 - **Browser:** one `@smoke` scenario with a fixed seed: the real game launches, takes an order and can finish.
 - **Strategy script** (`node games/deathworld/tests/strategies.mjs`; run by hand, not a test, never served): plays fixed strategies such as Kill everywhere, Guard everywhere or Siren everywhere over many seeds and reports how often each wins. No fixed strategy should always win.
-  - At the core build no fixed strategy won any of 20 runs. A scripted careful player (sirens on red crowds, Guard otherwise, fire on red vines, never a needless kill) won all of them with about 92 people, in about 3 minutes. It reacts faster than a person, so the playtest judges the real difficulty.
-  - Killing red crowds early did worse than never killing (35% won), so 4.6's "early killing is needed" does not hold yet with these numbers: a question for the playtest.
+  - At the core build no fixed strategy won any of 20 runs. A scripted careful player (sirens on red crowds, Guard otherwise, fire on vines once they have touched a wall, never a needless kill) won all of them with about 87 people, in about 3 minutes. It reacts faster than a person, so the playtest judges the real difficulty.
+  - Killing red crowds early did worse than never killing (20% won), so 4.6's "early killing is needed" does not hold yet with these numbers: a question for the playtest.
 
 ## 8. Playtest log
 | Round | Feedback | Change | PR |

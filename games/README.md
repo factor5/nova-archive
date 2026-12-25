@@ -264,11 +264,11 @@ Nothing beyond a game's core loop until the author has played it twice: no menus
 3. ~~Playtest changes for *Dune*.~~ Rounds 1 and 2 done (#12, #13). Then intro, tips and decorative frame (#14), the move to self-contained packages under `games/` (#15), and sound and vibration.
 4. ~~The author plays until *Dune* passes or fails the success test.~~ Passed (2026-11-28).
 5. ~~Game 2, *Long Tour* (*The Forever War*): spec and plot moments (#19), rough playable build, *Spice Run* `released`, then playtests.~~ Passed (2026-11-29); playtest improvements continue in their own PRs.
-6. ~~Game 3, *Icebreaker* (*Neuromancer*): spec and plot moments (#21), rough playable build, *Long Tour* `released` (#22), playtest rounds 1 and 2 (#23, #24).~~ Passed (2026-11-29); `released`, the beta switch shows only while a game is in beta, the cap of 3 lifted (this PR).
+6. ~~Game 3, *Icebreaker* (*Neuromancer*): spec and plot moments (#21), rough playable build, *Long Tour* `released` (#22), playtest rounds 1 and 2 (#23, #24).~~ Passed (2026-11-29); `released`, the beta switch shows only while a game is in beta, the cap of 3 lifted.
 7. Settings panel for all games, with difficulty and two options for *Spice Run* (2026-11-29, 4.8).
 8. **Next:** *Spice Run* levels (`dune/README.md` section 10), then more games, one at a time, each with a spec Q&A, a rough playable build in beta, and playtests; same success test and stop rule as section 2. Once a game is approved, its status becomes `released`.
-9. Game 4, *Doomsday Book*: first spec *Slippage* (2026-12-03, #54) and its nursing phase in `beta`, rejected after play; redesigned as *Hold the Bleed* (2026-12-05, #59), rejected after play; respecified as *The Weight of the Living* (2026-12-13), core build in `beta` (this PR) (`doomsday-book/README.md` section 11).
-10. Game 5, *Deadly Zone* (*Deathworld*): spec decided 2026-12-25; core build in `beta` (this PR) (`deathworld/README.md` section 9).
+9. Game 4, *Doomsday Book*: first spec *Slippage* (2026-12-03, #54) and its nursing phase in `beta`, rejected after play; redesigned as *Hold the Bleed* (2026-12-05, #59), rejected after play; respecified as *The Weight of the Living* (2026-12-13), core build in `beta` (`doomsday-book/README.md` section 11).
+10. Game 5, *Deadly Zone* (*Deathworld*): spec decided 2026-12-25; core build in `beta` (`deathworld/README.md` section 9).
 
 GitHub Pages serves only `main`, so pull requests cannot be tried on the phone before merging; the beta switch is how unapproved games ship safely.
 
