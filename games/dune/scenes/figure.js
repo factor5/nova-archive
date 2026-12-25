@@ -1,37 +1,42 @@
-/* Spice Run: the player's look (README 10.5, ideas 55 to 60), a hooded walker seen from above, painted (style A of the prototype,
-   slim, no outlines, no halo). Two parts, both the scenes' own, never rules:
-   - walker() and track(): the look state worked out each frame from how the player moves (the facing, the cloak's speed, the
-     footprints and the puffs of sand). It reads the state and never changes it; the catch distance stays the rules' playerR.
-   - paintFigure(): the figure painted with Canvas 2D (gradients and a blurred shadow, which Phaser's Graphics cannot draw) into the
-     world scene's canvas texture, and drawPrints() / drawPuffs() on the world's Graphics.
-   Colours are in look.js, the first-guess numbers (size, turn, strides, fades) in tuning.js; the shapes' numbers are the drawing. */
-import {COL, mix} from './look.js';
+/* Spice Run: how the player's figure moves (README 10.5 and 10.10): the look state, worked out each frame from how the player moves
+   (walker(), track(), stand(): the facing, the steps, the crouch of a silent walk, the riding stance and which line it pulls, where it
+   is drawn, the footprints and the puffs of sand), and drawPrints(), drawPuffs() and drawLines() on the world's Graphics. It reads the state
+   and never changes it; the catch distance stays the rules' playerR. The figure itself is painted by stillsuit.js.
+   Colours are in look.js, the first-guess numbers (size, turn, strides, fades, moves between poses) in tuning.js. */
+import {COL, LINE, mix} from './look.js';
+import {glow} from './worm.js';
 
 const TAU = Math.PI * 2;
 // the light comes from the top left, as the rocks are lit (a unit vector towards it), fixed in the world
 const LIGHT = {x: -0.6, y: -0.8};
-// the figure's canvas, in world units at figSize 1: room for the longest flapping cloak, its shadow and the shadow's blur
-export const FIG_BOX = 56;
 
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const ang = a => ((a + Math.PI) % TAU + TAU) % TAU - Math.PI;
 
 /* ---------------------------------------------------------------- the look state */
 
-/* A fresh look state: facing up, nothing on the sand. steps counts every footprint laid (the tests read it). */
+/* A fresh look state: facing up, standing, nothing on the sand. steps counts every footprint laid (the tests read it); stride: how
+   far into the next one (0 to 1); pace, low, ride: how fast it is drawn moving, how far it crouches and how far into the riding stance
+   (0 to 1 each); worm: the one it rides (-1 on foot), wdir: the way that one faced, steer: how hard it turns (-1 left to 1 right);
+   sway: the ride's slow give of the knees; move: the way from one place to stand to another as it mounts or gets off (stand()). */
 export function walker() {
-  return {a: -Math.PI / 2, x: null, y: null, t: null, w: 0, h: 0, level: 0, dist: 0, side: 1, sp: 0, steps: 0, prints: [], puffs: []};
+  return {a: -Math.PI / 2, x: null, y: null, t: null, w: 0, h: 0, level: 0, stride: 0, side: 1, steps: 0, prints: [], puffs: [],
+    pace: 0, low: 0, ride: 0, worm: -1, wdir: 0, steer: 0, sway: 0, at: null, move: null};
 }
+
+/* The step's phase for the drawing: the foot whose print is laid stands under the body as it is laid. */
+export const stepPhase = k => Math.PI * (k.steps + Math.min(1, k.stride));
 
 /* One frame: s is the simulation's state, L the look tuning, rnd the scenes' seeded randomness, still reduced motion. */
 export function track(k, s, L, rnd, still) {
   const P = s.player, t = s.t, C = s.tuning;
-  // a new run (the clock went back): start afresh; a new level: the sand is swept, the facing stays
+  // a new run (the clock went back): start afresh; a new level: the sand is swept and it stands on foot, the facing stays
   if (k.t === null || t < k.t) Object.assign(k, walker(), {t, x: P.x, y: P.y, w: s.w, h: s.h, level: s.level});
-  if (k.level !== s.level) { k.level = s.level; k.prints.length = k.puffs.length = 0; k.dist = 0; }
+  if (k.level !== s.level) { k.prints.length = k.puffs.length = 0; Object.assign(k, {level: s.level, stride: 0, pace: 0, low: 0, ride: 0, worm: -1, steer: 0, at: null, move: null}); }
   // the phone turned: everything on the sand scales with the world, so the jump is no step
   if (k.w !== s.w || k.h !== s.h) {
     const sx = s.w / k.w, sy = s.h / k.h;
-    for (const p of [...k.prints, ...k.puffs]) { p.x *= sx; p.y *= sy; }
+    for (const p of [...k.prints, ...k.puffs, k.at, k.move]) if (p) { p.x *= sx; p.y *= sy; }
     k.x *= sx; k.y *= sy; k.w = s.w; k.h = s.h;
   }
   const dt = t - k.t;
@@ -39,26 +44,31 @@ export function track(k, s, L, rnd, still) {
   k.prints = k.prints.filter(p => t - p.t0 < L.printFade);
   k.puffs = k.puffs.filter(p => t - p.t0 < p.life);
   if (dt <= 0) return k;   // no tick this frame (paused, the vision card)
-  const dx = P.x - k.x, dy = P.y - k.y, moved = Math.hypot(dx, dy);
+  const dx = P.x - k.x, dy = P.y - k.y, moved = Math.hypot(dx, dy), ease = T => 1 - Math.exp(-dt / T);
   k.x = P.x; k.y = P.y;
-  const speed = moved / dt, turn = want => { k.a += ang(want - k.a) * (1 - Math.exp(-dt / L.turn)); k.a = ang(k.a); };
-  k.sp = Math.min(1, speed / C.maxSpeed);
-  // riding: you face the worm's way, the cloak flaps in the wind, and you leave no footprints
-  if (s.ride) {
-    const w = s.worms[s.ride.worm];
-    if (w) turn(w.dir);
-    k.dist = 0;
+  const turn = want => { k.a = ang(k.a + ang(want - k.a) * ease(L.turn)); };
+  // riding or on foot; a ride the level's end or death cuts short stays as it was (the picture holds under the card or the last screen)
+  const on = s.ride ? s.ride.worm : s.end || s.mode === 'card' ? k.worm : -1, w = s.worms[on];
+  if (on !== k.worm) { k.worm = on; k.steer = 0; k.move = k.at && {...k.at, t0: t}; if (w) k.wdir = w.dir; }
+  // a jump (mounting, getting off) is no walk
+  const jump = moved > C.maxSpeed * dt * 1.5 + 1, speed = w || jump ? 0 : moved / dt, run = speed > C.quietBelow * C.maxSpeed + 1e-6;
+  k.pace += (Math.min(1, speed / C.maxSpeed) - k.pace) * ease(L.poseFor);
+  k.low += ((speed > 0 && !run ? 1 : 0) - k.low) * ease(L.poseFor);
+  k.ride = clamp(k.ride + (w ? dt : -dt) / L.mountFor);
+  // riding: you face the worm's way, pull in the line on the side it turns to, and leave no footprints
+  if (w) {
+    k.steer += (clamp(ang(w.dir - k.wdir) / (C.rideTurn * dt), -1, 1) - k.steer) * ease(L.steerFor);
+    k.wdir = w.dir;
+    if (!still) k.sway += dt * L.swaySpeed;
+    turn(w.dir);
     return k;
   }
-  // a jump (mounting, getting off) is no walk
-  if (moved > C.maxSpeed * dt * 1.5 + 1) { k.dist = 0; return k; }
-  if (moved < 1e-6) return k;   // standing: the facing stays
-  const run = speed > C.quietBelow * C.maxSpeed + 1e-6;
+  if (jump || moved < 1e-6) return k;   // standing: the facing stays
   turn(Math.atan2(dy, dx));
-  k.dist += moved;
-  if (k.dist < (run ? L.strideRun : L.strideWalk)) return k;
+  k.stride += moved / (run ? L.strideRun : L.strideWalk);
+  if (k.stride < 1) return k;
   // a step: a footprint a little to one side, the other foot next time; at a run a scuff and a puff of sand kicked back
-  k.dist = 0; k.side = -k.side; k.steps++;
+  k.stride = 0; k.side = -k.side; k.steps++;
   const a = Math.atan2(dy, dx), f = L.figSize, x = P.x - Math.sin(a) * 2.2 * f * k.side, y = P.y + Math.cos(a) * 2.2 * f * k.side;
   k.prints.push({x, y, a, run, t0: t, spray: run ? Array.from({length: 3}, () => [-3.5 - rnd() * 3, (rnd() - 0.5) * 3, 0.35 + rnd() * 0.35]) : []});
   if (run && !still) for (let i = 0; i < 4; i++) {
@@ -69,6 +79,18 @@ export function track(k, s, L, rnd, still) {
   }
   return k;
 }
+
+/* Where the figure stands as it is drawn: at to (the player's place, or the ridden worm's back), going there smoothly from where it
+   stood as it mounts or gets off (README 10.10: only the drawing moves, never the rules' place). */
+export function stand(k, to, L) {
+  const m = k.move, q = m ? clamp((k.t - m.t0) / L.mountFor) : 1, f = q * q * (3 - 2 * q);
+  if (q >= 1) k.move = null;
+  k.at = m ? {x: m.x + (to.x - m.x) * f, y: m.y + (to.y - m.y) * f} : {x: to.x, y: to.y};
+  return k.at;
+}
+
+/* Which line the figure pulls in: the one on the side its worm turns to, neither while it goes straight. */
+export const pulled = k => (Math.abs(k.steer) < 0.25 ? null : k.steer > 0 ? 'right' : 'left');
 
 /* ---------------------------------------------------------------- footprints and puffs, on the world's Graphics */
 
@@ -114,112 +136,26 @@ export function drawPuffs(g, k, t, li, L) {
   }
 }
 
-/* ---------------------------------------------------------------- the figure, painted with Canvas 2D */
+/* ---------------------------------------------------------------- the hook lines of a ride */
 
-const rgba = (c, a = 1) => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
+const DOTS = 12;
 
-/* A closed curve through the points (Catmull-Rom as Béziers; ten below 1 gives firmer corners). */
-function smooth(ctx, pts, ten) {
-  const n = pts.length, d = 6 / ten;
-  ctx.beginPath();
-  ctx.moveTo(pts[0][0], pts[0][1]);
-  for (let i = 0; i < n; i++) {
-    const p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
-    ctx.bezierCurveTo(p1[0] + (p2[0] - p0[0]) / d, p1[1] + (p2[1] - p0[1]) / d, p2[0] - (p3[0] - p1[0]) / d, p2[1] - (p3[1] - p1[1]) / d, p2[0], p2[1]);
+/* The two lines from the hands to the steel hooks in the worm's sides (README 10.10), the one it pulls in taut, the other slack: a soft
+   shadow on the worm from the pool, and on g the line with its light side and the hook. hands, hooks: by side (-1 left, 1 right), {x, y}
+   and, for a hook, a: the way it points; steer: as the figure's. */
+export function drawLines(g, pool, hands, hooks, steer, li) {
+  const c = pair => mix(pair[0], pair[1], li.dark);
+  for (const sd of [-1, 1]) {
+    const a = hands[sd], b = hooks[sd], sag = 3 * (1 - clamp(0.5 + 0.5 * steer * sd)), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 + sag;
+    const pts = Array.from({length: DOTS + 1}, (_, i) => { const u = i / DOTS, v = 1 - u; return {x: v * v * a.x + 2 * u * v * mx + u * u * b.x, y: v * v * a.y + 2 * u * v * my + u * u * b.y}; });
+    for (let i = 0; i < DOTS; i++) {
+      const p = pts[i], q = pts[i + 1], off = 2.6 * (1 - (i + 0.5) / DOTS) * li.shadow.len;   // the hook's end lies on the worm, the hand's is above it
+      glow(pool, (p.x + q.x) / 2 + off * 0.6, (p.y + q.y) / 2 + off * 0.8, Math.hypot(q.x - p.x, q.y - p.y) / 2 + 1.3, COL.figShadow, 0.35 * li.shadow.alpha, 1.3, Math.atan2(q.y - p.y, q.x - p.x));
+    }
+    g.lineStyle(1.05, c(LINE.dark), 1); g.strokePoints(pts);
+    g.lineStyle(0.4, c(LINE.lit), 1); g.strokePoints(pts.map(p => ({x: p.x - 0.15, y: p.y - 0.2})));
+    const hx = b.x + Math.cos(b.a) * 3.2, hy = b.y + Math.sin(b.a) * 3.2;
+    g.lineStyle(1.7, c(LINE.hook), 1); g.lineBetween(b.x, b.y, hx, hy);
+    g.lineStyle(0.6, c(LINE.hookLit), 1); g.lineBetween(b.x, b.y, hx, hy);
   }
-  ctx.closePath();
-}
-function lin(ctx, x0, y0, x1, y1, stops) { const g = ctx.createLinearGradient(x0, y0, x1, y1); for (const [o, c] of stops) g.addColorStop(o, c); return g; }
-function rad(ctx, x0, y0, r0, x1, y1, r1, stops) { const g = ctx.createRadialGradient(x0, y0, r0, x1, y1, r1); for (const [o, c] of stops) g.addColorStop(o, c); return g; }
-
-/* The figure's shape in its own units (the front along +x, the middle at 0, 0): slim, narrow shoulders, a small hood a little longer
-   than wide, a long cloak ending in a point behind, whose hem trails further and flaps faster and wider the faster you go (sp 0 to
-   1); still: it hangs still. */
-function shape(sp, t, still) {
-  const Wd = 6.2, hr = 4.2, hx = 3.2, back = -11, point = 2.8;
-  const trail = 1 + 3.4 * sp, amp = still ? 0 : (0.15 + 1.5 * Math.pow(sp, 1.3)) * Math.min(1, sp * 6), fr = 7 + 9 * sp;
-  const side = [[4.6, 2.4], [2.6, 4.8], [-1.6, Wd], [-6.8, Wd - 0.4]], cloak = [[5.6, 0], ...side], n = 7;
-  for (let i = 0; i < n; i++) {
-    const u = i / (n - 1), y = (Wd - 1.8) * (1 - 2 * u), mid = 1 - Math.abs(1 - 2 * u);
-    cloak.push([back - trail * (0.7 + 0.3 * mid) - point * mid + amp * 0.7 * Math.sin(t * fr * 1.3 + i * 0.7),
-      y + amp * Math.sin(t * fr + i * 1.1) * (0.4 + 0.6 * (1 - mid * 0.3))]);
-  }
-  cloak.push(...side.slice().reverse().map(([x, y]) => [x, -y]));
-  const hood = [];
-  for (let i = 0; i <= 10; i++) { const a = -2.2 + 4.4 * i / 10; hood.push([hx + Math.cos(a) * hr * 1.12, Math.sin(a) * hr * 0.92]); }
-  hood.push([hx - hr - 3.2, 0]);
-  return {cloak, hood, hx, hr, Wd, back: back - trail};
-}
-
-/* A shape's shadow on the sand: drawn far off the canvas with only its shadow brought back, so it blurs on every browser. off is
-   in the figure's units, fixed in the world (the light does not turn with the figure). */
-function castShadow(ctx, path, base, unit, off, blur, alpha) {
-  const far = 4000;
-  ctx.save();
-  ctx.setTransform(unit, 0, 0, unit, base.x - far, base.y);
-  ctx.rotate(base.a);
-  ctx.shadowColor = rgba(COL.figShadow, alpha); ctx.shadowBlur = blur * unit;
-  ctx.shadowOffsetX = far + off.x * unit; ctx.shadowOffsetY = off.y * unit;
-  ctx.fillStyle = '#000'; path(); ctx.fill();
-  ctx.restore();
-}
-
-/* A pale edge on the side towards the light: warm by day, cool moonlight and stronger at night. */
-function rim(ctx, path, L, cl, w) {
-  ctx.save(); path(); ctx.clip(); path();
-  ctx.strokeStyle = lin(ctx, L.x * 10, L.y * 10, -L.x * 4, -L.y * 4, [[0, rgba(cl.rim, cl.rimA)], [0.6, rgba(cl.rim, cl.rimA * 0.4)], [1, rgba(cl.rim, 0)]]);
-  ctx.lineWidth = w * 2; ctx.stroke();
-  ctx.restore();
-}
-
-/* Paint the figure on a cleared canvas, its middle at (cx, cy) in canvas pixels, unit: canvas pixels per figure unit, facing a; sp: how fast
-   it moves (0 to 1), t: the clock for the cloak's flapping, dark: how far night has fallen, shadow: the light's (light.js: its
-   length, blur and strength against the day's), still: reduced motion. */
-export function paintFigure(ctx, {cx, cy, unit, a, sp, t, dark, shadow = {len: 1, soft: 1, alpha: 1}, still}) {
-  const g = shape(sp, t, still), m = (d, n) => mix(COL[d], COL[n], dark);
-  const cl = {cloak: m('cloak', 'cloakNight'), shade: m('cloakShade', 'cloakShadeNight'), lit: m('cloakLit', 'cloakLitNight'),
-    hem: m('hem', 'hemNight'), face: m('face', 'faceNight'), rim: m('cloakLit', 'moon'), rimA: 0.55 + 0.35 * dark};
-  // the light in the figure's own turned frame
-  const L = {x: LIGHT.x * Math.cos(-a) - LIGHT.y * Math.sin(-a), y: LIGHT.x * Math.sin(-a) + LIGHT.y * Math.cos(-a)};
-  const cloakPath = () => smooth(ctx, g.cloak, 0.55), hoodPath = () => smooth(ctx, g.hood, 0.55), base = {x: cx, y: cy, a};
-  // the soft shadow on the sand to the lower right: long by day, shorter, softer and fainter at night (84)
-  const sA = 0.42 * shadow.alpha, sl = shadow.len, sb = 2.6 * shadow.soft;
-  castShadow(ctx, cloakPath, base, unit, {x: 2 * sl, y: 2.8 * sl}, sb, sA);
-  castShadow(ctx, hoodPath, base, unit, {x: 2.6 * sl, y: 3.64 * sl}, sb, sA * 0.7);
-  ctx.save();
-  ctx.setTransform(unit, 0, 0, unit, cx, cy);
-  ctx.rotate(a);
-  const lit = rgba(cl.lit), mid = rgba(cl.cloak), dk = rgba(mix(cl.cloak, cl.shade, 0.75));
-  // the cloak: one soft gradient along the light
-  cloakPath();
-  ctx.fillStyle = lin(ctx, L.x * 11, L.y * 11, -L.x * 11 - 3, -L.y * 11, [[0, lit], [0.42, mid], [1, dk]]); ctx.fill();
-  ctx.save(); cloakPath(); ctx.clip();
-  // the hem darker, as cloth folding under
-  ctx.fillStyle = lin(ctx, -4, 0, g.back, 0, [[0, rgba(cl.hem, 0)], [1, rgba(cl.hem, 0.6)]]); ctx.fillRect(g.back - 3, -12, 12, 24);
-  // folds: soft wide shading from the shoulders back, each with a lit side
-  for (const sd of [-1, 1]) for (const f of [0.35, 0.7]) {
-    const y0 = sd * g.Wd * f;
-    ctx.beginPath(); ctx.moveTo(0, y0 * 0.7); ctx.quadraticCurveTo(-5, y0 * 1.05, g.back + 1.5, y0 * 1.1);
-    ctx.strokeStyle = rgba(cl.shade, 0.16); ctx.lineWidth = 2; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(0.3, y0 * 0.7 - 0.6 * sd); ctx.quadraticCurveTo(-4.7, y0 * 1.05 - 0.6 * sd, g.back + 1.8, y0 * 1.1 - 0.6 * sd);
-    ctx.strokeStyle = rgba(cl.lit, 0.2); ctx.lineWidth = 1.2; ctx.stroke();
-  }
-  // the hood's soft shade on the shoulders
-  const sx = g.hx - L.x * 2.2, sy = -L.y * 2.2;
-  ctx.fillStyle = rad(ctx, sx, sy, 0, sx, sy, g.hr * 1.6, [[0, rgba(cl.shade, 0.45)], [1, rgba(cl.shade, 0)]]);
-  ctx.fillRect(-12, -12, 24, 24);
-  ctx.restore();
-  rim(ctx, cloakPath, L, cl, 0.9);
-  // the hood: a soft highlight towards the light, the dark opening of the face at the front, its fold down the back
-  hoodPath();
-  ctx.fillStyle = rad(ctx, g.hx + L.x * g.hr * 0.45, L.y * g.hr * 0.45, 0.3, g.hx, 0, g.hr * 1.5, [[0, lit], [0.45, mid], [1, dk]]); ctx.fill();
-  ctx.save(); hoodPath(); ctx.clip();
-  const fx = g.hx + g.hr * 0.66;
-  ctx.fillStyle = rad(ctx, fx + 0.6, 0, 0.2, fx + 0.2, 0, g.hr * 0.6, [[0, rgba(cl.face, 0.855)], [0.7, rgba(cl.face, 0.675)], [1, rgba(cl.face, 0)]]);
-  ctx.beginPath(); ctx.ellipse(fx + 0.3, 0, g.hr * 0.42, g.hr * 0.6, 0, 0, TAU); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(g.hx - g.hr * 0.1, 0); ctx.lineTo(g.hx - g.hr - 2, 0);
-  ctx.strokeStyle = rgba(cl.shade, 0.35); ctx.lineWidth = 0.8; ctx.stroke();
-  ctx.restore();
-  rim(ctx, hoodPath, L, cl, 0.8);
-  ctx.restore();
 }

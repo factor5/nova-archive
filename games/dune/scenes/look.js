@@ -29,11 +29,8 @@ export const COL = {
   btn: rgb(40, 24, 12),
   // visions: an amber haze at the screen's edges; each worm's route in its own shade (gold, then rose), with a dark rim for the day sand
   haze: rgb(236, 150, 48), vision: [rgb(255, 206, 96), rgb(255, 150, 186)],
-  // the player, a hooded walker (README 10.5): a dusty grey-tan cloak by day, its shade, its lit side, the darker hem, the face's
-  // opening; at night (the *Night colours) cooler and darker, a moonlit blue-grey with a pale moonlight edge (moon)
-  cloak: rgb(176, 168, 156), cloakShade: rgb(92, 84, 76), cloakLit: rgb(220, 214, 204), hem: rgb(138, 128, 116), face: rgb(34, 26, 20),
-  cloakNight: rgb(112, 116, 142), cloakShadeNight: rgb(46, 46, 68), cloakLitNight: rgb(178, 188, 216), hemNight: rgb(84, 86, 112),
-  faceNight: rgb(20, 18, 32), moon: rgb(206, 220, 255),
+  // the pale moonlight: on the player's edge (SUIT below), the sand's crests, the rocks' rims
+  moon: rgb(206, 220, 255),
   // footprints and the puffs of sand kicked up at a run take the sand's own colours from the light (scenes/light.js); puffHi: the
   // lit side of a puff; the figure's shadow cast on the sand
   puffHi: rgb(255, 255, 255), figShadow: rgb(20, 10, 4),
@@ -45,6 +42,18 @@ export const COL = {
   wormButton: rgb(92, 60, 34), wormHuntTint: rgb(172, 162, 165), mouth: rgb(30, 16, 10), glow: rgb(255, 120, 30),
   tooth: rgb(238, 226, 200), humpHi: rgb(255, 245, 225),
 };
+
+/* The player's stillsuit (README 10.10), from the author's picture and prototype: the grey-tan ribbed suit and the dark of its ribs,
+   the charcoal plates and their lighter parts, the hoses, the gloves and the boots' soles; skin, hair and its lighter strands, eyes; the pale edge
+   toward the light by day (sun) and at night (moon); what all of it is multiplied by in daylight and, cooler and darker, at night. The hook
+   lines on a ride, their dark and light sides and the steel hook's, each by day and at night. */
+export const SUIT = {
+  suit: rgb(168, 157, 140), suitDark: rgb(134, 123, 108), plate: rgb(84, 91, 102), plateLit: rgb(122, 129, 140), hose: rgb(164, 166, 168),
+  glove: rgb(162, 151, 135), sole: rgb(40, 40, 44), skin: rgb(214, 166, 132), hair: rgb(46, 32, 25), hairLit: rgb(92, 66, 50), eye: rgb(40, 52, 92),
+  sun: rgb(255, 240, 214), moon: COL.moon, day: rgb(255, 245, 230), night: rgb(152, 167, 216),
+};
+export const LINE = {dark: [rgb(74, 58, 44), rgb(44, 44, 62)], lit: [rgb(201, 183, 156), rgb(154, 164, 196)],
+  hook: [rgb(52, 54, 63), rgb(34, 36, 46)], hookLit: [rgb(214, 222, 236), rgb(168, 180, 214)]};
 
 /* Spice (README 10.9): rose gold, the even mix of violet and gold, the same on every level. A piece's and a rich piece's dark, middle
    and light tones; the stain hardly seen under a piece and the one under a rich patch (two shades); the pale glow by day and the

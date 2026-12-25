@@ -448,12 +448,17 @@ Feature: Spice Run (Dune)
     Then the worm came within the near-miss range of me on the rock, and no near miss was counted there
 
   @GM-128
-  Scenario: The player faces the way it last moved and leaves footprints on foot
+  Scenario: The player faces the way it last moved, leaves footprints on foot, and crouches only while it walks silently
     Given I am playing "Spice Run" fast from level 1 with a worm that never hears me and never dives
     When I walk right with the arrow keys
     Then the player faces right and has left footprints
+    And it was crouched as it moved
+    When I run left with the arrow keys
+    Then the player faces left and has left footprints
+    And it was upright as it moved
     When I walk up with the arrow keys, then stand still
     Then the player still faces up
+    And it stands upright, holding no lines
 
   @GM-74
   Scenario: Level 8 has no visions; in level 9 a spice brings a vision
@@ -525,8 +530,10 @@ Feature: Spice Run (Dune)
     And its grains fly to the counter
     When I steer the worm down
     Then I face the worm's way and have left no footprints since I climbed on
+    And I held the hook lines and pulled in the one on the side the worm turned to
     When I tap the "dismount" button
     Then I am on foot and the worm I rode is going under the sand
+    And it stands upright, holding no lines
 
   @GM-82
   Scenario: In level 10 a ride ends by itself: a warning, then the worm dives and drops me, and the other worm never hunts me meanwhile
@@ -580,7 +587,7 @@ Feature: Spice Run (Dune)
     And a run lasts 2 to 5 minutes
     And the vision card between levels is easy to read and does not stay too long
     And at night the player, the spice and the noise meter are easy to read, and the worm is harder to see but still noticeable
-    And the hooded walker's front is clear at a glance by day and at night, it turns smoothly, its footprints, puffs and cloak show how fast I move, and it plays as smoothly as the disc did
+    And the figure in the stillsuit reads clearly by day and at night, front, side and back, it turns and changes pose smoothly, its steps, footprints and puffs show how fast I move, its crouch shows that I am silent, and it plays as smoothly as before
     And rocks are easy to tell from the sand by day and at night, and it is clear that the worm cannot reach me on them
     And from level 3 I can follow the worm under the sand (the small wave above it and its rumble), and the ring warns me in time before it comes up
     And from level 5 the hunting worm feels faster, hard but still fair
@@ -592,7 +599,7 @@ Feature: Spice Run (Dune)
     And from level 8 I notice a rich spice patch when it appears, by sight and by its shimmer, by day and at night, and going for it feels like a risk worth weighing
     And from level 9 a vision is clear by sight and sound, by day and at night, its routes are easy to follow and help me pick a way, and the slow motion feels like a reward, not an interruption
     And from level 9, when I go quiet, I can see and hear the worm searching where it last heard me, and slipping away still feels possible
-    And from level 10 a worm stuck in the water clearly invites a ride, the Ride button is easy to reach, steering the worm feels in control, the warning before it dives is clear, and getting off leaves me a fair chance; creeping up silently to a surfaced worm to climb on feels tense but possible
+    And from level 10 a worm stuck in the water clearly invites a ride, the Ride button is easy to reach, steering the worm feels in control, the warning before it dives is clear, and getting off leaves me a fair chance; standing on its back with a hook line in each hand looks right and shows which way it turns; creeping up silently to a surfaced worm to climb on feels tense but possible
     And a near miss is noticeable by sound, buzz and the spray of sand, without being annoying, and it comes only when the worm really nearly had me
     And the game-over line (level, time, near misses) is easy to read
     And pause, going to the background and coming back work

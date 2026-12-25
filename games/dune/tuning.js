@@ -39,10 +39,14 @@ export const C={
   troughLen:45, bankLit:0.14, bankShade:0.22, archEvery:[9, 17], archLast:1.8,
   wormPoolLo:480, wormPoolHi:220,   // images for the worms under their rings and over them (two worms at most; past these a part is skipped)
   shakeTime:0.35, shakePx:8,   // the game-over shake: seconds, and its widest swing in CSS pixels
-  // the player's look (README 10.5), first guesses from the prototype: the figure's size (1 = about 24 units long, 12 wide), how
-  // fast it turns to face where it moves (seconds), the footprints' strides walking silently and running and how long they take to
-  // fade, the puffs' life (from, to) in seconds and their speed (units per second) back from the step and out to the sides
+  // the player's look (README 10.5, 10.10), first guesses from the prototypes: the figure's size (1 = about 28 units tall on the screen),
+  // how fast it turns to face where it moves (seconds), the footprints' strides walking silently and running and how long they take
+  // to fade, the puffs' life (from, to) in seconds and their speed (units per second) back from the step and out to the sides
   figSize:1, turn:0.1, strideWalk:5.5, strideRun:12, printFade:2, puffLife:[0.45, 0.65], puffSpeed:[18, 14],
+  // its moves between poses, in seconds: starting and stopping, and into and out of the crouch; mounting and getting off; pulling in a
+  // line; the ride's sway (radians a second); how far behind the worm's head it stands and its hooks are; its pictures' pixels for each
+  // of the screen's, and how many are kept for reuse
+  poseFor:0.08, mountFor:0.3, steerFor:0.12, swaySpeed:7, rideBack:24, hookBack:6, figRes:1.5, figKeep:400,
   galeSettle:0.6,     // seconds the storm's gale (its look and wind) takes to settle after a surge
   // the storm and blown sand (README 10.7, build 3), first guesses from the prototype: how much faster the band's dust runs at full
   // gale; how long the front takes to slide back when spice pushes it (the gust); lightning: seconds between flashes (from, to) in a

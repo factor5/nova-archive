@@ -6,8 +6,8 @@
    shows the world with its shorter side 360 units (the engine's fit()); lines and sizes are in world units, as in the KAPLAY game.
    Look state lives here, never in the simulation: the light (night's fade and the ripples' drift, light.js) and the level's sand
    texture with its details and its moonlight (sand.js), the rocks' painted images (rocks.js), the worms' looks (worm.js: their trails, mouths, coils, arches,
-   craters and dives, worked out from their positions and state each frame, README 10.6), the game-over shake, and the player's facing, footprints and puffs (figure.js, worked out from how
-   the player moves). The player is a painted figure in a canvas texture of its own (README 10.5). Over all of it lie the wind and the
+   craters and dives, worked out from their positions and state each frame, README 10.6), the game-over shake, and the player's facing, pose, footprints and puffs (figure.js, worked out from how
+   the player moves). The player is a painted figure (stillsuit.js) in a canvas texture of its own (README 10.10). Over all of it lie the wind and the
    storm (README 10.7): the band and its shadow on the sand (band.js), the blown grains, the dust devils and what the storm buries
    (grains.js), and what flies as spice comes and goes is in spice.js (README 10.9); how the storm moves comes from the glue (view.storm, ../storm.js). */
 import * as S from '../sim/index.js';
@@ -19,9 +19,10 @@ import {paintRock, ROCK_BOX} from './rocks.js';
 import {stormShade, stormBand} from './band.js';
 import {blownLook, drawGrains, drawSwirls, drawDevils} from './grains.js';
 import {spiceLook, spiceSeen, spiceTextures, drawSpice, drawAir, drawFly, SPICE_IMAGES} from './spice.js';
-import {walker, track, drawPrints, drawPuffs, paintFigure, FIG_BOX} from './figure.js';
-import {wormLook, trackWorm, surfaced, swallowed, stepBits, drawGround, drawBody, drawRise, drawRings, drawHead, drawBits, wormSeen, wormTextures,
-  imagePool} from './worm.js';
+import {walker, track, stand, stepPhase, pulled, drawPrints, drawPuffs, drawLines} from './figure.js';
+import {poseOf, stepsAhead, pictures, BOX as FIG_BOX, FOOT} from './stillsuit.js';
+import {wormLook, trackWorm, surfaced, swallowed, stepBits, drawGround, drawBody, drawRise, drawRings, drawHead, drawBits, backAt, wormSeen,
+  wormTextures, imagePool} from './worm.js';
 
 let scenes = 0;   // each world scene's textures get their own keys (Play again adds a new scene before the old one is gone)
 const MARGIN = 20;  // units of sand painted round the field, under the game-over shake
@@ -78,11 +79,15 @@ export function worldScene(Phaser, view) {
       this.mid = this.add.graphics();
       this.wormHi = imagePool(this, LOOK.wormPoolHi);
       this.over = this.add.graphics();
-      // the player: a canvas the figure is painted into each frame, shown as an image over the world, under the storm
+      // the player: a canvas that takes the figure's picture whenever its pose changes, shown as an image over the world, under the storm;
+      // the hook lines of a ride behind it or before it
       this.walker = walker();
       this.figKey = `dune-figure-${n}`;
       this.figPx = 0;
-      this.fig = this.add.image(0, 0, '__WHITE').setVisible(false);
+      this.pictures = pictures(LOOK.figKeep);
+      this.linesBehind = this.add.graphics();
+      this.fig = this.add.image(0, 0, '__WHITE').setOrigin(0.5, FOOT).setVisible(false);
+      this.linesBefore = this.add.graphics();
       // the wind and the storm over all of it: the dust devils, the storm's band (its veil, then its puffs), and over the band the
       // blown grains and the swirls where it takes something
       this.blown = blownLook(looks(view.seed ^ 0x1f83d9ab), LOOK);
@@ -159,6 +164,8 @@ export function worldScene(Phaser, view) {
       this.prints.clear();
       this.mid.clear();
       this.over.clear();
+      this.linesBehind.clear();
+      this.linesBefore.clear();
       this.worms.length = Math.min(this.worms.length, s.worms.length);
       // the light (light.js): night fades in through dusk at the start of a level (at once with reduced motion), never mid-level;
       // the wind follows the storm's gale; the sand in it
@@ -169,7 +176,7 @@ export function worldScene(Phaser, view) {
       const ringCol = mix(COL.ink, COL.ringNight, dark);
       // the player's look state, and the footprints on the sand (under the rocks, which hide any left on stone)
       const k = track(this.walker, s, LOOK, this.rnd, rm);
-      view.look = {facing: k.a, steps: k.steps, worms: [], light: {level: li.level, sand: li.pal.base, dark, wind: li.wind, drift: li.drift,
+      view.look = {facing: k.a, steps: k.steps, crouched: k.low > 0.5, lines: null, worms: [], light: {level: li.level, sand: li.pal.base, dark, wind: li.wind, drift: li.drift,
         details: this.details, glints: this.glints, shadow: li.shadow.len, moon: this.moon.visible ? this.moon.alpha : 0, rocks: this.drawRocks(li)},
       storm: {dust: view.storm.dust, front: view.storm.front, gusts: view.storm.gusts, flashes: view.storm.flashes,
         grains: blown.grains.length, devils: blown.devils.length, buried: blown.buried}};
@@ -220,6 +227,7 @@ export function worldScene(Phaser, view) {
       const humps = s.worms.map((w, i) => drawGround(this.wormLo, looks[i], w, s, LOOK, lightOn(li, w.y), rm));
       const seen = s.worms.map((w, i) => this.drawWorm(this.mid, s, i, w, looks[i], {li: lightOn(li, w.y), ringCol, canRide}));
       drawBits(this.wormHi, this.over, this.bits, li, LOOK);
+      this.drawFigure(s, k, li, seen[k.worm] || []);   // here, as its lines' shadows lie on the worm
       this.wormLo.end(); this.wormHi.end();
       view.look.worms = s.worms.map((w, i) => wormSeen(looks[i], seen[i], humps[i]));   // for the tests
       // near misses: a brief spray of sand thrown out ahead and to the sides of the worm's head (none with reduced motion)
@@ -240,9 +248,8 @@ export function worldScene(Phaser, view) {
           for (const q of routeDots(route, LOOK.visionDot, C.wormR)) circle(this.over, q.x, q.y, q.under ? 1.8 : 2.6, {fill: c, line: COL.ink, lw: 1, op: op * (q.under ? 0.7 : 1)});
         });
       }
-      // the player: the puffs kicked up at a run, then the figure
+      // the puffs the player kicks up at a run, under the figure
       drawPuffs(this.over, k, t, lightOn(li, s.player.y), LOOK);
-      this.drawFigure(s, k, li);
       // the wind and the storm (band.js, grains.js), over everything on the field
       this.devils.begin(); this.dust.begin(); this.grains.begin();
       drawDevils(this.devils, blown, s.h, li);
@@ -338,29 +345,36 @@ export function worldScene(Phaser, view) {
       return this.rocks.length;
     }
 
-    /* The figure (README 10.5), painted into its canvas texture at the camera's pixels per unit, made afresh when the zoom changes;
-       its shadow follows the light (li.shadow). */
-    drawFigure(s, k, li) {
-      const dark = li.dark;
-      const box = FIG_BOX * LOOK.figSize, zoom = this.cameras.main.zoom || 1, px = Math.max(8, Math.ceil(box * zoom));
+    /* The figure (README 10.10), its picture (stillsuit.js) put into its canvas texture, made afresh when the zoom changes, only when it changes
+       (a standing figure costs nothing more); its shadow follows the light (li.shadow). On foot its feet stand at the player's place; riding, on
+       the worm's back, segs: that worm's segments drawn, with a line from each hand to a hook in the worm's side by its head. */
+    drawFigure(s, k, li, segs) {
+      const box = FIG_BOX * LOOK.figSize, zoom = this.cameras.main.zoom || 1, res = zoom * LOOK.figSize * LOOK.figRes, px = Math.ceil(FIG_BOX * res);
       if (px !== this.figPx) {
-        if (this.textures.exists(this.figKey)) this.textures.remove(this.figKey);
-        this.figTex = this.textures.createCanvas(this.figKey, px, px);
+        this.figTex = this.canvasTex(this.figKey, px, px, this.fig);
         this.figPx = px;
         this.figWas = null;
         this.fig.setTexture(this.figKey);
+        for (const pose of stepsAhead(k.a)) this.pictures.get(pose, res, li.shadow);
       }
-      // painted again only when it changes: a standing figure (its cloak still) costs nothing more
-      const still = view.reducedMotion, flaps = k.sp > 0 && !still, key = `${px}|${k.a}|${k.sp}|${dark}|${flaps ? s.t : 0}`;
-      if (key !== this.figWas) {
-        this.figWas = key;
-        const ctx = this.figTex.context, f = px / box;
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.clearRect(0, 0, px, px);
-        paintFigure(ctx, {cx: px / 2, cy: px / 2, unit: f * LOOK.figSize, a: k.a, sp: k.sp, t: s.t, dark, shadow: li.shadow, still});
+      const pic = this.pictures.get(poseOf({a: k.a, pace: k.pace, step: stepPhase(k), low: k.low, ride: k.ride, steer: k.steer, sway: k.sway, dark: li.dark}), res, li.shadow);
+      if (pic !== this.figWas) {
+        this.figWas = pic;
+        this.figTex.context.clearRect(0, 0, px, px);
+        this.figTex.context.putImageData(new ImageData(pic.data, pic.w, pic.h), pic.x, pic.y);
         this.figTex.refresh();
       }
-      this.fig.setPosition(s.player.x, s.player.y).setDisplaySize(box, box).setVisible(true);
+      const place = stand(k, backAt(segs, LOOK.rideBack) || s.player, LOOK);
+      this.fig.setPosition(place.x, place.y).setDisplaySize(box, box).setVisible(true);
+      if (!segs.length) return;
+      // the lines, reaching out to the hooks as it mounts; behind the figure when it faces up the field, before it when it faces down
+      const hands = {}, hooks = {}, side = backAt(segs, LOOK.hookBack).side;
+      for (const sd of [-1, 1]) {
+        const h = hands[sd] = {x: place.x + pic.hands[sd].x * LOOK.figSize, y: place.y + pic.hands[sd].y * LOOK.figSize}, to = side[sd];
+        hooks[sd] = {x: h.x + (to.x - h.x) * k.ride, y: h.y + (to.y - h.y) * k.ride, a: to.a};
+      }
+      drawLines(Math.sin(k.a) < 0 ? this.linesBehind : this.linesBefore, this.wormHi, hands, hooks, k.steer, li);
+      view.look.lines = {pulled: pulled(k)};
     }
 
     /* The flask and the device the storm took (97), shrinking as they go under (spice: spice.js); the swirl over them is drawn above
