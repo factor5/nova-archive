@@ -126,25 +126,38 @@ Given(/^the player has moved left since the turn$/, async ({ env }) => {
 });
 
 // ---------------------------------------------------------------- the player's look (README 10.5): only that it follows how you
-// move (the facing, footprints on foot and none while riding), never its sizes or timings
+// move (the facing, footprints on foot and none while riding; README 10.10: crouched while it walks silently, the hook lines while
+// it rides), never its sizes or timings
 /** The turn from angle a to b, -PI to PI. */
 const angleTo = (a, b) => ((b - a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
-const FACING = { right: 0, up: -Math.PI / 2 };
+const FACING = { right: 0, left: Math.PI, up: -Math.PI / 2 }, KEY = { right: 'ArrowRight', left: 'ArrowLeft', up: 'ArrowUp' };
 
-Given(/^I walk (right|up) with the arrow keys(, then stand still)?$/, async ({ env }, d, stand) => {
-  const s0 = await state(env), key = d === 'right' ? 'ArrowRight' : 'ArrowUp';
-  env.steps0 = s0.look.steps;
-  await env.page.keyboard.down(key);
-  await frames(env, 30);
-  await env.page.keyboard.up(key);
+Given(/^I (walk|run) (right|left|up) with the arrow keys(, then stand still)?$/, async ({ env }, how, d, stand) => {
+  const { page } = env, run = how === 'run';
+  env.steps0 = (await state(env)).look.steps;
+  if (run) await page.keyboard.down('Shift');
+  await page.keyboard.down(KEY[d]);
+  await frames(env, run ? 15 : 30);
+  env.moving = (await state(env)).look;   // as it moved, the key still held
+  await page.keyboard.up(KEY[d]);
+  if (run) await page.keyboard.up('Shift');
   if (stand) await frames(env, 30);
 });
 
-Given(/^the player (?:still )?faces (right|up)( and has left footprints)?$/, async ({ env }, d, prints) => {
+Given(/^the player (?:still )?faces (right|left|up)( and has left footprints)?$/, async ({ env }, d, prints) => {
   const s = await state(env);
   ok(alive(s), s.end);
   ok(Math.abs(angleTo(s.look.facing, FACING[d])) < 0.3, d, s.look);
   if (prints) ok(s.look.steps > env.steps0, env.steps0, s.look);
+});
+
+Given(/^it was (crouched|upright) as it moved$/, async ({ env }, pose) => {
+  ok(env.moving.crouched === (pose === 'crouched'), pose, env.moving);
+});
+
+Given(/^it stands upright, holding no lines$/, async ({ env }) => {
+  const s = await state(env);
+  ok(alive(s) && s.look.crouched === false && s.look.lines === null, s.look);
 });
 
 // ---------------------------------------------------------------- a run
@@ -1261,9 +1274,22 @@ Given(/^I ride the worm that was stuck, sitting on its head$/, async ({ env }) =
 
 Given(/^I steer the worm down$/, async ({ env }) => {
   env.dir0 = (await state(env)).worms[env.rode].dir;
+  env.steered = [];   // each frame's way and what the figure holds
   await env.page.keyboard.down('ArrowDown');
-  await frames(env, 30);
+  for (let i = 0; i < 30; i++) {
+    await frames(env, 1);
+    const s = await state(env);
+    env.steered.push({ dir: s.worms[env.rode].dir, lines: s.look.lines });
+  }
   await env.page.keyboard.up('ArrowDown');
+});
+
+Given(/^I held the hook lines and pulled in the one on the side the worm turned to$/, async ({ env }) => {
+  const ss = env.steered;
+  ok(ss.every(s => s.lines), 'no lines in some frame', ss);
+  // y grows down the screen, so a growing angle is a turn to its right
+  const turned = ss.reduce((sum, s, i) => sum + angleTo(i ? ss[i - 1].dir : env.dir0, s.dir), 0), pulls = ss.map(s => s.lines.pulled).filter(Boolean);
+  ok(pulls.length > 0 && pulls[pulls.length - 1] === (turned > 0 ? 'right' : 'left'), turned, pulls);
 });
 
 Given(/^I face the worm's way and have left no footprints since I climbed on$/, async ({ env }) => {

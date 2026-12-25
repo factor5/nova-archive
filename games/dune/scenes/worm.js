@@ -503,6 +503,16 @@ export function drawHead(lo, hi, k, w, s, segs, L, li, {op = 1, shake = 0} = {})
   return {x, y, r, alpha: vis * nf};
 }
 
+/* For whoever rides it (README 10.10): the place on its back d units behind the head's middle, and its two sides there, by side (-1
+   left, 1 right), each a hook's place with the way it points; segs: as drawBody() returned them, or null if none of it shows. */
+export function backAt(segs, d) {
+  if (!segs.length) return null;
+  const i = segs.findIndex(p => p.d >= d), q = segs[i < 0 ? segs.length - 1 : i], p = segs[Math.max(0, (i < 0 ? segs.length : i) - 1)];
+  const f = q.d > p.d ? clamp((d - p.d) / (q.d - p.d)) : 0, x = p.x + (q.x - p.x) * f, y = p.y + (q.y - p.y) * f, r = p.r + (q.r - p.r) * f, side = {};
+  for (const sd of [-1, 1]) side[sd] = {x: x - Math.sin(p.dir) * sd * r * 0.86, y: y + Math.cos(p.dir) * sd * r * 0.86, a: p.dir + sd * 1.9};
+  return {x, y, side};
+}
+
 /* The flying bits, from the pool over the rings: pouring sand and grains (sand, the grains with a faint shadow), spray (water) and
    the flash (steel) as soft dots; the sparks are short steel strokes on g. */
 export function drawBits(pool, g, bits, li, L) {
