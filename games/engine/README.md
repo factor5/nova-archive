@@ -119,7 +119,7 @@ The engine handles the rest: starting audio on the first tap (browsers require o
 Phone speakers play little below about 150 Hz: give low sounds harmonics above that (a sawtooth through a low-pass filter, band-passed noise).
 
 ### `frame.css`: decorative frame
-Scope every rule with `.game-<slug>`. Hooks:
+Scope every rule with `.game-<slug>`. A game may also add its own painted canvases to `.gbar`, `.gframe` and `.gc` (`aria-hidden`, `pointer-events: none`), found from its `canvas` with `closest('.game')`; they go when the engine removes the screen (Spice Run's `frame.js`). Hooks:
 
 | Hook | What |
 |---|---|

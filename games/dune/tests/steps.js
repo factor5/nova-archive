@@ -411,6 +411,51 @@ Given(/^lightning strikes in the storm, with thunder$/, async ({ env }) => {
   ok(log.includes('thunder'), log);
 });
 
+// The frame (README 10.11): __gameState().frame is what it shows (the level painted, how dark and dusty, the stars' turns in this
+// run), and shine() reads its top strip as it is on the page, so a picture that never changes fails too. Only that it follows the
+// night and the storm and that the stars turn, never the colours, amounts or timings.
+const shine = env => env.page.evaluate(() => {
+  const c = document.querySelector('.drk-top'), d = c.getContext('2d').getImageData(0, 0, c.width, Math.round(c.height / 3)).data;
+  let sum = 0;
+  for (let i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2];
+  return sum / (d.length / 4);
+});
+const moving = env => env.page.evaluate(() => [...document.querySelectorAll('.drk')].flatMap(e => e.getAnimations().map(() => e.className)));
+
+Given(/^the frame is painted for level (\d+), (by day|and night falls on it)$/, async ({ env }, n, when) => {
+  await until(env, 's.frame.level === a[0] && s.frame.dark === a[1]', [Number(n), when === 'by day' ? 0 : 1]);
+  await frames(env, 2);
+  const v = await shine(env);
+  ok(alive(await state(env)) && v > 0, v);
+  if (when === 'by day') env.dayShine = v;
+  else if (env.dayShine) ok(v < env.dayShine, 'the frame shown is no darker at night', v, env.dayShine);
+});
+
+Given(/^the frame gathers dust as the storm comes closer$/, async ({ env }) => {
+  const a = (await state(env)).frame.dust, before = await shine(env);
+  await untilQuick(env, `s.frame.dust > ${a}`, 30_000);
+  await frames(env, 2);
+  const now = await shine(env);
+  ok(alive(await state(env)) && now < before, 'the frame shown is no dustier', now, before);
+});
+
+Given(/^the bank of sand under the top bar drifts$/, async ({ env }) => {
+  const on = await moving(env);
+  ok(on.some(c => c.includes('drk-sand')), on);
+});
+
+Given(/^the frame's corner stars have turned once$/, async ({ env }) => {
+  await until(env, 's.frame.turns > 0');
+  const s = await state(env);
+  ok(s.frame.turns === 1, s.frame);
+});
+
+Given(/^nothing on the frame moves$/, async ({ env }) => {
+  await frames(env, 3);
+  const s = await state(env), on = await moving(env);
+  ok(onCard(s) && s.frame.turns === 0 && on.length === 0, s.frame, on);
+});
+
 Given(/^I collect a spice$/, async ({ env }) => {
   // the storm further in than its start first, or there is nothing to push back
   await until(env, 's.storm > s.tuning.stormStart + 4');

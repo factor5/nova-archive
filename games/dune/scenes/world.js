@@ -170,6 +170,7 @@ export function worldScene(Phaser, view) {
       // the light (light.js): night fades in through dusk at the start of a level (at once with reduced motion), never mid-level;
       // the wind follows the storm's gale; the sand in it
       const li = this.light.update(s, S.night(s), view.storm.gale, rm, view.storm.front), dark = view.dark = li.dark;
+      view.light = li;   // for the frame (frame.js)
       this.drawSand(s, li);
       this.shade.draw(li, s.w);
       const blown = this.blown.update(s, view.storm, li, S.night(s), rm);

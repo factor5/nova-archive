@@ -28,7 +28,7 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 | **Technical** | |
 | G (21, 22), after the Phaser port | 21 postponed; 22 not picked yet |
 | **Visual** | |
-| H (26 to 34, 153), frame | Picked 2026-12-25 (`README.md` 10.11): 26, 27 in part, 31, 32, 33 and 153, a wind-worn rock ledge (style C of the prototype), not built yet; 29 postponed to the HUD (group J); 28, 30 and 34 dropped |
+| H (26 to 34, 153), frame | Picked 2026-12-25 (`README.md` 10.11): 26, 27 in part, 31, 32, 33 and 153, a wind-worn rock ledge (style C of the prototype), built 2026-12-25; 29 postponed to the HUD (group J); 28, 30 and 34 dropped |
 | I (35 to 43), menus and panels | Not picked yet |
 | J (44 to 54), HUD | Not picked yet |
 | K (55 to 62, 149 to 151), the player | 55 to 60 built 2026-12-23 (`README.md` 10.5); 61 and 62 dropped; 149 to 151 built 2026-12-25 (`README.md` 10.10), 149 in place of 55 and 59 |
@@ -46,7 +46,7 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 | W (137 to 141), screen-wide effects | Not picked yet |
 | X (142 to 145), milestones and progress | 144 built with 79 and 80 (`README.md` 10.7); the others not picked yet |
 
-Next is the frame (group H, `README.md` 10.11): decided 2026-12-25 and its style picked from the prototype; one build PR follows. The looks built until then (groups K to P, 105 to 107, 124) were played on the phone: "the game plays very well now" (the author, 2026-12-25). Each new level or feature starts with the author's Q&A. Open candidates: ripening spice (20), a harder step for a level after 10 (group C), and the visual ideas not picked yet (groups H to X), taken a group at a time, each with a prototype of a few styles to pick from. The postponed ideas' trigger, the next playtest, came with that playtest, and the author keeps both waiting (2026-12-25): 21 until the next one, 152 until the visual groups are done.
+The frame (group H, `README.md` 10.11) was built 2026-12-25 and waits for the author's phone playtest. The looks built before it (groups K to P, 105 to 107, 124) were played on the phone: "the game plays very well now" (the author, 2026-12-25). Each new level or feature starts with the author's Q&A. Open candidates: ripening spice (20), a harder step for a level after 10 (group C), and the visual ideas not picked yet (groups H to X), taken a group at a time, each with a prototype of a few styles to pick from. The postponed ideas' trigger, the next playtest, came with that playtest, and the author keeps both waiting (2026-12-25): 21 until the next one, 152 until the visual groups are done.
 
 ## Gameplay
 
@@ -98,8 +98,8 @@ From level 5 difficulty rises in a different way each level, one step picked in 
 ## Visual
 Drafted by the agent on 2026-12-23, after the author asked for "as many ideas as possible" to improve the look now that the game is on Phaser, as Long Tour's look was. None is picked yet. They change only the look and the sounds that go with it, never a rule, and each keeps the game's art rules (`README.md` section 4, Art): danger shown by shape and motion, not only colour, and as clear at night as by day. Reduced motion applies to everything that moves: it stays still, or shows its end state. Anything drawn over the whole field (glows, blur, particles by the hundred) needs a frame-cost check on the phone. Words or marks on screen are made up or generic, with no names from the book.
 
-### H. Frame around the play area (`frame.css`)
-Decided 2026-12-25 (`README.md` 10.11): the frame redrawn soft (153) before anything is added to it; as a wind-worn rock ledge (style C of the prototype).
+### H. Frame around the play area (`frame.js`, `frame.css`)
+Decided 2026-12-25 (`README.md` 10.11): the frame redrawn soft (153) before anything is added to it; as a wind-worn rock ledge (style C of the prototype). Built 2026-12-25.
 
 26. **PICKED** **S** The dune-wave edge under the top bar drifts slowly sideways, like wind moving sand.
 27. **PICKED** **S** The corner stars turn slowly, and spin once at each level cleared. Picked in part: only the turn at each level cleared.

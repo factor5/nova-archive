@@ -226,6 +226,26 @@ Feature: Spice Run (Dune)
     When I watch the storm longer than lightning and a dust devil take to come
     Then the storm's dust has moved, with no lightning, no thunder and no dust devil
 
+  @GM-140
+  Scenario: The frame round the play area follows the world: its stars turn when a level is cleared, night falls on it, and the storm's dust gathers on it
+    Given motion is allowed
+    And I am playing "Spice Run" fast by day with the storm in view, still worms and two spices per level
+    Then the frame is painted for level 1, by day
+    And the frame gathers dust as the storm comes closer
+    And the bank of sand under the top bar drifts
+    When I collect spice until the level is cleared
+    Then the frame's corner stars have turned once
+    When I tap the vision card until it goes
+    Then the frame is painted for level 2, and night falls on it
+
+  @GM-141
+  Scenario: With reduced motion nothing on the frame moves
+    Given the device prefers reduced motion
+    And I am playing "Spice Run" fast from level 2 with one spice per level
+    Then the frame is painted for level 2, and night falls on it
+    When I collect spice until the level is cleared
+    Then nothing on the frame moves
+
   @GM-136
   Scenario: Spice lies there as a level starts; picked up, it sends grains to the counter, and a new piece comes with a puff
     Given motion is allowed
@@ -588,6 +608,7 @@ Feature: Spice Run (Dune)
     And the vision card between levels is easy to read and does not stay too long
     And at night the player, the spice and the noise meter are easy to read, and the worm is harder to see but still noticeable
     And the figure in the stillsuit reads clearly by day and at night, front, side and back, it turns and changes pose smoothly, its steps, footprints and puffs show how fast I move, its crouch shows that I am silent, and it plays as smoothly as before
+    And the rock frame round the play area looks natural and soft by day, at night and near the storm, its sand and shade never hide anything I need, its drifting sand and turning stars never pull my eye from the worm, and turning the phone or starting a level never stutters
     And rocks are easy to tell from the sand by day and at night, and it is clear that the worm cannot reach me on them
     And from level 3 I can follow the worm under the sand (the small wave above it and its rumble), and the ring warns me in time before it comes up
     And from level 5 the hunting worm feels faster, hard but still fair
