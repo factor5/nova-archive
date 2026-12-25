@@ -31,7 +31,7 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 | H (26 to 34), frame | Not picked yet |
 | I (35 to 43), menus and panels | Not picked yet |
 | J (44 to 54), HUD | Not picked yet |
-| K (55 to 62, 149 to 151), the player | 55 to 60 built 2026-12-23 (`README.md` 10.5); 61 and 62 dropped; 149 to 151 decided 2026-12-25, not built yet (`README.md` 10.10) |
+| K (55 to 62, 149 to 151), the player | 55 to 60 built 2026-12-23 (`README.md` 10.5); 61 and 62 dropped; 149 to 151 built 2026-12-25 (`README.md` 10.10), 149 in place of 55 and 59 |
 | L (63 to 75, 146 to 148), the worm | 63 to 69, 71, 73 and 74 built 2026-12-23 in style B (ridged) from the prototype (`README.md` 10.6); 70, 72 and 75 dropped; 146 to 148 built 2026-12-24 from the sand prototype (`README.md` 10.8) |
 | M (76 to 83), sand and the world | Picked 2026-12-24 (`README.md` 10.7): 76 to 81 and 83, open flats (style C of the prototype); 82 dropped. 76, 77, 79, 80 and 83 built 2026-12-24 (build 1, the sand and the light source), 78 and 81 with the storm (build 3) |
 | N (84 to 90), day, night and light | Picked 2026-12-24 (`README.md` 10.7): 84, 86 to 88; 85 not recommended; 89 moved to P and built with it, 90 to U. 86 built 2026-12-24 (build 1); 84, 87 and 88 with build 2 |
@@ -40,13 +40,13 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 | Q (105 to 109), rocks | 105 to 107 picked 2026-12-24 with M, N and O (`README.md` 10.7), sandstone ledges (style B of the prototype); 108 and 109 not picked yet |
 | R (110 to 115), water and the device | Not picked yet |
 | S (116 to 120), visions | Not picked yet |
-| T (121 to 125), riding | 124 built 2026-12-24 with group P (`README.md` 10.9); 121 decided 2026-12-25 with 149 to 151 (`README.md` 10.10); the others not picked yet |
+| T (121 to 125), riding | 124 built 2026-12-24 with group P (`README.md` 10.9); 121 built 2026-12-25 as part of 151 (`README.md` 10.10); the others not picked yet |
 | U (126 to 131), the vision card | Not picked yet |
 | V (132 to 136), hits, deaths and game over | Not picked yet |
 | W (137 to 141), screen-wide effects | Not picked yet |
 | X (142 to 145), milestones and progress | 144 built with 79 and 80 (`README.md` 10.7); the others not picked yet |
 
-Next is not decided; each new level or feature starts with the author's Q&A. The player's look (55 to 60) is built and waits for the author's phone playtest. The worm's look (group L) is built and waits for the playtest. The sand, light, rocks and storm (groups M, N and O, with 105 to 107) are decided (`README.md` 10.7) and their styles picked from the prototype, then three build PRs, all built and waiting for the playtest; the worm in the sand (146 to 148, `README.md` 10.8) was the fourth, built and waiting for the playtest too. Spice and rich patches (group P, `README.md` 10.9) are built and wait for the playtest. The player in a stillsuit (149 to 151 with 121, `README.md` 10.10) is decided and is the next build. Open candidates: ripening spice (20), a harder step for a level after 10 (group C), and the visual ideas (groups H to X), which Long Tour took a group at a time, each with a prototype of a few styles to pick from. The postponed ideas' trigger, the next playtest, is still to come.
+Next is not decided; each new level or feature starts with the author's Q&A. The player's look (55 to 60) is built and waits for the author's phone playtest. The worm's look (group L) is built and waits for the playtest. The sand, light, rocks and storm (groups M, N and O, with 105 to 107) are decided (`README.md` 10.7) and their styles picked from the prototype, then three build PRs, all built and waiting for the playtest; the worm in the sand (146 to 148, `README.md` 10.8) was the fourth, built and waiting for the playtest too. Spice and rich patches (group P, `README.md` 10.9) are built and wait for the playtest. The player in a stillsuit (149 to 151 with 121, `README.md` 10.10) is built and waits for the playtest. Open candidates: ripening spice (20), a harder step for a level after 10 (group C), and the visual ideas (groups H to X), which Long Tour took a group at a time, each with a prototype of a few styles to pick from. The postponed ideas' trigger, the next playtest, is still to come.
 
 ## Gameplay
 
@@ -142,9 +142,9 @@ The panel layout is the shared shell's (`engine/shell.js`) and the same for ever
 58. **DONE** **S** A small puff of sand at each footstep while running, none while walking silently.
 59. **DONE** **S** The cloak trails and flaps more at a run, hangs still when you stand.
 60. **DONE** **S** A soft halo or shadow under the player, so you are always easy to find on the sand and at night. Built as the shadow alone, no halo (author, 2026-12-23).
-149. **PICKED** **M** The player as a walker in a stillsuit, seen from above at a slant, instead of the hooded walker and its cloak (55, 59). Decided 2026-12-25 (`README.md` 10.10).
-150. **PICKED** **S** The silent walk crouched low, so the figure shows that you are silent. Decided with 149.
-151. **PICKED** **M** Riding, the player stands on the worm's back and turns it with a hook line in each hand. Decided with 149.
+149. **DONE** **M** The player as a walker in a stillsuit, seen from above at a slant, instead of the hooded walker and its cloak (55, 59). Decided 2026-12-25 (`README.md` 10.10).
+150. **DONE** **S** The silent walk crouched low, so the figure shows that you are silent. Decided with 149.
+151. **DONE** **M** Riding, the player stands on the worm's back and turns it with a hook line in each hand. Decided with 149.
 
 ### L. The worm
 63. **DONE** **L** A real worm body instead of the ridge: a long segmented body rising from the sand, its segments following the head, thicker near the head and tapering behind. Built: a ridged body, style B (`README.md` 10.6).
@@ -230,7 +230,7 @@ Decided with 89 (group N) and 124 (group T) on 2026-12-24 (`README.md` 10.9): lo
 120. **S** The route's dots pulse along the route, from the worm's head outward, so the direction is clear at a glance.
 
 ### T. Riding
-121. **PICKED** **S** You drawn sitting on the worm's head, holding on, with your cloak flying. Folded into 151 on 2026-12-25: standing on its back with hook lines, and no cloak (`README.md` 10.10).
+121. **DONE** **S** You drawn sitting on the worm's head, holding on, with your cloak flying. Folded into 151 on 2026-12-25: standing on its back with hook lines, and no cloak (`README.md` 10.10).
 122. **S** A great spray of sand thrown up on both sides of the ridden worm.
 123. **S** Speed lines in the sand ahead of the ridden worm.
 124. **DONE** **S** Spice swept up by the ride flies up in a stream to the counter.
