@@ -2,7 +2,7 @@
 
 This folder will hold the game's self-contained package. General rules and the process are in [`../README.md`](../README.md); the engine contract is in [`../engine/README.md`](../engine/README.md). The words the game uses are in [`GLOSSARY.md`](GLOSSARY.md), ideas put off for later in [`POSTPONED.md`](POSTPONED.md).
 
-This spec was agreed with the author in a Q&A on 2026-12-25, starting from the author's own concept notes. **Nothing is built yet**: there is no `game.json`, so the app does not list the game.
+This spec was agreed with the author in a Q&A on 2026-12-25, starting from the author's own concept notes. Rules the build needed (power, guns on vines, broken gates, the drone) were settled in a second Q&A the same day, marked "(build Q&A)" below.
 
 ## 1. Overview
 | | |
@@ -44,11 +44,12 @@ Drafts, corrected at the first playtest. No text before the final report gives a
 - **How to play:**
   1. "Tap a gate to give it orders: Kill, Guard, Burn or Siren. Change them whenever you like."
   2. "Lights help your guns see, but they also draw things in."
-  3. "Between waves, read the report, repair one gate and get ready."
+  3. "Lit gates and your drone show moods: a red, beating glow has come to attack, a pale one has not. Tap the jungle to send the drone there."
+  4. "Between waves, read the report, repair one gate and get ready."
 - **Tip when the city falls:** "Tip: not everything that comes near the wall has come to attack it."
 
 ## 4. Rules
-Every number is tuning (`tuning.js`), a first guess until the author plays.
+Every number is tuning (`sim/tuning.js`), a first guess until the author plays. One table there says how well each order works on each creature and trait, so "stats, effects, dependencies" can be "easily calibrated" (the author, build Q&A) without touching the rules.
 
 ### 4.1 A run
 - **Six waves, 2 to 5 minutes.** Surviving the last wave wins. This length is for the playtest only; stages come later ([`POSTPONED.md`](POSTPONED.md)).
@@ -61,8 +62,8 @@ The city stands in the centre, seen from above, and is attacked from all sides. 
 ### 4.3 Orders
 | Order | What the gate does | Price |
 |---|---|---|
-| **Kill** (every gate starts here) | Shoots everything in range | Needless kills; guns cause armour |
-| **Guard** | Shoots only what is attacking the wall | The wall takes some damage first |
+| **Kill** (every gate starts here) | Shoots everything in range; cuts vines slowly | Needless kills; guns cause armour |
+| **Guard** | Shoots only what is attacking the wall, vines that touch it included | The wall takes some damage first |
 | **Burn** | Clears vines | Power; fire causes fireproof vines |
 | **Siren** | Scares creatures away; does nothing to vines | Power; sirens cause deaf creatures |
 
@@ -73,7 +74,9 @@ The city stands in the centre, seen from above, and is attacked from all sides. 
 - Each gate's light can be switched on or off at any time. Lights draw swarms, and predators follow the swarms, so lights move trouble from one gate to another.
 - A dark gate shoots late: its guns see only what is close.
 - **At least one light must stay on**; the last one cannot be switched off.
-- Siren, Burn and lights share **one power supply per wave**.
+- Siren, Burn and lights share **one power supply per wave** (build Q&A; the author: "I am not sure if this power idea would work. It somehow sounds too complicated, but i can try it out", so the first playtest judges it):
+  - It is full at the start of every wave. Each light uses a little all the time; Siren and Burn use more, but only while they have something to work on. Kill and Guard are free.
+  - When it is gone, sirens and fire stop and all lights but one go out. That last light needs no power; switching on another gate's light then moves it there.
 
 ### 4.5 Creatures
 | Creature | Habit |
@@ -82,11 +85,17 @@ The city stands in the centre, seen from above, and is attacked from all sides. 
 | **Predator** | Follows swarms; when calm, attacks the wall only if shot at or if its prey is there |
 | **Vines** | Grow towards heat, including the city's own guns and fire |
 
-Each creature is either an **attacker** or a **passer-by**, and shows which by how it moves, not by a label. How many are attackers depends on anger.
+Each creature is either an **attacker** or a **passer-by**. How many are attackers depends on anger. Attackers go straight and fast for the wall; passers-by drift, stop now and then and turn away before it.
+
+**Mood glow** (build Q&A; replaces "by how it moves, not by a label"): a soft light under a creature shows its mood, red and beating for an attacker, pale and steady for a passer-by. It shows only near a **lit gate** or under the **drone**.
+
+**The drone** flies round the city by itself and sheds light from above. It changes nothing but what the player can see: it draws nothing in, helps no gun and uses no power. A tap on the jungle sends it there; after a while it goes back to its round. Chosen by the agent for the playtest to confirm: one drone (the author: "one or two"; the number is tuning).
+
+**Moods change during a wave:** a passer-by that is shot, or near one that is killed, turns on the city.
 
 ### 4.6 Anger (hidden)
 - A run **starts with high anger**, after generations of war: most creatures are attackers, so Guard alone lets the walls fall and early killing is needed.
-- **Needless kills raise it**: killing a creature that is not attacking the wall, and burning vines that do not touch a wall. **Self-defence** costs little.
+- **Needless kills raise it**: killing a passer-by, and burning or cutting vines that have not touched a wall. A passer-by the city itself provoked still counts, until it reaches the wall. **Self-defence** costs little.
 - Each wave without needless killing lowers it. Lower anger turns attackers into passers-by.
 - Nothing on screen names or measures it during a run. Its symptoms are the waves and the sound of the jungle (section 6).
 
@@ -103,14 +112,14 @@ The trait shows in how creatures look and as one line in the report between wave
 - **Before a wave**, icons at the screen edge show which creatures come and from which side, but not how many.
 - **What a wave contains** follows fixed rules from anger, adaptation and what the player did. The run's seed decides only the arrival sides. No other chance.
 - **A wave ends** when every creature is dead, scared off or gone. Unprovoked creatures lose interest after a while, so the player never has to kill everything.
-- **A broken wall** lets creatures in, and people die until the wave ends or the creatures are driven out. A broken gate can be repaired between waves.
+- **A broken wall** lets creatures in, and people die until the wave ends or the creatures are driven out. A broken gate can be repaired between waves. Until then its orders work at full strength (build Q&A), so switching orders can still stop some of what gets in; how much depends on the creatures.
 - **Between waves:** a short report (losses, what has adapted), repair **one** gate, set orders and lights, then tap Start.
 
 ### 4.9 The final report
 Shown after a win and after a loss, before the engine's game-over screen. It draws the planet's anger wave by wave, marks the needless kills, and says in one line that the planet was answering the player. After the first run the author knows the secret, so the game must stay fun without the surprise.
 
 ## 5. Controls and look
-- **Touch:** tap a gate to select it; four large order buttons and the light switch appear at the bottom of the screen, always in the same place. Portrait first, playable in landscape. On desktop the same controls work with mouse and keyboard.
+- **Touch:** tap a gate to select it; four large order buttons and the light switch are at the bottom of the screen, always in the same place. A tap on the jungle sends the drone (4.5). Portrait first, playable in landscape. On desktop the same controls work with mouse and keyboard.
 - **Look:** a dense, dark jungle with the city as a small pool of warm light. Soft gradients and natural shapes, no outlines or hard lines between layers. Drawn in code.
 - **Frame:** its own, in the spirit of the same look; designed in the build.
 
@@ -121,7 +130,7 @@ Shown after a win and after a loss, before the engine's game-over screen. It dra
 
 ## 7. Tests
 Rules only, never tuning values (`../README.md` 9.1); no fixed waits.
-- **Simulation (Node):** needless kills raise anger and self-defence costs little; each weapon causes its own adaptation, which fades when unused; an order changed during a wave takes effect after the delay; a wave can end without everything being killed; the last light cannot be switched off; the run ends on the last wave or when nobody is left.
+- **Simulation (Node):** needless kills raise anger and self-defence costs little; each weapon causes its own adaptation, which fades when unused; an order changed during a wave takes effect after the delay; a wave can end without everything being killed; the last light cannot be switched off; without power sirens and fire stop and one light stays; the drone changes nothing but what is seen; the run ends on the last wave or when nobody is left.
 - **Browser:** one `@smoke` scenario with a fixed seed: the real game launches, takes an order and can finish.
 - **Strategy script** (run by hand, not a test, never served): plays fixed strategies such as Kill everywhere, Guard everywhere or Siren everywhere over many seeds and reports how often each wins. No fixed strategy should always win.
 

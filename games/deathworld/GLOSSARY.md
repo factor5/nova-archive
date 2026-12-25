@@ -35,11 +35,22 @@ A creature that has come for the wall.
 A creature that is near the city but will leave if not provoked.
 _Avoid_: Neutral, friendly
 
+**Mood**:
+Whether a creature is an **attacker** or a **passer-by** right now; shown by a glow near a lit **gate** or the **drone**.
+_Avoid_: Attitude, aggro
+
+**Drone**:
+The city's flying light. It only shows **moods**.
+
+**Power**:
+The supply that lights, **Burn** and **Siren** share during one **wave**.
+_Avoid_: Energy, battery
+
 **Needless kill**:
-Killing a **passer-by**, or burning **vines** that do not touch a wall.
+Killing a **passer-by** (one the city provoked too, until it reaches the wall), or burning or cutting **vines** that have not touched a wall.
 
 **Self-defence**:
-Killing an **attacker**, or burning **vines** that touch a wall.
+Killing an **attacker**, or burning or cutting **vines** that have touched a wall.
 
 **Anger**:
 How strongly the planet turns on the city. Hidden until the **final report**; never named in player text before it.

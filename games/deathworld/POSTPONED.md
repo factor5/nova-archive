@@ -13,6 +13,7 @@ Ideas the author put off rather than dropped, each with its **return trigger** (
 | Psychic abilities after the discovery, giving information and influence rather than killing power | The author's concept notes, 2026-12-25 | Needs the stages and the gradual reveal | After playtest 2 |
 | The outsiders as a different way to play | The author's concept notes, 2026-12-25 | Needs the stages | After playtest 2 |
 | A lasting settlement between missions (infrastructure, specialists, research) | The author's concept notes, 2026-12-25 | Close to a second game; adaptation and anger already carry decisions forward | After playtest 2 |
+| Passive defences beside the active orders: an extra wall, a water channel, psychic defence later | The author, build Q&A, 2026-12-25 | The first playtests should test only whether holding back is fun | After playtest 2 |
 
 ## Dropped
 
