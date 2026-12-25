@@ -1,5 +1,5 @@
-/* Deadly Zone (Deathworld): the glue between the layers (README section 1). The only file that knows the simulation (sim/), the
-   scene (scenes/field.js), the HTML controls (scenes/controls.js), the sounds and the engine. It runs the fixed ticks, sends
+/* Deadly Zone (Deathworld): the glue between the layers (README section 1). The only file that changes the simulation's state
+   (sim/) and knows the scene (scenes/field.js), the HTML controls (scenes/controls.js), the sounds and the engine. It runs the fixed ticks, sends
    actions to step, hands each frame's events to the scene and the sounds, and reports the score and the end to the engine.
    Implements the engine contract for a Phaser game (games/engine/README.md); imports nothing outside this package. */
 import * as S from './sim/index.js';
@@ -22,7 +22,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
   const controls = createControls(root, {on: command});
 
   const view = {
-    seed, reducedMotion, dpr: () => Math.min(2, window.devicePixelRatio || 1),
+    seed, reducedMotion,
     get: () => s, sel: () => sel, events: [],     // events: what happened since the scene last drew; it empties the list
     box: null, cardH: 0,                          // the field's box and how much of it the report covers, in CSS pixels
     fit: cam => fit(cam, view.box),
@@ -60,12 +60,13 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
   }
   function finish() { over = true; onGameOver(s.end.people, s.end.won ? W.REASON.won : W.REASON.lost); }
 
-  /* Desktop keys: arrows choose a gate, 1 to 4 give an order, L the light, R a repair, Enter goes on. */
+  /* Desktop keys: arrows choose a gate, 1 to 4 give an order, L the light, R a repair, D sends the drone to that gate, Enter goes on. */
   const onKey = e => {
     if (!playing || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key in ARROWS) view.onGate(ARROWS[e.key]);
     else if (S.ORDERS[e.key - 1]) command({type: 'order', order: S.ORDERS[e.key - 1]});
     else if (e.key === 'l' || e.key === 'L') command({type: 'light'});
+    else if (e.key === 'd' || e.key === 'D') { const p = S.outside(sel, S.tuning.hover, 0); view.onJungle(p.x, p.y); }
     else if (e.key === 'r' || e.key === 'R') command({type: 'repair'});
     else if (e.key === 'Enter' && !(e.target.closest && e.target.closest('button'))) command({type: s.end ? 'next' : 'start'});
     else return;

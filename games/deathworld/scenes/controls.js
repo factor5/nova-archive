@@ -25,6 +25,7 @@ export function createControls(root, {on}) {
     const b = e.target.closest('button');
     if (!b || !root.contains(b)) return;
     const d = b.dataset;
+    if (e.detail) b.blur();   // a tap or mouse click: the keys stay the game's, so Enter starts the wave
     if (d.order) on({type: 'order', order: d.order});
     else if ('light' in d) on({type: 'light'});
     else if ('repair' in d) on({type: 'repair'});
@@ -57,7 +58,7 @@ export function createControls(root, {on}) {
         const o = b.dataset.order;
         attr(b, 'aria-pressed', String(o === g.order));
         b.classList.toggle('next', o === g.next);
-        b.classList.toggle('dead', s.power <= 0 && (o === 'burn' || o === 'siren'));
+        b.classList.toggle('dead', s.power <= 0 && S.POWERED.includes(o));
       }
       const last = g.lit && !S.canDo(s, {type: 'light', gate: sel, on: false});
       attr(el.light, 'aria-pressed', String(g.lit));
@@ -67,7 +68,7 @@ export function createControls(root, {on}) {
       const key = s.phase === 'between' ? s.wave : null;
       if (key !== carded) {
         carded = key; card.hidden = key === null;
-        card.innerHTML = key === null ? '' : `<h2>${s.report ? 'Report' : W.UI.getReady}</h2>${W.report(s.report).map(l => `<p>${l}</p>`).join('')}
+        card.innerHTML = key === null ? '' : `<h2>${s.report ? W.UI.report : W.UI.getReady}</h2>${W.report(s.report).map(l => `<p>${l}</p>`).join('')}
           <button type="button" class="dzgo" data-start>${W.UI.start} ${s.wave + 1}</button>`;
       }
     },
@@ -76,7 +77,7 @@ export function createControls(root, {on}) {
 }
 
 /* Anger from the start of the run to its end, as points in a w × h box: [{x, y}]. */
-export function curve(history, w, h) {
+function curve(history, w, h) {
   const v = [S.tuning.anger.start, ...history.map(x => x.anger)];
   return v.map((a, i) => ({x: v.length > 1 ? w * i / (v.length - 1) : 0, y: h * (1 - a)}));
 }

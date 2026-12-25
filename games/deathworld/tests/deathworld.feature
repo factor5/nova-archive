@@ -1,4 +1,3 @@
-@mobile
 Feature: Deadly Zone (Deathworld)
   As a reader of Deathworld
   I want to play Deadly Zone
@@ -6,7 +5,7 @@ Feature: Deadly Zone (Deathworld)
 
   Wiring and logic that could break silently; tuning values are not tested (games/README.md 9.1). The rules themselves are tested
   in Node (tests/sim/*.test.js); these scenarios check that the controls, the field and the engine reach them. Runs use a fixed
-  seed (test hook window.__gameTest) and the test's own page clock. A game made for the phone: the scenarios run in its window only.
+  seed (test hook window.__gameTest) and the test's own page clock.
 
   Background:
     Given a fresh browser profile
@@ -44,7 +43,7 @@ Feature: Deadly Zone (Deathworld)
     When I tap the jungle on the field
     Then the drone flies there
 
-  @GM-148
+  @GM-148 @mobile
   Scenario: The controls fit the phone, upright and on its side
     Given I am playing "Deadly Zone" from the Deathworld book page
     Then the controls and the report are on the screen

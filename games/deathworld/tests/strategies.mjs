@@ -10,11 +10,11 @@ const all = (s, order) => s.gates.flatMap((g, i) => (g.next || g.order) === orde
 const worst = s => s.gates.reduce((b, g, i) => g.wall < s.gates[b].wall ? i : b, 0);
 const fixed = order => ({plan: s => all(s, order), react: () => []});
 
-/* For each gate: burn vines that touch or are red, sirens for a red crowd while there is power, guns only on what attacks. */
+/* For each gate: burn vines once they have touched the wall, sirens for a red crowd while there is power, guns only on what attacks. */
 function careful(s) {
   return s.gates.flatMap((g, i) => {
     const red = s.creatures.filter(c => c.gate === i && c.attacker && c.mode !== 'leave'), near = red.filter(c => S.seen(s, c));
-    const vine = s.vines.some(v => v.gate === i && v.attacker && v.reach > 0.55), deaf = near.filter(c => c.traits.includes('deaf')).length;
+    const vine = s.vines.some(v => v.gate === i && v.touched), deaf = near.filter(c => c.traits.includes('deaf')).length;
     const want = near.length && s.power > 0 && deaf < near.length / 2 ? 'siren' : near.length ? 'guard' : vine && s.power > 0 ? 'burn' : 'guard';
     return (g.next || g.order) === want ? [] : [{type: 'order', gate: i, order: want}];
   });

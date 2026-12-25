@@ -8,10 +8,10 @@ export function next(pos) {
   return [((t ^ (t >>> 14)) >>> 0) / 4294967296, out];
 }
 
-/* A stream over one of a state's position fields (`rng` unless named): r.float(), r.int(lo, hi) inclusive. It writes the new
+/* A stream over a state's position field, `rng`: r.float(), r.int(lo, hi) inclusive. It writes the new
    position back to the state it was given (step works on its own copy). */
-export function stream(state, field = 'rng') {
-  const float = () => { const [v, p] = next(state[field]); state[field] = p; return v; };
+export function stream(state) {
+  const float = () => { const [v, p] = next(state.rng); state.rng = p; return v; };
   const int = (lo, hi) => lo + Math.floor(float() * (hi - lo + 1));
   return {float, int};
 }

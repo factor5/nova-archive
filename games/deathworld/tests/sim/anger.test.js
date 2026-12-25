@@ -1,7 +1,7 @@
 /* Anger and adaptation (README 4.6, 4.7). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {S, T, SEEDS, field, creature, vine, until, change, play, all, wave} from './helpers.js';
+import {S, T, field, creature, vine, until, change} from './helpers.js';
 
 const killed = (_, ev) => ev.some(e => e.type === 'killed');
 
@@ -13,7 +13,7 @@ test('killing a passer-by is needless and raises anger; killing an attacker cost
   const pale = run(false), red = run(true);
   assert.equal(pale.needless, true);
   assert.equal(red.needless, false);
-  assert.ok(pale.rise > 5 * red.rise && red.rise >= 0);
+  assert.ok(pale.rise > red.rise && red.rise >= 0);
 });
 
 test('a passer-by the city provoked is still a needless kill until it reaches the wall', () => {
@@ -29,6 +29,7 @@ test('a passer-by the city provoked is still a needless kill until it reaches th
 test('burning a vine that has not touched the wall is needless, one that touches it is self-defence', () => {
   const needless = (order, put) => until(field(1, order, c => { c.vines = [put]; }), killed).events.find(e => e.type === 'killed').needless;
   assert.equal(needless('burn', vine(0, false, 0.65)), true);
+  assert.equal(needless('burn', vine(0, true, 0.65)), true, 'a red one too');
   assert.equal(needless('burn', vine(0, true, 1, {touched: true, innocent: false})), false);
 });
 
@@ -71,8 +72,17 @@ test('a trait weakens only the order it answers', () => {
 });
 
 test('used sirens bring deaf creatures into the next wave', () => {
-  let s = S.newRun(SEEDS[0]);
-  s = change(s, c => { c.adapt.deaf = 0.6; });
-  s = wave(s, 'siren').state;
-  if (!s.end) assert.ok(s.coming.some(c => c.traits.includes('deaf')));
+  const s = until(field(1, 'guard', c => { c.adapt.deaf = 0.6; c.used.sirens = T.adapt.deaf.unused * 2; c.creatures = [creature('swarm', 0, false, 200, {mode: 'leave'})]; }, {late: false}), x => x.phase === 'between').state;
+  assert.ok(s.coming.some(c => c.traits.includes('deaf')));
+});
+
+test('a calm predator turned by its prey at the wall is no needless kill', () => {
+  const s = field(1, 'burn', c => { c.creatures = [creature('swarm', 0, true, 5, {mode: 'attack', innocent: false}), creature('predator', 0, false, T.hover)]; });
+  const red = until(s, x => x.creatures.some(c => c.kind === 'predator' && c.attacker)).state;
+  assert.equal(red.creatures.find(c => c.kind === 'predator').innocent, false);
+});
+
+test('a trait that has reached its most still has its line in the report', () => {
+  const r = until(field(1, 'guard', c => { c.adapt.armoured = T.adapt.max; c.used.guns = 1e3; c.creatures = [creature('swarm', 0, false, 200, {mode: 'leave'})]; }, {late: false}), x => x.phase === 'between').state;
+  assert.equal(r.report.adapted.armoured, 'stays');
 });

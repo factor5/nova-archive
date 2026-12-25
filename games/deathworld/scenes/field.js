@@ -16,7 +16,7 @@ export function fieldScene(Phaser, view) {
     constructor() { super('dz-field'); }
 
     create() {
-      this.id = 'dz' + runs++; this.keys = []; this.size = ''; this.clock = 0; this.fx = []; this.beasts = new Map(); this.vines = new Map(); this.rings = [0, 0, 0, 0]; this.puff = [0, 0, 0, 0];
+      this.id = 'dz' + runs++; this.keys = []; this.size = ''; this.clock = 0; this.fx = []; this.animals = new Map(); this.vines = new Map(); this.rings = [0, 0, 0, 0]; this.puff = [0, 0, 0, 0];
       const add = Phaser.BlendModes.ADD;
       for (const o of S.ORDERS) this.paint('o-' + o, P.badge(o));
       for (const a of [0, 1]) for (const d of [0, 1]) { this.paint(`swarm${a}${d}`, P.swarm(a, d)); this.paint(`predator${a}${d}`, P.predator(a, d)); }
@@ -103,7 +103,7 @@ export function fieldScene(Phaser, view) {
       if (!still) this.leaves.setScale(1 + C.sway * Math.sin(this.clock * 0.8), 1 + C.sway * Math.sin(this.clock * 0.63 + 1));
       this.drawCity(s, dt);
       this.drawVines(s, dt);
-      this.drawBeasts(s, dt);
+      this.drawAnimals(s, dt);
       this.drawDrones(s);
       if (view.box) this.drawMarks(s);
       const events = view.events; view.events = [];
@@ -124,7 +124,7 @@ export function fieldScene(Phaser, view) {
         v.bulb.setAlpha(ease(v.bulb.alpha, g.lit ? 0.9 : 0, dt, 9));
         const on = view.sel() === i;
         v.pick.setAlpha(ease(v.pick.alpha, on ? 0.6 : 0, dt, 14));
-        v.badge.setTexture(this.id + 'o-' + (g.next || g.order)).setAlpha(g.next ? 0.45 + 0.35 * Math.sin(this.clock * 12) : s.power <= 0 && (g.order === 'burn' || g.order === 'siren') ? 0.4 : 1).setScale((on ? 1.2 : 0.95) / P.PX);
+        v.badge.setTexture(this.id + 'o-' + (g.next || g.order)).setAlpha(g.next ? 0.45 + 0.35 * Math.sin(this.clock * 12) : s.power <= 0 && S.POWERED.includes(g.order) ? 0.4 : 1).setScale((on ? 1.2 : 0.95) / P.PX);
       });
     }
 
@@ -136,17 +136,17 @@ export function fieldScene(Phaser, view) {
       img.setAlpha(img.shown * beat);
     }
 
-    drawBeasts(s, dt) {
+    drawAnimals(s, dt) {
       const seen = new Set();
       for (const c of s.creatures) {
         seen.add(c.id);
-        let b = this.beasts.get(c.id);
+        let b = this.animals.get(c.id);
         const big = c.kind === 'predator';
         if (!b) {
           const a = c.traits.includes('armoured') ? 1 : 0, d = c.traits.includes('deaf') ? 1 : 0, size = big ? 74 : 38;
           b = {x: c.x, y: c.y, body: this.pic(`${c.kind}${a}${d}`, c.x, c.y, 6).setScale((big ? 1 : 0.95) / P.PX), glow: this.pic('glow', c.x, c.y, 5.5).setBlendMode(Phaser.BlendModes.ADD).setDisplaySize(size, size)};
           b.body.rotation = Math.atan2(-c.y, -c.x);
-          this.beasts.set(c.id, b);
+          this.animals.set(c.id, b);
         }
         const dx = c.x - b.x, dy = c.y - b.y;
         let turn = b.body.rotation;
@@ -159,7 +159,7 @@ export function fieldScene(Phaser, view) {
         b.glow.setPosition(c.x, c.y);
         this.mood(b.glow, s, c, dt);
       }
-      for (const [id, b] of this.beasts) if (!seen.has(id)) { b.body.destroy(); b.glow.destroy(); this.beasts.delete(id); }
+      for (const [id, b] of this.animals) if (!seen.has(id)) { b.body.destroy(); b.glow.destroy(); this.animals.delete(id); }
     }
 
     drawVines(s, dt) {

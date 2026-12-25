@@ -1,7 +1,7 @@
 /* Orders, lights, power and gates (README 4.2 to 4.4, 4.8). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {S, T, field, creature, vine, until, change, play, all} from './helpers.js';
+import {S, T, field, creature, vine, until, change, play} from './helpers.js';
 
 const started = () => play(S.newRun(1), {type: 'start'}).state;
 
@@ -32,6 +32,7 @@ test('without power sirens and fire stop and one light stays, which can be moved
   assert.equal(out.gates.filter(g => g.lit).length, 1);
   const moved = play(out, {type: 'light', gate: 2, on: true}).state;
   assert.deepEqual(moved.gates.map(g => g.lit), [false, false, true, false]);
+  assert.ok(moved.gates[0].cut, 'the gate the light left gets it back with the power');
   const siren = until(change(moved, c => { c.creatures = [creature('swarm', 0, true, 30)]; }), () => false, 1);
   assert.ok(!siren.events.some(e => e.type === 'siren'));
   const fire = until(change(moved, c => { c.gates[0].order = 'burn'; c.vines = [vine(0, true, 0.9)]; }), () => false, 1);
@@ -59,6 +60,20 @@ test('Guard leaves alone what is not attacking the wall', () => {
   assert.ok(!until(s, () => false, 3).events.some(e => e.type === 'fired'));
   const hit = field(1, 'guard', c => { c.creatures = [creature('predator', 0, true, 15)]; });
   assert.ok(until(hit, () => false, 5).events.some(e => e.type === 'fired'));
+});
+
+test('Guard clears a vine once it has touched the wall', () => {
+  const s = field(1, 'guard', c => { c.vines = [vine(0, true, 0.95)]; });
+  assert.ok(until(s, (_, ev) => ev.some(e => e.type === 'killed'), T.patience.longest * 0.9).events.some(e => e.type === 'killed' && !e.needless));
+});
+
+test('the effect table decides what each order works on', () => {
+  const was = structuredClone(T.effect);
+  try {
+    T.effect.burn.swarm = 1; T.effect.siren.vines = 1;
+    assert.ok(until(field(1, 'burn', c => { c.creatures = [creature('swarm', 0, true, 40)]; }), (_, ev) => ev.some(e => e.type === 'killed'), 20).events.some(e => e.type === 'killed'));
+    assert.ok(until(field(1, 'siren', c => { c.vines = [vine(0, true, 0.9)]; }), (_, ev) => ev.some(e => e.type === 'scared'), 20).events.some(e => e.type === 'scared'));
+  } finally { Object.assign(T.effect.burn, was.burn); Object.assign(T.effect.siren, was.siren); }
 });
 
 test('swarms go to the light, and predators follow the swarms', () => {
