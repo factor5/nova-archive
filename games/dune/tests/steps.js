@@ -63,8 +63,8 @@ const walkToSpice = (env, done) => walk(env, done, s => nearest(s.player, s.spic
 
 /** Advance the game until cond holds or the run ends, failing after `budget` ms of page time: cond is JS over
  *  s = __gameState() and a = arg (JSON), checked in the page. */
-async function until(env, cond, arg = null, budget = T) {
-  const met = await waitGame(env, `((s, a) => !!s.end || (${cond}))(window.__gameState(), ${JSON.stringify(arg)})`, null, budget);
+async function until(env, cond, arg = null, budget = T, step = undefined) {
+  const met = await waitGame(env, `((s, a) => !!s.end || (${cond}))(window.__gameState(), ${JSON.stringify(arg)})`, null, budget, step);
   if (!met) {
     const e = new Error(`not met in ${budget} ms of game page time: ${cond} ${JSON.stringify(arg)}\n${JSON.stringify(await state(env))}`);
     e.name = 'TimeoutError';
@@ -72,10 +72,24 @@ async function until(env, cond, arg = null, budget = T) {
   }
 }
 
-/** About 6 s of play at 3x speed, sampled every few frames. */
+const QUICK = 3; // how many times faster than the scenario's own test speed a quick stretch runs
+/** Run fn with the game QUICK times faster, for a stretch where the player only stands and waits. The simulation moves in fixed
+ *  ticks, so the same run plays out, in a third of the drawn frames: those are what costs time on CI, which draws WebGL in
+ *  software. Not for steering, which reads the state between frames. The engine reads the hook's speed on every update. */
+async function quick(env, fn) {
+  const times = f => env.page.evaluate(f => { window.__gameTest.speed *= f; }, f);
+  await times(QUICK);
+  try { return await fn(); } finally { await times(1 / QUICK); }
+}
+/** until() on a quick stretch, checking as often in game time as until() does. */
+const untilQuick = (env, cond, budget) => quick(env, () => until(env, cond, null, budget, STEP));
+
+/** About 6 s of play at 3x speed, standing still, sampled every 3 frames' worth of it (one frame of a quick stretch). */
 async function sample(env, n = 120) {
   env.samples = [];
-  for (let i = 0; i < n; i++) { env.samples.push(await state(env)); await frames(env, 3); }
+  await quick(env, async () => {
+    for (let i = 0; i < n; i++) { env.samples.push(await state(env)); await frames(env, 3 / QUICK); }
+  });
 }
 
 /** Tap a button drawn in the canvas: state() gives it in CSS pixels of the view, mapped here to the page. */
@@ -384,13 +398,13 @@ Given(/^the storm's dust moves and sand blows on the wind$/, async ({ env }) => 
 });
 
 Given(/^the storm takes spice, which goes under the sand$/, async ({ env }) => {
-  await until(env, 's.look.storm.buried > 0', null, 30_000);
+  await untilQuick(env, 's.look.storm.buried > 0', 30_000);
   const s = await state(env);
   ok(alive(s) && s.score === 0, s.score);
 });
 
 Given(/^lightning strikes in the storm, with thunder$/, async ({ env }) => {
-  await until(env, 's.look.storm.flashes > 0', null, 30_000);
+  await untilQuick(env, 's.look.storm.flashes > 0', 30_000);
   ok(alive(await state(env)), 'the run ended before a flash');
   await frames(env, 2);
   const log = (await audio(env)).log;
@@ -627,7 +641,7 @@ Given(/^a puddle lies where I stand and I no longer carry the water$/, async ({ 
   ok(dist(s.puddle, s.player) < 2, s.puddle, s.player);
 });
 
-Given(/^I stand still until the worm reaches the puddle$/, async ({ env }) => { await until(env, 's.worms[0].stuck > 0', null, 30_000); });
+Given(/^I stand still until the worm reaches the puddle$/, async ({ env }) => { await untilQuick(env, 's.worms[0].stuck > 0', 30_000); });
 
 Given(/^the worm is stuck at the puddle, above the sand, and I am still alive$/, async ({ env }) => {
   const s = await state(env);
