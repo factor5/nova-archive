@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE, throwaway: styles for Spice Run's frame (README 10.11). Built into prototype-frame.html by prototype-frame.build.py. -->
+<html lang="en"><head><meta charset="utf-8"><title>Spice Run frame prototype</title>
+<meta name="claude:search" content="A phone-size mock-up of the Spice Run game screen with switchable decorative frames: today's line-drawn frame and three softly carved ones, by day, at night and near the storm, at levels 1, 5 and 10.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+__CSS__
+</style><style>
+html,body{margin:0;height:100%;background:#140b06}
+.game{max-width:480px;margin:0 auto}
+@media(min-width:700px){.game{height:844px;width:390px;top:max(0px,calc(50% - 422px));bottom:auto}}
+#field{position:absolute;inset:0;overflow:hidden;background:#888}
+#field img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:0;transition:opacity .9s}
+#field img.on{opacity:1}
+/* the new frames: everything is painted on canvases, the engine's elements only lose their line drawing */
+.new{background:#1d120c}
+.new .gbar{background:none;border:0;isolation:isolate}.new .gbar::after{display:none}
+.new .gframe{background:none;box-shadow:none}.new .gstage{box-shadow:none}.new .gc{display:none}
+.paint{position:absolute;pointer-events:none;transition:opacity .9s}
+#barP,#barQ{left:0;top:0;z-index:-1}#frP,#frQ{left:0;top:0;z-index:1}
+#wave{position:absolute;left:0;right:0;bottom:-9px;height:14px;z-index:3;overflow:hidden;pointer-events:none}
+#wave canvas{position:absolute;left:0;top:0;animation:drift 26s linear infinite}
+@keyframes drift{to{transform:translateX(var(--w))}}
+.star{position:absolute;width:34px;height:34px;z-index:3;pointer-events:none}.star canvas{width:100%;height:100%;position:absolute;inset:0;transition:opacity .9s}
+.star.go{animation:turn 1.1s cubic-bezier(.3,.1,.2,1)}@keyframes turn{to{transform:rotate(90deg)}}
+body:not(.isnew) .paint,body:not(.isnew) #wave,body:not(.isnew) .star{display:none}
+.new .gbar .gbtn{border:0;border-radius:9px;color:var(--bt);background:linear-gradient(160deg,var(--b1),var(--b2));
+ box-shadow:0 2px 4px rgba(0,0,0,.45),inset 1px 1px 2px var(--bh),inset -1px -2px 3px rgba(0,0,0,.35);transition:background .9s,color .9s}
+.new .gtitle,.new .gscore{color:var(--bt);text-shadow:0 1px 2px rgba(0,0,0,.7);transition:color .9s}
+.new .gtitle::before,.new .gtitle::after{display:none}
+@media (prefers-reduced-motion:reduce){#wave canvas,.star.go{animation:none}}
+/* the prototype's own controls */
+#sw{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:300;width:min(312px,84vw);background:rgba(12,14,20,.86);color:#fff;border-radius:14px;padding:8px;font:600 13px system-ui;display:grid;gap:6px;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+#sw div{display:flex;gap:5px}#sw button{flex:1;min-width:0;min-height:40px;border:0;border-radius:9px;background:#2a3040;color:#dfe6f5;font:inherit;padding:0 4px;cursor:pointer}
+#sw button[aria-pressed=true]{background:#7db4ff;color:#08111f}#sw button:focus-visible{outline:2px solid #fff}
+#sw.min{width:auto}#sw.min>:not(:last-child){display:none}
+</style></head><body>
+<div class="game game-dune" id="gameRoot" data-phase="play">
+ <div class="gbar"><button class="gbtn" aria-label="Back to book">←</button><div class="gtitle">Spice Run</div>
+ <div class="gscore"><span>Spice <b>7</b></span><span>Best <b>41</b></span></div>
+ <button class="gbtn gicon" aria-label="Sound"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 9q2 3 0 6M19 7q4 5 0 10"/></svg></button><button class="gbtn" aria-label="Pause">❚❚</button><div id="wave"></div></div>
+ <div class="gframe"><div class="gstage"><div id="field"><img data-s="day" alt="" src="__DAY__"><img data-s="night" alt="" src="__NIGHT__"><img data-s="daystorm" alt="" src="__DAYSTORM__"><img data-s="nightstorm" alt="" src="__NIGHTSTORM__"></div></div>
+ <i class="gc tl"></i><i class="gc tr"></i><i class="gc bl"></i><i class="gc br"></i></div>
+</div>
+<div id="sw"><div id="s1"></div><div id="s2"></div><div id="s3"></div><div><button id="clr">Clear a level</button><button id="hide">Hide</button></div></div>
+<script>
+{
+const $=s=>document.querySelector(s),root=$('#gameRoot'),bar=$('.gbar'),gf=$('.gframe'),stage=$('.gstage');
+const st={v:'A',l:1,w:0},NIGHT=()=>st.l===2||st.l>=4;   // as sim/index.js night()
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,f)=>[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f];
+const h2=(i,j)=>{let n=Math.imul(i,374761393)+Math.imul(j,668265263)|0;n=Math.imul(n^n>>>13,1274126177);return((n^n>>>16)>>>0)/4294967296};
+const noise=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),u=sm(0,1,x-i),v=sm(0,1,y-j);return (h2(i,j)*(1-u)+h2(i+1,j)*u)*(1-v)+(h2(i,j+1)*(1-u)+h2(i+1,j+1)*u)*v};
+const fbm=(x,y)=>noise(x,y)*.55+noise(x*2.1+9,y*2.1)*.3+noise(x*4.3,y*4.3+7)*.15;
+/* materials by day and at night */
+const M={stone:[[158,106,68],[74,72,104]],dark:[[70,42,26],[30,29,48]],bronze:[[122,78,40],[70,72,98]],gold:[[232,180,92],[134,144,176]],
+ spice:[[206,100,84],[196,116,128]],rock:[[116,86,66],[62,62,88]],sand:[[228,192,132],[82,84,122]]};
+const SAND={1:[228,198,142],3:[225,186,125]};
+const WEAR={1:0,3:.25,5:.5,10:.9};
+let mat;
+function mats(){const n=NIGHT()?1:0;mat={};for(const k in M)mat[k]=M[k][n];if(!n)mat.sand=SAND[st.l];}
+/* paint(w,h,f): a picture lit from the top left. f(x,y) gives [height, colour, shine, alpha] */
+function paint(cv,w,h,f,skip){
+ const D=Math.min(3,Math.max(2,devicePixelRatio||1)),W=Math.round(w*D),H=Math.round(h*D);cv.width=W;cv.height=H;cv.style.width=w+'px';cv.style.height=h+'px';
+ const c=cv.getContext('2d'),im=c.createImageData(W,H),o=im.data,e=.5,night=NIGHT();
+ for(let j=0;j<H;j++){const y=(j+.5)/D;for(let i=0;i<W;i++){const x=(i+.5)/D;
+  if(skip){const to=skip(x,y);if(to){i=Math.max(i,Math.floor(to*D)-1);continue}}
+  const a=f(x,y);if(!a||a[3]<=0)continue;
+  const bx=f(x+e,y),by=f(x,y+e),dx=((bx?bx[0]:0)-a[0])/e,dy=((by?by[0]:0)-a[0])/e;
+  const q0=.5,l=1/Math.hypot(dx*q0,dy*q0,1),nx=-dx*q0*l,ny=-dy*q0*l,nz=l;
+  const dif=Math.max(0,nx*-.5+ny*-.58+nz*.64),spec=a[2]*Math.pow(Math.max(0,nx*-.28+ny*-.33+nz*.9),9);
+  let k=.42+.9*dif;const p=(j*W+i)*4,sp=spec*(night?34:32);
+  for(let q=0;q<3;q++)o[p+q]=a[1][q]*k+sp*(night?[.8,.9,1.1][q]:[1,.88,.6][q]);
+  o[p+3]=255*a[3];}}
+ c.putImageData(im,0,0);}
+/* sand on the frame: how much lies at a place, from the wear and how close a corner or the bottom is; the storm's dust along the top */
+const sandAt=(x,y,W,H,w)=>{const dx=Math.min(x,W-x),lowC=Math.hypot(dx*.8,(H-y)),topC=Math.hypot(dx,y),n=fbm(x*.09,y*.09)-.5;
+ let a=w*Math.max(sm(30+48*w,8,lowC+n*40),.7*sm(14+22*w,6,topC+n*26),.55*sm(9,1,H-y+n*20));
+ if(st.v==='C')a=Math.max(a,.9*sm(18,4,H-y+n*30-3),sm(62,20,lowC+n*50));
+ return cl(a)};
+const dust=(x,y,H)=>st.w!==1?0:cl(sm(250,20,y+(fbm(x*.05,y*.03)-.5)*190));
+const dullBy=(c,d)=>d?mix(mix(c,NIGHT()?[66,50,54]:[112,74,50],.62*d),[34,22,16],.34*d):c;
+/* diamonds: n whole ones along a side of length L; returns |u|+|v| (1 at the edge) and the diamond's number */
+function dia(s,L,v,hw,hv,pitch){const n=Math.max(1,Math.round(L/pitch)),p=L/n,i=Math.floor(s/p);return[Math.abs(s-(i+.5)*p)/hw+Math.abs(v)/hv,i,n]}
+const B=16;                       // the border's width, CSS px, as today
+function frameAt(W,H){             // W,H: the frame with its border; the field is B in from each side
+ const w=WEAR[st.l];
+ return(x,y)=>{
+  const d=Math.min(x,y,W-x,H-y);if(d>B+7)return null;
+  const horiz=Math.min(y,H-y)<Math.min(x,W-x),s=horiz?x:y,L=horiz?W:H,sd=horiz?(y<H/2?0:1):(x<W/2?2:3);
+  const n=fbm(x*.11,y*.11),f=fbm(x*.6,y*.6);let h=0,c,sh=0,al=1;
+  if(st.v==='A'){                 // carved sandstone, whole diamonds of worn gold let into it
+   al=sm(B+.4,B-.4,d);if(al<=0)return null;
+   h=2.2*sm(0,2.5,d)*sm(B,B-2.5,d)+n*1.6+f*.3;c=mix(mat.stone,mat.dark,.3*n);
+   const q=s-18,[k,i]=dia(q,L-36,d-B/2,6.3,5.2,17),on=q>0&&q<L-36;
+   if(on){const lost=h2(i,sd*31+5)<w*.16;
+    h-=1.5*sm(1.35,1.02,k);                              // the bed it is let into
+    const g=sm(1.03,.9,k);if(!lost&&g>0){h+=2.1*g*sm(1.05,.45,k)*(.9+.2*f);c=mix(c,mix(mat.gold,mat.stone,.18+.5*sm(.5,.75,f)*(.5+w*.5)),g);sh=.55*g;
+     const m=sm(.42,.3,k);if(m){h-=.4*m;c=mix(c,mat.spice,m);sh*=1-.5*m}}
+    else if(lost)c=mix(c,mat.dark,.5*g)}
+   const r=sm(1.4,.5,Math.abs(d-(B-1.6)));h+=r*.9;c=mix(c,mat.gold,r*.8*sm(.2,.5,n+.25-w*.12));sh=Math.max(sh,.5*r);
+  }else if(st.v==='B'){           // beaten metal: a smooth rounded band with raised diamonds
+   al=sm(B+.4,B-.4,d);if(al<=0)return null;
+   const v=(d-B/2)/(B/2);h=5.5*Math.sqrt(Math.max(0,1-v*v*.96))+n*.9+noise(x*.22,y*.22)*.5;
+   c=mix(mat.bronze,mat.dark,.35*sm(.45,.8,n)+.4*sm(.75,1,Math.abs(v)));sh=.45;
+   const q=s-18,[k,i]=dia(q,L-36,d-B/2,9.5,5.6,30);
+   if(q>0&&q<L-36){const g=sm(1.04,.9,k);h+=2.6*sm(1.05,.2,k);c=mix(c,mix(mat.gold,mat.bronze,.55*sm(.45,.8,f)*(.4+w*.6)),g);sh+=.4*g;
+    const m=sm(.36,.26,k);h-=1*m;c=mix(c,mat.spice,m)}
+   c=mix(c,mat.dark,.35*w*sm(.55,.75,fbm(x*.25,y*.25)));
+  }else{                          // a wind-worn rock ledge: an uneven inner edge, a few gold diamonds, sand lying on it
+   const edge=B-1+(fbm(x*.06+sd*9,y*.06)-.5)*13+(f-.5)*1;al=sm(edge+.9,edge-.9,d);if(al<=0)return null;
+   h=5*sm(edge,edge-6,d)+n*4.5+f*.5;c=mix(mat.rock,mat.dark,.5*sm(.35,.75,n));
+   const u=s-L/2,k0=Math.abs(u)<50?Math.round(u/21):9;
+   if(k0<9){const k=Math.abs(u-k0*21)/(k0?6.5:9)+Math.abs(d-7.6)/(k0?4.7:6);const g=sm(1.05,.88,k);h=h*(1-g)+g*(5+2.4*sm(1,.2,k));c=mix(c,mix(mat.gold,mat.rock,.5*sm(.45,.7,f)),g);sh=.55*g;
+    const m=k0?0:sm(.42,.3,k);c=mix(c,mat.spice,m)}
+  }
+  const a=sandAt(x,y,W,H,w);if(a>0){const t=sm(.12,.6,a);h=h*(1-t)+t*(3+a*4+1.2*fbm(x*.07,y*.07));c=mix(c,mix(mat.sand,mat.dark,.12*f),t);sh*=1-t}
+  const g=dust(x,y,H);if(g){h+=g*f*1.1;c=dullBy(c,g);sh*=1-.85*g}
+  return[h,c,sh,al]}}
+/* the field's soft shade under the frame's upper and left edges, so the frame stands above the sand */
+function shade(cv,W,H){const c=cv.getContext('2d'),D=cv.width/W;c.save();c.scale(D,D);c.globalCompositeOperation='destination-over';
+ const g=(x0,y0,x1,y1,a,x,y,w,h)=>{const q=c.createLinearGradient(x0,y0,x1,y1);for(let i=0;i<=6;i++)q.addColorStop(i/6,`rgba(20,10,6,${a*(1-i/6)**2})`);c.fillStyle=q;c.fillRect(x,y,w,h)};
+ const b=B-3;g(0,b,0,b+18,.6,b,b,W-2*b,18);g(b,0,b+14,0,.5,b,b,14,H-2*b);g(0,H-b,0,H-b-7,.35,b,H-b-7,W-2*b,7);g(W-b,0,W-b-7,0,.35,W-b-7,b,7,H-2*b);c.restore()}
+function starAt(cor){const r0=st.v==='B'?13.5:st.v==='A'?14:11;return(x,y)=>{const X=x-17,Y=y-17,r=Math.hypot(X,Y),ds=st.w===1&&cor<2?.8:0,w=WEAR[st.l],f=fbm(x*.5+cor*7,y*.5);
+ const sq=(p,q)=>Math.max(Math.abs(p),Math.abs(q)),k=Math.min(sq(X,Y),sq((X+Y)*.7071,(X-Y)*.7071))/(r0*.7071);
+ let h,c,sh,al;
+ if(st.v==='B'){const R=r/r0;al=sm(1.04,.97,R);if(al<=0)return null;h=6*Math.sqrt(Math.max(0,1-R*R*.95));c=mix(mat.bronze,mat.dark,.4*sm(.8,1,R));sh=.5;const g=sm(.74,.64,k*1.0);h+=2*sm(.76,.3,k);c=mix(c,mat.gold,g*.9)}
+ else{al=sm(1.05,.96,k);if(al<=0)return null;h=4.5*sm(1.05,.5,k)+f;c=mix(mat.gold,st.v==='C'?mat.rock:mat.stone,.2+.6*sm(.45,.75,f)*(.4+.6*w));sh=.6}
+ const m=sm(r0*.36,r0*.3,r);h+=m*2.4*Math.sqrt(Math.max(0,1-(r/(r0*.36))**2));h-=1.2*sm(1.6,.3,Math.abs(r-r0*.4));c=mix(c,mat.spice,m);
+ c=dullBy(c,ds);sh*=1-.8*ds;return[h,c,sh,al]}}
+const barAt=(W,H)=>(x,y)=>{const n=fbm(x*.05,y*.11),f=fbm(x*.5,y*.5);let c,h,sh=0;
+ if(st.v==='B'){h=n*1.6+noise(x*.3,y*.3)*.7+2*sm(0,4,y);c=mix(mat.bronze,mat.dark,.5+.3*n);sh=.3}
+ else if(st.v==='A'){h=n*3+f*.2+1.5*sm(0,3,y);c=mix(mat.stone,mat.dark,.5+.12*noise(x*.01,y*.12)+.2*n)}
+ else{h=n*6+f*.3;c=mix(mat.rock,mat.dark,.45+.45*sm(.35,.7,n))}
+ if(st.w===1){c=dullBy(c,.75);sh*=.2}return[h,c,sh,1]};
+/* the drifting edge under the bar: a small dune line of sand, one tile repeated */
+const TILE=130;
+const waveAt=W=>(x,y)=>{const a=x/TILE*Math.PI*2,top=4.6+2*Math.sin(a*2)+1*Math.sin(a*3+1);
+ const al=sm(top-1,top+1.4,y)*sm(13.8,11,y);if(al<=0)return null;const u=cl((y-top)/(12.5-top));
+ return[3.4*Math.sin(u*Math.PI*.75)+1.4*Math.sin(a*2-1),mix(st.w===1?dullBy(mat.sand,.55):mat.sand,mat.dark,.12+.35*u),0,al]};
+let old=[];
+function lay(){
+ document.body.classList.toggle('isnew',st.v!=='0');root.classList.toggle('new',st.v!=='0');
+ document.querySelectorAll('#field img').forEach(i=>i.classList.toggle('on',i.dataset.s===(NIGHT()?'night':'day')+(st.w?'storm':'')));
+ const gone=old;old=[];
+ if(st.v!=='0'){mats();
+  const N=NIGHT(),S=st.w===1,css=c=>`rgb(${c.map(Math.round)})`,set=(k,v)=>root.style.setProperty(k,v);
+  const bb=S?dullBy(mat.stone,.6):st.v==='C'?mat.rock:st.v==='B'?mat.bronze:mat.stone;
+  set('--b1',css(mix(bb,[255,240,220],.12)));set('--b2',css(mix(bb,mat.dark,.55)));set('--bh',N?'rgba(200,215,255,.4)':'rgba(255,226,170,.45)');set('--bt',N?'#dfe6fb':S?'#e2c8a2':'#fbe3b4');
+  const add=(el,fn)=>{const c=document.createElement('canvas');c.className='paint';fn(c);c.style.opacity=0;el.append(c);old.push(c);requestAnimationFrame(()=>requestAnimationFrame(()=>c.style.opacity=1));return c};
+  const br=bar.getBoundingClientRect(),rr=root.getBoundingClientRect(),sr=stage.getBoundingClientRect(),W=sr.width+2*B,H=sr.height+2*B;
+  const k=add(bar,c=>paint(c,br.width,br.height+8,barAt(br.width,br.height)));k.style.cssText+=';left:0;top:0;z-index:-1';
+  const F=add(gf,c=>{paint(c,W,H,frameAt(W,H),(x,y)=>x>B+7&&x<W-B-8&&y>B+7&&y<H-B-7?W-B-8:0);shade(c,W,H)});
+  F.style.left=sr.left-B-gf.getBoundingClientRect().left+'px';F.style.top=sr.top-B-gf.getBoundingClientRect().top+'px';F.style.zIndex=1;
+  const cp=[[0,0],[1,0],[0,1],[1,1]],g=gf.getBoundingClientRect();
+  cp.forEach(([a,b],i)=>{let e=document.getElementById('st'+i);if(!e){e=document.createElement('div');e.className='star';e.id='st'+i;gf.append(e)}
+   const off=8;e.style.left=(a?sr.right+B-off:sr.left-B+off)-g.left-17+'px';e.style.top=(b?sr.bottom+B-off:sr.top-B+off)-g.top-17+'px';
+   e.style.filter='drop-shadow(1px 2px 2px rgba(0,0,0,.5))';const c=add(e,c=>paint(c,34,34,starAt(i)));c.style.width=c.style.height='';});
+  const wv=$('#wave');wv.style.setProperty('--w',TILE+'px');add(wv,c=>{const t=document.createElement('canvas');paint(t,TILE,14,waveAt());const D=t.width/TILE,n=Math.ceil(br.width/TILE)+1;c.width=t.width*n;c.height=t.height;c.style.width=n*TILE+'px';c.style.height='14px';c.style.marginLeft=-TILE+'px';for(let i=0;i<n;i++)c.getContext('2d').drawImage(t,i*t.width,0)});
+ }
+ gone.forEach(c=>{c.style.zIndex=(c.style.zIndex|0)-0;setTimeout(()=>c.style.opacity=0,350);setTimeout(()=>c.remove(),1400)});
+}
+const rows={s1:['v',[['0','Now'],['A','A Stone'],['B','B Metal'],['C','C Rock']]],s2:['l',[[1,'Lv 1 day'],[3,'3 day'],[5,'5 night'],[10,'10 night']]],s3:['w',[[0,'Storm far'],[1,'Storm close']]]};
+function ui(){for(const id in rows){const[k,o]=rows[id];$('#'+id).innerHTML=o.map(([v,t])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${String(st[k])===String(v)}">${t}</button>`).join('')}}
+$('#sw').onclick=e=>{const b=e.target.closest('button[data-k]');if(b){st[b.dataset.k]=b.dataset.k==='v'?b.dataset.v:+b.dataset.v;ui();lay()}};
+const spin=()=>document.querySelectorAll('.star').forEach(s=>{s.classList.remove('go');void s.offsetWidth;s.classList.add('go')});
+$('#clr').onclick=()=>{st.l={1:3,3:5,5:10,10:1}[st.l];ui();spin();setTimeout(lay,500)};
+$('#hide').onclick=()=>{const m=$('#sw').classList.toggle('min');$('#hide').textContent=m?'Show controls':'Hide';$('#clr').style.display=m?'none':''};
+window.__set=o=>{Object.assign(st,o);ui();lay()};
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(lay,200)});
+ui();const t0=performance.now();lay();window.__ms=performance.now()-t0;
+}
+</script></body></html>
