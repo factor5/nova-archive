@@ -24,7 +24,7 @@ export default {
   gun: {every: 0.26, damage: 1.5, vineCut: 0.1},   // seconds between shots, damage a shot, share of a vine's length a shot cuts
   burn: {rate: 0.42, damage: 3},                   // share of a vine's length burnt per second; damage per second to animals
   siren: {rate: 1},                                // fear per second; a creature flees at its own `fear`
-  range: {lit: 80, dark: 40, burn: 50, siren: 80},   // from the gate; lit: how far its light falls, so how far its guns shoot and moods show
+  range: {lit: 80, dark: 40, burn: 50, siren: 80},   // from the gate; lit: how far its light falls, so how far its guns shoot and moods show; burn: from anywhere along the wall
   orderDelay: 1.2,       // a new order given during a wave takes this long to take effect
 
   power: {full: 100, burn: 6, siren: 5},   // the supply per wave, and what each uses per second

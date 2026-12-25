@@ -10,17 +10,18 @@ const all = (s, order) => s.gates.flatMap((g, i) => (g.next || g.order) === orde
 const worst = s => s.gates.reduce((b, g, i) => g.wall < s.gates[b].wall ? i : b, 0);
 const fixed = order => ({plan: s => all(s, order), react: () => []});
 
-/* For each gate: burn vines once they have touched the wall, sirens for a red crowd while there is power, Guard otherwise; guns only
+/* For each gate: burn vines once they have touched the wall and no pale animal is in sight there, sirens for a red crowd while there is power, Guard otherwise; guns only
    where the wall is broken and Guard does nothing. */
 function careful(s) {
   return s.gates.flatMap((g, i) => {
     const red = s.creatures.filter(c => c.gate === i && c.attacker && c.mode !== 'leave'), near = red.filter(c => S.seen(s, c));
-    const vine = s.vines.some(v => v.gate === i && v.touched), deaf = near.filter(c => c.traits.includes('deaf')).length;
+    const pale = s.creatures.some(c => c.gate === i && !c.attacker && c.mode !== 'leave' && S.seen(s, c));
+    const vine = !pale && s.vines.some(v => v.gate === i && v.touched), deaf = near.filter(c => c.traits.includes('deaf')).length;
     const want = near.length && s.power > 0 && deaf < near.length / 2 ? 'siren' : near.length && g.broken ? 'kill' : near.length ? 'guard' : vine && s.power > 0 ? 'burn' : 'guard';
     return (g.next || g.order) === want ? [] : [{type: 'order', gate: i, order: want}];
   });
 }
-/* The same, but guns free where nearly everything in sight is red: early killing while there is little else (README 4.6). */
+/* The same, but guns free where nearly everything in sight is red: to see whether killing early pays (README 7). */
 function bold(s) {
   const calm = careful(s).reduce((m, a) => ({...m, [a.gate]: a.order}), {});
   return s.gates.flatMap((g, i) => {

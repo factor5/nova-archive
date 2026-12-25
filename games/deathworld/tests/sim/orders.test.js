@@ -76,8 +76,8 @@ test('guns kill a vine in the end, though it regrows out of their range', () => 
 test('the effect table decides what each order works on', () => {
   const was = structuredClone(T.effect);
   try {
-    T.effect.burn.swarm = 1; T.effect.siren.vines = 1;
-    assert.ok(until(field(1, 'burn', c => { c.creatures = [creature('swarm', 0, true, 40)]; }), (_, ev) => ev.some(e => e.type === 'killed'), 20).events.some(e => e.type === 'killed'));
+    T.effect.burn.swarm = 0; T.effect.siren.vines = 1;
+    assert.ok(!until(field(1, 'burn', c => { c.creatures = [creature('swarm', 0, true, 10)]; }), () => false, 3).events.some(e => e.type === 'burnt'));
     assert.ok(until(field(1, 'siren', c => { c.vines = [vine(0, true, 0.9)]; }), (_, ev) => ev.some(e => e.type === 'scared'), 20).events.some(e => e.type === 'scared'));
   } finally { Object.assign(T.effect.burn, was.burn); Object.assign(T.effect.siren, was.siren); }
 });
