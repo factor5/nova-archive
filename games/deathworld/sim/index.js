@@ -51,7 +51,7 @@ export function newRun(seed) {
     tick: 0, t: 0, waveT: 0,
     people: T.people, toll: 0,       // toll: the part of a person already lost
     power: T.power.full,
-    gates: GATES.map(() => ({order: 'kill', next: null, swapT: 0, lit: true, wall: T.wall, broken: false, gunT: 0, heat: 0, working: false})),
+    gates: GATES.map(() => ({order: 'kill', next: null, swapT: 0, lit: true, cut: false, wall: T.wall, broken: false, gunT: 0, heat: 0, working: false})),
     creatures: [], vines: [], coming: [],
     nextId: 1,
     anger: T.anger.start,
@@ -362,7 +362,7 @@ function tick(s, ev) {
     if (s.power <= 0) {
       s.power = 0;
       const keep = s.gates.findIndex(g => g.lit);
-      s.gates.forEach((g, i) => { g.lit = i === keep; });
+      s.gates.forEach((g, i) => { g.cut = g.lit && i !== keep; g.lit = i === keep; });   // cut: comes back with the power
       ev.push({type: 'powerOut', gate: keep});
     }
   } else for (let i = 0; i < 4; i++) work(s, i, ev);
@@ -393,7 +393,7 @@ function endWave(s, ev) {
   s.report = {wave: s.wave, lost: s.count.lost, adapted, broken: s.gates.flatMap((g, i) => g.broken ? [i] : [])};
   s.history = [...s.history, {wave: s.wave, anger: s.anger, ...s.count}];
   Object.assign(s, {creatures: [], vines: [], coming: [], toll: 0, repaired: false, phase: 'between', power: T.power.full});
-  for (const g of s.gates) { if (g.next) g.order = g.next; Object.assign(g, {next: null, swapT: 0, heat: 0, gunT: 0, working: false}); }
+  for (const g of s.gates) { if (g.next) g.order = g.next; Object.assign(g, {lit: g.lit || g.cut, cut: false, next: null, swapT: 0, heat: 0, gunT: 0, working: false}); }
   ev.push({type: 'waveEnded', wave: s.wave, lost: s.count.lost});
   if (s.people === 0 || s.wave === WAVES - 1) {
     s.end = {won: s.people > 0, people: s.people};

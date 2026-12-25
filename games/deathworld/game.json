@@ -1,0 +1,22 @@
+{
+  "slug": "deathworld",
+  "bookId": "deathworld--harry-harrison",
+  "title": "Deadly Zone",
+  "genre": "Wave defence",
+  "blurb": "One city left on the deadliest planet ever settled. Four gates, never enough power, and wildlife that learns from everything you do to it.",
+  "status": "beta",
+  "renderer": "phaser",
+  "scoreLabel": "People",
+  "background": "#060c0a",
+  "frame": true,
+  "intro": "Your people have fought this planet for generations, and every year there are fewer of them. Tonight the walls are yours.",
+  "help": [
+    "Tap a gate to give it orders: Kill, Guard, Burn or Siren. Change them whenever you like.",
+    "Lights help your guns see, but they also draw things in.",
+    "Lit gates and your drone show moods: a red, beating glow has come to attack, a pale one has not. Tap the jungle to send the drone there.",
+    "Between waves, read the report, repair one gate and get ready."
+  ],
+  "tips": {
+    "The city has fallen": "Tip: not everything that comes near the wall has come to attack it."
+  }
+}

@@ -19,7 +19,7 @@ export default {
   },
 
   /* What each order does at effect 1. */
-  gun: {every: 0.26, damage: 1, vineCut: 0.08},   // seconds between shots, damage a shot, share of a vine's length a shot cuts
+  gun: {every: 0.26, damage: 1, vineCut: 0.1},   // seconds between shots, damage a shot, share of a vine's length a shot cuts
   burn: {rate: 0.42},                              // share of a vine's length burnt per second
   siren: {rate: 1},                                // fear per second; a creature flees at its own `fear`
   range: {lit: 125, dark: 62, burn: 85, siren: 120},   // from the gate; guns see less far when it is dark, the rest do not
@@ -33,7 +33,7 @@ export default {
   swarm: {hp: 2, speed: 46, drift: 24, damage: 1.9, toll: 0.14, fear: 0.9, anger: 0.012, r: 5},
   predator: {hp: 9, speed: 38, drift: 20, damage: 8, toll: 0.6, fear: 2.4, anger: 0.05, r: 11},
   /* grow: share of the way to the wall per second; heat: added at a gate that has been firing or burning all the time */
-  vines: {grow: 0.055, heat: 0.05, damage: 5, toll: 0.35, anger: 0.05, calmReach: 0.7, start: 0.22, dies: 0.2, from: 200, wither: 0.3},
+  vines: {grow: 0.055, heat: 0.04, damage: 5, toll: 0.35, anger: 0.05, calmReach: 0.7, start: 0.26, dies: 0.16, from: 200, wither: 0.3},
   heatFade: 0.35,        // how fast a gate cools, per second
   /* hp, speed, damage (to the wall per second), toll (people per second inside), fear (seconds of siren it stands), anger (what
      needlessly killing one adds), dies: a vine cut back to this share of the way is dead, drift (a passer-by's speed), r (its size) */

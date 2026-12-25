@@ -1,6 +1,6 @@
 # Deadly Zone (*Deathworld*)
 
-This folder will hold the game's self-contained package. General rules and the process are in [`../README.md`](../README.md); the engine contract is in [`../engine/README.md`](../engine/README.md). The words the game uses are in [`GLOSSARY.md`](GLOSSARY.md), ideas put off for later in [`POSTPONED.md`](POSTPONED.md).
+This folder is the game's self-contained package. General rules and the process are in [`../README.md`](../README.md); the engine contract is in [`../engine/README.md`](../engine/README.md). The words the game uses are in [`GLOSSARY.md`](GLOSSARY.md), ideas put off for later in [`POSTPONED.md`](POSTPONED.md).
 
 This spec was agreed with the author in a Q&A on 2026-12-25, starting from the author's own concept notes. Rules the build needed (power, guns on vines, broken gates, the drone) were settled in a second Q&A the same day, marked "(build Q&A)" below.
 
@@ -10,9 +10,9 @@ This spec was agreed with the author in a Q&A on 2026-12-25, starting from the a
 | Book | *Deathworld*, Harry Harrison (`deathworld--harry-harrison`; Hugo finalist 1961) |
 | Game | Deadly Zone (the author's title): wave defence of the last city on a planet that answers violence with violence |
 | Slug | `deathworld` |
-| Status | Spec only; `beta` from the core build (section 9) |
+| Status | `beta`: core build (section 9), the author plays it next |
 | Renderer | Phaser 4 (`"renderer": "phaser"`) |
-| Layers | `sim/` (rules, no Phaser), `scenes/` (drawing, HTML controls and words), `game.js` (glue), `tuning.js`, `sounds.js`, `frame.css` |
+| Layers | `sim/` (rules and their numbers, no Phaser), `scenes/` (drawing, HTML controls and words), `game.js` (glue), `tuning.js` (looks and sound levels), `sounds.js`, `frame.css` |
 
 **Why this game:** the book's twist is itself a game rule. In the author's words: "The player can win an individual battle and still make the overall war worse", and "The objective isn't pacifism. It's controlled coexistence."
 
@@ -76,7 +76,7 @@ The city stands in the centre, seen from above, and is attacked from all sides. 
 - **At least one light must stay on**; the last one cannot be switched off.
 - Siren, Burn and lights share **one power supply per wave** (build Q&A; the author: "I am not sure if this power idea would work. It somehow sounds too complicated, but i can try it out", so the first playtest judges it):
   - It is full at the start of every wave. Each light uses a little all the time; Siren and Burn use more, but only while they have something to work on. Kill and Guard are free.
-  - When it is gone, sirens and fire stop and all lights but one go out. That last light needs no power; switching on another gate's light then moves it there.
+  - When it is gone, sirens and fire stop and all lights but one go out. That last light needs no power; switching on another gate's light then moves it there. Lights the cut switched off come back with the power after the wave (chosen by the agent for the playtest to confirm).
 
 ### 4.5 Creatures
 | Creature | Habit |
@@ -121,7 +121,8 @@ Shown after a win and after a loss, before the engine's game-over screen. It dra
 ## 5. Controls and look
 - **Touch:** tap a gate to select it; four large order buttons and the light switch are at the bottom of the screen, always in the same place. A tap on the jungle sends the drone (4.5). Portrait first, playable in landscape. On desktop the same controls work with mouse and keyboard.
 - **Look:** a dense, dark jungle with the city as a small pool of warm light. Soft gradients and natural shapes, no outlines or hard lines between layers. Drawn in code.
-- **Frame:** its own, in the spirit of the same look; designed in the build.
+- **Frame:** its own, in the spirit of the same look: a soft green border with leaves in the corners. The top bar shows no score; the people left are in the game's own status line. For the author to confirm at the playtest.
+- **Desktop keys:** arrows choose a gate, 1 to 4 give an order, L switches the light, R repairs, Enter starts the wave.
 
 ## 6. Sound and vibration
 - **Continuous:** jungle noise that grows louder and harsher as anger rises: the only clue to it during a wave besides the creatures.
@@ -132,7 +133,9 @@ Shown after a win and after a loss, before the engine's game-over screen. It dra
 Rules only, never tuning values (`../README.md` 9.1); no fixed waits.
 - **Simulation (Node):** needless kills raise anger and self-defence costs little; each weapon causes its own adaptation, which fades when unused; an order changed during a wave takes effect after the delay; a wave can end without everything being killed; the last light cannot be switched off; without power sirens and fire stop and one light stays; the drone changes nothing but what is seen; the run ends on the last wave or when nobody is left.
 - **Browser:** one `@smoke` scenario with a fixed seed: the real game launches, takes an order and can finish.
-- **Strategy script** (run by hand, not a test, never served): plays fixed strategies such as Kill everywhere, Guard everywhere or Siren everywhere over many seeds and reports how often each wins. No fixed strategy should always win.
+- **Strategy script** (`node games/deathworld/tests/strategies.mjs`; run by hand, not a test, never served): plays fixed strategies such as Kill everywhere, Guard everywhere or Siren everywhere over many seeds and reports how often each wins. No fixed strategy should always win.
+  - At the core build no fixed strategy won any of 20 runs. A scripted careful player (sirens on red crowds, Guard otherwise, fire on red vines, never a needless kill) won all of them with about 92 people, in about 3 minutes. It reacts faster than a person, so the playtest judges the real difficulty.
+  - Killing red crowds early did worse than never killing (35% won), so 4.6's "early killing is needed" does not hold yet with these numbers: a question for the playtest.
 
 ## 8. Playtest log
 | Round | Feedback | Change | PR |
@@ -140,7 +143,7 @@ Rules only, never tuning values (`../README.md` 9.1); no fixed waits.
 
 ## 9. Build plan
 1. This spec.
-2. **Core build**, one PR, status `beta`: everything in sections 3 to 7, with the strategy script.
+2. **Core build**, one PR, status `beta`: everything in sections 3 to 7, with the strategy script. Built 2026-12-25.
 3. **Playtest rounds**, one PR each, recorded in section 8.
 4. After two playtests the scope rule lifts (`../README.md` 9.3) and the ideas in [`POSTPONED.md`](POSTPONED.md) come back to the author.
 

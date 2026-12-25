@@ -24,6 +24,7 @@ const FEATURES = {
   'game-neuromancer': ['games/neuromancer/tests/neuromancer.feature'],
   'game-doomsday-book': ['games/doomsday-book/tests/doomsday-book.feature'],
   'game-dune': ['games/dune/tests/dune.feature'],
+  'game-deathworld': ['games/deathworld/tests/deathworld.feature'],
 };
 const STEPS = {
   app: ['tests/fixtures.js', 'tests/steps/*.js', '!tests/steps/games.js'],
@@ -32,6 +33,7 @@ const STEPS = {
   'game-neuromancer': ['tests/fixtures.js', 'tests/steps/common.js', 'tests/steps/games.js', 'games/neuromancer/tests/steps.js'],
   'game-doomsday-book': ['tests/fixtures.js', 'tests/steps/common.js', 'tests/steps/games.js', 'games/doomsday-book/tests/steps.js'],
   'game-dune': ['tests/fixtures.js', 'tests/steps/common.js', 'tests/steps/games.js', 'games/dune/tests/steps.js'],
+  'game-deathworld': ['tests/fixtures.js', 'tests/steps/common.js', 'tests/steps/games.js', 'games/deathworld/tests/steps.js'],
 };
 
 const PORT = Number(process.env.NOVA_TEST_PORT || 4173);
