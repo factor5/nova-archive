@@ -24,7 +24,8 @@ One game per winner book is out of scope: 296 of the 1,329 books have at least o
 - **Stop:** if it is not fun or not comfortable after two rounds of playtest changes, the games idea stops there.
 
 ### Scope
-- **One game at a time:** build one, play it, then decide on the next. The next game does not start until the current one has passed or failed the success test, and each game gets its own spec Q&A first.
+- **One game at a time:** build one, play it, then decide on the next. The next game does not start until the current one has passed or failed the success test, and each game gets its own spec Q&A first. Exception (author, 2026-12-25): *Deadly Zone* goes ahead while *The Weight of the Living* is still in beta.
+- **Award finalists count too** (author, 2026-12-25), not only winners; *Deathworld* is the first.
 - The first cap (at most 3 games until all 3 had been played) was met and lifted by the author on 2026-11-29, after Spice Run, Long Tour and Icebreaker all passed.
 
 ### Non-goals
@@ -209,6 +210,7 @@ Each game is a folder `games/<slug>/`:
 | Long Tour | *The Forever War* | released | [`forever-war/`](forever-war/README.md) |
 | Icebreaker | *Neuromancer* | released | [`neuromancer/`](neuromancer/README.md) |
 | The Weight of the Living | *Doomsday Book* | beta (core build; the author plays it next) | [`doomsday-book/`](doomsday-book/README.md) |
+| Deadly Zone | *Deathworld* | spec agreed, not built | [`deathworld/`](deathworld/README.md) |
 
 ## 7. Data and sync
 - **Best score per game and difficulty, and each game's settings, in local storage only** (4.8). Nothing written to `users/<uid>`; the Firestore document and the data-integrity checks are unchanged.
@@ -266,6 +268,7 @@ Nothing beyond a game's core loop until the author has played it twice: no menus
 7. Settings panel for all games, with difficulty and two options for *Spice Run* (2026-11-29, 4.8).
 8. **Next:** *Spice Run* levels (`dune/README.md` section 10), then more games, one at a time, each with a spec Q&A, a rough playable build in beta, and playtests; same success test and stop rule as section 2. Once a game is approved, its status becomes `released`.
 9. Game 4, *Doomsday Book*: first spec *Slippage* (2026-12-03, #54) and its nursing phase in `beta`, rejected after play; redesigned as *Hold the Bleed* (2026-12-05, #59), rejected after play; respecified as *The Weight of the Living* (2026-12-13), core build in `beta` (this PR) (`doomsday-book/README.md` section 11).
+10. Game 5, *Deadly Zone* (*Deathworld*): spec decided 2026-12-25; the core build is next (`deathworld/README.md` section 9).
 
 GitHub Pages serves only `main`, so pull requests cannot be tried on the phone before merging; the beta switch is how unapproved games ship safely.
 
