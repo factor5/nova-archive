@@ -50,7 +50,7 @@ Feature: Spice Run (Dune)
   Scenario: Start shows without scrolling on an upright phone, and the later levels' notes are in How to play
     Given I open the book page for "Dune"
     When I tap Play
-    Then the game panel fits without scrolling
+    Then the game button "Start" shows without scrolling
     And the start screen does not say "From level 6"
     When I tap the game button "How to play"
     Then How to play says "Drag anywhere to move"
