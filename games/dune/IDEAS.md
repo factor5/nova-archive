@@ -30,7 +30,7 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 | **Visual** | |
 | H (26 to 34, 153), frame | 26, 27 in part, 31, 32, 33 and 153 built 2026-12-25 as a wind-worn rock ledge (style C of the prototype, `README.md` 10.11); 28, 29, 30 and 34 dropped |
 | I (35 to 43), menus and panels | 35, 36, 38 to 40, 42 and 41 in part picked 2026-12-25 (`README.md` 10.12), with a shorter start screen and a How to play panel (those two built the same day); the material, weathered parchment, picked from the prototype; all built the same day; 37, 43 and 41's worm marks dropped |
-| J (44 to 54), HUD | Picked 2026-12-25 (`README.md` 10.13), with 145: 44, 45, 48, 50, 51 and 53, and 46, 47, 52 and 54 in part; 49 dropped. A prototype first, to pick the style and the meter |
+| J (44 to 54), HUD | Picked 2026-12-25 (`README.md` 10.13), with 145: 44, 45, 48, 50, 51 and 53, and 46, 47, 52 and 54 in part; 49 dropped. Style B of the prototype (sand and soft light) with the sound-wave bars, and smaller buttons, picked the same day; not built yet |
 | K (55 to 62, 149 to 151), the player | 55 to 60 built 2026-12-23 (`README.md` 10.5); 61 and 62 dropped; 149 to 151 built 2026-12-25 (`README.md` 10.10), 149 in place of 55 and 59 |
 | L (63 to 75, 146 to 148), the worm | 63 to 69, 71, 73 and 74 built 2026-12-23 in style B (ridged) from the prototype (`README.md` 10.6); 70, 72 and 75 dropped; 146 to 148 built 2026-12-24 from the sand prototype (`README.md` 10.8) |
 | M (76 to 83), sand and the world | Picked 2026-12-24 (`README.md` 10.7): 76 to 81 and 83, open flats (style C of the prototype); 82 dropped. 76, 77, 79, 80 and 83 built 2026-12-24 (build 1, the sand and the light source), 78 and 81 with the storm (build 3) |
@@ -120,16 +120,16 @@ The panel layout is the shared shell's (`engine/shell.js`) and the same for ever
 42. **DONE** **S** The best score shown in a gold cartouche, with a glint when it is beaten.
 
 ### J. HUD
-Decided 2026-12-25 (`README.md` 10.13): looks only, the style and the meter's shape picked from a prototype.
+Decided 2026-12-25 (`README.md` 10.13): looks only, in sand and soft light (style B of the prototype).
 
-44. **PICKED** **M** The noise meter as a curved gauge or a row of sound-wave bars that grow and ripple with your steps, instead of a flat bar. Picked: the bars or a softer flat bar, by the prototype; no curved gauge.
+44. **PICKED** **M** The noise meter as a curved gauge or a row of sound-wave bars that grow and ripple with your steps, instead of a flat bar. Picked: the bars.
 45. **PICKED** **S** The hearing mark on the meter as a small worm-head icon, so it reads as "the worm hears from here".
 46. **PICKED in part** **S** The meter shakes slightly and glows hot while the worm hears you (none with reduced motion), alongside the LOUD label. Picked: the glow, not the shake.
 47. **PICKED in part** **S** The level's spice as a row of small spice diamonds that fill as you collect, beside or instead of "5/12". Picked: one diamond beside the number.
 48. **PICKED** **S** The level number in a small carved badge at the top right.
 50. **PICKED** **S** The joystick as a ring of sand with a smooth stone thumb, the silent ring as a fine dotted line of grains.
 51. **PICKED** **S** The joystick leaves a faint sand ripple where the thumb first lands.
-52. **PICKED in part** **S** The item buttons with a soft gold glow while usable, and grey cracks over them while dimmed on rock. Picked: the glow, not the cracks.
+52. **PICKED in part** **S** The item buttons with a soft gold glow while usable, and grey cracks over them while dimmed on rock. Picked: a faint glow, not the cracks; the buttons also become smaller, with labels only the first time.
 53. **PICKED** **S** The Ride button pulses with the worm's own glow while the chance lasts, so the two read as one.
 54. **PICKED in part** **S** The status line under the meter slides in and out when it changes, instead of switching at once. Picked: a soft fade, not a slide.
 
