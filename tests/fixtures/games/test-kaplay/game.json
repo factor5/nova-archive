@@ -10,6 +10,7 @@
   "frame": true,
   "intro": "A test game, never shipped.",
   "help": ["Tap the play area to score. X ends the run."],
+  "helpMore": ["A longer note, only in How to play."],
   "settings": [
     {"id": "pick", "label": "Test pick", "row": "custom", "options": [["a", "Alpha"], ["b", "Beta"], ["c", "Gamma"]], "default": "a"},
     {"id": "broken", "label": "Test broken", "row": "custom", "options": [[1, "One"], [2, "Two"]], "default": 1}

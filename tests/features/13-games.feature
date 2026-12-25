@@ -215,6 +215,33 @@ Feature: Book games: the shared game shell
     Then the game shows its start screen with "Start" and "Back to book"
     And the game button "Settings" has focus
 
+  @GM-143
+  Scenario: How to play opens from the start and pause screens and goes back to the one it came from; a game without it has no button
+    Given games (beta) are switched on
+    And I open the book page of the beta test game
+    When I tap Play
+    Then the start screen does not say "A longer note"
+    When I tap the game button "How to play"
+    Then How to play says "Tap the play area to score"
+    And How to play says "A longer note"
+    When I tap the game button "Done"
+    Then the game shows its start screen with "Start" and "Back to book"
+    And the game button "How to play" has focus
+    When I tap the game button "Start"
+    And I tap the game button "Pause"
+    And I tap the game button "How to play"
+    Then How to play says "A longer note"
+    When I press the key "Escape"
+    Then the game is paused
+    And the game button "How to play" has focus
+    When I tap the game button "Resume"
+    Then the game is running
+    When I tap the game button "← Book"
+    And I open the book page of the released test game
+    And I tap Play
+    Then the game shows its start screen with "Start" and "Back to book"
+    And there is no game button "How to play"
+
   @GM-120 @mobile
   Scenario: A Settings panel with only the shared rows fits a phone upright, and on its side it and the pause screen look the same
     Given I am playing the released test game from its book page

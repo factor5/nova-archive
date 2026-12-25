@@ -29,7 +29,7 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 | G (21, 22), after the Phaser port | 21 postponed; 22 not picked yet |
 | **Visual** | |
 | H (26 to 34, 153), frame | 26, 27 in part, 31, 32, 33 and 153 built 2026-12-25 as a wind-worn rock ledge (style C of the prototype, `README.md` 10.11); 29 postponed to the HUD (group J); 28, 30 and 34 dropped |
-| I (35 to 43), menus and panels | 35, 36, 38 to 40, 42 and 41 in part picked 2026-12-25 (`README.md` 10.12), with a shorter start screen and a How to play panel; the material to be picked from a prototype; 37, 43 and 41's worm marks dropped |
+| I (35 to 43), menus and panels | 35, 36, 38 to 40, 42 and 41 in part picked 2026-12-25 (`README.md` 10.12), with a shorter start screen and a How to play panel (those two built the same day); the material to be picked from a prototype; 37, 43 and 41's worm marks dropped |
 | J (44 to 54), HUD | Not picked yet |
 | K (55 to 62, 149 to 151), the player | 55 to 60 built 2026-12-23 (`README.md` 10.5); 61 and 62 dropped; 149 to 151 built 2026-12-25 (`README.md` 10.10), 149 in place of 55 and 59 |
 | L (63 to 75, 146 to 148), the worm | 63 to 69, 71, 73 and 74 built 2026-12-23 in style B (ridged) from the prototype (`README.md` 10.6); 70, 72 and 75 dropped; 146 to 148 built 2026-12-24 from the sand prototype (`README.md` 10.8) |
