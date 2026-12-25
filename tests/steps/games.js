@@ -17,7 +17,7 @@ import { T, goTab, goBook, openHash, card, books } from './common.js';
 
 export const SEED = 7;
 export const GAME = '#gameRoot';
-export const BOOK_OF = { 'Spice Run': 'Dune', 'Long Tour': 'The Forever War', 'Icebreaker': 'Neuromancer', 'The Weight of the Living': 'Doomsday Book' };
+export const BOOK_OF = { 'Spice Run': 'Dune', 'Long Tour': 'The Forever War', 'Icebreaker': 'Neuromancer', 'The Weight of the Living': 'Doomsday Book', 'Deadly Zone': 'Deathworld' };
 
 /** Set the test hook for this page and every later load. game: test-only options passed to the game as `test`. */
 export async function hook(env, speed = 1, seed = SEED, game = {}) {
@@ -30,7 +30,7 @@ export const state = env => env.page.evaluate(() => window.__gameState && window
 /** The player's x in a game's state: top level on the KAPLAY games, in player on a simulation's state (Long Tour). */
 export const playerX = s => (s.player ? s.player.x : s.x);
 /** The test-hook speed of "fast": 3, or a game's own where a Phaser frame's cost needs fewer frames per run. */
-export const FAST = { 'Long Tour': 30 };
+export const FAST = { 'Long Tour': 30, 'Deadly Zone': 30 };
 // Test-only options each game gets under the test hook (passed as `test`, games/engine/README.md): Long Tour's hit-stop on a kill
 // is off, so the scenarios keep their timings (games/forever-war/README.md 4.14).
 export const GAME_OPTS = { 'Long Tour': { hitStop: false } };
@@ -44,7 +44,7 @@ export const audio = env => env.page.evaluate(() => window.__gameAudio && window
 // page time before Play, so the game always starts at the same page time (KAPLAY's maxFPS gathers frame time, and which
 // fake frames it updates on depends on the page time it starts at). From then on only tick moves it.
 // Each clocked game with the condition for "the run is under way" after Start: on the clock, the first read must see the
-// same frame every run. Spice Run and Long Tour (Phaser): the simulation's run time has counted its first tick. The Weight of
+// same frame every run. Spice Run, Long Tour and Deadly Zone (Phaser): the simulation's run time has counted its first tick. The Weight of
 // the Living (Phaser): its state exists; its steps then wait for the view they need (games/doomsday-book/tests/steps.js,
 // view). Icebreaker (KAPLAY): its run time has counted its first update.
 const CLOCKED = new Map([
@@ -52,6 +52,7 @@ const CLOCKED = new Map([
   ['Long Tour', () => window.__gameState().t > 0],
   ['Icebreaker', () => window.__gameState().t > 0],
   ['The Weight of the Living', () => !!window.__gameState()],
+  ['Deadly Zone', () => window.__gameState().t > 0],
 ]);
 const CLOCK_START = Date.UTC(2026, 0, 1), PLAY_AT = CLOCK_START + 60_000;
 export const FRAME = 16; // ms: one fake animation frame

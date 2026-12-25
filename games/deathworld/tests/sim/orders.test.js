@@ -40,6 +40,13 @@ test('without power sirens and fire stop and one light stays, which can be moved
   assert.ok(guns.events.some(e => e.type === 'fired'), 'guns need no power');
 });
 
+test('lights a power cut switched off come back with the power after the wave', () => {
+  const s = field(1, 'guard', c => { c.power = 0.01; c.gates[2].lit = false; c.creatures = [creature('swarm', 0, false, 60)]; }, {late: false});
+  const r = until(s, x => x.phase === 'between');
+  assert.ok(r.events.some(e => e.type === 'powerOut'));
+  assert.deepEqual(r.state.gates.map(g => g.lit), [true, true, false, true]);
+});
+
 test('sirens and fire use power only while they have something to work on', () => {
   const used = (order, put) => { const s = field(1, order, put); return T.power.full - until(s, () => false, 1).state.power; };
   const idle = used('siren', () => {});
