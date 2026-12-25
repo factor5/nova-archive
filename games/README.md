@@ -210,8 +210,8 @@ Each game is a folder `games/<slug>/`:
 | Spice Run | *Dune* | released | [`dune/`](dune/README.md) |
 | Long Tour | *The Forever War* | released | [`forever-war/`](forever-war/README.md) |
 | Icebreaker | *Neuromancer* | released | [`neuromancer/`](neuromancer/README.md) |
-| The Weight of the Living | *Doomsday Book* | beta (playtest round 1 built; the author plays it next) | [`doomsday-book/`](doomsday-book/README.md) |
-| Deadly Zone | *Deathworld* | beta (playtest round 1 built; the author plays it next) | [`deathworld/`](deathworld/README.md) |
+| The Weight of the Living | *Doomsday Book* | beta (playtest round 2 built; the author plays it next) | [`doomsday-book/`](doomsday-book/README.md) |
+| Deadly Zone | *Deathworld* | beta (playtest round 2 built; the author plays it next) | [`deathworld/`](deathworld/README.md) |
 
 ## 7. Data and sync
 - **Best score per game and difficulty, and each game's settings, in local storage only** (4.8). Nothing written to `users/<uid>`; the Firestore document and the data-integrity checks are unchanged.
@@ -269,7 +269,7 @@ Nothing beyond a game's core loop until the author has played it twice: no menus
 7. Settings panel for all games, with difficulty and two options for *Spice Run* (2026-11-29, 4.8).
 8. **Next:** *Spice Run* levels (`dune/README.md` section 10), then more games, one at a time, each with a spec Q&A, a rough playable build in beta, and playtests; same success test and stop rule as section 2. Once a game is approved, its status becomes `released`.
 9. Game 4, *Doomsday Book*: first spec *Slippage* (2026-12-03, #54) and its nursing phase in `beta`, rejected after play; redesigned as *Hold the Bleed* (2026-12-05, #59), rejected after play; respecified as *The Weight of the Living* (2026-12-13), core build in `beta` (`doomsday-book/README.md` section 11).
-10. Game 5, *Deadly Zone* (*Deathworld*): spec decided 2026-12-25; core build in `beta`, playtest round 1 built (`deathworld/README.md` section 9).
+10. Game 5, *Deadly Zone* (*Deathworld*): spec decided 2026-12-25; core build in `beta`, playtest round 2 built (`deathworld/README.md` section 9).
 
 GitHub Pages serves only `main`, so pull requests cannot be tried on the phone before merging; the beta switch is how unapproved games ship safely.
 

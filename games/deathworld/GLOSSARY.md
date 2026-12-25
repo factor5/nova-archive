@@ -40,14 +40,14 @@ A creature that is near the city but will leave if not provoked.
 _Avoid_: Neutral, friendly
 
 **Mood**:
-Whether a creature is an **attacker** or a **passer-by** right now; shown by a glow near a lit **gate** or the **drone**.
+Whether a creature is an **attacker** or a **passer-by** right now; shown by a small glow below it near a lit **gate** or the **drone**.
 _Avoid_: Attitude, aggro
 
 **Drone**:
 The city's flying light. It only shows **moods**.
 
 **Power**:
-The supply that lights, **Burn** and **Siren** share during one **wave**.
+The supply that **Burn** and **Siren** share during one **wave**.
 _Avoid_: Energy, battery
 
 **Needless kill**:
