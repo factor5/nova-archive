@@ -52,7 +52,7 @@ Drafts, corrected at the first playtest. No text before the final report gives a
 Every number is tuning (`sim/tuning.js`), a first guess until the author plays. One table there says how well each order works on each creature and trait, so "stats, effects, dependencies" can be "easily calibrated" (the author, build Q&A) without touching the rules.
 
 ### 4.1 A run
-- **Six waves, 2 to 5 minutes.** Surviving the last wave wins. This length is for the playtest only; stages come later ([`POSTPONED.md`](POSTPONED.md)).
+- **Six waves, about 5 minutes** (2 to 5 until playtest 1 slowed the creatures down). Surviving the last wave wins. This length is for the playtest only; stages come later ([`POSTPONED.md`](POSTPONED.md)).
 - The city starts with a number of **people**. When nobody is left, the city has fallen and the run is lost.
 - **Score:** people alive at the end, so 0 if the city falls.
 
@@ -144,11 +144,11 @@ The author's idea after playtest 1, in place of people dying by the second: "Wha
 
 ## 7. Tests
 Rules only, never tuning values (`../README.md` 9.1); no fixed waits.
-- **Simulation (Node):** needless kills raise anger and self-defence costs little; each weapon causes its own adaptation, which fades when unused; an order changed during a wave takes effect after the delay; a wave can end without everything being killed; the last light cannot be switched off; without power sirens and fire stop and one light stays; the drone changes nothing but what is seen; the run ends on the last wave or when nobody is left.
-- **Browser:** one `@smoke` scenario with a fixed seed: the real game launches, takes an order and can finish.
+- **Simulation (Node):** needless kills raise anger and self-defence costs little; each weapon causes its own adaptation, which fades when unused; an order changed during a wave takes effect after the delay; a wave can end without everything being killed; the last light cannot be switched off; without power sirens and fire stop and one light stays; Guard never shoots and a gate works only on what comes to it; people fight what gets in and it never leaves by itself; the drone changes nothing but what is seen; the run ends on the last wave or when nobody is left.
+- **Browser:** one `@smoke` scenario with a fixed seed: the real game launches, takes an order and can finish. The others cover the best score, the taps, the layout and the fight behind a broken wall.
 - **Strategy script** (`node games/deathworld/tests/strategies.mjs`; run by hand, not a test, never served): plays fixed strategies such as Kill everywhere, Guard everywhere or Siren everywhere over many seeds and reports how often each wins. No fixed strategy should always win.
-  - At the core build no fixed strategy won any of 20 runs. A scripted careful player (sirens on red crowds, Guard otherwise, fire on vines once they have touched a wall, never a needless kill) won all of them with about 87 people, in about 3 minutes. It reacts faster than a person, so the playtest judges the real difficulty.
-  - Killing red crowds early did worse than never killing (20% won), so 4.6's "early killing is needed" does not hold yet with these numbers: a question for the playtest.
+  - After playtest round 1's changes (16 runs each): Guard everywhere won 44%, with about 6 people left on average; Kill everywhere 6%; every other fixed strategy 0%. A scripted careful player (sirens on red crowds, Guard otherwise, fire on vines once they have touched a wall, guns only at a broken wall) won all of them with about 91 people, and still won all when it acted only every 8 seconds.
+  - Killing red crowds early won 6%, against 100% for never killing, so 4.6's "early killing is needed" does not hold with these numbers: a question for the next playtest.
 
 ## 8. Playtest log
 | Round | Feedback | Change | PR |

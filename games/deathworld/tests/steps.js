@@ -72,6 +72,24 @@ Given(/^I am playing the last wave of "Deadly Zone" with (\d+) people left$/, as
   await startPlaying(env, TITLE, 3, 7, { state: { ...S.newRun(7), wave: S.WAVES - 1, people: +n, coming: [] } });
 });
 
+Given(/^I am playing a wave of "Deadly Zone" with a predator inside a broken top gate$/, async ({ env }) => {
+  const s = S.step(S.newRun(7), { type: 'start' }).state;
+  Object.assign(s.gates[0], { wall: 0, broken: true });
+  s.creatures = [{ id: 900, kind: 'predator', side: 0, gate: 0, attacker: true, innocent: false, traits: [], lane: 0, x: 0, y: -20, hp: 1e6, fear: 0, mode: 'inside', wait: 0, age: 0 }];
+  await startPlaying(env, TITLE, 3, 7, { state: s });
+});
+
+Given(/^people come out to fight and the People count falls$/, async ({ env }) => {
+  expect(await waitGame(env, () => window.__gameState().defenders.length > 0, null, GAME_TIME), 'people come out').toBe(true);
+  expect(await waitGame(env, all => window.__gameState().people < all, S.tuning.people, GAME_TIME), 'someone falls').toBe(true);
+  await expect(button(env, '.dzpeople b')).toHaveText(String((await state(env)).people));
+});
+
+Given(/^the controls say that Guard does nothing at a broken wall$/, async ({ env }) => {
+  await expect(button(env, '.dzgate span')).toHaveText('wall broken: Guard does nothing here');
+  await expect(button(env, '[data-order=guard]')).toHaveClass(/dead/);
+});
+
 Given(/^the book page's best for Deadly Zone is (\d+)$/, async ({ env }, n) => { await expect(env.page.locator('#bookBest')).toHaveText(`Best: ${n}`); });
 
 Given(/^I tap the (top|right|bottom|left) gate on the field$/, async ({ env }, g) => { await tapField(env, p => p.gates[gates.indexOf(g)]); });
@@ -92,7 +110,7 @@ Given(/^I tap the jungle on the field$/, async ({ env }) => { await tapField(env
 
 Given(/^the drone flies there$/, async ({ env }) => {
   expect(await waitGame(env, () => !!window.__gameState().drones[0].to), 'the drone is sent').toBe(true);
-  expect(await waitGame(env, () => { const d = window.__gameState().drones[0]; return !!d.to && Math.hypot(d.x - d.to.x, d.y - d.to.y) < 1; }, null, GAME_TIME), 'the drone arrives').toBe(true);
+  expect(await waitGame(env, near => { const d = window.__gameState().drones[0]; return !!d.to && Math.hypot(d.x - d.to.x, d.y - d.to.y) < near; }, S.tuning.drone.loop + 2, GAME_TIME), 'the drone arrives').toBe(true);
   const [d] = (await state(env)).drones;
   expect(d.x < 0 && d.y < 0, 'up and to the left, where the tap was').toBe(true);
 });

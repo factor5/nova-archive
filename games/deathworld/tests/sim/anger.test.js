@@ -65,7 +65,7 @@ test('each weapon causes its own adaptation, which fades when unused', () => {
 
 test('a trait weakens only the order it answers', () => {
   for (const o of S.ORDERS) for (const [t, kind] of [['armoured', 'predator'], ['deaf', 'swarm'], ['fireproof', 'vines']]) {
-    const weak = {armoured: ['kill', 'guard'], fireproof: ['burn'], deaf: ['siren']}[t].includes(o);
+    const weak = {armoured: ['kill'], fireproof: ['burn'], deaf: ['siren']}[t].includes(o);
     const plain = S.works(o, kind, []), with_ = S.works(o, kind, [t]);
     assert.ok(weak ? with_ < plain : with_ === plain, `${t} against ${o}`);
   }

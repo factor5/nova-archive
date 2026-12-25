@@ -37,7 +37,7 @@
 .game-deathworld .dzpower u{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#7fc9e8,#d2f1ff)}
 .game-deathworld .dzpower.low u{background:linear-gradient(90deg,#c8452e,#ff8a5e)}
 .game-deathworld .dzgate{display:flex;gap:8px;align-items:baseline;margin:4px 0 6px}
-.game-deathworld .dzgate span{color:var(--z-dim)}.game-deathworld .dzgate span.bad{color:var(--z-red)}
+.game-deathworld .dzgate span{color:var(--z-red)}
 .game-deathworld .dzorders{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
 .game-deathworld .dztools{display:grid;grid-template-columns:3fr 2fr;gap:7px;margin-top:7px}
 .game-deathworld .dz button{font:inherit;font-weight:600;line-height:1.15;color:var(--z-ink);border:0;border-radius:13px;cursor:pointer;min-height:44px;padding:4px 6px;background:linear-gradient(180deg,#26392e,#19271f);

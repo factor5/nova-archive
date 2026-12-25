@@ -5,9 +5,8 @@ export const GATE = ['Top gate', 'Right gate', 'Bottom gate', 'Left gate'];
 export const REASON = {won: 'The city stands', lost: 'The city has fallen'};
 export const UI = {
   people: 'People', power: 'Power', wave: n => `Wave ${n}`, of: n => ` of ${n}`, start: 'Start wave',
-  light: 'Light', on: 'on', off: 'off', repair: 'Repair', next: 'Continue', last: 'the last light', getReady: 'Get ready', report: 'Report',
+  light: 'Light', on: 'on', off: 'off', repair: 'Repair', next: 'Continue', last: 'the last light', getReady: 'Get ready', report: 'Report', broken: 'wall broken: Guard does nothing here',
 };
-export const wall = (wall, full) => wall <= 0 ? 'wall broken' : wall >= full ? 'wall whole' : `wall ${Math.max(1, Math.round(wall / full * 100))}%`;
 
 const TRAIT = {
   armoured: {grows: 'Creatures are growing armour.', stays: 'Most creatures still have armour.', fades: 'The armour is thinning.', gone: 'The armour is gone.'},

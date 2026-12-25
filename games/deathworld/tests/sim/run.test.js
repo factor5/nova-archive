@@ -40,8 +40,11 @@ test('the drone goes where it is sent, comes back, and changes nothing but what 
     return {...s, drones: null};
   };
   assert.deepEqual(go(true), go(false));
-  const sent = until(play(S.newRun(9), {type: 'drone', x: 150, y: 20}).state, x => Math.hypot(x.drones[0].x - 150, x.drones[0].y - 20) < 1, 10).state;
-  assert.ok(Math.hypot(sent.drones[0].x - 150, sent.drones[0].y - 20) < 1);
+  const off = x => Math.hypot(x.drones[0].x - 150, x.drones[0].y - 20);
+  const sent = until(play(S.newRun(9), {type: 'drone', x: 150, y: 20}).state, x => off(x) < T.drone.loop + 1, 10).state;
+  assert.ok(off(sent) < T.drone.loop + 1);
+  const later = until(sent, () => false, 1).state;
+  assert.ok(off(later) < T.drone.loop + 2 && (later.drones[0].x !== sent.drones[0].x || later.drones[0].y !== sent.drones[0].y), 'it circles there');
   assert.equal(until(sent, x => !x.drones[0].to, T.drone.hold * 2).state.drones[0].to, null);
 });
 
@@ -70,6 +73,7 @@ test('invariants hold for a player who presses everything, and every run ends', 
       const out = S.step(s, a); s = out.state; log.push(a);
       if (deep) { assert.equal(JSON.stringify(prev), before, 'step changed its input'); assert.deepEqual(JSON.parse(JSON.stringify(s)), s); }
       for (const e of out.events) assert.ok(S.EVENT_TYPES.includes(e.type), e.type);
+      assert.ok(s.defenders.filter(d => d.hp > 0).length <= Math.min(T.defender.most, s.people), 'only the living fight');
       assert.ok(s.people >= 0 && s.people <= prev.people && s.power >= 0 && s.power <= T.power.full && s.anger >= 0 && s.anger <= 1);
       assert.ok(s.gates.some(g => g.lit), 'a light is always on');
       assert.ok(s.gates.every(g => g.wall >= 0 && g.wall <= T.wall && g.broken === (g.wall === 0)));

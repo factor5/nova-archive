@@ -50,3 +50,9 @@ Feature: Deadly Zone (Deathworld)
     And nothing on the game screen overflows horizontally
     When I turn the phone to landscape
     Then the controls and the report are on the screen
+
+  @GM-153
+  Scenario: Behind a broken wall the people come out and fight
+    Given I am playing a wave of "Deadly Zone" with a predator inside a broken top gate
+    Then the controls say that Guard does nothing at a broken wall
+    And people come out to fight and the People count falls

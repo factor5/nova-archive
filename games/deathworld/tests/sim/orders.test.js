@@ -55,16 +55,21 @@ test('sirens and fire use power only while they have something to work on', () =
   assert.ok(Math.abs(used('burn', () => {}) - idle) < 1e-9);
 });
 
-test('Guard leaves alone what is not attacking the wall', () => {
-  const s = field(1, 'guard', c => { c.creatures = [creature('predator', 0, false, 60)]; });
-  assert.ok(!until(s, () => false, 3).events.some(e => e.type === 'fired'));
-  const hit = field(1, 'guard', c => { c.creatures = [creature('predator', 0, true, 15)]; });
-  assert.ok(until(hit, () => false, 5).events.some(e => e.type === 'fired'));
+test('Guard never shoots; the wall holds better and what attacks it gives up sooner', () => {
+  const at = order => field(1, order, c => { c.power = 0; c.creatures = [creature('predator', 0, true, T.predator.r, {mode: 'attack', innocent: false})]; });
+  const left = s => until(s, x => !x.creatures.some(c => c.mode === 'attack'));
+  const guard = left(at('guard')), none = left(at('burn'));   // burn without power: a gate that does nothing
+  assert.ok(!guard.events.some(e => e.type === 'fired'));
+  assert.ok(guard.state.gates[0].wall > none.state.gates[0].wall);
+  assert.ok(until(at('guard'), x => x.creatures[0].mode === 'leave').state.waveT < T.patience.attacker);
 });
 
-test('Guard clears a vine once it has touched the wall', () => {
-  const s = field(1, 'guard', c => { c.vines = [vine(0, true, 0.95)]; });
-  assert.ok(until(s, (_, ev) => ev.some(e => e.type === 'killed'), T.patience.longest * 0.9).events.some(e => e.type === 'killed' && !e.needless));
+test('a gate works its guns and fire only on what comes to that gate', () => {
+  const beside = c => { c.creatures = [creature('swarm', 1, false, 5, {mode: 'come'})]; c.vines = [vine(1, true, 0.9)]; for (const i of [1, 2, 3]) c.gates[i].order = 'guard'; };
+  for (const [order, type] of [['kill', 'fired'], ['burn', 'burnt']]) {
+    assert.ok(!until(field(1, order, beside), () => false, 3).events.some(e => e.type === type), order);
+    assert.ok(until(field(1, order, c => { c.vines = [vine(0, true, 0.9)]; }), () => false, 3).events.some(e => e.type === type), order);
+  }
 });
 
 test('the effect table decides what each order works on', () => {
@@ -85,18 +90,10 @@ test('swarms go to the light, and predators follow the swarms', () => {
   assert.deepEqual(r.creatures.map(c => c.gate), [1, 1, 1]);
 });
 
-test('a broken wall lets creatures in and people die; its orders still work', () => {
-  const s = field(1, 'burn', c => { Object.assign(c.gates[0], {wall: 0.1}); c.creatures = [creature('predator', 0, true, 15)]; });
-  const r = until(s, x => x.people < T.people);
-  assert.ok(r.events.some(e => e.type === 'broke'));
-  assert.equal(r.state.creatures[0].mode, 'inside');
-  const guns = until(change(r.state, c => { c.gates[0].order = 'guard'; }), (_, ev) => ev.some(e => e.type === 'killed'));
-  assert.ok(guns.events.some(e => e.type === 'killed'));
-});
-
-test('one gate is repaired between waves', () => {
+test('after a wave every wall is partly mended, broken ones too, and one more is repaired fully', () => {
   let s = until(field(1, 'guard', c => { for (const i of [0, 1]) Object.assign(c.gates[i], {wall: 0, broken: true}); }, {late: false}), x => x.phase === 'between').state;
+  for (const i of [0, 1]) { assert.equal(s.gates[i].broken, false); assert.ok(s.gates[i].wall > 0 && s.gates[i].wall < T.wall); }
   s = play(s, {type: 'repair', gate: 0}).state;
-  assert.equal(s.gates[0].broken, false);
+  assert.equal(s.gates[0].wall, T.wall);
   assert.equal(S.canDo(s, {type: 'repair', gate: 1}), false);
 });
