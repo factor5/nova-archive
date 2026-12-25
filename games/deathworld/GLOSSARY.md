@@ -16,6 +16,10 @@ _Avoid_: Round, night
 Those alive in the city; their number at the end is the score.
 _Avoid_: Lives, health, population
 
+**Defender**:
+One of the **people** out in the streets, fighting what got in through a broken wall.
+_Avoid_: Soldier, unit, troop
+
 **Gate**:
 One of the four sides of the city, with its wall, **order** and light.
 _Avoid_: Tower, base
@@ -50,7 +54,7 @@ _Avoid_: Energy, battery
 Killing a **passer-by** (one the city provoked too, until it reaches the wall), or burning or cutting **vines** that have not touched a wall.
 
 **Self-defence**:
-Killing an **attacker**, or burning or cutting **vines** that have touched a wall.
+Killing an **attacker** or anything inside the city, or burning or cutting **vines** that have touched a wall.
 
 **Anger**:
 How strongly the planet turns on the city. Hidden until the **final report**; never named in player text before it.
