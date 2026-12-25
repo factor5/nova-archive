@@ -72,6 +72,11 @@ test('a gate works its guns and fire only on what comes to that gate', () => {
   }
 });
 
+test('guns kill a vine in the end, though it regrows out of their range', () => {
+  const r = until(field(1, 'kill', c => { c.vines = [vine(0, true, 0.9)]; }), (_, ev) => ev.some(e => e.type === 'killed'), T.patience.longest * 0.9);
+  assert.equal(r.events.find(e => e.type === 'killed').needless, true);
+});
+
 test('the effect table decides what each order works on', () => {
   const was = structuredClone(T.effect);
   try {

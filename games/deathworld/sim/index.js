@@ -190,7 +190,7 @@ const LANES = [0.05, -0.55, 0.6, -0.2, 0.35, -0.8, 0.82];   // where along the w
 function arrive(s, p) {
   const lane = LANES[(p.i + s.nextId) % LANES.length], base = {id: s.nextId++, kind: p.kind, attacker: p.attacker, traits: p.traits, lane, fear: 0, age: 0};
   // innocent: killing it now would be needless: a passer-by until it reaches the wall, any vine until it touches one
-  if (p.kind === 'vines') { s.vines.push({...base, innocent: true, gate: p.side, reach: T.vines.start, touched: false}); return; }
+  if (p.kind === 'vines') { s.vines.push({...base, innocent: true, gate: p.side, reach: T.vines.start, lost: 0, touched: false}); return; }
   const at = Math.atan2(GATES[p.side].y, GATES[p.side].x) + lane * 0.42;
   s.creatures.push({...base, innocent: !p.attacker, side: p.side, gate: p.side, x: Math.cos(at) * T.spawnR, y: Math.sin(at) * T.spawnR,
     hp: T[p.kind].hp, mode: 'come', wait: 0});
@@ -250,7 +250,7 @@ function moveCreature(s, c, ev) {
 
 function moveVine(s, v, ev) {
   const g = s.gates[v.gate], K = T.vines;
-  const inside = g.broken && v.touched;
+  const inside = g.broken && v.reach >= 1;   // it stays until people or fire get it
   if (!inside && (v.age += TICK) > T.patience.longest) v.wither = true;
   if (v.wither) { v.reach -= K.wither * TICK; if (v.reach <= 0) v.gone = true; return; }
   const most = !v.attacker ? K.calmReach : g.broken ? K.inside : 1;
@@ -259,7 +259,7 @@ function moveVine(s, v, ev) {
     if (!v.touched) { v.touched = true; v.innocent = false; v.wait = 0; }
     if (g.broken) bite(s, v, ev); else hurtWall(s, v.gate, v, ev);
   }
-  if (v.reach >= most && !g.broken) { v.wait = (v.wait || 0) + tires(g); if (v.wait > (v.attacker ? T.patience.attacker : T.patience.passer)) v.wither = true; }
+  if (v.reach >= most && !inside) { v.wait = (v.wait || 0) + tires(g); if (v.wait > (v.attacker ? T.patience.attacker : T.patience.passer)) v.wither = true; }
 }
 
 /* One tick of a creature's work on gate i's wall; Guard keeps a share of it off, and tires it sooner (README 4.3). */
@@ -279,7 +279,7 @@ function provoke(c, ev) {
 }
 
 /* ---- the fight in the city (README 4.10) ---- */
-const intruders = s => [...s.creatures.filter(c => !c.gone && c.mode === 'inside'), ...s.vines.filter(v => !v.gone && !v.wither && v.touched && s.gates[v.gate].broken)];
+const intruders = s => [...s.creatures.filter(c => !c.gone && c.mode === 'inside'), ...s.vines.filter(v => !v.gone && !v.wither && v.reach >= 1 && s.gates[v.gate].broken)];
 const closest = (list, p) => list.reduce((b, c) => { const q = placeOf(c), d = Math.hypot(q.x - p.x, q.y - p.y); return d < b.d ? {c, d} : b; }, {c: null, d: Infinity});
 
 /* A creature wounds the nearest defender within its reach. */
@@ -294,7 +294,7 @@ function bite(s, c, ev) {
 function prowl(s, c, ev) {
   const man = bite(s, c, ev);
   if (man) toward(c, man.x, man.y, T[c.kind].speed);
-  else if (!s.defenders.length) toward(c, c.lane * 8, -c.lane * 8, T[c.kind].drift);
+  else if (!s.defenders.length) toward(c, c.lane * T.prowl, -c.lane * T.prowl, T[c.kind].drift);
 }
 /* People come out one after another while something is inside, fight the nearest of it, and go in again when it is over. */
 function defend(s, ev) {
@@ -304,17 +304,17 @@ function defend(s, ev) {
   const foes = intruders(s);
   if (foes.length && s.outT === 0 && s.defenders.length < Math.min(D.most, s.people)) {
     const id = s.nextId++, a = id * 2.4;   // they come out all round the square
-    s.defenders.push({id, x: Math.cos(a) * 6, y: Math.sin(a) * 6, hp: D.hp, foe: null});
+    s.defenders.push({id, x: Math.cos(a) * D.out, y: Math.sin(a) * D.out, hp: D.hp, foe: null});
     s.outT = D.every;
   }
   for (const m of s.defenders) {
     const {c, d} = closest(foes.filter(f => !f.gone && !f.wither), m);
     m.foe = c ? c.id : null;
     if (!c) { if (toward(m, 0, 0, D.speed)) m.hp = 0; continue; }   // home again
-    if (d > D.reach + (T[c.kind].r || 0) * 0.6) { const p = placeOf(c); toward(m, p.x, p.y, D.speed); continue; }
+    if (d > D.reach + (T[c.kind].r || 0) * D.body) { const p = placeOf(c); toward(m, p.x, p.y, D.speed); continue; }
     const f = works('fight', c.kind, c.traits) * TICK;
     if (c.kind !== 'vines') wound(s, c, D.damage * f, ev);
-    else if ((c.reach -= D.cut * f) < 1) { c.wither = true; ev.push({type: 'cutBack', id: c.id}); }   // out of the city: it lets go
+    else if ((c.reach -= D.cut * f) < 1) { c.wither = true; ev.push({type: 'cutBack', id: c.id, x: m.x, y: m.y}); }   // out of the city: it lets go
   }
   s.defenders = s.defenders.filter(m => m.hp > 0);
 }
@@ -340,8 +340,8 @@ function kill(s, c, ev) {
   ev.push({type: 'killed', id: c.id, kind, needless, x: p.x, y: p.y});
   for (const o of s.creatures) if (!o.gone && !o.attacker && Math.hypot(o.x - p.x, o.y - p.y) < T.provokeR) provoke(o, ev);
 }
-/* Shortens a vine by a share of its length; it dies when cut back to `dies`. */
-function cut(s, v, share, ev) { v.reach -= share; if (v.reach <= T.vines.dies) kill(s, v, ev); }
+/* Shortens a vine by a share of its length; it dies when cut back to `dies`, or after losing `tough` in all. */
+function cut(s, v, share, ev) { v.reach -= share; v.lost += share; if (v.reach <= T.vines.dies || v.lost >= T.vines.tough) kill(s, v, ev); }
 function wound(s, c, damage, ev) { c.hp -= damage; if (c.hp <= 1e-9) kill(s, c, ev); }
 
 function work(s, i, ev) {

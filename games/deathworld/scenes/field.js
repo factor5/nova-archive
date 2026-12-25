@@ -23,7 +23,8 @@ export function fieldScene(Phaser, view) {
       for (const f of [0, 1]) { this.paint('vine' + f, P.vine(f)); this.paint('bud' + f, P.bud(f)); }
       for (const [k, p] of Object.entries({glow: P.glow(), ring: P.ring(), streak: P.streak(), drone: P.drone(), defender: P.defender(), minus: P.minusOne(), trough: P.trough(), fill: P.fill(), piece: P.wallPiece(), rubble: P.rubble(), city: P.city(view.seed)})) this.paint(k, p);
 
-      // depths: ground 0, moods 2, vines 3, city 4, walls 5, animals 6, people 6.2, light 7, canopy 9, meters 11, signs 12, drone 14
+      // depths: ground 0, lamps 1, vines 3, city 4, walls 5, animals 6, people 6.2 (each mood just under its creature), light 7, canopy 9,
+      // the chosen wall 10.5, meters 11, signs 12, marks and -1 12 to 13, drone 14
       this.pic('city', 0, 0, 4).setScale(1 / P.PX);
       this.pic('glow', 0, 0, 1).setBlendMode(add).setTint(0xffb060).setDisplaySize(180, 180).setAlpha(0.25);
       this.windows = P.HOUSES.map(([x, y]) => this.pic('glow', x, y, 5).setBlendMode(add).setTint(0xffc878).setDisplaySize(15, 15));
@@ -126,7 +127,7 @@ export function fieldScene(Phaser, view) {
         v.lamp.setAlpha(ease(v.lamp.alpha, g.lit ? C.lampA : 0, dt, 9));
         v.bulb.setAlpha(ease(v.bulb.alpha, g.lit ? 0.9 : 0, dt, 9));
         const on = view.sel() === i, [low, half, whole] = C.meter;
-        v.fill.setTint(f > 0.5 ? mix(half, whole, f * 2 - 1) : mix(low, half, f * 2)).setScale(f / P.PX, 1 / P.PX).setAlpha(v.hurt > 0 ? 0.7 + 0.3 * Math.sin(this.clock * 14) : 1);
+        v.fill.setTint(f > 0.5 ? mix(half, whole, f * 2 - 1) : mix(low, half, f * 2)).setScale(f / P.PX, 1 / P.PX).setAlpha(v.hurt > 0 && !view.reducedMotion ? 0.7 + 0.3 * Math.sin(this.clock * 14) : 1);
         v.pick.forEach(p => p.setAlpha(ease(p.alpha, on ? C.picked : 0, dt, 14)));
         v.badge.setTexture(this.id + 'o-' + (g.next || g.order)).setAlpha(g.next ? 0.45 + 0.35 * Math.sin(this.clock * 12) : s.power <= 0 && S.POWERED.includes(g.order) ? 0.3 : on ? 1 : C.others).setScale((on ? 0.9 : 0.72) / P.PX);
       });
@@ -208,7 +209,7 @@ export function fieldScene(Phaser, view) {
         const foe = s.creatures.find(c => c.id === m.foe) || s.vines.find(v => v.id === m.foe), at = foe && (foe.kind === 'vines' ? S.tip(foe) : foe);
         const dx = at ? at.x - m.x : m.x - b.was.x, dy = at ? at.y - m.y : m.y - b.was.y, still = Math.hypot(m.x - b.was.x, m.y - b.was.y) < 0.01;
         if (Math.hypot(dx, dy) > 0.01) b.rotation = Math.atan2(dy, dx);
-        const thrust = at && still ? 1.2 * Math.max(0, Math.sin(this.clock * 11 + m.id)) : 0;
+        const thrust = at && still && !view.reducedMotion ? 1.2 * Math.max(0, Math.sin(this.clock * 11 + m.id)) : 0;
         b.setPosition(m.x + Math.cos(b.rotation) * thrust, m.y + Math.sin(b.rotation) * thrust).setAlpha(ease(b.alpha, 1, dt, 8));
         b.was = {x: m.x, y: m.y};
       }
@@ -259,8 +260,8 @@ export function fieldScene(Phaser, view) {
         if (this.clock < this.rings[e.gate]) return;
         this.rings[e.gate] = this.clock + 0.55;
         this.spark('ring', at.x, at.y, 1.1, 8, C.siren, (i, p) => i.setDisplaySize(20 + T.range.siren * 2 * p, 20 + T.range.siren * 2 * p).setAlpha(0.5 * (1 - p)));
-      } else if (e.type === 'killed') {
-        this.spark('glow', e.x, e.y, 0.4, 7, e.kind === 'vines' ? 0xc8d890 : 0xe8c8a0, (i, p) => i.setDisplaySize(16 + 26 * p, 16 + 26 * p).setAlpha(0.6 * (1 - p)));
+      } else if (e.type === 'killed' || e.type === 'cutBack') {
+        this.spark('glow', e.x, e.y, 0.4, 7, e.kind === 'swarm' || e.kind === 'predator' ? 0xe8c8a0 : 0xc8d890, (i, p) => i.setDisplaySize(16 + 26 * p, 16 + 26 * p).setAlpha(0.6 * (1 - p)));
       } else if (e.type === 'lost') {
         const img = this.pic('minus', e.x, e.y, 13);
         this.fx.push({img, t: 0, dur: 1.1, step: (i, p) => i.setPosition(e.x, e.y - 12 * p).setScale((1 + 0.25 * p) / P.PX).setAlpha(Math.min(1, 1.6 * (1 - p)))});
