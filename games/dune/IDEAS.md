@@ -29,7 +29,7 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 | G (21, 22), after the Phaser port | 21 postponed; 22 not picked yet |
 | **Visual** | |
 | H (26 to 34, 153), frame | 26, 27 in part, 31, 32, 33 and 153 built 2026-12-25 as a wind-worn rock ledge (style C of the prototype, `README.md` 10.11); 29 postponed to the HUD (group J); 28, 30 and 34 dropped |
-| I (35 to 43), menus and panels | 35, 36, 38 to 40, 42 and 41 in part picked 2026-12-25 (`README.md` 10.12), with a shorter start screen and a How to play panel (those two built the same day); the material, weathered parchment, picked from the prototype the same day, not built yet; 37, 43 and 41's worm marks dropped |
+| I (35 to 43), menus and panels | 35, 36, 38 to 40, 42 and 41 in part picked 2026-12-25 (`README.md` 10.12), with a shorter start screen and a How to play panel (those two built the same day); the material, weathered parchment, picked from the prototype; all built the same day; 37, 43 and 41's worm marks dropped |
 | J (44 to 54), HUD | Not picked yet |
 | K (55 to 62, 149 to 151), the player | 55 to 60 built 2026-12-23 (`README.md` 10.5); 61 and 62 dropped; 149 to 151 built 2026-12-25 (`README.md` 10.10), 149 in place of 55 and 59 |
 | L (63 to 75, 146 to 148), the worm | 63 to 69, 71, 73 and 74 built 2026-12-23 in style B (ridged) from the prototype (`README.md` 10.6); 70, 72 and 75 dropped; 146 to 148 built 2026-12-24 from the sand prototype (`README.md` 10.8) |
@@ -112,13 +112,13 @@ Decided 2026-12-25 (`README.md` 10.11): the frame redrawn soft (153) before anyt
 ### I. Menus and panels (start, pause, settings, game over)
 The panel layout is the shared shell's (`engine/shell.js`) and the same for every game; these change only the look, through this game's `frame.css`. Decided 2026-12-25 (`README.md` 10.12), with optional engine hooks for How to play, the run record and the best score.
 
-35. **PICKED** **S** Panels as a weathered map or scroll: torn edges, a faint fold line, a stain of spice in a corner.
-36. **PICKED** **S** A wax-style seal stamped on the start panel, an eight-point star in spice orange.
-38. **PICKED** **S** Buttons as carved sandstone tiles that press in, with a gold rim on focus.
-39. **PICKED** **S** Settings rows separated by a thin dune-wave rule instead of plain lines.
-40. **PICKED** **S** Game over "Taken by the worm": the panel's edge torn by a ring of teeth marks; "Lost in the storm": the panel half buried in drifting sand.
-41. **PICKED** **M** A run record at game over: levels as a row of diamonds (filled for each cleared), the spice, the time, the near misses as small worm marks. Picked without the worm marks: the near misses stay in the line below (see Dropped).
-42. **PICKED** **S** The best score shown in a gold cartouche, with a glint when it is beaten.
+35. **DONE** **S** Panels as a weathered map or scroll: torn edges, a faint fold line, a stain of spice in a corner.
+36. **DONE** **S** A wax-style seal stamped on the start panel, an eight-point star in spice orange.
+38. **DONE** **S** Buttons as carved sandstone tiles that press in, with a gold rim on focus.
+39. **DONE** **S** Settings rows separated by a thin dune-wave rule instead of plain lines.
+40. **DONE** **S** Game over "Taken by the worm": the panel's edge torn by a ring of teeth marks; "Lost in the storm": the panel half buried in drifting sand.
+41. **DONE in part** **M** A run record at game over: levels as a row of diamonds (filled for each cleared), the spice, the time, the near misses as small worm marks. Picked without the worm marks: the near misses stay in the line below (see Dropped).
+42. **DONE** **S** The best score shown in a gold cartouche, with a glint when it is beaten.
 
 ### J. HUD
 44. **M** The noise meter as a curved gauge or a row of sound-wave bars that grow and ripple with your steps, instead of a flat bar.

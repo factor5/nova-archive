@@ -38,6 +38,8 @@ export const DIED = {worm: 'Taken by the worm', storm: 'Lost in the storm'};
 /* The game-over line (README 3 and 10.4): the level reached, the time played (without vision cards and pauses) and the near misses. */
 const clock = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 export const detail = (level, t, near) => `Reached level ${level} · ${clock(t)} · ${near} ${near === 1 ? 'near miss' : 'near misses'}`;
+/* The run record above that line, a row of diamonds, in words. */
+export const cleared = n => `Levels cleared in this run: ${n}`;
 
 /* The HUD: the level and its spice (top right), and under the noise meter what the worm is doing. */
 export const levelLine = (level, got, target) => `Level ${level} · ${got}/${target}`;

@@ -57,6 +57,44 @@ Feature: Spice Run (Dune)
     And How to play says "From level 6"
     And How to play says "From level 10"
 
+  @GM-145
+  Scenario: The panels are painted as parchment: the seal is on the start screen only, and in Settings a tapped choice looks chosen
+    Given I open the book page for "Dune"
+    When I tap Play
+    Then the panel is painted, with the seal
+    When I tap the game button "Settings"
+    Then the panel is painted, without the seal
+    And the choice "Normal" of "Joystick size" looks chosen, and "Large" does not
+    When I tap the game button "Large"
+    Then the choice "Large" of "Joystick size" looks chosen, and "Normal" does not
+
+  @GM-146
+  Scenario: Lost in the storm: the drift on the panel, a diamond for each level cleared, and one glint over a new best score
+    Given motion is allowed
+    And I am playing "Spice Run" fast with one spice per level, a still worm and a storm that is soon here
+    When I collect spice until the level is cleared
+    And I tap the vision card until it goes
+    And I stand still until the run ends
+    Then the game over screen is headed "Lost in the storm"
+    And the panel is painted with the storm's marks
+    And 1 of the 10 diamonds is filled
+    And the best score is marked as new, with a glint
+    When I tap the game button "Settings"
+    And I tap the game button "Done"
+    Then the panel is painted with the storm's marks
+    And the best score is marked as new, with no glint
+
+  @GM-147
+  Scenario: Taken by the worm: the bites on the panel, no diamond for levels a run skipped, and no glint with reduced motion
+    Given the device prefers reduced motion
+    And I am playing "Spice Run" fast from level 3 with a worm that comes straight for me
+    When I walk to a spice and pick it up
+    And I stand still until the run ends
+    Then the game over screen is headed "Taken by the worm"
+    And the panel is painted with the worm's marks
+    And 0 of the 10 diamonds are filled
+    And the best score is marked as new, with no glint
+
   @GM-22
   Scenario: Key moments play their sound and vibrate
     Given I am playing "Spice Run" fast from the Dune book page

@@ -126,7 +126,7 @@ export async function open(g,opts){
     seedN=seed();bestAtStart=bestNow;bestCued=false;
     game=mod.default(view.ctx,{...view.extra,seed:seedN,canvas,layer,frame:frameFor(runN),reducedMotion,audio,settings:Object.assign({},runCfg),best:bestAtStart,
       onScore:n=>{score=n;$('#gScore').textContent=n;if(!bestCued&&!testRun()&&bestAtStart>0&&n>bestAtStart){bestCued=true;ui.best()}},
-      onGameOver:(n,reason,more)=>{score=n;over(reason,more&&more.detail)},test:TEST&&TEST.game||{}});
+      onGameOver:(n,reason,more)=>{score=n;over(reason,more||{})},test:TEST&&TEST.game||{}});
   }
   function setPhase(p){
     phase=p;root.dataset.phase=p;root.dataset.score=score;delete root.dataset.panel;
@@ -139,27 +139,40 @@ export async function open(g,opts){
     if(p==='play')canvas.focus({preventScroll:true});
     else{const f=panel.querySelector('button');if(f)f.focus({preventScroll:true})}
   }
+  /* The game's own look for the panels (README.md, The panels' look): its panel(el, {kind, first, reason, isNew, reducedMotion}) runs after
+     each panel is drawn; what it returns runs before the next one is, when play starts and when the game closes. */
+  let undoLook=null;
+  function undress(){
+    const undo=undoLook;undoLook=null;
+    if(undo)try{undo()}catch(e){console.warn('panel cleanup:',e)}
+  }
+  function dress(kind,first,more){
+    undress();
+    if(typeof mod.panel!=='function')return;
+    try{const undo=mod.panel(panel,{kind,first,reducedMotion,...more});if(typeof undo==='function')undoLook=undo}
+    catch(e){console.warn(`The game's panel look failed on "${kind}":`,e)}
+  }
   const backBtn='<button type="button" class="gbtn ghost" data-g="back">Back to book</button>';
   const setBtn='<button type="button" class="gbtn ghost" data-g="settings">Settings</button>';
   /* How to play (README.md): only for a game with later notes ("helpMore"), so the others keep their start and pause screens. */
   const lines=l=>(l||[]).map(t=>`<p>${esc(t)}</p>`).join('');
   const howBtn=(meta.helpMore||[]).length?'<button type="button" class="gbtn ghost" data-g="howto">How to play</button>':'';
-  function showStart(){
+  function showStart(first=true){
     panel.innerHTML=`<h2>${esc(g.title)}</h2>${meta.intro?`<p class="gintro">${esc(meta.intro)}</p>`:''}${lines(meta.help)}
       ${hardness()?`<p class="gdiff">Difficulty: ${levelName(runCfg.difficulty)}</p>`:''}${testRun()?`<p class="gdiff gtest">${TESTNOTE}</p>`:''}
       <div class="gacts"><button type="button" class="gbtn big" data-g="go">Start</button>${howBtn}${setBtn}${backBtn}</div>`;
-    setPhase('start');
+    setPhase('start');dress('start',first);
   }
-  function play(){setPhase('play')}
+  function play(){undress();setPhase('play')}
   function pause(){
     if(phase!=='play')return;
     ui.pause();showPause();
   }
   const changed=()=>defs.some(d=>cfg[d.id]!==runCfg[d.id]);
-  function showPause(){
+  function showPause(first=true){
     panel.innerHTML=`<h2>Paused</h2>${changed()?'<p class="gnote">The new settings start with the next run. Restart to use them now.</p>':''}
       <div class="gacts"><button type="button" class="gbtn big" data-g="resume">Resume</button><button type="button" class="gbtn" data-g="restart">Restart</button>${howBtn}${setBtn}${backBtn}</div>`;
-    setPhase('paused');
+    setPhase('paused');dress('paused',first);
   }
   /* Settings panel, from the start, pause or game-over screen; the phase stays as it was (README.md, Settings). Two panes: the
      shared settings (Sound, Vibration, Difficulty), then the game's own; shell.css places them. A text row is the engine's buttons
@@ -215,7 +228,7 @@ export async function open(g,opts){
       gameDefs.length?`<div class="gpane ggame">${gameDefs.map(defRow).join('')}</div>`:''}</div>
       <div class="gacts"><button type="button" class="gbtn big" data-g="done">Done</button></div>`;
     root.dataset.panel='settings';
-    drawCustomRows();
+    drawCustomRows();dress('settings',true);
     const f=panel.querySelector('button');if(f)f.focus({preventScroll:true});
   }
   function setOne(key,v){
@@ -228,9 +241,9 @@ export async function open(g,opts){
      fresh run (the screen names its difficulty); from the game-over screen Play again starts one; from the pause screen the run goes on. */
   function settingsDone(){
     closeRows();
-    if(setFrom==='paused')showPause();
-    else if(setFrom==='over')showOver();
-    else{if(changed())newGame();showStart()}
+    if(setFrom==='paused')showPause(false);
+    else if(setFrom==='over')showOver(false);
+    else{if(changed())newGame();showStart(false)}
     const b=panel.querySelector('[data-g=settings]');if(b)b.focus({preventScroll:true});
   }
   /* How to play, from the start or pause screen: every note, those on the start screen first; the phase stays as it was. Done or
@@ -240,28 +253,31 @@ export async function open(g,opts){
     howScroll=panel.scrollTop;
     panel.innerHTML=`<h2>How to play</h2>${lines(meta.help)}${lines(meta.helpMore)}
       <div class="gacts"><button type="button" class="gbtn big" data-g="done">Done</button></div>`;
-    root.dataset.panel='howto';panel.scrollTop=0;
+    root.dataset.panel='howto';panel.scrollTop=0;dress('howto',true);
     panel.querySelector('button').focus({preventScroll:true});
   }
   function howtoDone(){
-    if(phase==='paused')showPause();else showStart();
+    if(phase==='paused')showPause(false);else showStart(false);
     panel.scrollTop=howScroll;
     panel.querySelector('[data-g=howto]').focus({preventScroll:true});
   }
   const panelDone=()=>{ui.click();if(root.dataset.panel==='howto')howtoDone();else settingsDone()};
-  let ended=null;   // the last run's game-over screen: {reason, detail, test, isNew}, drawn again when Settings closes
-  function over(reason,detail){
+  let ended=null;   // the last run's game-over screen: {reason, detail, steps, test, isNew}, drawn again when Settings closes
+  function over(reason,{detail,steps}){
     const test=testRun(),isNew=!test&&opts.saveBest(score,runCfg.difficulty);
     if(isNew){bestNow=score;$('#gBest').textContent=score;ui.newBest()}
-    ended={reason,detail,test,isNew};showOver();
+    ended={reason,detail,steps,test,isNew};showOver();
   }
-  function showOver(){
-    const {reason,detail,test,isNew}=ended;
+  /* A run's record (README.md, The run's record): one mark per step, filled for each one done; the label says it in words. */
+  const stepsRow=({done,label})=>`<div class="gsteps" role="img" aria-label="${esc(label)}">${done.map(on=>`<i class="gstep"${on?' data-on':''}></i>`).join('')}</div>`;
+  function showOver(first=true){
+    const {reason,detail,steps,test,isNew}=ended;
     const bl=hardness()?`Best (${levelName(runCfg.difficulty)})`:'Best';
-    panel.innerHTML=`<h2>${esc(reason||'Game over')}</h2><p class="gbig">${label}: <b id="gFinal">${score}</b></p>${detail?`<p class="gdetail">${esc(detail)}</p>`:''}
-      <p>${test?`<span class="gtest">${TESTNOTE}</span>`:isNew?'New best score!':bl+': '+bestNow}</p>${meta.tips&&meta.tips[reason]?`<p class="gtip">${esc(meta.tips[reason])}</p>`:''}
+    const line=detail?`<p class="gdetail">${esc(detail)}</p>`:'';
+    const best=test?`<p><span class="gtest">${TESTNOTE}</span></p>`:`<p class="gbest"${isNew?' data-new':''}>${isNew?'New best score!':bl+': '+bestNow}</p>`;
+    panel.innerHTML=`<h2>${esc(reason||'Game over')}</h2><p class="gbig">${label}: <b id="gFinal">${score}</b></p>${steps?best+stepsRow(steps)+line:line+best}${meta.tips&&meta.tips[reason]?`<p class="gtip">${esc(meta.tips[reason])}</p>`:''}
       <div class="gacts"><button type="button" class="gbtn big" data-g="again">Play again</button>${setBtn}${backBtn}</div>`;
-    setPhase('over');
+    setPhase('over');dress('over',first,{reason:reason||'',isNew});
   }
 
   root.addEventListener('click',e=>{
@@ -314,7 +330,7 @@ export async function open(g,opts){
     document.removeEventListener('visibilitychange',onHide);
     window.removeEventListener('blur',onBlur);
     clearTimeout(quietT);
-    closeRows();
+    closeRows();undress();
     try{if(game)game.destroy()}catch(e){}
     audio.close();
     view.close();

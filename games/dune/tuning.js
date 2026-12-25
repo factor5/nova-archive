@@ -73,6 +73,9 @@ export const C={
   // may paint in one frame of play, and of a start screen or a vision card (milliseconds); seconds a new level's frame takes to
   // fade in, and the corner stars to turn once
   frameWear:[[1, 0], [3, 0.25], [5, 0.5], [10, 0.9]], frameDust:[40, 240], frameRes:2, framePaint:[3, 10], frameFade:0.6, starTurn:1.4,
+  // the panels (README 10.12): their pictures' pixels for each CSS pixel at most (the big sheet and the drift, the small pieces), and how
+  // long they may paint in one frame (milliseconds): in play, ahead while a panel shows, and while the panel shown still waits for its own
+  sheetRes:1.5, pieceRes:2, panelPaint:[3, 10, 24],
   // buttons on screen for the water, the device, Ride and Dismount (levels-spec.md 2.11), radius in CSS pixels
   btnR:28, btnGap:14,   // btnGap: CSS pixels between the buttons, and from the screen's right and bottom edges
   // joystick, in CSS pixels: full speed at joyR; nothing within joyDead; joyCurve > 1 gives more room for slow, quiet walking

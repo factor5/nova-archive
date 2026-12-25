@@ -13,6 +13,7 @@ import {sounds} from './sounds.js';
 import {stormLook} from './storm.js';
 import {startRow} from './startrow.js';
 import {rockFrame} from './frame.js';
+import {panelLook} from './panels.js';
 import {worldScene} from './scenes/world.js';
 import {looks} from './scenes/look.js';
 import {hudScene} from './scenes/hud.js';
@@ -20,8 +21,11 @@ import {createCard} from './scenes/card.js';
 
 /* The Start at level row in Settings is a custom row the game draws: a one-line stepper (README section 11). */
 export const rows = {start: startRow};
+/* The parchment panels (README 10.12). */
+export const panel = panelLook;
 
 const KEYS = ['dune-world', 'dune-hud'];
+const RECORD = 10;   // diamonds in the run record at game over, one per level
 const STILL = {x: 0, y: 0, amount: 0};
 // what each button sends: Ride sends dismount while riding (as R does), mount otherwise
 const ACTION = {water: 'pour', device: 'plant', dismount: 'dismount', ride: 'mount'};
@@ -52,7 +56,8 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
   const ring = settings.ring !== false;
   const side = settings.buttons === 'right' ? 'right' : 'left';
   const mark = settings.mark === true || (settings.mark !== false && settings.difficulty === 'easy');
-  let s = S.newRun(seed, area(), {difficulty: settings.difficulty, level: test.level || settings.start || 1, tuning: test.tuning || {}});
+  const from = test.level || settings.start || 1;   // the level this run starts at
+  let s = S.newRun(seed, area(), {difficulty: settings.difficulty, level: from, tuning: test.tuning || {}});
   let acc = 0, playing = false, pending = [], move = STILL;
   const snd = sounds(audio);
   const storm = stormLook({rnd: looks(seed ^ 0x3c6ef372), still: reducedMotion});
@@ -100,6 +105,9 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
     if (S.canDo(s, a)) send(a);
   }
 
+  /* The run record: a diamond per level, filled for each one cleared in this run (levels skipped by a test run stay empty). */
+  const record = () => ({done: Array.from({length: RECORD}, (_, i) => i + 1 >= from && i + 1 < s.level), label: W.cleared(s.level - from)});
+
   /* One list of events per frame, in order, to the world, the sounds and the engine. */
   function flush() {
     if (!pending.length) return;
@@ -110,7 +118,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
     frame.events(events);
     for (const e of events) {
       if (e.type === 'spicePicked' || e.type === 'patchPicked') onScore(s.score);
-      else if (e.type === 'died') onGameOver(s.score, W.DIED[e.by], {detail: W.detail(s.level, s.t, s.nearMisses)});
+      else if (e.type === 'died') onGameOver(s.score, W.DIED[e.by], {detail: W.detail(s.level, s.t, s.nearMisses), steps: record()});
     }
   }
 
