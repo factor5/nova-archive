@@ -15,7 +15,7 @@ test('the run is won after the last wave, and lost when nobody is left', () => {
   const last = until(change(field(1, 'guard', c => { c.wave = S.WAVES - 1; c.people = 7; }, {late: false}), () => {}), () => false);
   assert.deepEqual(last.state.end, {won: true, people: 7});
   assert.equal(S.canDo(last.state, {type: 'tick'}), false);
-  const fall = until(field(1, 'burn', c => { c.people = 1; Object.assign(c.gates[0], {wall: 0, broken: true}); c.creatures = [creature('predator', 0, true, 12)]; }), () => false);
+  const fall = until(field(1, 'guard', c => { c.people = 1; Object.assign(c.gates[0], {wall: 0, broken: true}); c.creatures = [creature('predator', 0, true, 12)]; }), () => false);
   assert.deepEqual(fall.state.end, {won: false, people: 0});
   assert.equal(fall.state.history.length, 1, 'the final report has the wave it fell in');
 });

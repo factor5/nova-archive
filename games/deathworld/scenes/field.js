@@ -6,7 +6,7 @@ import {C} from '../tuning.js';
 import * as P from './paint.js';
 
 let runs = 0;   // each scene's textures get their own keys: Play again adds a new scene before the old one is gone
-const T = S.tuning, PIECES = 5, HOT = [0, 1, 2, 3], METER = 15;   // METER: how far outside a wall its meter lies
+const T = S.tuning, PIECES = 5, HOT = [0, 1, 2, 3], METER = 13;   // METER: how far outside a wall its meter lies
 const ANGLE = [0, Math.PI / 2, Math.PI, -Math.PI / 2];   // a wall piece's turn at each gate
 const ease = (v, to, dt, pace) => v + (to - v) * (1 - Math.exp(-dt * pace));
 const mix = (a, b, f) => [16, 8, 0].reduce((n, s) => n | Math.round((a >> s & 255) + ((b >> s & 255) - (a >> s & 255)) * f) << s, 0);
@@ -21,7 +21,7 @@ export function fieldScene(Phaser, view) {
       for (const o of S.ORDERS) this.paint('o-' + o, P.badge(o));
       for (const a of [0, 1]) for (const d of [0, 1]) { this.paint(`swarm${a}${d}`, P.swarm(a, d)); this.paint(`predator${a}${d}`, P.predator(a, d)); }
       for (const f of [0, 1]) { this.paint('vine' + f, P.vine(f)); this.paint('bud' + f, P.bud(f)); }
-      for (const [k, p] of Object.entries({glow: P.glow(), ring: P.ring(), streak: P.streak(), drone: P.drone(), defender: P.defender(), minus: P.minusOne(), trough: P.trough(), fill: P.fill(), piece: P.wallPiece(), rubble: P.rubble(), city: P.city(view.seed)})) this.paint(k, p);
+      for (const [k, p] of Object.entries({glow: P.glow(), pool: P.pool(), mood: P.mood(), ring: P.ring(), streak: P.streak(), drone: P.drone(), defender: P.defender(), minus: P.minusOne(), trough: P.trough(), fill: P.fill(), piece: P.wallPiece(), rubble: P.rubble(), city: P.city(view.seed)})) this.paint(k, p);
 
       // depths: ground 0, lamps 1, vines 3, city 4, walls 5, animals 6, people 6.2 (each mood just under its creature), light 7, canopy 9,
       // the chosen wall 10.5, meters 11, signs 12, marks and -1 12 to 13, drone 14
@@ -34,17 +34,17 @@ export function fieldScene(Phaser, view) {
           const p = S.outside(i, 0, (n - 2) * 0.4);
           return {on: this.pic('piece', p.x, p.y, 5).setScale(1 / P.PX).setRotation(ANGLE[i]), off: this.pic('rubble', p.x, p.y, 5).setScale(1 / P.PX).setRotation(ANGLE[i]).setVisible(false)};
         });
-        const lamp = S.outside(i, T.gateLight * 0.3, 0), bar = S.outside(i, METER, 0);
+        const bar = S.outside(i, METER, 0);
         return {pieces,
           trough: this.pic('trough', bar.x, bar.y, 11).setScale(1 / P.PX).setRotation(g.x ? Math.PI / 2 : 0),
           fill: this.pic('fill', bar.x, bar.y, 11.1).setScale(1 / P.PX).setRotation(g.x ? Math.PI / 2 : 0), hurt: 0, was: T.wall,
-          lamp: this.pic('glow', lamp.x, lamp.y, 1).setBlendMode(add).setTint(C.lamp).setDisplaySize(T.gateLight * 2.2, T.gateLight * 2.2).setAlpha(0),
+          lamp: this.pic('pool', at.x, at.y, 1).setBlendMode(add).setTint(C.lamp).setDisplaySize(T.range.lit * 2, T.range.lit * 2).setAlpha(0),
           bulb: this.pic('glow', at.x, at.y, 7).setBlendMode(add).setTint(C.lamp).setDisplaySize(26, 26).setAlpha(0),
           pick: [[94, 34], [78, 14]].map(([w, h]) => this.pic('glow', at.x, at.y, 10.5).setBlendMode(add).setTint(0xfff2cf).setDisplaySize(w, h).setRotation(ANGLE[i]).setAlpha(0)),
           badge: this.pic('o-kill', at.x, at.y, 12).setScale(1 / P.PX)};
       });
       this.drones = view.get().drones.map(() => ({
-        pool: this.pic('glow', 0, 0, 8).setBlendMode(add).setTint(C.drone).setDisplaySize(T.drone.light * 2.3, T.drone.light * 2.3).setAlpha(C.droneA),
+        pool: this.pic('pool', 0, 0, 1.1).setBlendMode(add).setTint(C.drone).setDisplaySize(T.drone.light * 2, T.drone.light * 2).setAlpha(C.droneA),
         body: this.pic('drone', 0, 0, 14).setScale(C.droneSize / P.PX)}));
       this.marks = [];
       this.input.on('pointerup', p => this.tap(p));
@@ -133,18 +133,16 @@ export function fieldScene(Phaser, view) {
       });
     }
 
-    /* The mood under a creature: red beats, pale is steady, nothing where no lamp or drone looks (README 4.5). */
+    /* The mood below a creature: red beats, pale is steady, nothing where no lamp or drone looks (README 4.5). */
     mood(img, s, c, dt) {
       const red = c.attacker, beat = red && !view.reducedMotion ? 1 - C.beatDepth + C.beatDepth * Math.sin(this.clock * C.beat + c.id) : red ? 1 : C.pale;
       img.shown = ease(img.shown || 0, S.seen(s, c) ? 1 : 0, dt, 8);
-      img.core.setTint(red ? C.attacker : C.passer).setPosition(img.x, img.y).setAlpha(img.shown * C.core * beat);
       img.setTint(red ? C.attacker : C.passer).setAlpha(img.shown * C.glow * beat);
     }
-    /* Two lights: a wide one that adds to the ground, and a smaller plain one whose colour a lamp cannot wash out. */
-    moodLight(size, depth) {
-      const img = this.pic('glow', 0, 0, depth).setBlendMode(Phaser.BlendModes.ADD).setDisplaySize(size, size);
-      img.core = this.pic('glow', 0, 0, depth - 0.1).setDisplaySize(size * 0.8, size * 0.8);
-      img.once('destroy', () => img.core.destroy());
+    /* A small ellipse, lying below a body of radius r on the screen. */
+    moodLight(r, depth) {
+      const w = r * C.mood.wide, img = this.pic('mood', 0, 0, depth).setDisplaySize(w, w * C.mood.flat);
+      img.below = r * C.mood.below;
       return img;
     }
 
@@ -153,10 +151,9 @@ export function fieldScene(Phaser, view) {
       for (const c of s.creatures) {
         seen.add(c.id);
         let b = this.animals.get(c.id);
-        const big = c.kind === 'predator';
         if (!b) {
-          const a = c.traits.includes('armoured') ? 1 : 0, d = c.traits.includes('deaf') ? 1 : 0, size = T[c.kind].r * 2 * C.glowSize * (big ? 0.7 : 1);
-          b = {x: c.x, y: c.y, body: this.pic(`${c.kind}${a}${d}`, c.x, c.y, 6).setScale(C.size / P.PX), glow: this.moodLight(size, 5.5)};
+          const a = c.traits.includes('armoured') ? 1 : 0, d = c.traits.includes('deaf') ? 1 : 0;
+          b = {x: c.x, y: c.y, body: this.pic(`${c.kind}${a}${d}`, c.x, c.y, 6).setScale(C.size / P.PX), glow: this.moodLight(T[c.kind].r, 5.5)};
           b.body.rotation = Math.atan2(-c.y, -c.x);
           this.animals.set(c.id, b);
         }
@@ -168,7 +165,7 @@ export function fieldScene(Phaser, view) {
         b.body.rotation = Phaser.Math.Angle.RotateTo(b.body.rotation, turn, dt * 7);
         const lunge = c.mode === 'attack' ? 2 + 2 * Math.sin(this.clock * 9 + c.id) : 0;   // it throws itself at the wall
         b.body.setPosition(c.x + Math.cos(turn) * lunge, c.y + Math.sin(turn) * lunge);
-        b.glow.setPosition(c.x, c.y);
+        b.glow.setPosition(c.x, c.y + b.glow.below);
         this.mood(b.glow, s, c, dt);
       }
       for (const [id, b] of this.animals) if (!seen.has(id)) { b.body.destroy(); b.glow.destroy(); this.animals.delete(id); }
@@ -181,7 +178,7 @@ export function fieldScene(Phaser, view) {
         let b = this.vines.get(v.id);
         const f = v.traits.includes('fireproof') ? 1 : 0;
         if (!b) {
-          b = {parts: Array.from({length: N}, () => this.pic('vine' + f, 0, 0, 3).setScale(C.size * 1.15 / P.PX)), bud: this.pic('bud' + f, 0, 0, 5.6).setScale(C.size / P.PX), glow: this.moodLight(46, 2.9)};
+          b = {parts: Array.from({length: N}, () => this.pic('vine' + f, 0, 0, 3).setScale(C.size * 1.15 / P.PX)), bud: this.pic('bud' + f, 0, 0, 5.6).setScale(C.size / P.PX), glow: this.moodLight(5.5, 5.5)};
           this.vines.set(v.id, b);
         }
         // a winding path from the jungle to the tip
@@ -193,7 +190,7 @@ export function fieldScene(Phaser, view) {
         });
         const t = at(v.reach), q = at(v.reach + 0.03);
         b.bud.setPosition(t.x, t.y).setRotation(Math.atan2(q.y - t.y, q.x - t.x));
-        b.glow.setPosition(t.x, t.y);
+        b.glow.setPosition(t.x, t.y + b.glow.below);
         this.mood(b.glow, s, v, dt);
       }
       for (const [id, b] of this.vines) if (!seen.has(id)) { b.parts.forEach(p => p.destroy()); b.bud.destroy(); b.glow.destroy(); this.vines.delete(id); }
@@ -220,7 +217,10 @@ export function fieldScene(Phaser, view) {
       s.drones.forEach((d, i) => {
         const v = this.drones[i], bob = view.reducedMotion ? 0 : Math.sin(this.clock * 3 + i) * 1.5;
         v.pool.setPosition(d.x, d.y);
-        v.body.setPosition(d.x, d.y - 6 + bob).setAlpha(1);
+        const dx = d.x - (v.x ?? d.x), dy = d.y - (v.y ?? d.y);
+        if (Math.hypot(dx, dy) > 0.02) v.body.rotation = Phaser.Math.Angle.RotateTo(v.body.rotation, Math.atan2(dy, dx), 0.12);   // it looks where it flies
+        v.x = d.x; v.y = d.y;
+        v.body.setPosition(d.x, d.y + bob);
       });
     }
 
@@ -254,8 +254,10 @@ export function fieldScene(Phaser, view) {
       } else if (e.type === 'burnt') {
         if (this.clock < this.puff[e.gate]) return;
         this.puff[e.gate] = this.clock + 0.05;
-        const w = Math.sin(this.clock * 23) * 6;
-        this.spark('glow', at.x, at.y, 0.45, 8, C.flame, (i, p) => i.setPosition(at.x + (e.x - at.x) * p + w * p, at.y + (e.y - at.y) * p + w * p).setDisplaySize(9 + 24 * p, 9 + 24 * p).setTint(mix(0xffe0a0, 0xd8401c, p)).setAlpha(0.75 * (1 - p * p)));
+        for (const n of [0, 1, 2]) {   // tongues of fire all along the wall
+          const from = S.outside(e.gate, 2, Math.sin(this.clock * 23 + n * 2.1)), to = S.outside(e.gate, T.range.burn * (0.6 + 0.3 * Math.sin(this.clock * 31 + n)), 1.25 * Math.sin(this.clock * 23 + n * 2.1));
+          this.spark('glow', from.x, from.y, 0.45, 8, C.flame, (i, p) => i.setPosition(from.x + (to.x - from.x) * p, from.y + (to.y - from.y) * p).setDisplaySize(9 + 26 * p, 9 + 26 * p).setTint(mix(0xffe0a0, 0xd8401c, p)).setAlpha(0.6 * (1 - p * p)));
+        }
       } else if (e.type === 'siren') {
         if (this.clock < this.rings[e.gate]) return;
         this.rings[e.gate] = this.clock + 0.55;

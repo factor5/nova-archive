@@ -46,6 +46,9 @@
 .game-deathworld .dz button[aria-pressed=true]{background:linear-gradient(180deg,var(--z-warm),var(--z-warm2));color:#241505}
 .game-deathworld .dz button.next{background:linear-gradient(180deg,#8a6a3e,#5e4526);animation:dz-wait .5s ease-in-out infinite alternate}
 @keyframes dz-wait{to{filter:brightness(1.35)}}
+.game-deathworld [data-light] span{text-align:left}
+.game-deathworld [data-light] b{display:block}
+.game-deathworld [data-light] small{display:block;font-size:11.5px;font-weight:500;opacity:.85}
 .game-deathworld .dz button.dead{opacity:.5}
 .game-deathworld .dz button:disabled{cursor:default}
 .game-deathworld .dz [data-repair]:disabled{opacity:.4}

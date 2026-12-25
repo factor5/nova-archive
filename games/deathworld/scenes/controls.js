@@ -14,12 +14,12 @@ export function createControls(root, {on}) {
         <span class="dzpower" role="meter" aria-label="${W.UI.power}" aria-valuemin="0" aria-valuemax="100"><em>${W.UI.power}</em><i><u></u></i></span></div>
       <div class="dzgate"><b></b><span></span></div>
       <div class="dzorders" role="group">${S.ORDERS.map(o => `<button type="button" data-order="${o}">${svg(o)}<span>${W.ORDER[o]}</span></button>`).join('')}</div>
-      <div class="dztools"><button type="button" data-light>${svg('light')}<span></span></button><button type="button" data-repair>${svg('repair')}<span>${W.UI.repair}</span></button></div>
+      <div class="dztools"><button type="button" data-light>${svg('light')}<span><b></b><small></small></span></button><button type="button" data-repair>${svg('repair')}<span>${W.UI.repair}</span></button></div>
     </div>
     <section class="dzfinal" hidden></section>`;
   const q = x => root.querySelector(x), panel = q('.dzpanel'), card = q('.dzcard'), final = q('.dzfinal');
   const el = {people: q('.dzpeople b'), wave: q('.dzwave'), power: q('.dzpower'), bar: q('.dzpower u'), gate: q('.dzgate b'), wall: q('.dzgate span'),
-    orders: [...root.querySelectorAll('[data-order]')], light: q('[data-light]'), lightText: q('[data-light] span'), repair: q('[data-repair]')};
+    orders: [...root.querySelectorAll('[data-order]')], light: q('[data-light]'), lightText: q('[data-light] b'), lightDoes: q('[data-light] small'), repair: q('[data-repair]')};
 
   const click = e => {
     const b = e.target.closest('button');
@@ -63,6 +63,7 @@ export function createControls(root, {on}) {
       attr(el.light, 'aria-pressed', String(g.lit));
       el.light.disabled = last;
       text(el.lightText, `${W.UI.light} ${last ? W.UI.on + ', ' + W.UI.last : g.lit ? W.UI.on : W.UI.off}`);
+      text(el.lightDoes, g.lit ? W.UI.lightOn : W.UI.lightOff);
       el.repair.disabled = !S.canDo(s, {type: 'repair', gate: sel});
       const key = s.phase === 'between' ? s.wave : null;
       if (key !== carded) {

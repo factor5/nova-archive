@@ -77,7 +77,7 @@ test('used sirens bring deaf creatures into the next wave', () => {
 });
 
 test('a calm predator turned by its prey at the wall is no needless kill', () => {
-  const s = field(1, 'burn', c => { c.creatures = [creature('swarm', 0, true, 5, {mode: 'attack', innocent: false}), creature('predator', 0, false, T.hover)]; });
+  const s = field(1, 'guard', c => { c.creatures = [creature('swarm', 0, true, 5, {mode: 'attack', innocent: false}), creature('predator', 0, false, T.hover)]; });
   const red = until(s, x => x.creatures.some(c => c.kind === 'predator' && c.attacker)).state;
   assert.equal(red.creatures.find(c => c.kind === 'predator').innocent, false);
 });
