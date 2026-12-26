@@ -19,7 +19,7 @@ export const C={
   waveEvery:1.6, waveShow:0.5,   // under the sand it is invisible but for a hump of sand above its head, every 1.6 s for 0.5 s (playtest Levels 5)
   patchFade:3,        // a rich patch's pieces fade out over their last 3 s
   // spice (README 10.9), first guesses from the prototype: seconds between a piece's glints (from, to) and how long one lasts; how long a
-  // piece takes to show as it appears, and its puff; the sparkle where one was picked up, how many grains fly to the counter (a
+  // piece takes to show as it appears, and its puff; the sparkle where one was picked up (the flask and the device too), how many grains fly to the counter (a
   // piece, a rich piece) and how long they take (from, to); the spice blow; how long a patch's stain takes to go once it is empty;
   // the counter's pulse as one is left to gather
   spiceGlintEvery:[3, 7.5], spiceGlintLast:0.55, spiceGrow:0.35, spicePuffLast:0.65, sparkLast:0.4, flyGrains:[4, 6], flyLast:[0.4, 0.62],

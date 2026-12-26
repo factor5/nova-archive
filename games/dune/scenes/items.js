@@ -1,18 +1,19 @@
 /* Spice Run: the flask, the water and the device on the sand (README 10.14, ideas 110 to 115). Two parts, both the scenes' own, never
    rules:
-   - itemLook(): the look state, worked out each frame from the run's state and events on its own clock, with the scenes' seeded
+   - itemLook(): the look state, worked out each frame from the run's state and events on the run's clock, with the scenes' seeded
      randomness: the glints and the ring on the device's rock; the puff and sparkle where something was picked up; the drops as water is
      poured, the puddle drying in its damp patch, which stays under a stuck worm; the device's thumps, their rings, the stake
      sinking, and the dent it leaves. All cleared at a new level.
    - itemLayers(): draws it as images of soft pictures painted once (itemart.js), from pools of its own: under the worms, but for the
      drops falling before the figure.
-   The run's events come a frame after the state they changed, so what lies there follows the state, and the events only add to it.
+   The run's events come a frame after the state they changed, and are lost if you pause in between, so what lies there, and how it ends,
+   follows the state; the events only add to it (the thumps, the pickups, water gone before it was ever drawn).
    Night, the storm's shadow and a surge fall on all of it, as on the rocks. Colours are in look.js (ITEM), the first-guess numbers in
    tuning.js; the shapes' numbers are the drawing, from the author's prototype (style B, worn and dusty). */
 import {COL, ITEM, mix} from './look.js';
 import {inLight, shadeFall, lightOn} from './light.js';
 import {imagePool} from './worm.js';
-import {itemTextures, ITEM_IMAGES, RING_IMAGES, CELL, FOOT, TALL, WET, SPAN, ringStep} from './itemart.js';
+import {itemTextures, ITEM_IMAGES, RING_IMAGES, CELL, FOOT, TALL, WET, ringStep} from './itemart.js';
 
 const TAU = Math.PI * 2, WHITE = 0xffffff;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -40,7 +41,8 @@ const power = (b, L) => 0.3 + 0.7 * clamp(b.t / L.weakFor);
    puddle: {x, y, phase ('water', 'worm': its damp patch under the stuck worm, 'fading'), at (when that began), born, spread (0 to 1), dry (0 to
      1), from and wet (how much water shows: as the phase began, and now), there (how much of the damp patch shows), ripple {t0, x, y} or
      null, next (when the next is due), worm}, or null;
-   stake: the planted device, {x, y, deep, lift, heap, there}, or null; gone: where it ended, {x, y, t0, by (null until its event comes), stake (as it stood)};
+   stake: the planted device, {x, y, deep, lift, heap, there}, or null; beacon: the device as the rules last had it, {x, y, t}, or null; gone: where it ran
+     out, {x, y, t0, stake (as it stood)}, or null;
    waves: the thumps' rings, {x, y, t0, power}; bits: what flies, each with its kind, t0 and life.
    pours, ripples, thumps and glints count what came this run (for the tests). */
 export function itemLook(rnd, L) {
@@ -98,19 +100,19 @@ export function itemLook(rnd, L) {
 
   function puddle(s, events, quiet, still) {
     const t = k.t, C = s.tuning, now = s.puddle;
-    if (now && (!k.puddle || k.puddle.phase !== 'water')) {
-      const poured = !quiet && !still;
-      k.puddle = {phase: 'water', at: t, born: poured ? t : LONG_AGO, dry: 0, from: 1, wet: 1, there: 1, ripple: null, next: t + pick(...L.rippleEvery)};
-      if (poured) pour(now, C.puddleR);
-    }
+    const water = ({x, y}, poured) => {
+      k.puddle = {x, y, phase: 'water', at: t, born: poured ? t : LONG_AGO, dry: 0, from: 1, wet: 1, there: 1, ripple: null, next: t + pick(...L.rippleEvery)};
+      if (poured) pour(k.puddle, C.puddleR);
+    };
+    if (now && (!k.puddle || k.puddle.phase !== 'water')) water(now, !quiet && !still);
     if (now) Object.assign(k.puddle, {x: now.x, y: now.y, dry: clamp(1 - now.t / C.puddleLast)});
-    else if (k.puddle && k.puddle.phase === 'water') phase(k.puddle, 'fading');
-    for (const e of events) if (e.type === 'wormStuck') {   // water poured right under a worm may be gone before it was ever drawn
-      if (!k.puddle) k.puddle = {x: e.x, y: e.y, born: LONG_AGO, dry: 0, wet: 1, there: 1};
-      phase(k.puddle, 'worm').worm = e.worm;
-    }
+    else if (!k.puddle) for (const e of events) if (e.type === 'poured') water(e, !still);   // poured by a worm it caught before it was ever drawn
     const p = k.puddle;
     if (!p) return;
+    if (!now && p.phase === 'water') {   // dry, lost to the storm, or used up by the worm now held in it
+      const worm = s.worms.findIndex(w => w.stuck > 0 && Math.hypot(w.x - p.x, w.y - p.y) < C.puddleR + C.wormR);
+      phase(p, worm < 0 ? 'fading' : 'worm').worm = worm;
+    }
     if (p.phase === 'worm' && !(s.worms[p.worm] && s.worms[p.worm].stuck > 0)) phase(p, 'fading');
     const q = clamp((t - p.at) / L.dampOut);
     p.spread = still ? 1 : 0.15 + 0.85 * smooth(0.1, 1, (t - p.born) / L.pourLast);
@@ -122,28 +124,28 @@ export function itemLook(rnd, L) {
     else if (!p.ripple && t >= p.next) { p.ripple = {t0: t, x: pick(-5, 5), y: pick(-5, 5)}; k.ripples++; }
   }
 
-  function planted(s, events, still, flies) {
+  /* passed: seconds since the last frame. */
+  function planted(s, events, still, flies, passed) {
     const t = k.t, b = s.beacon;
     if (b) { k.stake = stakeAt(b, s.tuning, L, still); k.beacon = {x: b.x, y: b.y, t: b.t}; k.gone = null; }
-    else if (k.beacon) { k.gone = {x: k.beacon.x, y: k.beacon.y, t0: t, by: null, stake: {...k.stake, lift: 0}}; k.beacon = null; }   // why, its event says
-    for (const e of events) {
-      if (e.type === 'deviceBeat') {
-        const f = power(b || {t: 0}, L);
-        k.thumps++;
-        k.waves.push({x: e.x, y: e.y, t0: t, power: f});
-        if (!flies) continue;
-        puff(e.x, e.y + 1, {n: 11, far: 11 * f + 3, a: 0.7 * f + 0.1, r: 7.5});
-        for (let i = 0; i < Math.round(7 * f); i++) {
-          const an = pick(0, TAU), d = pick(7, 15) * f;
-          bit({kind: 'spray', color: 'spray', x: e.x, y: e.y, dx: Math.cos(an) * d, dy: Math.sin(an) * d * 0.7, h: pick(5, 11) * f, r0: 1.1, r1: 0.9, a: 0.95, life: pick(0.3, 0.45)});
-        }
-      } else if (e.type === 'deviceEnded' && k.gone) {
-        // swallowed (the worm's sparks, worm.js) or taken by the storm (drawSunk below): no dent
-        if (e.by === 'time') Object.assign(k.gone, {by: e.by, t0: t}); else k.gone = k.stake = null;
+    else if (k.beacon) {   // run out if its time was up; else swallowed (the worm's sparks, worm.js) or taken by the storm (sinking() below): no dent
+      const {x, y, t: left} = k.beacon;
+      k.gone = left <= passed + 1e-6 ? {x, y, t0: t, stake: {...k.stake, lift: 0}} : null;
+      k.beacon = k.stake = null;
+    }
+    for (const e of events) if (e.type === 'deviceBeat') {
+      const f = power(b || {t: 0}, L), {x, y} = b || e;   // where it stands now, should the phone have turned
+      k.thumps++;
+      k.waves.push({x, y, t0: t, power: f});
+      if (!flies) continue;
+      puff(x, y + 1, {n: 11, far: 11 * f + 3, a: 0.7 * f + 0.1, r: 7.5});
+      for (let i = 0; i < Math.round(7 * f); i++) {
+        const an = pick(0, TAU), d = pick(7, 15) * f;
+        bit({kind: 'spray', color: 'spray', x, y, dx: Math.cos(an) * d, dy: Math.sin(an) * d * 0.7, h: pick(5, 11) * f, r0: 1.1, r1: 0.9, a: 0.95, life: pick(0.3, 0.45)});
       }
     }
     k.waves = k.waves.filter(w => t - w.t0 < L.thumpLast);
-    if (!k.gone || !k.gone.by) return;   // until its event comes the stake stands as it was
+    if (!k.gone) return;
     const q = still ? 1 : clamp((t - k.gone.t0) / L.sinkLast), was = k.gone.stake;
     k.stake = q < 1 ? {...was, x: k.gone.x, y: k.gone.y, deep: was.deep + (TALL + 5 - was.deep) * q * q, heap: 9, there: 1 - 0.8 * q} : null;
     if (t - k.gone.t0 >= L.sinkLast + L.dentStay + L.dentFade) k.gone = null;
@@ -152,7 +154,7 @@ export function itemLook(rnd, L) {
   return {
     /* Follow the run to state s (once a frame). events: this frame's; still: reduced motion. Returns the look state. */
     update(s, events, still) {
-      const fresh = k.t === null || s.t < k.t, quiet = fresh || s.level !== k.level;
+      const fresh = k.t === null || s.t < k.t, quiet = fresh || s.level !== k.level, passed = s.t - k.t;
       if (fresh) Object.assign(k, counts);
       if (quiet) Object.assign(k, none, {level: s.level, w: s.w, h: s.h, waves: [], bits: []});
       if (k.w !== s.w || k.h !== s.h) {
@@ -168,7 +170,7 @@ export function itemLook(rnd, L) {
       if (k.device) k.device.ring = still ? 0.4 : (s.t / L.rockRing) % 1;
       if (flies) for (const e of events) if (e.type === 'flaskTaken' || e.type === 'deviceTaken') taken(e, e.type === 'flaskTaken' ? COL.waterHi : COL.steel);
       puddle(s, events, quiet, still);
-      planted(s, events, still, flies);
+      planted(s, events, still, flies, passed);
       k.bits = k.bits.filter(b => s.t - b.t0 < b.life);
       return k;
     },
@@ -330,7 +332,7 @@ export function itemLayers(scene, L) {
       lying(k, li, still);
       for (const w of k.waves) wave(w, t, li, still);
       if (s.beacon) arc(s.beacon, clamp(s.beacon.t / s.tuning.deviceBeat));
-      if (k.gone && k.gone.by) dent(k.gone, t, li, still);
+      if (k.gone) dent(k.gone, t, li, still);
       if (k.stake) {
         stake(k.stake.x, k.stake.y, li, {...k.stake, lean: LEAN[1]});
         heap(k.stake.x, k.stake.y + 0.6, k.stake.heap, li, k.stake.there);
