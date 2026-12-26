@@ -96,6 +96,9 @@ export const SKY = {
   base: 0x222a36, steel: 0x3a4656, baseLine: 0x8aa0bc,   // a base's edge: its body, its panels and masts, its rim (idea 77)
   baseLights: [0xcfe0ff, 0xffffff],          // its slow lights: pale blue and white, never amber
 };
+/* The joystick's colours (README 4.18, variant B, the thruster): the ship's flame, the landing rings' blue-white, and the violet a
+   stasis tour turns them towards. */
+export const JOYSTICK = {main: SKY.thruster, deep: SKY.flameDeep, land: SKY.collapsarHot, stasis: C.stasisLine};
 export const TRAVEL_LINES = 8;   // travel lines in text.js; a system names one by index
 
 /* The system of one tour (README 4.9): from the run's seed and the tour number through the looks generator, so the same seed

@@ -37,19 +37,20 @@ export function follow(base, thumb, joyR) {
 
 export const directionOf = key => KEYS[key.length === 1 ? key.toLowerCase() : key];
 
-/* Wire the input to a canvas. Returns move() for every tick, joystick() for drawing ({ox, oy, dx, dy} in CSS pixels, or null),
+/* Wire the input to a canvas. Returns move() for every tick, joystick() for drawing ({touch, ox, oy, dx, dy, amount}:
+   touch counts the touches, positions are in CSS pixels; or null),
    letGo() to let go of the joystick (jump card, pause), release() to let go of the joystick and clear held keys (end of play;
    blur does it too), and destroy() to remove every listener. A key held through the jump card keeps moving the player after
    the pick, as in the KAPLAY game. */
 export function makeInput(canvas, tuning, {onPick} = {}) {
   const held = new Set();
-  let joy = null;   // {id, ox, oy, dx, dy}
+  let joy = null, touches = 0;   // joy: {id, touch, ox, oy, dx, dy}
   const at = e => { const r = canvas.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; };
 
   const down = e => {
     if (joy) return;   // one thumb
     const p = at(e);
-    joy = {id: e.pointerId, ox: p.x, oy: p.y, dx: 0, dy: 0};
+    joy = {id: e.pointerId, touch: ++touches, ox: p.x, oy: p.y, dx: 0, dy: 0};
     try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* the pointer may already be gone */ }
     e.preventDefault();
   };
@@ -74,7 +75,8 @@ export function makeInput(canvas, tuning, {onPick} = {}) {
 
   return {
     move: () => joy ? shapeJoystick(joy.dx, joy.dy, tuning) : shapeKeys(held),
-    joystick: () => joy && {ox: joy.ox, oy: joy.oy, dx: joy.dx, dy: joy.dy},
+    joystick: () => joy && {touch: joy.touch, ox: joy.ox, oy: joy.oy, dx: joy.dx, dy: joy.dy,
+      amount: shapeJoystick(joy.dx, joy.dy, tuning).amount},
     letGo, release,
     destroy() {
       release();

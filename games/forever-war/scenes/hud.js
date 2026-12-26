@@ -5,12 +5,14 @@
    The HUD's looks are style B, stencil military (README 4.16): a timer bar along the top edge, "TOUR n" in the corner, the
    upgrade icons top right, a striped banner sliding in at a tour's start, and a red heartbeat vignette at 1 armour. What it
    shows comes from hudModel(); the icons and the banner are painted once into small canvas textures, as the field does with
-   its glows, and the vignette is one soft texture whose alpha pulses on play time, so it stops on pause. */
+   its glows, and the vignette is one soft texture whose alpha pulses on play time, so it stops on pause.
+   The joystick's looks (README 4.18) are scenes/joystick.js's; this scene owns its images. */
 import * as S from '../sim/index.js';
 import * as W from './text.js';
 import {C as LOOK} from '../tuning.js';
 import {C, HUD, css, system} from './look.js';
 import {SHOT_UPGRADES} from './shots.js';
+import * as J from './joystick.js';
 
 const T = S.tuning, H = LOOK.hud;
 const EDGE = 24;   // CSS pixels: clear of the frame's corner ornaments
@@ -95,7 +97,18 @@ export function hudScene(Phaser, view) {
       this.banner = this.add.image(0, 0, '__DEFAULT').setOrigin(0, 0.5).setVisible(false);
       this.heart = this.add.image(0, 0, '__DEFAULT').setOrigin(0, 0).setVisible(false);
       this.gEdge = this.add.graphics();
-      this.g = this.add.graphics();   // the joystick, over everything
+      // the joystick, over everything: its textures, painted once for the run's ship, and a pool of images drawn in order
+      this.joystick = J.tracker(LOOK.joystick, LOOK.joyR, view.reducedMotion);
+      this.joyColours = J.paint((key, n, paint) => this.canvas(key, n, n, paint), LOOK.joystick, LOOK.joyR, view.ship);
+      this.joyImgs = Array.from({length: J.imagesMax(LOOK.joystick, LOOK.joyR)}, () => this.add.image(0, 0, '__DEFAULT').setVisible(false));
+      this.joyUsed = this.joyShown = 0;
+      this.putJoy = (key, x, y, scale, alpha, {tint = 0xffffff, add = false, turn = 0}) => {
+        const img = this.joyImgs[this.joyUsed++];
+        if (!img) return;
+        if (img.texture.key !== key) img.setTexture(key);
+        img.setPosition(x, y).setScale(scale).setRotation(turn).setTint(tint).setAlpha(alpha)
+          .setBlendMode(add ? Phaser.BlendModes.ADD : Phaser.BlendModes.NORMAL).setVisible(true);
+      };
       this.heartLevel = 0; this.lastT = 0;   // the heartbeat's level, fading in and out on play time
       this.refit = () => {
         const dd = view.dpr(), w = this.scale.width / dd, h = this.scale.height / dd;
@@ -182,8 +195,7 @@ export function hudScene(Phaser, view) {
     set(obj, value) { if (obj.text !== value) obj.setText(value); }
 
     update() {
-      const s = view.get(), g = this.g, fight = s.mode === 'fight', m = hudModel(s), {w, h} = this, rm = view.reducedMotion;
-      g.clear();
+      const s = view.get(), fight = s.mode === 'fight', m = hudModel(s), {w, h} = this, rm = view.reducedMotion;
       // 20: the timer bar along the top edge, notched every few seconds (hidden on the jump card and while travelling)
       const gb = this.gBar.clear();
       if (m.bar) {
@@ -241,14 +253,12 @@ export function hudScene(Phaser, view) {
         this.heart.setAlpha(a);
         ge.lineStyle(V.edge, HUD.heart, Math.min(1, a * V.edgeGain)).strokeRect(V.edge / 2, V.edge / 2, w - V.edge, h - V.edge);
       }
-      // the floating joystick
-      const j = view.joystick();
-      if (j && fight) {
-        const {joyR} = view.look, len = Math.hypot(j.dx, j.dy), mm = Math.min(len, joyR);
-        const kx = len ? j.ox + j.dx / len * mm : j.ox, ky = len ? j.oy + j.dy / len * mm : j.oy;
-        g.lineStyle(2, C.dim, 0.5); g.strokeCircle(j.ox, j.oy, joyR);
-        g.lineStyle(3, C.dim, 0.6); g.strokeCircle(kx, ky, 16);
-      }
+      // the floating joystick (README 4.18), dying back to its centre once let go, over the jump card's first moment too
+      const joy = this.joystick(view.joystick(), {fight, stasis: s.stasis, t: s.t});
+      this.joyUsed = 0;
+      if (joy) J.draw(this.putJoy, joy, LOOK.joystick, this.joyColours);
+      for (let i = this.joyUsed; i < this.joyShown; i++) this.joyImgs[i].setVisible(false);
+      this.joyShown = this.joyUsed;
     }
   };
 }
