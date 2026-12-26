@@ -22,7 +22,7 @@
    tick, everything else moves TICK * timeScale(state).
 
    Two random streams: `rng` for the rules (where worms surface, rocks, spice, flask, device, patch) and `wrng`, the worms' own
-   (where a roaming worm heads, how long it stays up or under), so a copy of the worms follows the turns they really take.
+   (where a roaming worm heads, how long it stays up or under, its laps round the device), so a copy of the worms follows the turns they really take.
    Events and state carry worm indexes and positions, never words or distances: the words are in scenes/text.js. */
 import T, {D} from './tuning.js';
 import {stream} from './rng.js';
@@ -37,7 +37,7 @@ export const EVENT_TYPES = ['spicePicked', 'patchPicked', 'patchAppeared',
   'stormGathers', 'stormSurges', 'visionStarted',
   'mounted', 'rideWarned', 'dismounted', 'levelCleared', 'levelStarted', 'died'];
 export const DEATHS = ['worm', 'storm'];             // what `died` and `end` name in `by`
-export const DEVICE_ENDS = ['swallowed', 'time', 'storm'];   // what `deviceEnded` names in `by`
+export const DEVICE_ENDS = ['swallowed', 'storm'];   // what `deviceEnded` names in `by`
 export const RIDE_ENDS = ['button', 'time'];        // what `dismounted` names in `by`
 export const CARD_ENDS = ['tap', 'time'];          // what `levelStarted` names in `by`: a goOn, or the card's time ran out
 export const MODES = ['play', 'card'];
@@ -132,7 +132,8 @@ export function newRun(seed, {w, h} = {}, {difficulty, level = 1, tuning = {}} =
     spice: [], respawn: [],          // spice {x, y}; seconds until each taken spice comes back
     worms: [],                       // worms[0] from the start of every level, worms[1] from worm2At in level 7 on
     flask: null, carried: false, puddle: null,           // flask {x, y}; puddle {x, y, t: seconds before it dries up}
-    device: null, carriedDevice: false, beacon: null,    // device {x, y}; beacon, the planted device {x, y, t: seconds it beats, beat: to its next thump}
+    device: null, carriedDevice: false, beacon: null,    // device {x, y}; beacon, the planted device
+                                     // {x, y, beat: seconds to its next thump, thumps: so far, ring: the circle round it, {x, y, r}, eater: the worm that has done its laps, or null}
     patchT: null, patch: null,       // when this level's patch is due (level time); patch {pieces: [{x, y}], t: seconds before untaken pieces go}
     nearMisses: 0,
     vision: null,                    // {t: seconds it has shown, paths: per worm its route, [{x, y, under}] a tick apart, null for the ridden worm}
@@ -181,6 +182,7 @@ function wormStart(s, r, second = false) {
     dive: 'up', diveT: r.range(C.diveEvery[0], C.diveEvery[1]),   // 'up', 'sink', 'under' or 'rise', and the time left in it
     rx: 0, ry: 0, underAt: 0,        // where it rises (the warning ring), and the run time it last went under
     stuck: 0,                        // seconds still stuck at a puddle
+    circle: null,                    // at the beating device: {turn: the way round (1 or -1), left: radians still to go before it eats it}
     search: 0,                       // seconds it still searches where it heard you (level 9 on)
     nearArmed: true, nearBest: null, // near misses: whether this pass can count one, and its closest distance so far
     second, slow: second ? C.worm2Slow : 1,
@@ -316,11 +318,33 @@ function pour(s, ev) {
   ev.push({type: 'poured', x: P.x, y: P.y});
 }
 
-/* Planting the device: both worms go for it and ignore your noise while it beats. */
+/* Planting the device: both worms go for it and ignore your noise until one has eaten it. */
 function plant(s, ev) {
   const P = s.player;
-  s.carriedDevice = false; s.beacon = {x: P.x, y: P.y, t: s.tuning.deviceBeat, beat: 0};
+  s.carriedDevice = false; s.beacon = {x: P.x, y: P.y, beat: 0, thumps: 0, ring: ringRound(s, P), eater: null};
   ev.push({type: 'planted', x: P.x, y: P.y});
+}
+
+/* The circle the worms take round the device at p: about deviceCircle in radius and round p, moved and resized where an edge or a rock is
+   in the way, so a whole lap always has room: every rock is either outside it or, planted right beside one, inside it with the device.
+   Of the circles near p, the one that costs least: far worse if it does not fit, then if it runs over the device, then by how far it
+   is from the circle wanted. */
+function ringRound(s, p) {
+  const C = s.tuning, k = keepOff(C) + 1, want = C.deviceCircle, clear = C.wormR + C.deviceR;
+  let best = null;
+  const weigh = (x, y, r) => {
+    const off = Math.hypot(x - p.x, y - p.y);
+    let over = Math.max(0, r - x, r - y, x + r - s.w, y + r - s.h);
+    for (const o of s.rocks) {
+      const d = Math.hypot(x - o.x, y - o.y), z = o.r + k;
+      over += Math.max(0, Math.min(r + z - d, d + z - r));   // how far it is from passing outside the rock, or round it
+    }
+    const cost = over * 100 + Math.max(0, clear - (r - off)) * 3 + Math.abs(r - want) + off / 2;
+    if (!best || cost < best.cost) best = {cost, x, y, r};
+  };
+  for (let dx = -64; dx <= 64; dx += 8) for (let dy = -64; dy <= 64; dy += 8) for (let r = 24; r <= Math.max(72, want); r += 4) weigh(p.x + dx, p.y + dy, r);
+  weigh(p.x, p.y, want);
+  return {x: best.x, y: best.y, r: best.r};
 }
 
 /* On a resize (turning the phone) everything keeps its place relative to the screen, so the storm cannot jump onto you. */
@@ -336,17 +360,28 @@ function resize(s, w, h) {
   if (s.device) { s.device.x *= sx; s.device.y *= sy; }
   if (s.patch) for (const q of s.patch.pieces) fit(q, 10);
   for (const o of s.rocks) { o.x *= sx; o.y *= sy; }
+  if (s.beacon) s.beacon.ring = ringRound(s, s.beacon);
   for (const wm of s.worms) { fit(wm, 0); wm.tx *= sx; wm.ty *= sy; wm.rx *= sx; wm.ry *= sy; }
   if (s.vision) for (const path of s.vision.paths) if (path) for (const q of path) { q.x *= sx; q.y *= sy; }
   if (s.storm > 0) s.storm *= sy;
 }
 
-/* The device is swallowed, runs out or is lost to the storm: the worms lose its beat and roam until they hear you again. */
+/* The device is swallowed or lost to the storm: the worms lose its beat, even in the middle of a lap, and roam until they hear you again. */
 function deviceGone(s, by, ev) {
-  const b = s.beacon, wr = stream(s, 'wrng');
+  const b = s.beacon;
   s.beacon = null;
-  for (const w of s.worms) if (!w.stuck) { w.state = 'roam'; w.search = 0; roamTo(s, w, wr); }
+  loseBeat(s, s.worms, stream(s, 'wrng'));
   ev.push({type: 'deviceEnded', by, x: b.x, y: b.y});
+}
+
+function loseBeat(s, worms, r) {
+  for (const w of worms) { w.circle = null; if (!w.stuck) { w.state = 'roam'; w.search = 0; roamTo(s, w, r); } }
+}
+
+/* Worm i is held up at the device (caught by the puddle, or ridden): its laps start afresh, and another may eat it first. */
+function leaveCircle(w, i, beacon) {
+  w.circle = null;
+  if (beacon && beacon.eater === i) beacon.eater = null;
 }
 
 function die(s, by, ev) {
@@ -361,6 +396,7 @@ function mount(s, ev) {
   const C = s.tuning, P = s.player, i = rideable(s), w = s.worms[i];
   s.ride = {worm: i, t: C.rideLast, warned: false};
   w.stuck = 0; w.state = 'roam'; w.search = 0; w.speed = C.rideSpeed * C.rideIdle; w.orbit = 0;
+  leaveCircle(w, i, s.beacon);
   P.x = clamp(w.x, C.playerR, s.w - C.playerR); P.y = clamp(w.y, C.playerR, s.h - C.playerR); s.noise = 0;
   const wr = stream(s, 'wrng');
   s.worms.forEach((o, j) => {
@@ -423,9 +459,9 @@ function nextLevel(s, by, ev) {
 function predict(s) {
   const C = s.tuning, r = stream({wrng: s.wrng}, 'wrng'), worms = structuredClone(s.worms), riding = s.ride ? s.ride.worm : -1;
   const env = {
-    noise: 0, beacon: s.beacon && {x: s.beacon.x, y: s.beacon.y}, puddle: s.puddle && {x: s.puddle.x, y: s.puddle.y}, r, emit() {},
+    noise: 0, beacon: structuredClone(s.beacon), puddle: s.puddle && {x: s.puddle.x, y: s.puddle.y}, r, emit() {},
     trap() { env.puddle = null; },
-    swallow() { env.beacon = null; for (const w of worms) if (!w.stuck) { w.state = 'roam'; w.search = 0; roamTo(s, w, r); } },
+    swallow() { env.beacon = null; loseBeat(s, worms, r); },
   };
   const at = w => ({x: w.x, y: w.y, under: w.dive !== 'up'});
   const paths = worms.map((w, i) => i === riding ? null : [at(w)]);
@@ -476,10 +512,12 @@ function steer(s, w, head, toT, onT) {
 
 /* Diving (levels-spec.md 2.7). Under the sand it moves, hears and steers round rocks, but cannot take you. It comes up when its time
    is over (in level 3, if it heard you while under, once it is near where it heard you), never close to you: first a ring on the sand
-   marks the place for surfaceWarn while it holds still, and if you step into the ring it stays under. */
+   marks the place for surfaceWarn while it holds still, and if you step into the ring it stays under. At the beating device (circle) it
+   comes up as soon as you are far enough off, and does not dive again until the device is gone. */
 function diveStep(s, i, w, dt, env) {
   const C = s.tuning;
   if (!dives(s) || w.stuck > 0) return;
+  if (w.dive === 'up' && w.circle) return;
   w.diveT -= dt;
   const away = dist(w, s.player);
   if (w.dive === 'up') {
@@ -493,7 +531,7 @@ function diveStep(s, i, w, dt, env) {
     if (w.diveT <= 0) { w.dive = 'under'; w.diveT = env.r.range(C.diveFor[0], C.diveFor[1]); w.underAt = s.t; }
   } else if (w.dive === 'under') {
     const near = !divesHunting(s) && w.state === 'hunt' && Math.hypot(w.tx - w.x, w.ty - w.y) < C.surfaceNear;
-    if ((w.diveT <= 0 || near) && away >= C.surfaceAway) {
+    if ((w.diveT <= 0 || near || w.circle) && away >= C.surfaceAway) {
       w.dive = 'rise'; w.diveT = C.surfaceWarn; w.rx = w.x; w.ry = w.y;
       env.emit({type: 'wormRising', worm: i, x: w.x, y: w.y});
     }
@@ -501,6 +539,18 @@ function diveStep(s, i, w, dt, env) {
     if (away < C.wormR + C.playerR + 12) { w.dive = 'under'; w.diveT = 0.8; w.underAt = s.t; }   // you stepped into the ring: it stays under a moment longer
     else { w.dive = 'up'; w.diveT = env.r.range(C.diveEvery[0], C.diveEvery[1]); env.emit({type: 'wormSurfaced', worm: i, x: w.x, y: w.y}); }
   }
+}
+
+/* A worm at the beating device (levels-spec.md 2.9): near its ring it starts to circle, the way it is already heading, for a number of
+   laps of its own. The first to have done its laps is the one that eats it; another goes on circling until the device is gone. */
+function circleStep(s, i, w, env) {
+  const C = s.tuning, b = env.beacon, g = b.ring;
+  if (!w.circle) {
+    if (dist(w, g) > g.r * 1.5) return;
+    const [few, many] = C.deviceLaps, laps = few + Math.floor(env.r.float() * (many - few + 1));
+    w.circle = {turn: Math.sin(w.dir - Math.atan2(w.y - g.y, w.x - g.x)) >= 0 ? 1 : -1, left: laps * 2 * Math.PI};
+  }
+  if (w.circle.left <= 0 && b.eater === null) b.eater = i;
 }
 
 /* One worm's step: it hears noise, hunts the last place it heard you, roams when it loses you, dives, steers round rocks, and can be
@@ -511,7 +561,7 @@ function wormStep(s, i, w, dt, d, env) {
   // stuck at a puddle (levels-spec.md 2.9) it neither hears nor moves; then it roams on, having lost you
   if (w.stuck > 0) { w.stuck -= dt; w.search = 0; if (w.stuck <= 0) { w.stuck = 0; w.state = 'roam'; roamTo(s, w, env.r); } }
   // while the device beats (levels-spec.md 2.9) it goes for the device and does not hear you
-  else if (beacon) { w.state = 'hunt'; w.search = 0; w.tx = beacon.x; w.ty = beacon.y; }
+  else if (beacon) { w.state = 'hunt'; w.search = 0; w.tx = beacon.x; w.ty = beacon.y; circleStep(s, i, w, env); }
   else if (!s.ride && noise > heardAt) {
     if (w.state !== 'hunt') env.emit({type: 'wormHunts', worm: i, x: P.x, y: P.y});
     w.state = 'hunt'; w.search = 0; w.tx = P.x; w.ty = P.y;
@@ -532,24 +582,31 @@ function wormStep(s, i, w, dt, d, env) {
   diveStep(s, i, w, dt, env);
   // searching on the sand it circles close round the place, as round a small rock of radius searchR; on rock, round the rock
   const round = w.search > 0 && !onT ? {x: w.tx, y: w.ty, r: Math.max(1, C.searchR - keepOff(C) - 6)} : onT;
-  const head = steer(s, w, Math.atan2(w.ty - w.y, w.tx - w.x), toT, round);
-  const turn = C.wormTurn * Math.sqrt(d) * dt;
+  // at the device it goes round the ring, leaning in when too far out and out when too close, then in to eat it; it turns as tightly
+  // as that takes, however fast it is
+  const g = w.circle && beacon.ring, eats = !!g && beacon.eater === i, a0 = g ? Math.atan2(w.y - g.y, w.x - g.x) : 0;
+  let head;
+  if (g && !eats) { w.orbit = 0; head = a0 + w.circle.turn * (Math.PI / 2 + clamp((dist(w, g) - g.r) / 12, -0.6, 0.6)); }
+  else head = steer(s, w, Math.atan2(w.ty - w.y, w.tx - w.x), toT, round);
+  const tight = g ? w.speed / (eats ? (C.wormR + C.deviceR) * 0.9 : g.r / 2) : 0;
+  const turn = Math.max(C.wormTurn * Math.sqrt(d), tight) * dt;
   w.dir += clamp(ang(head - w.dir), -turn, turn);
   const fast = faster(s) ? C.wormFaster : 1;
   const heard = beacon ? 0 : noise;   // drawn by the device, your noise does not speed it up
-  const want = (w.state === 'hunt' ? (C.wormHunt + C.wormHuntLoud * heard) * fast : C.wormRoam) * d * w.slow;
+  const want = (w.state === 'hunt' ? (C.wormHunt + C.wormHuntLoud * heard) * fast : C.wormRoam) * d * w.slow * (g ? C.circleSpeed : 1);
   w.speed = want > w.speed ? Math.min(want, w.speed + C.wormAccel * fast * d * w.slow * dt) : Math.max(want, w.speed - C.wormBrake * dt);
   if (w.dive === 'rise' || w.stuck > 0) w.speed = 0;   // it holds still under the warning ring, and while stuck at a puddle
   w.x = clamp(w.x + Math.cos(w.dir) * w.speed * dt, 0, s.w);
   w.y = clamp(w.y + Math.sin(w.dir) * w.speed * dt, 0, s.h);
   offRock(s, w);
+  if (g && w.dive === 'up') w.circle.left -= w.circle.turn * ang(Math.atan2(w.y - g.y, w.x - g.x) - a0);   // only laps you can see count
   // a surfaced worm whose head reaches the puddle is stuck there, and the puddle is used up
   const pd = env.puddle;
   if (pd && w.dive === 'up' && !w.stuck && Math.hypot(w.x - pd.x, w.y - pd.y) < C.puddleR + C.wormR * 0.5) {
-    w.stuck = C.wormStuck; w.speed = 0; env.trap(i);
+    w.stuck = C.wormStuck; w.speed = 0; leaveCircle(w, i, env.beacon); env.trap(i);
   }
-  // a surfaced worm whose head reaches the beating device swallows it
-  if (env.beacon && w.dive === 'up' && !w.stuck && Math.hypot(w.x - env.beacon.x, w.y - env.beacon.y) < C.wormR + C.deviceR) env.swallow(i);
+  // having done its laps, it swallows the device once its head reaches it
+  if (env.beacon && env.beacon.eater === i && w.dive === 'up' && !w.stuck && Math.hypot(w.x - env.beacon.x, w.y - env.beacon.y) < C.wormR + C.deviceR) env.swallow(i);
   // while you ride a worm (level 10 on) the other cannot take you
   return !s.ride && w.dive === 'up' && !w.stuck && dist(w, P) < C.wormR + C.playerR && !onRock(s);
 }
@@ -604,7 +661,7 @@ function tick(s, move, ev) {
     ev.push({type: 'wormSurfaced', worm: 1, x: w.x, y: w.y});
   }
 
-  // the worms: each hears and moves on its own; the first to reach the puddle or the device uses it up for the others
+  // the worms: each hears and moves on its own; the first to reach the puddle, or to eat the device, uses it up for the others
   const env = {
     noise: s.noise, beacon: s.beacon, puddle: s.puddle, r: stream(s, 'wrng'), emit: e => ev.push(e),
     trap(i) { const p = s.puddle; s.puddle = null; env.puddle = null; ev.push({type: 'wormStuck', worm: i, x: p.x, y: p.y}); },
@@ -618,14 +675,14 @@ function tick(s, move, ev) {
   if (s.flask && s.flask.y < s.storm) s.flask = null;
   if (s.flask && dist(s.flask, P) < C.pickup) { ev.push({type: 'flaskTaken', x: s.flask.x, y: s.flask.y}); s.flask = null; s.carried = true; }
   if (s.puddle) { s.puddle.t -= dt; if (s.puddle.t <= 0 || s.puddle.y < s.storm) s.puddle = null; }
-  // the device (levels-spec.md 2.9): pick it up by walking over it; once planted it thumps every deviceEvery until it runs out
+  // the device (levels-spec.md 2.9): pick it up by walking over it; once planted it thumps every deviceEvery until a worm eats it
   if (s.device && s.device.y < s.storm) s.device = null;
   if (s.device && dist(s.device, P) < C.pickup) { ev.push({type: 'deviceTaken', x: s.device.x, y: s.device.y}); s.device = null; s.carriedDevice = true; }
   if (s.beacon) {
     const b = s.beacon;
-    b.t -= dt; b.beat -= dt;
-    if (b.t <= 0 || b.y < s.storm) deviceGone(s, b.t <= 0 ? 'time' : 'storm', ev);
-    else if (b.beat <= 0) { b.beat += C.deviceEvery; ev.push({type: 'deviceBeat', x: b.x, y: b.y}); }
+    b.beat -= dt;
+    if (b.y < s.storm) deviceGone(s, 'storm', ev);
+    else if (b.beat <= 0) { b.beat += C.deviceEvery; b.thumps++; ev.push({type: 'deviceBeat', x: b.x, y: b.y}); }
   }
 
   // the storm closes in from the top; from level 8 in waves (levels-spec.md 2.10): a slow lull, a warning, then a short surge

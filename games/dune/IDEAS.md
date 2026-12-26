@@ -64,7 +64,7 @@ Levels (10) are the frame for the others: stages within one run rather than sepa
 7. **DONE** **The worm dives.** From time to time it goes under the sand, can change direction while hidden, then surfaces somewhere new, with a warning and only its sound and a small wave to give it away. From the author. Built (levels 3 and 4).
 8. **DONE** **Night.** At night the worm is harder to see; you play by sound and by the noise meter. Its rings and sound stay clear, so danger never depends on sight alone. From the author. Built (level 2, and from level 4).
 11. **DONE** **Rocks.** One to three patches of rock; the worm cannot go onto rock, so standing on it is safe. A refuge, not a fortress: no spice on rock, and the storm still comes. From the author. Built (every level).
-12. **DONE** **A noise device.** Found among the rocks, one per level. Planted on the sand, it beats out a rhythm for 8 s that draws the worms more strongly than your steps, so you can run freely; a worm that reaches it swallows it. The opposite of walking without rhythm (plot moment 4). From the author. Built (level 7).
+12. **DONE** **A noise device.** Found among the rocks, one per level. Planted on the sand, it beats out a rhythm that draws the worms more strongly than your steps, so you can run freely; the worms circle it before one swallows it (until 2026-12-26 it beat for 8 s and the first worm to touch it swallowed it). The opposite of walking without rhythm (plot moment 4). From the author. Built (level 7).
 
 ### C. Harder steps for later levels
 From level 5 difficulty rises in a different way each level, one step picked in that level's Q&A, the same step on Easy, Normal and Hard (author, 2026-12-01: "keep rising and decide for each next level"; `levels-spec.md` 2.6). Levels 7, 8 and 10 took no extra step.
@@ -93,7 +93,7 @@ From level 5 difficulty rises in a different way each level, one step picked in 
 
 ### G. After the Phaser port
 21. **POSTPONED** **S** **Rocks scaled when the phone turns.** Today a turn scales every position across and down but keeps each rock's size, and places nothing again, so spice or the player can land on a rock until the next step pushes them off (see Postponed).
-22. **M** **Vision routes that stay right.** A vision's route goes wrong when you make new noise, the device stops beating, you mount or dismount (both draw from the worms' random stream), or the second worm surfaces (it has no route). The port kept these limits and named fixing them as a new idea (`HISTORY.md` 12.3).
+22. **M** **Vision routes that stay right.** A vision's route goes wrong when you make new noise, the storm takes the device, you mount or dismount (both draw from the worms' random stream), or the second worm surfaces (it has no route). The port kept these limits and named fixing them as a new idea (`HISTORY.md` 12.3).
 
 ## Visual
 Drafted by the agent on 2026-12-23, after the author asked for "as many ideas as possible" to improve the look now that the game is on Phaser, as Long Tour's look was. None is picked yet. They change only the look and the sounds that go with it, never a rule, and each keeps the game's art rules (`README.md` section 4, Art): danger shown by shape and motion, not only colour, and as clear at night as by day. Reduced motion applies to everything that moves: it stays still, or shows its end state. Anything drawn over the whole field (glows, blur, particles by the hundred) needs a frame-cost check on the phone. Words or marks on screen are made up or generic, with no names from the book.

@@ -34,8 +34,10 @@ export default {
   worm2At: 15,          // seconds into the level before the second worm surfaces
   worm2Slow: 0.9,       // the second worm's roam and hunt speeds and its speed-up, as a share of the first's
   // the noise device (levels-spec.md 2.9; level 7 on)
-  deviceR: 7,           // a worm swallows it once its head is within wormR + deviceR (picked up within pickup)
-  deviceBeat: 8,        // seconds it beats once planted
+  deviceR: 7,           // a worm that has done its laps swallows it once its head is within wormR + deviceR (picked up within pickup)
+  deviceLaps: [2, 3],   // how many times a worm circles it before it eats it (a whole number in this range, picked for each worm)
+  deviceCircle: 40,     // about how far round it the worms circle (smaller or larger, and off its middle, where a rock or an edge is in the way)
+  circleSpeed: 1,       // how fast they circle, as a share of their hunting speed
   deviceEvery: 0.5,     // seconds between its thumps
   // storm waves (levels-spec.md 2.10; level 8 on): a lull, then a surge; factors on stormSpeed
   stormCycle: 20,       // seconds from the start of one lull to the start of the next

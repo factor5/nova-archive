@@ -5,7 +5,7 @@
    from level 7 the second worm has its own pair, deeper by worm2Deep, so the two are told apart by ear),
    the storm's wind and grit (grow as its edge gets near), and the start screen's wind and deep thrum.
    One-shots: footsteps, the worm hearing you, the worm diving and coming up, spice, water, the noise device (picked up, planted,
-   its thump, swallowed, running out), a near miss, the storm gathering and surging (level 8 on), thunder after its lightning, a rich spice patch appearing and its pieces (level 8 on), climbing onto a worm, its warning before it dives and getting off (level 10 on), a vision beginning (level 9 on; while it
+   its thump, swallowed), a near miss, the storm gathering and surging (level 8 on), thunder after its lightning, a rich spice patch appearing and its pieces (level 8 on), climbing onto a worm, its warning before it dives and getting off (level 10 on), a vision beginning (level 9 on; while it
    lasts a shimmering drone bends down with the slow motion and the worms and the wind dip), a level cleared, taken by the worm, lost in the storm. Levels: S in tuning.js.
    Phone speakers play little below about 150 Hz, so the low sounds carry their weight in the harmonics above that. */
 import {S} from './tuning.js';
@@ -154,12 +154,6 @@ export function sounds(a){
       });
       a.vibrate('device-swallowed',[60,40,60]);
     },
-    deviceEnds(){   // it runs out: two last, fainter knocks
-      a.play('device-ends',()=>{
-        a.tone({type:'sawtooth',f:140,f1:70,dur:0.12,gain:S.beatGain*0.5,lp:500});
-        a.tone({type:'sawtooth',f:120,f1:60,dur:0.12,gain:S.beatGain*0.25,lp:400,at:0.3});
-      });
-    },
     gust(gap){   // a surge gathers: the wind rises over the warning, louder the closer the front; a short pulse when you are near it
       const c=clamp(1-gap/400,0.3,1);
       a.play('storm-gathers',()=>{
@@ -300,7 +294,6 @@ export function sounds(a){
           case 'planted':one.plant();break;
           case 'deviceBeat':one.beat(dist(e,P),e.x-P.x);break;
           case 'deviceSwallowed':one.swallow();break;
-          case 'deviceEnded':if(e.by!=='swallowed')one.deviceEnds();break;   // as the KAPLAY game: no knocks after a swallow
           case 'stormGathers':one.gust(gap(e.y));break;
           case 'stormSurges':one.surge(gap(e.y));break;
           case 'visionStarted':one.vision();break;

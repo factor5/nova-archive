@@ -47,7 +47,7 @@ The water poured from a **flask**; a **worm** that reaches it is stuck there for
 _Avoid_: Trap, pool
 
 **Device**:
-A noise device lying among the rocks from level 7; planted, it beats for a few seconds and both **worms** go for it.
+A noise device lying among the rocks from level 7; planted, it beats until one of the **worms** eats it; they go for it and circle it first.
 _Avoid_: Thumper, beacon, decoy
 
 **Ride**:
