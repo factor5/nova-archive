@@ -252,7 +252,7 @@ Given(/^I am playing "Spice Run" fast with one spice per level, a still worm and
 Given(/^I am playing "Spice Run" fast from level (\d+) with a worm that comes straight for me$/, async ({ env }, n) => {
   await play(env, { level: Number(n), tuning: { hearAt: -1, stormSpeed: 0 } });
 });
-Given(/^I stand still until the run ends$/, async ({ env }) => { await phase(env, 'over', RUN); });
+Given(/^I stand still until the run ends$/, async ({ env }) => { await quick(env, () => phase(env, 'over', RUN)); });
 
 // ---------------------------------------------------------------- settings that reach the game
 Given(/^the game has the silent ring (on|off)$/, async ({ env }, v) => {
