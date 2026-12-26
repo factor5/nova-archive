@@ -233,6 +233,7 @@ export const C = {
     light: {r: 32, stops: [[0, 1], [0.25, 0.55], [0.55, 0.16], [1, 0]]},   // the soft light everything is made of: [at, alpha]
     stasisMix: 0.72,                 // how far its colours turn towards the stasis violet
     ship: {mix: 0.5, tone: 0.15},    // the thumb's lean towards the ship's glow, toned down this much
+    reach: 2.6,                      // how many widths from its middle a band is gone
     hot: 0.5,                        // a band's middle, mixed this far to white
     ring: {w: [7, 7], a: 0.17},      // the ring at joyR
     full: {w: [9, 8], a: 0.8, pow: 9, from: 0.97, ease: 12},   // the full speed glow: how narrow it is round the push direction (a
