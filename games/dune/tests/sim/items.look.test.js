@@ -1,7 +1,7 @@
 /* How the flask, the water and the device look as they come and go (README 10.14), logic only: the device's ring on its rock; what lies
    there glints and is picked up with a puff and a sparkle; pouring falls as drops; the damp patch stays under a stuck worm and goes as
    it breaks free; every thump sends out a ring and the stake sinks deeper; run out, it leaves a dent that goes; the phone turned; a new
-   level; reduced motion. Events reach the scenes a frame after the state they came with, so each run is followed both ways. No tuned
+   level; reduced motion. Events reach the scenes a frame after the state they came with, and are lost if you pause in between, so runs are followed all three ways. No tuned
    numbers, colours or timings. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,13 +11,14 @@ import {C as LOOK} from '../../tuning.js';
 import {S, T, SEEDS, calmRun, change, wormsAside, noRocks, playerAt, ticks, ticksFor, play} from './helpers.js';
 
 const fresh = () => itemLook(looks(5), LOOK);
-const LATE = [false, true];   // the events with their state, or a frame after it (as in the game)
+const LATE = [false, true];             // the events with their state, or a frame after it (as in the game)
+const WAYS = [...LATE, 'lost'];         // or never, as when you pause in between: how a thing ends must still show
 
 /* Follow a run from s, doing the action first (if any), tick by tick with the player still, until stop(state, look) or for some seconds. */
 function follow(k, s, {action, seconds = 3, still = false, late = false, stop = () => false, each = () => {}} = {}) {
   let waiting = [], out;
   const show = r => {
-    out = k.update(r.state, late ? waiting : r.events, still);
+    out = k.update(r.state, late === 'lost' ? [] : late ? waiting : r.events, still);
     waiting = r.events;
     each(out, r.state, r.events);
   };
@@ -96,11 +97,11 @@ test('the puddle dries, rippling now and then, and its damp patch fades out at t
 });
 
 test('a worm falls in: the damp patch stays under it while it is stuck, and fades once it breaks free', () => {
-  for (const late of LATE) {
+  for (const late of WAYS) {
     const k = fresh(), at = play(withWater(), {type: 'pour'}).state.puddle;
     let s = wormIn(follow(k, withWater(), {action: 'pour', seconds: 1}).s), stuck = 0, after = false;
     const end = follow(k, s, {seconds: T.wormStuck + LOOK.dampOut + 1, late, each: (l, st) => {
-      if (st.worms[0].stuck > 0) { stuck++; assert.ok(l.puddle, 'still there'); if (stuck > 1) assert.equal(l.puddle.phase, 'worm'); assert.deepEqual([l.puddle.x, l.puddle.y], [at.x, at.y]); }
+      if (st.worms[0].stuck > 0) { stuck++; assert.ok(l.puddle, 'still there'); assert.equal(l.puddle.phase, 'worm'); assert.deepEqual([l.puddle.x, l.puddle.y], [at.x, at.y]); }
       else if (stuck && l.puddle) after = l.puddle.phase === 'fading';
     }});
     assert.ok(stuck > 1 && after);
@@ -108,14 +109,16 @@ test('a worm falls in: the damp patch stays under it while it is stuck, and fade
   }
 });
 
-test('water poured under a worm, gone before it was ever drawn, still leaves its damp patch', () => {
+test('water poured under a worm, gone before it was ever drawn, still falls as drops and leaves its damp patch', () => {
   for (const late of LATE) {
     const k = fresh(), s = withWater();
     k.update(s, [], false);
     const a = play(s, {type: 'pour'}), b = ticks(wormIn(a.state), 1), events = [...a.events, ...b.events];
     assert.equal(b.state.puddle, null);
-    if (late) { k.update(b.state, [], false); assert.equal(k.update(ticks(b.state, 1).state, events, false).puddle.phase, 'worm'); }
-    else assert.equal(k.update(b.state, events, false).puddle.phase, 'worm');
+    if (late) k.update(b.state, [], false);
+    const out = k.update(late ? ticks(b.state, 1).state : b.state, events, false);
+    assert.deepEqual([out.puddle.phase, out.pours], ['worm', 1]);
+    assert.ok(kinds(out, 'drop') > 0);
   }
 });
 
@@ -140,11 +143,11 @@ test('its last thumps are weaker', () => {
 });
 
 test('run out, it sinks out of sight without ever blinking, leaves a dent, and that goes too', () => {
-  for (const late of LATE) {
+  for (const late of WAYS) {
     let dent = false;
     const {k} = follow(fresh(), withDevice(), {action: 'plant', seconds: T.deviceBeat + LOOK.sinkLast + LOOK.dentStay + LOOK.dentFade + 1, late, each: (l, s) => {
       if (s.beacon) return;
-      if (l.gone && l.gone.by === 'time' && !l.stake) dent = true;
+      if (l.gone && !l.stake) dent = true;
       if (!dent && s.device === null && s.t > 1 && !l.stake) assert.fail('neither the stake nor the dent shows');
     }});
     assert.ok(dent);
@@ -153,7 +156,7 @@ test('run out, it sinks out of sight without ever blinking, leaves a dent, and t
 });
 
 test('swallowed or taken by the storm it leaves no dent', () => {
-  for (const late of LATE) for (const by of ['swallowed', 'storm']) {
+  for (const late of WAYS) for (const by of ['swallowed', 'storm']) {
     const k = fresh(), {s} = follow(k, withDevice(), {action: 'plant', seconds: 1, late});
     const near = change(s, c => {
       if (by === 'storm') { c.storm = c.beacon.y + 1; c.player.y = c.h - T.playerR; }
@@ -161,7 +164,7 @@ test('swallowed or taken by the storm it leaves no dent', () => {
     }), r = ticks(near, 1);
     assert.equal(r.events.find(e => e.type === 'deviceEnded').by, by);
     k.update(r.state, late ? [] : r.events, false);
-    const out = k.update(ticks(r.state, 1).state, late ? r.events : [], false);
+    const out = k.update(ticks(r.state, 1).state, late === true ? r.events : [], false);
     assert.deepEqual([out.stake, out.gone], [null, null], by);
   }
 });
@@ -179,6 +182,10 @@ test('turning the phone moves the damp patch, the rings and the dent with the sa
   const b = l.update(turn(ended.s), [], false);
   near(b.gone, g.x * s.h / s.w, g.y * s.w / s.h);
   near(b.waves[0], g.x * s.h / s.w, g.y * s.w / s.h);
+  // turned between a thump and the frame its event comes: its ring still spreads from the device
+  const m = fresh(), beat = follow(m, withDevice(), {action: 'plant', seconds: 1, late: true, stop: (x, look) => look.thumps > 0}).s, now = turn(beat);
+  const ring = m.update(now, [{type: 'deviceBeat', x: beat.beacon.x, y: beat.beacon.y}], false).waves.at(-1);
+  near(ring, now.beacon.x, now.beacon.y);
   const next = l.update({...ended.s, level: 8}, [], false);
   assert.deepEqual([next.gone, next.stake, next.puddle, next.waves.length, next.bits.length], [null, null, null, 0, 0]);
 });

@@ -22,8 +22,8 @@ export const COL = {
   stoneLit: rgb(184, 180, 176), stone: rgb(128, 124, 122), stoneDark: rgb(62, 60, 64), stoneDeep: rgb(40, 36, 40),
   // the glints on the night sand (README 10.7, idea 87), brighter than the moonlight (moon, below)
   glint: rgb(230, 236, 255),
-  // water: a clear blue with a pale rim, bright against the sand by day and at night
-  water: rgb(58, 132, 200), waterHi: rgb(196, 230, 255),
+  // the water's pale blue: its light, its spray and rings, the flask's glow (its other colours are in ITEM below)
+  waterHi: rgb(196, 230, 255),
   // steel: the device's pale glow, its ring and its arc, and the sparks as a worm swallows it
   steel: rgb(214, 222, 236),
   // visions: an amber haze at the screen's edges; each worm's route in its own shade (gold, then rose), with a dark rim for the day sand
