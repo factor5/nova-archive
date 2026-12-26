@@ -37,6 +37,8 @@ export default {
   deviceR: 7,           // a worm that has done its laps swallows it once its head is within wormR + deviceR (picked up within pickup)
   deviceLaps: [2, 3],   // how many times a worm circles it before it eats it (a whole number in this range, picked for each worm)
   deviceCircle: 40,     // about how far round it the worms circle (smaller or larger, and off its middle, where a rock or an edge is in the way)
+  deviceCircleMin: 24,  // the smallest it may get there
+  circleFrom: 1.5,      // a worm starts its laps once it is within this many times the circle's radius of its middle
   circleSpeed: 1,       // how fast they circle, as a share of their hunting speed
   deviceEvery: 0.5,     // seconds between its thumps
   // storm waves (levels-spec.md 2.10; level 8 on): a lull, then a surge; factors on stormSpeed

@@ -152,7 +152,7 @@ test('swallowed or taken by the storm it is gone at once', () => {
     const k = fresh(), {s} = follow(k, withDevice(), {action: 'plant', seconds: 1, late});
     const near = change(s, c => {
       if (by === 'storm') { c.storm = c.beacon.y + 1; c.player.y = c.h - T.playerR; }
-      else { Object.assign(c.worms[0], {x: c.beacon.x, y: c.beacon.y, stuck: 0, dive: 'up', diveT: 1e9, circle: {turn: 1, left: 0}}); c.player.y = c.h - T.playerR; }
+      else { Object.assign(c.worms[0], {x: c.beacon.x, y: c.beacon.y, stuck: 0, dive: 'up', diveT: 1e9, laps: {turn: 1, left: 0}}); c.player.y = c.h - T.playerR; }
     }), r = ticks(near, 1);
     assert.equal(r.events.find(e => e.type === 'deviceEnded').by, by);
     k.update(r.state, late ? [] : r.events, false);

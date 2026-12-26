@@ -146,7 +146,7 @@ export function sounds(a){
         a.noise({filter:'bandpass',f:400,q:1.5,dur:0.08,gain:S.beatGain*0.6*c,pan});
       });
     },
-    swallow(){   // a worm reaches it: a deep growl over a crunch of metal
+    swallow(){   // a worm eats it, its laps done: a deep growl over a crunch of metal
       a.play('device-swallowed',()=>{
         a.tone({type:'sawtooth',f:110,f1:50,dur:0.9,gain:0.22,lp:800,lp1:200,attack:0.03});
         a.noise({filter:'highpass',f:2200,dur:0.1,gain:0.2,at:0.1});
