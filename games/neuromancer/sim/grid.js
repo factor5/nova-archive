@@ -1,15 +1,17 @@
-/* Icebreaker grid logic: pure functions, no drawing and no KAPLAY. Used by game.js and by the logic tests (GM-36, GM-37).
+/* Icebreaker grid logic: pure functions, part of the simulation (repo check DI-19). Used by sim/index.js, by game.js until the
+   Phaser build (README.md 10.8) and by the tests.
    A grid is n x n tiles. Each tile's lines are a bit mask of the sides it opens to: N=1, E=2, S=4, W=8.
    The entry point sits outside the left edge at row r0, the data core outside the right edge at row r1.
    Every grid is built from a solution path first (README.md 4.3): the path tiles are straights and bends that join the entry
    to the core; black ICE is never on the path, and a locked tile on the path is locked the right way round. */
+import {rng} from './rng.js';
+
 export const N=1,E=2,S=4,W=8;
 export const DIRS=[[N,-1,0],[E,0,1],[S,1,0],[W,0,-1]];   // bit, row step, column step
 const OPP={1:4,2:8,4:1,8:2};
 export const rot1=m=>((m<<1)|(m>>3))&15;                  // a quarter turn clockwise
 export const rotN=(m,q)=>{for(let i=0;i<(q&3);i++)m=rot1(m);return m};
 
-export function rng(seed){let a=seed>>>0;return ()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296}}
 /* Each grid of a run has its own random stream, so grid g is the same for a seed whatever happens in play. */
 export const gridSeed=(seed,g)=>(Math.imul((seed^0x9e3779b9)>>>0,0x85ebca6b)+Math.imul(g,0xc2b2ae35))>>>0;
 

@@ -233,7 +233,7 @@ Each game is a folder `games/<slug>/`:
 - Per game: a smoke check with a **fixed random seed** (loads, responds to input, a run can end) and tests for game logic that could break silently. The `@smoke` scenario is the proof that the real game still launches, since the shell plays only test games; repo check DI-20 fails when a game has none.
 - **No fixed waits:** steps wait for a game state (`window.__gameState()`) and set speed and seed with `window.__gameTest`, so a test is not a race against the worm on a slow machine (repo check `check_waits.py`).
 - **What gets an automated test:** the shell and wiring, and logic that could break silently. **Tuning values** (speeds, ranges, curves) get no tests: they change on purpose after playtests, and the author's playtests check them.
-- Scenario ids are unique across all feature files (repo check DI-16). Retired, never reused: GM-15, GM-17, GM-85 to GM-91 (*Slippage*), GM-93 to GM-100 (*Hold the Bleed*).
+- Scenario ids are unique across all feature files (repo check DI-16). Retired, never reused: GM-15, GM-17, GM-36 and GM-37 (*Icebreaker*, now Node tests), GM-85 to GM-91 (*Slippage*), GM-93 to GM-100 (*Hold the Bleed*).
 - CI runs one job per game (`tests / game-<slug>`), beside `tests / app` and `tests / shell`, behind one required check, `tests / gate`, so every scenario that runs gates merges.
 - Decided 2026-12-13: games stop sharing test state. Built: each game's own project and steps, CI per game, and the shell scenarios on test-only games (`tests/README.md`, "Separation between games").
 
