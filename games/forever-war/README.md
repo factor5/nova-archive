@@ -213,6 +213,37 @@ Built 2026-12-22, style A (hard metal). Record: `HISTORY.md` 4.17. Looks only: n
 - **Reduced motion:** no fragments or sparks; a lost pair's mount and a new pair show at once; the shimmer is still.
 - `scenes/armour.js` (the model and the drawing), drawn by `armourLooks()` in `scenes/field.js`; the plates and mounts are painted into the hull's texture (`paintHull`).
 
+### 4.18 The joystick's looks (decided 2026-12-26, variant B picked from the prototype, not built yet)
+Decided with the author on 2026-12-26, who asked for ideas after Spice Run's joystick of sand (`../dune/README.md` 10.13), then tried a prototype with three looks and each detail on or off: "I like the variant B, medium size, all other details ON." Looks only: the drag, the dead zone, the curve and the base following the thumb (4.2, 10.5) stay as they are. Until it is built, the joystick is two plain grey outlined circles.
+
+- **Thruster (105, variant B):** the thumb is a bead of the ship's own blue-white flame, with a soft flame running back to the joystick's centre that grows longer and brighter with speed. The ring is barely there. Soft gradients only, no outlines or hard edges.
+- **Landing rings (106):** two soft rings of light spread and fade where the thumb first touches.
+- **Full speed glow (107):** the ring lights up on the side the thumb pushes towards when the thumb reaches the edge.
+- **Violet in stasis (108):** in a stasis tour the joystick turns towards the stasis violet and its flicker freezes, as the sky does (4.9).
+- **Letting go (109):** the flame dies back to the centre and fades, instead of vanishing at once.
+- **Ship colour (110):** the thumb takes a faint tint from the ship's glow colour. On ships with an amber glow (the Dart) this leans towards the strikes' amber: look at it in the playtest.
+- **Size:** Normal, today's `joyR` 90. No size setting in this build (111 stays open in `IDEAS.md`).
+- **Not picked:** A, a collapsar (a ring of light round a dark well, a star as the thumb), and C, a gunmetal flight stick.
+- **Reduced motion** (as in the prototype): no landing rings, no flicker, and letting go is a plain fade.
+- **Long Tour's own code**, not shared with Spice Run: `scenes/hud.js` draws it from textures painted once, colours from `scenes/look.js`, numbers in `tuning.js`.
+- **Tests** (wiring only, `../README.md` 9.1): for example, a landing starts the rings once per touch, a stasis tour turns it violet, and none of the motion shows with reduced motion. Nothing on sizes, colours or timings.
+- **Build:** one pull request, all of the above. The author plays it.
+
+**First guesses from the prototype** (CSS pixels and seconds; checked by the author's playtests, not by tests). The prototype was throwaway and its code is not kept, so its numbers are here. `amt` is the move amount (0 to 1), `m` the thumb's distance from the centre (at most `joyR`), `full` the full speed level (0 to 1). "Added" means additive blending; `mix(a, b, f)` and `toned` are those of `scenes/look.js`.
+- **Colours:** main `SKY.thruster`, deep `SKY.flameDeep`; in stasis each is mixed 0.72 towards `C.stasisLine`.
+- **The soft light** used throughout, radius 32 at scale 1: alpha 1 at the centre, 0.55 at 0.25 of the radius, 0.16 at 0.55, 0 at the edge.
+- **A soft band** of width w round a radius: alpha falls off as `exp(-(d / w)^2)` at distance d from that radius, to nothing at 2.6 w.
+- **Ring:** a band round `joyR`, w 7, main colour, alpha 0.17.
+- **Full speed glow:** a band round `joyR`, w 9 inside and 8 outside, white-blue at its middle (main mixed 0.5 to white) to the main colour, alpha 0.8, kept by angle as `((1 + cos a) / 2)^9` from the push direction; added at alpha `full`. `full` goes to 1 from 0.97 of `joyR` and back below it, easing at 12 per second.
+- **Centre:** a deep soft light, scale 0.55, alpha 0.4, added.
+- **Flame:** a soft light every 4 px from the thumb to the centre, all added; u runs from 0 at the thumb to 1 at the tail. Place `m (1 - u flick)`; scale `(0.4 + 0.2 amt) (1 - u)^0.7 + 0.12`; alpha `(0.08 + 0.09 amt) (1 - 0.55 u)`; main colour for u below 0.45, then deep. For u below 0.6 a white one on top at half the scale, alpha `0.07 amt (1 - u / 0.6)`. Flicker: `flick = 1 - 0.07 (1 + sin(23 t) sin(9.7 t))`.
+- **Thumb:** a deep soft light, scale `1.1 + 0.25 amt`, alpha `0.45 + 0.4 amt`, added; over it a bead of radius 17, white at the centre, main mixed 0.7 to white at 0.35 (alpha 0.9), main at 0.7 (alpha 0.4), clear at the edge, scale `0.9 + 0.2 amt`, alpha 0.92.
+- **Ship colour:** on the thumb's light and bead only, their colours mixed 0.5 towards `toned(glowOf(ship), 0.15)`.
+- **Landing rings:** over 0.7 s, the second starting at 0.25 of it; each a band round radius 56, w 8 inside and 5 outside, `SKY.collapsarHot` (white-blue at its middle), alpha 0.7; with its own progress f, scale `0.22 + (1 - (1 - f)^2)`, alpha `0.8 (1 - f)`, added.
+- **Letting go:** over 0.26 s with progress p, the thumb's distance is `m (1 - p)^2` and everything's alpha is `1 - p`.
+
+**For the build to settle:** what a joystick that lets go because the jump card appears does (the joystick is drawn only while a tour is fought), and a cheap way to draw the flame, about 23 added lights at full drag.
+
 ## 5. Decorative frame
 `frame.css` and `frame.js`, loaded only when the game opens. CSS and inline SVG only.
 - Palette: gunmetal grey, amber, off-white.
