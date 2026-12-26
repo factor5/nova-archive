@@ -387,10 +387,13 @@ Feature: Spice Run (Dune)
   Scenario: The card before level 6 names the water and the sharper hearing, and both start in level 6
     Given I am playing "Spice Run" fast from level 5 with one spice per level
     Then level 5 has no water and the usual hearing
+    And the HUD shows the level and its spice
     When I collect spice until the level is cleared
     Then the vision card names "A flask of water; the worm listens closer"
     When I tap the vision card until it goes
     Then level 6 has a flask of water on the sand and the sharper hearing
+    And the HUD shows the level and its spice
+    And the hearing mark on the noise meter has moved down
 
   @GM-59
   Scenario: I pick up the flask and pour it; a worm that reaches the puddle is stuck there and cannot take me
@@ -598,6 +601,7 @@ Feature: Spice Run (Dune)
     Then no Ride button shows
     When I stand still until the worm reaches the puddle
     Then a Ride button shows
+    And it shows its word and pulses
     When I tap the "ride" button
     Then I ride the worm that was stuck, on its head
     And the sound log includes "ride, vibrate:ride"
@@ -653,6 +657,49 @@ Feature: Spice Run (Dune)
     Then the Settings panes are stacked with Done below them
     And the game panel stays on the screen and scrolls to Done
 
+  @GM-154
+  Scenario: While the worm hears me the noise meter glows hot and its bars ripple, and a ripple goes out where my thumb landed
+    Given motion is allowed
+    And I am playing "Spice Run" fast from level 1 with two spices per level and still worms that hear me
+    When I drag far to the left on the play area and hold
+    Then the noise meter glows hot and its bars ripple
+    And one ripple went out where my thumb landed
+    When I let go and wait until I am silent
+    Then the noise meter has cooled
+
+  @GM-155
+  Scenario: With reduced motion the noise meter still glows hot, but nothing on the HUD ripples or shimmers
+    Given the device prefers reduced motion
+    And my best score in Spice Run is 1
+    And I am playing "Spice Run" fast from level 1 with three spices per level and still worms that hear me
+    When I drag far to the left on the play area and hold
+    Then the noise meter glows hot and its bars stand still
+    When I let go and wait until I am silent
+    And I gather 2 spices
+    Then no ripple or gold shimmer has shown
+
+  @GM-156
+  Scenario: A gold shimmer crosses the spice count once, as I pass my best score
+    Given motion is allowed
+    And my best score in Spice Run is 1
+    And I am playing "Spice Run" fast from level 1 with four spices per level and still worms that hear me
+    When I gather 1 spice
+    Then the gold shimmer has crossed the count 0 times
+    When I gather 1 spice
+    Then the gold shimmer has crossed the count 1 time
+    When I gather 1 spice
+    Then the gold shimmer has crossed the count 1 time
+
+  @GM-157
+  Scenario: A button shows its word the first time it appears in a run, and only its picture after that
+    Given I am playing "Spice Run" fast from level 6 with one spice per level and still worms that hear me
+    When I walk to the flask
+    Then the "water" button shows its word
+    When I collect spice until the level is cleared
+    And I tap the vision card until it goes
+    And I walk to the flask
+    Then the "water" button shows only its picture
+
   @GM-14 @manual
   Scenario: Playtest on the phone (Motorola Edge 30)
     Given the installed app with games (beta) switched on
@@ -665,6 +712,7 @@ Feature: Spice Run (Dune)
     And at night the player, the spice and the noise meter are easy to read, and the worm is harder to see but still noticeable
     And the figure in the stillsuit reads clearly by day and at night, front, side and back, it turns and changes pose smoothly, its steps, footprints and puffs show how fast I move, its crouch shows that I am silent, and it plays as smoothly as before
     And the rock frame round the play area looks natural and soft by day, at night and near the storm, its sand and shade never hide anything I need, its drifting sand and turning stars never pull my eye from the worm, and turning the phone or starting a level never stutters
+    And the noise meter, the level and the count are easy to read at a glance by day, at night and under the storm, the smaller buttons are easy to hit and their pictures clear without a word, the hearing mark and the hot glow explain themselves, and nothing on the HUD pulls my eye from the worm
     And rocks are easy to tell from the sand by day and at night, and it is clear that the worm cannot reach me on them
     And from level 3 I can follow the worm under the sand (the small wave above it and its rumble), and the ring warns me in time before it comes up
     And from level 5 the hunting worm feels faster, hard but still fair

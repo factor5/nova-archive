@@ -76,8 +76,11 @@ export const C={
   // the panels (README 10.12): their pictures' pixels for each CSS pixel at most (the big sheet and the drift, the small pieces), and how
   // long they may paint in one frame (milliseconds): in play, ahead while a panel shows, and while the panel shown still waits for its own
   sheetRes:1.5, pieceRes:2, panelPaint:[3, 10, 24],
+  // the HUD (README 10.13), first guesses from the prototype, in seconds: the meter glowing hot and cooling again, the line under it
+  // fading to new words, the gold shimmer crossing the count as you pass your best, the ripple where the thumb lands
+  meterHot:[0.17, 0.33], wordsFade:0.35, shimmerLast:1.1, joyRipple:0.7,
   // buttons on screen for the water, the device, Ride and Dismount (levels-spec.md 2.11), radius in CSS pixels
-  btnR:28, btnGap:14,   // btnGap: CSS pixels between the buttons, and from the screen's right and bottom edges
+  btnR:19, btnGap:14,   // btnGap: CSS pixels between the buttons, and from the screen's right and bottom edges
   // joystick, in CSS pixels: full speed at joyR; nothing within joyDead; joyCurve > 1 gives more room for slow, quiet walking
   joyR:110, joyDead:8, joyCurve:1.6
 };

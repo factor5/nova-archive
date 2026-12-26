@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as W from '../../scenes/text.js';
-import {status} from '../../scenes/hud.js';
+import {status} from '../../scenes/hudlook.js';
 import {buttonsFor} from '../../game.js';
 import {S, T, calmRun, change} from './helpers.js';
 

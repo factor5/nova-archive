@@ -41,8 +41,8 @@ export const detail = (level, t, near) => `Reached level ${level} · ${clock(t)}
 /* The run record above that line, a row of diamonds, in words. */
 export const cleared = n => `Levels cleared in this run: ${n}`;
 
-/* The HUD: the level and its spice (top right), and under the noise meter what the worm is doing. */
-export const levelLine = (level, got, target) => `Level ${level} · ${got}/${target}`;
+/* The HUD: the level's spice (top right, beside the level's number in its ring), and under the noise meter what the worm is doing. */
+export const spiceCount = (got, target) => `${got}/${target}`;
 export const STATUS = {
   riding: 'Riding the worm',
   rideEnding: 'The worm is about to dive',
@@ -54,7 +54,7 @@ export const STATUS = {
   quiet: 'noise',
 };
 
-/* The buttons' labels (levels-spec.md 2.11 and 2.13), by button id. */
+/* The buttons' labels (levels-spec.md 2.11 and 2.13), by button id; each shows only the first time its button appears in a run. */
 export const BUTTONS = {water: 'Pour', device: 'Plant', ride: 'Ride', dismount: 'Dismount'};
 // the Start at level stepper's arrows in Settings (startrow.js): their accessible names
 export const STEPPER = {prev: 'Previous level', next: 'Next level'};

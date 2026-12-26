@@ -39,7 +39,7 @@ export function buttonsFor(s, w, h, r, side = 'left', gap = LOOK.btnGap) {
   return ids.map((id, i) => ({id, x: side === 'right' ? w - x(i) : x(i), y: h - gap - r, r}));
 }
 
-export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMotion, audio, settings = {}, onScore, onGameOver, test = {}}) {
+export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMotion, audio, settings = {}, best = 0, onScore, onGameOver, test = {}}) {
   const dpr = () => Math.min(2, window.devicePixelRatio || 1);
   // the play area in world units: its shorter side is always 360, the same box the world's camera shows
   const area = () => {
@@ -76,6 +76,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
   const card = createCard(layer, {onGoOn: () => { if (playing && S.canDo(s, {type: 'goOn'})) send({type: 'goOn'}); }});
   const view = {
     seed, reducedMotion, mark, ring, joyR: input0.joyR, dpr,
+    best: settings.start > 1 ? 0 : best,   // the best score to pass in this run (a test run keeps none, so it has none to pass)
     get: () => s,
     storm: storm.update(s),
     events: [],     // each frame's events, in order, for the world (near-miss sprays, the game-over shake); it takes them
@@ -83,6 +84,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
     light: null,    // the light itself, from the world (the frame around the play area follows it)
     look: null,     // the player's look, from the world: {facing (radians), steps (footprints laid this run), crouched, lines (a ride's: null or {pulled: left, right or null})}, for the tests
     counter: {x: 0, y: 0, oneLeft: false},   // from the HUD: where its spice counter is (CSS pixels), for the grains flying to it, and whether it shows one left to gather
+    hud: null,      // from the HUD: what it shows, for the tests (section 8 of the README)
     fit: cam => fit(cam),
     buttons,
     joystick: () => (playing ? input.joystick() : null),
@@ -148,14 +150,14 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMo
       if (p === 'over') input.release();
     },
     /* For the tests (README 12.7): the simulation's state, the queries the steps read under their names, the buttons and the view
-       in CSS pixels, the run's input and drawing options, the player's look from the world (its facing, footprints, crouch and hook lines), the HUD's counter and what the frame shows. */
+       in CSS pixels, the run's input and drawing options, the player's look from the world (its facing, footprints, crouch and hook lines), the HUD's counter, what the HUD shows and what the frame shows. */
     state: () => ({
       ...s,
       onRock: S.onRock(s), hearAt: S.hearAt(s), target: S.target(s), nearRange: S.nearRange(s), canRide: S.canRide(s),
       wavePhase: S.wavePhase(s), timeScale: S.timeScale(s), visionDepth: S.visionDepth(s),
       night: S.night(s), faster: S.faster(s), sharper: S.sharper(s), hasTwo: S.hasTwo(s), hasWaves: S.hasWaves(s),
       hasVisions: S.hasVisions(s), huntsLonger: S.huntsLonger(s), hasRide: S.hasRide(s),
-      buttons: buttons(), view: viewSize(), options: {ring, mark, side, joyR: input0.joyR}, look: view.look, counter: view.counter, frame: frame.state(),
+      buttons: buttons(), view: viewSize(), options: {ring, mark, side, joyR: input0.joyR}, look: view.look, counter: view.counter, hud: view.hud, frame: frame.state(),
     }),
     destroy() {
       input.destroy();
