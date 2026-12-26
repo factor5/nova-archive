@@ -37,6 +37,7 @@ Every idea for Long Tour that is not built yet, and those that are, in one place
 | R (101 to 103), score and the long run | 101 postponed; 102 and 103 open candidates |
 | **Controls** | |
 | S (96), keyboard | Postponed |
+| U (105 to 111), joystick | 105 to 110 decided 2026-12-26, variant B (4.18), not built yet; 111 open |
 | **Sound** | |
 | T (104), sound | Open candidate |
 
@@ -193,6 +194,15 @@ The other ways, besides strikes, to make standing still score worse (strikes Q&A
 
 ### S. Keyboard
 96. **POSTPONED** **S** Read the movement keys by position (`e.code`), so WASD also works on keyboard layouts other than US English.
+
+### U. Joystick
+105. **DECIDED** **M** The joystick as a thruster: a bead of the ship's flame for the thumb, a soft flame back to the centre that grows with speed, a barely visible ring.
+106. **DECIDED** **S** Soft rings of light where the thumb first lands.
+107. **DECIDED** **S** The ring lights up at full speed, on the side pushed towards.
+108. **DECIDED** **S** The joystick turns violet and its flicker freezes in a stasis tour.
+109. **DECIDED** **S** Letting go: the flame dies back to the centre instead of vanishing.
+110. **DECIDED** **S** The thumb takes a faint tint from the ship.
+111. **S** A Joystick size setting (Small, Normal, Large), as in Spice Run. The author picked Normal for the build of 105 to 110.
 
 ## Sound
 
