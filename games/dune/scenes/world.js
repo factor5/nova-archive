@@ -2,7 +2,7 @@
    the water and the device (items.js), the worms (their bodies sunk in the sand, rings and the hunting mark), near-miss sprays, a vision's routes,
    the player and the storm.
    It only draws: the state comes from the glue (view.get()), and nothing here works out a rule; drawn rule numbers (the worm's size,
-   the puddle and device radii, the sink and warning-ring times) come from the state's tuning, look numbers from tuning.js. The camera
+   the puddle's radius, the sink and warning-ring times) come from the state's tuning, look numbers from tuning.js. The camera
    shows the world with its shorter side 360 units (the engine's fit()); lines and sizes are in world units, as in the KAPLAY game.
    Look state lives here, never in the simulation: the light (night's fade and the ripples' drift, light.js) and the level's sand
    texture with its details and its moonlight (sand.js), the rocks' painted images (rocks.js), the worms' looks (worm.js: their trails, mouths, coils, arches,

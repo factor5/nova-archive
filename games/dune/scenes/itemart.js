@@ -16,7 +16,7 @@ export const WET = 1.3;     // a puddle's cell reaches this many of its radii
 
 /* The thump's ring in STEPS pictures, from radius R0 to R1, each showing SPAN units each way. */
 const STEPS = 16, R0 = 7, R1 = 50;
-export const SPAN = 60;
+const SPAN = 60;
 const radius = i => R0 + (R1 - R0) * i / (STEPS - 1);
 /* The picture for a ring f of its way out (0 to 1), and the size it is shown at (from its middle to its edge). */
 export function ringStep(f) {
