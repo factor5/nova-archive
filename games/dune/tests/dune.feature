@@ -397,16 +397,19 @@ Feature: Spice Run (Dune)
 
   @GM-59
   Scenario: I pick up the flask and pour it; a worm that reaches the puddle is stuck there and cannot take me
-    Given I am playing "Spice Run" fast from level 6 with a slow worm that always hears me and never dives
+    Given motion is allowed
+    And I am playing "Spice Run" fast from level 6 with a slow worm that always hears me and never dives
     When I walk to the flask
     Then I carry the water
     When I tap the play area
     Then I still carry the water
     When I tap the "water" button
     Then a puddle lies where I stand and I no longer carry the water
+    And the water is drawn falling as drops into its puddle
     When I stand still until the worm reaches the puddle
     Then the worm is stuck at the puddle, above the sand, and I am still alive
     And the stuck worm is drawn coiled
+    And the damp patch is drawn under it
 
   @GM-60
   Scenario: The card before level 7 names the second worm and the device, and in level 7 a second worm surfaces a while in, away from me and from the first
@@ -440,13 +443,29 @@ Feature: Spice Run (Dune)
 
   @GM-65
   Scenario: When the device runs out, both worms go back to hunting me by my noise
-    Given I am playing "Spice Run" fast from level 7 with still worms that always hear me and a second worm that comes soon and a device that beats briefly
+    Given motion is allowed
+    And I am playing "Spice Run" fast from level 7 with still worms that always hear me and a second worm that comes soon and a device that beats briefly
+    Then a soft ring spreads from the device on its rock
     When I pick up the device among the rocks
     And I step off the rock and press "E"
     Then the device beats where I stood and I no longer carry it
     And both worms go for the device
+    And each thump sends out a ring in the sand, with the device hammering and sinking deeper
     When I wait for the device to run out
     Then both worms hunt me by my noise again
+    And the device has left a dent in the sand
+
+  @GM-158
+  Scenario: With reduced motion the device neither hammers nor throws up sand, but each thump still sends out its ring
+    Given the device prefers reduced motion
+    And I am playing "Spice Run" fast from level 7 with still worms that always hear me and a second worm that comes soon and a device that beats briefly
+    Then the ring round the device on its rock stands still
+    When I pick up the device among the rocks
+    And I step off the rock and press "E"
+    Then the device beats where I stood and I no longer carry it
+    And each thump sends out a ring in the sand, with the device standing still and nothing thrown up
+    When I wait for the device to run out
+    Then the device has left a dent in the sand
 
   @GM-62
   Scenario: With the playtest tools on, a run can start at a later level, and such a test run saves no best score
@@ -717,6 +736,7 @@ Feature: Spice Run (Dune)
     And from level 3 I can follow the worm under the sand (the small wave above it and its rumble), and the ring warns me in time before it comes up
     And from level 5 the hunting worm feels faster, hard but still fair
     And from level 6 the flask is easy to spot by day and at night, a tap pours it without moving me, and a worm stuck in the puddle is clear to see and hear
+    And the flask, the water and the device look natural and soft by day, at night and near the storm, the device is easy to spot on its rock, the damp patch shows where the water still works, and the device's rings and the time it has left are clear and never look like a worm's
     And from level 7 I can tell the two worms apart by ear (the second deeper), and two worms are hard but still fair
     And from level 8 I notice every storm surge coming, by the wind and by the front, in time to step back, and the waves are hard but still fair
     And the worm looks half buried in the sand, not lying on top of it, on every level's sand and at night, and its head and rings are still easy to follow

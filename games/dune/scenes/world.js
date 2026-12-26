@@ -1,5 +1,5 @@
-/* Spice Run: the world, as a Phaser scene (README 12.6): the sand in the light (light.js, sand.js), rocks, spice and the rich patch (spice.js), the water,
-   the device, the worms (their bodies sunk in the sand, rings and the hunting mark), near-miss sprays, a vision's routes,
+/* Spice Run: the world, as a Phaser scene (README 12.6): the sand in the light (light.js, sand.js), rocks, spice and the rich patch (spice.js), the flask,
+   the water and the device (items.js), the worms (their bodies sunk in the sand, rings and the hunting mark), near-miss sprays, a vision's routes,
    the player and the storm.
    It only draws: the state comes from the glue (view.get()), and nothing here works out a rule; drawn rule numbers (the worm's size,
    the puddle and device radii, the sink and warning-ring times) come from the state's tuning, look numbers from tuning.js. The camera
@@ -12,13 +12,14 @@
    (grains.js), and what flies as spice comes and goes is in spice.js (README 10.9); how the storm moves comes from the glue (view.storm, ../storm.js). */
 import * as S from '../sim/index.js';
 import {C as LOOK} from '../tuning.js';
-import {COL, mix, looks, circle, line, drawFlask, drawDevice} from './look.js';
+import {COL, mix, looks, circle, line} from './look.js';
 import {lightLook, lightOn, shadowAt} from './light.js';
 import {sandDetails, sandGlints, paintSand, paintRipples, RIPPLE} from './sand.js';
 import {paintRock, ROCK_BOX} from './rocks.js';
 import {stormShade, stormBand} from './band.js';
 import {blownLook, drawGrains, drawSwirls, drawDevils} from './grains.js';
 import {spiceLook, spiceSeen, spiceTextures, drawSpice, drawAir, drawFly, SPICE_IMAGES} from './spice.js';
+import {itemLook, itemsSeen, itemLayers} from './items.js';
 import {walker, track, stand, stepPhase, pulled, drawPrints, drawPuffs, drawLines} from './figure.js';
 import {poseOf, stepsAhead, pictures, BOX as FIG_BOX, FOOT} from './stillsuit.js';
 import {wormLook, trackWorm, surfaced, swallowed, stepBits, drawGround, drawBody, drawRise, drawRings, drawHead, drawBits, backAt, hookSides, wormSeen,
@@ -68,7 +69,9 @@ export function worldScene(Phaser, view) {
       const spicePool = (n, blend) => imagePool(this, n, {...SPICE_IMAGES, blend}), {NORMAL, ADD} = Phaser.BlendModes;
       this.spice = spiceLook(looks(view.seed ^ 0x5bd1e995), LOOK);
       this.spicePools = {under: spicePool(24, NORMAL), warm: spicePool(24, ADD), dust: spicePool(24, NORMAL), shine: spicePool(24, ADD)};
-      this.g = this.add.graphics();
+      // the flask, the water and the device (items.js, README 10.14)
+      this.items = itemLook(looks(view.seed ^ 0x77aa11), LOOK);
+      this.itemLayers = itemLayers(this, LOOK);
       this.air = spicePool(480, NORMAL);
       // the worms (README 10.6), as images of soft painted textures from two pools made here, so they keep their place: one under
       // the heads (what lies on the sand, the bodies, the rings, coming up) and one over (the heads, the flying bits); the hunting mark
@@ -88,6 +91,7 @@ export function worldScene(Phaser, view) {
       this.linesBehind = this.add.graphics();
       this.fig = this.add.image(0, 0, '__WHITE').setOrigin(0.5, FOOT).setVisible(false);
       this.linesBefore = this.add.graphics();
+      this.itemLayers.over();
       // the wind and the storm over all of it: the dust devils, the storm's band (its veil, then its puffs), and over the band the
       // blown grains and the swirls where it takes something
       this.blown = blownLook(looks(view.seed ^ 0x1f83d9ab), LOOK);
@@ -159,8 +163,7 @@ export function worldScene(Phaser, view) {
     }
 
     update() {
-      const s = view.get(), C = s.tuning, g = this.g, t = s.t, rm = view.reducedMotion;
-      g.clear();
+      const s = view.get(), C = s.tuning, t = s.t, rm = view.reducedMotion;
       this.prints.clear();
       this.mid.clear();
       this.over.clear();
@@ -191,33 +194,10 @@ export function worldScene(Phaser, view) {
       const perPx = s.w / (this.scale.width / view.dpr());   // units of the field a CSS pixel, in which the HUD says where its counter is
       drawFly(this.fly, sp, t, {x: view.counter.x * perPx, y: view.counter.y * perPx});
       for (const p of pools) p.end();
-      this.drawSunk(g, s, blown.sunk);
-      // water: the puddle (a dark wet patch with a blue sheen that fades as it dries) and the flask on the sand
-      if (s.puddle) {
-        const pd = s.puddle, left = Math.min(1, pd.t / 3), ph = (t * 0.8) % 1;
-        circle(g, pd.x, pd.y, C.puddleR, {fill: COL.wet, op: 0.45 * left});
-        circle(g, pd.x, pd.y, C.puddleR * 0.8, {fill: COL.water, line: COL.waterHi, lw: 2, op: 0.55 * left});
-        circle(g, pd.x, pd.y, C.puddleR * (0.3 + 0.4 * ph), {line: COL.waterHi, lw: 1.5, op: 0.6 * left * (1 - ph)});
-      }
-      if (s.flask) drawFlask(g, s.flask.x, s.flask.y, LOOK.flaskR, 1 + 0.12 * Math.sin(t * 4));
-      // the device on its rock: a steel ring pulses out from it, so it stands out against the stone by day and at night
-      if (s.device) {
-        const ph = (t * 0.8) % 1;
-        circle(g, s.device.x, s.device.y, C.deviceR * (1.6 + 1.6 * ph), {line: COL.steel, lw: 2, op: 0.9 * (1 - ph)});
-        drawDevice(g, s.device.x, s.device.y, C.deviceR, 1 + 0.12 * Math.sin(t * 4 + 1));
-      }
-      // the planted device: a ring goes out on every thump, and an arc around it shrinks with the time it still beats
-      if (s.beacon) {
-        const b = s.beacon, ph = 1 - Math.max(0, b.beat) / C.deviceEvery, left = Math.max(0, b.t / C.deviceBeat);
-        circle(g, b.x, b.y, C.deviceR + 4 + ph * 34, {line: ringCol, lw: 3, op: 0.85 * (1 - ph)});
-        if (left > 0) {
-          g.lineStyle(2.5, COL.steel, 0.9);
-          g.beginPath();
-          g.arc(b.x, b.y, C.deviceR + 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left, false);
-          g.strokePath();
-        }
-        drawDevice(g, b.x, b.y, C.deviceR, rm ? 1 : 1 + 0.25 * (1 - ph));
-      }
+      // the flask, the water and the device, and what the storm took of them (items.js)
+      const items = this.items.update(s, view.events, rm);
+      view.look.items = itemsSeen(items);
+      this.itemLayers.draw(items, s, li, blown.sunk, rm);
       // the worms: first what lies on the sand under all of them, then each worm, then their flying bits
       this.wormEvents(s);
       const dtBits = this.bitsT === null || t < this.bitsT ? 0 : t - this.bitsT;
@@ -377,18 +357,6 @@ export function worldScene(Phaser, view) {
       }
       drawLines(Math.sin(k.a) < 0 ? this.linesBehind : this.linesBefore, this.wormHi, hands, hooks, k.steer, li);
       view.look.lines = {pulled: pulled(k)};
-    }
-
-    /* The flask and the device the storm took (97), shrinking as they go under (spice: spice.js); the swirl over them is drawn above
-       the band (grains.js). */
-    drawSunk(g, s, sunk) {
-      const C = s.tuning;
-      for (const p of sunk) {
-        const k = 1 - Math.min(1, (s.t - p.t0) / LOOK.buryLast);
-        if (k < 0.05) continue;
-        if (p.kind === 'flask') drawFlask(g, p.x, p.y, LOOK.flaskR * k);
-        else if (p.kind === 'device') drawDevice(g, p.x, p.y, C.deviceR * k);
-      }
     }
 
     /* A worm (README 10.6): its body sunk in the sand (10.8), then the soft rings round its head (one slow ring while it roams, three faster ones
