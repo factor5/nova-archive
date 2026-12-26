@@ -38,7 +38,7 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 | O (91 to 97), the storm | All picked 2026-12-24 (`README.md` 10.7), layered dust (style A of the prototype); built 2026-12-24 (build 3) |
 | P (98 to 104), spice and rich patches | All picked 2026-12-24, with 89 and 124 (`README.md` 10.9): loose dust in rose gold, picked from the prototype; built 2026-12-24 |
 | Q (105 to 109), rocks | 105 to 107 picked 2026-12-24 with M, N and O (`README.md` 10.7), sandstone ledges (style B of the prototype); 108 and 109 not picked yet |
-| R (110 to 115), water and the device | Picked 2026-12-26 (`README.md` 10.14), 113 in part; the style waits for a prototype; not built yet |
+| R (110 to 115), water and the device | Picked 2026-12-26 (`README.md` 10.14), 113 in part; style B of the prototype (worn and dusty), with a soft ring round the device on its rock; not built yet |
 | S (116 to 120), visions | Not picked yet |
 | T (121 to 125), riding | 124 built 2026-12-24 with group P (`README.md` 10.9); 121 built 2026-12-25 as part of 151 (`README.md` 10.10); the others not picked yet |
 | U (126 to 131), the vision card | Not picked yet |
@@ -213,7 +213,7 @@ Decided with 89 (group N) and 124 (group T) on 2026-12-24 (`README.md` 10.9): lo
 109. **S** A worm circling a rock leaves a curved furrow round it.
 
 ### R. Water and the device
-Decided 2026-12-26 (`README.md` 10.14): looks only.
+Decided 2026-12-26 (`README.md` 10.14): looks only, worn and dusty (style B of the prototype).
 
 110. **PICKED** **S** The flask with a cork and a strap, lying on its side, with a small glint.
 111. **PICKED** **S** Pouring: a splash of drops that land and spread into the puddle, instead of the puddle just appearing.

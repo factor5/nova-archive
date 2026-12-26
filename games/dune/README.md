@@ -569,14 +569,19 @@ Decided 2026-12-25 in the author's Q&A ("yes all", then "yes to all your recomme
 - **Tests (wiring, never values):** the hot glow comes on while the worm hears you; the hearing mark moves when the worm listens closer; the level and the count follow the run; the Ride button glows only while you can ride; a button's label shows the first time it appears in a run and not again; the shimmer plays once when you pass your best; with reduced motion nothing pulses or ripples.
 
 ### 10.14 Water and the device (group R: ideas 110 to 115)
-Decided 2026-12-26 in the author's Q&A ("all yes", twice, then the summary confirmed); the style is still to be picked from a prototype; not built yet. Looks only: no change to rules, sizes, times or sounds, nor to the buttons, the sparks as a worm swallows the device (74) or the swirl as the storm takes something (97).
+Decided 2026-12-26 in the author's Q&A ("all yes", twice, then the summary confirmed); the style picked the same day from a prototype: **B, worn and dusty, with the soft ring on the rock**; not built yet. Looks only: no change to rules, sizes, times or sounds, nor to the buttons, the sparks as a worm swallows the device (74) or the swirl as the storm takes something (97).
 
 **Why:** the flask, the device, the puddle and the device's rings are still flat, outlined shapes from before the looks of 10.5 to 10.13.
+
+**The style (B of the prototype):** the author: "i like the B style, keep the ring on the rock".
+- **Flask:** dull blue glass under a little dust, a wide scuffed leather strap round it, its loose end on the sand, and sand drifted against its lower side.
+- **Device:** a rusty iron stake standing on its rock, leaning a little (nearly upright once planted), with a dull, dented steel cap that rides on a thin rod, so the cap rises and falls as it hammers; dust on the cap and sand drifted round its foot.
+- **The ring on the rock:** one soft, pale ring spreads slowly from the device while it lies there, by day and at night; with reduced motion it stands still. Seen at night the stake and the rock are both blue-grey, which is what the ring is for.
 
 **On the ground**
 - **Flask (110):** a small blue glass flask with a cork and a strap, lying on its side, matching the picture on the Pour button. Not a leather water skin or a metal canteen.
 - **Device (113, in part):** a tall stake with the same flat steel cap as the picture on the Plant button. Not a ringed head: what you pick up looks like what you press.
-- **Finding them:** the discs that swell and shrink and the hard steel ring go. Each has a soft shadow, a faint pale glow and a glint now and then, as spice has. If the prototype shows that the device gets lost on its rock at night, it keeps one soft ring.
+- **Finding them:** the discs that swell and shrink and the hard steel ring go. Each has a soft shadow, a faint pale glow and a glint now and then, as spice has. The device also keeps one soft ring on its rock (the author's pick, above).
 - **At night:** both darken with the sand, with a pale moonlit edge, as the player and the rocks do; the faint glow stays.
 - **Pickup:** a short sparkle and a small puff of sand where it lay. It does not fly to its button.
 
@@ -593,10 +598,10 @@ Decided 2026-12-26 in the author's Q&A ("all yes", twice, then the summary confi
 **Reduced motion:** no drops, glints, puffs, ripples or hammering; the puddle appears whole and the stake sinks in steps. The arc and one plain soft ring for each thump stay, since they say that it still beats.
 
 **Order of work**
-1. **Prototype**, on its own branch, never merged: the real game by day, at night, under the storm and on rock, with two styles of the pair (A: clean and smooth, close to the buttons' pictures; B: worn, with a scratched strap, dull steel and more sand drifted over them) and a switch for the device's soft ring. The author picks the style and whether the ring stays.
-2. **Build:** one pull request with all of it, after the pick is recorded here.
+1. **Prototype (done, round 1, 2026-12-26):** branch `prototype/spice-run-water-device`, `prototype-water/index.html` (built by `prototype-water/build.mjs`; the looks themselves are `prototype-water/look.js`), never merged: the real game by day, at night, under the storm and on rock, with two styles of the pair (A: clean and smooth, close to the buttons' pictures; B: worn, with a scratched strap, dull steel and more sand drifted over them) and a switch for the device's soft ring. Picked: B, and the ring stays. The water, the thumps' rings and the dent were the same in both styles. In the real game water comes at level 6 and the device at level 7, and every level from 4 on is at night, so the night look is the one that counts; the day look shows only as a level starts.
+2. **Build:** one pull request with all of it, in style B.
 
-**Tests (wiring, never values):** what shows and when, for example the damp patch under a stuck worm, a ring for each thump, the dent after the device runs out, and with reduced motion no drops, puffs, ripples or hammering.
+**Tests (wiring, never values):** what shows and when, for example the soft ring while the device lies on its rock, the damp patch under a stuck worm, a ring for each thump, the dent after the device runs out, and with reduced motion no drops, puffs, ripples or hammering.
 
 ## 11. Settings
 Part of the Settings panel all games share (main spec 4.8). Normal is the approved tuning; Hard is still a first guess.
