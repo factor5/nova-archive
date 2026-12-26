@@ -1,0 +1,215 @@
+/* Icebreaker: the rules (README sections 4 and 10). Plain JavaScript, no Phaser, page, clock, timer or unseeded randomness
+   (repo check DI-19).
+
+   newRun(seed) -> state                    a fresh run on grid 1; state is plain data (JSON round-trips it unchanged)
+   step(state, action) -> {state, events}   never changes the state it is given; a disallowed action throws
+   canDo(state, action) -> boolean          whether step would take the action
+
+   Actions (README 10.4); a cell is an index into grid.cells, row by row:
+     {type: 'tick'}            one fixed tick of TICK seconds
+     {type: 'turn', cell}      in play, a tile that is neither locked nor black ICE, while no tile is held
+     {type: 'press', cell}     in play, a locked tile, while no tile is held: starts holding it
+     {type: 'release'}         while a tile is held: let go too early, which is refused
+     {type: 'cancel'}          while a tile is held: let go without a refusal (slid off the tile, paused)
+     {type: 'goOn'}            on the grid card, once it has shown for tuning.cardSkipAfter
+   After the end (state.end) every action throws.
+
+   Every time in the state and the events is a whole number of ticks (seconds(ticks) turns it into seconds).
+   Events and state carry cells, keys and numbers, never words: the words are in scenes/text.js.
+
+   Events:
+     gridStarted {number}                   every grid but the first, which newRun starts with no event
+     turned {cell}   wentLive               a tile turned; the whole line joined the core
+     cracked {cores, added, gained, news, line}   and the grid card shows: the time added, icebreakers gained (0 or 1), the
+                                            keys of the ICE that is new on the next grid, which flavour line (0 to LINES - 1)
+     armed                                  black ICE is armed
+     crept {cell}   broke {cell}            creeping ICE locked a tile; an icebreaker dissolved a lock
+     refused {cell}                         a hold let go too early, or with no icebreaker left
+     heartbeat {left}                       each second of the clock's last ones: the seconds left
+     ended {by, cores}                      by one of ENDS */
+import T from './tuning.js';
+import {stream} from './rng.js';
+import {makeGrid, gridSeed, live, touches, solved, creepPick, rot1} from './grid.js';
+
+export {T as tuning};
+
+const RATE = 60;                // ticks in a second
+export const TICK = 1 / RATE;   // the simulation moves only in fixed ticks of this many seconds (README 10.3)
+export const seconds = ticks => ticks / RATE;
+export const ACTION_TYPES = ['tick', 'turn', 'press', 'release', 'cancel', 'goOn'];
+export const EVENT_TYPES = ['gridStarted', 'turned', 'wentLive', 'cracked', 'armed', 'crept', 'broke', 'refused', 'heartbeat', 'ended'];
+export const MODES = ['play', 'live', 'card'];     // solving; the finished line shows; the grid card shows
+export const ICE = ['lock', 'black', 'creep'];     // the ICE types a grid card can name, in the order they unlock
+export const ENDS = ['time', 'black'];             // out of time; burned by black ICE
+export const LINES = 6;                            // grid card flavour lines; the card names one by index
+
+const ticksFor = secs => Math.round(secs * RATE);
+
+/* What grid number g of a run holds (README 4.3 and 4.5). */
+function config(g) {
+  const more = (from, every, max) => g >= from ? Math.min(max, 1 + Math.floor((g - from) / every)) : 0;
+  return {
+    n: g <= T.size4Until ? 4 : g <= T.size5Until ? 5 : 6,
+    locked: more(T.lockFrom, T.lockEvery, T.lockMax),
+    black: more(T.blackFrom, T.blackEvery, T.blackMax),
+    creep: g >= T.creepFrom,
+    pathMax: T.pathMax,
+  };
+}
+
+export function newRun(seed) {
+  if (!Number.isInteger(seed)) throw new Error('newRun: seed must be an integer');
+  const s = {
+    seed,                            // each grid has its own stream, made from this and its number (gridSeed)
+    rng: seed >>> 0,                 // the run's stream: creeping ICE and the card lines share it
+    tick: 0,
+    mode: 'play', modeTicks: 0,      // modeTicks: how long this mode has lasted
+    clock: ticksFor(T.clockStart),   // the poison: what is left
+    lastBeat: null,                  // the second of the last heartbeat since the last crack, or null
+    cores: 0,
+    breakers: T.breakersStart,
+    grid: null,                      // {number, n, r0, r1, path, cells: [{m, sol, path, lock, black}]} (grid.js)
+    live: [],                        // the cells of the live line
+    arming: 0,                       // until black ICE is armed; 0 when it is, or when the grid has none
+    creeping: 0,                     // until creeping ICE locks its next tile, on a grid that has it
+    held: null,                      // the tile being held: {cell, ticks}
+    card: null,                      // the last grid card: {added, gained, news, line, ticks, endedBy}; ticks: how long it stays;
+                                     // endedBy: 'tap' or 'time', null while it shows
+    end: null,                       // after the end: {by}
+  };
+  startGrid(s, 1);
+  return s;
+}
+
+function why(s, a) {
+  if (!a || typeof a !== 'object') return 'action';
+  if (s.end) return 'ended';
+  switch (a.type) {
+    case 'tick': return null;
+    case 'turn':
+    case 'press': {
+      if (s.mode !== 'play') return 'mode';
+      if (s.held) return 'held';
+      const c = Number.isInteger(a.cell) ? s.grid.cells[a.cell] : null;
+      return !c || c.black || c.lock !== (a.type === 'press') ? 'cell' : null;
+    }
+    case 'release':
+    case 'cancel': return s.held ? null : 'held';
+    case 'goOn': return s.mode !== 'card' ? 'mode' : s.modeTicks < ticksFor(T.cardSkipAfter) ? 'early' : null;
+    default: return 'type';
+  }
+}
+
+export const canDo = (s, a) => !why(s, a);
+
+export function step(state, action) {
+  const reason = why(state, action);
+  if (reason) throw new Error(`step: ${action && action.type} not allowed (${reason})`);
+  const s = structuredClone(state), ev = [];
+  switch (action.type) {
+    case 'tick': tick(s, ev); break;
+    case 'turn': turn(s, action.cell, ev); break;
+    case 'press': s.held = {cell: action.cell, ticks: 0}; break;
+    case 'release': ev.push({type: 'refused', cell: s.held.cell}); s.held = null; break;
+    case 'cancel': s.held = null; break;
+    case 'goOn': nextGrid(s, 'tap', ev); break;
+  }
+  return {state: s, events: ev};
+}
+
+/* ---- rules ---- */
+
+function setMode(s, mode) { s.mode = mode; s.modeTicks = 0; }
+
+function startGrid(s, number) {
+  const conf = config(number);
+  s.grid = {number, ...makeGrid(gridSeed(s.seed, number), conf)};
+  s.live = [...live(s.grid)];
+  s.arming = conf.black ? ticksFor(T.blackArm) : 0;
+  s.creeping = ticksFor(T.creepEvery);
+  setMode(s, 'play');
+}
+
+function nextGrid(s, endedBy, ev) {
+  s.card.endedBy = endedBy;
+  startGrid(s, s.grid.number + 1);
+  ev.push({type: 'gridStarted', number: s.grid.number});
+}
+
+function end(s, by, ev) {
+  s.end = {by}; s.held = null;
+  ev.push({type: 'ended', by, cores: s.cores});
+}
+
+/* Armed black ICE that the live line touches ends the run. Returns whether it did. */
+function burned(s, line, ev) {
+  if (s.arming > 0 || !touches(s.grid, line)) return false;
+  end(s, 'black', ev);
+  return true;
+}
+
+function turn(s, cell, ev) {
+  const c = s.grid.cells[cell];
+  c.m = rot1(c.m);
+  ev.push({type: 'turned', cell});
+  const line = live(s.grid);
+  s.live = [...line];
+  if (burned(s, line, ev)) return;   // black ICE first, then a finished line
+  if (solved(s.grid, line)) { setMode(s, 'live'); ev.push({type: 'wentLive'}); }
+}
+
+function crack(s, ev) {
+  const now = config(s.grid.number), next = config(s.grid.number + 1);
+  const added = Math.min(ticksFor(T.timePer[s.grid.n]), ticksFor(T.clockMax) - s.clock);
+  s.cores++;
+  s.clock += added; s.lastBeat = null;
+  const gained = s.cores % T.breakerEvery === 0 && s.breakers < T.breakersMax ? 1 : 0;
+  s.breakers += gained;
+  const has = {lock: c => c.locked > 0, black: c => c.black > 0, creep: c => c.creep};
+  const news = ICE.filter(k => has[k](next) && !has[k](now));
+  const line = Math.floor(stream(s)() * LINES);
+  s.card = {added, gained, news, line, ticks: ticksFor(T.cardSeconds + news.length * T.cardPerNews), endedBy: null};
+  setMode(s, 'card');
+  ev.push({type: 'cracked', cores: s.cores, added, gained, news: [...news], line});
+}
+
+function tick(s, ev) {
+  s.tick++; s.modeTicks++;
+  // the clock stops while the finished line and the grid card show
+  if (s.mode === 'live') { if (s.modeTicks >= ticksFor(T.liveSeconds)) crack(s, ev); return; }
+  if (s.mode === 'card') { if (s.modeTicks >= s.card.ticks) nextGrid(s, 'time', ev); return; }
+  s.clock--;
+  if (s.clock <= 0) { end(s, 'time', ev); return; }
+  heartbeat(s, ev);
+  if (s.arming > 0 && --s.arming === 0) {
+    ev.push({type: 'armed'});
+    if (burned(s, live(s.grid), ev)) return;
+  }
+  if (config(s.grid.number).creep && --s.creeping <= 0) creep(s, ev);
+  if (s.held) hold(s, ev);
+}
+
+function heartbeat(s, ev) {
+  const left = Math.ceil(seconds(s.clock));
+  if (s.clock > ticksFor(T.beatFrom) || (s.lastBeat !== null && left >= s.lastBeat)) return;
+  s.lastBeat = left;
+  ev.push({type: 'heartbeat', left});
+}
+
+function creep(s, ev) {
+  s.creeping = ticksFor(T.creepEvery);
+  const cell = creepPick(s.grid, stream(s));
+  if (cell < 0) return;
+  s.grid.cells[cell].lock = true;
+  ev.push({type: 'crept', cell});
+}
+
+function hold(s, ev) {
+  const {cell} = s.held;
+  if (++s.held.ticks < ticksFor(T.holdBreak)) return;
+  s.held = null;
+  if (s.breakers > 0) {
+    s.breakers--; s.grid.cells[cell].lock = false;
+    ev.push({type: 'broke', cell});
+  } else ev.push({type: 'refused', cell});
+}
