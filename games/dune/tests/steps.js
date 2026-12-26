@@ -1481,8 +1481,10 @@ Given(/^I am playing "Spice Run" fast from level (9|10) with a slow worm that al
     // up into the storm needs no fine steering, so the ride keeps the game's own speed, and the worm comes sooner (still too slow to
     // win the race to the flask): fewer frames to draw, as a slow CI machine took over a minute for them
     if (storm) Object.assign(tuning, { stormStart: 80, wormHunt: 20 });
+    // a short ride is not steered either: the worm comes sooner here too, for the same reason
+    else if (rides === 'short') tuning.wormHunt = 20;
     // a long ride is steered with short key taps toward a spice: slower and turning tighter, so the worm cannot circle it
-    else if (rides !== 'short') Object.assign(tuning, { rideSpeed: 60, rideTurn: 8 });
+    else Object.assign(tuning, { rideSpeed: 60, rideTurn: 8 });
     // the second worm comes far slower, so it cannot reach you before the first is stuck in the water
     if (two) tuning.worm2Slow = 0.3;
     await play(env, { level: Number(n), tuning });
@@ -1501,7 +1503,7 @@ Given(/^(no|a) Ride button shows$/, async ({ env }, no) => {
 });
 
 Given(/^I stand still until a worm reaches the puddle$/, async ({ env }) => {
-  await until(env, 's.worms.some(w => w.stuck > 0)', null, 30_000);
+  await untilQuick(env, 's.worms.some(w => w.stuck > 0)', 30_000);
   const s = await state(env);
   ok(alive(s), s);
 });
@@ -1582,7 +1584,7 @@ Given(/^I press R and wait for the ride to end$/, async ({ env }) => {
   });
   await env.page.keyboard.press('r');
   await until(env, '!!s.ride', null, 10_000);
-  await until(env, '!s.ride', null, 20_000);
+  await untilQuick(env, '!s.ride', 20_000);
   env.rec = await env.page.evaluate(() => window.__rideRec);
   // the worm ridden, from the recording: a short ride can be over before a separate read of the state
   const first = env.rec.find(r => r.ride);
