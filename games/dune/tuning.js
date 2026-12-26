@@ -80,7 +80,7 @@ export const C={
   // fading to new words, the gold shimmer crossing the count as you pass your best, the ripple where the thumb lands
   meterHot:[0.17, 0.33], wordsFade:0.35, shimmerLast:1.1, joyRipple:0.7,
   // buttons on screen for the water, the device, Ride and Dismount (levels-spec.md 2.11), radius in CSS pixels
-  btnR:19, btnGap:14,   // btnGap: CSS pixels between the buttons, and from the screen's right and bottom edges
+  btnR:19, btnGap:14, btnGlow:0.6, rideGlow:[0.45, 1],   // btnGap: CSS pixels between the buttons, and from the screen's right and bottom edges; how strongly they glow (0 to 1), Ride from its faintest to its brightest
   // joystick, in CSS pixels: full speed at joyR; nothing within joyDead; joyCurve > 1 gives more room for slow, quiet walking
   joyR:110, joyDead:8, joyCurve:1.6
 };
