@@ -10,13 +10,16 @@ const BARS = 25;            // the noise meter's sound-wave bars
 const NOISE_WORD_TO = 2;    // the word "noise" names the meter up to this level; after that the line is empty (the author's Q&A)
 const isItem = id => id === 'water' || id === 'device';
 
+/* Whether your noise reaches a worm now: not while the device draws them, nor one stuck in the water; riding, you are silent. */
+const heard = s => s.noise > S.hearAt(s) && !s.ride && !s.beacon && s.worms.some(w => !w.stuck);
+
 /* What the line under the noise meter says (with two worms: stuck or searching if either is, under the sand only while both are). */
 export function status(s) {
   const C = s.tuning;
   if (s.ride) return s.ride.t <= C.rideWarn ? W.STATUS.rideEnding : W.STATUS.riding;
   if (s.worms.some(w => w.stuck > 0)) return W.STATUS.stuck;
   if (s.beacon) return W.STATUS.device;
-  if (s.noise > S.hearAt(s)) return W.STATUS.loud;
+  if (heard(s)) return W.STATUS.loud;
   if (s.worms.some(w => w.state === 'hunt')) return W.STATUS.searching;
   if (s.worms.every(w => w.dive !== 'up')) return W.STATUS.under;
   return s.level <= NOISE_WORD_TO ? W.STATUS.quiet : '';
@@ -68,7 +71,7 @@ export function hudLook(L, {still = false, best = 0} = {}) {
     const rock = S.onRock(s), beat = still ? 0.5 : 0.5 + 0.5 * Math.cos(s.t * ROAM_RINGS * Math.PI * 2);   // brightest as a ring leaves the worm
     look.buttons = ids.map(id => {
       const off = rock && isItem(id);
-      return {id, off, label: named.has(id), glow: off ? 0 : id === 'ride' ? 0.45 + 0.55 * beat : 0.6};
+      return {id, off, label: named.has(id), glow: off ? 0 : id === 'ride' ? L.rideGlow[0] + (L.rideGlow[1] - L.rideGlow[0]) * beat : L.btnGlow};
     });
   }
 
@@ -84,7 +87,7 @@ export function hudLook(L, {still = false, best = 0} = {}) {
     /* Follow the run to state s: ids, the buttons showing; stick, the joystick held ({ox, oy}) or null. Returns the look. */
     update(s, ids, stick = null) {
       const dt = t === null ? 0 : Math.max(0, s.t - t);
-      const loud = s.noise > S.hearAt(s);
+      const loud = heard(s);
       look.hot = clamp(look.hot + (t === null ? (loud ? 1 : 0) : loud ? dt / L.meterHot[0] : -dt / L.meterHot[1]));
       phase += dt * (3 + 8 * s.noise);
       look.bars = barsAt(s.noise, phase, still);

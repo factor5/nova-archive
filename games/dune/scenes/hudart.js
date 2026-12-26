@@ -2,7 +2,7 @@
    gradients into textures that hud.js shows as images, so everything is soft, with no outlines, and cheap to draw (as worm.js does).
    - hudTextures(): one texture of square cells of CELL CSS pixels, a shape in the middle of each (its name is the key), and the
      meter's dark strip in its own; stickTexture(): the joystick's ring and silent ring, once for each size of the joystick.
-   Colours are in look.js (HUD); the shapes' numbers are the drawing. */
+   Colours are in look.js (HUD), but for the buttons' pictures, which keep their own; the shapes' numbers are the drawing. */
 import {COL, HUD, SPICE, looks, mix} from './look.js';
 import {sm, fbm, stuff, painter} from './ledge.js';
 

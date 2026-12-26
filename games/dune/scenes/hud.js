@@ -70,10 +70,10 @@ export function hudScene(Phaser, view) {
     }
 
     update() {
-      const s = view.get(), dark = view.dark || 0, stick = view.joystick(), k = this.look.update(s, view.buttons().map(b => b.id), stick);
+      const s = view.get(), dark = view.dark || 0, stick = view.joystick(), shown = view.buttons(), k = this.look.update(s, shown.map(b => b.id), stick);
       // the words turn pale at night, and once the storm's dark band lies under the top of the screen
       const [from, to] = LOOK.hudUnder, pale = Math.round(Math.max(dark, clamp((view.storm.front - from) / (to - from))) * PALE_STEPS) / PALE_STEPS;
-      const e = {s, k, dark, pale, ink: mix(COL.ink, COL.hudNight, pale), halo: mix(...HUD.halo, pale)};
+      const e = {s, k, shown, dark, pale, ink: mix(COL.ink, COL.hudNight, pale), halo: mix(...HUD.halo, pale)};
       for (const p of [this.under, this.pics, this.top]) p.begin();
       this.haze(s); this.meter(e); this.spice(e); this.buttons(e); this.stick(e, stick);
       for (const p of [this.under, this.pics, this.top]) p.end();
@@ -138,9 +138,9 @@ export function hudScene(Phaser, view) {
 
     /* The buttons (levels-spec.md 2.11 and 2.13): Pour and Plant dimmed on rock, where they do nothing; a button's word shows under its
        picture the first time it appears in a run. */
-    buttons({k}) {
+    buttons({k, shown}) {
       this.labels.forEach(l => l.setVisible(false));
-      view.buttons().forEach(({id, x, y, r}, i) => {
+      shown.forEach(({id, x, y, r}, i) => {
         const {off, label, glow} = k.buttons[i], ride = id === 'ride' || id === 'dismount', q = r * (ride ? 2.7 : 2.5), size = CELL * r / 23 * (label ? 0.85 : 1.1);
         const near = r / LOOK.btnR * CELL;
         this.pics.put('glow-button', x, y, q, q, ride ? HUD.ride : HUD.gold, 0.65 * glow);
