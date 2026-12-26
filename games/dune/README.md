@@ -568,6 +568,36 @@ Decided 2026-12-25 in the author's Q&A ("yes all", then "yes to all your recomme
 - **Order of work:** one pull request with the whole HUD.
 - **Tests (wiring, never values):** the hot glow comes on while the worm hears you; the hearing mark moves when the worm listens closer; the level and the count follow the run; the Ride button glows only while you can ride; a button's label shows the first time it appears in a run and not again; the shimmer plays once when you pass your best; with reduced motion nothing pulses or ripples.
 
+### 10.14 Water and the device (group R: ideas 110 to 115)
+Decided 2026-12-26 in the author's Q&A ("all yes", twice, then the summary confirmed); the style is still to be picked from a prototype; not built yet. Looks only: no change to rules, sizes, times or sounds, nor to the buttons, the sparks as a worm swallows the device (74) or the swirl as the storm takes something (97).
+
+**Why:** the flask, the device, the puddle and the device's rings are still flat, outlined shapes from before the looks of 10.5 to 10.13.
+
+**On the ground**
+- **Flask (110):** a small blue glass flask with a cork and a strap, lying on its side, matching the picture on the Pour button. Not a leather water skin or a metal canteen.
+- **Device (113, in part):** a tall stake with the same flat steel cap as the picture on the Plant button. Not a ringed head: what you pick up looks like what you press.
+- **Finding them:** the discs that swell and shrink and the hard steel ring go. Each has a soft shadow, a faint pale glow and a glint now and then, as spice has. If the prototype shows that the device gets lost on its rock at night, it keeps one soft ring.
+- **At night:** both darken with the sand, with a pale moonlit edge, as the player and the rocks do; the faint glow stays.
+- **Pickup:** a short sparkle and a small puff of sand where it lay. It does not fly to its button.
+
+**Water**
+- **Pouring (111):** drops fall from the figure, splash and spread to the full puddle in about half a second. The trap works at once, as now. No new pose for the figure.
+- **Drying (112):** the water shrinks a little inside a damp patch that keeps the trap's full size, its edge darkening, so the patch always shows where the trap works. One faint ripple now and then, fewer as it dries.
+- **A worm falls in:** the damp patch stays under the stuck worm and fades as it breaks free (today the puddle vanishes at once). The trap is still used up at once.
+
+**The planted device**
+- **Each thump (113 to 115):** it hammers visibly, throws up a small puff of sand and sends out a ring of rippling sand, a low, soft swell, clear enough to see at night and not to be mistaken for a worm's ring.
+- **Time left:** a soft arc that shrinks as today, and the stake sinks deeper with each thump.
+- **Running out:** the last thumps look weaker (the beat keeps its timing), then it sinks out of sight and leaves a small dent that fades. No dead stake stays, which could be taken for one still working.
+
+**Reduced motion:** no drops, glints, puffs, ripples or hammering; the puddle appears whole and the stake sinks in steps. The arc and one plain soft ring for each thump stay, since they say that it still beats.
+
+**Order of work**
+1. **Prototype**, on its own branch, never merged: the real game by day, at night, under the storm and on rock, with two styles of the pair (A: clean and smooth, close to the buttons' pictures; B: worn, with a scratched strap, dull steel and more sand drifted over them) and a switch for the device's soft ring. The author picks the style and whether the ring stays.
+2. **Build:** one pull request with all of it, after the pick is recorded here.
+
+**Tests (wiring, never values):** what shows and when, for example the damp patch under a stuck worm, a ring for each thump, the dent after the device runs out, and with reduced motion no drops, puffs, ripples or hammering.
+
 ## 11. Settings
 Part of the Settings panel all games share (main spec 4.8). Normal is the approved tuning; Hard is still a first guess.
 
