@@ -66,11 +66,12 @@ test('with nothing new happening the worms go exactly along vision.paths', () =>
 test('a route goes round the beating device, through its laps and on once it is eaten, exactly as the worms do', () => {
   let eaten = 0;
   for (const seed of SEEDS.slice(0, 8)) for (const laps of [0.3, 1.5]) {   // started late or early in a worm's laps
-    let s = roomy(seed, 9);
+    // laps quick enough that some end within the route, whatever the tuning
+    let s = change(roomy(seed, 9), c => { c.tuning.circleSpeed = 2; });
     const o = s.rocks[0], far = {x: s.w / 2, y: s.h - 60};
     s = change(playerAt(s, o.x, o.y), c => { c.rocks = [o]; c.carriedDevice = true; });
     s = play(playerAt(s, far.x, far.y), {type: 'plant'}).state;
-    s = until(playerAt(s, o.x, o.y), x => !x.beacon || x.worms.some(w => w.circle && w.dive === 'up' && w.circle.left < laps * 2 * Math.PI)).state;
+    s = until(playerAt(s, o.x, o.y), x => !x.beacon || x.worms.some(w => w.laps && w.dive === 'up' && w.laps.left < laps * 2 * Math.PI)).state;
     if (s.worms.length < 2) s = change(s, c => { c.tuning.worm2At = 1e9; });   // one surfacing later is something new
     s = ticks(almost(s), 1).state;
     assert.ok(s.vision && s.beacon, `seed ${seed}`);
