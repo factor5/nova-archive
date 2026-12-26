@@ -19,13 +19,13 @@ import {motion} from './scenes/motion.js';
 const KEYS = ['ib-grid', 'ib-hud'];
 
 /* Where an n x n grid sits in a w x h play area, in CSS pixels: its top left corner and the size of a cell (README 4.6). */
-export function layoutFor(w, h, n) {
+function layoutFor(w, h, n) {
   const hud = 58, margin = 12;
   const cs = Math.max(18, Math.min(76, (w - 2 * margin) / (n + 1.2), (h - hud - 2 * margin) / n));
   return {x0: (w - n * cs) / 2, y0: hud + Math.max(0, (h - hud - n * cs) / 2 - 4), cs};
 }
 /* The cell under a point, or -1 outside the grid. */
-export function cellAt({x0, y0, cs}, n, x, y) {
+function cellAt({x0, y0, cs}, n, x, y) {
   const c = Math.floor((x - x0) / cs), r = Math.floor((y - y0) / cs);
   return r >= 0 && r < n && c >= 0 && c < n ? r * n + c : -1;
 }
