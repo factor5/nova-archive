@@ -226,6 +226,29 @@ export const C = {
                                      // to high (still with reduced motion), fading in and out over fade s; the edge line's
                                      // width and its alpha gain
   },
+  /* The joystick's looks (README 4.18, variant B, the thruster, scenes/joystick.js): the prototype's first guesses, in CSS pixels
+     and seconds of play time. s is a scale of the soft light (radius light.r), a an alpha; a pair [base, more] is
+     base + more x the move amount; a band's w is its width inside and outside its radius. */
+  joystick: {
+    light: {r: 32, stops: [[0, 1], [0.25, 0.55], [0.55, 0.16], [1, 0]]},   // the soft light everything is made of: [at, alpha]
+    stasisMix: 0.72,                 // how far its colours turn towards the stasis violet
+    ship: {mix: 0.5, tone: 0.15},    // the thumb's lean towards the ship's glow, toned down this much
+    hot: 0.5,                        // a band's middle, mixed this far to white
+    ring: {w: [7, 7], a: 0.17},      // the ring at joyR
+    full: {w: [9, 8], a: 0.8, pow: 9, from: 0.97, ease: 12},   // the full speed glow: how narrow it is round the push direction (a
+                                     // power), the share of joyR it comes on from, how fast it eases (per second)
+    centre: {s: 0.55, a: 0.4},
+    flame: {step: 4, s: [0.4, 0.2], taper: 0.7, tail: 0.12, a: [0.08, 0.09], fade: 0.55, deepFrom: 0.45,   // a light every step
+            white: {to: 0.6, s: 0.5, a: 0.07}},   // from the thumb to the centre, thinning by taper to tail, fading by fade, deep
+                                     // blue from deepFrom on; white ones on top as far as to
+    flicker: {depth: 0.07, rates: [23, 9.7]},   // how much of its length it gives up, and how fast (rad/s)
+    glow: {s: [1.1, 0.25], a: [0.45, 0.4]},     // the light round the thumb
+    bead: {r: 17, stops: [[0, 1, 1], [0.35, 0.7, 0.9], [0.7, 0, 0.4], [1, 0, 0]], s: [0.9, 0.2], a: 0.92},   // the thumb: [at,
+                                     // mixed to white, alpha]
+    land: {seconds: 0.7, second: 0.25, r: 56, w: [8, 5], a: 0.7, from: 0.22, fade: 0.8},   // the landing rings: the second starts
+                                     // this share later; a band at r growing from this scale, fading from fade
+    letGo: 0.26,                     // how long the flame takes to die back to the centre
+  },
   /* The frame (README 4.13, frame.js): how long its reactions last and the gauge's steps. Its sizes, colours and the speeds
      of its belt and spirals are in frame.css. */
   frame: {

@@ -20,7 +20,7 @@ This README says what the game is **now**. How each part was decided and built (
 | Status | released (passed the success test, 2026-11-29); playtest improvements continue |
 | Identity and text | `game.json` |
 | Rules | `sim/` (pure and seeded, no Phaser or page; `sim/tuning.js` holds the rule values) |
-| Drawing and words | `scenes/`: `field.js` (the field and sky), `hud.js`, `card.js` (the HTML jump card and upgrade choice), `ships.js` (the ten ships, 4.10), `enemies.js` (four families, 4.11), `shots.js` (4.12), `deaths.js` (4.14), `bodies.js` (the sky's soft bodies, 4.9), `look.js` (colours and the looks generator), `pen.js` (the flat pen), `shading.js` and `enemyShading.js` (the shaded pens of the ships and enemies), `text.js` (every word) |
+| Drawing and words | `scenes/`: `field.js` (the field and sky), `hud.js`, `joystick.js` (4.18), `card.js` (the HTML jump card and upgrade choice), `ships.js` (the ten ships, 4.10), `enemies.js` (four families, 4.11), `shots.js` (4.12), `deaths.js` (4.14), `bodies.js` (the sky's soft bodies, 4.9), `look.js` (colours and the looks generator), `pen.js` (the flat pen), `shading.js` and `enemyShading.js` (the shaded pens of the ships and enemies), `text.js` (every word) |
 | Input | `input.js` (joystick and keys, shaped into the move value) |
 | Glue | `game.js` (fixed ticks, actions and events, score and game over), `hitstop.js` (the kill's hit-stop clock) |
 | Frame | `frame.css`, `frame.js` (the instrument row, 4.13) |
@@ -213,36 +213,18 @@ Built 2026-12-22, style A (hard metal). Record: `HISTORY.md` 4.17. Looks only: n
 - **Reduced motion:** no fragments or sparks; a lost pair's mount and a new pair show at once; the shimmer is still.
 - `scenes/armour.js` (the model and the drawing), drawn by `armourLooks()` in `scenes/field.js`; the plates and mounts are painted into the hull's texture (`paintHull`).
 
-### 4.18 The joystick's looks (decided 2026-12-26, variant B picked from the prototype, not built yet)
-Decided with the author on 2026-12-26, who asked for ideas after Spice Run's joystick of sand (`../dune/README.md` 10.13), then tried a prototype with three looks and each detail on or off: "I like the variant B, medium size, all other details ON." Looks only: the drag, the dead zone, the curve and the base following the thumb (4.2, 10.5) stay as they are. Until it is built, the joystick is two plain grey outlined circles.
+### 4.18 The joystick's looks
+Built 2026-12-26, variant B (the thruster). Record, with the prototype's numbers: `HISTORY.md` 4.18. Looks only: the drag, the dead zone, the curve and the base following the thumb are 4.2 and 10.5.
 
-- **Thruster (105, variant B):** the thumb is a bead of the ship's own blue-white flame, with a soft flame running back to the joystick's centre that grows longer and brighter with speed. The ring is barely there. Soft gradients only, no outlines or hard edges.
-- **Landing rings (106):** two soft rings of light spread and fade where the thumb first touches.
-- **Full speed glow (107):** the ring lights up on the side the thumb pushes towards when the thumb reaches the edge.
+- **Thruster (105):** the thumb is a bead of the ship's blue-white flame, with a soft flame running back to the joystick's centre that grows longer and brighter with speed. The ring is barely there. Soft gradients only, no outlines or hard edges.
+- **Landing rings (106):** two soft rings of light spread and fade where the thumb first touches, once per touch.
+- **Full speed glow (107):** the ring lights up on the side the thumb pushes towards while the thumb is at the edge.
 - **Violet in stasis (108):** in a stasis tour the joystick turns towards the stasis violet and its flicker freezes, as the sky does (4.9).
-- **Letting go (109):** the flame dies back to the centre and fades, instead of vanishing at once.
+- **Letting go (109):** the flame dies back to the centre and fades, also when the jump card lets go of the joystick (over the card's first moment).
 - **Ship colour (110):** the thumb takes a faint tint from the ship's glow colour. On ships with an amber glow (the Dart) this leans towards the strikes' amber: look at it in the playtest.
-- **Size:** Normal, today's `joyR` 90. No size setting in this build (111 stays open in `IDEAS.md`).
-- **Not picked:** A, a collapsar (a ring of light round a dark well, a star as the thumb), and C, a gunmetal flight stick.
-- **Reduced motion** (as in the prototype): no landing rings, no flicker, and letting go is a plain fade.
-- **Long Tour's own code**, not shared with Spice Run: `scenes/hud.js` draws it from textures painted once, colours from `scenes/look.js`, numbers in `tuning.js`.
-- **Tests** (wiring only, `../README.md` 9.1): for example, a landing starts the rings once per touch, a stasis tour turns it violet, and none of the motion shows with reduced motion. Nothing on sizes, colours or timings.
-- **Build:** one pull request, all of the above. The author plays it.
-
-**First guesses from the prototype** (CSS pixels and seconds; checked by the author's playtests, not by tests). The prototype was throwaway and its code is not kept, so its numbers are here. `amt` is the move amount (0 to 1), `m` the thumb's distance from the centre (at most `joyR`), `full` the full speed level (0 to 1). "Added" means additive blending; `mix(a, b, f)` and `toned` are those of `scenes/look.js`.
-- **Colours:** main `SKY.thruster`, deep `SKY.flameDeep`; in stasis each is mixed 0.72 towards `C.stasisLine`.
-- **The soft light** used throughout, radius 32 at scale 1: alpha 1 at the centre, 0.55 at 0.25 of the radius, 0.16 at 0.55, 0 at the edge.
-- **A soft band** of width w round a radius: alpha falls off as `exp(-(d / w)^2)` at distance d from that radius, to nothing at 2.6 w.
-- **Ring:** a band round `joyR`, w 7, main colour, alpha 0.17.
-- **Full speed glow:** a band round `joyR`, w 9 inside and 8 outside, white-blue at its middle (main mixed 0.5 to white) to the main colour, alpha 0.8, kept by angle as `((1 + cos a) / 2)^9` from the push direction; added at alpha `full`. `full` goes to 1 from 0.97 of `joyR` and back below it, easing at 12 per second.
-- **Centre:** a deep soft light, scale 0.55, alpha 0.4, added.
-- **Flame:** a soft light every 4 px from the thumb to the centre, all added; u runs from 0 at the thumb to 1 at the tail. Place `m (1 - u flick)`; scale `(0.4 + 0.2 amt) (1 - u)^0.7 + 0.12`; alpha `(0.08 + 0.09 amt) (1 - 0.55 u)`; main colour for u below 0.45, then deep. For u below 0.6 a white one on top at half the scale, alpha `0.07 amt (1 - u / 0.6)`. Flicker: `flick = 1 - 0.07 (1 + sin(23 t) sin(9.7 t))`.
-- **Thumb:** a deep soft light, scale `1.1 + 0.25 amt`, alpha `0.45 + 0.4 amt`, added; over it a bead of radius 17, white at the centre, main mixed 0.7 to white at 0.35 (alpha 0.9), main at 0.7 (alpha 0.4), clear at the edge, scale `0.9 + 0.2 amt`, alpha 0.92.
-- **Ship colour:** on the thumb's light and bead only, their colours mixed 0.5 towards `toned(glowOf(ship), 0.15)`.
-- **Landing rings:** over 0.7 s, the second starting at 0.25 of it; each a band round radius 56, w 8 inside and 5 outside, `SKY.collapsarHot` (white-blue at its middle), alpha 0.7; with its own progress f, scale `0.22 + (1 - (1 - f)^2)`, alpha `0.8 (1 - f)`, added.
-- **Letting go:** over 0.26 s with progress p, the thumb's distance is `m (1 - p)^2` and everything's alpha is `1 - p`.
-
-**For the build to settle:** what a joystick that lets go because the jump card appears does (the joystick is drawn only while a tour is fought), and a cheap way to draw the flame, about 23 added lights at full drag.
+- **Size:** Normal, `joyR` 90; no size setting (111 is open in `IDEAS.md`).
+- **Reduced motion:** no landing rings, no flicker, and letting go is a plain fade.
+- `scenes/joystick.js` (the model, the textures and the drawing), on images `scenes/hud.js` owns. Long Tour's own code, not shared with Spice Run.
 
 ## 5. Decorative frame
 `frame.css` and `frame.js`, loaded only when the game opens. CSS and inline SVG only.
@@ -284,6 +266,7 @@ The rule values are in `sim/tuning.js` (world units and seconds); presentation v
 | `death` | The kill's burst and the hit-stop (4.14) |
 | `hud` | The timer bar, text, icons, banner and heartbeat (4.16) |
 | `armour` | The plates and mounts, fragments, shimmer, sparks and lock-on (4.17) |
+| `joystick` | The joystick's ring, flame, thumb, glow, landing rings and letting go (4.18; CSS pixels) |
 | `frame` | The frame's reaction times and the gauge's steps (4.13); its sizes and speeds are in `frame.css` |
 
 ## 7. Playtest log
@@ -315,6 +298,7 @@ The rule values are in `sim/tuning.js` (world units and seconds); presentation v
 | — | (the HUD, 2026-12-22, from the visual ideas 19 to 23, style B from the prototype with smaller icons) | A timer bar along the top in place of the seconds (amber, violet in stasis, white for the last 5 s); upgrade icons with counts top right, the shot icons grey in stasis; a striped banner sliding in at a tour's start; a red heartbeat vignette at 1 armour; the text in stencil capitals (4.16); the author plays it next | Long Tour HUD PR |
 | — | (armour on the ship, 2026-12-22, from the visual ideas 30 to 34, style A from the prototype) | The flank plates show the armour points, a pair per point; a hit breaks off the rearmost pair in shards and streaks, leaving a bolted mount; a hex shimmer in the hurt grace in place of the blink; sparks at 1 armour; a new pair locks on with a flash after +1 armour (4.17); the author plays it next | #205 |
 | — | Author: "can you make the red effect when the player is on 1 armour thinner. Its a bit distracting now" (2026-12-22, after the armour build) | The heartbeat at 1 armour (4.16) is a red band of one width, 40 CSS px, along every edge, fading inwards, in place of the radial vignette that tinted most of an upright phone's play area; the beat, its strength and the edge line are unchanged. The eight postponed ideas waiting on the next playtest (58, 66 to 68, 96 to 101) keep waiting, the author's call; the author plays it next | #230 |
+| — | (the joystick, 2026-12-26, from the visual ideas 105 to 110, variant B from the prototype) | The joystick is a thruster: a bead of the ship's flame with a soft flame back to the centre, landing rings, a glow on the ring at full speed, violet and still in stasis, dying back when let go, the thumb tinted by the ship (4.18), in place of two grey circles; the author plays it next | Long Tour joystick PR |
 
 ## 8. Game-specific tests
 No tests on tuning values or on looks (`../README.md` 9.1).
@@ -337,6 +321,7 @@ No tests on tuning values or on looks (`../README.md` 9.1).
 | `frame.test.js` | The gauge's counts |
 | `hud.test.js` | Icons after their upgrades (none for armour), the shot icons grey in stasis, the heartbeat at 1 armour, the bar hidden outside a tour |
 | `armour.test.js` | The plate pairs match the armour points, with mounts up to the most the run had; a hit breaks the rearmost pair; the new pair locks on when travel starts (at once with reduced motion); the sparks at 1 armour only |
+| `joystick.test.js` | The landing rings once per touch; the full speed glow only at the edge; violet with a still flicker in stasis; letting go, by the thumb or the jump card, dies back and ends; no rings, flicker or drawing back with reduced motion |
 
 **Browser** (`tests/forever-war.feature`, steps in `tests/steps.js`; "fast" and "very fast" both mean speed 30; `__gameState()` is the simulation state plus the run's `ship`, `family` and `seed`; the shared shell is covered by `tests/features/13-games.feature`, and GM-24 checks that Long Tour shows without the switch):
 - GM-25: the keyboard moves the player.
@@ -400,12 +385,12 @@ Phaser 4 in the three layers of *The Weight of the Living* ([`../doomsday-book/R
 ### 10.5 Input
 - **Touch:** the canvas's own pointer events with pointer capture, positions in CSS pixels; Phaser input is not used. A second finger is ignored.
 - **Keyboard:** the game's own `window` keydown and keyup listeners, read by `e.key` (arrows, WASD). Held keys clear on blur and when play stops. While a finger is on the joystick, the joystick wins. Keys 1 and 2 send `pick` only while the choice shows.
-- **`input.js`** returns the shaped move (a unit direction `x, y` and `amount` 0 to 1, with the dead zone, curve and keyboard diagonals). The joystick lets go on the jump card, pause, when play stops and on blur (`letGo()`, `release()`), and is drawn on the HUD's camera, so it never shakes. `destroy()` removes every listener.
+- **`input.js`** returns the shaped move (a unit direction `x, y` and `amount` 0 to 1, with the dead zone, curve and keyboard diagonals). `joystick()` gives the held joystick for drawing, with a count of the touches. The joystick lets go on the jump card, pause, when play stops and on blur (`letGo()`, `release()`), and is drawn on the HUD's camera, so it never shakes. `destroy()` removes every listener.
 
 ### 10.6 Drawing, HTML layer and look
 - **The field** (`scenes/field.js`): the sky, strikes, enemies, shots, deaths and the ship, on Phaser `Graphics` plus images from pools: painted canvas textures for the sky's bodies, the ships and the enemies, and one shared soft glow texture (`lt-glow`), tinted, for glows. The stasis tint is a rectangle under the field; a camera filter would tint the enemies too.
 - **The screen shake** is the game's own: it fades, uses the scenes' seeded randomness and follows the test speed (Phaser's `camera.shake` does none of these).
-- **HUD and banner** (`scenes/hud.js`): Phaser, on a camera in CSS pixels (zoom = pixel ratio), text at the pixel ratio's resolution. They never shake.
+- **HUD and banner** (`scenes/hud.js`): Phaser, on a camera in CSS pixels (zoom = pixel ratio), text at the pixel ratio's resolution. They never shake. The joystick is a pool of images over them (`scenes/joystick.js`, 4.18).
 - **Jump card and upgrade choice** (`scenes/card.js`): HTML in the engine's `layer`, real `<button>`s with `data-upgrade="<key>"`, styles in `frame.css` (`.game-forever-war`). The layer shows only in play; a pause hides it under the engine's panel.
 
 ### 10.7 Tests

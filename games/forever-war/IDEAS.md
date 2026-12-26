@@ -3,7 +3,7 @@
 Every idea for Long Tour that is not built yet, and those that are, in one place: the visual ideas list the agent drafted on 2026-12-19 after the author asked for "as many ideas as you can think of", the ideas put off in Q&As and playtests (until 2026-12-22 in `POSTPONED.md`), and the open candidates named in `README.md`. Ideas sit in parent groups (visual, gameplay, controls, sound), then in lettered groups. The numbers and letters stay fixed, so the author can pick ideas by number; a new idea takes the next free number.
 
 ## How this list works
-- **DONE:** built. `README.md` says how it works now (the strikes in 4.8, the skies in 4.9, the ship in 4.10, the enemies in 4.11, the shots in 4.12, the frame in 4.13, enemy hits and deaths in 4.14, the HUD in 4.16, armour on the ship in 4.17) and `HISTORY.md` how it was decided.
+- **DONE:** built. `README.md` says how it works now (the strikes in 4.8, the skies in 4.9, the ship in 4.10, the enemies in 4.11, the shots in 4.12, the frame in 4.13, enemy hits and deaths in 4.14, the HUD in 4.16, armour on the ship in 4.17, the joystick in 4.18) and `HISTORY.md` how it was decided.
 - **POSTPONED:** the author put it off rather than dropped it. It waits in the **Postponed** table below with where it came from, why it waits and its **return trigger**: *Next playtest* (looked at after any playtest), *After playtest 2* (the scope rule, `../README.md` 9.3) or *When <decision> is made*. When a trigger comes, the agent lists the ideas waiting on it and the author decides for each: keep waiting, drop it, or start on it now. Nothing leaves the table without the author's answer, and nothing on it is built without one (`../README.md`, "Postponed ideas"). Any option turned down "for later" in a Q&A or a wayfinder ticket is added here in the same commit.
 - **DECIDED:** decided in a Q&A, not built yet; `README.md` says how.
 - **Unmarked:** not picked yet.
@@ -37,7 +37,7 @@ Every idea for Long Tour that is not built yet, and those that are, in one place
 | R (101 to 103), score and the long run | 101 postponed; 102 and 103 open candidates |
 | **Controls** | |
 | S (96), keyboard | Postponed |
-| U (105 to 111), joystick | 105 to 110 decided 2026-12-26, variant B (4.18), not built yet; 111 open |
+| U (105 to 111), joystick | 105 to 110 built 2026-12-26, variant B (4.18); 111 open |
 | **Sound** | |
 | T (104), sound | Open candidate |
 
@@ -196,12 +196,12 @@ The other ways, besides strikes, to make standing still score worse (strikes Q&A
 96. **POSTPONED** **S** Read the movement keys by position (`e.code`), so WASD also works on keyboard layouts other than US English.
 
 ### U. Joystick
-105. **DECIDED** **M** The joystick as a thruster: a bead of the ship's flame for the thumb, a soft flame back to the centre that grows with speed, a barely visible ring.
-106. **DECIDED** **S** Soft rings of light where the thumb first lands.
-107. **DECIDED** **S** The ring lights up at full speed, on the side pushed towards.
-108. **DECIDED** **S** The joystick turns violet and its flicker freezes in a stasis tour.
-109. **DECIDED** **S** Letting go: the flame dies back to the centre instead of vanishing.
-110. **DECIDED** **S** The thumb takes a faint tint from the ship.
+105. **DONE** **M** The joystick as a thruster: a bead of the ship's flame for the thumb, a soft flame back to the centre that grows with speed, a barely visible ring.
+106. **DONE** **S** Soft rings of light where the thumb first lands.
+107. **DONE** **S** The ring lights up at full speed, on the side pushed towards.
+108. **DONE** **S** The joystick turns violet and its flicker freezes in a stasis tour.
+109. **DONE** **S** Letting go: the flame dies back to the centre instead of vanishing.
+110. **DONE** **S** The thumb takes a faint tint from the ship.
 111. **S** A Joystick size setting (Small, Normal, Large), as in Spice Run. The author picked Normal for the build of 105 to 110.
 
 ## Sound
