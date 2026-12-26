@@ -1,7 +1,8 @@
 /* A fresh run, and what a seed fixes (README 4.3, 10.3). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {S, T, SEEDS, play, solve, nextGrid, toGrid, freeCell} from './helpers.js';
+import {S, T, SEEDS, play, solve, solution, until, toCard, nextGrid, toGrid, gridWith, change, freeCell} from './helpers.js';
+import {next} from '../../sim/rng.js';
 
 test('a run starts in play on grid 1 with a full clock and nothing cracked', () => {
   const s = S.newRun(SEEDS[0]);
@@ -31,6 +32,20 @@ test('grid g of a seed is the same whatever was played before it', () => {
     fiddled.rng = (fiddled.rng + 12345) >>> 0;
     assert.deepEqual(toGrid(fiddled, 3).grid, toGrid(s, 3).grid);
   }
+});
+
+test('the card lines and creeping ICE share the run\'s stream, one draw each, and nothing else draws from it', () => {
+  const s = S.newRun(SEEDS[0]), turned = play(s, ...solution(s)).state;
+  assert.equal(turned.rng, s.rng);
+  const [roll, after] = next(s.rng), card = toCard(s).state;
+  assert.equal(card.card.line, Math.floor(roll * S.LINES));
+  assert.equal(card.rng, after);
+  assert.equal(until(card, x => x.mode === 'play').state.rng, after);
+  const creep = change(gridWith('creep'), c => { c.clock = 1e6; });
+  const free = creep.grid.cells.flatMap((c, i) => c.path || c.lock || c.black ? [] : [i]);
+  const [pick, then] = next(creep.rng), r = until(creep, x => x.tick === creep.tick + creep.creeping);
+  assert.equal(r.events.find(e => e.type === 'crept').cell, free[Math.floor(pick * free.length)]);
+  assert.equal(r.state.rng, then);
 });
 
 test('the next grid starts after the card, its number one higher, unsolved and in play', () => {

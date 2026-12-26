@@ -210,6 +210,6 @@ The canvas's own pointer events with pointer capture, in CSS pixels; Phaser inpu
 
 ### 10.8 Build plan
 Three PRs:
-1. **The simulation** (built) with its Node tests, including the ones from GM-36 and GM-37. The game itself stays on KAPLAY; until step 2 its `game.js` keeps its own copy of the rules, on the shared `sim/grid.js` and `sim/tuning.js`, so a rule change before then goes in both. Checked once before the merge: 400 scripted runs played on both gave the same tiles, live line, clock, icebreakers, card lines and sound moments on every tick.
+1. **The simulation** (built) with its Node tests, including the ones from GM-36 and GM-37. The game itself stays on KAPLAY; until step 2 its `game.js` keeps its own copy of the rules, on the shared `sim/grid.js` and `sim/tuning.js`, so a rule change before then goes in both. Checked once before the merge: 400 scripted runs played on both gave the same tiles, live line, clock, icebreakers, card lines and sound moments on every tick, with the old game's times counted in whole ticks too (its own rounding makes some moments one tick, 1/60 s, late).
 2. **The Phaser build**, merged straight in as the released game, with no side-by-side version. The author then plays it on the phone.
 3. **KAPLAY leaves the repo, only after the author has played the Phaser version and is happy with it:** until then, going back means reverting one PR. What goes and what stays is in [`../engine/README.md`](../engine/README.md), "One renderer, room for another".
