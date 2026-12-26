@@ -17,22 +17,21 @@ const WHITE = SKY.light;
      flick, full, alpha            how far the flame reaches, the full speed glow's level, everything's alpha
      stasis                        whether it is violet
      rings: [{x, y, f}]            the landing rings showing, each with its progress
-   It is drawn only while a tour is fought; one let go, by the thumb or by the jump card, always dies back to the end. */
+   It is drawn only while a tour is fought; one let go, by the thumb or by the jump card, dies back to the end unless a
+   new touch in the fight takes over. */
 export function tracker(K, joyR, still) {
   let landed = null;   // the latest touch: {touch, x, y, t}
-  let shown = null;    // the joystick as last held
+  let shown = null;    // the joystick as last held in a fight
+  let from = null;     // the touch it came from
   let left = null;     // when it was let go
   let full = 0, last = 0;
 
   return (joy, {fight, stasis, t}) => {
     const dt = Math.max(0, t - last);
     last = t;
-    if (joy && (!landed || landed.touch !== joy.touch)) {
-      landed = {touch: joy.touch, x: joy.ox, y: joy.oy, t};
-      shown = null;
-      full = 0;
-    }
+    if (joy && (!landed || landed.touch !== joy.touch)) landed = {touch: joy.touch, x: joy.ox, y: joy.oy, t};
     if (joy && fight) {
+      if (from !== landed) { from = landed; full = 0; }   // a new touch takes over at once from one still dying back
       const len = Math.hypot(joy.dx, joy.dy);
       left = null;
       shown = {ox: joy.ox, oy: joy.oy, ux: len ? joy.dx / len : 0, uy: len ? joy.dy / len : 0, m: Math.min(len, joyR), amount: joy.amount, stasis};
@@ -47,8 +46,8 @@ export function tracker(K, joyR, still) {
     const F = K.flicker, ft = still || shown.stasis ? 0 : t;
     const flick = 1 - F.depth * (1 + Math.sin(F.rates[0] * ft) * Math.sin(F.rates[1] * ft));
 
-    const q = (t - landed.t) / K.land.seconds;
-    const rings = still || q >= 1 ? [] : [0, K.land.second].filter(from => q >= from).map(from => ({x: landed.x, y: landed.y, f: (q - from) / (1 - from)}));
+    const q = (t - from.t) / K.land.seconds;
+    const rings = still || q >= 1 ? [] : [0, K.land.second].filter(at => q >= at).map(at => ({x: from.x, y: from.y, f: (q - at) / (1 - at)}));
     return {...shown, m, flick, full, alpha: 1 - p, rings};
   };
 }
@@ -63,16 +62,16 @@ function colours(K, ship, stasis) {
 }
 
 /* A soft band of light round the radius r, w[0] wide inside it and w[1] outside, from the colour mid at its middle to edge; kept
-   by angle to the power pow round the direction 0, if given. On a square 2D canvas, centred, a pixel per CSS pixel. */
-const REACH = 2.6;   // widths from the band's middle to where it is gone
-const bandHalf = (r, w) => Math.ceil(r + REACH * w[1]) + 1;
-function band(c, r, w, mid, edge, pow = 0) {
-  const n = c.canvas.width, img = c.createImageData(n, n), ch = (v, k) => (v >> (16 - 8 * k)) & 255;
+   by angle to the power pow round the direction 0, if given; gone at reach widths from its middle. On a square 2D canvas,
+   centred, a pixel per CSS pixel. */
+const bandHalf = (r, w, reach) => Math.ceil(r + reach * w[1]) + 1;
+function band(c, r, w, reach, mid, edge, pow = 0) {
+  const n = c.canvas.width, img = c.createImageData(n, n);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const dx = x + 0.5 - n / 2, dy = y + 0.5 - n / 2, len = Math.hypot(dx, dy), d = Math.abs(len - r) / w[len < r ? 0 : 1];
-    if (d > REACH) continue;
-    const f = Math.exp(-d * d), i = (y * n + x) * 4;
-    for (let k = 0; k < 3; k++) img.data[i + k] = ch(edge, k) + (ch(mid, k) - ch(edge, k)) * f;
+    if (d > reach) continue;
+    const f = Math.exp(-d * d), i = (y * n + x) * 4, col = mix(edge, mid, f);
+    for (let k = 0; k < 3; k++) img.data[i + k] = (col >> (16 - 8 * k)) & 255;
     img.data[i + 3] = 255 * f * (pow ? ((1 + dx / len) / 2) ** pow : 1);
   }
   c.putImageData(img, 0, 0);
@@ -94,12 +93,12 @@ const RES = 2;   // the thumb's and the lights' textures: pixels per CSS pixel; 
 export function paint(canvas, K, joyR, ship) {
   const size = r => 2 * r * RES;
   canvas(key('light'), size(K.light.r), c => round(c, K.light.stops.map(([at, a]) => [at, WHITE, a])));
-  canvas(key('ring'), 2 * bandHalf(joyR, K.ring.w), c => band(c, joyR, K.ring.w, WHITE, WHITE));
+  canvas(key('ring'), 2 * bandHalf(joyR, K.ring.w, K.reach), c => band(c, joyR, K.ring.w, K.reach, WHITE, WHITE));
   const palettes = {rifle: colours(K, ship, false), stasis: colours(K, ship, true)}, hot = c => mix(c, WHITE, K.hot);
   for (const stasis of [false, true]) {
     const col = stasis ? palettes.stasis : palettes.rifle;
-    canvas(key('full', stasis), 2 * bandHalf(joyR, K.full.w), c => band(c, joyR, K.full.w, hot(col.main), col.main, K.full.pow));
-    canvas(key('land', stasis), 2 * bandHalf(K.land.r, K.land.w), c => band(c, K.land.r, K.land.w, hot(col.land), col.land));
+    canvas(key('full', stasis), 2 * bandHalf(joyR, K.full.w, K.reach), c => band(c, joyR, K.full.w, K.reach, hot(col.main), col.main, K.full.pow));
+    canvas(key('land', stasis), 2 * bandHalf(K.land.r, K.land.w, K.reach), c => band(c, K.land.r, K.land.w, K.reach, hot(col.land), col.land));
     canvas(key('bead', stasis), size(K.bead.r), c => round(c, K.bead.stops.map(([at, white, a]) => [at, mix(col.thumb, WHITE, white), a])));
   }
   return palettes;

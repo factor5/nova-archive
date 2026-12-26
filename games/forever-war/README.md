@@ -385,7 +385,7 @@ Phaser 4 in the three layers of *The Weight of the Living* ([`../doomsday-book/R
 ### 10.5 Input
 - **Touch:** the canvas's own pointer events with pointer capture, positions in CSS pixels; Phaser input is not used. A second finger is ignored.
 - **Keyboard:** the game's own `window` keydown and keyup listeners, read by `e.key` (arrows, WASD). Held keys clear on blur and when play stops. While a finger is on the joystick, the joystick wins. Keys 1 and 2 send `pick` only while the choice shows.
-- **`input.js`** returns the shaped move (a unit direction `x, y` and `amount` 0 to 1, with the dead zone, curve and keyboard diagonals). `joystick()` gives the held joystick for drawing, with a count of the touches. The joystick lets go on the jump card, pause, when play stops and on blur (`letGo()`, `release()`), and is drawn on the HUD's camera, so it never shakes. `destroy()` removes every listener.
+- **`input.js`** returns the shaped move (a unit direction `x, y` and `amount` 0 to 1, with the dead zone, curve and keyboard diagonals). `joystick()` gives the held joystick for drawing, with a count of the touches and the move amount. The joystick lets go on the jump card, pause, when play stops and on blur (`letGo()`, `release()`), and is drawn on the HUD's camera, so it never shakes. `destroy()` removes every listener.
 
 ### 10.6 Drawing, HTML layer and look
 - **The field** (`scenes/field.js`): the sky, strikes, enemies, shots, deaths and the ship, on Phaser `Graphics` plus images from pools: painted canvas textures for the sky's bodies, the ships and the enemies, and one shared soft glow texture (`lt-glow`), tinted, for glows. The stasis tint is a rectangle under the field; a camera filter would tint the enemies too.

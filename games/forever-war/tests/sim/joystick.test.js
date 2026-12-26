@@ -67,6 +67,16 @@ test('the jump card lets go of the joystick the same way, in the colour of the t
   assert.equal(at(null, card(2.6)), null);
 });
 
+test('a new touch on the jump card does not cut the dying joystick short', () => {
+  const at = looks(false), card = t => ({fight: false, stasis: false, t});
+  at(thumb(80), fight(1));
+  at(null, card(2));
+  const j = at(thumb(0, 2), card(2.25));
+  assert.ok(j && j.m > 0 && j.alpha < 1);
+  assert.deepEqual(j.rings, []);   // nor starts rings of its own: no tour is fought
+  assert.equal(at(thumb(0, 2), card(2.6)), null);
+});
+
 test('with reduced motion: no landing rings, no flicker, and letting go is a plain fade', () => {
   const at = looks(true);
   const js = [1, 1.03, 1.07].map(t => at(thumb(80), fight(t)));
