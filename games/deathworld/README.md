@@ -1,6 +1,6 @@
 # Deadly Zone (*Deathworld*)
 
-This folder is the game's self-contained package. General rules and the process are in [`../README.md`](../README.md); the engine contract is in [`../engine/README.md`](../engine/README.md). The words the game uses are in [`GLOSSARY.md`](GLOSSARY.md), ideas put off for later in [`POSTPONED.md`](POSTPONED.md).
+This folder is the game's self-contained package. General rules and the process are in [`../README.md`](../README.md); the engine contract is in [`../engine/README.md`](../engine/README.md). How the game plays, in short, is in [`OVERVIEW.md`](OVERVIEW.md). The words the game uses are in [`GLOSSARY.md`](GLOSSARY.md), ideas put off for later in [`POSTPONED.md`](POSTPONED.md).
 
 This spec was agreed with the author in a Q&A on 2026-12-25, starting from the author's own concept notes. Rules the build needed (power, guns on vines, broken gates, the drone) were settled in a second Q&A the same day, marked "(build Q&A)" below; the talk after the first playtest changed some of them, marked "(playtest 1)", and after the second, "(playtest 2)".
 
