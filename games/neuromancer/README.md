@@ -15,6 +15,9 @@ The third book game, and the last under the first cap of 3 (section 2 of [`../RE
 | Tuning | `tuning.js` |
 | Sound and vibration | `sounds.js` (section 9) |
 | Frame | `frame.css` |
+| Terms | [`GLOSSARY.md`](GLOSSARY.md) |
+| Postponed ideas | [`POSTPONED.md`](POSTPONED.md) |
+| Architecture | section 10 (decided, not built yet) |
 | Tests | `tests/neuromancer.feature`, `tests/steps.js` (Playwright Test, project `game-neuromancer`) (section 8) |
 
 **Why a puzzle:** both earlier games are real-time, drag-to-move action games. A tap-only puzzle with a clock tests a different kind of fun, keeps the tension, and fits the book's hacking theme.
@@ -86,12 +89,12 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Cores" via `scor
 **Icebreakers:** a few charges per run (4.2), shown in the canvas. Each type is easy to cut if it plays badly.
 
 ### 4.6 World and art
-- Same world rule as the other games: the shorter side of the play area is always 360 units, and the grid stays centred and scaled when the phone turns.
+- Laid out in CSS pixels, not in the other games' 360-unit world: nothing moves on its own, so the layout is worked out from the play area's size, with cells of at most 76 px, and the grid stays centred and scaled when the phone turns (corrected 2026-12-26: this line used to give the 360-unit rule, which the game never followed).
 - Shapes drawn in code: cyan line tiles on black, magenta when live, deep red for black ICE, frost outline for locked tiles. Types are told apart by shape and motion as well as colour.
 - No screen flashes with reduced motion.
 
 ### 4.7 Left out on purpose (section 9.3 of the main spec)
-Until the author has played the core loop twice: no hint helper (moment 2), no AI-merge ending (moment 5), no upgrades, no hand-made levels.
+No hint helper (moment 2), no AI-merge ending (moment 5), no upgrades, no hand-made levels. They wait in [`POSTPONED.md`](POSTPONED.md).
 
 ## 5. Decorative frame
 `frame.css`, loaded only when the game opens. CSS and inline SVG only.
@@ -163,3 +166,47 @@ Sound effects only, made in code on the engine's audio service. Levels are first
 | Last 10 s of the clock | Heartbeat pulse | Soft pulse each second |
 | Burned by black ICE | Static crash | Long buzz |
 | Out of time | Long falling tone | Long buzz |
+
+## 10. Architecture (the move to Phaser)
+**Status: decided in a Q&A with the author on 2026-12-26, not built yet.** Until it is built, the file table in section 1 and section 8 describe the game as it is, on KAPLAY.
+
+Icebreaker moves to Phaser 4 in the three layers of the other games ([ADR 0001](../../docs/adr/0001-phaser-and-three-layers.md); the precedents are [`../forever-war/README.md`](../forever-war/README.md) section 10 and [`../dune/README.md`](../dune/README.md) section 12). It is the last game on KAPLAY, so KAPLAY leaves the repo afterwards (10.8).
+
+### 10.1 Scope
+- **Port only:** rules, tuning, text, sounds and look stay as they are (sections 2 to 9); small differences in how the renderer smooths lines are fine. A new look and other ideas wait in `POSTPONED.md`.
+- **Known cost:** the first open downloads about 409 KB (gzipped) of engine instead of 69 KB, unless a Phaser game was opened on that device before.
+
+### 10.2 Layers and files
+- **`sim/`:** pure and seeded, with no Phaser, page or engine (DI-19). `newRun(seed) → state`, `step(state, action) → {state, events}`, `canDo(state, action)`. `grid.js` moves here as `sim/grid.js`. Rule numbers are in `sim/tuning.js`.
+- **`scenes/`:** Phaser presentation: the grid, the HUD and the HTML grid card. Scenes draw the state and play events and never work out rules. Every player-facing word that is not in `game.json` is in `scenes/text.js`.
+- **`game.js`** (glue): the only file that knows all layers: the tick accumulator, the layout (shared by the drawing and the hit test), actions to `step`, events to the scenes and `sounds.js`, score and game over to the engine.
+- **`input.js`**, **`sounds.js`**, **`tuning.js`** (package root): the game's own input (nothing is shared with another game), sounds driven by events, and look and sound values only (such as `turnSpeed` and `S`).
+
+### 10.3 Time and randomness
+- The simulation moves in fixed ticks of 1/60 s and never gets a `dt`. Pause and the test hook's `speed` change only how much time reaches the accumulator.
+- A seed gives the same grids, creeping ICE picks and card lines as before the move, for the same play: each grid keeps its own stream (`gridSeed`), and creeping ICE and the card lines keep sharing the run's stream, in the same order.
+
+### 10.4 State, actions and events
+- **Actions:** `tick`; `turn {cell}`; `press {cell}`, `release` and `cancel` for press and hold; `goOn` on the grid card. The glue sends one only when `canDo` allows it; `step` throws otherwise. There is no `resize`: the rules know cells, never pixels.
+- **Press and hold is a rule in the simulation:** it counts the 0.5 s in ticks. As today: letting go early is refused with a sound, as is holding with no icebreaker left; sliding off the tile or pausing cancels silently; while a tile is held other taps are ignored.
+- **State** is plain data: `mode` (`play`, `live`, `card`), the grid with its number and tiles, the live line, the clock, cores, icebreakers, the arming and creeping timers, the held tile, the card, the random stream, and after death `end: {by}`.
+- **Events** are one-off moments, in the past tense, carrying cells, keys and numbers, never words: a grid started, a tile turned, the line went live, a core cracked (time added, icebreaker gained, new ICE types, which line), black ICE armed, creeping ICE locked a tile, an icebreaker broke a lock, a hold was refused, a heartbeat, the run ended.
+- **Not in the simulation:** the turning animation, the frost flash and the black ICE pulse belong to the scenes.
+
+### 10.5 Input
+The canvas's own pointer events with pointer capture, in CSS pixels; Phaser input is not used. `destroy()` removes every listener.
+
+### 10.6 Drawing and the grid card
+- **Grid and HUD:** Phaser, laid out in CSS pixels (4.6) on a camera with zoom = pixel ratio, text at the pixel ratio's resolution.
+- **Grid card:** HTML in the engine's `layer`, styles in `frame.css`: the same words, colours and sizes, the same shrinking bar, "Tap to continue", and a tap anywhere goes on after `cardSkipAfter`.
+
+### 10.7 Tests
+- **Node tests** for the simulation, one file per rule area, logic only and no tuning values.
+- **GM-36 and GM-37 move to Node** with the same checks on the same number of grids, and their ids are retired (never reused): they only ever loaded `grid.js`. Section 8 changes in the PR that moves them.
+- **Every other scenario keeps its id and text;** only steps change, to the simulation's names. `__gameState()` is the simulation's state plus the glue's `layout`.
+
+### 10.8 Build plan
+Three PRs:
+1. **The simulation** with its Node tests, including the ones from GM-36 and GM-37. The game itself stays on KAPLAY.
+2. **The Phaser build**, merged straight in as the released game, with no side-by-side version. The author then plays it on the phone.
+3. **KAPLAY leaves the repo, only after the author has played the Phaser version and is happy with it:** until then, going back means reverting one PR. What goes and what stays is in [`../engine/README.md`](../engine/README.md), "One renderer, room for another".
