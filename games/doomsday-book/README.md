@@ -319,7 +319,7 @@ The HTML panel carries the frame's look (author, 2026-12-13, issue #88):
 - **The dilemma card and the work-order picker:** the same iron corners and thin amber line.
 
 ## 6. Architecture
-Phaser 4 replaces KAPLAY for this game only (author, 2026-12-12; [ADR 0001](../../docs/adr/0001-phaser-and-three-layers.md)); the other games stay on KAPLAY.
+Phaser 4 replaces KAPLAY, for this game first (author, 2026-12-12; [ADR 0001](../../docs/adr/0001-phaser-and-three-layers.md)); every other game has moved since.
 
 ### 6.1 Three layers
 In the author's words: "your game simulation can be tested independently of Phaser. You could even replace the rendering engine later without rewriting the game rules."
