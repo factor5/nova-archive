@@ -133,7 +133,7 @@ export function newRun(seed, {w, h} = {}, {difficulty, level = 1, tuning = {}} =
     worms: [],                       // worms[0] from the start of every level, worms[1] from worm2At in level 7 on
     flask: null, carried: false, puddle: null,           // flask {x, y}; puddle {x, y, t: seconds before it dries up}
     device: null, carriedDevice: false, beacon: null,    // device {x, y}; beacon, the planted device
-                                     // {x, y, beat: seconds to its next thump, thumps: so far, ring: the circle round it, {x, y, r}, eater: the worm that has done its laps, or null}
+                                     // {x, y, beat: seconds to its next thump, thumps: so far, circle: the way the worms go round it, {x, y, r}, eater: the worm that has done its laps, or null}
     patchT: null, patch: null,       // when this level's patch is due (level time); patch {pieces: [{x, y}], t: seconds before untaken pieces go}
     nearMisses: 0,
     vision: null,                    // {t: seconds it has shown, paths: per worm its route, [{x, y, under}] a tick apart, null for the ridden worm}
@@ -182,7 +182,7 @@ function wormStart(s, r, second = false) {
     dive: 'up', diveT: r.range(C.diveEvery[0], C.diveEvery[1]),   // 'up', 'sink', 'under' or 'rise', and the time left in it
     rx: 0, ry: 0, underAt: 0,        // where it rises (the warning ring), and the run time it last went under
     stuck: 0,                        // seconds still stuck at a puddle
-    circle: null,                    // at the beating device: {turn: the way round (1 or -1), left: radians still to go before it eats it}
+    laps: null,                      // at the beating device: {turn: the way round (1 or -1), left: radians still to go before it eats it}
     search: 0,                       // seconds it still searches where it heard you (level 9 on)
     nearArmed: true, nearBest: null, // near misses: whether this pass can count one, and its closest distance so far
     second, slow: second ? C.worm2Slow : 1,
@@ -321,7 +321,7 @@ function pour(s, ev) {
 /* Planting the device: both worms go for it and ignore your noise until one has eaten it. */
 function plant(s, ev) {
   const P = s.player;
-  s.carriedDevice = false; s.beacon = {x: P.x, y: P.y, beat: 0, thumps: 0, ring: ringRound(s, P), eater: null};
+  s.carriedDevice = false; s.beacon = {x: P.x, y: P.y, beat: 0, thumps: 0, circle: circleRound(s, P), eater: null};
   ev.push({type: 'planted', x: P.x, y: P.y});
 }
 
@@ -329,7 +329,7 @@ function plant(s, ev) {
    in the way, so a whole lap always has room: every rock is either outside it or, planted right beside one, inside it with the device.
    Of the circles near p, the one that costs least: far worse if it does not fit, then if it runs over the device, then by how far it
    is from the circle wanted. */
-function ringRound(s, p) {
+function circleRound(s, p) {
   const C = s.tuning, k = keepOff(C) + 1, want = C.deviceCircle, clear = C.wormR + C.deviceR;
   let best = null;
   const weigh = (x, y, r) => {
@@ -342,9 +342,21 @@ function ringRound(s, p) {
     const cost = over * 100 + Math.max(0, clear - (r - off)) * 3 + Math.abs(r - want) + off / 2;
     if (!best || cost < best.cost) best = {cost, x, y, r};
   };
-  for (let dx = -64; dx <= 64; dx += 8) for (let dy = -64; dy <= 64; dy += 8) for (let r = 24; r <= Math.max(72, want); r += 4) weigh(p.x + dx, p.y + dy, r);
+  for (let dx = -64; dx <= 64; dx += 8) for (let dy = -64; dy <= 64; dy += 8) for (let r = C.deviceCircleMin; r <= Math.max(72, want); r += 4) weigh(p.x + dx, p.y + dy, r);
   weigh(p.x, p.y, want);
   return {x: best.x, y: best.y, r: best.r};
+}
+
+/* Rocks keep their size when the phone turns, so one can come to lie over the device, where no worm could eat it: it moves to the rock's
+   edge, on the side toward the middle of the field if there is no room where it is. */
+function offRocks(s, p) {
+  const m = s.tuning.playerR;
+  for (let i = 0; i < 4; i++) {
+    const o = rockAt(s, p.x, p.y);
+    if (!o) return;
+    const a = i ? Math.atan2(s.h / 2 - o.y, s.w / 2 - o.x) : Math.atan2(p.y - o.y, p.x - o.x);
+    p.x = clamp(o.x + Math.cos(a) * (o.r + 1), m, s.w - m); p.y = clamp(o.y + Math.sin(a) * (o.r + 1), m, s.h - m);
+  }
 }
 
 /* On a resize (turning the phone) everything keeps its place relative to the screen, so the storm cannot jump onto you. */
@@ -360,7 +372,7 @@ function resize(s, w, h) {
   if (s.device) { s.device.x *= sx; s.device.y *= sy; }
   if (s.patch) for (const q of s.patch.pieces) fit(q, 10);
   for (const o of s.rocks) { o.x *= sx; o.y *= sy; }
-  if (s.beacon) s.beacon.ring = ringRound(s, s.beacon);
+  if (s.beacon) { offRocks(s, s.beacon); s.beacon.circle = circleRound(s, s.beacon); }
   for (const wm of s.worms) { fit(wm, 0); wm.tx *= sx; wm.ty *= sy; wm.rx *= sx; wm.ry *= sy; }
   if (s.vision) for (const path of s.vision.paths) if (path) for (const q of path) { q.x *= sx; q.y *= sy; }
   if (s.storm > 0) s.storm *= sy;
@@ -375,12 +387,12 @@ function deviceGone(s, by, ev) {
 }
 
 function loseBeat(s, worms, r) {
-  for (const w of worms) { w.circle = null; if (!w.stuck) { w.state = 'roam'; w.search = 0; roamTo(s, w, r); } }
+  for (const w of worms) { w.laps = null; if (!w.stuck) { w.state = 'roam'; w.search = 0; roamTo(s, w, r); } }
 }
 
 /* Worm i is held up at the device (caught by the puddle, or ridden): its laps start afresh, and another may eat it first. */
 function leaveCircle(w, i, beacon) {
-  w.circle = null;
+  w.laps = null;
   if (beacon && beacon.eater === i) beacon.eater = null;
 }
 
@@ -483,6 +495,10 @@ function startVision(s, ev) {
 
 /* ---- the worms ---- */
 
+/* Going round something: how far from straight out a worm heads, one way round (1 or -1), leaning in when too far out and out when too
+   close (out: how much too far). */
+const goRound = (way, out) => way * (Math.PI / 2 + clamp(out / 12, -0.6, 0.6));
+
 /* Rocks in the worm's way (levels-spec.md 2.5). head: the way to where it is going, toT: how far that is, onT: the rock that place is
    on, if any. Near that rock it circles it (one way round, the shorter way first) until it hears you elsewhere or gives up;
    otherwise it heads past the edge of the nearest rock in its way. */
@@ -493,8 +509,7 @@ function steer(s, w, head, toT, onT) {
     if (d < ring + C.rockLook * 0.5) {
       const a = Math.atan2(w.y - onT.y, w.x - onT.x);
       if (!w.orbit) w.orbit = ang(Math.atan2(w.ty - onT.y, w.tx - onT.x) - a) >= 0 ? 1 : -1;
-      // along the edge, leaning in when too far out and out when too close
-      return a + w.orbit * (Math.PI / 2 + clamp((d - ring) / 12, -0.6, 0.6));
+      return a + goRound(w.orbit, d - ring);
     }
   }
   w.orbit = 0;
@@ -512,12 +527,12 @@ function steer(s, w, head, toT, onT) {
 
 /* Diving (levels-spec.md 2.7). Under the sand it moves, hears and steers round rocks, but cannot take you. It comes up when its time
    is over (in level 3, if it heard you while under, once it is near where it heard you), never close to you: first a ring on the sand
-   marks the place for surfaceWarn while it holds still, and if you step into the ring it stays under. At the beating device (circle) it
+   marks the place for surfaceWarn while it holds still, and if you step into the ring it stays under. At the beating device (laps) it
    comes up as soon as you are far enough off, and does not dive again until the device is gone. */
 function diveStep(s, i, w, dt, env) {
   const C = s.tuning;
   if (!dives(s) || w.stuck > 0) return;
-  if (w.dive === 'up' && w.circle) return;
+  if (w.dive === 'up' && w.laps) return;
   w.diveT -= dt;
   const away = dist(w, s.player);
   if (w.dive === 'up') {
@@ -531,7 +546,7 @@ function diveStep(s, i, w, dt, env) {
     if (w.diveT <= 0) { w.dive = 'under'; w.diveT = env.r.range(C.diveFor[0], C.diveFor[1]); w.underAt = s.t; }
   } else if (w.dive === 'under') {
     const near = !divesHunting(s) && w.state === 'hunt' && Math.hypot(w.tx - w.x, w.ty - w.y) < C.surfaceNear;
-    if ((w.diveT <= 0 || near || w.circle) && away >= C.surfaceAway) {
+    if ((w.diveT <= 0 || near || w.laps) && away >= C.surfaceAway) {
       w.dive = 'rise'; w.diveT = C.surfaceWarn; w.rx = w.x; w.ry = w.y;
       env.emit({type: 'wormRising', worm: i, x: w.x, y: w.y});
     }
@@ -541,16 +556,16 @@ function diveStep(s, i, w, dt, env) {
   }
 }
 
-/* A worm at the beating device (levels-spec.md 2.9): near its ring it starts to circle, the way it is already heading, for a number of
+/* A worm at the beating device (levels-spec.md 2.9): near its circle it starts to circle, the way it is already heading, for a number of
    laps of its own. The first to have done its laps is the one that eats it; another goes on circling until the device is gone. */
 function circleStep(s, i, w, env) {
-  const C = s.tuning, b = env.beacon, g = b.ring;
-  if (!w.circle) {
-    if (dist(w, g) > g.r * 1.5) return;
-    const [few, many] = C.deviceLaps, laps = few + Math.floor(env.r.float() * (many - few + 1));
-    w.circle = {turn: Math.sin(w.dir - Math.atan2(w.y - g.y, w.x - g.x)) >= 0 ? 1 : -1, left: laps * 2 * Math.PI};
+  const C = s.tuning, b = env.beacon, g = b.circle;
+  if (!w.laps) {
+    if (dist(w, g) > g.r * C.circleFrom) return;
+    const [few, many] = C.deviceLaps, n = few + Math.floor(env.r.float() * (many - few + 1));
+    w.laps = {turn: Math.sin(w.dir - Math.atan2(w.y - g.y, w.x - g.x)) >= 0 ? 1 : -1, left: n * 2 * Math.PI};
   }
-  if (w.circle.left <= 0 && b.eater === null) b.eater = i;
+  if (w.laps.left <= 0 && b.eater === null) b.eater = i;
 }
 
 /* One worm's step: it hears noise, hunts the last place it heard you, roams when it loses you, dives, steers round rocks, and can be
@@ -582,11 +597,11 @@ function wormStep(s, i, w, dt, d, env) {
   diveStep(s, i, w, dt, env);
   // searching on the sand it circles close round the place, as round a small rock of radius searchR; on rock, round the rock
   const round = w.search > 0 && !onT ? {x: w.tx, y: w.ty, r: Math.max(1, C.searchR - keepOff(C) - 6)} : onT;
-  // at the device it goes round the ring, leaning in when too far out and out when too close, then in to eat it; it turns as tightly
+  // at the device it goes round the circle, leaning in when too far out and out when too close, then in to eat it; it turns as tightly
   // as that takes, however fast it is
-  const g = w.circle && beacon.ring, eats = !!g && beacon.eater === i, a0 = g ? Math.atan2(w.y - g.y, w.x - g.x) : 0;
+  const g = w.laps && beacon.circle, eats = !!g && beacon.eater === i, a0 = g ? Math.atan2(w.y - g.y, w.x - g.x) : 0;
   let head;
-  if (g && !eats) { w.orbit = 0; head = a0 + w.circle.turn * (Math.PI / 2 + clamp((dist(w, g) - g.r) / 12, -0.6, 0.6)); }
+  if (g && !eats) { w.orbit = 0; head = a0 + goRound(w.laps.turn, dist(w, g) - g.r); }
   else head = steer(s, w, Math.atan2(w.ty - w.y, w.tx - w.x), toT, round);
   const tight = g ? w.speed / (eats ? (C.wormR + C.deviceR) * 0.9 : g.r / 2) : 0;
   const turn = Math.max(C.wormTurn * Math.sqrt(d), tight) * dt;
@@ -599,7 +614,7 @@ function wormStep(s, i, w, dt, d, env) {
   w.x = clamp(w.x + Math.cos(w.dir) * w.speed * dt, 0, s.w);
   w.y = clamp(w.y + Math.sin(w.dir) * w.speed * dt, 0, s.h);
   offRock(s, w);
-  if (g && w.dive === 'up') w.circle.left -= w.circle.turn * ang(Math.atan2(w.y - g.y, w.x - g.x) - a0);   // only laps you can see count
+  if (g && w.dive === 'up') w.laps.left -= w.laps.turn * ang(Math.atan2(w.y - g.y, w.x - g.x) - a0);   // only laps you can see count
   // a surfaced worm whose head reaches the puddle is stuck there, and the puddle is used up
   const pd = env.puddle;
   if (pd && w.dive === 'up' && !w.stuck && Math.hypot(w.x - pd.x, w.y - pd.y) < C.puddleR + C.wormR * 0.5) {

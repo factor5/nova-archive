@@ -849,7 +849,7 @@ Given(/^while the device beat both worms went for it and not for me$/, async ({ 
 
 Given(/^I wait for a worm to circle the device and eat it$/, async ({ env, $testInfo }) => {
   $testInfo.slow(); // slow test worms walk a long way
-  await until(env, 's.beacon && s.worms.some(w => w.circle)', null, 40_000);
+  await until(env, 's.beacon && s.worms.some(w => w.laps)', null, 40_000);
   await until(env, '!s.beacon', null, 40_000);
 });
 
