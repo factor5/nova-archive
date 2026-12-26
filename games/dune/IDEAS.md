@@ -38,7 +38,7 @@ Every idea for Spice Run, built or not, in one place: the improvement ideas coll
 | O (91 to 97), the storm | All picked 2026-12-24 (`README.md` 10.7), layered dust (style A of the prototype); built 2026-12-24 (build 3) |
 | P (98 to 104), spice and rich patches | All picked 2026-12-24, with 89 and 124 (`README.md` 10.9): loose dust in rose gold, picked from the prototype; built 2026-12-24 |
 | Q (105 to 109), rocks | 105 to 107 picked 2026-12-24 with M, N and O (`README.md` 10.7), sandstone ledges (style B of the prototype); 108 and 109 not picked yet |
-| R (110 to 115), water and the device | Not picked yet |
+| R (110 to 115), water and the device | Picked 2026-12-26 (`README.md` 10.14), 113 in part; the style waits for a prototype; not built yet |
 | S (116 to 120), visions | Not picked yet |
 | T (121 to 125), riding | 124 built 2026-12-24 with group P (`README.md` 10.9); 121 built 2026-12-25 as part of 151 (`README.md` 10.10); the others not picked yet |
 | U (126 to 131), the vision card | Not picked yet |
@@ -213,12 +213,14 @@ Decided with 89 (group N) and 124 (group T) on 2026-12-24 (`README.md` 10.9): lo
 109. **S** A worm circling a rock leaves a curved furrow round it.
 
 ### R. Water and the device
-110. **S** The flask with a cork and a strap, lying on its side, with a small glint.
-111. **S** Pouring: a splash of drops that land and spread into the puddle, instead of the puddle just appearing.
-112. **S** The puddle shrinks and its edge darkens as it dries, with small ripples on its surface.
-113. **S** The device as a tall stake with a ringed head, which hammers visibly on each thump.
-114. **S** Each thump throws up a small puff of sand round the device, beside the ring.
-115. **S** Sound rings from the device as rippling sand, like the worm's hunting rings, so the two read as the same kind of thing (noise in the sand).
+Decided 2026-12-26 (`README.md` 10.14): looks only.
+
+110. **PICKED** **S** The flask with a cork and a strap, lying on its side, with a small glint.
+111. **PICKED** **S** Pouring: a splash of drops that land and spread into the puddle, instead of the puddle just appearing.
+112. **PICKED** **S** The puddle shrinks and its edge darkens as it dries, with small ripples on its surface.
+113. **PICKED in part** **S** The device as a tall stake with a ringed head, which hammers visibly on each thump. Picked: the tall stake and the hammering, not the ringed head.
+114. **PICKED** **S** Each thump throws up a small puff of sand round the device, beside the ring.
+115. **PICKED** **S** Sound rings from the device as rippling sand, like the worm's hunting rings, so the two read as the same kind of thing (noise in the sand).
 
 ### S. Visions
 116. **M** A vision as a ghostly echo: each worm's route drawn as a faint ghost worm moving ahead along it, instead of only dots.
@@ -297,3 +299,4 @@ Idea 90 (dawn on the vision card, group N) is decided with this group.
 | 47 in part. The level's spice as a row of diamonds | HUD Q&A (`README.md` 10.13) | 2026-12-25 | With targets up to 20 they would be tiny on a phone (the agent's advice; the author: "yes all") |
 | 52 in part. Cracks over the item buttons on rock | HUD Q&A (`README.md` 10.13) | 2026-12-25 | They would clutter the small drawing, and dimming already says it (the agent's advice; the author: "yes all") |
 | 54 in part. The status line sliding in and out | HUD Q&A (`README.md` 10.13) | 2026-12-25 | A slide draws the eye from the worm; it fades instead (the agent's advice; the author: "yes all") |
+| 113 in part. A ringed head on the device | Water and device Q&A (`README.md` 10.14) | 2026-12-26 | The flat steel cap matches the Plant button the author already picked, and suits hammering (the agent's advice; the author: "all yes") |
