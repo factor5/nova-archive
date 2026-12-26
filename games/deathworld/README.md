@@ -163,13 +163,13 @@ Rules only, never tuning values (`../README.md` 9.1); no fixed waits.
 | 1 | "Repairing a single wall per wave is unfortunate." | Every wall is half mended after a wave, and one more is repaired fully | #253 |
 | 1 | "it is unclear what happens when a creature enters the city. How many people will be killed." | People come out and fight (4.10) | #253 |
 | 1 | "it'd be helpful for the player to know how long a particular wall will survive" | A meter at every gate | #253 |
-| 2 (2026-12-25) | "the drone sound is too loud and distracting, also its light is too faint" | The drone is silent: the sound was the jungle's high buzz, now removed, and the jungle is quieter. The drone's light is much brighter and its shape redrawn |  |
-| 2 | "the health bars for the walls are too big. make them much smaller" | About half as long and half as thick |  |
-| 2 | "the ballance is horrible": the siren is soon "meaningless" | Adaptation grows slowly, stops well short of all creatures, and about halves an effect |  |
-| 2 | "The flame doesnt seem to do anything" | Fire burns everything close to the wall at once, animals too, for much power |  |
-| 2 | "the guns are terribly weak" | More damage a shot, and armour takes less of it; anger answers with larger waves instead |  |
-| 2 | "I dont know what the light is doing now?!" | Lights use no power; the pool of light is how far the guns shoot and moods show; the button says it |  |
-| 2 | "make the creature highlight either thinner or like tiny glowing circle/ellipse below each one" | A small glowing ellipse below each creature |  |
+| 2 (2026-12-25) | "the drone sound is too loud and distracting, also its light is too faint" | The drone is silent: the sound was the jungle's high buzz, now removed, and the jungle is quieter. The drone's light is much brighter and its shape redrawn | #255 |
+| 2 | "the health bars for the walls are too big. make them much smaller" | About half as long and half as thick | #255 |
+| 2 | "the ballance is horrible": the siren is soon "meaningless" | Adaptation grows slowly, stops well short of all creatures, and about halves an effect | #255 |
+| 2 | "The flame doesnt seem to do anything" | Fire burns everything close to the wall at once, animals too, for much power | #255 |
+| 2 | "the guns are terribly weak" | More damage a shot, and armour takes less of it; anger answers with larger waves instead | #255 |
+| 2 | "I dont know what the light is doing now?!" | Lights use no power; the pool of light is how far the guns shoot and moods show; the button says it | #255 |
+| 2 | "make the creature highlight either thinner or like tiny glowing circle/ellipse below each one" | A small glowing ellipse below each creature | #255 |
 
 ## 9. Build plan
 1. This spec.
