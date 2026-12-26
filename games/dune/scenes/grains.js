@@ -18,7 +18,7 @@ const FIELD = 360 * 640;   // the field the grains' numbers are for; a larger on
 function lying(s) {
   const at = (kind, p) => ({kind, x: p.x, y: p.y});
   return [...s.spice.map(p => at('spice', p)), ...(s.patch ? s.patch.pieces.map(p => at('rich', p)) : []),
-    ...(s.flask ? [at('flask', s.flask)] : []), ...[s.device, s.beacon].filter(Boolean).map(p => at('device', p))];
+    ...(s.flask ? [at('flask', s.flask)] : []), ...(s.device ? [at('device', s.device)] : []), ...(s.beacon ? [at('planted', s.beacon)] : [])];
 }
 
 /* What the storm took between two frames: what lay on the sand (before, from lying()), is gone now, and lies behind its front (what

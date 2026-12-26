@@ -1192,6 +1192,63 @@ Given(/^spice has had no glint, puff, flying grain or blow$/, async ({ env }) =>
   ok(alive(s) && s.score > 0 && k.pieces > 0 && k.glints === 0 && k.puffed === 0 && k.flown === 0 && k.blows === 0, k);
 });
 
+// ---------------------------------------------------------------- how the flask, the water and the device look (README 10.14)
+// Only what shows and when, never sizes, colours or timings: __gameState().look.items is what the world drew in the last frame (the ring
+// on the device's rock, the puddle's phase, the stake, the dent, the rings and bits in the sand) with counts of what came this run.
+Given(/^the water is drawn falling as drops into its puddle$/, async ({ env }) => {
+  await until(env, "s.look.items.pours > 0 && s.look.items.flying === 0");
+  const s = await state(env), k = s.look.items;
+  ok(alive(s) && k.pours === 1 && k.puddle === 'water', k);
+});
+
+Given(/^the damp patch is drawn under it$/, async ({ env }) => {
+  await until(env, "s.look.items.puddle === 'worm'");
+  const s = await state(env);
+  ok(alive(s) && stuck(s.worms[0]) && s.puddle === null, s.look.items);
+});
+
+/** The device's ring on its rock over some frames: how many different sizes it had. */
+async function rockRings(env) {
+  const seen = new Set();
+  for (let i = 0; i < 5; i++) {
+    const s = await state(env);
+    ok(alive(s) && !!s.device && s.look.items.ring !== null, s.look.items);
+    seen.add(s.look.items.ring);
+    await frames(env, 1);
+  }
+  return seen.size;
+}
+Given(/^a soft ring spreads from the device on its rock$/, async ({ env }) => { ok(await rockRings(env) > 1, 'the ring stood still'); });
+Given(/^the ring round the device on its rock stands still$/, async ({ env }) => { ok(await rockRings(env) === 1, 'the ring moved'); });
+
+/** The planted device over its next thumps, frame by frame: what the world drew. */
+async function thumps(env) {
+  const seen = [], first = (await state(env)).look.items.thumps;
+  await waitGame(env, '!!window.__gameState().look.items.stake');
+  for (let i = 0; i < 200; i++) {
+    const s = await state(env);
+    if (!s.beacon || !alive(s) || s.look.items.thumps > first + 2) break;
+    seen.push(s.look.items);
+    await frames(env, 1);
+  }
+  ok(seen.length > 1 && seen[seen.length - 1].thumps > seen[0].thumps && seen.some(k => k.waves > 0), seen);
+  ok(seen[seen.length - 1].stake.deep > seen[0].stake.deep, 'it sank no deeper', seen);
+  return seen;
+}
+Given(/^each thump sends out a ring in the sand, with the device hammering and sinking deeper$/, async ({ env }) => {
+  const seen = await thumps(env);
+  ok(new Set(seen.map(k => k.stake.lift)).size > 1 && seen.some(k => k.flying > 0), seen);
+});
+Given(/^each thump sends out a ring in the sand, with the device standing still and nothing thrown up$/, async ({ env }) => {
+  const seen = await thumps(env);
+  ok(seen.every(k => k.stake.lift === 0 && k.flying === 0 && k.glints === 0), seen);
+});
+
+Given(/^the device has left a dent in the sand$/, async ({ env }) => {
+  await until(env, 's.look.items.dent');
+  ok(alive(await state(env)), 'the run ended first');
+});
+
 // ---------------------------------------------------------------- near misses (README.md 10.4)
 // The worm always hears you and hunts slowly, and the range is wide (setup, not a tuning check).
 Given(/^I stand still until the hunting worm is close, then run away from it$/, async ({ env }) => {

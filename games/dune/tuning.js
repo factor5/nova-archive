@@ -17,7 +17,6 @@ export const C={
   shadowNight:0.42, shadowSoft:1.6, shadowFaint:0.33, moonCrest:0.68, moonCrestA:0.16, glints:40, glintA:0.75,
   rockShadow:0.75, rockShadowNight:0.14, rockShadowA:0.2, rockBlur:0.18, rockRim:0.75,
   waveEvery:1.6, waveShow:0.5,   // under the sand it is invisible but for a hump of sand above its head, every 1.6 s for 0.5 s (playtest Levels 5)
-  flaskR:7,           // drawn size of the flask (it is picked up within pickup, like spice)
   patchFade:3,        // a rich patch's pieces fade out over their last 3 s
   // spice (README 10.9), first guesses from the prototype: seconds between a piece's glints (from, to) and how long one lasts; how long a
   // piece takes to show as it appears, and its puff; the sparkle where one was picked up, how many grains fly to the counter (a
@@ -25,6 +24,13 @@ export const C={
   // the counter's pulse as one is left to gather
   spiceGlintEvery:[3, 7.5], spiceGlintLast:0.55, spiceGrow:0.35, spicePuffLast:0.65, sparkLast:0.4, flyGrains:[4, 6], flyLast:[0.4, 0.62],
   blowLast:1.1, stainOut:0.5, leftPulse:0.4,
+  // the flask, the water and the device (README 10.14), first guesses from the prototype, in seconds: between the glints of what lies there
+  // (from, to) and how long one lasts; a ring spreading over the device's rock; the sand thrown up by a thump or a pickup (from, to);
+  // pouring until the puddle is whole; between the puddle's ripples (from, to), how much longer once it is nearly dry, and how long one
+  // lasts; the damp patch fading; a thump's ring running out; the last stretch in which the thumps look weaker; the stake sinking out
+  // of sight, and its dent staying and fading
+  itemGlintEvery:[3, 7.5], itemGlintLast:0.55, rockRing:2.2, sandPuff:[0.4, 0.65], pourLast:0.5, rippleEvery:[0.7, 1.4], rippleDry:3.5, rippleLast:1.3,
+  dampOut:0.8, thumpLast:0.95, weakFor:2.2, sinkLast:0.6, dentStay:0.8, dentFade:2,
   nearSpray:0.5,      // seconds the spray of sand at the worm's head lasts after a near miss
   visionDot:9,        // units between the dots of a vision's route
   // the worm's look (README 10.6), first guesses from the prototype: its body's segments, the units between them along its trail and
