@@ -4,8 +4,8 @@ Feature: Icebreaker (Neuromancer)
   So that I can crack core after core before the poison in my blood wins
 
   Game logic that could break silently. Tuning values are not tested (see games/README.md, 9.1).
-  Runs use a fixed seed (test hook window.__gameTest). The grid logic lives in games/neuromancer/grid.js;
-  the logic scenarios load it in the page and check many generated grids.
+  Runs use a fixed seed (test hook window.__gameTest). The rules on their own, and the
+  generated grids, are tested in Node (tests/sim/).
 
   Background:
     Given a fresh browser profile
@@ -38,19 +38,6 @@ Feature: Icebreaker (Neuromancer)
     When I press and hold that tile
     Then it is no longer locked and one icebreaker is spent
     And the sound log includes "deny, break"
-
-  @GM-36
-  Scenario: Every generated grid can be solved
-    When I generate 150 grids of each size with locked and black ICE
-    Then each grid is solved by turning its path tiles to the solution
-    And no locked tile on a solution path is turned the wrong way
-    And no black ICE sits on a solution path
-    And no grid starts solved or with a live line touching black ICE
-
-  @GM-37
-  Scenario: Creeping ICE never locks a tile on the solution path
-    When I let creeping ICE lock every tile it can on 150 generated grids
-    Then it never picks a tile on the solution path, black ICE or a tile already locked
 
   @GM-38
   Scenario: A live line that touches black ICE ends the run
