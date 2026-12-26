@@ -1,5 +1,5 @@
-/* Spice Run: the colours, and the drawings of each item on the sand (README 12.6); the HUD's buttons have pictures of their own
-   (hudart.js). Phaser is never imported: the scenes pass in their Graphics. Same colours
+/* Spice Run: the colours, and the plain shapes drawn on a Graphics (README 12.6); the items on the sand and the HUD's buttons have
+   pictures of their own (itemart.js, hudart.js). Phaser is never imported: the scenes pass in their Graphics. Same colours
    as the KAPLAY game; danger is shown by shape and motion, not only colour (worm rings, the storm's moving dust, LOUD label). */
 const rgb = (r, g, b) => (r << 16) | (g << 8) | b;
 
@@ -23,9 +23,9 @@ export const COL = {
   // the glints on the night sand (README 10.7, idea 87), brighter than the moonlight (moon, below)
   glint: rgb(230, 236, 255),
   // water: a clear blue with a pale rim, bright against the sand by day and at night
-  water: rgb(58, 132, 200), waterHi: rgb(196, 230, 255), wet: rgb(96, 78, 58),
-  // the device: dark iron with a pale steel cap and glint, unlike rock, sand, spice and water by day and at night
-  iron: rgb(52, 54, 66), steel: rgb(214, 222, 236),
+  water: rgb(58, 132, 200), waterHi: rgb(196, 230, 255),
+  // steel: the device's pale glow, its ring and its arc, and the sparks as a worm swallows it
+  steel: rgb(214, 222, 236),
   // visions: an amber haze at the screen's edges; each worm's route in its own shade (gold, then rose), with a dark rim for the day sand
   haze: rgb(236, 150, 48), vision: [rgb(255, 206, 96), rgb(255, 150, 186)],
   // the pale moonlight: on the player's edge (SUIT below), the sand's crests, the rocks' rims
@@ -62,6 +62,19 @@ export const SPICE = {
   stain: rgb(104, 44, 60), patch: [rgb(166, 82, 98), rgb(222, 142, 122)], halo: rgb(255, 238, 214), warm: rgb(255, 128, 120),
   dust: rgb(206, 112, 110), dustPale: rgb(246, 172, 144), nightDust: rgb(30, 24, 48), spark: rgb(255, 222, 176),
   leftDay: rgb(126, 30, 66), leftNight: rgb(255, 192, 160),
+};
+
+/* The flask, the water and the device (README 10.14), worn and dusty: the dust and sand on them; the flask's glass, the light through it
+   (colour and alpha, from the top left) and gathered low in it, its cork, its strap with its scuffs and its loose end (dark, light); the stake's rusty shaft and its
+   collar, the rod, the dull cap and its dents; the water at its shore and deep, and its drops; what the night's light on them is
+   mixed toward, so they stay readable. From the author's prototype (style B). */
+export const ITEM = {
+  dust: rgb(224, 182, 124),
+  glass: rgb(63, 113, 152), glassLight: [[rgb(150, 190, 210), 0.75], [rgb(60, 110, 150), 0.25], [rgb(18, 40, 66), 0.85]], glassGlow: rgb(143, 208, 255),
+  cork: [rgb(143, 113, 80), rgb(107, 79, 54)], strap: [rgb(74, 49, 34), rgb(138, 100, 68), rgb(58, 37, 26)], scuff: rgb(216, 180, 140), strapEnd: [rgb(56, 36, 26), rgb(110, 76, 52)],
+  shaft: [rgb(124, 116, 112), rgb(90, 80, 78), rgb(39, 34, 38)], collar: [rgb(160, 154, 150), rgb(123, 118, 116), rgb(64, 60, 64)], rust: rgb(154, 90, 52),
+  rod: [rgb(232, 237, 248), rgb(105, 113, 138)], cap: [rgb(174, 176, 180), rgb(134, 136, 142), rgb(76, 77, 86)], dents: [rgb(216, 218, 222), rgb(60, 58, 64)],
+  water: [rgb(93, 111, 112), rgb(47, 121, 184)], drop: rgb(162, 206, 241), night: rgb(152, 167, 216),
 };
 
 /* The sand's colour by level (README 10.7, idea 79 with 144): warm colours only, a little darker each level, from pale gold at
@@ -135,18 +148,3 @@ export function rect(g, x, y, w, h, {fill, line, lw = 1, op = 1, radius = 0}) {
 }
 
 export function line(g, x1, y1, x2, y2, c, lw, op = 1) { g.lineStyle(lw, c, op); g.lineBetween(x1, y1, x2, y2); }
-
-/* The flask: a small bottle with a glint (r: its drawn size, p: how much the glint swells). */
-export function drawFlask(g, x, y, r, p = 1) {
-  circle(g, x, y, r * 1.9 * p, {fill: COL.waterHi, op: 0.3});
-  rect(g, x - r * 0.7, y - r * 0.6, r * 1.4, r * 1.6, {fill: COL.water, line: COL.ink, lw: 1.5, radius: 2});
-  rect(g, x - r * 0.3, y - r * 1.1, r * 0.6, r * 0.55, {fill: COL.waterHi, line: COL.ink, lw: 1});
-}
-
-/* The device: a short iron stake with a pale steel cap and a glint around it (r: its size, p: how much the glint swells). */
-export function drawDevice(g, x, y, r, p = 1) {
-  circle(g, x, y, r * 1.9 * p, {fill: COL.iron, op: 0.35});
-  rect(g, x - r * 0.5, y - r * 0.7, r, r * 1.8, {fill: COL.iron, line: COL.steel, lw: 1.5, radius: 1.5});
-  rect(g, x - r * 0.8, y - r * 1.1, r * 1.6, r * 0.55, {fill: COL.steel, line: COL.ink, lw: 1, radius: 1});
-  line(g, x - r * 0.5, y + r * 0.2, x + r * 0.5, y + r * 0.2, COL.steel, 1, 0.8);
-}
