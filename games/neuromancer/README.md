@@ -139,8 +139,8 @@ Those first values sat at the short end of the 2 to 5 minute target, and the fir
 | 1 | Looks and feels very nice; the time is too short after the second grid (from grid 3 the grids are 5×5 but the bonus only rose from 8 to 11 s) | Time per grid +10 / +18 / +24 s (was +8 / +11 / +14) | #23 |
 | 2 | The hints before each grid disappear too fast to read | The grid card stays 4 s, plus 3 s for each new ICE type it names (was 1.5 s); a tap on it goes on sooner; a thin bar shows how long it stays, and "Tap to continue" | #24 |
 | — | "It's good now" (2026-11-29) | Passed the success test; status `released` | this PR |
-| — | (Phaser port, 2026-12-26) | Moved from KAPLAY to Phaser 4 in three layers: same rules, tuning, text, sounds and look; a hold the phone interrupts now cancels silently (10.4); the author plays it next | Icebreaker Phaser build PR |
 | — | "It doesn't sit well on landscape mode. Better make it look one and the same like in the portrait mode" (2026-12-20, all games, after the new Settings panel) | Every panel (start, pause, game over, Settings) looks the same on a phone on its side as upright: Settings panes stacked with Done at the bottom, buttons in a column; a panel too tall scrolls; the ornament above a panel now shows on its side too (`../README.md` 4.8) | this PR |
+| — | (Phaser port, 2026-12-26) | Moved from KAPLAY to Phaser 4 in three layers: same rules, tuning, text, sounds and look; a hold the phone interrupts now cancels silently (10.4); the author plays it next | Icebreaker Phaser build PR |
 
 ## 8. Game-specific tests
 In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, project `game-neuromancer`). The shared shell is covered by `tests/features/13-games.feature`, which drives this game as its beta example. No tests for tuning values.
@@ -208,7 +208,7 @@ The canvas's own pointer events with pointer capture, in CSS pixels; Phaser inpu
 
 ### 10.6 Drawing and the grid card
 - **Grid and HUD:** Phaser, laid out in CSS pixels (4.6) on a camera with zoom = pixel ratio, text at the pixel ratio's resolution. Both scenes draw before every render, also while paused, so turning the phone on the pause screen lays the grid out again.
-- **Grid card:** HTML in the engine's `layer`, styles in `frame.css`: the same words, colours and sizes, the same shrinking bar, "Tap to continue", and a tap anywhere goes on after `cardSkipAfter`.
+- **Grid card:** HTML in the engine's `layer`, styles in `frame.css`: the same words, colours and sizes, the same shrinking bar, "Tap to continue", and a tap anywhere goes on after `cardSkipAfter`. The engine shows its layer only in play, so on the pause screen the finished grid shows without the card, which comes back on resume with its time left.
 
 ### 10.7 Tests
 - **Node tests** for the simulation, one file per rule area, logic only and no tuning values.
