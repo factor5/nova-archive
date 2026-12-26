@@ -188,7 +188,7 @@ export default [
    "From level 7, pick up the device among the rocks and tap its button (E on a keyboard) to plant it: for a few seconds both worms go for its beat instead of your noise.",
    "From level 8 the storm comes in waves: listen for the wind rising before it surges. Rich patches of spice appear now and then, far away; take them before they fade.",
    "From level 9, every fifth spice in a level brings a vision: time slows, and you see where each worm is heading.",
-   "From level 10 you can ride a worm: tap Ride (R on a keyboard) next to a worm stuck in the water, or next to a surfaced worm while you are silent. Steer it to sweep up spice, but keep out of the storm."
+   "From level 10 you can ride a worm: tap the button with the two hooks (R on a keyboard) next to a worm stuck in the water, or next to a surfaced worm while you are silent. Steer it to sweep up spice, but keep out of the storm."
   ],
   "tips": {
    "Taken by the worm": "Tip: the desert people walk without rhythm. Slow, soft steps do not carry through the sand, so stay inside the inner ring when the worm is near.",

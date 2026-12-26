@@ -1,11 +1,11 @@
-/* Spice Run: the colours and the drawings of each item, shared by the world (scenes/world.js) and the HUD's buttons (scenes/hud.js),
-   so each item's look lives in one place (README 12.6). Phaser is never imported: the scenes pass in their Graphics. Same colours
+/* Spice Run: the colours, and the drawings of each item on the sand (README 12.6); the HUD's buttons have pictures of their own
+   (hudart.js). Phaser is never imported: the scenes pass in their Graphics. Same colours
    as the KAPLAY game; danger is shown by shape and motion, not only colour (worm rings, the storm's moving dust, LOUD label). */
 const rgb = (r, g, b) => (r << 16) | (g << 8) | b;
 
 export const COL = {
   ink: rgb(43, 28, 16),
-  meter: rgb(60, 40, 22), quiet: rgb(244, 236, 218), gold: rgb(255, 196, 120),
+  gold: rgb(255, 196, 120),
   // the sand's lit and shaded sides are worked out from the level's colour (SAND below, scenes/light.js) toward these: a pale
   // sunlit cream, a deep warm brown and a touch of cool violet in the shade; the details painted into it (README 10.7, idea 80):
   // bones a little paler than the sand, half-buried machinery (rusty iron, its dark shade and a bolt) and dry plants darker
@@ -26,7 +26,6 @@ export const COL = {
   water: rgb(58, 132, 200), waterHi: rgb(196, 230, 255), wet: rgb(96, 78, 58),
   // the device: dark iron with a pale steel cap and glint, unlike rock, sand, spice and water by day and at night
   iron: rgb(52, 54, 66), steel: rgb(214, 222, 236),
-  btn: rgb(40, 24, 12),
   // visions: an amber haze at the screen's edges; each worm's route in its own shade (gold, then rose), with a dark rim for the day sand
   haze: rgb(236, 150, 48), vision: [rgb(255, 206, 96), rgb(255, 150, 186)],
   // the pale moonlight: on the player's edge (SUIT below), the sand's crests, the rocks' rims
@@ -34,12 +33,11 @@ export const COL = {
   // footprints and the puffs of sand kicked up at a run take the sand's own colours from the light (scenes/light.js); puffHi: the
   // lit side of a puff; the figure's shadow cast on the sand
   puffHi: rgb(255, 255, 255), figShadow: rgb(20, 10, 4),
-  // the worm (README 10.6, 10.8): its body lit and in shade, a pale dusty yellow ochre by day and a moonlit blue-grey at night; the
-  // brown head on the Ride and Dismount buttons (wormButton), dark inside its gold rim; what its head is multiplied by while it hunts (darker); the mouth, the glow
-  // inside it while it hunts, the teeth (the sand it banks up and throws takes the sand's colours from the light), and the hump's
+  // the worm (README 10.6, 10.8): its body lit and in shade, a pale dusty yellow ochre by day and a moonlit blue-grey at night;
+  // what its head is multiplied by while it hunts (darker); the mouth, the glow inside it while it hunts, the teeth (the sand it banks up and throws takes the sand's colours from the light), and the hump's
   // lit side by day
   wormLit: rgb(214, 186, 128), wormShade: rgb(118, 94, 60), wormLitNight: rgb(132, 128, 162), wormShadeNight: rgb(34, 32, 52),
-  wormButton: rgb(92, 60, 34), wormHuntTint: rgb(172, 162, 165), mouth: rgb(30, 16, 10), glow: rgb(255, 120, 30),
+  wormHuntTint: rgb(172, 162, 165), mouth: rgb(30, 16, 10), glow: rgb(255, 120, 30),
   tooth: rgb(238, 226, 200), humpHi: rgb(255, 245, 225),
 };
 
@@ -86,6 +84,18 @@ export const FRAME = {
 };
 export const FRAME_GLINT = [[1, 0.88, 0.6], [0.8, 0.9, 1.1]];
 
+/* The HUD (README 10.13): the meter's bars, amber and hot while the worm hears you, at rest and its notch cream; gold for the buttons'
+   glow and the shimmer (its brightest on the letters), a warmer one for Ride; the soft dark under it all; the halo round the words by day, and at night or
+   over the storm; the glow behind the count with one left to gather, and round its diamond; the grains of the rings, light to dark;
+   the hearing mark's head and its mouth, cold and hot; the joystick's thumb, light to dark, by day and at night. From the author's prototype (style B). */
+export const HUD = {
+  bar: rgb(255, 194, 104), hot: rgb(255, 112, 34), rest: rgb(251, 233, 200), gold: rgb(255, 206, 120), shine: rgb(255, 243, 196), ride: rgb(255, 178, 94),
+  smoke: rgb(34, 18, 10), halo: [rgb(255, 238, 206), rgb(16, 12, 20)], left: rgb(255, 110, 120), gem: rgb(255, 130, 130),
+  grain: [rgb(255, 238, 205), rgb(214, 156, 92)], ringLit: rgb(255, 240, 212),
+  head: [rgb(244, 220, 170), rgb(192, 154, 96), rgb(110, 78, 44)], maw: [rgb(28, 14, 8), rgb(42, 20, 12)], mawHot: rgb(255, 160, 64),
+  thumb: [[rgb(255, 246, 226), rgb(232, 207, 162), rgb(185, 143, 92)], [rgb(230, 236, 255), rgb(170, 180, 220), rgb(106, 113, 156)]],
+};
+
 /* The scenes' own seeded randomness (mulberry32), apart from the simulation's streams: looks never change a rule. */
 export function looks(seed) {
   let a = seed >>> 0;
@@ -126,24 +136,17 @@ export function rect(g, x, y, w, h, {fill, line, lw = 1, op = 1, radius = 0}) {
 
 export function line(g, x1, y1, x2, y2, c, lw, op = 1) { g.lineStyle(lw, c, op); g.lineBetween(x1, y1, x2, y2); }
 
-/* The flask: a small bottle with a glint (r: its drawn size, p: how much the glint swells). k scales it (the buttons draw it larger). */
-export function drawFlask(g, x, y, r, p = 1, k = 1) {
-  r *= k;
+/* The flask: a small bottle with a glint (r: its drawn size, p: how much the glint swells). */
+export function drawFlask(g, x, y, r, p = 1) {
   circle(g, x, y, r * 1.9 * p, {fill: COL.waterHi, op: 0.3});
-  rect(g, x - r * 0.7, y - r * 0.6, r * 1.4, r * 1.6, {fill: COL.water, line: COL.ink, lw: 1.5 * k, radius: 2 * k});
-  rect(g, x - r * 0.3, y - r * 1.1, r * 0.6, r * 0.55, {fill: COL.waterHi, line: COL.ink, lw: 1 * k});
+  rect(g, x - r * 0.7, y - r * 0.6, r * 1.4, r * 1.6, {fill: COL.water, line: COL.ink, lw: 1.5, radius: 2});
+  rect(g, x - r * 0.3, y - r * 1.1, r * 0.6, r * 0.55, {fill: COL.waterHi, line: COL.ink, lw: 1});
 }
 
 /* The device: a short iron stake with a pale steel cap and a glint around it (r: its size, p: how much the glint swells). */
-export function drawDevice(g, x, y, r, p = 1, k = 1) {
-  r *= k;
+export function drawDevice(g, x, y, r, p = 1) {
   circle(g, x, y, r * 1.9 * p, {fill: COL.iron, op: 0.35});
-  rect(g, x - r * 0.5, y - r * 0.7, r, r * 1.8, {fill: COL.iron, line: COL.steel, lw: 1.5 * k, radius: 1.5 * k});
-  rect(g, x - r * 0.8, y - r * 1.1, r * 1.6, r * 0.55, {fill: COL.steel, line: COL.ink, lw: 1 * k, radius: 1 * k});
-  line(g, x - r * 0.5, y + r * 0.2, x + r * 0.5, y + r * 0.2, COL.steel, 1 * k, 0.8);
-}
-
-/* The worm's head on the Ride and Dismount buttons (r: its radius), with a rim (gold there); the world draws its own (worm.js). */
-export function drawWormHead(g, x, y, r, {rim = COL.ink, lw = 2, op = 1} = {}) {
-  circle(g, x, y, r, {fill: COL.wormButton, line: rim, lw, op});
+  rect(g, x - r * 0.5, y - r * 0.7, r, r * 1.8, {fill: COL.iron, line: COL.steel, lw: 1.5, radius: 1.5});
+  rect(g, x - r * 0.8, y - r * 1.1, r * 1.6, r * 0.55, {fill: COL.steel, line: COL.ink, lw: 1, radius: 1});
+  line(g, x - r * 0.5, y + r * 0.2, x + r * 0.5, y + r * 0.2, COL.steel, 1, 0.8);
 }

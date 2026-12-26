@@ -1045,6 +1045,86 @@ Given(/^it is gone once it fades, and no other rich patch comes in this level$/,
   ok(alive(s) && s.level === 8 && s.patch === null, s);
 });
 
+// ---------------------------------------------------------------- the HUD (README 10.13)
+// Only what shows and when, never sizes, colours or timings: __gameState().hud is what the HUD drew in the last frame: hot (0 to 1, how
+// far the meter glows), bars (how far each stands), mark (where the hearing mark is, across), the words it shows, its buttons ({id, glow,
+// word}), and counts of what came this run (ripples, shimmers).
+const SPICES = { one: 1, two: 2, three: 3, four: 4 };
+Given(/^I am playing "Spice Run" fast from level (\d+) with (one|two|three|four) spices? per level and still worms that hear me$/, async ({ env }, n, count) => {
+  await play(env, { level: Number(n), tuning: stillStorm({ stormSpeed: 0, hearAt: 0.3, targets: [SPICES[count]] }) });
+});
+
+Given(/^my best score in Spice Run is (\d+)$/, async ({ env }, n) => {
+  await env.page.evaluate(n => localStorage.setItem('nova-games-best', JSON.stringify({ dune: n })), Number(n));
+});
+
+Given(/^the HUD shows the level and its spice$/, async ({ env }) => {
+  const s = await state(env);
+  expect([s.hud.level, s.hud.count]).toEqual([String(s.level), `${s.levelSpice}/${s.target}`]);
+  env.mark0 ??= s.hud.mark;   // where the hearing mark was at first
+});
+
+Given(/^the hearing mark on the noise meter has moved down$/, async ({ env }) => {
+  const { mark } = (await state(env)).hud;
+  ok(mark < env.mark0, env.mark0, mark);
+});
+
+Given(/^the noise meter glows hot and its bars (ripple|stand still)$/, async ({ env }, how) => {
+  await until(env, 's.noise === 1 && s.hud.hot > 0');   // as loud as can be, so only a ripple can move a bar
+  const seen = new Set();
+  for (let i = 0; i < 10; i++) {
+    const s = await state(env);
+    ok(alive(s) && s.noise === 1 && s.hud.hot > 0, s.noise, s.hud);
+    seen.add(s.hud.bars.join());
+    await frames(env, 1);
+  }
+  ok((seen.size > 1) === (how === 'ripple'), seen.size);
+});
+
+Given(/^one ripple went out where my thumb landed$/, async ({ env }) => { expect((await state(env)).hud.ripples).toBe(1); });
+
+Given(/^I let go and wait until I am silent$/, async ({ env }) => {
+  await env.page.mouse.up();
+  await until(env, 's.noise === 0');
+});
+
+Given(/^the noise meter has cooled$/, async ({ env }) => {
+  await until(env, 's.hud.hot === 0');
+  ok(alive(await state(env)), 'the run ended');
+});
+
+Given(/^I gather (\d+) spices?$/, async ({ env }, n) => {
+  const want = (await state(env)).score + Number(n);
+  await walkToSpice(env, s => s.score >= want);
+  await frames(env, 2);
+  const s = await state(env);
+  ok(alive(s) && !onCard(s) && s.score === want, s.score, want);
+});
+
+Given(/^the gold shimmer has crossed the count (\d+) times?$/, async ({ env }, n) => { expect((await state(env)).hud.shimmers).toBe(Number(n)); });
+
+Given(/^no ripple or gold shimmer has shown$/, async ({ env }) => {
+  const { hud } = await state(env);
+  expect([hud.ripples, hud.shimmers]).toEqual([0, 0]);
+});
+
+Given(/^the "(\w+)" button shows (its word|only its picture)$/, async ({ env }, id, what) => {
+  await frames(env, 1);
+  const b = (await state(env)).hud.buttons.find(b => b.id === id);
+  ok(!!b && (b.word !== '') === (what === 'its word'), b);
+});
+
+Given(/^it shows its word and pulses$/, async ({ env }) => {
+  const seen = new Set();
+  for (let i = 0; i < 10; i++) {
+    const b = (await state(env)).hud.buttons.find(b => b.id === 'ride');
+    ok(!!b && b.word !== '', b);
+    seen.add(b.glow);
+    await frames(env, 1);
+  }
+  ok(seen.size > 1, [...seen]);
+});
+
 // ---------------------------------------------------------------- how spice looks as it comes and goes (README 10.9)
 // Only what shows and when, never sizes, colours, timings or how many grains: __gameState().look.spice is what the world drew in the
 // last frame (pieces, flying, blowing, stain) with counts of what came this run (puffed, flown, blows, glints), and counter.oneLeft
@@ -1359,8 +1439,8 @@ Given(/^level (\d+) has (no )?riding$/, async ({ env }, n, no) => {
 });
 
 Given(/^(no|a) Ride button shows$/, async ({ env }, no) => {
-  const s = await state(env), ids = s.buttons.map(b => b.id);
-  ok(ids.includes('ride') === (no === 'a') && s.canRide === (no === 'a'), ids, s.canRide);
+  const s = await state(env), ids = s.buttons.map(b => b.id), glows = s.hud.buttons.some(b => b.id === 'ride' && b.glow > 0);
+  ok([ids.includes('ride'), s.canRide, glows].every(on => on === (no === 'a')), ids, s.canRide, s.hud.buttons);
 });
 
 Given(/^I stand still until a worm reaches the puddle$/, async ({ env }) => {

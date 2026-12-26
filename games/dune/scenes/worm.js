@@ -315,6 +315,9 @@ export function imagePool(scene, n, {atlas = ATLAS, box = BOX, blend = null} = {
   };
 }
 
+/* Rings a second round a roaming worm's head (the Ride button pulses with them, hudlook.js). */
+export const ROAM_RINGS = 1.5;
+
 /* A soft ring whose brightest line is at radius r. */
 const ring = (pool, x, y, r, c, a) => pool.put(KEY.ring, x, y, r / RING * 2, r / RING * 2, c, a);
 
@@ -412,7 +415,7 @@ export function drawRings(pool, w, s, li, c) {
   if (w.dive === 'rise' || w.dive === 'under') return;
   const vis = w.dive === 'up' ? 1 : Math.max(0, w.diveT / C.diveSink), col = dark > 0.5 ? c : mix(c, li.sand.ground, 0.35), n = hunt ? 3 : 1;
   for (let r = 0; r < n; r++) {
-    const ph = (t * (hunt ? 2.4 : 1.5) + r / n) % 1;
+    const ph = (t * (hunt ? 2.4 : ROAM_RINGS) + r / n) % 1;
     ring(pool, w.x, w.y, R + 3 + ph * 26, col, (1 - ph) * (hunt ? 0.28 : 0.2) * vis);
   }
 }
