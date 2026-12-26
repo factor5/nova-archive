@@ -10,14 +10,16 @@ The third book game, and the last under the first cap of 3 (section 2 of [`../RE
 | Slug | `neuromancer` |
 | Status | released (passed the success test, 2026-11-29, after two playtest rounds) |
 | Identity and text | `game.json` |
-| Logic and drawing | `game.js` (on KAPLAY until the Phaser build, section 10) |
-| Simulation | `sim/`: `index.js` (the rules; no part of the game uses it yet), `grid.js` (generation, the live network, black ICE, creeping ICE; pure functions, used by `game.js` too), `rng.js` |
-| Tuning | `sim/tuning.js` (rule numbers, used by `game.js` too), `tuning.js` (look and sound) |
+| Glue | `game.js` (the simulation, the scenes, the input, the sounds and the engine; the grid's layout) |
+| Simulation | `sim/`: `index.js` (the rules), `grid.js` (generation, the live network, black ICE, creeping ICE), `rng.js` |
+| Drawing | `scenes/`: `grid.js`, `hud.js` (Phaser), `card.js` (the HTML grid card), `motion.js` (the turning tiles and the frost flash), `look.js` (colours, shared drawing), `text.js` (every word not in `game.json`) |
+| Input | `input.js` |
+| Tuning | `sim/tuning.js` (rule numbers), `tuning.js` (look and sound) |
 | Sound and vibration | `sounds.js` (section 9) |
 | Frame | `frame.css` |
 | Terms | [`GLOSSARY.md`](GLOSSARY.md) |
 | Postponed ideas | [`POSTPONED.md`](POSTPONED.md) |
-| Architecture | section 10 (decided; the simulation is built, the Phaser build is not) |
+| Architecture | Phaser 4 in three layers (section 10), moved from KAPLAY on 2026-12-26 |
 | Tests | `tests/neuromancer.feature`, `tests/steps.js` (Playwright Test, project `game-neuromancer`), `tests/sim/*.test.js` (Node) (section 8) |
 
 **Why a puzzle:** both earlier games are real-time, drag-to-move action games. A tap-only puzzle with a clock tests a different kind of fun, keeps the tension, and fits the book's hacking theme.
@@ -46,7 +48,7 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Cores" via `scor
   - "Tap a tile to turn it (or click). Join the entry point to the core with one unbroken line, and the grid goes live."
   - "The clock is the poison in your blood. Every cracked grid buys more time."
   - "Never let your line touch black ICE. Press and hold a locked tile to spend an icebreaker on it."
-- **Grid card** (drawn in the canvas after each cracked grid; it stays 4 s, plus 3 s for each new ICE type it names, and a tap on it goes on sooner; the clock is stopped meanwhile): "+N s", one flavour line from moment 4, and the name of any ICE type that just unlocked. Flavour lines (in `game.js`):
+- **Grid card** (HTML over the canvas after each cracked grid; it stays 4 s, plus 3 s for each new ICE type it names, and a tap on it goes on sooner; the clock is stopped meanwhile): "+N s", one flavour line from moment 4, and the name of any ICE type that just unlocked. Flavour lines (in `scenes/text.js`):
   - "Something in the network is helping you. You don't know why."
   - "Your employer pays well and never shows a face."
   - "A door opens that should have been locked."
@@ -137,6 +139,7 @@ Those first values sat at the short end of the 2 to 5 minute target, and the fir
 | 1 | Looks and feels very nice; the time is too short after the second grid (from grid 3 the grids are 5×5 but the bonus only rose from 8 to 11 s) | Time per grid +10 / +18 / +24 s (was +8 / +11 / +14) | #23 |
 | 2 | The hints before each grid disappear too fast to read | The grid card stays 4 s, plus 3 s for each new ICE type it names (was 1.5 s); a tap on it goes on sooner; a thin bar shows how long it stays, and "Tap to continue" | #24 |
 | — | "It's good now" (2026-11-29) | Passed the success test; status `released` | this PR |
+| — | (Phaser port, 2026-12-26) | Moved from KAPLAY to Phaser 4 in three layers: same rules, tuning, text, sounds and look; a hold the phone interrupts now cancels silently (10.4); the author plays it next | Icebreaker Phaser build PR |
 | — | "It doesn't sit well on landscape mode. Better make it look one and the same like in the portrait mode" (2026-12-20, all games, after the new Settings panel) | Every panel (start, pause, game over, Settings) looks the same on a phone on its side as upright: Settings panes stacked with Done at the bottom, buttons in a column; a panel too tall scrolls; the ornament above a panel now shows on its side too (`../README.md` 4.8) | this PR |
 
 ## 8. Game-specific tests
@@ -154,6 +157,9 @@ In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, proj
 **Node** (`tests/sim/*.test.js`, `node --test`, run by `tools/check.sh`; states are made by the real simulation, then given small named changes; rule numbers are read from `sim/tuning.js`):
 - `grid`: 450 generated grids (every size, 4 locked and 3 black ICE each) are solved by turning their path tiles; no locked path tile is the wrong way round, no black ICE on a path, none starts solved or touching black ICE. Creeping ICE, run to exhaustion on 150 grids, never picks a path tile, black ICE or a locked tile. (These were GM-36 and GM-37 until 2026-12-26; both ids are retired.)
 - `start` (what a seed fixes), `turning`, `card` (a cracked core), `clock`, `black`, `creeping` and `hold`: one file per rule area.
+- `text`: words for every flavour line, ICE type and way to end, and a tip for every game-over heading.
+- `input`: which finger holds a tile, and that lifting it releases while the phone taking it away cancels (10.4).
+- `motion`: the turning tiles and the frost flash follow the run's ticks, start afresh on a new grid, and stay still with reduced motion.
 - `invariants`: a scripted player over 20 seeds; after every action the state is valid. Every event the simulation names happens.
 
 ## 9. Sound and vibration
@@ -171,9 +177,9 @@ Sound effects only, made in code on the engine's audio service. Levels are first
 | Out of time | Long falling tone | Long buzz |
 
 ## 10. Architecture (the move to Phaser)
-**Status: decided in a Q&A with the author on 2026-12-26. The simulation is built (10.8, step 1); the game itself is still on KAPLAY.** Until the Phaser build, the file table in section 1 and section 8 describe the game as it is.
+**Status: decided in a Q&A with the author on 2026-12-26. The simulation and the Phaser build are built (10.8, steps 1 and 2); the author plays it on the phone next, and KAPLAY leaves the repo after that (step 3).**
 
-Icebreaker moves to Phaser 4 in the three layers of the other games ([ADR 0001](../../docs/adr/0001-phaser-and-three-layers.md); the precedents are [`../forever-war/README.md`](../forever-war/README.md) section 10 and [`../dune/README.md`](../dune/README.md) section 12). It is the last game on KAPLAY, so KAPLAY leaves the repo afterwards (10.8).
+Icebreaker moves to Phaser 4 in the three layers of the other games ([ADR 0001](../../docs/adr/0001-phaser-and-three-layers.md); the precedents are [`../forever-war/README.md`](../forever-war/README.md) section 10 and [`../dune/README.md`](../dune/README.md) section 12). It was the last game on KAPLAY, so KAPLAY leaves the repo afterwards (10.8).
 
 ### 10.1 Scope
 - **Port only:** rules, tuning, text, sounds and look stay as they are (sections 2 to 9); small differences in how the renderer smooths lines are fine. A new look and other ideas wait in `POSTPONED.md`.
@@ -195,13 +201,13 @@ Icebreaker moves to Phaser 4 in the three layers of the other games ([ADR 0001](
 - **An interrupted hold cancels silently** (the author, 2026-12-26): when the phone takes the touch away (`pointercancel`, for example a system gesture), the glue sends `cancel`, not `release`. This is a small, deliberate change from the KAPLAY game, which plays the refusal sound there; no icebreaker is spent either way.
 - **State** is plain data: `mode` (`play`, `live`, `card`), the grid with its number and tiles, the live line, the clock, cores, icebreakers, the arming and creeping timers, the held tile, the card, the random stream, and after death `end: {by}`.
 - **Events** are one-off moments, in the past tense, carrying cells, keys and numbers, never words: a grid started, a tile turned, the line went live, a core cracked (time added, icebreaker gained, new ICE types, which line), black ICE armed, creeping ICE locked a tile, an icebreaker broke a lock, a hold was refused, a heartbeat, the run ended.
-- **Not in the simulation:** the turning animation, the frost flash and the black ICE pulse belong to the scenes.
+- **Not in the simulation:** the turning animation, the frost flash and the black ICE pulse belong to the scenes. They read the time from the simulation's ticks, so they stop on a pause and at the end; the glue hands `scenes/motion.js` each event as it happens, so a pause loses none.
 
 ### 10.5 Input
 The canvas's own pointer events with pointer capture, in CSS pixels; Phaser input is not used. `destroy()` removes every listener.
 
 ### 10.6 Drawing and the grid card
-- **Grid and HUD:** Phaser, laid out in CSS pixels (4.6) on a camera with zoom = pixel ratio, text at the pixel ratio's resolution.
+- **Grid and HUD:** Phaser, laid out in CSS pixels (4.6) on a camera with zoom = pixel ratio, text at the pixel ratio's resolution. Both scenes draw before every render, also while paused, so turning the phone on the pause screen lays the grid out again.
 - **Grid card:** HTML in the engine's `layer`, styles in `frame.css`: the same words, colours and sizes, the same shrinking bar, "Tap to continue", and a tap anywhere goes on after `cardSkipAfter`.
 
 ### 10.7 Tests
@@ -211,6 +217,6 @@ The canvas's own pointer events with pointer capture, in CSS pixels; Phaser inpu
 
 ### 10.8 Build plan
 Three PRs:
-1. **The simulation** (built) with its Node tests, including the ones from GM-36 and GM-37. The game itself stays on KAPLAY; until step 2 its `game.js` keeps its own copy of the rules, on the shared `sim/grid.js` and `sim/tuning.js`, so a rule change before then goes in both. Checked once before the merge: 400 scripted runs played on both gave the same tiles, live line, clock, icebreakers, card lines and sound moments on every tick, with the old game's times counted in whole ticks too (its own rounding makes some moments one tick, 1/60 s, late).
-2. **The Phaser build**, merged straight in as the released game, with no side-by-side version. The author then plays it on the phone.
+1. **The simulation** (built) with its Node tests, including the ones from GM-36 and GM-37. Checked once before the merge: 400 scripted runs played on both gave the same tiles, live line, clock, icebreakers, card lines and sound moments on every tick, with the old game's times counted in whole ticks too (its own rounding makes some moments one tick, 1/60 s, late).
+2. **The Phaser build** (built), merged straight in as the released game, with no side-by-side version. The author then plays it on the phone. Checked once before the merge: screenshots of both games on the same seed and taps, upright and on its side, look the same but for the smoothing, a pixel or so in where words sit, and where a line of the grid card wraps.
 3. **KAPLAY leaves the repo, only after the author has played the Phaser version and is happy with it:** until then, going back means reverting one PR. What goes and what stays is in [`../engine/README.md`](../engine/README.md), "One renderer, room for another".
