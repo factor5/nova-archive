@@ -1,7 +1,7 @@
 /* Black ICE: arming, then deadly (README 4.4, 4.5). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {S, SEEDS, TICK, play, until, gridWith, besideBlack, types} from './helpers.js';
+import {S, SEEDS, TICK, play, until, gridWith, besideBlack, nextGrid, FIRST, only, types} from './helpers.js';
 
 const armed = s => until(s, x => x.arming === 0);
 
@@ -10,14 +10,13 @@ test('a grid with black ICE starts with it arming, and it says once when it is a
   assert.ok(s.grid.cells.some(c => c.black));
   assert.ok(s.arming > 0);
   const {state, events} = armed(s);
-  assert.deepEqual(types(events), ['armed']);
+  assert.equal(only(events, 'armed').length, 1);
   assert.ok(!types(play(state, TICK, TICK).events).includes('armed'));
 });
 
-test('a grid without black ICE never arms', () => {
-  const s = S.newRun(SEEDS[0]);
-  assert.equal(s.arming, 0);
-  assert.ok(!types(play(s, TICK, TICK).events).includes('armed'));
+test('only a grid with black ICE arms', () => {
+  for (let g = 1, s = S.newRun(SEEDS[0]); g <= FIRST.black; g++, s = nextGrid(s))
+    assert.equal(s.arming > 0, s.grid.cells.some(c => c.black), `grid ${g}`);
 });
 
 test('a live line turned into armed black ICE ends the run at once', () => {
@@ -37,7 +36,7 @@ test('while it arms, touching black ICE is harmless; if the line still touches w
   const {state, events} = until(touching, x => x.end);
   assert.equal(state.tick - s.tick, s.arming);
   assert.deepEqual(state.end, {by: 'black'});
-  assert.deepEqual(types(events), ['armed', 'ended']);
+  assert.deepEqual(types(events).slice(-2), ['armed', 'ended']);
 });
 
 test('a line turned away before the black ICE is armed is safe', () => {

@@ -144,17 +144,17 @@ In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, proj
 - GM-33: solving a grid (seed 7, scripted taps at the cells' centres) cracks the core, raises the score, adds time and starts grid 2; then the clock runs out, "Out of time: the poison" with its tip, and the best score is kept.
 - GM-34: tapping a tile turns it a quarter turn clockwise.
 - GM-35: on grid 3, a locked tile does not turn on a tap; press and hold unlocks it and spends one icebreaker.
-- GM-38: with seed 21, on grid 5 once black ICE is live, turning a live path tile into it ends the run with "Burned by black ICE" and its tip. The taps are planned in the page with the game's own `sim/grid.js`.
+- GM-38: with seed 21, on grid 5 once black ICE is armed, turning a live path tile into it ends the run with "Burned by black ICE" and its tip. The taps are planned in the page with the game's own `sim/grid.js`.
 - GM-39: turning the phone mid-run keeps the game going with the whole grid on the screen.
 - GM-40: a run plays its key sounds and vibrates (only that each moment fires). The icebreaker sound is checked in GM-35 and the black ICE crash in GM-38; the creeping ICE tick has no browser test (it needs grid 8).
 - GM-43: with the real catalog, the About page offers the beta switch only while a game is in beta, and Icebreaker shows without it.
 - GM-42: tapping the grid card starts the next grid (the game records whether a card ended by a tap or by time).
 - GM-41 (manual): the playtest checklist on the phone.
 
-**Node** (`tests/sim/*.test.js`, `node --test`, run by `tools/check.sh`; every state is made by the real simulation, numbers are read from `sim/tuning.js`):
+**Node** (`tests/sim/*.test.js`, `node --test`, run by `tools/check.sh`; states are made by the real simulation, then given small named changes; rule numbers are read from `sim/tuning.js`):
 - `grid`: 450 generated grids (every size, 4 locked and 3 black ICE each) are solved by turning their path tiles; no locked path tile is the wrong way round, no black ICE on a path, none starts solved or touching black ICE. Creeping ICE, run to exhaustion on 150 grids, never picks a path tile, black ICE or a locked tile. (These were GM-36 and GM-37 until 2026-12-26; both ids are retired.)
 - `start` (what a seed fixes), `turning`, `card` (a cracked core), `clock`, `black`, `creeping` and `hold`: one file per rule area.
-- `invariants`: a scripted player over 20 seeds; after every action the state is valid, and every event and mode turns up.
+- `invariants`: a scripted player over 20 seeds; after every action the state is valid. Every event the simulation names happens.
 
 ## 9. Sound and vibration
 Sound effects only, made in code on the engine's audio service. Levels are first guesses, balanced in the playtest.
@@ -186,7 +186,7 @@ Icebreaker moves to Phaser 4 in the three layers of the other games ([ADR 0001](
 - **`input.js`**, **`sounds.js`**, **`tuning.js`** (package root): the game's own input (nothing is shared with another game), sounds driven by events, and look and sound values only (such as `turnSpeed` and `S`).
 
 ### 10.3 Time and randomness
-- The simulation moves in fixed ticks of 1/60 s and never gets a `dt`; every time in its state and events is a whole number of ticks (`seconds(ticks)` turns it into seconds). Pause and the test hook's `speed` change only how much time reaches the accumulator.
+- The simulation moves in fixed ticks of 1/60 s and never gets a `dt`; every timer in its state is a whole number of ticks (`seconds(ticks)` turns it into seconds). Pause and the test hook's `speed` change only how much time reaches the accumulator.
 - A seed gives the same grids, creeping ICE picks and card lines as before the move, for the same play: each grid keeps its own stream (`gridSeed`), and creeping ICE and the card lines keep sharing the run's stream, in the same order.
 
 ### 10.4 State, actions and events

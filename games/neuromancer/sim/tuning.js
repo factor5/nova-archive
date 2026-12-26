@@ -13,7 +13,7 @@ export default {
   // ICE: first grid it appears on, then one more every N grids, up to a cap
   lockFrom:3, lockEvery:3, lockMax:4,
   blackFrom:5, blackEvery:4, blackMax:3,
-  blackArm:1.5,                       // black ICE pulses this long at the start of a grid before it goes live
+  blackArm:1.5,                       // black ICE pulses this long at the start of a grid before it is armed
   creepFrom:8, creepEvery:6,          // creeping ICE locks one tile every creepEvery seconds
 
   // icebreakers
