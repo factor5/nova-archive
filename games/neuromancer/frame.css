@@ -43,3 +43,26 @@
 .game-neuromancer .gpanel .gbtn.ghost{background:transparent;color:var(--f-text);border-color:var(--f-mute)}
 .game-neuromancer .gbtn:focus-visible{outline-color:var(--f-mag)}
 
+
+/* the grid card (README 10.6): HTML in the engine's layer, a dark veil over the grid and the HUD with the words centred; a tap
+   anywhere on it goes on. On a short play area the rows close up: --u is 1px, or down to 0.7px. A flavour line and a new ICE type
+   are boxes two lines tall, so one that wraps stays centred on its place. */
+.game-neuromancer .ibc{--c-frost:#cfe8ff;--c-warn:#ff465a;--c-dim:#146e82;
+  position:absolute;inset:0;pointer-events:auto;cursor:pointer;background:rgba(2,3,5,.78);color:var(--f-text);font-family:monospace;
+  text-align:center;touch-action:none;user-select:none;-webkit-user-select:none;container-type:size}
+.game-neuromancer .ibc[hidden]{display:none}
+.game-neuromancer .ibc p{margin:0;line-height:1}
+.game-neuromancer .ibc-words{--u:clamp(.7px,(100cqh - 120px)/280,1px);width:min(100% - 48px,480px);margin:0 auto;
+  padding-top:calc(max(70px,22cqh) - 8px)}
+.game-neuromancer .ibc .ibc-title{font-size:16px;color:var(--f-mag)}
+.game-neuromancer .ibc .ibc-added{font-size:26px;margin-top:calc(36*var(--u) - 21px)}
+.game-neuromancer .ibc :is(.ibc-line,.ibc-news){display:flex;align-items:center;justify-content:center}
+.game-neuromancer .ibc .ibc-line{font-size:15px;min-height:30px;margin-top:max(0px,40*var(--u) - 28px)}
+.game-neuromancer .ibc .ibc-gained{font-size:14px;color:var(--c-frost);margin-top:calc(44*var(--u) - 22px)}
+.game-neuromancer .ibc .ibc-news{font-size:14px;min-height:28px;color:var(--c-warn);margin-top:max(0px,34*var(--u) - 28px)}
+.game-neuromancer .ibc .ibc-line+.ibc-news{margin-top:calc(44*var(--u) - 29px)}
+.game-neuromancer .ibc .ibc-gained+.ibc-news{margin-top:max(0px,28*var(--u) - 21px)}
+.game-neuromancer .ibc-foot{position:absolute;left:0;right:0;bottom:14px;display:flex;flex-direction:column;align-items:center;gap:5px}
+.game-neuromancer .ibc-track{display:block;width:min(160px,100% - 80px);height:3px}
+.game-neuromancer .ibc-bar{display:block;height:3px;border-radius:2px;background:var(--c-dim)}
+.game-neuromancer .ibc .ibc-tap{font-size:12px;color:var(--f-mute)}

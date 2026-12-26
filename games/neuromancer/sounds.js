@@ -1,14 +1,17 @@
-/* Icebreaker sounds and vibration, made in code with the engine's audio service (games/engine/audio.js).
+/* Icebreaker sounds and vibration, made in code with the engine's audio service (games/engine/audio.js), driven by the
+   simulation's events (sim/index.js).
    One-shots: tile turn, a refused tap or hold, the line going live, a cracked grid, the icebreaker, creeping ICE locking a tile,
    the heartbeat in the last seconds, burned by black ICE, out of time. No continuous layers. Levels: S in tuning.js.
    Phone speakers play little below about 150 Hz, so the low sounds carry their weight in the harmonics above that. */
 import {S} from './tuning.js';
 
-const NONE={turn(){},deny(){},live(){},crack(){},brk(){},creep(){},beat(){},burn(){},poison(){},stop(){}};
+/* The sound each event makes; the end's depends on what ended the run. The other events are silent. */
+const FOR={turned:'turn',refused:'deny',wentLive:'live',cracked:'crack',broke:'brk',crept:'creep',heartbeat:'beat'};
+const END={black:'burn',time:'poison'};
 
 export function sounds(a){
-  if(!a)return NONE;
-  return {
+  if(!a)return {events(){}};
+  const one={
     turn(){a.play('turn',()=>{a.tone({type:'square',f:1800,f1:1200,dur:0.03,gain:S.turn,lp:4000})})},
     deny(){a.play('deny',()=>{a.tone({type:'square',f:220,dur:0.08,gain:S.deny,lp:1500})})},
     live(){   // rising chord
@@ -48,7 +51,12 @@ export function sounds(a){
         a.tone({type:'triangle',f:330,f1:55,dur:1.8,gain:S.poison*0.4,lp:900});
       });
       a.vibrate('poison',[500]);
-    },
-    stop(){}
+    }
+  };
+  return {
+    /* a frame's events, in order */
+    events(list){
+      for(const e of list){const name=e.type==='ended'?END[e.by]:FOR[e.type];if(name)one[name]()}
+    }
   };
 }

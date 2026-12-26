@@ -1,5 +1,5 @@
-/* Icebreaker grid logic: pure functions, part of the simulation (repo check DI-19). Used by sim/index.js, by game.js until the
-   Phaser build (README.md 10.8) and by the tests.
+/* Icebreaker grid logic: pure functions, part of the simulation (repo check DI-19). Used by sim/index.js, the grid scene and the
+   tests.
    A grid is n x n tiles. Each tile's lines are a bit mask of the sides it opens to: N=1, E=2, S=4, W=8.
    The entry point sits outside the left edge at row r0, the data core outside the right edge at row r1.
    Every grid is built from a solution path first (README.md 4.3): the path tiles are straights and bends that join the entry

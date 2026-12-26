@@ -46,11 +46,11 @@ export const audio = env => env.page.evaluate(() => window.__gameAudio && window
 // Each clocked game with the condition for "the run is under way" after Start: on the clock, the first read must see the
 // same frame every run. Spice Run, Long Tour and Deadly Zone (Phaser): the simulation's run time has counted its first tick. The Weight of
 // the Living (Phaser): its state exists; its steps then wait for the view they need (games/doomsday-book/tests/steps.js,
-// view). Icebreaker (KAPLAY): its run time has counted its first update.
+// view). Icebreaker (Phaser): the simulation has counted its first tick.
 const CLOCKED = new Map([
   ['Spice Run', () => window.__gameState().t > 0],
   ['Long Tour', () => window.__gameState().t > 0],
-  ['Icebreaker', () => window.__gameState().t > 0],
+  ['Icebreaker', () => window.__gameState().tick > 0],
   ['The Weight of the Living', () => !!window.__gameState()],
   ['Deadly Zone', () => window.__gameState().t > 0],
 ]);

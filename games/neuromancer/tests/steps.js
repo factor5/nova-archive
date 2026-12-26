@@ -1,6 +1,7 @@
 // Steps for games/neuromancer/tests/neuromancer.feature (Icebreaker), in the game-neuromancer project only.
 // Shared helpers and steps (playing, turning the phone, the sound log) come from tests/steps/games.js.
-// Tiles are drawn in the canvas; the game state gives the grid layout in canvas pixels, so taps go to a cell's centre.
+// Tiles are drawn in the canvas; the game state is the simulation's (sim/index.js) plus the grid's layout in CSS pixels, so taps
+// go to a cell's centre.
 // GM-38 plans its taps with the game's own grid module (games/neuromancer/sim/grid.js), loaded in the page.
 import { expect } from '@playwright/test';
 import { Given } from '../../../tests/fixtures.js';
@@ -22,7 +23,7 @@ function tapsTo(m, sol) {
 async function cellXY(env, s, i) {
   const b = await env.page.locator('#gCanvas').boundingBox();
   const sx = b.width / await env.page.evaluate(() => document.getElementById('gCanvas').width / Math.min(devicePixelRatio, 2));
-  const L = s.layout, n = s.n;
+  const L = s.layout, { n } = s.grid;
   return [b.x + (L.x0 + (i % n + 0.5) * L.cs) * sx, b.y + (L.y0 + (Math.floor(i / n) + 0.5) * L.cs) * sx];
 }
 
@@ -35,19 +36,19 @@ async function tap(env, s, i, times = 1) {
 async function waitGrid(env, g) {
   const ok = await waitGame(env, g => {
     const s = window.__gameState();
-    return s && ((s.g === g && s.mode === 'play') || !s.alive);
+    return s && ((s.grid.number === g && s.mode === 'play') || s.end);
   }, g, RUN);
   const s = await state(env);
   expect(ok, `grid ${g} not reached: ${JSON.stringify(s)}`).toBe(true);
-  expect(s.alive, `died before grid ${g}: ${JSON.stringify(s)}`).toBe(true);
+  expect(s.end, `died before grid ${g}: ${JSON.stringify(s)}`).toBeNull();
   return s;
 }
 
 /** Turn every unlocked path tile to its solution, starting at the entry. */
 async function solve(env) {
   const s = await state(env);
-  for (const i of s.path) {
-    const c = s.cells[i];
+  for (const i of s.grid.path) {
+    const c = s.grid.cells[i];
     if (!c.lock) await tap(env, s, i, tapsTo(c.m, c.sol));
   }
 }
@@ -65,7 +66,7 @@ Given(/^the core is cracked, the score is 1 and the clock has more time$/, async
 
 Given(/^grid (\d+) is under way$/, async ({ env }, g) => {
   const s = await waitGrid(env, g);
-  expect(s.added, `the cracked grid should have added time: ${JSON.stringify(s)}`).toBeGreaterThan(0);
+  expect(s.card.added, `the cracked grid should have added time: ${JSON.stringify(s)}`).toBeGreaterThan(0);
 });
 
 /** Tap until the card goes: the first taps may come before the card takes them. */
@@ -78,7 +79,7 @@ Given(/^I tap the grid card until it goes$/, async ({ env }) => {
   }
 });
 
-Given(/^the card was ended by the tap$/, async ({ env }) => { expect((await state(env)).cardEnd).toBe('tap'); });
+Given(/^the card was ended by the tap$/, async ({ env }) => { expect((await state(env)).card.endedBy).toBe('tap'); });
 
 Given(/^I solve grids until grid (\d+)$/, async ({ env, $testInfo }, g) => {
   $testInfo.slow(); // several grids at test speed
@@ -100,25 +101,25 @@ Given(/^the run ends with the heading "([^"]+)" and a tip$/, async ({ env }, h) 
 
 Given(/^I tap a tile that is not locked$/, async ({ env }) => {
   const s = await state(env);
-  env.i = s.cells.findIndex(c => !c.lock && !c.black);
-  env.before = s.cells[env.i].m;
+  env.i = s.grid.cells.findIndex(c => !c.lock && !c.black);
+  env.before = s.grid.cells[env.i].m;
   await tap(env, s, env.i);
 });
 
 Given(/^that tile has turned a quarter turn clockwise$/, async ({ env }) => {
-  expect((await state(env)).cells[env.i].m).toBe(rot1(env.before));
+  expect((await state(env)).grid.cells[env.i].m).toBe(rot1(env.before));
 });
 
 Given(/^I tap a locked tile$/, async ({ env }) => {
   const s = await state(env);
-  env.i = s.cells.findIndex(c => c.lock);
+  env.i = s.grid.cells.findIndex(c => c.lock);
   expect(env.i, 'a locked tile on this grid').toBeGreaterThanOrEqual(0);
-  env.before = s.cells[env.i].m; env.breakers = s.breakers;
+  env.before = s.grid.cells[env.i].m; env.breakers = s.breakers;
   await tap(env, s, env.i);
 });
 
 Given(/^that tile has not turned and is still locked$/, async ({ env }) => {
-  const c = (await state(env)).cells[env.i];
+  const c = (await state(env)).grid.cells[env.i];
   expect(c.m === env.before && c.lock, JSON.stringify(c)).toBe(true);
 });
 
@@ -126,19 +127,19 @@ Given(/^I press and hold that tile$/, async ({ env }) => {
   const [x, y] = await cellXY(env, await state(env), env.i);
   const m = env.page.mouse;
   await m.move(x, y); await m.down();
-  expect(await waitGame(env, i => !window.__gameState().cells[i].lock, env.i), 'the tile unlocked').toBe(true);
+  expect(await waitGame(env, i => !window.__gameState().grid.cells[i].lock, env.i), 'the tile unlocked').toBe(true);
   await m.up();
 });
 
 Given(/^it is no longer locked and one icebreaker is spent$/, async ({ env }) => {
   const s = await state(env);
-  expect(s.cells[env.i].lock).toBe(false);
+  expect(s.grid.cells[env.i].lock).toBe(false);
   expect(s.breakers).toBe(env.breakers - 1);
 });
 
 Given(/^black ICE has gone live$/, async ({ env }) => {
-  expect(await waitGame(env, () => window.__gameState().armed), 'black ICE live').toBe(true);
-  expect((await state(env)).cells.some(c => c.black)).toBe(true);
+  expect(await waitGame(env, () => window.__gameState().arming === 0), 'black ICE live').toBe(true);
+  expect((await state(env)).grid.cells.some(c => c.black)).toBe(true);
 });
 
 /** Plan in the page with the game's own grid logic: solve from the entry, and at the first path tile that can point into
@@ -147,7 +148,7 @@ Given(/^I turn tiles so that the live line touches the black ICE$/, async ({ env
   const s = await state(env);
   const taps = await env.page.evaluate(async s => {
     const G = await import(new URL('games/neuromancer/sim/grid.js', location.href));
-    const g = { n: s.n, r0: s.r0, r1: s.r1, path: s.path, cells: s.cells.map(c => ({ ...c })) }, taps = [];
+    const g = s.grid, taps = [];
     for (const i of g.path) {
       const c = g.cells[i];
       if (c.lock) continue;
@@ -172,6 +173,6 @@ Given(/^the run goes on with the whole grid on the screen$/, async ({ env }) => 
     const c = document.getElementById('gCanvas'), d = Math.min(devicePixelRatio, 2);
     return [c.width / d, c.height / d];
   });
-  const L = s.layout, n = s.n;
-  expect(s.alive && L.x0 >= 0 && L.y0 >= 0 && L.x0 + n * L.cs <= w + 1 && L.y0 + n * L.cs <= h + 1, JSON.stringify({ L, w, h })).toBe(true);
+  const L = s.layout, { n } = s.grid;
+  expect(!s.end && L.x0 >= 0 && L.y0 >= 0 && L.x0 + n * L.cs <= w + 1 && L.y0 + n * L.cs <= h + 1, JSON.stringify({ L, w, h })).toBe(true);
 });

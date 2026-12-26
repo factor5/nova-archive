@@ -1,0 +1,38 @@
+/* Icebreaker: every player-facing word that is not in game.json (README 10.2). The simulation names things by keys and numbers
+   (sim/index.js: LINES, ICE, ENDS); the scenes, the HTML grid card and the glue read their words here. */
+
+/* Grid card lines, in our own words, from the approved plot moment 4 (README section 2); the simulation picks one by index. */
+export const LINES = [
+  "Something in the network is helping you. You don't know why.",
+  'Your employer pays well and never shows a face.',
+  'A door opens that should have been locked.',
+  'Somewhere a machine is counting down too.',
+  'The ICE is thicker here. Someone wants this kept apart.',
+  "You get the feeling you're being steered.",
+];
+
+/* One line on the grid card for each ICE type that is new on the next grid. */
+export const NEWS = {
+  lock: 'New: locked ICE. Press and hold to break it.',
+  black: 'New: black ICE. Never let your line touch it.',
+  creep: 'New: creeping ICE. It locks more tiles while you work.',
+};
+
+export const CARD = {
+  title: 'CORE CRACKED',
+  added: seconds => `+${seconds} s`,
+  gained: '+1 icebreaker',
+  tap: 'Tap to continue',
+};
+
+export const HUD = {
+  clock: seconds => `${seconds} s`,
+  grid: number => `GRID ${number}`,
+  arming: 'BLACK ICE ARMING',
+};
+
+/* The game-over heading for each way a run ends; it picks the tip, so it must match a key of game.json's tips. */
+export const ENDED = {
+  time: 'Out of time: the poison',
+  black: 'Burned by black ICE',
+};

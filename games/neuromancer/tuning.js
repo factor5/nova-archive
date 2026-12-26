@@ -1,7 +1,9 @@
 /* Icebreaker tuning: look and sound values only; the rule numbers are in sim/tuning.js. First guesses, changed after playtests;
    history in README.md (Tuning, Playtest log). Not covered by automated tests on purpose. */
 export const LOOK={
-  turnSpeed:14                        // quarter turns per second for the tile turn animation
+  turnSpeed:14,                       // quarter turns per second for the tile turn animation
+  flashSeconds:0.5,                   // the frost flash where creeping ICE locked a tile
+  pulseRate:14                        // radians per second of black ICE's pulse while it arms
 };
 
 /* Sound levels (gain 0..1, before the engine's limiter). First guesses, to be balanced in the author's playtest. */
