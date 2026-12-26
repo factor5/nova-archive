@@ -1,7 +1,7 @@
 /* Shared helpers for Icebreaker's simulation tests (README 10.7). States are made by the real simulation, then given small named
-   changes; never hand-written. Tests read numbers from sim/tuning.js and never state one. */
+   changes; never hand-written. Tests read the rule numbers from sim/tuning.js and never state one. */
 import * as S from '../../sim/index.js';
-import {rot1} from '../../sim/grid.js';
+import {E, S as SOUTH, W} from '../../sim/grid.js';
 
 export {S};
 export const T = S.tuning;
@@ -16,7 +16,7 @@ export function play(s, ...actions) {
 }
 
 /* Tick until pred(state) holds; fails if the run ends first or it never does. */
-export function until(s, pred, guard = 20000) {
+export function until(s, pred, guard = 1e6) {
   const events = [];
   for (let i = 0; !pred(s); i++) {
     if (s.end || i >= guard) throw new Error(`until: not reached, ${s.end ? 'the run ended' : 'gave up'}`);
@@ -26,6 +26,8 @@ export function until(s, pred, guard = 20000) {
 }
 export const toEnd = s => until(s, x => x.end);
 
+export const ticksFor = secs => Math.round(secs / S.TICK);
+
 /* A copy of a state with a named change applied by fn(copy). */
 export const change = (s, fn) => { const c = structuredClone(s); fn(c); return c; };
 export const withClock = (s, ticks) => change(s, c => { c.clock = ticks; });
@@ -34,13 +36,16 @@ export const withBreakers = (s, n) => change(s, c => { c.breakers = n; });
 export const types = events => events.map(e => e.type);
 export const only = (events, type) => events.filter(e => e.type === type);
 
-/* The turns that finish the grid: every path tile to its solution, from the entry on. */
+/* The turns that finish the grid: the path tiles to their solution, from the entry on, until the line goes live (another route may
+   finish it before the last path tile). */
 export function solution(s) {
-  return s.grid.path.flatMap(cell => {
-    const c = s.grid.cells[cell], turns = [];
-    for (let m = c.m; m !== c.sol; m = rot1(m)) turns.push({type: 'turn', cell});
-    return turns;
-  });
+  const turns = [];
+  for (const cell of s.grid.path) while (s.mode === 'play' && s.grid.cells[cell].m !== s.grid.cells[cell].sol) {
+    const turn = {type: 'turn', cell};
+    turns.push(turn);
+    s = S.step(s, turn).state;
+  }
+  return turns;
 }
 /* Finish the grid at once (in no game time, so black ICE is still arming if the grid has just started). */
 export const solve = s => play(s, ...solution(s));
@@ -61,7 +66,7 @@ export function besideBlack(s) {
   const {n, r0} = s.grid, entry = r0 * n, below = r0 < n - 1;
   const state = change(s, c => {
     Object.assign(c.grid.cells[below ? entry + n : entry - n], {m: 0, black: true, lock: false, path: false});
-    Object.assign(c.grid.cells[entry], {m: below ? 6 : 12, lock: false});   // the turn makes it west + south, or west + north
+    Object.assign(c.grid.cells[entry], {m: below ? E | SOUTH : SOUTH | W, lock: false});   // a turn makes it south + west, or west + north
   });
   return {state, entry};
 }

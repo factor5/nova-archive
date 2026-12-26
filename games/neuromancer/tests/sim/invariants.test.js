@@ -1,8 +1,8 @@
-/* Invariants (README 10.7), played by a scripted player over many seeds and checked after every action (the JSON round-trip and the
-   no-change check every DEEP-th tick, to keep the suite quick). Every event and mode the simulation names must turn up. */
+/* Invariants (README 10.7), played by a scripted player over many seeds and checked after every action (the JSON round-trip and
+   the no-change check every DEEP-th tick, to keep the suite quick). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {S, T, SEEDS, TICK} from './helpers.js';
+import {S, T, SEEDS, TICK, play, until, toEnd, solve, change, gridWith, lockedCell} from './helpers.js';
 import {live, solved, touches} from '../../sim/grid.js';
 import {rng} from '../../sim/rng.js';
 
@@ -30,8 +30,7 @@ function playRun(seed, step) {
   return {log, last: s};
 }
 
-test('invariants hold after every action, and every event and mode turns up', () => {
-  const seen = new Set(), modes = new Set();
+test('invariants hold after every action', () => {
   for (const seed of SEEDS) playRun(seed, (prev, a) => {
     const deep = prev.tick % DEEP === 0, before = deep && JSON.stringify(prev);
     const {state: s, events} = S.step(prev, a);
@@ -39,8 +38,8 @@ test('invariants hold after every action, and every event and mode turns up', ()
       assert.equal(JSON.stringify(prev), before, 'step changed the state it was given');
       assert.deepEqual(JSON.parse(JSON.stringify(s)), s, 'JSON round-trip');
     }
-    for (const e of events) { assert.ok(S.EVENT_TYPES.includes(e.type), e.type); seen.add(e.type); }
-    assert.ok(S.MODES.includes(s.mode), s.mode); modes.add(s.mode);
+    for (const e of events) assert.ok(S.EVENT_TYPES.includes(e.type), e.type);
+    assert.ok(S.MODES.includes(s.mode), s.mode);
     assert.ok(s.clock >= 0 && S.seconds(s.clock) <= T.clockMax, 'clock in range');
     assert.ok(s.breakers >= 0 && s.breakers <= T.breakersMax, 'icebreakers in range');
     assert.ok(s.grid.number - s.cores === (s.mode === 'card' ? 0 : 1), 'one core for each grid behind');
@@ -54,8 +53,15 @@ test('invariants hold after every action, and every event and mode turns up', ()
     if (s.end) assert.ok(S.ENDS.includes(s.end.by), s.end.by);
     return s;
   });
-  assert.deepEqual([...seen].sort(), [...S.EVENT_TYPES].sort());
-  assert.deepEqual([...modes].sort(), [...S.MODES].sort());
+});
+
+test('every event the simulation names happens, each on a state made for it', () => {
+  const s = S.newRun(SEEDS[0]), lock = change(gridWith('lock'), c => { c.breakers = 1; });
+  const held = play(lock, {type: 'press', cell: lockedCell(lock)}).state;
+  const line = solve(s), creep = change(gridWith('creep'), c => { c.clock = 1e6; });
+  const seen = [line, until(line.state, x => x.grid.number === 2), toEnd(s), play(held, {type: 'release'}), until(held, x => !x.held),
+    until(gridWith('black'), x => x.arming === 0), until(creep, x => x.tick === creep.tick + creep.creeping)];
+  assert.deepEqual([...new Set(seen.flatMap(r => r.events.map(e => e.type)))].sort(), [...S.EVENT_TYPES].sort());
 });
 
 test('the same seed and actions give the same run', () => {

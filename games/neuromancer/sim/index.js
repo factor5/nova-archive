@@ -14,8 +14,8 @@
      {type: 'goOn'}            on the grid card, once it has shown for tuning.cardSkipAfter
    After the end (state.end) every action throws.
 
-   Every time in the state and the events is a whole number of ticks (seconds(ticks) turns it into seconds).
-   Events and state carry cells, keys and numbers, never words: the words are in scenes/text.js.
+   Every timer in the state, and the time a crack adds, is a whole number of ticks (seconds(ticks) turns it into seconds); only a
+   heartbeat counts in seconds. Events and state carry cells, keys and numbers, never words (README 10.2).
 
    Events:
      gridStarted {number}                   every grid but the first, which newRun starts with no event

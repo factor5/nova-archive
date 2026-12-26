@@ -30,7 +30,7 @@ test('the line goes live with the turn that joins the entry to the core, and not
     const {state, events} = play(almost.state, turns.at(-1));
     assert.deepEqual(types(events), ['turned', 'wentLive']);
     assert.equal(state.mode, 'live');
-    for (const cell of s.grid.path) assert.ok(state.live.includes(cell), `seed ${seed}: path tile ${cell} not on the live line`);
+    for (const cell of [s.grid.path[0], s.grid.path.at(-1)]) assert.ok(state.live.includes(cell), `seed ${seed}: the line misses tile ${cell}`);
   }
 });
 

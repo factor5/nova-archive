@@ -1,19 +1,19 @@
 /* A cracked core and the grid card (README 3, 4.4, 4.5). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {S, T, SEEDS, FIRST, play, solve, until, toCard, change, withClock, only} from './helpers.js';
+import {S, T, SEEDS, FIRST, play, solve, until, toCard, change, withClock, ticksFor, only} from './helpers.js';
 
 const cracked = s => { const r = until(solve(s).state, x => x.mode === 'card'); return {state: r.state, event: only(r.events, 'cracked')[0]}; };
 
 test('cracking adds time to the clock and tells how much', () => {
-  const s = withClock(S.newRun(SEEDS[0]), 600), {state, event} = cracked(s);
+  const s = withClock(S.newRun(SEEDS[0]), 1), {state, event} = cracked(s);
   assert.ok(event.added > 0);
   assert.equal(state.clock, s.clock + event.added);
   assert.equal(state.card.added, event.added);
 });
 
 test('the clock never holds more than its maximum, and the card tells what was really added', () => {
-  const s = change(S.newRun(SEEDS[0]), c => { c.clock = Math.round(T.clockMax / S.TICK) - 1; });
+  const s = change(S.newRun(SEEDS[0]), c => { c.clock = ticksFor(T.clockMax) - 1; });
   const {state, event} = cracked(s);
   assert.equal(S.seconds(state.clock), T.clockMax);
   assert.equal(event.added, 1);
