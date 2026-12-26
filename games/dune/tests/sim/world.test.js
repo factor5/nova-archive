@@ -23,7 +23,7 @@ test('a move or an action the simulation does not know throws', () => {
 
 test('turning the phone scales positions across and down, not rock sizes, and keeps everyone in bounds', () => {
   const s = change(run(SEEDS[1], {level: 8}), c => {
-    c.storm = 40; c.puddle = {x: c.player.x, y: c.player.y, t: 1}; c.beacon = {x: c.player.x, y: c.player.y, t: 1, beat: 0};
+    c.storm = 40; c.puddle = {x: c.player.x, y: c.player.y, t: 1}; c.beacon = {x: c.player.x, y: c.player.y, beat: 0, thumps: 0};
   });
   const w = AREA.h, h = AREA.w, sx = w / s.w, sy = h / s.h;
   const r = play(s, {type: 'resize', w, h});

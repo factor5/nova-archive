@@ -430,42 +430,40 @@ Feature: Spice Run (Dune)
     And I am still alive on the rock
 
   @GM-64
-  Scenario: In level 7 I pick up the device among the rocks and plant it; both worms go for it instead of my noise, and one swallows it
-    Given I am playing "Spice Run" fast from level 7 with a worm that always hears me and never dives and a second worm that comes soon and a device that beats long
+  Scenario: In level 7 I pick up the device among the rocks and plant it; both worms go for it instead of my noise, circle it, and one eats it
+    Given I am playing "Spice Run" fast from level 7 with a worm that always hears me and never dives and a second worm that comes soon and a device they circle quickly
     When I pick up the device among the rocks
     Then I carry the device and the device button shows
     When I step off the rock and tap the "device" button
     Then the device beats where I stood and I no longer carry it
     When I walk onto a nearby rock and stay there
     Then while the device beat both worms went for it and not for me
-    When I wait for a worm to reach the device
+    When I wait for a worm to circle the device and eat it
     Then the device is gone, swallowed by a worm, and I am still alive
 
   @GM-65
-  Scenario: When the device runs out, both worms go back to hunting me by my noise
+  Scenario: When a worm has eaten the device, both worms go back to hunting me by my noise
     Given motion is allowed
-    And I am playing "Spice Run" fast from level 7 with still worms that always hear me and a second worm that comes soon and a device that beats briefly
+    And I am playing "Spice Run" fast from level 7 with a worm that always hears me and never dives and a second worm that comes soon and a device they circle quickly
     Then a soft ring spreads from the device on its rock
     When I pick up the device among the rocks
     And I step off the rock and press "E"
     Then the device beats where I stood and I no longer carry it
     And both worms go for the device
     And each thump sends out a ring in the sand, with the device hammering and sinking deeper
-    When I wait for the device to run out
+    When I walk onto a nearby rock and stay there
+    And I wait for a worm to circle the device and eat it
     Then both worms hunt me by my noise again
-    And the device has left a dent in the sand
 
   @GM-158
   Scenario: With reduced motion the device neither hammers nor throws up sand, but each thump still sends out its ring
     Given the device prefers reduced motion
-    And I am playing "Spice Run" fast from level 7 with still worms that always hear me and a second worm that comes soon and a device that beats briefly
+    And I am playing "Spice Run" fast from level 7 with still worms that always hear me and a second worm that comes soon
     Then the ring round the device on its rock stands still
     When I pick up the device among the rocks
     And I step off the rock and press "E"
     Then the device beats where I stood and I no longer carry it
     And each thump sends out a ring in the sand, with the device standing still and nothing thrown up
-    When I wait for the device to run out
-    Then the device has left a dent in the sand
 
   @GM-62
   Scenario: With the playtest tools on, a run can start at a later level, and such a test run saves no best score

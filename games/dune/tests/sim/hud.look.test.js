@@ -72,7 +72,7 @@ test('the meter glows while the worm hears you, and its bars ripple only with mo
 test('the meter stays cool while no worm can hear your noise: the device draws them, or they are stuck in the water', () => {
   const s = loud(calmRun()), hot = fn => hudLook(L).update(change(s, fn), []).hot;
   assert.ok(hot(() => {}) > 0);
-  assert.equal(hot(c => { c.beacon = {x: 1, y: 1, t: 1, beat: 0}; }), 0);
+  assert.equal(hot(c => { c.beacon = {x: 1, y: 1, beat: 0, thumps: 0}; }), 0);
   assert.equal(hot(c => { c.worms[0].stuck = 1; }), 0);
 });
 

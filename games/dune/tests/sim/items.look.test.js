@@ -1,6 +1,6 @@
 /* How the flask, the water and the device look as they come and go (README 10.14), logic only: the device's ring on its rock; what lies
    there glints and is picked up with a puff and a sparkle; pouring falls as drops; the damp patch stays under a stuck worm and goes as
-   it breaks free; every thump sends out a ring and the stake sinks deeper; run out, it leaves a dent that goes; the phone turned; a new
+   it breaks free; every thump sends out a ring and its first ones drive the stake in; eaten or taken by the storm, it is gone at once; the phone turned; a new
    level; reduced motion. Events reach the scenes a frame after the state they came with, and are lost if you pause in between, so runs are followed all three ways. No tuned
    numbers, colours or timings. */
 import test from 'node:test';
@@ -126,7 +126,7 @@ test('planted, every thump sends out one ring with sand thrown up, the cap hamme
   for (const late of LATE) {
     let beats = 0;
     const lifts = new Set(), deep = [];
-    const {k} = follow(fresh(), withDevice(), {action: 'plant', seconds: T.deviceBeat / 2, late, each: (l, s, events) => {
+    const {k} = follow(fresh(), withDevice(), {action: 'plant', seconds: T.deviceEvery * LOOK.driveThumps / 2, late, each: (l, s, events) => {
       beats += events.filter(e => e.type === 'deviceBeat').length;
       if (s.beacon) { lifts.add(l.stake.lift); deep.push(l.stake.deep); }
     }});
@@ -136,40 +136,32 @@ test('planted, every thump sends out one ring with sand thrown up, the cap hamme
   }
 });
 
-test('its last thumps are weaker', () => {
-  const power = [];
-  follow(fresh(), withDevice(), {action: 'plant', seconds: T.deviceBeat + 1, each: l => { for (const w of l.waves) if (!power.includes(w)) power.push(w); }});
-  assert.ok(power.length > 2 && power[power.length - 1].power < power[0].power);
+test('driven in by its first thumps, the stake stays at that depth and goes on hammering for as long as it beats', () => {
+  const deep = [], lifts = new Set();
+  let first = null;
+  const {k} = follow(fresh(), withDevice(), {action: 'plant', seconds: T.deviceEvery * LOOK.driveThumps * 4, each: l => {
+    if (!l.stake || l.thumps <= LOOK.driveThumps + 1) return;
+    first ??= l.thumps;
+    deep.push(l.stake.deep); lifts.add(l.stake.lift);
+  }});
+  assert.ok(k.thumps > first + 2 && new Set(deep).size === 1 && lifts.size > 2);
 });
 
-test('run out, it sinks out of sight without ever blinking, leaves a dent, and that goes too', () => {
-  for (const late of WAYS) {
-    let dent = false;
-    const {k} = follow(fresh(), withDevice(), {action: 'plant', seconds: T.deviceBeat + LOOK.sinkLast + LOOK.dentStay + LOOK.dentFade + 1, late, each: (l, s) => {
-      if (s.beacon) return;
-      if (l.gone && !l.stake) dent = true;
-      if (!dent && s.device === null && s.t > 1 && !l.stake) assert.fail('neither the stake nor the dent shows');
-    }});
-    assert.ok(dent);
-    assert.deepEqual([k.stake, k.gone], [null, null]);
-  }
-});
-
-test('swallowed or taken by the storm it leaves no dent', () => {
+test('swallowed or taken by the storm it is gone at once', () => {
   for (const late of WAYS) for (const by of ['swallowed', 'storm']) {
     const k = fresh(), {s} = follow(k, withDevice(), {action: 'plant', seconds: 1, late});
     const near = change(s, c => {
       if (by === 'storm') { c.storm = c.beacon.y + 1; c.player.y = c.h - T.playerR; }
-      else { Object.assign(c.worms[0], {x: c.beacon.x, y: c.beacon.y, stuck: 0, dive: 'up', diveT: 1e9}); c.player.y = c.h - T.playerR; }
+      else { Object.assign(c.worms[0], {x: c.beacon.x, y: c.beacon.y, stuck: 0, dive: 'up', diveT: 1e9, circle: {turn: 1, left: 0}}); c.player.y = c.h - T.playerR; }
     }), r = ticks(near, 1);
     assert.equal(r.events.find(e => e.type === 'deviceEnded').by, by);
     k.update(r.state, late ? [] : r.events, false);
     const out = k.update(ticks(r.state, 1).state, late === true ? r.events : [], false);
-    assert.deepEqual([out.stake, out.gone], [null, null], by);
+    assert.equal(out.stake, null, by);
   }
 });
 
-test('turning the phone moves the damp patch, the rings and the dent with the sand; a new level clears them all', () => {
+test('turning the phone moves the damp patch, the stake and its rings with the sand; a new level clears them all', () => {
   const turn = s => S.step(s, {type: 'resize', w: s.h, h: s.w}).state;
   const near = (p, x, y) => assert.ok(Math.abs(p.x - x) < 1e-6 && Math.abs(p.y - y) < 1e-6, `${p.x}, ${p.y}`);
   const k = fresh(), {s} = follow(k, withWater(), {action: 'pour', seconds: 1}), p = {...s.puddle}, stuck = ticks(wormIn(s), 1);
@@ -178,16 +170,16 @@ test('turning the phone moves the damp patch, the rings and the dent with the sa
   assert.equal(a.puddle.phase, 'worm');
   near(a.puddle, p.x * s.h / s.w, p.y * s.w / s.h);
 
-  const l = fresh(), ended = follow(l, withDevice(), {action: 'plant', seconds: T.deviceBeat + 1, stop: (x, look) => look.gone && look.waves.length > 0}), g = {...ended.k.gone};
+  const l = fresh(), ended = follow(l, withDevice(), {action: 'plant', seconds: 1, stop: (x, look) => look.waves.length > 0}), g = {...ended.k.stake};
   const b = l.update(turn(ended.s), [], false);
-  near(b.gone, g.x * s.h / s.w, g.y * s.w / s.h);
+  near(b.stake, g.x * s.h / s.w, g.y * s.w / s.h);
   near(b.waves[0], g.x * s.h / s.w, g.y * s.w / s.h);
   // turned between a thump and the frame its event comes: its ring still spreads from the device
   const m = fresh(), beat = follow(m, withDevice(), {action: 'plant', seconds: 1, late: true, stop: (x, look) => look.thumps > 0}).s, now = turn(beat);
   const ring = m.update(now, [{type: 'deviceBeat', x: beat.beacon.x, y: beat.beacon.y}], false).waves.at(-1);
   near(ring, now.beacon.x, now.beacon.y);
-  const next = l.update({...ended.s, level: 8}, [], false);
-  assert.deepEqual([next.gone, next.stake, next.puddle, next.waves.length, next.bits.length], [null, null, null, 0, 0]);
+  const next = l.update({...ended.s, level: 8, beacon: null}, [], false);
+  assert.deepEqual([next.stake, next.puddle, next.waves.length, next.bits.length], [null, null, 0, 0]);
 });
 
 test('with reduced motion nothing flies, glints, ripples or hammers: the ring on the rock stands still, the puddle is whole at once, the stake sinks in steps, and each thump still has its ring', () => {
@@ -197,14 +189,14 @@ test('with reduced motion nothing flies, glints, ripples or hammers: the ring on
   assert.equal(rings.size, 1);
   follow(fresh(), withWater(), {action: 'pour', seconds: T.puddleLast + 1, still: true, each: (l, s) => { quiet(l); if (s.puddle) assert.equal(l.puddle.spread, 1); }});
   let beats = 0, deep = null;
-  const {k} = follow(fresh(), withDevice(), {action: 'plant', seconds: T.deviceBeat + 0.5, still: true, each: (l, s, events) => {
+  const {k} = follow(fresh(), withDevice(), {action: 'plant', seconds: T.deviceEvery * LOOK.driveThumps / 2, still: true, each: (l, s, events) => {
     const beat = events.some(e => e.type === 'deviceBeat');
     quiet(l);
     if (beat) beats++;
-    if (!s.beacon) { if (l.gone) assert.equal(l.stake, null, 'out of sight at once'); return; }
+    if (!s.beacon) return;
     assert.equal(l.stake.lift, 0);
     if (deep !== null && !beat) assert.equal(l.stake.deep, deep, 'only a thump drives it in');
     deep = l.stake.deep;
   }});
-  assert.ok(beats > 2 && k.thumps === beats && k.gone);
+  assert.ok(beats > 2 && k.thumps === beats);
 });
