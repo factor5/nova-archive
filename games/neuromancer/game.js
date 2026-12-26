@@ -1,13 +1,16 @@
-/* Icebreaker (Neuromancer): game logic and drawing. Spec: games/neuromancer/README.md. Text: game.json. Tuning: tuning.js.
-   Sound: sounds.js. Grid logic (generation, the live network, black ICE, creeping ICE): grid.js.
+/* Icebreaker (Neuromancer): game logic and drawing. Spec: games/neuromancer/README.md. Text: game.json. Rule numbers: sim/tuning.js;
+   look and sound values: tuning.js. Sound: sounds.js. Grid logic (generation, the live network, black ICE, creeping ICE): sim/grid.js.
+   The same rules without the drawing are in sim/index.js, which takes over from this file in the Phaser build (README.md 10.8).
    Tap a tile to turn it; join the entry point to the data core with one unbroken line and the grid is cracked. One run clock
    (the poison) that every cracked grid tops up. Locked, black and creeping ICE unlock as the run goes on; icebreakers
    (press and hold) dissolve locked tiles. Score: cores cracked.
    Nothing moves on its own, so the layout is worked out in screen pixels every frame and the grid stays centred when the phone turns.
    Implements the engine contract (games/engine/README.md); imports nothing outside this package. */
-import {C} from './tuning.js';
+import C from './sim/tuning.js';
+import {LOOK} from './tuning.js';
 import {sounds} from './sounds.js';
-import {makeGrid,gridSeed,rng,live,touches,solved,creepPick,rot1,DIRS} from './grid.js';
+import {rng} from './sim/rng.js';
+import {makeGrid,gridSeed,live,touches,solved,creepPick,rot1,DIRS} from './sim/grid.js';
 
 /* Grid card lines, in our own words, from the approved plot moment 4 (README.md section 2). */
 const LINES=[
@@ -23,7 +26,7 @@ const NEWS={lock:'New: locked ICE. Press and hold to break it.',black:'New: blac
 /* game-over reasons: the heading, and the key of the tip in game.json */
 const REASON={time:'Out of time: the poison',black:'Burned by black ICE'};
 
-/* What grid g of a run looks like (README.md 4.3 and 4.5; numbers in tuning.js). */
+/* What grid g of a run looks like (README.md 4.3 and 4.5; numbers in sim/tuning.js). */
 function cfg(g){
   const more=(from,every,max)=>g>=from?Math.min(max,1+Math.floor((g-from)/every)):0;
   return {n:g<=C.size4Until?4:g<=C.size5Until?5:6,locked:more(C.lockFrom,C.lockEvery,C.lockMax),
@@ -31,7 +34,7 @@ function cfg(g){
 }
 
 export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameOver}){
-  const R=rng(seed);   // creeping ICE and the card lines; each grid has its own stream (grid.js gridSeed)
+  const R=rng(seed);   // creeping ICE and the card lines; each grid has its own stream (sim/grid.js gridSeed)
   const snd=sounds(audio);
   let g=0,grid=null,conf=null,lv=new Set(),tgt=[],vis=[],clock=C.clockStart,cores=0,breakers=C.breakersStart;
   let mode='play',modeT=0,t=0,alive=true,playing=false,armT=0,creepT=0,lastBeat=Infinity,hold=null,flashes=[];
@@ -106,7 +109,7 @@ export default function start(k,{seed,canvas,reducedMotion,audio,onScore,onGameO
   function update(dt){
     if(!alive)return;
     t+=dt;modeT+=dt;
-    for(let i=0;i<vis.length;i++)if(vis[i]<tgt[i])vis[i]=Math.min(tgt[i],vis[i]+C.turnSpeed*dt);
+    for(let i=0;i<vis.length;i++)if(vis[i]<tgt[i])vis[i]=Math.min(tgt[i],vis[i]+LOOK.turnSpeed*dt);
     for(const f of flashes)f.t+=dt;
     if(mode==='live'){if(modeT>=C.liveSeconds)crack();return}
     if(mode==='card'){if(modeT>=cardT){cardEnd='time';nextGrid()}return}

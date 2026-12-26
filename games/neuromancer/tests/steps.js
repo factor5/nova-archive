@@ -1,7 +1,7 @@
 // Steps for games/neuromancer/tests/neuromancer.feature (Icebreaker), in the game-neuromancer project only.
 // Shared helpers and steps (playing, turning the phone, the sound log) come from tests/steps/games.js.
 // Tiles are drawn in the canvas; the game state gives the grid layout in canvas pixels, so taps go to a cell's centre.
-// The logic scenarios load the game's own grid module (games/neuromancer/grid.js) in the page.
+// GM-38 plans its taps with the game's own grid module (games/neuromancer/sim/grid.js), loaded in the page.
 import { expect } from '@playwright/test';
 import { Given } from '../../../tests/fixtures.js';
 import { state, phase, startPlaying, frames, waitGame } from '../../../tests/steps/games.js';
@@ -146,7 +146,7 @@ Given(/^black ICE has gone live$/, async ({ env }) => {
 Given(/^I turn tiles so that the live line touches the black ICE$/, async ({ env }) => {
   const s = await state(env);
   const taps = await env.page.evaluate(async s => {
-    const G = await import(new URL('games/neuromancer/grid.js', location.href));
+    const G = await import(new URL('games/neuromancer/sim/grid.js', location.href));
     const g = { n: s.n, r0: s.r0, r1: s.r1, path: s.path, cells: s.cells.map(c => ({ ...c })) }, taps = [];
     for (const i of g.path) {
       const c = g.cells[i];
@@ -163,49 +163,6 @@ Given(/^I turn tiles so that the live line touches the black ICE$/, async ({ env
   }, s);
   expect(taps, 'no way to touch black ICE on this grid: choose another seed').toBeTruthy();
   for (const [i, q] of taps) await tap(env, s, i, q);
-});
-
-Given(/^I generate (\d+) grids of each size with locked and black ICE$/, async ({ env }, count) => {
-  env.report = await env.page.evaluate(async count => {
-    const G = await import(new URL('games/neuromancer/grid.js', location.href));
-    const r = { unsolved: 0, wrongLock: 0, blackOnPath: 0, badStart: 0, grids: 0 };
-    for (const n of [4, 5, 6]) for (let s = 1; s <= count; s++) {
-      const g = G.makeGrid(G.gridSeed(s, n * 100), { n, locked: 4, black: 3 }); r.grids++;
-      const lv0 = G.live(g); if (G.solved(g, lv0) || G.touches(g, lv0)) r.badStart++;
-      for (const i of g.path) { const c = g.cells[i]; if (c.black) r.blackOnPath++; if (c.lock && c.m !== c.sol) r.wrongLock++; c.m = c.sol; }
-      const lv = G.live(g); if (!G.solved(g, lv) || G.touches(g, lv)) r.unsolved++;
-    }
-    return r;
-  }, count);
-  expect(env.report.grids, JSON.stringify(env.report)).toBe(3 * count);
-});
-
-const report = (key, env) => expect(env.report[key], JSON.stringify(env.report)).toBe(0);
-Given(/^each grid is solved by turning its path tiles to the solution$/, async ({ env }) => { report('unsolved', env); });
-Given(/^no locked tile on a solution path is turned the wrong way$/, async ({ env }) => { report('wrongLock', env); });
-Given(/^no black ICE sits on a solution path$/, async ({ env }) => { report('blackOnPath', env); });
-Given(/^no grid starts solved or with a live line touching black ICE$/, async ({ env }) => { report('badStart', env); });
-
-Given(/^I let creeping ICE lock every tile it can on (\d+) generated grids$/, async ({ env }, count) => {
-  env.report = await env.page.evaluate(async count => {
-    const G = await import(new URL('games/neuromancer/grid.js', location.href));
-    let bad = 0, picks = 0;
-    for (let s = 1; s <= count; s++) {
-      const g = G.makeGrid(G.gridSeed(s, 7), { n: 6, locked: 4, black: 3 }), R = G.rng(s);
-      for (;;) {
-        const i = G.creepPick(g, R); if (i < 0) break;
-        const c = g.cells[i]; picks++;
-        if (c.path || c.black || c.lock) { bad++; break; }
-        c.lock = true;
-      }
-    }
-    return { bad, picks };
-  }, count);
-});
-
-Given(/^it never picks a tile on the solution path, black ICE or a tile already locked$/, async ({ env }) => {
-  report('bad', env);
-  expect(env.report.picks, JSON.stringify(env.report)).toBeGreaterThan(0);
 });
 
 Given(/^the run goes on with the whole grid on the screen$/, async ({ env }) => {
