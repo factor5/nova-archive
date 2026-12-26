@@ -16,7 +16,8 @@ const startLevel = i => 1 + Math.floor(i / 2);
 
 /* The seeker: its own stream, outside the simulation. It heads for the nearest spice or patch piece at a random speed, mostly inside
    the silent ring and now and then running or standing still (so it can fall silent and ride), with a random detour; a worm hunting
-   it sends it to the nearest rock, and a surfaced worm close by makes it step away quietly. It takes any action canDo allows with
+   it sends it to the nearest rock, and a surfaced worm close by makes it step away quietly; while
+   the device beats no worm hears it, so it runs for spice. It takes any action canDo allows with
    some chance and goes on from the card. Even so its runs end before a level's target (a quiet walker loses to the storm, a loud one
    to the worm), so the card's rules are checked in levels.test.js. */
 function playRun(seed, level, check) {
@@ -40,13 +41,14 @@ function playRun(seed, level, check) {
       detour = me.range(-1.2, 1.2);
     }
     const up = s.worms.filter(w => w.dive === 'up' && !w.stuck);
-    const hunted = up.some(w => w.state === 'hunt' && dist(w, s.player) < 150);
+    const hunted = !s.beacon && up.some(w => w.state === 'hunt' && dist(w, s.player) < 150);
     const close = up.filter(w => dist(w, s.player) < 110);
     const goals = [...s.spice, ...(s.patch ? s.patch.pieces : [])];
     let move = {x: 0, y: 0, amount: 0};
     if (s.mode !== 'play' || s.ride) move = goals.length && amount > 0 ? toward(nearest(goals), amount, detour) : move;
     else if (hunted && s.rocks.length) move = S.onRock(s) ? move : toward(nearest(s.rocks), Math.max(amount, 0.3));
     else if (close.length && !S.onRock(s)) { const w = nearest(close); move = toward({x: 2 * s.player.x - w.x, y: 2 * s.player.y - w.y}, q * 0.9); }
+    else if (goals.length && s.beacon) move = toward(nearest(goals), 1);
     else if (goals.length && amount > 0) move = toward(nearest(goals), amount, detour);
     go({type: 'tick', move});
   }

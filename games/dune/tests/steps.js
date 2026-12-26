@@ -601,8 +601,8 @@ Given(/^the vision card was ended by the tap$/, async ({ env }) => {
 // you the whole time and is slow enough that walking to a rock is not a race; one that never hears you only roams.
 // "Dives quickly" makes it dive soon and often (and "stays under" keeps it under), so a test sees dives without waiting;
 // the checks are the rock and diving rules, not tuning.
-Given(/^I am playing "Spice Run" fast from level (\d+) with (still worms that always hear me|a (?:slow )?worm that (?:always|never) hears me)( and dives quickly)?( and stays under(?: a while)?)?( and never dives)?( and a second worm that comes soon)?(?: and a device that beats (long|briefly))?( and a wide near-miss range)?$/,
-  async ({ env }, n, who, dives, stay, nodive, two, beat, wide) => {
+Given(/^I am playing "Spice Run" fast from level (\d+) with (still worms that always hear me|a (?:slow )?worm that (?:always|never) hears me)( and dives quickly)?( and stays under(?: a while)?)?( and never dives)?( and a second worm that comes soon)?( and a device they circle quickly)?( and a wide near-miss range)?$/,
+  async ({ env }, n, who, dives, stay, nodive, two, circling, wide) => {
     const still = who.startsWith('still'), slow = who.includes('slow');
     const ear = still || who.includes('always') ? 'always' : 'never';
     if (still) nodive = true;
@@ -618,10 +618,9 @@ Given(/^I am playing "Spice Run" fast from level (\d+) with (still worms that al
     // slower still where a test checks something between picking up the flask and pouring it, so the worm cannot win that
     // race (and the puddle lasts until it gets there)
     if (slow) Object.assign(tuning, { wormHunt: 10, puddleLast: 120 });
-    // the device (levels-spec.md 2.9): beating long enough for slow test worms to reach it, or briefly so a test sees it run out
-    if (beat) tuning.deviceBeat = beat === 'long' ? 200 : 4;
-    // the device may lie on a rock toward the worms, so slower still: the walk there and back to a rock is not a race
-    if (beat === 'long') tuning.wormHunt = 4;
+    // the device (levels-spec.md 2.9) may lie on a rock toward the worms, so slower still: the walk there and back to a rock is not a
+    // race; at the device they go round it many times faster than they hunt, so the test need not wait out slow laps
+    if (circling) Object.assign(tuning, { wormHunt: 4, circleSpeed: 10 });
     // near misses (README.md 10.4): a range wide enough that the test sees the worm inside it, not a check of its size
     if (wide) tuning.nearMiss = 5;
     env.level = Number(n);
@@ -789,8 +788,8 @@ Given(/^the worm dived into a hole and came up out of a crater$/, async ({ env }
 });
 
 // ---------------------------------------------------------------- the noise device (levels-spec.md 2.9)
-// The worms always hear you and never dive, the storm stands still, and the device beats long (so slow test worms reach
-// it) or briefly (so the test sees it run out): the checks are the device rules, not tuning.
+// The worms always hear you and never dive, the storm stands still, and the worms are slow on the way to the device and quick
+// round it (or stand still): the checks are the device rules, not tuning.
 Given(/^I pick up the device among the rocks$/, async ({ env }) => {
   const s = await state(env);
   env.deviceRock = s.device && s.rocks.find(o => on(s.device, o));
@@ -848,29 +847,25 @@ Given(/^while the device beat both worms went for it and not for me$/, async ({ 
   }
 });
 
-Given(/^I wait for a worm to reach the device$/, async ({ env, $testInfo }) => {
+Given(/^I wait for a worm to circle the device and eat it$/, async ({ env, $testInfo }) => {
   $testInfo.slow(); // slow test worms walk a long way
+  await until(env, 's.beacon && s.worms.some(w => w.circle)', null, 40_000);
   await until(env, '!s.beacon', null, 40_000);
 });
 
 Given(/^the device is gone, swallowed by a worm, and I am still alive$/, async ({ env }) => {
   const s = await state(env);
   ok(alive(s) && s.beacon === null && !s.carriedDevice, s);
-  // swallowed, not run out (it beats far longer than this test) or lost to the storm (which stands still); the worm that
-  // swallowed it roams on at once, so where the worms are by the time this runs says nothing
+  // swallowed, not lost to the storm (which stands still); the worm that swallowed it roams on at once, so where the worms
+  // are by the time this runs says nothing
   const log = (await audio(env)).log;
-  ok(log.includes('device-swallowed') && !log.includes('device-ends'), log);
-});
-
-Given(/^I wait for the device to run out$/, async ({ env }) => {
-  await until(env, '!s.beacon', null, 20_000);
-  await frames(env, 12); // the worms turn back to your noise
+  ok(log.includes('device-swallowed'), log);
 });
 
 Given(/^both worms hunt me by my noise again$/, async ({ env }) => {
+  await until(env, "!s.beacon && s.worms.every(w => w.state === 'hunt')", null, 5000);
   const s = await state(env);
-  ok(alive(s) && s.beacon === null, s);
-  ok((await audio(env)).log.includes('device-ends'), 'no sound for the device running out');
+  ok(alive(s), s);
   for (const w of s.worms) ok(hunting(w) && same(heardAt(w), s.player), w, s.player);
 });
 
@@ -1194,7 +1189,7 @@ Given(/^spice has had no glint, puff, flying grain or blow$/, async ({ env }) =>
 
 // ---------------------------------------------------------------- how the flask, the water and the device look (README 10.14)
 // Only what shows and when, never sizes, colours or timings: __gameState().look.items is what the world drew in the last frame (the ring
-// on the device's rock, the puddle's phase, the stake, the dent, the rings and bits in the sand) with counts of what came this run.
+// on the device's rock, the puddle's phase, the stake, the rings and bits in the sand) with counts of what came this run.
 Given(/^the water is drawn falling as drops into its puddle$/, async ({ env }) => {
   await until(env, "s.look.items.pours > 0 && s.look.items.flying === 0");
   const s = await state(env), k = s.look.items;
@@ -1242,11 +1237,6 @@ Given(/^each thump sends out a ring in the sand, with the device hammering and s
 Given(/^each thump sends out a ring in the sand, with the device standing still and nothing thrown up$/, async ({ env }) => {
   const seen = await thumps(env);
   ok(seen.every(k => k.stake.lift === 0 && k.flying === 0 && k.glints === 0), seen);
-});
-
-Given(/^the device has left a dent in the sand$/, async ({ env }) => {
-  await until(env, 's.look.items.dent');
-  ok(alive(await state(env)), 'the run ended first');
 });
 
 // ---------------------------------------------------------------- near misses (README.md 10.4)

@@ -27,10 +27,9 @@ export const C={
   // the flask, the water and the device (README 10.14), first guesses from the prototype, in seconds: between the glints of what lies there
   // (from, to) and how long one lasts; a ring spreading over the device's rock; the sand thrown up by a thump or a pickup (from, to);
   // pouring until the puddle is whole; between the puddle's ripples (from, to), how much longer once it is nearly dry, and how long one
-  // lasts; the damp patch fading; a thump's ring running out; the last stretch in which the thumps look weaker; the stake sinking out
-  // of sight, and its dent staying and fading
+  // lasts; the damp patch fading; a thump's ring running out; how many thumps drive the stake in
   itemGlintEvery:[3, 7.5], itemGlintLast:0.55, rockRing:2.2, sandPuff:[0.4, 0.65], pourLast:0.5, rippleEvery:[0.7, 1.4], rippleDry:3.5, rippleLast:1.3,
-  dampOut:0.8, thumpLast:0.95, weakFor:2.2, sinkLast:0.6, dentStay:0.8, dentFade:2,
+  dampOut:0.8, thumpLast:0.95, driveThumps:8,
   nearSpray:0.5,      // seconds the spray of sand at the worm's head lasts after a near miss
   visionDot:9,        // units between the dots of a vision's route
   // the worm's look (README 10.6), first guesses from the prototype: its body's segments, the units between them along its trail and
@@ -107,7 +106,7 @@ export const S={
   riseVibrate:200,                  // a short pulse when it starts to come up within this distance of you
   waterGain:0.14,                   // picking up the flask, pouring it, and the worm thrashing in the puddle
   worm2Deep:0.72,                   // the second worm's rumble and growl sit this much lower (pitch and filter), so the two are told apart by ear
-  beatGain:0.2, deviceGain:0.14,    // the planted device's thump (louder the closer you are to it); picking it up, planting it, it running out
+  beatGain:0.2, deviceGain:0.14,    // the planted device's thump (louder the closer you are to it); picking it up, planting it
   gustGain:0.22, surgeGain:0.26,    // storm waves: the wind gathering before a surge, and the roar as it breaks (louder the closer the front)
   thunderGain:0.2,                  // a distant roll after a flash, quieter than the warning gust, as loud as the front is close
   galeWind:0.18,                    // the steady wind swells by up to this much while a surge gathers and runs

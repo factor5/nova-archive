@@ -24,7 +24,7 @@ export const COL = {
   glint: rgb(230, 236, 255),
   // the water's pale blue: its light, its spray and rings, the flask's glow (its other colours are in ITEM below)
   waterHi: rgb(196, 230, 255),
-  // steel: the device's pale glow, its ring and its arc, and the sparks as a worm swallows it
+  // steel: the device's pale glow, its ring, and the sparks as a worm swallows it
   steel: rgb(214, 222, 236),
   // visions: an amber haze at the screen's edges; each worm's route in its own shade (gold, then rose), with a dark rim for the day sand
   haze: rgb(236, 150, 48), vision: [rgb(255, 206, 96), rgb(255, 150, 186)],

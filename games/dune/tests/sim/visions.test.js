@@ -63,6 +63,27 @@ test('with nothing new happening the worms go exactly along vision.paths', () =>
   }
 });
 
+test('a route goes round the beating device, through its laps and on once it is eaten, exactly as the worms do', () => {
+  let eaten = 0;
+  for (const seed of SEEDS.slice(0, 8)) for (const laps of [0.3, 1.5]) {   // started late or early in a worm's laps
+    let s = roomy(seed, 9);
+    const o = s.rocks[0], far = {x: s.w / 2, y: s.h - 60};
+    s = change(playerAt(s, o.x, o.y), c => { c.rocks = [o]; c.carriedDevice = true; });
+    s = play(playerAt(s, far.x, far.y), {type: 'plant'}).state;
+    s = until(playerAt(s, o.x, o.y), x => !x.beacon || x.worms.some(w => w.circle && w.dive === 'up' && w.circle.left < laps * 2 * Math.PI)).state;
+    if (s.worms.length < 2) s = change(s, c => { c.tuning.worm2At = 1e9; });   // one surfacing later is something new
+    s = ticks(almost(s), 1).state;
+    assert.ok(s.vision && s.beacon, `seed ${seed}`);
+    const paths = s.vision.paths;
+    for (let k = 1; k < paths[0].length; k++) {
+      s = ticks(s, 1).state;
+      s.worms.forEach((w, i) => assert.ok(close(w.x, paths[i][k].x) && close(w.y, paths[i][k].y), `seed ${seed}, worm ${i}, tick ${k}`));
+    }
+    if (!s.beacon) eaten++;
+  }
+  assert.ok(eaten > 0);
+});
+
 test('a route covers visionAhead seconds of the worms\' time', () => {
   let s = visionOn().state;
   const t0 = s.t, n = s.vision.paths[0].length - 1;

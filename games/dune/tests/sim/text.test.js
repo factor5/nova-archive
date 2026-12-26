@@ -32,7 +32,7 @@ test('a line under the noise meter for every state, and a label for every button
   assert.equal(status(change(s, x => { x.worms[0].state = 'hunt'; })), W.STATUS.searching);
   assert.equal(status(change(s, x => { x.worms[0].dive = 'under'; })), W.STATUS.under);
   assert.equal(status(change(s, x => { x.worms[0].stuck = 1; })), W.STATUS.stuck);
-  assert.equal(status(change(s, x => { x.beacon = {x: 1, y: 1, t: 1, beat: 0}; })), W.STATUS.device);
+  assert.equal(status(change(s, x => { x.beacon = {x: 1, y: 1, beat: 0, thumps: 0}; })), W.STATUS.device);
   assert.equal(status(change(s, x => { x.ride = {worm: 0, t: T.rideLast, warned: false}; })), W.STATUS.riding);
   assert.equal(status(change(s, x => { x.ride = {worm: 0, t: 0, warned: true}; })), W.STATUS.rideEnding);
   for (const id of ['water', 'device', 'ride', 'dismount']) assert.ok(W.BUTTONS[id], id);

@@ -1,8 +1,8 @@
 /* The noise device (levels-spec.md 2.9): from level 7 it lies on a rock; walk over it to carry it, plant it off rock; while it beats
-   the worms go for it instead of your noise; swallowed or run out, the worms roam until they hear you again. */
+   the worms go for it instead of your noise, circle it, and the first to finish its laps swallows it; then they roam until they hear you again. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {S, T, SEEDS, calmRun, run, ticks, until, play, change, wormsAside, wormAt, noRocks, playerAt, loud, ticksFor} from './helpers.js';
+import {S, T, SEEDS, calmRun, run, ticks, until, play, change, wormsAside, wormAt, noRocks, playerAt, loud, ticksFor, dist, STILL} from './helpers.js';
 
 const carrying = s => change(s, c => { c.device = null; c.carriedDevice = true; });
 /* The device planted at (x, y) on open sand, the worm far off roaming. */
@@ -48,26 +48,124 @@ test('while it beats, the worm goes for it and not for your noise', () => {
   assert.ok(beats.length >= 2 && beats.every(e => e.x === 180 && e.y === 300));
 });
 
-test('a surfaced worm that reaches it swallows it, and the worms roam until they hear you again', () => {
-  const s = wormAt(planted(SEEDS[0], 180, 300), 180, 300 + T.wormR);
-  const r = ticks(playerAt(s, 300, 600), 1);
-  assert.equal(r.state.beacon, null);
-  const types = r.events.map(e => e.type);
-  assert.deepEqual(types.filter(t => t.startsWith('device')), ['deviceSwallowed', 'deviceEnded']);
-  assert.deepEqual(r.events.find(e => e.type === 'deviceEnded'), {type: 'deviceEnded', by: 'swallowed', x: 180, y: 300});
-  assert.equal(r.state.worms[0].state, 'roam');
-  const again = ticks(loud(r.state), 1);
-  assert.equal(again.state.worms[0].state, 'hunt');
-  assert.equal(again.events.filter(e => e.type === 'wormHunts').length, 1);
+const LAP = 2 * Math.PI, [FEW, MANY] = T.deviceLaps, FULL = FEW * LAP - 0.1;   // FULL: the fewest laps, but for the last tick's step
+/* Follow a planted device until it is gone; how far round it each worm went above the sand (radians, whichever way), whether one was
+   seen diving or under once it had started a lap above the sand, and how it ended. */
+function follow(s, {move = STILL, guard = 60} = {}) {
+  const round = [0, 0], events = [];
+  let hid = false;
+  for (let i = 0; i < ticksFor(guard) && s.beacon && !s.end; i++) {
+    const was = s, r = ticks(s, 1, move);
+    s = r.state; events.push(...r.events);
+    was.worms.forEach((w, j) => {
+      const n = s.worms[j], g = was.beacon.ring;
+      if (!w.circle || !n || w.dive !== 'up') return;
+      if (n.dive !== 'up') hid = true;
+      round[j] += w.circle.turn * Math.atan2(Math.sin(at(n, g) - at(w, g)), Math.cos(at(n, g) - at(w, g)));
+    });
+  }
+  return {state: s, events, round, hid, by: (events.find(e => e.type === 'deviceEnded') || {}).by, eater: (events.find(e => e.type === 'deviceSwallowed') || {}).worm};
+}
+const at = (p, g) => Math.atan2(p.y - g.y, p.x - g.x);
+/* A second worm beside the first, a copy of it set down elsewhere. */
+const secondAt = (s, x, y, fields = {}) => change(s, c => { c.worms[1] = {...c.worms[0], x, y, second: true, slow: c.tuning.worm2Slow, ...fields}; });
+
+test('a worm circles it for its number of laps and only then swallows it; then it roams until it hears you again', () => {
+  const laps = new Set();
+  for (const seed of SEEDS) {
+    // right beside it as you plant, or far off
+    for (const [x, y] of [[180, 300 + T.wormR], [20, 600]]) {
+      const r = follow(playerAt(wormAt(planted(seed, 180, 300), x, y, {diveT: 1e9}), 340, 620));
+      assert.equal(r.by, 'swallowed', `seed ${seed}`);
+      const n = r.round[0] / LAP;   // the last way in may add a part of a lap
+      assert.ok(r.round[0] > FULL && n < MANY + 1, `seed ${seed}: ${n} laps`);
+      laps.add(Math.floor(n + 0.1));
+      assert.deepEqual(r.events.filter(e => e.type === 'deviceEnded'), [{type: 'deviceEnded', by: 'swallowed', x: 180, y: 300}]);
+      assert.deepEqual([r.state.worms[0].state, r.state.worms[0].circle], ['roam', null]);
+      const again = ticks(loud(r.state), 1);
+      assert.equal(again.state.worms[0].state, 'hunt');
+      assert.equal(again.events.filter(e => e.type === 'wormHunts').length, 1);
+    }
+  }
+  assert.ok(FEW === MANY || laps.size > 1, 'picked at random for each');
 });
 
-test('it runs out after deviceBeat, and the worms roam again', () => {
-  const s = planted(SEEDS[0], 180, 300, {wormRoam: 0, wormHunt: 0, wormHuntLoud: 0, wormAccel: 0});   // a worm too slow to reach it
-  const r = until(s, x => !x.beacon);
-  assert.ok(Math.abs(r.state.t - s.t - T.deviceBeat) <= 2 * S.TICK);
-  const end = r.events.filter(e => e.type === 'deviceEnded');
-  assert.deepEqual(end, [{type: 'deviceEnded', by: 'time', x: 180, y: 300}]);
-  assert.equal(r.state.worms[0].state, 'roam');
+test('the first worm to finish its laps eats it, and the other leaves in the middle of a lap', () => {
+  let mid = 0;
+  for (const seed of SEEDS) {
+    const s = secondAt(wormAt(planted(seed, 180, 300), 180, 360, {diveT: 1e9}), 180, 230);
+    const first = until(playerAt(s, 340, 620), x => !x.beacon || x.worms.some(w => w.circle && w.circle.left <= 0)).state;
+    const done = first.worms.findIndex(w => w.circle.left <= 0), r = follow(first);
+    assert.equal(r.eater, done, `seed ${seed}`);
+    if (first.worms[1 - done].circle.left > 0) mid++;
+    for (const w of r.state.worms) assert.deepEqual([w.state, w.circle], ['roam', null]);
+  }
+  assert.ok(mid > 0);
+});
+
+test('a worm that comes under the sand surfaces first, and none dives while it circles', () => {
+  for (const seed of SEEDS) {
+    const s = secondAt(wormAt(planted(seed, 180, 300), 180, 420, {dive: 'under', diveT: 1e9}), 180, 340, {dive: 'up', diveT: 0.2});
+    const r = follow(playerAt(s, 20, 620));
+    assert.equal(r.by, 'swallowed', `seed ${seed}`);
+    assert.equal(r.hid, false, `seed ${seed}`);
+    assert.ok(r.round[r.eater] > FULL, 'its laps were above the sand');
+  }
+});
+
+test('it never runs out: it beats on for as long as no worm comes', () => {
+  const s = planted(SEEDS[0], 180, 300, {wormRoam: 0, wormHunt: 0, wormHuntLoud: 0, wormAccel: 0, worm2At: 1e9});
+  const r = ticks(playerAt(s, 340, 620), ticksFor(60));
+  assert.ok(r.state.beacon && r.events.at(-1).type === 'deviceBeat');
+  assert.equal(r.events.filter(e => e.type === 'deviceBeat').length, r.state.beacon.thumps);
+});
+
+test('wherever it is planted, against an edge, in a corner or right beside a rock, a worm does its laps and eats it', () => {
+  for (const difficulty of ['easy', 'normal', 'hard']) SEEDS.forEach((seed, i) => {
+    const s0 = carrying(calmRun(seed, {level: 7, difficulty})), m = T.playerR, {w, h} = s0, o = s0.rocks[i % s0.rocks.length];
+    const beside = [0, 1, 2, 3].map(k => { const a = i + k * LAP / 4, d = o.r + 1 + 5 * k; return [o.x + Math.cos(a) * d, o.y + Math.sin(a) * d]; });
+    const places = [[m, m], [w - m, h - m], [m, h - m], [m, h / 2], [w / 2, h - m], ...beside];
+    for (const [x, y] of places) {
+      if (S.rockAt(s0, x, y)) continue;
+      const p = play(playerAt(s0, x, y), {type: 'plant'}).state;
+      // you hide on a rock, well off or not, where no worm can take you
+      const r = follow(change(p, c => { const far = c.rocks.reduce((a, b) => dist(a, {x, y}) > dist(b, {x, y}) ? a : b); c.player.x = far.x; c.player.y = far.y; }));
+      assert.equal(r.by, 'swallowed', `${difficulty}, seed ${seed}, at ${x | 0}, ${y | 0}`);
+      assert.ok(r.round[r.eater] > FULL, `${difficulty}, seed ${seed}, at ${x | 0}, ${y | 0}: its laps`);
+    }
+  });
+});
+
+test('caught by the puddle in the middle of its laps, a worm stays stuck, then does them and eats the device', () => {
+  let s = until(playerAt(wormAt(planted(SEEDS[0], 180, 300), 180, 360, {diveT: 1e9}), 340, 620), x => x.worms[0].circle && x.worms[0].circle.left < LAP).state;
+  s = ticks(change(s, c => { c.puddle = {x: c.worms[0].x, y: c.worms[0].y, t: 1e9}; c.tuning.worm2At = 1e9; }), 1).state;
+  assert.ok(s.worms[0].stuck > 0);
+  assert.equal(s.worms[0].circle, null);
+  const held = ticks(s, ticksFor(T.wormStuck / 2)).state;
+  assert.deepEqual([held.worms[0].x, held.worms[0].y, !!held.beacon], [s.worms[0].x, s.worms[0].y, true]);
+  const r = follow(held);
+  assert.equal(r.by, 'swallowed');
+  assert.ok(r.round[0] > FULL);
+});
+
+test('turning the phone in the middle of a lap, the worm still finishes and eats it', () => {
+  for (const seed of SEEDS) {
+    const s = until(playerAt(wormAt(planted(seed, 60, 400), 60, 460, {diveT: 1e9}), 340, 620), x => x.worms[0].circle && x.worms[0].circle.left < 1.5 * LAP).state;
+    const n = S.step(s, {type: 'resize', w: s.h, h: s.w}).state, r = follow(playerAt(n, n.w - 20, n.h - 20));
+    assert.equal(r.by, 'swallowed', `seed ${seed}`);
+  }
+});
+
+test('climbing onto the worm that is about to eat it lets the device beat on, until that worm is back or another eats it', () => {
+  let s = play(playerAt(carrying(noRocks(calmRun(SEEDS[0], {level: 10, tuning: {worm2At: 1e9}}))), 180, 300), {type: 'plant'}).state;
+  s = until(playerAt(wormAt(s, 180, 360, {diveT: 1e9}), 340, 620), x => x.beacon.eater === 0).state;
+  s = play(change(s, c => { c.player.x = c.worms[0].x + c.tuning.mountRange / 2; c.player.y = c.worms[0].y; c.noise = 0; }), {type: 'mount'}).state;
+  assert.deepEqual([s.beacon.eater, s.worms[0].circle], [null, null]);
+  s = ticks(s, 30).state;
+  assert.ok(s.beacon);
+  const r = follow(playerAt(play(s, {type: 'dismount'}).state, 340, 620));
+  assert.equal(r.by, 'swallowed');
+  assert.ok(r.round[0] > FULL, 'its laps start afresh');
 });
 
 test('the storm takes a beating device', () => {
