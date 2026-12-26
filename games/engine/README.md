@@ -91,6 +91,13 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, frame, re
 - Close destroys the `Phaser.Game` once and gives back its WebGL context.
 - Taps: the engine re-measures where the canvas sits on the page on every resize, page scroll and start of play, so Phaser maps a tap to the right point (measured while the book page was still scrolling into view, taps landed hundreds of pixels off).
 
+### One renderer, room for another
+**Decided 2026-12-26 with the author, not built yet:** it is the last step of Icebreaker's move to Phaser (`../neuromancer/README.md` 10.8). Until then `renderer` is optional and KAPLAY is the default, as above.
+- **KAPLAY goes:** `vendor/kaplay.mjs` with its licence, the shell's KAPLAY path, and GM-92, which checks a KAPLAY fault (its id is retired). The shell's KAPLAY test game becomes a Phaser one and stays `beta`, because the beta switch scenarios need it.
+- **`renderer` stays and becomes required,** with `"phaser"` as its only value. The author may want another engine later for games closer to 3D, so each game says which one it runs on.
+- **No default, so no silent mistake:** a repo check fails a game whose `renderer` is missing or unknown, and the `game.json` table above lists the allowed values.
+- **To add a renderer later** (its own decision, with an ADR): vendor the library in `vendor/` with its licence, give the shell a view for it beside Phaser's, add its name to the repo check and the table, describe its contract here as Phaser's is, and add a shell test game that runs on it.
+
 ### The HTML layer
 `layer` is an empty `div` (`#gLayer`, `.glayer`) in the play area, over the canvas and under the engine's panel. Any game may fill it, for example with a panel of lists and buttons that need the phone's own scrolling and text wrapping.
 - It shows only in `play`: on the start, pause, settings and game-over screens it is hidden (`display: none`) and inert, and it never paints over the engine's panel. Measure boxes inside it with a `ResizeObserver`, not when `start()` runs: it is hidden then.
