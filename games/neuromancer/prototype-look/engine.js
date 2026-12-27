@@ -375,7 +375,7 @@ function begin() {
   const step = d => { ui.v = IDS[(IDS.indexOf(ui.v) + d + IDS.length) % IDS.length]; label(); }, on = (id, f) => $(id).addEventListener('click', () => { f(); label(); });
   on('prev', () => step(-1)); on('next', () => step(1)); on('name', () => $('sw').classList.toggle('min'));
   on('early', () => toGrid(2)); on('late', () => toGrid(13)); on('less', () => toGrid(Math.max(1, s.grid.number - 1))); on('more', () => toGrid(Math.min(20, s.grid.number + 1)));
-  on('still', () => { ui.still = !ui.still; }); on('pace', () => { ui.pace = {1: 1.5, 1.5: 4, 4: .7, .7: 1}[ui.pace] || 1; }); on('solve', solve); on('fresh', () => { ui.seed = 1 + Math.floor(Math.random() * 1e6); toGrid(s.grid.number); });
+  on('still', () => { ui.still = !ui.still; }); on('pace', () => { ui.pace = {1: 2 / 3, [2 / 3]: 8 / 3, [8 / 3]: 1}[ui.pace] || 1; }); on('solve', solve); on('fresh', () => { ui.seed = 1 + Math.floor(Math.random() * 1e6); toGrid(s.grid.number); });
   addEventListener('keydown', e => { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); });
   theme = THEMES[ui.v]; const h = cv.clientHeight, l = layoutFor(cv.clientWidth, h, 6); $('sw').classList.toggle('min', l.y0 + 6 * l.cs > h - 150);   // a short screen: folded, clear of the grid
   toGrid(clamp(Number(q.get('grid')) || 13, 1, 20)); depth = deepOf(s.grid.number);

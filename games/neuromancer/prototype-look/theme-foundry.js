@@ -197,7 +197,7 @@ function* hall(W, H) {
 }
 
 THEMES.foundry = {
-  name: 'Foundry', bend: BEND, motion: {up: .07, turn: .12, down: .06},
+  name: 'Foundry', bend: BEND, motion: {up: .105, turn: .18, down: .09},
   *bake() {
     const P = this.pic, all = (m, o) => [0, 1, 2, 3].map(q => shade(m, env, {...o, q}));
     const font = (x, s, w = 700) => { x.font = `${w} ${s}px "Roboto Condensed","Arial Narrow",sans-serif-condensed,sans-serif`; };
