@@ -70,3 +70,17 @@ Page: `../prototype-look-2.html` (`node games/neuromancer/prototype-look/build.m
 **Tools:** `node build.mjs`, then `node shot.cjs OUT_DIR 'late|theme=neon&grid=13||3000' 'turning|theme=neon&grid=6&seed=3|for(const c of [7,12])act({type:"turn",cell:c});ui.pace=30|1300' 'finished|theme=neon&grid=9&seed=5|solve()|6500'`, `SIDE=1` for a phone on its side, and `node shot.cjs check neon`. Also look at a close-up crop, a 4×4 grid (`grid=2`) and the end by black ICE.
 
 **Open, for the build and not for a prototype session:** the time to bake on a phone (not measured), sounds for each theme, the core waiting for the light, smoothness on the author's phone (they reported no trouble).
+
+## Session 2 as built (2026-12-27): Neon city
+**The author's verdict:** not given yet. Write it here, then the handover to session 3 (Black glass).
+
+- **Files:** `theme-neon.js`, `theme-neon.css`. The engine and Foundry are unchanged; only the folded switch got wider for a phone on its side, to fit its arrows.
+- **Modules:** small rounded blocks in two kinds, a circuit board with chips and gold tracks, and violet alloy with vents or a fan; each has a small blinking lamp. Bends are full quarter circles (Foundry's are tight corners).
+- **Line:** frosted glass tubes in metal collars, closed by a gold sleeve where two join. Live, the gas strikes with a short stutter, turns magenta and lights the module; pulses run along it to the vault.
+- **Turning (375 ms: 120 up, 150 round, 105 down):** the module rises off its well far enough to show its side, with the well's cyan ring lit below it, and lands with cyan sparks.
+- **Locked ICE:** a block of cryo glass; it cracks while held and flies apart in pieces. **Black ICE:** a spiked sentinel whose red eye follows the tile being turned; its spikes reach out as it arms.
+- **Start, finish:** a jack socket; a data vault whose two leaves slide open. The cracked grid sends cyan and magenta squares of light over the case, and the city's signs flare.
+- **Background:** three depths of towers over water, drifting apart slowly, with air traffic, two searchlights and haze; blue to violet with the run's depth. The magenta and cyan signs stay when the rest is tinted.
+- **Different from the table above:** no visible piston under the lifted module (from straight above, the module hides it).
+- **Learned:** paint the live colour over the glass first and add only a weak glow on top; added light alone turned the pale tube white. Dark metal needs a dark room with few strong lights (`env`), or it looks milky.
+- **Measured in headless Chromium, not on a phone:** 2 to 6 s of baking on the first open, depending on how many pages baked at once.

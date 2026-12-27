@@ -1,0 +1,12 @@
+/* Neon city's frame: black lacquered metal, thin light edges, cut corners. */
+.th-neon{--f-ink:#07060d;--f-text:#e4f6ff;--f-mute:#8f93b8;background:#07060d linear-gradient(180deg,#15122a,#0a0816 45%,#06050c)}
+.th-neon .gbar{background:linear-gradient(180deg,#26223f,#141126 48%,#0c0a18);box-shadow:inset 0 1px 0 #5b5590,inset 0 -1px 0 #000,0 2px 8px #000}
+.th-neon .gbar::after{height:2px;bottom:-4px;background:linear-gradient(90deg,#1fd6f000,#1fd6f0 22%,#6a55e0 60%,#b03bd0 82%,#b03bd000);box-shadow:0 0 9px #3aa6f080;opacity:.95}
+.th-neon .gtitle,.th-neon .gscore{font-family:ui-monospace,"Roboto Mono",Menlo,monospace}
+.th-neon .gtitle{color:#a9f2ff;letter-spacing:.2em;font-weight:600;text-shadow:0 0 5px #38d5f5b0,0 0 16px #2aa8f070}
+.th-neon .gbar .gbtn{color:#d6f7ff;border-color:#3c7f9c;border-radius:4px 14px 4px 14px;background:linear-gradient(180deg,#23203c,#110f20);box-shadow:inset 0 0 9px #1fb6e033,0 0 7px #1fb6e033}
+.th-neon .gframe{margin-top:8px;background:linear-gradient(160deg,#2b2650,#100e1f 28%,#1b1733 62%,#0b0916);border-radius:14px 4px 14px 4px;box-shadow:inset 0 1px 0 #6a63a6,inset 0 -1px 0 #000,0 0 0 1px #000}
+.th-neon .gstage{border-radius:8px 2px 8px 2px;box-shadow:0 0 0 1px #000,0 0 0 2px #3a8fb066,0 0 10px #2a9fd044,inset 0 0 14px #000}
+.th-neon .gc{width:22px;height:22px;background:none;border:0 solid #4fd8f0;box-shadow:none;filter:drop-shadow(0 0 4px #2ac0f0a0);opacity:.85}
+.th-neon .gc.tl{border-width:2px 0 0 2px;border-radius:14px 0 0 0}.th-neon .gc.br{border-width:0 2px 2px 0;border-radius:0 0 14px 0}
+.th-neon .gc.tr,.th-neon .gc.bl{display:none}
