@@ -72,7 +72,7 @@ Page: `../prototype-look-2.html` (`node games/neuromancer/prototype-look/build.m
 **Open, for the build and not for a prototype session:** the time to bake on a phone (not measured), sounds for each theme, the core waiting for the light, smoothness on the author's phone (they reported no trouble).
 
 ## Session 2 as built (2026-12-27): Neon city
-**The author's verdict:** not given yet. Write it here, then the handover to session 3 (Black glass).
+**The author's verdict (2026-12-27):** "approved". No corrections were asked for.
 
 - **Files:** `theme-neon.js`, `theme-neon.css`. The engine and Foundry are unchanged; only the folded switch got wider for a phone on its side, to fit its arrows.
 - **Modules:** small rounded blocks in two kinds, a circuit board with chips and gold tracks, and violet alloy with vents or a fan; each has a small blinking lamp. Bends are full quarter circles (Foundry's are tight corners).
@@ -84,3 +84,30 @@ Page: `../prototype-look-2.html` (`node games/neuromancer/prototype-look/build.m
 - **Different from the table above:** no visible piston under the lifted module (from straight above, the module hides it).
 - **Learned:** paint the live colour over the glass first and add only a weak glow on top; added light alone turned the pale tube white. Dark metal needs a dark room with few strong lights (`env`), or it looks milky.
 - **Measured in headless Chromium, not on a phone:** 2 to 6 s of baking on the first open, depending on how many pages baked at once.
+
+## Handover to session 3: Black glass
+**Task:** `theme-glass.js` and `theme-glass.css` (id `glass`, name "Black glass"), complete, from column 2 of the table above, playable beside the other two in the switch (`build.mjs` picks the files up by name). Start with "start session 3 of the Icebreaker look, round 2, on prototype/icebreaker-look"; the work stays on this branch, no PR. Then: screenshots and the page to the author, the verdict into this file, commit, push.
+
+**Read:** this file, `engine.js`, `theme-neon.js` (the newer pattern: the live line painted over the part, metal put back in front of it, a layered background), `theme-neon.css`. Look at screenshots of both finished themes for the bar; `theme-foundry.js` only if something is missing.
+
+**Fixed for every theme:** the list in the handover to session 2 still holds (rules, grid, 375 ms, black ICE alone is red, the live line brightest, the depth of the run only in the background, reduced motion stands still).
+
+**Must differ from both,** not only in colour:
+- Tiles: round glossy rotors in a fixed black bezel. Foundry has chamfered plates, Neon city rounded square blocks.
+- Line: angular light channels, amber when live, on a cyan-lit world. Foundry has round copper bars with tight bends, Neon city glass tubes with quarter circles. `bend` only rounds a corner (0 is a square one); a cut corner needs its own distance function and its own points in place of `wireD` and `curve`, inside the theme or as a small addition to the engine.
+- Turning: the rotor unlocks, spins and locks with a ring of light. It stays in its bezel, so the lift can be a small sink or rise; the other two already leave the grid.
+- Locked ICE: a cage of hard light. Black ICE: a black faceted pyramid with red edges (Foundry a round saw, Neon city a round sentinel).
+- Start: a light ring. Finish: a turning beacon.
+- Background: a glowing floor grid to a dark horizon, with its own slow movement (not haze and a welder, not towers and air traffic). Point of interest about 27% down the screen.
+
+**Watch for, from both sessions:**
+- Black on black: the parts must read by their reflections and thin lit edges, so `env` needs a dark room with few strong lights; an even light turns it milky.
+- The author's taste is soft gradients, no lines that look drawn. "Hard light", facets and the floor grid need a soft falloff; Neon city's first ice lattice looked drawn until it became shaded facets.
+- Amber is also the colour of the low clock in Neon city and of small lamps: here keep it for the live line. Cyan parts stay dimmer than the line.
+- Paint the live colour over the channel first, then add a weak glow; added light alone goes white.
+- A locked tile's line must stay readable under the cage.
+- Light effects for the cracked grid blow out quickly: check a shot about .45 s after the crack.
+
+**Tools:** `node build.mjs`, `node shot.cjs check glass` (and `neon`, `foundry` if the engine changes), and the shots listed in the handover to session 2 with `theme=glass`. To freeze a moment, wrap the frame in a shot's script: `const F=frame;frame=d=>{F(d);if(crackedAt>0&&now-crackedAt>.45)frame=()=>{}};solve()`. Other useful conditions: `tiles[14].part>.45` (mid turn), `s.held&&view().held(s.held.cell)>.6` (a lock half broken), `lostAt>0&&now-lostAt>.35` (burned). A script may not hold `|`, as it separates the parts of a shot.
+
+**After session 3:** session 4 makes corrections across all three, then the verdict goes into README section 11 in its own docs PR, before any build.
