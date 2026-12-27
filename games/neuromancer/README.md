@@ -220,3 +220,15 @@ Three PRs:
 1. **The simulation** (built) with its Node tests, including the ones from GM-36 and GM-37. Checked once before the merge: 400 scripted runs played on both gave the same tiles, live line, clock, icebreakers, card lines and sound moments on every tick, with the old game's times counted in whole ticks too (its own rounding makes some moments one tick, 1/60 s, late).
 2. **The Phaser build** (built), merged straight in as the released game, with no side-by-side version. The author then plays it on the phone. Checked once before the merge: screenshots of both games on the same seed and taps, upright and on its side, look the same but for the smoothing, a pixel or so in where words sit, and where a line of the grid card wraps.
 3. **KAPLAY leaves the repo** (built 2026-12-27, on the author's word after the Phaser build). What went and what stayed is in [`../engine/README.md`](../engine/README.md), "One renderer, room for another".
+
+## 11. The look's direction (ideas 61 to 68)
+**Status: direction decided in the author's Q&A on 2026-12-27; the style is not picked and nothing is built.** Until a build, sections 4.6 and 5 say how the game looks. Looks only: no rule changes.
+
+- **Prototype first:** three styles beside today's look: A light in the dark (62), B inside the ice (63), C a city of data (64). It is a playable grid with the real rules, with a switch between the styles and between an early and a late grid. The grid keeps today's size and place. It is throwaway and never merged.
+- **What stands out (71, as a rule for every style):** the live line shines, lines not joined are dim but readable, and black ICE is the only other thing that stands out.
+- **Colours:** each style brings its own; cyan and magenta need not stay. Only red for black ICE is fixed.
+- **Depth of the run (66):** only the background and its glow change, a small step every grid, from cold blue through indigo to deep violet, staying there from about grid 13. Lines and ICE keep their colours, so they are never relearned. No red gold, where black ICE would get lost.
+- **Behind the grid (65):** faint, large soft shapes drifting slowly instead of plain black; still with reduced motion. The prototype has an on/off switch for them, to judge whether they distract.
+- **Scanlines:** they go with the new look.
+- **Picking:** the author may mix styles ("A's lines on B's background"), over as many rounds as it takes. If nothing beats today's look, nothing is built.
+- **Not decided here:** groups J to P of [`IDEAS.md`](IDEAS.md). The prototype needs rough lines, a core, ICE and a few motions to show a style, but showing them picks none of them. The build's steps and tests are asked once there is a style.

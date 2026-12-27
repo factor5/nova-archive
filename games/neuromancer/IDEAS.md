@@ -49,7 +49,7 @@ A proposal only; the author picks.
 | G (51 to 57), touch and keys | 57 not recommended; the rest not picked yet |
 | H (58 to 60), room on the screen | 60 not recommended; the rest not picked yet |
 | **Visual** | |
-| I (61 to 68), the look's direction | 61 postponed, asked for again 2026-12-27 (see Postponed); 67 and 68 not recommended; the rest not picked yet |
+| I (61 to 68), the look's direction | Direction decided 2026-12-27 (`README.md` section 11): 65 and 66 picked; the style (62 to 64) is picked from a prototype, not made yet; 67 and 68 not recommended |
 | J (69 to 79), lines and tiles | Not picked yet |
 | K (80 to 86), entry point and core | Not picked yet |
 | L (87 to 98), ICE and icebreakers | Not picked yet |
@@ -150,15 +150,15 @@ Each would unlock later in a run, or belong to one system (35). One at a time, e
 They change only the look, never a rule. Danger is shown by shape and motion as well as colour. Glow and depth come from soft gradients painted once into textures, with no hard outlines or thin drawn strokes. Reduced motion applies to everything that moves: it stays still, or shows its end state. Anything over the whole screen is checked on the phone for its frame rate.
 
 ### I. The look's direction
-Pick one of 62 to 64 from a prototype first; every group below then follows it.
+Decided in the author's Q&A on 2026-12-27 (`README.md` section 11): the author picks from a prototype of 62 to 64 beside today's look, and may mix them; every group below then follows the pick. What the prototype shows of groups J to P does not decide them.
 
-61. **POSTPONED** **L** **A new look:** soft glow on the lines, a pulse running to the core, richer ICE. The parent of groups I to P; its parts are the ideas below.
+61. **PICKED** (its style still open) **L** **A new look:** soft glow on the lines, a pulse running to the core, richer ICE. The parent of groups I to P; its parts are the ideas below.
 62. **L** **Style A, light in the dark.** Lines are tubes of soft light on near-black glass, and the light spills onto the tiles round them. The closest to today, and the easiest to read.
 63. **L** **Style B, inside the ice.** The whole grid sits in a block of cold, clear ice: pale blue depth, frost at the edges, your line a warm glow melting its way through. The furthest from the usual neon.
 64. **L** **Style C, a city of data.** Tiles are low blocks of light seen from straight above, with soft shadows, lanes between them and a far-off glow under everything.
-65. **M** **Depth behind the grid.** Large soft shapes drift slowly far below, instead of plain black, and move a little as the grid changes.
-66. **M** **A colour for each stage.** The palette moves as the run goes deeper, from cold blue to violet to a hot, dangerous red gold, or by system (35), so grid 10 does not look like grid 2.
-67. **NOT RECOMMENDED** **S** **More old-screen effects** (stronger scanlines, a curved screen, flicker). They look dated and make thin lines harder to read. Today's faint scanlines could go as well.
+65. **PICKED** **M** **Depth behind the grid.** Large soft shapes drift slowly far below, instead of plain black, and move a little as the grid changes.
+66. **PICKED** **M** **A colour for each stage.** The background's colours move a small step every grid, from cold blue to deep violet, so grid 10 does not look like grid 2. Lines and ICE keep their colours, and there is no red gold end, where black ICE would get lost.
+67. **NOT RECOMMENDED** **S** **More old-screen effects** (stronger scanlines, a curved screen, flicker). They look dated and make thin lines harder to read. Today's faint scanlines go as well, with the new look (decided 2026-12-27).
 68. **NOT RECOMMENDED** **L** **The grid tilted in perspective.** It looks good in a picture, but the far cells become smaller and harder to tap.
 
 ### J. Lines and tiles
@@ -263,7 +263,6 @@ Sound effects only, no music.
 
 | Idea | From | Why it waits | Return trigger |
 |---|---|---|---|
-| 61. A new look: soft glow on the lines, a pulse running to the core, richer ICE | Phaser Q&A, 2026-12-26 | The move to Phaser was a port only, so that any difference in feel came from the port. The author asked for a new look on 2026-12-27; groups I to P are its parts, and it leaves this table when the first of them is decided | Next playtest (the first on Phaser) |
 | 45. A hint helper: the recorded mind of the dead master hacker advises on a grid (plot moment 2) | Spec Q&A, 2026-11-29 | Scope rule: only if the game sticks | Next playtest (the first on Phaser) |
 | 40. An ending where the two AIs merge (plot moment 5) | Spec Q&A, 2026-11-29 | Scope rule; the run is endless today | Next playtest (the first on Phaser) |
 | 38. Upgrades | Spec Q&A, 2026-11-29 | Scope rule | Next playtest (the first on Phaser) |
