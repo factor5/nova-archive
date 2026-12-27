@@ -2,7 +2,7 @@
 
 Throwaway, on `prototype/icebreaker-look` only. Round 2 (`ROUND-2.md`) made Foundry, Neon city and Black glass, all approved. The author wants more themes "to increase the chance for playability", and gave five ideas with two pictures each (2026-12-27). One theme per session, each judged before the next.
 
-**Status:** the ideas and pictures are the author's; the order and the two greens are approved (2026-12-27); names and the rest of the table are the agent's proposal, to be judged theme by theme. Biomech is built and approved (session 1). Synapse is built and approved (session 2). Coolant is built and approved (session 3). Plague is built and liked (session 4). Open: the turn's length (end of this file). Then Sewer.
+**Status:** the ideas and pictures are the author's; the order and the two greens are approved (2026-12-27); names and the rest of the table are the agent's proposal, to be judged theme by theme. Biomech is built and approved (session 1). Synapse is built and approved (session 2). Coolant is built and approved (session 3). Plague is built and liked (session 4). A turn now takes 625 ms in every theme (end of this file). Next is Sewer, the last (handover at the end of this file).
 
 ## The author's ideas, in their words, and what the pictures show
 The pictures are illustrative only: nothing is copied, and they are not in the repo (other people's work, some with stock watermarks).
@@ -37,7 +37,7 @@ The pictures are illustrative only: nothing is copied, and they are not in the r
 **Order:** Biomech, Synapse, Coolant, Plague, Sewer. Biomech first, because soft, grown shapes are the biggest unknown for the baking kit, and three later themes need them too. It also keeps the two green themes apart.
 
 ## Fixed, from round 2
-Rules, grid size and place; a turn of 375 ms; the live line the brightest, unlit lines dim but readable; the run's depth (blue to violet) only in the background; reduced motion stands still; soft gradients, nothing that looks drawn. "What tuning Foundry taught", the "Learned" lines and the tools in `ROUND-2.md` still hold. Infecting neighbours and tearing the web are looks only: they never change a neighbour or the rules.
+Rules, grid size and place; a turn of 375 ms (625 ms since session 4); the live line the brightest, unlit lines dim but readable; the run's depth (blue to violet) only in the background; reduced motion stands still; soft gradients, nothing that looks drawn. "What tuning Foundry taught", the "Learned" lines and the tools in `ROUND-2.md` still hold. Infecting neighbours and tearing the web are looks only: they never change a neighbour or the rules.
 
 ## The author's decisions (2026-12-27)
 1. **Black ICE need not be red in every theme:** "i dont think we should stick with this rule. It may apply for most, but not to all". So Plague may be red, as in its pictures. The agent's proposal from that: the player's line is the crimson virus, and black ICE is the immune system, black with cold mint-white light. Whatever its colour, black ICE must be told from the line and from locked ICE at a glance, by shape too.
@@ -163,5 +163,26 @@ Rules, grid size and place; a turn of 375 ms; the live line the brightest, unlit
 - **Learned:** light surfaces turn milky fast here, so the room's own light must be very low (`base` in `env`). An idle vein with an even colour reads as bone; it needs a dark hollow and pale walls. Long shadows of the spikes cut the giant's ball into stripes, so the ball and the spikes are lit apart. A thin seam across the capsule reads as a "no entry" sign; a broad band does not.
 - **Checked** in headless Chromium, not on a phone: `shot.cjs check plague` passes; about 2.5 to 3.5 s of baking on the first open, up to about 8 s with several pages baking at once. A resting frame costs 23 ms drawn in software, against 24 for Black glass and Coolant and 22 for Synapse in the same run; with four cells turning it is 30, against 38 for Coolant. If quick turns stutter on the author's phone, start with the neighbours' shiver (`shiver` in `live`).
 
-## Open: how long a turn takes (2026-12-27)
-The author, after Plague: "In The last 2-3 themes the turning was a bit too fast and the player cant appreciate the effects. The 375ms seems fast, but 1000ms is slow." The length had not changed: it is 375 ms in all seven themes, but Synapse, Coolant and Plague show more steps in that time. The switch now offers 375, 500, 625 and 750 ms (`ui.pace`; the live line's light slows down with it). The author picks one; then set it in each theme's `motion`, and decide whether the first four themes keep 375 ms.
+## A turn takes 625 ms (the author's decision, 2026-12-27)
+After Plague the author found 375 ms too fast to enjoy the effects and 1000 ms too slow. They then played all the themes with 375, 500, 625 and 750 ms: "i think the 625ms is ok. It gives time to enjoy the effect. It looks very nice. These effects of rotation, connection, completion, etc. are addictive. Keep them up at the finest detail."
+
+- **Every theme now takes 625 ms;** each keeps its own split of up, round and down. This replaces the 375 ms in `ROUND-2.md` and in the notes of the sessions above.
+- The live line's light (9 tiles a second, was 15) and the couplings slow down with it, as they did when the author judged it. The switch still offers 750, 375 and 500 ms.
+- **The bar for every effect** (turning, joining, the finished line, the cracked core): the finest detail. They are what makes the game addictive to the author, so they are not where to save work or drawing time.
+- **For the build:** quick taps queue up, so four quick taps now take 1.3 to 1.8 s to settle, depending on the theme. Check on the phone, on a late grid, that this does not cost the player the clock.
+
+## Handover to session 5: Sewer
+**Task:** `theme-sewer.js` and `theme-sewer.css` (id `sewer`, name "Sewer"), from column 5 of the proposal, added to the ids in `build.mjs`. Start with "start session 5 of the Icebreaker look, round 3, on prototype/icebreaker-look"; no PR. Then screenshots and the page to the author, the verdict into this file, commit, push.
+
+**Read:** this file, `ROUND-2.md`, `engine.js`, `theme-plague.js` (the newest pattern: a part that comes apart and joins up again), `theme-biomech.js` (the other green theme, to stay clear of).
+
+**The author's words:** "sewers with tubes, wires, growing fungus, fluorescent/poisonous green/yellow, connection can be like fungus web, rotation can cause torn in the connection". So the web tears, the pipe turns, the threads grow back, in 625 ms.
+
+**Must differ from the others:**
+- Biomech is yellow-green on bone and violet-grey. Here a deeper poison green on wet brick, rust and moss.
+- Coolant has clear hoses in chrome, Plague a soft vein. Here a cracked, rusty pipe with threads of fungus over it, and the light comes from the fungus.
+- Locked ICE is a crust of hardened fungus. Taken: clamp, block, cage, bone shells, gel sheath, corner crystals, two-part capsule.
+- Black ICE is a red-gilled toadstool; Plague's is mint, so red is free again.
+- Start a drain spout, finish a glowing giant mushroom. Background a tunnel with a shaft of pale light and a slow green stream, blue to violet with the run's depth.
+
+**Watch for:** threads easily look drawn, so few, thick, tapering and shaded; an even brick pattern behind the lines swallows them, so keep it dark and low; the low clock needs a colour that is neither green nor red.

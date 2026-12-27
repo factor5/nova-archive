@@ -150,7 +150,7 @@ function wrap(x, y) { const r = Math.hypot(x, y) / CORE, z = Math.sqrt(Math.max(
 function coreFn(x, y, o) { const e = Math.hypot(x, y) - CORE; o.a = clamp(.5 - e * 60); if (o.a <= 0) return; const z = wrap(x, y), {w, k} = near, s = DIRS3[k], th = .5 + 1.1 * noise(x * 7 + 9, y * 7 + 9, 45), web = sstep(.12 * th, .02 * th, w); o.h = CORE * .8 * z + (x * s[3] + y * s[4]) * .3 + .035 * web; tissue(o, .05, .16); if (web > 0) { col(o, lerp(o.r, .5, web), lerp(o.g, .15, web), lerp(o.b, .03, web), .1, .4); lampOn(o, LIVE, .1 * web * z); } }
 
 THEMES.synapse = {
-  name: 'Synapse', bend: .4, motion: {up: .1, turn: .185, down: .09},
+  name: 'Synapse', bend: .4, motion: {up: .165, turn: .31, down: .15},
   *bake() {
     const P = this.pic; P.nerve = {}; P.fire = {}; P.drop = {}; P.morph = {}; P.lamp = {}; P.spill = {};
     P.cell = []; for (const v of [0, 1]) { P.cell.push(shade(makeMap(RES, 1, 1, cellFn(v, RES), {dirt: .4}), env)); yield; }

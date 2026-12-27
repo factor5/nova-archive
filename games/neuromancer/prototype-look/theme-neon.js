@@ -165,7 +165,7 @@ function skyline(W, H) {
 }
 
 THEMES.neon = {
-  name: 'Neon city', bend: BEND, motion: {up: .12, turn: .15, down: .105},
+  name: 'Neon city', bend: BEND, motion: {up: .2, turn: .25, down: .175},
   *bake() {
     const P = this.pic, turns = m => [0, 1, 2, 3].map(q => shade(m, env, {q}));
     P.mod = {}; P.lamp = {}; P.collar = {};

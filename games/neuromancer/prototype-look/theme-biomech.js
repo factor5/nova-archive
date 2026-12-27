@@ -155,7 +155,7 @@ function capFn(x, y, o) {
 }
 
 THEMES.biomech = {
-  name: 'Biomech', bend: BEND, motion: {up: .1, turn: .195, down: .08},
+  name: 'Biomech', bend: BEND, motion: {up: .165, turn: .325, down: .135},
   *bake() {
     const P = this.pic; P.plate = {}; P.lamp = {}; P.rings = {}; P.pore = {};
     for (const kind of ['I', 'L', 'T']) {

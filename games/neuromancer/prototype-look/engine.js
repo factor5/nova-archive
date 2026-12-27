@@ -232,7 +232,7 @@ function moveTiles(dt) {
       if (t.busy !== was || ui.still) stillDirty = true;   // only when it leaves or lands
     }
   });
-  for (const l of links) { const on = isJoined(l), was = l.shut; l.shut = ui.still ? +on : clamp(l.shut + (on ? 1 / .09 : -1 / .05) * k); if (l.shut !== was) { stillDirty = true; if (l.shut === 1) theme.joined?.(l, view()); } }
+  for (const l of links) { const on = isJoined(l), was = l.shut; l.shut = ui.still ? +on : clamp(l.shut + (on ? 1 / .15 : -1 / .083) * k); if (l.shut !== was) { stillDirty = true; if (l.shut === 1) theme.joined?.(l, view()); } }
 }
 /* The turn as seen, 0..1 of a quarter: slow out, fast, and a touch past the stop. */
 const turning = u => { const t = u < .5 ? 2 * u * u : 1 - (2 - 2 * u) ** 2 / 2; return t + .035 * Math.sin(clamp((u - .6) / .4) * Math.PI); };
@@ -250,7 +250,7 @@ function relight() {
   }
 }
 function runLight(dt) {
-  const rate = 15 / ui.pace;
+  const rate = 9 / ui.pace;
   for (const [i, o] of lit) {   // parents come first, and hand on what is left of this frame's step
     o.over = 0; const from = o.parent >= 0 ? lit.get(o.parent) : null;
     if (from && from.p < 1) o.p = 0;   // the line was cut before it
@@ -375,7 +375,7 @@ function begin() {
   const step = d => { ui.v = IDS[(IDS.indexOf(ui.v) + d + IDS.length) % IDS.length]; label(); }, on = (id, f) => $(id).addEventListener('click', () => { f(); label(); });
   on('prev', () => step(-1)); on('next', () => step(1)); on('name', () => $('sw').classList.toggle('min'));
   on('early', () => toGrid(2)); on('late', () => toGrid(13)); on('less', () => toGrid(Math.max(1, s.grid.number - 1))); on('more', () => toGrid(Math.min(20, s.grid.number + 1)));
-  on('still', () => { ui.still = !ui.still; }); on('pace', () => { const P = [1, 4 / 3, 5 / 3, 2]; ui.pace = P[(P.findIndex(p => Math.abs(p - ui.pace) < .01) + 1) % P.length]; }); on('solve', solve); on('fresh', () => { ui.seed = 1 + Math.floor(Math.random() * 1e6); toGrid(s.grid.number); });
+  on('still', () => { ui.still = !ui.still; }); on('pace', () => { const P = [1, 1.2, .6, .8]; ui.pace = P[(P.findIndex(p => Math.abs(p - ui.pace) < .01) + 1) % P.length]; }); on('solve', solve); on('fresh', () => { ui.seed = 1 + Math.floor(Math.random() * 1e6); toGrid(s.grid.number); });
   addEventListener('keydown', e => { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); });
   theme = THEMES[ui.v]; const h = cv.clientHeight, l = layoutFor(cv.clientWidth, h, 6); $('sw').classList.toggle('min', l.y0 + 6 * l.cs > h - 150);   // a short screen: folded, clear of the grid
   toGrid(clamp(Number(q.get('grid')) || 13, 1, 20)); depth = deepOf(s.grid.number);

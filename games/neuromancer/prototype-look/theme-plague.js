@@ -143,7 +143,7 @@ function floaterFn(kind) {   // 0 a dished blood cell, 1 a cell with a nucleus
 }
 
 THEMES.plague = {
-  name: 'Plague', bend: BEND, motion: {up: .1, turn: .185, down: .09},
+  name: 'Plague', bend: BEND, motion: {up: .165, turn: .31, down: .15},
   *bake() {
     const P = this.pic, kinds = ['I', 'L', 'T']; P.vein = {}; P.hot = {}; P.drop = {}; P.torn = {}; P.lamp = {}; P.spill = {};
     P.cell = []; P.sick = []; P.dusk = []; for (const v of [0, 1]) { P.cell.push(shade(makeMap(RES, 1, 1, cellFn(v, RES), {dirt: 0}), env)); P.sick.push(sickOf(v)); P.dusk.push(paint(RES, 1, 1, (x, y) => [40, 0, 10, .72 * sstep(0, -.05, cellE(x, y, v))])); yield; }

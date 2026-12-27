@@ -166,7 +166,7 @@ function wall(W, H, fx, fy, S) {
 }
 
 THEMES.coolant = {
-  name: 'Coolant', bend: BEND, motion: {up: .115, turn: .155, down: .105},   // up is down here: it sinks first
+  name: 'Coolant', bend: BEND, motion: {up: .19, turn: .26, down: .175},   // up is down here: it sinks first
   *bake() {
     const P = this.pic; P.hose = {}; P.lit = {}; P.drop = {}; P.deep = {}; P.lamp = {}; P.spill = {};
     P.tank = []; for (const v of [0, 1]) { P.tank.push(shade(makeMap(RES, 1, 1, tankFn(v, RES), {dirt: .2}), env)); yield; }

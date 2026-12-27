@@ -161,7 +161,7 @@ function plain(W, H) {
 }
 
 THEMES.glass = {
-  name: 'Black glass', bend: 0, motion: {up: .075, turn: .215, down: .085},
+  name: 'Black glass', bend: 0, motion: {up: .125, turn: .36, down: .14},
   *bake() {
     const P = this.pic, oct = (x, y, k) => { const a = Math.atan2(y, x) + Math.PI / 8, s = Math.floor(mod(a, TAU) / (TAU / 8)), m = (s + .5) * TAU / 8 - Math.PI / 8, r = Math.hypot(x, y), t = Math.atan2(y, x) - m; return {s, m, ap: r * Math.cos(t), side: r * Math.sin(TAU / 16 - Math.abs(Math.atan2(Math.sin(t), Math.cos(t))))}; };
     P.rotor = {}; P.lamp = {};

@@ -837,7 +837,7 @@ function moveTiles(dt) {
       if (t.busy !== was || ui.still) stillDirty = true;   // only when it leaves or lands
     }
   });
-  for (const l of links) { const on = isJoined(l), was = l.shut; l.shut = ui.still ? +on : clamp(l.shut + (on ? 1 / .09 : -1 / .05) * k); if (l.shut !== was) { stillDirty = true; if (l.shut === 1) theme.joined?.(l, view()); } }
+  for (const l of links) { const on = isJoined(l), was = l.shut; l.shut = ui.still ? +on : clamp(l.shut + (on ? 1 / .15 : -1 / .083) * k); if (l.shut !== was) { stillDirty = true; if (l.shut === 1) theme.joined?.(l, view()); } }
 }
 /* The turn as seen, 0..1 of a quarter: slow out, fast, and a touch past the stop. */
 const turning = u => { const t = u < .5 ? 2 * u * u : 1 - (2 - 2 * u) ** 2 / 2; return t + .035 * Math.sin(clamp((u - .6) / .4) * Math.PI); };
@@ -855,7 +855,7 @@ function relight() {
   }
 }
 function runLight(dt) {
-  const rate = 15 / ui.pace;
+  const rate = 9 / ui.pace;
   for (const [i, o] of lit) {   // parents come first, and hand on what is left of this frame's step
     o.over = 0; const from = o.parent >= 0 ? lit.get(o.parent) : null;
     if (from && from.p < 1) o.p = 0;   // the line was cut before it
@@ -980,7 +980,7 @@ function begin() {
   const step = d => { ui.v = IDS[(IDS.indexOf(ui.v) + d + IDS.length) % IDS.length]; label(); }, on = (id, f) => $(id).addEventListener('click', () => { f(); label(); });
   on('prev', () => step(-1)); on('next', () => step(1)); on('name', () => $('sw').classList.toggle('min'));
   on('early', () => toGrid(2)); on('late', () => toGrid(13)); on('less', () => toGrid(Math.max(1, s.grid.number - 1))); on('more', () => toGrid(Math.min(20, s.grid.number + 1)));
-  on('still', () => { ui.still = !ui.still; }); on('pace', () => { const P = [1, 4 / 3, 5 / 3, 2]; ui.pace = P[(P.findIndex(p => Math.abs(p - ui.pace) < .01) + 1) % P.length]; }); on('solve', solve); on('fresh', () => { ui.seed = 1 + Math.floor(Math.random() * 1e6); toGrid(s.grid.number); });
+  on('still', () => { ui.still = !ui.still; }); on('pace', () => { const P = [1, 1.2, .6, .8]; ui.pace = P[(P.findIndex(p => Math.abs(p - ui.pace) < .01) + 1) % P.length]; }); on('solve', solve); on('fresh', () => { ui.seed = 1 + Math.floor(Math.random() * 1e6); toGrid(s.grid.number); });
   addEventListener('keydown', e => { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); });
   theme = THEMES[ui.v]; const h = cv.clientHeight, l = layoutFor(cv.clientWidth, h, 6); $('sw').classList.toggle('min', l.y0 + 6 * l.cs > h - 150);   // a short screen: folded, clear of the grid
   toGrid(clamp(Number(q.get('grid')) || 13, 1, 20)); depth = deepOf(s.grid.number);
@@ -1199,7 +1199,7 @@ function* hall(W, H) {
 }
 
 THEMES.foundry = {
-  name: 'Foundry', bend: BEND, motion: {up: .105, turn: .18, down: .09},
+  name: 'Foundry', bend: BEND, motion: {up: .175, turn: .3, down: .15},
   *bake() {
     const P = this.pic, all = (m, o) => [0, 1, 2, 3].map(q => shade(m, env, {...o, q}));
     const font = (x, s, w = 700) => { x.font = `${w} ${s}px "Roboto Condensed","Arial Narrow",sans-serif-condensed,sans-serif`; };
@@ -1535,7 +1535,7 @@ function skyline(W, H) {
 }
 
 THEMES.neon = {
-  name: 'Neon city', bend: BEND, motion: {up: .12, turn: .15, down: .105},
+  name: 'Neon city', bend: BEND, motion: {up: .2, turn: .25, down: .175},
   *bake() {
     const P = this.pic, turns = m => [0, 1, 2, 3].map(q => shade(m, env, {q}));
     P.mod = {}; P.lamp = {}; P.collar = {};
@@ -1888,7 +1888,7 @@ function plain(W, H) {
 }
 
 THEMES.glass = {
-  name: 'Black glass', bend: 0, motion: {up: .075, turn: .215, down: .085},
+  name: 'Black glass', bend: 0, motion: {up: .125, turn: .36, down: .14},
   *bake() {
     const P = this.pic, oct = (x, y, k) => { const a = Math.atan2(y, x) + Math.PI / 8, s = Math.floor(mod(a, TAU) / (TAU / 8)), m = (s + .5) * TAU / 8 - Math.PI / 8, r = Math.hypot(x, y), t = Math.atan2(y, x) - m; return {s, m, ap: r * Math.cos(t), side: r * Math.sin(TAU / 16 - Math.abs(Math.atan2(Math.sin(t), Math.cos(t))))}; };
     P.rotor = {}; P.lamp = {};
@@ -2215,7 +2215,7 @@ function capFn(x, y, o) {
 }
 
 THEMES.biomech = {
-  name: 'Biomech', bend: BEND, motion: {up: .1, turn: .195, down: .08},
+  name: 'Biomech', bend: BEND, motion: {up: .165, turn: .325, down: .135},
   *bake() {
     const P = this.pic; P.plate = {}; P.lamp = {}; P.rings = {}; P.pore = {};
     for (const kind of ['I', 'L', 'T']) {
@@ -2528,7 +2528,7 @@ function wrap(x, y) { const r = Math.hypot(x, y) / CORE, z = Math.sqrt(Math.max(
 function coreFn(x, y, o) { const e = Math.hypot(x, y) - CORE; o.a = clamp(.5 - e * 60); if (o.a <= 0) return; const z = wrap(x, y), {w, k} = near, s = DIRS3[k], th = .5 + 1.1 * noise(x * 7 + 9, y * 7 + 9, 45), web = sstep(.12 * th, .02 * th, w); o.h = CORE * .8 * z + (x * s[3] + y * s[4]) * .3 + .035 * web; tissue(o, .05, .16); if (web > 0) { col(o, lerp(o.r, .5, web), lerp(o.g, .15, web), lerp(o.b, .03, web), .1, .4); lampOn(o, LIVE, .1 * web * z); } }
 
 THEMES.synapse = {
-  name: 'Synapse', bend: .4, motion: {up: .1, turn: .185, down: .09},
+  name: 'Synapse', bend: .4, motion: {up: .165, turn: .31, down: .15},
   *bake() {
     const P = this.pic; P.nerve = {}; P.fire = {}; P.drop = {}; P.morph = {}; P.lamp = {}; P.spill = {};
     P.cell = []; for (const v of [0, 1]) { P.cell.push(shade(makeMap(RES, 1, 1, cellFn(v, RES), {dirt: .4}), env)); yield; }
@@ -2860,7 +2860,7 @@ function wall(W, H, fx, fy, S) {
 }
 
 THEMES.coolant = {
-  name: 'Coolant', bend: BEND, motion: {up: .115, turn: .155, down: .105},   // up is down here: it sinks first
+  name: 'Coolant', bend: BEND, motion: {up: .19, turn: .26, down: .175},   // up is down here: it sinks first
   *bake() {
     const P = this.pic; P.hose = {}; P.lit = {}; P.drop = {}; P.deep = {}; P.lamp = {}; P.spill = {};
     P.tank = []; for (const v of [0, 1]) { P.tank.push(shade(makeMap(RES, 1, 1, tankFn(v, RES), {dirt: .2}), env)); yield; }
@@ -3177,7 +3177,7 @@ function floaterFn(kind) {   // 0 a dished blood cell, 1 a cell with a nucleus
 }
 
 THEMES.plague = {
-  name: 'Plague', bend: BEND, motion: {up: .1, turn: .185, down: .09},
+  name: 'Plague', bend: BEND, motion: {up: .165, turn: .31, down: .15},
   *bake() {
     const P = this.pic, kinds = ['I', 'L', 'T']; P.vein = {}; P.hot = {}; P.drop = {}; P.torn = {}; P.lamp = {}; P.spill = {};
     P.cell = []; P.sick = []; P.dusk = []; for (const v of [0, 1]) { P.cell.push(shade(makeMap(RES, 1, 1, cellFn(v, RES), {dirt: 0}), env)); P.sick.push(sickOf(v)); P.dusk.push(paint(RES, 1, 1, (x, y) => [40, 0, 10, .72 * sstep(0, -.05, cellE(x, y, v))])); yield; }

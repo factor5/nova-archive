@@ -1,5 +1,7 @@
 # Icebreaker look prototype: round 2 brief
 
+**Changed later:** a turn takes 625 ms in every theme, not 375 ms (`ROUND-3.md`, 2026-12-27).
+
 Throwaway, on `prototype/icebreaker-look` only. Round 1 (`../prototype-look.html`, commit "look prototype round 1") showed today's look beside A light in the dark, B inside the ice, C a city of data.
 
 ## The author's verdict on round 1 (2026-12-27)
