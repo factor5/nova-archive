@@ -2,7 +2,7 @@
 
 Throwaway, on `prototype/icebreaker-look` only. Round 2 (`ROUND-2.md`) made Foundry, Neon city and Black glass, all approved. The author wants more themes "to increase the chance for playability", and gave five ideas with two pictures each (2026-12-27). One theme per session, each judged before the next.
 
-**Status:** the ideas and pictures are the author's; the order and the two greens are approved (2026-12-27); names and the rest of the table are the agent's proposal, to be judged theme by theme. Biomech is built and approved (session 1). Synapse is built and waits for the author's verdict (session 2, at the end of this file). After it comes Coolant.
+**Status:** the ideas and pictures are the author's; the order and the two greens are approved (2026-12-27); names and the rest of the table are the agent's proposal, to be judged theme by theme. Biomech is built and approved (session 1). Synapse is built and approved (session 2). Next is Coolant (handover at the end of this file).
 
 ## The author's ideas, in their words, and what the pictures show
 The pictures are illustrative only: nothing is copied, and they are not in the repo (other people's work, some with stock watermarks).
@@ -78,7 +78,7 @@ Rules, grid size and place; a turn of 375 ms; the live line the brightest, unlit
 **Must differ from Biomech:** it has the other soft, living look. Synapse is a blue world of dark cells and thin tapering nerve with orange pulses, not bone. Its turn is a morph (the nerve draws in, flows to its new shape, reaches out), not a twist. Neon city and Biomech both have a red eye as black ICE, so Synapse keeps its dead cell with red claws and no eye there. Its start is an eye in the proposal: make it clearly not red.
 
 ## Session 2 as built (2026-12-27): Synapse
-**The author's verdict:** not given yet.
+**The author's verdict (2026-12-27):** "approved". No corrections were asked for, and nothing was said about the agent's choices below one by one, nor about smoothness on the phone.
 
 - **Files:** `theme-synapse.js`, `theme-synapse.css`, the id in `build.mjs`. The engine and the other four themes are unchanged.
 - **Cells:** dark blue, wet and soft-edged, in two kinds: wound from threads like yarn, or facets held in a web. They stay in place; only the neuron on them turns.
@@ -91,3 +91,21 @@ Rules, grid size and place; a turn of 375 ms; the live line the brightest, unlit
 - **Agent's choices to judge:** "SIMSTIM" on the case; the low clock turns white, as orange belongs to the line; the orange web in the background, kept dull until the crack.
 - **Learned:** blue tissue needs very little red in its colour and in the room's light, or it looks like grey stone. Orange added on blue goes grey: lay a dark brown picture over the cell first (`P.dusk`). Glowing cracks along noise look like a line drawing: use a few wide ones that taper. A `//` comment inside these long lines swallows the rest of the line.
 - **Checked** in headless Chromium, not on a phone: `shot.cjs check synapse` passes; about 2.5 to 5.5 s of baking on the first open, the longer times with several pages baking at once. A resting frame costs about 27 ms drawn in software, against 15 for Black glass and 17 for Biomech, because of the layered background; with four cells turning it is 34, against 42 for Biomech. If it stutters on the author's phone, start with the nearest background layer (`layer(2, 1)`).
+
+## Handover to session 3: Coolant
+**Task:** `theme-coolant.js` and `theme-coolant.css` (id `coolant`, name "Coolant"), from column 4 of the proposal (the order is not the table's), added to the ids in `build.mjs`. Start with "start session 3 of the Icebreaker look, round 3, on prototype/icebreaker-look"; no PR. Then screenshots and the page to the author, the verdict into this file, commit, push.
+
+**Read:** this file, `ROUND-2.md`, `engine.js`, `theme-synapse.js` (the newest pattern: a turn drawn inside the theme, a layered background). `theme-glass.js` for glossy black and glass.
+
+**The author's words for the turn:** "rotation by going deep, fading, rotation, going up, connecting". So the part sinks into the liquid, fades, turns down there, rises and couples; it must still be clear which way it points when it is up again. 375 ms in all.
+
+**Must differ from the others:**
+- Synapse is the other deep blue theme, and soft. Coolant is hard and wet: glass tanks, black chrome, ribbed hoses, clear liquid. No tissue, threads or nerves.
+- Live line white-blue liquid with bubbles. Foundry's live line is a blue-white arc, so here it is flow that shows: moving liquid and bubbles, not flicker and sparks. In a blue world it has to win by brightness, so the rest stays dark.
+- Neon city's lines are glass tubes in metal collars: make these clear hoses, visibly empty or dull when not live, in chrome fittings.
+- Locked ICE is frozen coolant. Synapse's is a sheath of frozen gel and Neon city's a block of cryo glass, so find another shape for it (for example frost and icicles grown over the hose).
+- Black ICE: a red pump with blades. Foundry's is a flat round saw with a red hub, so show a housing with an impeller in it.
+- Start a pump, finish a core in a glass sphere. The start must not look like black ICE's pump: no red and no blades there.
+- Background: a wall of hoses with slow ripples, blue to violet with the run's depth.
+
+**Watch for:** black on black reads only by reflections (few strong lights in `env`, colours under .03); added light goes white fast; Synapse's layered background made its resting frame the dearest so far, so put still layers into one picture.
