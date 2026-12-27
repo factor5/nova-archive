@@ -2,7 +2,7 @@
 
 Throwaway, on `prototype/icebreaker-look` only. Round 2 (`ROUND-2.md`) made Foundry, Neon city and Black glass, all approved. The author wants more themes "to increase the chance for playability", and gave five ideas with two pictures each (2026-12-27). One theme per session, each judged before the next.
 
-**Status:** the ideas and pictures are the author's; the order and the two greens are approved (2026-12-27); names and the rest of the table are the agent's proposal, to be judged theme by theme. Biomech is built and approved (session 1, at the end of this file). Next is Synapse.
+**Status:** the ideas and pictures are the author's; the order and the two greens are approved (2026-12-27); names and the rest of the table are the agent's proposal, to be judged theme by theme. Biomech is built and approved (session 1). Synapse is built and waits for the author's verdict (session 2, at the end of this file). After it comes Coolant.
 
 ## The author's ideas, in their words, and what the pictures show
 The pictures are illustrative only: nothing is copied, and they are not in the repo (other people's work, some with stock watermarks).
@@ -76,3 +76,18 @@ Rules, grid size and place; a turn of 375 ms; the live line the brightest, unlit
 **Read:** this file, `ROUND-2.md`, `engine.js`, `theme-biomech.js` (the newest pattern, with soft grown shapes).
 
 **Must differ from Biomech:** it has the other soft, living look. Synapse is a blue world of dark cells and thin tapering nerve with orange pulses, not bone. Its turn is a morph (the nerve draws in, flows to its new shape, reaches out), not a twist. Neon city and Biomech both have a red eye as black ICE, so Synapse keeps its dead cell with red claws and no eye there. Its start is an eye in the proposal: make it clearly not red.
+
+## Session 2 as built (2026-12-27): Synapse
+**The author's verdict:** not given yet.
+
+- **Files:** `theme-synapse.js`, `theme-synapse.css`, the id in `build.mjs`. The engine and the other four themes are unchanged.
+- **Cells:** dark blue, wet and soft-edged, in two kinds: wound from threads like yarn, or facets held in a web. They stay in place; only the neuron on them turns.
+- **Line:** a neuron on each cell, its arms tapering from the body and swelling again at the tip, with short thin twigs on the free sides. A small bulb closes where two tips meet. Live, it glows orange from inside, warms its cell, and bright impulses run along it from the eye to the brain.
+- **Turning (375 ms: 100 in, 185 round, 90 out):** the arms draw in, flow to their new sides (roots first, tips after) and reach out again; each tip lights blue as it takes hold. It is 13 baked shapes for each kind of tile, inside the theme (`neuron`, `morph`).
+- **Locked ICE:** a sheath of frozen gel; it cracks while held and bursts into nine pieces.
+- **Black ICE:** a dead black cell, split open and glowing red, with six hooked red claws. No eye. The claws flex, stretch as it arms and lash out when it kills.
+- **Start, finish:** a blue eye that watches the cell being turned, and blinks; a brain that lights up. When the grid cracks, every neuron fires in a wave outwards from the brain.
+- **Background:** a network out of focus in three depths, drifting apart, with sparks running down the branches; in the middle a dark cell in an orange web that blazes at the crack. Blue to violet with the run's depth.
+- **Agent's choices to judge:** "SIMSTIM" on the case; the low clock turns white, as orange belongs to the line; the orange web in the background, kept dull until the crack.
+- **Learned:** blue tissue needs very little red in its colour and in the room's light, or it looks like grey stone. Orange added on blue goes grey: lay a dark brown picture over the cell first (`P.dusk`). Glowing cracks along noise look like a line drawing: use a few wide ones that taper. A `//` comment inside these long lines swallows the rest of the line.
+- **Checked** in headless Chromium, not on a phone: `shot.cjs check synapse` passes; about 2.5 to 5.5 s of baking on the first open, the longer times with several pages baking at once. A resting frame costs about 27 ms drawn in software, against 15 for Black glass and 17 for Biomech, because of the layered background; with four cells turning it is 34, against 42 for Biomech. If it stutters on the author's phone, start with the nearest background layer (`layer(2, 1)`).
