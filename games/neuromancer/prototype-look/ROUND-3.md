@@ -2,7 +2,7 @@
 
 Throwaway, on `prototype/icebreaker-look` only. Round 2 (`ROUND-2.md`) made Foundry, Neon city and Black glass, all approved. The author wants more themes "to increase the chance for playability", and gave five ideas with two pictures each (2026-12-27). One theme per session, each judged before the next.
 
-**Status:** the ideas and pictures are the author's; the order and the two greens are approved (2026-12-27); names and the rest of the table are the agent's proposal, to be judged theme by theme. Biomech is built (session 1, at the end of this file) and waits for the author's verdict.
+**Status:** the ideas and pictures are the author's; the order and the two greens are approved (2026-12-27); names and the rest of the table are the agent's proposal, to be judged theme by theme. Biomech is built and approved (session 1, at the end of this file). Next is Synapse.
 
 ## The author's ideas, in their words, and what the pictures show
 The pictures are illustrative only: nothing is copied, and they are not in the repo (other people's work, some with stock watermarks).
@@ -55,7 +55,7 @@ Rules, grid size and place; a turn of 375 ms; the live line the brightest, unlit
 - `build.mjs` lists the theme ids by hand: add each new one.
 
 ## Session 1 as built (2026-12-27): Biomech
-**The author's verdict:** not given yet. Synapse does not start before it.
+**The author's verdict (2026-12-27):** "awesome". No corrections were asked for, and nothing was said about the turn, the contrast of the spines or the agent's choices below one by one.
 
 - **Files:** `theme-biomech.js`, `theme-biomech.css`, the id in `build.mjs`, and `snap.cjs` (a new tool, below). The engine and the other three themes are unchanged.
 - **Plates:** swollen, soft-edged bone in two kinds: ribs that leave the line and bend with it, or cartilage with openings where blue mist slowly brightens and fades. Red-brown tendons hold each plate to bone knuckles in a thin metal frame.
@@ -70,4 +70,9 @@ Rules, grid size and place; a turn of 375 ms; the live line the brightest, unlit
 - **Checked** in headless Chromium, not on a phone: `shot.cjs check biomech` passes; about 2 to 5 s of baking on the first open. A frame costs about the same as Black glass (17 and 18 ms, drawn in software); each plate being turned adds about 4 ms. If quick turns stutter on the author's phone, use fewer slices (`N` in `plate`).
 - **Tool:** `OUT=folder THEME=biomech node snap.cjs 'name|query|script|condition|x,y,w,h'` freezes the frame when the condition holds, e.g. `'turn|grid=2&seed=3|ui.pace=5;act({type:"turn",cell:5})|tiles[5].part>.45'`. A single `|` cannot be used inside a part.
 
-**Next, after the verdict:** corrections if any, then session 2, Synapse: "start session 2 of the Icebreaker look, round 3, on prototype/icebreaker-look".
+## Handover to session 2: Synapse
+**Task:** `theme-synapse.js` and `theme-synapse.css` (id `synapse`, name "Synapse"), from column 2 of the proposal, added to the ids in `build.mjs`. Start with "start session 2 of the Icebreaker look, round 3, on prototype/icebreaker-look"; no PR. Then screenshots and the page to the author, the verdict into this file, commit, push.
+
+**Read:** this file, `ROUND-2.md`, `engine.js`, `theme-biomech.js` (the newest pattern, with soft grown shapes).
+
+**Must differ from Biomech:** it has the other soft, living look. Synapse is a blue world of dark cells and thin tapering nerve with orange pulses, not bone. Its turn is a morph (the nerve draws in, flows to its new shape, reaches out), not a twist. Neon city and Biomech both have a red eye as black ICE, so Synapse keeps its dead cell with red claws and no eye there. Its start is an eye in the proposal: make it clearly not red.
