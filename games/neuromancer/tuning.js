@@ -1,10 +1,19 @@
 /* Icebreaker tuning: look and sound values only; the rule numbers are in sim/tuning.js. First guesses, changed after playtests;
    history in README.md (Tuning, Playtest log). Not covered by automated tests on purpose. */
 export const LOOK={
-  turnSpeed:14,                       // quarter turns per second for the tile turn animation
-  flashSeconds:0.5,                   // the frost flash where creeping ICE locked a tile
-  pulseRate:14                        // radians per second of black ICE's pulse while it arms
+  // a tile's turn, in seconds: to lift, to turn a quarter, to drop; 625 ms in all in every theme (README 11.3)
+  turn:{foundry:{up:.175,turn:.3,down:.15}},
+  coupleSeconds:.15,uncoupleSeconds:.083,   // a coupling between two tiles closes and opens
+  lightSpeed:9,                             // tiles a second the light runs along the live line
+  darkSpeed:7,                              // how fast a part goes dark once its light is cut (shares of full light a second)
+  coreSeconds:.2,                           // the core lights up once the light has reached it
+  strikeSeconds:1.1,                        // black ICE's strike shows this long before the game-over screen
+  depthGrids:13,                            // the background is violet from about this grid on (blue at grid 1)
+  depthSeconds:1.5                          // it changes by its small step over this long
 };
+
+/* Preparing a theme's pictures (scenes/studio.js): milliseconds of work a frame. */
+export const PREPARE={start:22,waiting:40,card:8};
 
 /* Sound levels (gain 0..1, before the engine's limiter). First guesses, to be balanced in the author's playtest. */
 export const S={

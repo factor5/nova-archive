@@ -36,3 +36,6 @@ export const ENDED = {
   time: 'Out of time: the poison',
   black: 'Burned by black ICE',
 };
+
+/* What the loading bar is called for a screen reader; it shows no words. */
+export const LOADING = 'Loading';

@@ -286,7 +286,7 @@ export default [
   "status": "released",
   "renderer": "phaser",
   "scoreLabel": "Cores",
-  "background": "#05070a",
+  "background": "#07090c",
   "frame": true,
   "intro": "They repaired your nerves so you could jack in again, then left a slow poison in your blood as insurance. Crack their cores before it dissolves.",
   "help": [

@@ -1,0 +1,67 @@
+/* Icebreaker: the picture of the run, as one Phaser scene in CSS pixels (README 11.5): the background, the grid and the HUD, drawn by the
+   theme. This file knows the state (sim/) and the motion (motion.js) and tells the theme what there is to see; the theme never reads
+   the rules. It draws nothing until the theme's pictures for this grid are made.
+   A theme (scenes/foundry/) is {name, turn, parts, sheets, scene}: turn is its {up, turn, down} in seconds, parts and sheets say how its
+   pictures are made (studio.js), and scene(brush) returns what draws them (brush.js):
+     ground(v)      the background, every frame
+     rest(v)        every part at rest, only when one of them changes
+     live(v, dt)    all that lights up or moves, every frame; dt stops with the run
+     hud(v)         the clock, the grid's number, the icebreakers held and the warning while black ICE arms, every frame
+     moment(e, v)   something happened: landed, joined, crept, broke, cracked or struck (motion.js)
+   v is the view, worked out in viewOf below. */
+import * as S from '../sim/index.js';
+import * as W from './text.js';
+import {createBrush} from './brush.js';
+
+const T = S.tuning;
+
+export function boardScene(Phaser, {key, theme, dpr, size, layout, get, motion, set, reducedMotion}) {
+  return class BoardScene extends Phaser.Scene {
+    constructor() { super(key); }
+
+    create() {
+      this.brush = createBrush(Phaser, this);
+      this.look = null; this.drawn = null; this.last = motion.now;
+      // the camera's zoom is the pixel ratio; drawn before every render, also while the engine has paused the scene
+      const refit = () => this.cameras.main.setViewport(0, 0, this.scale.width, this.scale.height).setOrigin(0, 0).setZoom(dpr()).setScroll(0, 0), draw = () => this.draw();
+      refit();
+      this.scale.on('resize', refit);
+      this.game.events.on('poststep', draw);
+      // 'destroy', not 'shutdown': the glue removes its scene, and Phaser does not shut a removed scene down first
+      this.events.once('destroy', () => { this.scale.off('resize', refit); this.game.events.off('poststep', draw); this.brush.destroy(); });
+    }
+
+    draw() {
+      const pictures = set(), moments = motion.takeMoments();
+      this.cameras.main.setVisible(!!pictures);
+      if (!pictures) return;
+      const v = viewOf(), dt = motion.now - this.last;
+      this.last = motion.now;
+      this.brush.use(pictures, v.D, v.cs);
+      if (!this.look) this.look = theme.scene(this.brush);
+      for (const e of moments) this.look.moment(e, v);
+      this.look.ground(v);
+      const now = [pictures.key, motion.stirred, v.x0, v.y0].join();
+      if (this.drawn !== now) { this.look.rest(v); this.drawn = now; }
+      this.look.live(v, dt);
+      this.look.hud(v);
+    }
+  };
+
+  function viewOf() {
+    const s = get(), {w, h} = size(), {x0, y0, cs} = layout(), {n, cells, r0, r1, number} = s.grid, left = S.seconds(s.clock);
+    return {
+      W: w, H: h, D: dpr(), n, x0, y0, cs, cx: w / 2,
+      X: i => x0 + (i % n + .5) * cs, Y: i => y0 + (Math.floor(i / n) + .5) * cs,   // a tile's middle
+      now: motion.now, still: reducedMotion,
+      cells, tiles: motion.tiles, links: motion.links, light: motion.light,         // cells: the rules' tiles, for their locks
+      entry: {y: y0 + (r0 + .5) * cs}, core: {y: y0 + (r1 + .5) * cs, lit: motion.core},
+      sinceStart: motion.sinceStart, sinceCrack: motion.sinceCrack, sinceArmed: motion.sinceArmed, sinceStrike: motion.sinceStrike,
+      armed: 1 - S.seconds(s.arming) / T.blackArm,                                  // black ICE, 0 to 1
+      held: i => s.held && s.held.cell === i ? Math.min(1, S.seconds(s.held.ticks) / T.holdBreak) : 0,
+      clock: {share: left / T.clockMax, low: left <= T.beatFrom, text: W.HUD.clock(Math.ceil(left))},
+      number: W.HUD.grid(number), breakers: {held: s.breakers, most: T.breakersMax},
+      arming: s.mode === 'play' && !s.end && s.arming > 0 ? W.HUD.arming : '',
+    };
+  }
+}

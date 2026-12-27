@@ -57,6 +57,9 @@ function config(g) {
   };
 }
 
+/* How many tiles across grid number g is, so the drawing can prepare the next one. */
+export const sizeOf = g => config(g).n;
+
 export function newRun(seed) {
   if (!Number.isInteger(seed)) throw new Error('newRun: seed must be an integer');
   const s = {
