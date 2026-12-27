@@ -1,8 +1,8 @@
 // Shared game steps: the shell every game shares (13-games.feature), and the helpers each game's own steps import.
 // Game-specific steps live with each game, in games/<slug>/tests/steps.js.
 //
-// The shell scenarios play no real game: they play the test games in tests/fixtures/games/ (one beta on KAPLAY, one released
-// on Phaser), served with a catalog that lists only them (step 'the only games are the shell's test games'). The scenarios
+// The shell scenarios play no real game: they play the test games in tests/fixtures/games/ (one beta, one released),
+// served with a catalog that lists only them (step 'the only games are the shell's test games'). The scenarios
 // name them by status ("the beta test game"); their titles and books are in their game.json files only.
 //
 // The game reads window.__gameTest = {seed, speed, game} when it first loads: a fixed seed makes runs repeatable,
@@ -27,8 +27,8 @@ export async function hook(env, speed = 1, seed = SEED, game = {}) {
 }
 
 export const state = env => env.page.evaluate(() => window.__gameState && window.__gameState());
-/** The player's x in a game's state: top level on the KAPLAY games, in player on a simulation's state (Long Tour). */
-export const playerX = s => (s.player ? s.player.x : s.x);
+/** The player's x in a game's state. */
+export const playerX = s => s.player.x;
 /** The test-hook speed of "fast": 3, or a game's own where a Phaser frame's cost needs fewer frames per run. */
 export const FAST = { 'Long Tour': 30, 'Deadly Zone': 30 };
 // Test-only options each game gets under the test hook (passed as `test`, games/engine/README.md): Long Tour's hit-stop on a kill
@@ -41,8 +41,8 @@ export const audio = env => env.page.evaluate(() => window.__gameAudio && window
 // (tick), so "press keys, advance the game, read the state" comes out the same on every machine, however loaded. Without
 // it a step that steers the player races the running game (plans/playwright-test-migration/map.md, "Spice Run's steps race
 // the game"). The clock is installed before the book page loads, runs on its own while the app loads, and stops at a fixed
-// page time before Play, so the game always starts at the same page time (KAPLAY's maxFPS gathers frame time, and which
-// fake frames it updates on depends on the page time it starts at). From then on only tick moves it.
+// page time before Play, so the game always starts at the same page time (which fake frames a
+// game capped at 60 fps updates on can depend on the page time it starts at). From then on only tick moves it.
 // Each clocked game with the condition for "the run is under way" after Start: on the clock, the first read must see the
 // same frame every run. Spice Run, Long Tour and Deadly Zone (Phaser): the simulation's run time has counted its first tick. The Weight of
 // the Living (Phaser): its state exists; its steps then wait for the view they need (games/doomsday-book/tests/steps.js,
@@ -56,8 +56,7 @@ const CLOCKED = new Map([
 ]);
 const CLOCK_START = Date.UTC(2026, 0, 1), PLAY_AT = CLOCK_START + 60_000;
 export const FRAME = 16; // ms: one fake animation frame
-export const STEP = 2 * FRAME; // ms: KAPLAY (maxFPS 60) updates at most every other 16 ms frame, so this is one sure update
-// (a Phaser game, limited to 60 fps, updates on every 16 ms frame, so STEP holds one there too)
+export const STEP = 2 * FRAME; // ms: holds at least one sure update of a game (Phaser, limited to 60 fps, updates on every 16 ms frame)
 
 /** Advance page time by `ms`: timers, animation frames and the game run that long, then stop again. */
 export const tick = (env, ms) => env.page.clock.runFor(ms);
@@ -205,16 +204,6 @@ Given(/^the game does not move while paused$/, async ({ env }) => {
 Given(/^the score is 0$/, async ({ env }) => { await expect(env.page.locator('#gScore')).toHaveText('0'); });
 
 Given(/^the game screen is closed$/, async ({ env }) => { await expect(env.page.locator(GAME)).toHaveCount(0); });
-
-/** Every font KAPLAY has cached (_fonts) holds its glyphs in a texture of the running game's graphics context
- *  (_k.gfx.ggl), not of a game that was closed: a texture of a closed game draws every glyph as a black block (GM-92). */
-Given(/^the game's text is drawn from a texture of the running game$/, async ({ env }) => {
-  await env.page.evaluate(() => import('/games/engine/vendor/kaplay.mjs').then(m => { window.__kaplayMod = m; }));
-  expect(await waitGame(env, () => {
-    const m = window.__kaplayMod, f = Object.values(m._fonts);
-    return f.length > 0 && f.every(x => x.font.tex.ctx === m._k.gfx.ggl);
-  }), 'every cached font drawn from the running game').toBe(true);
-});
 
 Given(/^I go back in the browser$/, async ({ env }) => {
   await env.page.goBack();
@@ -439,8 +428,8 @@ Given(/^the pause screen says the new settings start with the next run$/, async 
 Given(/^the game runs on "(easy|normal|hard)"$/, async ({ env }, d) => {
   await phase(env, 'play');
   const s = await state(env);
-  // under way: alive on a KAPLAY game's state, no end yet on a simulation's (Spice Run, README 12.7)
-  expect(s.difficulty === d && (s.alive ?? !s.end), JSON.stringify(s)).toBe(true);
+  // under way: no end yet on the simulation's state (Spice Run, README 12.7)
+  expect(s.difficulty === d && !s.end, JSON.stringify(s)).toBe(true);
 });
 
 /** Each difficulty keeps its own best score (GM-45). */

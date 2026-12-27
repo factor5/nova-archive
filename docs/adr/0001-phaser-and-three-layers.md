@@ -13,6 +13,7 @@ The game engine (`games/engine/`) wraps KAPLAY 3001.0.19 (69 KB gzipped). It sui
 - **Update, 2026-12-23:** Dune (*Spice Run*) moved to Phaser 4 in the same three layers, step two of moving every game off KAPLAY (the author, in the wayfinder map [Spice Run on Phaser](https://github.com/factor5/nova-archive/issues/207); `games/dune/README.md` section 12). Neuromancer stays on KAPLAY.
 - **Update, 2026-12-26:** Neuromancer (*Icebreaker*), the last game on KAPLAY, will move to Phaser 4 in the same three layers, and KAPLAY then leaves the repo (decided with the author, not built yet; `games/neuromancer/README.md` section 10). The `renderer` field stays and becomes required, because the author may want another engine later for games closer to 3D (`games/engine/README.md`, "One renderer, room for another").
 - **Update, 2026-12-26 (built):** *Icebreaker* runs on Phaser 4; no shipped game is on KAPLAY any more. KAPLAY itself goes in the next step, after the author's phone playtest.
+- **Update, 2026-12-27:** KAPLAY has left the repo. Phaser is the only renderer, `renderer` is required in every `game.json`, and repo check DI-24 fails a game that names none or an unknown one.
 - The game is split into **three layers**:
   - **Presentation** (Phaser): rendering, animation, input, cameras, audio.
   - **Domain and simulation**: rules, entities, turns. Plain JS that imports nothing from Phaser, the page or the engine, roughly `GameState + GameAction -> new GameState + Events`.
@@ -23,6 +24,6 @@ The game engine (`games/engine/`) wraps KAPLAY 3001.0.19 (69 KB gzipped). It sui
 ## Consequences
 
 - The simulation can be tested without a browser, and the renderer could be replaced later without rewriting the rules.
-- The engine hosts two renderers until or unless the other games move; the shell must start and tear down either cleanly.
-- The first open of a Phaser game downloads about 6 times more engine code than a KAPLAY game.
+- The engine hosted two renderers until the other games had moved (2026-12-27); it now hosts one.
+- The first open of a game downloads about 6 times more engine code than on KAPLAY.
 - How Phaser fits the shell is worked out in [Phaser inside the engine](../../plans/doomsday-village/15-phaser-in-the-engine.md) before the build.

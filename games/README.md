@@ -53,7 +53,7 @@ One game per winner book is out of scope: 296 of the 1,329 books have at least o
 js/ css/                 the Nova Archive app (knows nothing about games, except the bridge)
 js/games.js              bridge: card game icon, Game panel, beta switch, best scores, sound settings, #play route; the only app file that imports from games/
 games/catalog.js         generated list of games (from each game.json), precached
-games/engine/            engine: game layer, loop, KAPLAY or Phaser; knows nothing about the app or any game
+games/engine/            engine: game layer, loop, Phaser; knows nothing about the app or any game
 games/<slug>/            one package per game: code, text, tuning, frame, docs, tests, assets
 ```
 - **Rules:** the app imports from `games/` only through the bridge; nothing in `games/` imports from the app; a game imports only from its own package and gets everything else through the engine's contract. A game's test steps (`games/<slug>/tests/`) are not served and may also import the shared test setup in `tests/`. `tests/support/check_repo.py` (DI-17) fails CI if any rule breaks.
@@ -61,11 +61,9 @@ games/<slug>/            one package per game: code, text, tuning, frame, docs, 
 - The engine has no Nova Archive names in it: the host passes the game's manifest and a few callbacks (`games/engine/README.md`).
 
 ### 4.1 Engine
-- **KAPLAY** (successor to Kaboom), copied into the repo at `games/engine/vendor/kaplay.mjs`, pinned to a version noted in the file header.
-- Measured before committing: **KAPLAY 3001.0.19, `dist/kaplay.mjs`: 188.5 KB minified, 69 KB gzipped**, under the ~250 KB limit, so LittleJS was not needed. MIT licence, copied as `games/engine/vendor/kaplay.LICENSE.md`.
-- KAPLAY is given the game stage as its `root`; without one it sets `width`, `height` and `margin` on the app's `<html>` and `<body>`. After `quit()` the shell clears KAPLAY's module state (`_k.k = null`) so the next Play starts clean.
 - Fits the existing setup: plain ES module, no build step.
-- **Phaser 4** for a game that asks for it (`"renderer": "phaser"` in `game.json`), so far *Doomsday Book* (author, 2026-12-12; [ADR 0001](../docs/adr/0001-phaser-and-three-layers.md)), *Long Tour* (moved from KAPLAY, 2026-12-19, as a first step towards moving every game off KAPLAY; `forever-war/README.md` section 10), *Spice Run* (moved from KAPLAY, 2026-12-23, step two; `dune/README.md` section 12), *Icebreaker* (moved from KAPLAY, 2026-12-26, the last one; `neuromancer/README.md` section 10) and *Deadly Zone*. No shipped game runs on KAPLAY now; it leaves the repo once the author has played Icebreaker on Phaser and is happy with it (`engine/README.md`, "One renderer, room for another"). Vendored unchanged as `games/engine/vendor/phaser-4.3.0.mjs`: **1,562 KB minified, 409 KB gzipped**. The ~250 KB limit above does not apply to it: it loads only when a Phaser game opens, and the service worker caches it. A smaller custom build (225 KB gzipped) is revisited once the Phaser games' screens settle. The engine owns the one Phaser instance per game screen ([`engine/README.md`](engine/README.md), Phaser).
+- **Phaser 4** runs every game (author, 2026-12-12, for *Doomsday Book* first; [ADR 0001](../docs/adr/0001-phaser-and-three-layers.md)). Each `game.json` names it (`"renderer": "phaser"`, required), because another engine may join later for games closer to 3D (`engine/README.md`, "One renderer, room for another"). MIT licence, vendored unchanged as `games/engine/vendor/phaser-4.3.0.mjs`: **1,562 KB minified, 409 KB gzipped**. It loads only when a game opens, and the service worker caches it. A smaller custom build (225 KB gzipped) is revisited once the games' screens settle. The engine owns the one Phaser instance per game screen ([`engine/README.md`](engine/README.md), Phaser).
+- The games before it ran on KAPLAY (3001.0.19, 69 KB gzipped); the last one, *Icebreaker*, moved on 2026-12-26 and KAPLAY left the repo on 2026-12-27.
 
 ### 4.2 Files and loading
 | Path | What | Loaded |
@@ -75,8 +73,7 @@ games/<slug>/            one package per game: code, text, tuning, frame, docs, 
 | `games/engine/difficulty.js` | The difficulty levels and their names, for the engine and the bridge | Always (precached, imported by `js/games.js`) |
 | `games/engine/shell.js`, `shell.css` | Game layer: bar, frame, panels, loop, auto-pause | On Play |
 | `games/engine/audio.js` | Sound and vibration service | On Play |
-| `games/engine/vendor/kaplay.mjs` | KAPLAY | On Play, for a KAPLAY game |
-| `games/engine/vendor/phaser-4.3.0.mjs` | Phaser 4 | On Play, for a game with `"renderer": "phaser"` |
+| `games/engine/vendor/phaser-4.3.0.mjs` | Phaser 4 | On Play |
 | `games/<slug>/game.js`, `tuning.js`, `sounds.js` | The game | On Play |
 | `games/<slug>/frame.css` | The game's decorative frame | On Play, if `frame` is set |
 
@@ -85,12 +82,12 @@ games/<slug>/            one package per game: code, text, tuning, frame, docs, 
 
 ### 4.3 Game package contract
 In short (details in [`engine/README.md`](engine/README.md)):
-- `game.json`: identity and text: `slug`, `bookId`, `title`, `genre`, `blurb`, `status`, `scoreLabel`, `background`, `frame`, `intro`, `help`, `tips`; optional `difficulty` and `settings` (4.8), and `renderer` (`"phaser"`, 4.1).
-- `game.js`: `export default function start(k, {seed, canvas, layer, reducedMotion, audio, settings, best, onScore, onGameOver}) -> {update(dt), draw(), destroy(), phase?(p), state?()}`. A Phaser game gets the engine's `Phaser.Game` in place of `k`, plus `Phaser` and `fit` (the 360-unit rule for a camera); `update` and `draw` are optional for it.
+- `game.json`: identity and text: `slug`, `bookId`, `title`, `genre`, `blurb`, `status`, `scoreLabel`, `background`, `frame`, `intro`, `help`, `tips`, `renderer` (`"phaser"`, required, 4.1); optional `difficulty` and `settings` (4.8).
+- `game.js`: `export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMotion, audio, settings, best, onScore, onGameOver}) -> {destroy(), update?(dt), draw?(), phase?(p), state?()}`. `game` is the engine's `Phaser.Game`; `fit` is the 360-unit rule for a camera.
 - Optional: `onGameOver`'s `steps` (the run's record) and the named exports `rows` (custom Settings rows) and `panel` (the game's own look for the panels).
 - `layer`: an empty element over the canvas for the game's own HTML, shown only while playing ([`engine/README.md`](engine/README.md), The HTML layer).
 - The **engine owns the loop**: `update(dt)` only while playing (steps of at most 1/30 s), `draw()` every frame. Pause needs nothing from the game.
-- Resizing: KAPLAY resizes the canvas after the window's resize event, so a game checks the canvas size each frame and keeps its objects in place relative to the screen.
+- Resizing: the engine resizes the canvas with the play area; a game lays itself out again on the scale manager's `resize` event and keeps its objects in place relative to the screen.
 - Test hook: `window.__gameTest = {seed, speed}`, set by the test suite before Play; the engine then exposes `window.__gameState()` and `window.__gameAudio()` (the sound log and audio state). Never set in normal use.
 
 ### 4.4 Catalog entry (from `game.json`)
@@ -105,7 +102,7 @@ In short (details in [`engine/README.md`](engine/README.md)):
 
 ### 4.5 Timing
 - All movement and timers use **elapsed time (delta time), never frame counts**. The reference phone has a high refresh-rate screen (up to 144 Hz); frame-based speed would make the game run faster there.
-- The frame rate is capped at 60 fps (KAPLAY `maxFPS`) and the canvas pixel density at 2, to spare the battery.
+- The frame rate is capped at 60 fps (Phaser's `fps.limit`) and the canvas pixel density at 2, to spare the battery.
 
 ### 4.6 Graphics, frame, sound and vibration
 - Graphics drawn in code: shapes and a small palette. No image files, no cover art, no character likenesses.
@@ -227,13 +224,13 @@ Each game is a folder `games/<slug>/`:
 ## 9. Test plan and process
 
 ### 9.1 Automated (Playwright Test)
-- `tests/features/13-games.feature` covers the shared shell: beta switch, Play, frame stylesheet, start screen, pause, resume and restart, auto-pause, back by button and by browser, best score, phone layout, the sound button (mute, kept, M key), audio stopping on pause and in the background, the frame's strip and marks (GM-122 to GM-125), the vibration switch, How to play (GM-143), the panels' look and the run's record (GM-152) and the Settings panel (GM-21, GM-44, GM-115, GM-116, GM-120; custom rows and their text-row fallback, GM-117 and GM-118; a game's difficulty and options are tested with the game), the game icon on book cards, and a released game showing without the switch (GM-24). These scenarios play no real game: they play two test games (`tests/fixtures/games/`, one beta on KAPLAY, one released on Phaser, each on a book with no real game), served with a catalog that lists only them (step "the only games are the shell's test games" in `tests/steps/games.js`), so a broken game cannot fail the shell and the shell is checked on both renderers. GM-43 (with Icebreaker's scenarios) checks, with the real catalog, that the About page offers the switch only while a game is in beta.
+- `tests/features/13-games.feature` covers the shared shell: beta switch, Play, frame stylesheet, start screen, pause, resume and restart, auto-pause, back by button and by browser, best score, phone layout, the sound button (mute, kept, M key), audio stopping on pause and in the background, the frame's strip and marks (GM-122 to GM-125), the vibration switch, How to play (GM-143), the panels' look and the run's record (GM-152) and the Settings panel (GM-21, GM-44, GM-115, GM-116, GM-120; custom rows and their text-row fallback, GM-117 and GM-118; a game's difficulty and options are tested with the game), the game icon on book cards, and a released game showing without the switch (GM-24). These scenarios play no real game: they play two test games (`tests/fixtures/games/`, one beta, one released, each on a book with no real game), served with a catalog that lists only them (step "the only games are the shell's test games" in `tests/steps/games.js`), so a broken game cannot fail the shell. GM-43 (with Icebreaker's scenarios) checks, with the real catalog, that the About page offers the switch only while a game is in beta.
 - Steps any game can use (moving with the keyboard, turning the phone, the play area filling a wide screen, the game over screen, the best score, the sound log) live in `tests/steps/games.js`. Each game has its own Playwright Test project, `game-<slug>`, which loads `tests/fixtures.js`, `tests/steps/common.js`, `tests/steps/games.js` and the game's `tests/steps.js` only.
 - Each game keeps its own scenarios in `games/<slug>/tests/`; `playwright.config.js` lists them in the game's project, and `npx playwright test --project game-<slug>` runs one game's. A change inside one game's folder runs only that game's scenarios (`tools/affected.py`, `tests/README.md` "Affected scenarios"). `tools/check.sh game <slug>` runs one game's sim tests and all its scenarios.
 - Per game: a smoke check with a **fixed random seed** (loads, responds to input, a run can end) and tests for game logic that could break silently. The `@smoke` scenario is the proof that the real game still launches, since the shell plays only test games; repo check DI-20 fails when a game has none.
 - **No fixed waits:** steps wait for a game state (`window.__gameState()`) and set speed and seed with `window.__gameTest`, so a test is not a race against the worm on a slow machine (repo check `check_waits.py`).
 - **What gets an automated test:** the shell and wiring, and logic that could break silently. **Tuning values** (speeds, ranges, curves) get no tests: they change on purpose after playtests, and the author's playtests check them.
-- Scenario ids are unique across all feature files (repo check DI-16). Retired, never reused: GM-15, GM-17, GM-36 and GM-37 (*Icebreaker*, now Node tests), GM-85 to GM-91 (*Slippage*), GM-93 to GM-100 (*Hold the Bleed*).
+- Scenario ids are unique across all feature files (repo check DI-16). Retired, never reused: GM-15, GM-17, GM-36 and GM-37 (*Icebreaker*, now Node tests), GM-85 to GM-91 (*Slippage*), GM-92 (a KAPLAY fault), GM-93 to GM-100 (*Hold the Bleed*).
 - CI runs one job per game (`tests / game-<slug>`), beside `tests / app` and `tests / shell`, behind one required check, `tests / gate`, so every scenario that runs gates merges.
 - Decided 2026-12-13: games stop sharing test state. Built: each game's own project and steps, CI per game, and the shell scenarios on test-only games (`tests/README.md`, "Separation between games").
 

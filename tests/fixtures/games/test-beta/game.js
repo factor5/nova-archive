@@ -1,4 +1,4 @@
-/* Test game on KAPLAY for the shell scenarios (tests/fixtures/games/README.md): never shipped. A line of text, a tap adds a point
+/* The beta test game for the shell scenarios (tests/fixtures/games/README.md): never shipped. A line of text, a tap adds a point
    (sound and vibration "point"), the key X ends the run. Implements the engine contract (games/engine/README.md); imports nothing.
    Two custom rows for GM-117 and GM-118: "pick" draws a button per choice plus "Not listed", which reports a value the game does
    not list (the row itself does not filter it, so the engine must); "broken" throws while drawing, so the engine offers it as a text row.
@@ -30,8 +30,17 @@ export function panel(el,{kind}){
   return ()=>mark.remove();
 }
 
-export default function start(k,{canvas,frame,audio,settings,onScore,onGameOver}){
+export default function start(game,{Phaser,fit,canvas,frame,audio,settings,onScore,onGameOver}){
   let t=0,score=0,playing=false;
+  class Main extends Phaser.Scene{
+    create(){
+      const cam=fit(this.cameras.main),refit=()=>fit(cam);
+      this.add.text(180,180,'Tap to score',{fontSize:'24px',color:'#e6e6e6',resolution:Math.min(2,window.devicePixelRatio||1)}).setOrigin(0.5);
+      this.scale.on('resize',refit);
+      this.events.once('destroy',()=>this.scale.off('resize',refit));
+    }
+  }
+  game.scene.add('test',Main,true);
   frame.strip.innerHTML='<span class="tstrip">Test strip</span>';
   const tap=()=>{
     if(!playing)return;
@@ -44,9 +53,11 @@ export default function start(k,{canvas,frame,audio,settings,onScore,onGameOver}
   canvas.addEventListener('keydown',key);
   return {
     update(dt){t+=dt},
-    draw(){k.drawText({text:'Tap to score',pos:k.vec2(k.width()/2,k.height()/2),size:24,anchor:'center',color:k.rgb(230,230,230)})},
     phase(p){playing=p==='play';frame.set('playing',playing)},
     state(){return {t,score,settings}},
-    destroy(){canvas.removeEventListener('pointerdown',tap);canvas.removeEventListener('keydown',key)},
+    destroy(){
+      canvas.removeEventListener('pointerdown',tap);canvas.removeEventListener('keydown',key);
+      if(game.scene.getScene('test'))game.scene.remove('test');
+    },
   };
 }

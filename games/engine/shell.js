@@ -1,9 +1,8 @@
 /* Game engine: the full-screen layer around every game (top bar, frame, start, pause, game over, best score, auto-pause),
-   the loop and the KAPLAY setup. The game draws in a canvas; everything else here is plain HTML so it stays accessible and testable.
+   the loop and the renderer's setup. The game draws in a canvas; everything else here is plain HTML so it stays accessible and testable.
    Knows nothing about the host app: the host passes the game's manifest (game.json) and a few callbacks.
    The contract for game packages is in games/engine/README.md.
-   Two renderers: KAPLAY (the default) or Phaser 4 for a game whose game.json has "renderer": "phaser". Only the one the game
-   uses is loaded. */
+   A game's game.json names its renderer ("renderer": "phaser", the only one so far; RENDERERS below), loaded when the game opens. */
 import {createAudio,uiSounds} from './audio.js';
 import {LEVELS,levelName} from './difficulty.js';
 
@@ -58,8 +57,9 @@ function cleanSettings(defs,saved){
    prefs are the player's sound and vibration for all games (default: both on); settings are this game's difficulty and options.
    The host stores both. Best scores are kept per difficulty. */
 export async function open(g,opts){
-  const phaser=g.renderer==='phaser';
-  const [mod,lib]=await Promise.all([import(pkg(g,'game.js')),import(phaser?'./vendor/phaser-4.3.0.mjs':'./vendor/kaplay.mjs')]);
+  if(!Object.hasOwn(RENDERERS,g.renderer))throw new Error(`${g.slug}: unknown renderer "${g.renderer}"`);
+  const renderer=RENDERERS[g.renderer];
+  const [mod,lib]=await Promise.all([import(pkg(g,'game.js')),renderer.load()]);
   const meta=g;
   const label=esc(g.scoreLabel||'Score');
   const root=document.createElement('div');
@@ -81,7 +81,7 @@ export async function open(g,opts){
   document.documentElement.classList.add('game-open');
   const $=s=>root.querySelector(s);
   const canvas=$('#gCanvas'),panel=$('#gPanel'),layer=$('#gLayer'),stage=$('.gstage'),strip=$('#gStrip');
-  const view=phaser?phaserView(lib,canvas,stage,meta):kaplayView(lib,canvas,stage,meta);
+  const view=renderer.view(lib,canvas,stage,meta);
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const prefs=Object.assign({sound:true,vibrate:true},opts.prefs||{});
   const audio=createAudio(prefs),ui=uiSounds(audio);
@@ -343,20 +343,9 @@ export async function open(g,opts){
 
 /* The renderer behind the canvas. Each view gives the game its first argument (ctx) and extra start options, runs the engine's
    loop (step(dt) while there is time to spend, draw() every frame), pauses the game's own clocks outside play, and closes. */
-function kaplayView(lib,canvas,stage,meta){
-  const kaplay=lib.default,{_k,_fonts}=lib;
-  // KAPLAY caches each font's glyph texture in module state, and that texture belongs to the last game's WebGL context: reused on
-  // a new canvas, every text draws as black blocks. Empty it here, not in close(): quit() still draws one last frame, refilling it.
-  for(const f in _fonts)delete _fonts[f];
-  const k=kaplay({canvas,root:stage,global:false,debug:false,loadingScreen:false,burp:false,backgroundAudio:false,touchToMouse:false,
-    maxFPS:60,pixelDensity:dpr(),background:meta.background||'#000000',focus:false});
-  return {ctx:k,extra:{},running(){},
-    loop(step,draw){k.onUpdate(()=>step(k.dt()));k.onDraw(draw)},
-    close(){
-      try{k.quit()}catch(e){}
-      _k.k=null;   // KAPLAY keeps its last instance in module state; clear it so the next Play starts clean (no re-init warning)
-    }};
-}
+const RENDERERS={
+  phaser:{load:()=>import('./vendor/phaser-4.3.0.mjs'),view:phaserView},
+};
 
 /* One Phaser.Game per open game screen, on the engine's canvas (games/engine/README.md, Phaser). The game adds its scenes to it;
    Play again keeps the instance (recreating it leaks WebGL contexts) and the game restarts its scenes. Phaser draws no sound
