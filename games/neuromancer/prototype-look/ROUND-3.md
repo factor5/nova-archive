@@ -2,7 +2,7 @@
 
 Throwaway, on `prototype/icebreaker-look` only. Round 2 (`ROUND-2.md`) made Foundry, Neon city and Black glass, all approved. The author wants more themes "to increase the chance for playability", and gave five ideas with two pictures each (2026-12-27). One theme per session, each judged before the next.
 
-**Status:** the ideas and pictures are the author's; the order and the two greens are approved (2026-12-27); names and the rest of the table are the agent's proposal, to be judged theme by theme. Nothing is built.
+**Status:** the ideas and pictures are the author's; the order and the two greens are approved (2026-12-27); names and the rest of the table are the agent's proposal, to be judged theme by theme. Biomech is built (session 1, at the end of this file) and waits for the author's verdict.
 
 ## The author's ideas, in their words, and what the pictures show
 The pictures are illustrative only: nothing is copied, and they are not in the repo (other people's work, some with stock watermarks).
@@ -44,7 +44,7 @@ Rules, grid size and place; a turn of 375 ms; the live line the brightest, unlit
 2. **Two green themes:** agreed. Biomech yellow-green on bone and violet-grey, Sewer a deeper poison green on wet brick.
 3. **Order:** agreed. Biomech, Synapse, Coolant, Plague, Sewer.
 
-## Next: session 1, Biomech
+## The task of session 1: Biomech
 `theme-biomech.js` and `theme-biomech.css` (id `biomech`, name "Biomech"), added to the ids in `build.mjs`. Read this file, `ROUND-2.md`, `engine.js` and `theme-glass.js` (the newest pattern). Start with "start session 1 of the Icebreaker look, round 3, on prototype/icebreaker-look"; no PR. Then screenshots and the page to the author, the verdict into this file, commit, push.
 
 ## Watch for
@@ -53,3 +53,21 @@ Rules, grid size and place; a turn of 375 ms; the live line the brightest, unlit
 - A morph or a swarm still has to show clearly which way the tile now points when it settles.
 - `engine.js` turns a tile as one stiff picture. Synapse and Plague need their own drawing while a tile is `busy`, inside the theme.
 - `build.mjs` lists the theme ids by hand: add each new one.
+
+## Session 1 as built (2026-12-27): Biomech
+**The author's verdict:** not given yet. Synapse does not start before it.
+
+- **Files:** `theme-biomech.js`, `theme-biomech.css`, the id in `build.mjs`, and `snap.cjs` (a new tool, below). The engine and the other three themes are unchanged.
+- **Plates:** swollen, soft-edged bone in two kinds: ribs that leave the line and bend with it, or cartilage with openings where blue mist slowly brightens and fades. Red-brown tendons hold each plate to bone knuckles in a thin metal frame.
+- **Line:** a spine. Pale vertebrae with a clear skin between them; live, the yellow-green fluid shows through, and each beat of the heart sends a swelling of pale light along it. A ring of cartilage grows where two spines join.
+- **Turning (375 ms: 100 up, 195 round, 80 down):** the plate is wrung round, its middle first and its rim after, drawn in by its tendons, which let go and take the next hold. It settles with a breath out and a puff of mist. The twist is 28 round slices of the same picture, inside the theme (`plate`), so the engine needed no change.
+- **Locked ICE:** four shells of pale bone and a frosted skin. They leave a cross free, so the line under them stays readable whichever way it points. They strain while held and break away.
+- **Black ICE:** a wet red eye behind eight claws. It looks towards the plate being turned; the claws open as it arms, close to a slit, and fly open when it kills.
+- **Start, finish:** a beating heart; a honeycomb sac that fills with light. The cracked grid sends spores over the case and a breath through all plates, one after another.
+- **Background:** a ribbed hall in fog with three jellyfish-like growths, drifting, with swaying tendrils and dust; blue to violet with the run's depth. Their honeycombs stay dull green until the core cracks.
+- **Agent's choices to judge:** "WINTERMUTE" on the case; serif letters; the clock bar in misty blue, orange when low, as yellow-green belongs to the line and red to black ICE.
+- **Learned:** plates must be much darker than the spines (.13 against .74), or the ribs swallow the line. Light on the edges of far ribs looks drawn: shade the rib itself instead. Cosine ribs look softer than half circles with a dark gap.
+- **Checked** in headless Chromium, not on a phone: `shot.cjs check biomech` passes; about 2 to 5 s of baking on the first open. A frame costs about the same as Black glass (17 and 18 ms, drawn in software); each plate being turned adds about 4 ms. If quick turns stutter on the author's phone, use fewer slices (`N` in `plate`).
+- **Tool:** `OUT=folder THEME=biomech node snap.cjs 'name|query|script|condition|x,y,w,h'` freezes the frame when the condition holds, e.g. `'turn|grid=2&seed=3|ui.pace=5;act({type:"turn",cell:5})|tiles[5].part>.45'`. A single `|` cannot be used inside a part.
+
+**Next, after the verdict:** corrections if any, then session 2, Synapse: "start session 2 of the Icebreaker look, round 3, on prototype/icebreaker-look".

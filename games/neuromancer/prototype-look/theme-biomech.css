@@ -1,0 +1,11 @@
+/* Biomech's frame: dark violet-grey cartilage, bone knuckles in the corners, one soft pale light. */
+.th-biomech{--f-ink:#0a090d;--f-text:#ece6da;--f-mute:#9c94a0;background:#0a090d linear-gradient(180deg,#1d1a22,#0e0c12 40%,#08070a)}
+.th-biomech .gbar{background:radial-gradient(ellipse 60% 120% at 50% 0,#5b525a,#0000),linear-gradient(180deg,#39333b,#241f27 50%,#141117);box-shadow:inset 0 1px 0 #857a78,inset 0 -6px 10px #08060a,0 2px 10px #000}
+.th-biomech .gbar::after{height:6px;bottom:-7px;background:radial-gradient(ellipse 50% 50% at 50% 50%,#b3a68c,#6b6055 45%,#0000 75%) 0 0/16px 6px repeat-x;opacity:.55}
+.th-biomech .gtitle,.th-biomech .gscore{font-family:Georgia,"Noto Serif",serif}
+.th-biomech .gtitle{color:#eadfc6;letter-spacing:.2em;font-weight:400;text-shadow:0 1px 2px #000,0 0 14px #9fb0d870}
+.th-biomech .gbar .gbtn{color:#f0e8d8;border:0;border-radius:46% 54% 52% 48%/52% 46% 54% 48%;background:radial-gradient(circle at 36% 26%,#8c8078,#4a4247 46%,#221d25 85%);box-shadow:inset 0 -3px 6px #0009,0 1px 4px #000}
+.th-biomech .gframe{margin-top:10px;background:linear-gradient(150deg,#4a4248,#1f1b22 25%,#352f35 58%,#151217);border-radius:22px;box-shadow:inset 0 2px 4px #8a7e78,inset 0 -3px 6px #000,0 0 0 1px #000}
+.th-biomech .gstage{border-radius:15px;overflow:hidden;box-shadow:0 0 5px 1px #000,inset 0 0 18px #000}
+.th-biomech .gc{width:26px;height:26px;border:0;border-radius:50% 42% 54% 46%;background:radial-gradient(circle at 36% 28%,#cbbd9f,#8b7d6c 38%,#40373a 76%,#231e25);box-shadow:0 2px 6px #000}
+.th-biomech .gc.tl,.th-biomech .gc.bl{left:-5px}.th-biomech .gc.tr,.th-biomech .gc.br{right:-5px}.th-biomech .gc.tl,.th-biomech .gc.tr{top:-5px}.th-biomech .gc.bl,.th-biomech .gc.br{bottom:-5px}
