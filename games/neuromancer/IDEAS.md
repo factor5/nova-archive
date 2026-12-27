@@ -49,7 +49,7 @@ A proposal only; the author picks.
 | G (51 to 57), touch and keys | 57 not recommended; the rest not picked yet |
 | H (58 to 60), room on the screen | 60 not recommended; the rest not picked yet |
 | **Visual** | |
-| I (61 to 68), the look's direction | Direction decided 2026-12-27 (`README.md` section 11): 65 and 66 picked; the style (62 to 64) is picked from a prototype, not made yet; 67 and 68 not recommended |
+| I (61 to 68), the look's direction | Decided 2026-12-27 (`README.md` section 11): 61 picked as nine themes and a setting, with 65 and 66; 62 to 64 dropped; 67 and 68 not recommended |
 | J (69 to 79), lines and tiles | Not picked yet |
 | K (80 to 86), entry point and core | Not picked yet |
 | L (87 to 98), ICE and icebreakers | Not picked yet |
@@ -150,12 +150,9 @@ Each would unlock later in a run, or belong to one system (35). One at a time, e
 They change only the look, never a rule. Danger is shown by shape and motion as well as colour. Glow and depth come from soft gradients painted once into textures, with no hard outlines or thin drawn strokes. Reduced motion applies to everything that moves: it stays still, or shows its end state. Anything over the whole screen is checked on the phone for its frame rate.
 
 ### I. The look's direction
-Decided in the author's Q&A on 2026-12-27 (`README.md` section 11): the author picks from a prototype of 62 to 64 beside today's look, and may mix them; every group below then follows the pick. What the prototype shows of groups J to P does not decide them.
+Decided on 2026-12-27 (`README.md` section 11), first in a Q&A and then over three rounds of prototypes: nine themes the player chooses from in the settings, instead of one style. Groups J to P are not picked one by one; where a theme already shows one of their ideas, the theme decides.
 
-61. **PICKED** (its style still open) **L** **A new look:** soft glow on the lines, a pulse running to the core, richer ICE. The parent of groups I to P; its parts are the ideas below.
-62. **L** **Style A, light in the dark.** Lines are tubes of soft light on near-black glass, and the light spills onto the tiles round them. The closest to today, and the easiest to read.
-63. **L** **Style B, inside the ice.** The whole grid sits in a block of cold, clear ice: pale blue depth, frost at the edges, your line a warm glow melting its way through. The furthest from the usual neon.
-64. **L** **Style C, a city of data.** Tiles are low blocks of light seen from straight above, with soft shadows, lanes between them and a far-off glow under everything.
+61. **PICKED** (as nine themes) **L** **A new look:** soft glow on the lines, a pulse running to the core, richer ICE. The parent of groups I to P; its parts are the ideas below.
 65. **PICKED** **M** **Depth behind the grid.** Large soft shapes drift slowly far below, instead of plain black, and move a little as the grid changes.
 66. **PICKED** **M** **A colour for each stage.** The background's colours move a small step every grid, from cold blue to deep violet, so grid 10 does not look like grid 2. Lines and ICE keep their colours, and there is no red gold end, where black ICE would get lost.
 67. **NOT RECOMMENDED** **S** **More old-screen effects** (stronger scanlines, a curved screen, flicker). They look dated and make thin lines harder to read. Today's faint scanlines go as well, with the new look (decided 2026-12-27).
@@ -272,3 +269,6 @@ Sound effects only, no music.
 
 | Idea | From | Dropped | Reason |
 |---|---|---|---|
+| 62. Style A, light in the dark: tubes of soft light on near-black glass | Ideas list, 2026-12-27 | 2026-12-27 | Prototype round 1: "A bit childish, low detail, drawings" |
+| 63. Style B, inside the ice: the grid in a block of cold, clear ice | Ideas list, 2026-12-27 | 2026-12-27 | Prototype round 1: the same verdict as 62 |
+| 64. Style C, a city of data: tiles as low blocks of light seen from above | Ideas list, 2026-12-27 | 2026-12-27 | Prototype round 1: "more promising but still drawn in low quality, and the tiles are still loose"; the nine themes took its place |

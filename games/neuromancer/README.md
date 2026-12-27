@@ -221,14 +221,59 @@ Three PRs:
 2. **The Phaser build** (built), merged straight in as the released game, with no side-by-side version. The author then plays it on the phone. Checked once before the merge: screenshots of both games on the same seed and taps, upright and on its side, look the same but for the smoothing, a pixel or so in where words sit, and where a line of the grid card wraps.
 3. **KAPLAY leaves the repo** (built 2026-12-27, on the author's word after the Phaser build). What went and what stayed is in [`../engine/README.md`](../engine/README.md), "One renderer, room for another".
 
-## 11. The look's direction (ideas 61 to 68)
-**Status: direction decided in the author's Q&A on 2026-12-27; the style is not picked and nothing is built.** Until a build, sections 4.6 and 5 say how the game looks. Looks only: no rule changes.
+## 11. The new look: nine themes (ideas 61 to 68)
+**Status: the themes, the setting and the turn are decided by the author (2026-12-27), after three rounds of prototypes; nothing is built.** The build starts with its own Q&A (11.5). Until then sections 4.6 and 5 say how the game looks. Looks only: no rule changes.
 
-- **Prototype first:** three styles beside today's look: A light in the dark (62), B inside the ice (63), C a city of data (64). It is a playable grid with the real rules, with a switch between the styles and between an early and a late grid. The grid keeps today's size and place. It is throwaway and never merged.
-- **What stands out (71, as a rule for every style):** the live line shines, lines not joined are dim but readable, and black ICE is the only other thing that stands out.
-- **Colours:** each style brings its own; cyan and magenta need not stay. Only red for black ICE is fixed.
-- **Depth of the run (66):** only the background and its glow change, a small step every grid, from cold blue through indigo to deep violet, staying there from about grid 13. Lines and ICE keep their colours, so they are never relearned. No red gold, where black ICE would get lost.
-- **Behind the grid (65):** faint, large soft shapes drifting slowly instead of plain black; still with reduced motion. The prototype has an on/off switch for them, to judge whether they distract.
-- **Scanlines:** they go with the new look.
-- **Picking:** the author may mix styles ("A's lines on B's background"), over as many rounds as it takes. If nothing beats today's look, nothing is built.
-- **Not decided here:** groups J to P of [`IDEAS.md`](IDEAS.md). The prototype needs rough lines, a core, ICE and a few motions to show a style, but showing them picks none of them. The build's steps and tests are asked once there is a style.
+The prototype and its notes are on the branch `prototype/icebreaker-look`, which is never merged: `games/neuromancer/prototype-look/ROUND-2.md` (the first three themes) and `ROUND-3.md` (the other six) hold the author's words, how each theme was made and what was learned. The build reads them first.
+
+### 11.1 From one style to nine themes
+- The Q&A of 2026-12-27 planned one style, picked from three: light in the dark (62), inside the ice (63), a city of data (64). The author turned down 62 and 63 ("a bit childish, low detail, drawings") and found 64 "more promising but still drawn in low quality", with tiles loose "like a wooden domino".
+- Instead the author asked for the cyberpunk of the book ("electro, robo, machine, industrial"), tiles that turn like real parts, and **different themes the player can change in the settings**: first three, then more "to increase the chance for playability".
+
+### 11.2 The nine themes
+Each theme has its own tiles, lines, ICE, entry point, core, frame, colours, background and effects. All nine stay.
+
+| Theme | World | Live line | How a tile turns | Locked ICE | Black ICE | Author's verdict |
+|---|---|---|---|---|---|---|
+| **Foundry** | steel plates, copper bars, a machine hall | blue-white arc | clamps open, the plate lifts, turns, drops and is clamped | hazard-striped clamp with frost | a saw with a red hub | "just awesome now" |
+| **Neon city** | circuit modules, glass tubes, towers at night | magenta | the module rises off its lit well, turns, lands with sparks | block of cryo glass | a spiked sentinel with a red eye | approved |
+| **Black glass** | round glossy rotors in a black slab, a glowing floor | amber | the rotor unlocks, sinks a little, spins, locks with a ring of light | cage of hard light | a black pyramid with red edges | approved |
+| **Biomech** | bone plates, spines, a ribbed hall in fog | yellow-green | the plate is wrung round by its tendons and breathes out | shells of bone | a red eye behind claws | "awesome" |
+| **Synapse** | dark blue cells, nerves, a blurred network | orange | a morph: the arms draw in, flow to their new sides, reach out | sheath of frozen gel | a dead cell with red claws | approved |
+| **Coolant** | tanks of dark liquid, clear hoses, black chrome | white-blue | the hose sinks, fades, turns, rises and couples | frost and crystals from the corners | a pump with a red-lit impeller | approved |
+| **Plague** | see-through violet cells, veins, dark plasma | crimson | the vein breaks into small viruses that swarm to the new sides | a smooth two-part capsule | a black hunter cell with **mint** light | "i like it" |
+| **Sewer** | wet brick, rusted pipes, webs of fungus | poison green | the web tears, the pipe turns, the threads grow back | shelves of hard fungus | a toadstool with red gills | kept as it is, though its mushrooms and pipes look "stamped on" |
+| **Hollow** | a second take on Sewer: the pipe and ghost fungus lie in the wall | poison green | the whole slab is pulled up, its threads tear, it drops back | dead, bleached fungus | a hole with red-glowing fungus | kept beside Sewer |
+
+### 11.3 What holds in every theme
+- **Rules, grid size and grid place** stay as they are. Effects that seem to touch other tiles (Plague infecting its neighbours) are looks only.
+- **A turn takes 625 ms,** split into up, round and down as suits the theme (today's takes about 70 ms). The author found 375 ms too fast to enjoy and 1000 ms too slow, then chose among 375, 500, 625 and 750 ms. As in the prototype, the rules turn the tile at once and the drawing follows; quick taps queue up in the air, and the light and the couplings keep pace with the turn.
+- **Effects at the finest detail:** turning, joining, the finished line and the cracked core. "These effects of rotation, connection, completion, etc. are addictive. Keep them up at the finest detail." This is not where the build saves work.
+- **What stands out (71):** the live line is the brightest thing; lines not joined are dim but readable.
+- **Black ICE need not be red** (this replaces "only red for black ICE is fixed"): it is red in eight themes and mint in Plague, where the line is crimson. In every theme it differs at a glance, by shape too, from the line and from locked ICE.
+- **Depth of the run (66):** only the background changes, a small step every grid, from blue to violet, staying there from about grid 13. Lines and ICE keep their colours.
+- **Behind the grid (65):** each theme's background has its own slow movement.
+- **Reduced motion:** the background and the effects stand still.
+- **Soft gradients,** nothing that looks drawn. Today's scanlines go.
+
+### 11.4 The theme setting
+- One of the game's own settings in the Settings panel (`../README.md` 4.8): **a choice of look only**, one of the nine themes. It changes no rule, so there is one best score for all themes.
+- It follows the panel's rules: kept on the device, and a change takes effect from the next run.
+
+### 11.5 Open, for the build's Q&A
+Nothing here is decided.
+
+1. **Preparation time on first open.** The themes' pictures are made in code when a theme is first shown: about 2 to 6 s each in headless Chromium, more with several pages at once, and not measured on a phone. Make them ahead, keep them on the device, or show a loading bar?
+2. **The default theme,** for a player who has never chosen.
+3. **Sounds per theme:** a set for each, or today's sounds (section 9) for all? The prototype has no sound.
+4. **Does the core wait for the light?** In the prototype the core cracks only once the light has run the whole line to it, and the rules' 0.5 s starts then; today the 0.5 s starts at once. The poison is stopped meanwhile either way, but waiting makes each grid's end longer.
+
+Also found while writing this section:
+
+5. **Book names on the case.** Eight prototypes carry a name from the book as decoration: "CHIBA" (Neon city), "TESSIER-ASHPOOL" (Black glass), "WINTERMUTE" (Biomech), "SIMSTIM" (Synapse), "ONO-SENDAI" (Coolant), "KUANG MK 11" (Plague), "NINSEI" (Sewer) and "CHIBA CITY" (Hollow). The main spec allows no character names and wants generic terms for places (`../README.md` 5.2).
+6. **Nine choices in the Settings panel,** which must fit an upright phone without scrolling: text buttons, or a custom row such as Long Tour's Ship?
+7. **Today's look:** does it go, or stay as a tenth choice?
+
+To check on the phone at the build: that quick turns run smoothly in every theme, and that four quick taps, which take 1.3 to 1.8 s to settle, do not cost the player the clock on a late grid.
+
+The build's steps and tests are asked in the same Q&A. The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked one by one here; where a theme already shows one, the theme decides.
