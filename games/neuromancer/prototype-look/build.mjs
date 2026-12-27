@@ -16,6 +16,6 @@ const save = (file, parts) => {
   fs.writeFileSync(at('../' + file), out); console.log(file, Math.round(out.length / 1024) + ' KB');
 };
 save('prototype-look.html', {page: 'page.src.html', put: {SHELL_CSS: shell, SIM: sim}});
-const ids = ['foundry', 'neon', 'glass', 'biomech', 'synapse', 'coolant', 'plague'].filter(id => fs.existsSync(at(`theme-${id}.js`)));   // the order in the switch
+const ids = ['foundry', 'neon', 'glass', 'biomech', 'synapse', 'coolant', 'plague', 'sewer'].filter(id => fs.existsSync(at(`theme-${id}.js`)));   // the order in the switch
 save('prototype-look-2.html', {page: 'page2.src.html', put: {SHELL_CSS: shell, SIM: sim, THEME_CSS: ids.map(id => fs.existsSync(at(`theme-${id}.css`)) ? read(`theme-${id}.css`) : '').join('\n'),
   THEME_LIST: `const THEME_LIST=${JSON.stringify(Object.fromEntries(ids.map(id => [id, 1])))};`, ENGINE: read('engine.js'), THEMES: ids.map(id => `{\n${read(`theme-${id}.js`)}\n}`).join('\n')}});

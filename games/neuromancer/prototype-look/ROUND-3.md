@@ -2,7 +2,7 @@
 
 Throwaway, on `prototype/icebreaker-look` only. Round 2 (`ROUND-2.md`) made Foundry, Neon city and Black glass, all approved. The author wants more themes "to increase the chance for playability", and gave five ideas with two pictures each (2026-12-27). One theme per session, each judged before the next.
 
-**Status:** the ideas and pictures are the author's; the order and the two greens are approved (2026-12-27); names and the rest of the table are the agent's proposal, to be judged theme by theme. Biomech is built and approved (session 1). Synapse is built and approved (session 2). Coolant is built and approved (session 3). Plague is built and liked (session 4). A turn now takes 625 ms in every theme (end of this file). Next is Sewer, the last (handover at the end of this file).
+**Status:** the ideas and pictures are the author's; the order and the two greens are approved (2026-12-27); names and the rest of the table are the agent's proposal, to be judged theme by theme. Biomech is built and approved (session 1). Synapse is built and approved (session 2). Coolant is built and approved (session 3). Plague is built and liked (session 4). A turn now takes 625 ms in every theme (end of this file). Sewer, the last, is built and waits for the author's verdict (session 5, end of this file).
 
 ## The author's ideas, in their words, and what the pictures show
 The pictures are illustrative only: nothing is copied, and they are not in the repo (other people's work, some with stock watermarks).
@@ -186,3 +186,20 @@ After Plague the author found 375 ms too fast to enjoy the effects and 1000 ms t
 - Start a drain spout, finish a glowing giant mushroom. Background a tunnel with a shaft of pale light and a slow green stream, blue to violet with the run's depth.
 
 **Watch for:** threads easily look drawn, so few, thick, tapering and shaded; an even brick pattern behind the lines swallows them, so keep it dark and low; the low clock needs a colour that is neither green nor red.
+
+## Session 5 as built (2026-12-27): Sewer
+**The author's verdict:** not given yet.
+
+- **Files:** `theme-sewer.js`, `theme-sewer.css`, the id in `build.mjs`. The engine and the other seven themes are unchanged.
+- **Tiles:** dark, wet brick in two kinds (laid across, laid upright), with moss in the joints and puddles. The brick stays in place; the pipe on it turns.
+- **Line:** a rusted pipe split open along its top, fungus living in the split, and a web of thin threads climbing out over the brick. Where two pipes meet, threads weave a sleeve round the joint. Live, the split fills with poison green, clots of light creep along it from the drain, the web glows, spores rise, and a small mushroom comes up beside each live pipe.
+- **Turning (625 ms: 175 up, 280 round, 170 down):** the web strains and lights up as the pipe is pulled off the brick, then tears. Rags trail from the pipe while it turns, and what stays on the brick shrivels. Coming down, the threads grow back, and the web flashes once as it takes hold. The sleeves at the joints tear in two halves and reach for each other again.
+- **Locked ICE:** hard, pale bracket fungus in two tiers from each corner over a thin dry crust; the line shows through the middle. It cracks and works loose while held, then the shelves break off and fall.
+- **Black ICE:** a near-black toadstool with two small ones, seen a little from below, its gills burning red. It swells and shakes as it arms and throws red spores when it kills.
+- **Start, finish:** a barred cast-iron drain that pours into the first pipe; a giant mushroom, dull until the line lights it from inside. When the grid cracks, it throws a cloud of spores, mushrooms come up all along the line, and every other web wakes, outwards.
+- **Background:** a round brick tunnel with a shaft of daylight, hanging vines that sway, dust in the light, fungus on the walls and a slow green stream. Blue to violet with the run's depth; the stream stays green.
+- **Agent's choices to judge:** "NINSEI" on the case (the street in Chiba's Night City); the clock bar is daylight blue-white, amber when low; ICE breakers shown as valve wheels; mushrooms shown from the side although the grid is seen from above, so that they read as mushrooms at a glance; heavy letters.
+- **Learned:** thick threads that fork at a narrow angle read as twigs; thin ones that fork wide, with a faint film between them, read as fungus. A pale web drowns the resting pipe, so it is kept dimmer than the rust. Moss and rust from plain noise come out in square patches; bend the noise with more noise first (`wn`). A tear is only seen if the torn ends glow.
+- **Checked** in headless Chromium, not on a phone: `shot.cjs check sewer` passes; about 2 to 3 s of baking on the first open, up to about 6 s with several pages baking at once. A resting frame costs about 25 ms drawn in software, against 20 to 25 for Plague in the same runs; with four pipes turning it is 32 to 35, against 27 to 28. If it stutters on the author's phone, start with the vines (`ground`).
+
+**Next, after the verdict:** all five themes of round 3 are built. Then the choice of themes and the setting go into README section 11 in its own docs PR, before any build.
