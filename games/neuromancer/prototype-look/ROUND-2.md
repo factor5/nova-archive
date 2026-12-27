@@ -113,7 +113,7 @@ Page: `../prototype-look-2.html` (`node games/neuromancer/prototype-look/build.m
 **After session 3:** session 4 makes corrections across all three, then the verdict goes into README section 11 in its own docs PR, before any build.
 
 ## Session 3 as built (2026-12-27): Black glass
-**The author's verdict:** waiting. If a new session starts here, ask for it first and write it down in this place.
+**The author's verdict (2026-12-27):** "approved". No corrections were asked for.
 
 - **Files:** `theme-glass.js`, `theme-glass.css`. The engine and the other two themes are unchanged.
 - **Rotors:** round, in one black slab with studs between them, in two kinds: turbine blades or stepped lens rings under the glass. The reflection on the glass is a picture of its own (`P.gloss`) that stays still while the rotor turns under it.
@@ -126,4 +126,4 @@ Page: `../prototype-look-2.html` (`node games/neuromancer/prototype-look/build.m
 - **Learned:** colours under .03 are what reads as black glass here; the first version at .05 to .08 looked like grey steel. Lines crossing in one spot (cage, pyramid) look like a drawn web: fewer edges and shaded facets.
 - **Checked** in headless Chromium, not on a phone: `shot.cjs check` passes for all three themes; about 2 to 3 s of baking on the first open.
 
-**Next, session 4:** corrections across all three, then the verdict into README section 11 in its own docs PR, before any build. Start with "start session 4 of the Icebreaker look, round 2, on prototype/icebreaker-look".
+**Next, session 4:** all three themes are approved and no corrections are open. Ask the author whether they want any across the three; then the verdict goes into README section 11 (three themes, a setting) in its own docs PR, before any build. Start with "start session 4 of the Icebreaker look, round 2, on prototype/icebreaker-look".
