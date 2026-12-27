@@ -1,0 +1,11 @@
+/* Black glass's frame: black gloss with one soft reflection, cut corners, thin cyan edges. */
+.th-glass{--f-ink:#020406;--f-text:#e8f7fb;--f-mute:#7f98a2;background:#020406 linear-gradient(180deg,#0b1216,#04070a 40%,#020304)}
+.th-glass .gbar{background:linear-gradient(176deg,#2a363c 0,#151d21 44%,#05080a 47%,#080d10);box-shadow:inset 0 1px 0 #6d8791,inset 0 -1px 0 #000,0 2px 10px #000}
+.th-glass .gbar::after{height:1px;bottom:-4px;background:linear-gradient(90deg,#46d8f000,#7fe9ff 50%,#46d8f000);box-shadow:0 0 10px 1px #22b8e090;opacity:.9}
+.th-glass .gtitle,.th-glass .gscore{font-family:"Helvetica Neue",Roboto,system-ui,sans-serif}
+.th-glass .gtitle{color:#eafbff;letter-spacing:.34em;font-weight:300;text-shadow:0 0 14px #35c8ee90}
+.th-glass .gbar .gbtn{color:#eafbff;border:0;border-radius:0;clip-path:polygon(24% 0,76% 0,100% 24%,100% 76%,76% 100%,24% 100%,0 76%,0 24%);background:linear-gradient(170deg,#4a5c64,#1a2327 46%,#0a0f12 50%,#10181c)}
+.th-glass .gframe{margin-top:8px;background:linear-gradient(150deg,#28343a,#0a0f12 22%,#050709 55%,#182126 88%,#080b0d);border-radius:2px;box-shadow:inset 0 1px 0 #5d757f,inset 0 -1px 0 #000,0 0 0 1px #000}
+.th-glass .gstage{box-shadow:0 0 0 1px #000,0 0 9px #27b7de40,inset 0 0 16px #000}
+.th-glass .gc{width:30px;height:30px;border:0;border-radius:0;box-shadow:none;opacity:.9;background:linear-gradient(135deg,#9defff,#2a9dbd 45%,#2a9dbd00 80%);clip-path:polygon(0 0,100% 0,92% 7%,7% 7%,7% 92%,0 100%)}
+.th-glass .gc.tr{transform:scaleX(-1)}.th-glass .gc.bl{transform:scaleY(-1)}.th-glass .gc.br{transform:scale(-1)}

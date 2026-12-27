@@ -111,3 +111,19 @@ Page: `../prototype-look-2.html` (`node games/neuromancer/prototype-look/build.m
 **Tools:** `node build.mjs`, `node shot.cjs check glass` (and `neon`, `foundry` if the engine changes), and the shots listed in the handover to session 2 with `theme=glass`. To freeze a moment, wrap the frame in a shot's script: `const F=frame;frame=d=>{F(d);if(crackedAt>0&&now-crackedAt>.45)frame=()=>{}};solve()`. Other useful conditions: `tiles[14].part>.45` (mid turn), `s.held&&view().held(s.held.cell)>.6` (a lock half broken), `lostAt>0&&now-lostAt>.35` (burned). A script may not hold `|`, as it separates the parts of a shot.
 
 **After session 3:** session 4 makes corrections across all three, then the verdict goes into README section 11 in its own docs PR, before any build.
+
+## Session 3 as built (2026-12-27): Black glass
+**The author's verdict:** waiting. If a new session starts here, ask for it first and write it down in this place.
+
+- **Files:** `theme-glass.js`, `theme-glass.css`. The engine and the other two themes are unchanged.
+- **Rotors:** round, in one black slab with studs between them, in two kinds: turbine blades or stepped lens rings under the glass. The reflection on the glass is a picture of its own (`P.gloss`) that stays still while the rotor turns under it.
+- **Line:** a prism in a channel with cut corners (`lineD` and `way`, inside the theme; the engine's `wireD` and `curve` are not used). Live, it is amber, and the ring lamp of each live rotor beats as the current passes. A line that joins nothing stops at the rotor's rim.
+- **Turning (375 ms: 75 unlock, 215 round, 85 lock):** four latches open, the rotor sinks a little, two lights race round the socket; locked, a cyan ring flashes and runs outwards.
+- **Locked ICE:** a cage of hard light in eight panes and a lid; it turns white and flickers while held, then its panes scatter. **Black ICE:** a black pyramid in two tiers with red edges, turning slowly, faster and higher as it arms. Baked at six angles, so its facets catch the light as it turns.
+- **Start, finish:** a ring of amber light; a lens beacon, pale cyan while it waits, amber when the line arrives. The cracked grid sends its beam over the case and a wave of cyan rings through the other rotors.
+- **Background:** a floor grid coming slowly nearer, lights running along its lines, a standing ring with a light going round it, black slabs; blue to violet with the run's depth.
+- **Different from the other two:** the low clock turns white, as amber belongs to the line.
+- **Learned:** colours under .03 are what reads as black glass here; the first version at .05 to .08 looked like grey steel. Lines crossing in one spot (cage, pyramid) look like a drawn web: fewer edges and shaded facets.
+- **Checked** in headless Chromium, not on a phone: `shot.cjs check` passes for all three themes; about 2 to 3 s of baking on the first open.
+
+**Next, session 4:** corrections across all three, then the verdict into README section 11 in its own docs PR, before any build. Start with "start session 4 of the Icebreaker look, round 2, on prototype/icebreaker-look".
