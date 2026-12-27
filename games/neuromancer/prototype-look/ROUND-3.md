@@ -2,7 +2,7 @@
 
 Throwaway, on `prototype/icebreaker-look` only. Round 2 (`ROUND-2.md`) made Foundry, Neon city and Black glass, all approved. The author wants more themes "to increase the chance for playability", and gave five ideas with two pictures each (2026-12-27). One theme per session, each judged before the next.
 
-**Status:** the ideas and pictures are the author's; the order and the two greens are approved (2026-12-27); names and the rest of the table are the agent's proposal, to be judged theme by theme. Biomech is built and approved (session 1). Synapse is built and approved (session 2). Coolant is built and approved (session 3). Plague is built and liked (session 4). A turn now takes 625 ms in every theme (end of this file). Sewer, the last, is built and waits for the author's verdict (session 5, end of this file).
+**Status:** the ideas and pictures are the author's; the order and the two greens are approved (2026-12-27); names and the rest of the table are the agent's proposal, to be judged theme by theme. Biomech is built and approved (session 1). Synapse is built and approved (session 2). Coolant is built and approved (session 3). Plague is built and liked (session 4). A turn now takes 625 ms in every theme (end of this file). Sewer, the last, is built; the author found its mushrooms and pipes stamped on, so Hollow, a second take, stands beside it and waits for a verdict (end of this file).
 
 ## The author's ideas, in their words, and what the pictures show
 The pictures are illustrative only: nothing is copied, and they are not in the repo (other people's work, some with stock watermarks).
@@ -188,7 +188,7 @@ After Plague the author found 375 ms too fast to enjoy the effects and 1000 ms t
 **Watch for:** threads easily look drawn, so few, thick, tapering and shaded; an even brick pattern behind the lines swallows them, so keep it dark and low; the low clock needs a colour that is neither green nor red.
 
 ## Session 5 as built (2026-12-27): Sewer
-**The author's verdict:** not given yet.
+**The author's verdict (2026-12-27):** the mushrooms "doesn't fit like this", they look "like stamped on top of the brick wall", and "the same is somehow for the pipes too". Sewer is kept as it is; a second take is a theme of its own (Hollow, below), and the author will then drop one or keep both.
 
 - **Files:** `theme-sewer.js`, `theme-sewer.css`, the id in `build.mjs`. The engine and the other seven themes are unchanged.
 - **Tiles:** dark, wet brick in two kinds (laid across, laid upright), with moss in the joints and puddles. The brick stays in place; the pipe on it turns.
@@ -202,4 +202,19 @@ After Plague the author found 375 ms too fast to enjoy the effects and 1000 ms t
 - **Learned:** thick threads that fork at a narrow angle read as twigs; thin ones that fork wide, with a faint film between them, read as fungus. A pale web drowns the resting pipe, so it is kept dimmer than the rust. Moss and rust from plain noise come out in square patches; bend the noise with more noise first (`wn`). A tear is only seen if the torn ends glow.
 - **Checked** in headless Chromium, not on a phone: `shot.cjs check sewer` passes; about 2 to 3 s of baking on the first open, up to about 6 s with several pages baking at once. A resting frame costs about 25 ms drawn in software, against 20 to 25 for Plague in the same runs; with four pipes turning it is 32 to 35, against 27 to 28. If it stutters on the author's phone, start with the vines (`ground`).
 
-**Next, after the verdict:** all five themes of round 3 are built. Then the choice of themes and the setting go into README section 11 in its own docs PR, before any build.
+## Session 5, second take (2026-12-27): Hollow
+**The author's verdict:** not given yet. **Asked for:** "make the tiles for the black ice like hollow with growing fungus inside, and some patches here and there", with three pictures (illustrative only, nothing copied, not in the repo): ghost fungus in layered fans, tan at the lip and glowing green between the gills, on gravel and on a tree; a flooded green hall with pillars and a round tunnel.
+
+- **Files:** `theme-hollow.js`, `theme-hollow.css` (id `hollow`), the id in `build.mjs`. The engine, Sewer and the other themes are unchanged.
+- **Tiles:** slabs of old brick or cast concrete. Pipe, broken-out bed, silt, moss, threads and fungus are one height map, lit together, so the pipe lies in the wall and not on it. Patches of ghost fungus grow in the free corners of about seven slabs in ten.
+- **Line:** the split of the pipe glows and lights its slab; the patches beside it light up from deep in the gills.
+- **Turning (625 ms, the same split as Sewer):** the whole slab is pulled up, threads at its edges stretch and tear, it turns over a hole lit green from below, and drops back.
+- **Black ICE:** a hole broken into the wall, with red-glowing fungus growing up inside. It swells over the edge as it arms and bursts out when it kills.
+- **Locked ICE:** the same fungus long dead, bleached and hard, over the four corners; it cracks while held and breaks off in four pieces.
+- **Start, finish:** a barred drain mouth set in the wall; a great clump in a hole of its own, asleep until the line lights it. When the grid cracks, every patch and thread wakes, outwards from it.
+- **Background:** a flooded hall of pillars with a round tunnel of light at its end, mist and drifting glints. The daylight goes from sea green over blue to violet with the run's depth; the water stays green.
+- **Agent's choices to judge:** black ICE glows red although the pictures are green, so it cannot be taken for the line; "CHIBA CITY" on the case; clock bar, valve wheels and letters as in Sewer.
+- **Learned:** what looks stamped on is a separate picture with its own shadow. Bake it into the same height map, sink it, and let moss and silt cross its edge. Fans that all point outwards make a flower; ghost fungus needs rows that all stand up, one before the other. Clumps added to the pillars and along the finished line looked like stickers again and were taken out.
+- **Checked** in headless Chromium, not on a phone: `shot.cjs check hollow` passes; about 5 to 6 s of baking on the first open, twice Sewer's, up to 14 s with several pages baking at once (most of it slabs in four lights, and the hall). A frame costs about the same as Sewer's; the runs varied too much to say more (25 to 43 ms at rest, 23 to 52 with four slabs turning, drawn in software).
+
+**Next, after the verdict:** drop Sewer or Hollow, or keep both. Then the choice of themes and the setting go into README section 11 in its own docs PR, before any build.
