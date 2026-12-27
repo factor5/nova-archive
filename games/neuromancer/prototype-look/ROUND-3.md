@@ -2,7 +2,7 @@
 
 Throwaway, on `prototype/icebreaker-look` only. Round 2 (`ROUND-2.md`) made Foundry, Neon city and Black glass, all approved. The author wants more themes "to increase the chance for playability", and gave five ideas with two pictures each (2026-12-27). One theme per session, each judged before the next.
 
-**Status:** the ideas and pictures are the author's; the order and the two greens are approved (2026-12-27); names and the rest of the table are the agent's proposal, to be judged theme by theme. Biomech is built and approved (session 1). Synapse is built and approved (session 2). Coolant is built and approved (session 3). Plague is built and waits for the author's verdict (session 4). Then Sewer.
+**Status:** the ideas and pictures are the author's; the order and the two greens are approved (2026-12-27); names and the rest of the table are the agent's proposal, to be judged theme by theme. Biomech is built and approved (session 1). Synapse is built and approved (session 2). Coolant is built and approved (session 3). Plague is built and liked (session 4). Open: the turn's length (end of this file). Then Sewer.
 
 ## The author's ideas, in their words, and what the pictures show
 The pictures are illustrative only: nothing is copied, and they are not in the repo (other people's work, some with stock watermarks).
@@ -149,7 +149,7 @@ Rules, grid size and place; a turn of 375 ms; the live line the brightest, unlit
 - The low clock needs a colour that is neither crimson nor mint.
 
 ## Session 4 as built (2026-12-27): Plague
-**The author's verdict:** not given yet.
+**The author's verdict (2026-12-27):** "i like it". No corrections were asked for but the speed of the turn, below.
 
 - **Files:** `theme-plague.js`, `theme-plague.css`, the id in `build.mjs`. The engine and the other six themes are unchanged.
 - **Cells:** see-through and stained violet, like a slide under a microscope, in two kinds: a double membrane, small bodies in clear plasma, a nucleus in a corner the vein leaves free. They stay in place; only the vein in them moves.
@@ -162,3 +162,6 @@ Rules, grid size and place; a turn of 375 ms; the live line the brightest, unlit
 - **Agent's choices to judge:** "KUANG MK 11" on the case (the virus program in the book), with two biohazard signs; the low clock is sulphur yellow; ICE breakers shown as pale viruses; the giant virus is red, though the brief kept crimson for the line, so it is kept dull; wells of culture beside the rows; lab letters.
 - **Learned:** light surfaces turn milky fast here, so the room's own light must be very low (`base` in `env`). An idle vein with an even colour reads as bone; it needs a dark hollow and pale walls. Long shadows of the spikes cut the giant's ball into stripes, so the ball and the spikes are lit apart. A thin seam across the capsule reads as a "no entry" sign; a broad band does not.
 - **Checked** in headless Chromium, not on a phone: `shot.cjs check plague` passes; about 2.5 to 3.5 s of baking on the first open, up to about 8 s with several pages baking at once. A resting frame costs 23 ms drawn in software, against 24 for Black glass and Coolant and 22 for Synapse in the same run; with four cells turning it is 30, against 38 for Coolant. If quick turns stutter on the author's phone, start with the neighbours' shiver (`shiver` in `live`).
+
+## Open: how long a turn takes (2026-12-27)
+The author, after Plague: "In The last 2-3 themes the turning was a bit too fast and the player cant appreciate the effects. The 375ms seems fast, but 1000ms is slow." The length had not changed: it is 375 ms in all seven themes, but Synapse, Coolant and Plague show more steps in that time. The switch now offers 375, 500, 625 and 750 ms (`ui.pace`; the live line's light slows down with it). The author picks one; then set it in each theme's `motion`, and decide whether the first four themes keep 375 ms.
