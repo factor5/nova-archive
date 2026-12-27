@@ -1,0 +1,11 @@
+/* Plague's frame: smoked violet glass with a lilac edge, like the lid of a culture dish; lab letters. */
+.th-plague{--f-ink:#0a0612;--f-text:#efe8ff;--f-mute:#a193c2;background:#0a0612 linear-gradient(180deg,#1c1230,#0e0819 40%,#07040d)}
+.th-plague .gbar{background:radial-gradient(ellipse 50% 110% at 26% 0,#5d4596,#0000),radial-gradient(ellipse 40% 90% at 100% 100%,#3a1c52,#0000),linear-gradient(180deg,#271a45,#140c26 52%,#0b0716);box-shadow:inset 0 1px 1px #c9b4ff70,inset 0 -8px 14px #050309,0 2px 12px #000}
+.th-plague .gbar::after{height:8px;bottom:-8px;border-radius:4px;background:linear-gradient(180deg,#1a1030,#b79cff 30%,#5b3fa6 52%,#28184c 74%,#8468cc 92%,#0a0612);opacity:.8}
+.th-plague .gtitle,.th-plague .gscore{font-family:ui-monospace,"SF Mono","Roboto Mono","DejaVu Sans Mono",monospace}
+.th-plague .gtitle{color:#f0e9ff;letter-spacing:.2em;font-weight:500;text-shadow:0 0 14px #9468ff}
+.th-plague .gbar .gbtn{color:#f6f0ff;border:0;border-radius:50%;background:radial-gradient(circle at 34% 24%,#d2bfff,#7a5cc0 22%,#33205e 58%,#170e2c 86%,#7355b8);box-shadow:inset 0 -4px 8px #0008,0 0 12px #7a4ce050,0 2px 6px #000}
+.th-plague .gframe{margin-top:12px;background:linear-gradient(150deg,#6d55a8,#1c1234 10%,#0d0819 38%,#33215c 62%,#0e081a 80%,#4d3a80);border-radius:28px;box-shadow:inset 0 1px 4px #cdb8ff90,inset 0 -3px 8px #000,0 0 0 1px #000}
+.th-plague .gstage{border-radius:21px;overflow:hidden;box-shadow:0 0 7px 2px #05030a}
+.th-plague .gc{width:22px;height:22px;border:0;border-radius:50%;background:radial-gradient(circle at 58% 44%,#c678ff 0,#6d2fa8 20%,#0000 28%),radial-gradient(circle at 36% 28%,#bfa8f2,#523a8c 36%,#1f1338 76%,#7d62bd);box-shadow:0 0 12px #8a5cff50,0 2px 6px #000}
+.th-plague .gc.tl,.th-plague .gc.bl{left:-4px}.th-plague .gc.tr,.th-plague .gc.br{right:-4px}.th-plague .gc.tl,.th-plague .gc.tr{top:-4px}.th-plague .gc.bl,.th-plague .gc.br{bottom:-4px}

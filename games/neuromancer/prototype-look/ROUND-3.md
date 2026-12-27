@@ -2,7 +2,7 @@
 
 Throwaway, on `prototype/icebreaker-look` only. Round 2 (`ROUND-2.md`) made Foundry, Neon city and Black glass, all approved. The author wants more themes "to increase the chance for playability", and gave five ideas with two pictures each (2026-12-27). One theme per session, each judged before the next.
 
-**Status:** the ideas and pictures are the author's; the order and the two greens are approved (2026-12-27); names and the rest of the table are the agent's proposal, to be judged theme by theme. Biomech is built and approved (session 1). Synapse is built and approved (session 2). Coolant is built and approved (session 3). Next is Plague (handover at the end of this file), then Sewer.
+**Status:** the ideas and pictures are the author's; the order and the two greens are approved (2026-12-27); names and the rest of the table are the agent's proposal, to be judged theme by theme. Biomech is built and approved (session 1). Synapse is built and approved (session 2). Coolant is built and approved (session 3). Plague is built and waits for the author's verdict (session 4). Then Sewer.
 
 ## The author's ideas, in their words, and what the pictures show
 The pictures are illustrative only: nothing is copied, and they are not in the repo (other people's work, some with stock watermarks).
@@ -147,3 +147,18 @@ Rules, grid size and place; a turn of 375 ms; the live line the brightest, unlit
 - Code in the background easily looks drawn, and must not be readable enough to distract: few signs, blurred and faint.
 - Swarming viruses: few and large enough for a tile about 47 px wide on a phone, from one baked picture. Four tiles turning is the dearest moment in Coolant (28 ms a frame), so count what is drawn for each busy tile.
 - The low clock needs a colour that is neither crimson nor mint.
+
+## Session 4 as built (2026-12-27): Plague
+**The author's verdict:** not given yet.
+
+- **Files:** `theme-plague.js`, `theme-plague.css`, the id in `build.mjs`. The engine and the other six themes are unchanged.
+- **Cells:** see-through and stained violet, like a slide under a microscope, in two kinds: a double membrane, small bodies in clear plasma, a nucleus in a corner the vein leaves free. They stay in place; only the vein in them moves.
+- **Line:** a hollow vein with pale walls; a swollen ring closes where two meet. Live, it is crimson with a hot pale core, viruses swim along it from the syringe to the nucleus, and the infected cell turns dark red, with its nucleus alight and buds on its wall.
+- **Turning (375 ms: 100 up, 185 round, 90 down):** the vein pinches off into beads, each bead becomes a glowing virus, they swarm round to the new sides, and join up as beads and then a vein; each end flares as it takes hold. One virus leaps into each neighbour, which flushes red and shivers for half a second. Black ICE is not infected.
+- **Locked ICE:** a hard, smooth capsule in two halves, a milky lid pushed over a clear cup along the diagonal. Held, light breaks through between them; then they fly apart.
+- **Black ICE:** a black hunter cell with eight arms that feel about, and a cold mint light in its three-lobed nucleus. Its glow, sparks and words are mint. It stretches as it arms and lashes out over its neighbours when it kills.
+- **Start, finish:** a syringe lying down, its needle in the first cell, its plunger moving; a nucleus with pores and its thread wound up inside, which the line sets alight. When the grid cracks, viruses burst from it and the plague takes every cell, outwards.
+- **Background:** dark plasma with drifting blood cells and a giant virus with club-shaped spikes, dull red until the core cracks; faint code, too blurred to read. The plasma goes from blue to violet with the run's depth.
+- **Agent's choices to judge:** "KUANG MK 11" on the case (the virus program in the book), with two biohazard signs; the low clock is sulphur yellow; ICE breakers shown as pale viruses; the giant virus is red, though the brief kept crimson for the line, so it is kept dull; wells of culture beside the rows; lab letters.
+- **Learned:** light surfaces turn milky fast here, so the room's own light must be very low (`base` in `env`). An idle vein with an even colour reads as bone; it needs a dark hollow and pale walls. Long shadows of the spikes cut the giant's ball into stripes, so the ball and the spikes are lit apart. A thin seam across the capsule reads as a "no entry" sign; a broad band does not.
+- **Checked** in headless Chromium, not on a phone: `shot.cjs check plague` passes; about 2.5 to 3.5 s of baking on the first open, up to about 8 s with several pages baking at once. A resting frame costs 23 ms drawn in software, against 24 for Black glass and Coolant and 22 for Synapse in the same run; with four cells turning it is 30, against 38 for Coolant. If quick turns stutter on the author's phone, start with the neighbours' shiver (`shiver` in `live`).
