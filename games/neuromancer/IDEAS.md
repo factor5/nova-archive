@@ -49,7 +49,7 @@ A proposal only; the author picks.
 | G (51 to 57), touch and keys | 57 not recommended; the rest not picked yet |
 | H (58 to 60), room on the screen | 60 not recommended; the rest not picked yet |
 | **Visual** | |
-| I (61 to 68), the look's direction | Decided 2026-12-27 (`README.md` section 11): 61 picked as nine themes and a setting, with 65 and 66; 62 to 64 dropped; 67 and 68 not recommended |
+| I (61 to 68), the look's direction | Decided 2026-12-27 (`README.md` section 11): 61 picked as themes and a setting (nine prototypes, eight to build), with 65 and 66; 144 and 146 postponed; 62 to 64 dropped; 67 and 68 not recommended |
 | J (69 to 79), lines and tiles | Not picked yet |
 | K (80 to 86), entry point and core | Not picked yet |
 | L (87 to 98), ICE and icebreakers | Not picked yet |
@@ -58,9 +58,9 @@ A proposal only; the author picks.
 | O (115 to 123), frame, menus and game over | Not picked yet |
 | P (124 to 130), screen-wide effects | Not picked yet |
 | **Sound** | |
-| Q (131 to 138), sound and vibration | Not picked yet |
+| Q (131 to 138), sound and vibration | Not picked yet; 145 (a set per theme) postponed |
 | **Technical** | |
-| R (139 to 143), under the hood | Not picked yet |
+| R (139 to 143), under the hood | Not picked yet; 147 postponed |
 
 ## Gameplay
 
@@ -150,9 +150,9 @@ Each would unlock later in a run, or belong to one system (35). One at a time, e
 They change only the look, never a rule. Danger is shown by shape and motion as well as colour. Glow and depth come from soft gradients painted once into textures, with no hard outlines or thin drawn strokes. Reduced motion applies to everything that moves: it stays still, or shows its end state. Anything over the whole screen is checked on the phone for its frame rate.
 
 ### I. The look's direction
-Decided on 2026-12-27 (`README.md` section 11), first in a Q&A and then over three rounds of prototypes: nine themes the player chooses from in the settings, instead of one style. Groups J to P are not picked one by one; where a theme already shows one of their ideas, the theme decides.
+Decided on 2026-12-27 (`README.md` section 11), first in a Q&A and then over three rounds of prototypes: themes the player chooses from in the settings, instead of one style (nine prototypes, of which eight will be built). Groups J to P are not picked one by one; where a theme already shows one of their ideas, the theme decides.
 
-61. **PICKED** (as nine themes) **L** **A new look:** soft glow on the lines, a pulse running to the core, richer ICE. The parent of groups I to P; its parts are the ideas below.
+61. **PICKED** (as themes) **L** **A new look:** soft glow on the lines, a pulse running to the core, richer ICE. The parent of groups I to P; its parts are the ideas below.
 65. **PICKED** **M** **Depth behind the grid.** Large soft shapes drift slowly far below, instead of plain black, and move a little as the grid changes.
 66. **PICKED** **M** **A colour for each stage.** The background's colours move a small step every grid, from cold blue to deep violet, so grid 10 does not look like grid 2. Lines and ICE keep their colours, and there is no red gold end, where black ICE would get lost.
 67. **NOT RECOMMENDED** **S** **More old-screen effects** (stronger scanlines, a curved screen, flicker). They look dated and make thin lines harder to read. Today's faint scanlines go as well, with the new look (decided 2026-12-27).
@@ -264,6 +264,10 @@ Sound effects only, no music.
 | 40. An ending where the two AIs merge (plot moment 5) | Spec Q&A, 2026-11-29 | Scope rule; the run is endless today | Next playtest (the first on Phaser) |
 | 38. Upgrades | Spec Q&A, 2026-11-29 | Scope rule | Next playtest (the first on Phaser) |
 | 41. Hand-made levels | Spec Q&A, 2026-11-29 | Scope rule; every grid is generated | Next playtest (the first on Phaser) |
+| 144. A simple story that leads from theme to theme: completing one reveals the next part of the story and the next theme, and revealed themes can then be chosen and replayed one by one. With a new opening theme as the default, and perhaps ten themes in all | Themes build Q&A, 2026-12-27 (the author's idea) | Needs its own Q&A (what completing a theme means in an endless run, the story, the opening theme); the themes come first | Once the author has played the built themes |
+| 145. Sound effects and vibration of its own for each theme | Themes build Q&A, 2026-12-27 | Looks first; the author decides them later, theme by theme | Once the author has played the built themes |
+| 146. The Sewer theme, or a new theme in its place | Themes build Q&A, 2026-12-27 | The author may replace it; its prototype stays on `prototype/icebreaker-look` | When 144 is decided |
+| 147. Keep a theme's pictures on the device (0.4 to 1.1 MB each), so later opens are quick | Themes build Q&A, 2026-12-27 | Making them behind the start screen may be enough | Next playtest (Foundry), if the wait on first open bothers the author |
 
 ## Dropped
 

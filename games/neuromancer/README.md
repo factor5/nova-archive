@@ -221,17 +221,17 @@ Three PRs:
 2. **The Phaser build** (built), merged straight in as the released game, with no side-by-side version. The author then plays it on the phone. Checked once before the merge: screenshots of both games on the same seed and taps, upright and on its side, look the same but for the smoothing, a pixel or so in where words sit, and where a line of the grid card wraps.
 3. **KAPLAY leaves the repo** (built 2026-12-27, on the author's word after the Phaser build). What went and what stayed is in [`../engine/README.md`](../engine/README.md), "One renderer, room for another".
 
-## 11. The new look: nine themes (ideas 61 to 68)
-**Status: the themes, the setting and the turn are decided by the author (2026-12-27), after three rounds of prototypes; nothing is built.** The build starts with its own Q&A (11.5). Until then sections 4.6 and 5 say how the game looks. Looks only: no rule changes.
+## 11. The new look: themes (ideas 61 to 68)
+**Status: decided by the author on 2026-12-27, first the looks (three rounds of prototypes, nine themes), then the build (11.5); nothing is built.** Eight of the nine themes will be built, one per pull request, Foundry first (11.6). Until then sections 4.6 and 5 say how the game looks. Looks only: no rule changes.
 
 The prototype and its notes are on the branch `prototype/icebreaker-look`, which is never merged: `games/neuromancer/prototype-look/ROUND-2.md` (the first three themes) and `ROUND-3.md` (the other six) hold the author's words, how each theme was made and what was learned. The build reads them first.
 
-### 11.1 From one style to nine themes
+### 11.1 From one style to several themes
 - The Q&A of 2026-12-27 planned one style, picked from three: light in the dark (62), inside the ice (63), a city of data (64). The author turned down 62 and 63 ("a bit childish, low detail, drawings") and found 64 "more promising but still drawn in low quality", with tiles loose "like a wooden domino".
 - Instead the author asked for the cyberpunk of the book ("electro, robo, machine, industrial"), tiles that turn like real parts, and **different themes the player can change in the settings**: first three, then more "to increase the chance for playability".
 
 ### 11.2 The nine themes
-Each theme has its own tiles, lines, ICE, entry point, core, frame, colours, background and effects. All nine stay.
+Each theme has its own tiles, lines, ICE, entry point, core, frame, colours, background and effects. The author kept all nine at the prototypes; at the build's Q&A Sewer was left out of the build (11.5).
 
 | Theme | World | Live line | How a tile turns | Locked ICE | Black ICE | Author's verdict |
 |---|---|---|---|---|---|---|
@@ -257,23 +257,67 @@ Each theme has its own tiles, lines, ICE, entry point, core, frame, colours, bac
 - **Soft gradients,** nothing that looks drawn. Today's scanlines go.
 
 ### 11.4 The theme setting
-- One of the game's own settings in the Settings panel (`../README.md` 4.8): **a choice of look only**, one of the nine themes. It changes no rule, so there is one best score for all themes.
+- One of the game's own settings in the Settings panel (`../README.md` 4.8): **a choice of look only**, one of the built themes. It changes no rule, so there is one best score for all themes.
+- **A 3×3 block of buttons** (a custom row), each with the theme's name and a strip of its colours, so every theme is in view and one tap away. Not a stepper with a picture like Long Tour's Ship: a true picture of a theme needs all its preparation (11.5). Eight themes leave the ninth place free; a tenth theme would need a small change to the block.
+- **Foundry is the default** for now; the author expects a new opening theme to take its place later (idea 144).
 - It follows the panel's rules: kept on the device, and a change takes effect from the next run.
 
-### 11.5 Open, for the build's Q&A
-Nothing here is decided.
+### 11.5 How it is built (the build's Q&A, 2026-12-27)
+**Drawing: Phaser only.** The prototype is a page of its own that paints with the browser's 2D canvas, without Phaser. Keeping that drawing and letting Phaser show the result was turned down: "Combining native canvas drawing with phaser just seem overcomplication to me. It is like using two drawing engines in the same time."
+- **Pictures made once:** a theme's plates, ICE and backgrounds are made in code when it loads and handed to Phaser as textures, as in Spice Run and Long Tour. This part of the prototype carries over almost unchanged.
+- **Everything that moves** (turns, light, sparks, ICE, the background's movement) is drawn by Phaser and rewritten for each theme. Some effects will not match the prototype exactly, and a few of its colour-blending tricks need another way. Each theme is compared with the prototype side by side, and the author's phone playtest decides.
+- **One shared base inside this package** handles the turning, the path of the light, the sparks and the timing of each moment. A theme only supplies its pictures and says what happens at each moment. It never touches the rules, and themes can be added, removed and reordered without touching one another.
 
-1. **Preparation time on first open.** The themes' pictures are made in code when a theme is first shown: about 2 to 6 s each in headless Chromium, more with several pages at once, and not measured on a phone. Make them ahead, keep them on the device, or show a loading bar?
-2. **The default theme,** for a player who has never chosen.
-3. **Sounds per theme:** a set for each, or today's sounds (section 9) for all? The prototype has no sound.
-4. **Does the core wait for the light?** In the prototype the core cracks only once the light has run the whole line to it, and the rules' 0.5 s starts then; today the 0.5 s starts at once. The poison is stopped meanwhile either way, but waiting makes each grid's end longer.
+**Preparation time.** A theme's pictures are made while the start screen shows. If the player taps Start sooner, a short loading bar shows and the clock waits. What depends on the grid's size is made behind the grid card. Measured on the prototype in headless Chromium, one page at a time, not on a phone: 1.3 s (Coolant) to 5.2 s (Hollow) on the first open, 0.3 to 0.5 s when the grid grows.
 
-Also found while writing this section:
+**Timing of the moments**
+- **The core waits for the light:** it cracks only once the light has run the whole line to it, and the rules' 0.5 s starts then. The poison is stopped meanwhile. At the prototype's 9 tiles a second, a line of 12 tiles adds about 1.3 s.
+- **Burned by black ICE:** the rules end the run at the tap, but the game-over screen waits until the tile has landed and the black ICE has struck (roughly 1 to 2 s), so the theme's strike is seen.
 
-5. **Book names on the case.** Eight prototypes carry a name from the book as decoration: "CHIBA" (Neon city), "TESSIER-ASHPOOL" (Black glass), "WINTERMUTE" (Biomech), "SIMSTIM" (Synapse), "ONO-SENDAI" (Coolant), "KUANG MK 11" (Plague), "NINSEI" (Sewer) and "CHIBA CITY" (Hollow). The main spec allows no character names and wants generic terms for places (`../README.md` 5.2).
-6. **Nine choices in the Settings panel,** which must fit an upright phone without scrolling: text buttons, or a custom row such as Long Tour's Ship?
-7. **Today's look:** does it go, or stay as a tenth choice?
+**Sound and vibration:** today's (section 9) for every theme, with the click at the tap ("simple now"). "Sound effects and vibration will be decided later for each theme" (idea 145).
 
-To check on the phone at the build: that quick turns run smoothly in every theme, and that four quick taps, which take 1.3 to 1.8 s to settle, do not cost the player the clock on a late grid.
+**Frame, panels and grid card** follow the theme's colours and letters, so the whole screen belongs together.
 
-The build's steps and tests are asked in the same Q&A. The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked one by one here; where a theme already shows one, the theme decides.
+**Words on the case.** Our own words replace the book names of the prototypes (`../README.md` 5.2). Foundry keeps "DANGER HIGH VOLTAGE".
+
+| Theme | Words |
+|---|---|
+| Neon city | NEON ROW |
+| Black glass | BLACK VAULT |
+| Biomech | HOST BODY |
+| Synapse | DEEP SIGNAL |
+| Coolant | SUBZERO |
+| Plague | STRAIN 11 |
+| Hollow | UNDERCITY |
+
+**What goes, what waits**
+- **Today's look goes** when Foundry arrives; it is not kept as a choice.
+- **Sewer is left out:** the author may replace it with a new theme. It stays on the prototype branch (idea 146).
+- **The story that leads from theme to theme,** with themes unlocked on the way, waits for its own Q&A (idea 144). Until then every built theme can be chosen from the start, and no unlocking code is written.
+
+**Tests** (none for looks, colours or durations)
+- **Node:** after any quick taps, the drawn tile ends up pointing the way the rules say.
+- **Browser:**
+  - every theme opens and plays without errors;
+  - Foundry is the default;
+  - a chosen theme is kept and starts with the next run;
+  - starting early shows the loading bar with the clock stopped;
+  - the core waits for the light;
+  - the game-over screen waits for the black ICE strike;
+  - Settings fits an upright phone.
+
+### 11.6 Build plan
+Each step is one pull request with the tests that belong to it, and the author plays it on the phone after the merge, before the next one.
+
+1. **The shared base and Foundry,** which replaces today's look for everyone at once, with no playtest switch: the loading bar, the 625 ms turn, the core waiting for the light and the held-back game-over screen. No Theme row yet, as there is only one theme. If it runs badly on the phone, it is fixed or the pull request reverted before other themes follow.
+2. **Neon city and the Theme row** in Settings.
+3. **Black glass.**
+4. **Biomech.**
+5. **Synapse.**
+6. **Coolant.**
+7. **Plague.**
+8. **Hollow.**
+
+To check on the phone, from step 1 on: that quick turns run smoothly, that the wait on first open does not bother, and that four quick taps, which take 1.3 to 1.8 s to settle, do not cost the player the clock on a late grid.
+
+The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked one by one here; where a theme already shows one, the theme decides.
