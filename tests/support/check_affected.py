@@ -23,7 +23,7 @@ CASES = [
     (['games/dune/game.js', 'index.html'], (), EVERY),                                                 # index.html really changed
     (['games/neuromancer/game.js'], (), 'NONE'),                                                       # a game with no project here
     (['games/catalog.js'], (), 'app tests/features/01-library-browsing.feature'),
-    (['tests/fixtures/games/test-kaplay/game.js'], (), 'shell'), (['tests/fixtures/games/README.md'], (), 'NONE'),
+    (['tests/fixtures/games/test-beta/game.js'], (), 'shell'), (['tests/fixtures/games/README.md'], (), 'NONE'),
     (['games/engine/shell.js'], (), GAMES), (['js/games.js', 'games/dune/game.js'], (), GAMES), (['tests/steps/games.js'], (), GAMES),
     (['tests/features/08-themes.feature'], (), 'app tests/features/08-themes.feature'),
     (['tests/features/13-games.feature'], (), 'shell'),

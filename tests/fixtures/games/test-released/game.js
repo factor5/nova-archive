@@ -1,4 +1,4 @@
-/* Test game on Phaser for the shell scenarios (tests/fixtures/games/README.md): never shipped. A line of text, a tap adds a point
+/* The released test game for the shell scenarios (tests/fixtures/games/README.md): never shipped. A line of text, a tap adds a point
    (sound and vibration "point"), the key X ends the run. Implements the engine contract (games/engine/README.md); imports nothing. */
 export default function start(game,{Phaser,fit,canvas,audio,onScore,onGameOver}){
   let t=0,score=0,playing=false;

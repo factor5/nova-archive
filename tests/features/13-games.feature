@@ -5,8 +5,8 @@ Feature: Book games: the shared game shell
 
   Games are hidden behind "Show games (beta)" on the About page until they are approved.
   These scenarios cover the shell every game shares. They play no real game: they play two test games
-  (tests/fixtures/games/), served with a catalog that lists only them: a beta one on KAPLAY and a released one on Phaser,
-  each on a book that has no real game. So a broken game cannot fail the shell, and the shell is checked on both renderers.
+  (tests/fixtures/games/), served with a catalog that lists only them: a beta one and a released one,
+  each on a book that has no real game. So a broken game cannot fail the shell.
   Game-specific scenarios, and each game's proof that it still launches, live with each game, in games/<slug>/tests/.
   Tests start every run with a fixed seed and may speed the game up (test hook window.__gameTest).
 
@@ -336,14 +336,3 @@ Feature: Book games: the shared game shell
   Scenario: A released game shows without the beta switch
     When I open the book page of the released test game
     Then the book page shows the released test game with a Play button
-
-  @GM-92
-  Scenario: Text in the game draws again after leaving a game and playing again
-    KAPLAY caches its font texture between games; drawn from the last game's dead texture, all canvas text showed as black blocks.
-    Given I am playing the beta test game from its book page
-    When I tap the game button "← Book"
-    Then the game screen is closed
-    When I tap Play
-    And I tap the game button "Start"
-    Then the game is running
-    And the game's text is drawn from a texture of the running game

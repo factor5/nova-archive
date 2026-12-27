@@ -151,6 +151,12 @@ for d in PKGS:
     marked = {st.get('id') for st in g.get('settings', []) if st.get('row') == 'custom'}
     for i in sorted(marked - set(got)): ok(False, 'DI-23 %s: the setting %s is marked "row": "custom" but game.js has no rows.%s' % (name, i, i))
     for i in sorted(set(got) - marked): ok(False, 'DI-23 %s: game.js has rows.%s but no setting %s is marked "row": "custom"' % (name, i, i))
+# DI-24 every game names its renderer: no default, so a missing or misspelt one fails here and not on the phone
+# (games/engine/README.md, One renderer, room for another). The names are the keys of RENDERERS in games/engine/shell.js.
+RENDERERS = ('phaser',)
+for d in glob.glob(P('games','*','game.json')) + glob.glob(P('tests','fixtures','games','*','game.json')):
+    g = json.load(open(d, encoding='utf-8'))
+    ok(g.get('renderer') in RENDERERS, 'DI-24 %s: renderer is %r, must be one of: %s' % (os.path.relpath(d, R), g.get('renderer'), ', '.join(RENDERERS)))
 for f in glob.glob(P('**','*'), recursive=True):
     if os.path.isfile(f) and '.git' not in f and 'node_modules' not in f and not f.endswith('check_repo.py') and f.endswith(('.js','.json','.html','.py','.md','.webmanifest')):
         t = open(f, errors='ignore').read()

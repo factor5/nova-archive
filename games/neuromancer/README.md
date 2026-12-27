@@ -177,9 +177,9 @@ Sound effects only, made in code on the engine's audio service. Levels are first
 | Out of time | Long falling tone | Long buzz |
 
 ## 10. Architecture (the move to Phaser)
-**Status: decided in a Q&A with the author on 2026-12-26. The simulation and the Phaser build are built (10.8, steps 1 and 2); the author plays it on the phone next, and KAPLAY leaves the repo after that (step 3).**
+**Status: decided in a Q&A with the author on 2026-12-26, and built: all three steps (10.8) are done.**
 
-Icebreaker moves to Phaser 4 in the three layers of the other games ([ADR 0001](../../docs/adr/0001-phaser-and-three-layers.md); the precedents are [`../forever-war/README.md`](../forever-war/README.md) section 10 and [`../dune/README.md`](../dune/README.md) section 12). It was the last game on KAPLAY, so KAPLAY leaves the repo afterwards (10.8).
+Icebreaker moves to Phaser 4 in the three layers of the other games ([ADR 0001](../../docs/adr/0001-phaser-and-three-layers.md); the precedents are [`../forever-war/README.md`](../forever-war/README.md) section 10 and [`../dune/README.md`](../dune/README.md) section 12). It was the last game on KAPLAY, so KAPLAY left the repo afterwards (10.8).
 
 ### 10.1 Scope
 - **Port only:** rules, tuning, text, sounds and look stay as they are (sections 2 to 9); small differences in how the renderer smooths lines are fine. A new look and other ideas wait in `POSTPONED.md`.
@@ -219,4 +219,4 @@ The canvas's own pointer events with pointer capture, in CSS pixels; Phaser inpu
 Three PRs:
 1. **The simulation** (built) with its Node tests, including the ones from GM-36 and GM-37. Checked once before the merge: 400 scripted runs played on both gave the same tiles, live line, clock, icebreakers, card lines and sound moments on every tick, with the old game's times counted in whole ticks too (its own rounding makes some moments one tick, 1/60 s, late).
 2. **The Phaser build** (built), merged straight in as the released game, with no side-by-side version. The author then plays it on the phone. Checked once before the merge: screenshots of both games on the same seed and taps, upright and on its side, look the same but for the smoothing, a pixel or so in where words sit, and where a line of the grid card wraps.
-3. **KAPLAY leaves the repo, only after the author has played the Phaser version and is happy with it:** until then, going back means reverting one PR. What goes and what stays is in [`../engine/README.md`](../engine/README.md), "One renderer, room for another".
+3. **KAPLAY leaves the repo** (built 2026-12-27, on the author's word after the Phaser build). What went and what stayed is in [`../engine/README.md`](../engine/README.md), "One renderer, room for another".
