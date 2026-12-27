@@ -2,7 +2,7 @@
 
 Throwaway, on `prototype/icebreaker-look` only. Round 2 (`ROUND-2.md`) made Foundry, Neon city and Black glass, all approved. The author wants more themes "to increase the chance for playability", and gave five ideas with two pictures each (2026-12-27). One theme per session, each judged before the next.
 
-**Status:** the ideas and pictures are the author's; the order and the two greens are approved (2026-12-27); names and the rest of the table are the agent's proposal, to be judged theme by theme. Biomech is built and approved (session 1). Synapse is built and approved (session 2). Coolant is built and waits for the author's verdict (session 3, at the end of this file). After it: Plague, then Sewer.
+**Status:** the ideas and pictures are the author's; the order and the two greens are approved (2026-12-27); names and the rest of the table are the agent's proposal, to be judged theme by theme. Biomech is built and approved (session 1). Synapse is built and approved (session 2). Coolant is built and approved (session 3). Next is Plague (handover at the end of this file), then Sewer.
 
 ## The author's ideas, in their words, and what the pictures show
 The pictures are illustrative only: nothing is copied, and they are not in the repo (other people's work, some with stock watermarks).
@@ -111,7 +111,7 @@ Rules, grid size and place; a turn of 375 ms; the live line the brightest, unlit
 **Watch for:** black on black reads only by reflections (few strong lights in `env`, colours under .03); added light goes white fast; Synapse's layered background made its resting frame the dearest so far, so put still layers into one picture.
 
 ## Session 3 as built (2026-12-27): Coolant
-**The author's verdict:** not given yet.
+**The author's verdict (2026-12-27):** "approved". No corrections were asked for, and nothing was said about the agent's choices below one by one, nor about smoothness on the phone.
 
 - **Files:** `theme-coolant.js`, `theme-coolant.css`, the id in `build.mjs`. The engine and the other five themes are unchanged.
 - **Tanks:** black chrome rims with a coil on the floor under dark liquid, in two kinds (a spiral, a radiator). They stay in place; only the hose in them moves.
@@ -124,3 +124,26 @@ Rules, grid size and place; a turn of 375 ms; the live line the brightest, unlit
 - **Agent's choices to judge:** "ONO-SENDAI" on the case; the low clock is amber, as nothing else in this theme is; ICE breakers shown as drops.
 - **Learned:** hard height steps in a background look drawn: bake it, then soften it by 4. Ripples are cheap as one lit picture seen through a round gradient (`sweep` in `ground`). Ice needs a ridge along each crystal; flat tops look like leaves or card.
 - **Checked** in headless Chromium, not on a phone: `shot.cjs check coolant` passes; about 1.5 to 2 s of baking on the first open, up to about 5 s with several pages baking at once. A resting frame costs 17 ms drawn in software, against 15 for Black glass and 20 for Synapse in the same run; with four hoses turning it is 28, against 17 and 26. If quick turns stutter on the author's phone, draw fewer bubbles in `sunk`.
+
+## Handover to session 4: Plague
+**Task:** `theme-plague.js` and `theme-plague.css` (id `plague`, name "Plague"), from column 3 of the proposal, added to the ids in `build.mjs`. Start with "start session 4 of the Icebreaker look, round 3, on prototype/icebreaker-look"; no PR. Then screenshots and the page to the author, the verdict into this file, commit, push.
+
+**Read:** this file, `ROUND-2.md`, `engine.js`, `theme-synapse.js` (soft cells, and a turn drawn inside the theme from baked shapes). `theme-coolant.js` for the ripples in the background (`sweep` in `ground`) and the liquid that fills the line (`filling`).
+
+**The author's words:** "virus, rotation like mini glowing viruses shifting and infecting nearest cells, spreading the plague". So the line breaks into small glowing viruses that swarm to the new sides and join up again, while the neighbours shiver. 375 ms in all. It is a look only: it never changes a neighbour or the rules, and it must be clear which way the tile points when it settles.
+
+**Colours (the author's decision 1 above):** the line is the crimson infection. Black ICE is the immune system: a hunter cell, black with cold mint-white light, not red. Its glow, its sparks and its words in `hud` ("BLACK ICE ARMING", "BURNED BY BLACK ICE") follow that colour; every theme so far has them red, so do not copy them over.
+
+**Must differ from the others:**
+- Synapse also has soft dark cells, with an orange line. Plague's are living, see-through cells in a dish, each with a nucleus; the line is a vein through them, with no nerves, yarn or web.
+- Biomech is the other organic one, bone and yellow-green. No ribs or plates here.
+- Locked ICE is a hard capsule. Taken already: a frozen sheath (Synapse), corner crystals (Coolant), a cage (Black glass), a block (Neon city), bone shells (Biomech), a clamp (Foundry).
+- Black ICE must be told from locked ICE at a glance by shape as well, as both may be pale: a dark body with reaching arms against a smooth closed capsule.
+- Start a syringe, finish the nucleus. Coolant's start is a glass barrel with a piston, so make the syringe clearly its own: lying down, with a needle into the first cell.
+- Background: dark plasma with cells drifting and faint code, blue to violet with the run's depth, so the crimson stays the line's.
+
+**Watch for:**
+- Crimson is darker to the eye than orange, magenta or white-blue, and the line must still be the brightest thing: a hot pale core, and cells kept dark. Added red light turns pink on pale or blue parts; lay a dark red picture first (`P.dusk` in Synapse).
+- Code in the background easily looks drawn, and must not be readable enough to distract: few signs, blurred and faint.
+- Swarming viruses: few and large enough for a tile about 47 px wide on a phone, from one baked picture. Four tiles turning is the dearest moment in Coolant (28 ms a frame), so count what is drawn for each busy tile.
+- The low clock needs a colour that is neither crimson nor mint.
