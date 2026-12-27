@@ -1,0 +1,275 @@
+# Icebreaker: ideas
+
+Every idea for Icebreaker, built or not, in one place: the ideas the agent drafted on 2026-12-27, after the author asked to have the game "modernized visually and as a gameplay" now that it is on Phaser, and the ideas put off in Q&As (until then in `POSTPONED.md`). Ideas sit in parent groups (gameplay, controls, visual, sound, technical), then in lettered groups. The numbers stay fixed, so the author can pick ideas by number; a new idea takes the next free number.
+
+## How this list works
+- **DONE:** built. `README.md` says how it works now.
+- **PICKED:** the author has decided to build it; its section of `README.md` says how, and it is built in its own PR.
+- **POSTPONED:** the author put it off rather than dropped it. It waits in the **Postponed** table below with where it came from, why it waits and its **return trigger**: *Next playtest* (looked at after any playtest) or *When <decision> is made*. When a trigger comes, the agent lists the ideas waiting on it and the author decides for each: keep waiting, drop it, or start on it now. Nothing leaves the table without the author's answer, and nothing on it is built without one (`../README.md`, "Postponed ideas"). Any option turned down "for later" in a Q&A or a wayfinder ticket is added here in the same commit.
+- **NOT RECOMMENDED:** the agent advises against it; kept so it is not proposed again.
+- **Unmarked:** not picked yet.
+- **Dropped:** moves to the **Dropped** table with the date and the author's reason; never deleted.
+- Every idea the author picks goes through a spec Q&A first, then its own build PR with a phone playtest and a row in the playtest log (`../README.md`, "No code before decisions"). A visual group gets a prototype of a few styles to pick from first.
+- The main spec limits still apply: runs of 2 to 5 minutes, sound effects only, new text drawn from an approved plot moment and approved by the author (`README.md` section 2), no names from the book, nothing taken from the 1988 video game.
+- Size is the agent's rough guess: **S** small, **M** medium, **L** large.
+
+## What the game is like today
+Read from the code, from screenshots at phone size, and from 2,000 generated grids of each size and stage (2026-12-27). These are facts about the rules and the picture; how it feels is for the author to say.
+
+- **Icebreakers are never needed.** A locked tile on the built route is always locked the right way round, and more than half of the locked tiles are not on that route at all. Every grid can be cracked without breaking a lock.
+- **Creeping ICE never blocks the built route.** It only locks tiles that route does not use, so the last ICE to unlock does little harm, and even hints at where the route is not.
+- **Black ICE is often out of the way.** On grids 5 to 8 it is not beside the built route in more than 4 grids out of 10.
+- **The game stops growing at grid 13.** Size stops at grid 7, locked ICE at grid 12 and black ICE at grid 13; after that every grid is of the same kind.
+- **Fast play is not rewarded.** The clock holds 99 s at most, so a quick player's bonus is mostly thrown away (the card can say "+3 s" instead of "+18 s"), and the score counts only cores.
+- **Every grid asks the same question:** one entry, one core, any line that joins them. A 6×6 grid takes about 21 taps on its route.
+- **The picture is flat.** Every line is the same bright cyan whether it matters or not, tiles are thin-edged boxes, and black ICE is a red square with a cross.
+- **The screen is mostly empty.** Upright, the grid takes about a third of the play area's height, and the cells are smallest exactly when the grids get hard.
+- **The title is cut off** on a phone while playing ("ICEBREA…").
+
+## Where the agent would start
+A proposal only; the author picks.
+
+1. **Make the ICE matter** (1, 2, 4, with 30 and 48): small rule changes that give icebreakers, locks and creeping ICE a real job. The biggest gain for the least work.
+2. **The new look's direction** (group I), as a prototype of three styles on one real grid, then the lines and tiles (J), the core (K) and the ICE (L) in the picked style.
+3. **A reason to take risks** (19, 26 to 28): something to be greedy about on each grid, and a score that shows good play.
+4. **A run with a shape** (35, 36, 38): systems, a choice of target and programs. The largest step, best decided after the first three have been played.
+
+## Status
+
+| Group | Status |
+|---|---|
+| **Gameplay** | |
+| A (1 to 7), making the ICE matter | Not picked yet |
+| B (8 to 18), new ICE and new tiles | Not picked yet |
+| C (19 to 24), goals within a grid | Not picked yet |
+| D (25 to 34), clock, risk and score | Not picked yet |
+| E (35 to 44), the shape of a run | 38, 40 and 41 postponed; the rest not picked yet |
+| F (45 to 50), help and learning | 45 postponed; the rest not picked yet |
+| **Controls** | |
+| G (51 to 57), touch and keys | 57 not recommended; the rest not picked yet |
+| H (58 to 60), room on the screen | 60 not recommended; the rest not picked yet |
+| **Visual** | |
+| I (61 to 68), the look's direction | 61 postponed, asked for again 2026-12-27 (see Postponed); 67 and 68 not recommended; the rest not picked yet |
+| J (69 to 79), lines and tiles | Not picked yet |
+| K (80 to 86), entry point and core | Not picked yet |
+| L (87 to 98), ICE and icebreakers | Not picked yet |
+| M (99 to 107), the poison and the HUD | Not picked yet |
+| N (108 to 114), the grid card and the way to the next grid | Not picked yet |
+| O (115 to 123), frame, menus and game over | Not picked yet |
+| P (124 to 130), screen-wide effects | Not picked yet |
+| **Sound** | |
+| Q (131 to 138), sound and vibration | Not picked yet |
+| **Technical** | |
+| R (139 to 143), under the hood | Not picked yet |
+
+## Gameplay
+
+### A. Making the ICE matter
+The ICE that is already in the game, given a real job. Each keeps the rule that a grid can always be cracked, but "always" may now cost something.
+
+1. **M** **Locks that are in the way.** Some locked tiles on the route are locked the wrong way round, so you must spend an icebreaker or find a way round. A grid never needs more icebreakers than you hold, or else has a second route without them.
+2. **M** **Creeping ICE that can hurt you.** Frost starts to grow on a tile and takes a few seconds to lock it; turning the tile in that time shakes it off. It may pick any tile, also one you need, because you can always answer it.
+3. **M** **Creeping ICE that spreads.** It grows from a locked tile to the ones beside it instead of appearing anywhere, so you can see where it is going, and breaking its source stops it.
+4. **S** **Icebreakers break black ICE too.** Press and hold a black ICE cell to turn it into an ordinary tile. A real choice: spend it here, or go round.
+5. **M** **The slow icebreaker** (plot moment 3). You plant it on a tile and go on working while it eats outward, dissolving the ICE beside it one cell at a time over several seconds. Planting it early and in the right place is the skill.
+6. **S** **Icebreakers worth keeping.** Each one still held when a core cracks pays a little time or score, so using one always costs something.
+7. **S** **Icebreakers you earn.** Given for a quick or clean crack, or picked up on the grid (19), instead of one every 5 cores.
+
+### B. New ICE and new tiles
+Each would unlock later in a run, or belong to one system (35). One at a time, each with its own playtest.
+
+8. **M** **The trace.** Once your line is live a few tiles deep, a hunter starts from the entry point and runs along it towards your line's end. Reach the core first, or turn a tile behind you to cut it off. Pressure that comes from your own line.
+9. **M** **Sleeping black ICE.** Harmless until your live line passes beside it; then it arms, and you have a moment to finish or move away.
+10. **M** **Walking black ICE.** It moves one cell every few seconds, showing where it will step next.
+11. **S** **One-way tiles.** An arrow on the line: the signal passes in one direction only.
+12. **M** **Crossing tiles.** Two lines that pass over each other without touching, so a route can cross itself.
+13. **S** **Linked tiles.** Two tiles with the same mark turn together.
+14. **S** **Brittle tiles.** Each turn cracks them a little; after three turns they stick where they are. Think before you tap.
+15. **S** **Dark tiles.** Their line stays hidden until your live line is next to them, or until you turn them once.
+16. **S** **Restless tiles.** They turn by themselves every few seconds, on a steady beat you can learn.
+17. **M** **Gates and keys.** A closed gate opens once your live line touches its key somewhere else on the grid, so a branch is needed as well as a route.
+18. **M** **A false core.** Two cores show and one is a decoy that costs time; a small difference in how it moves gives it away.
+
+### C. Goals within a grid
+19. **M** **Data shards.** One or two tiles hold something extra (score, time, an icebreaker), off the shortest way. Take the detour or crack the core now? The simplest way to make every grid a decision.
+20. **M** **Two cores,** both joined to one entry with a branching line.
+21. **M** **Two entry points** in two colours, each with its own core, and lines that must not touch.
+22. **S** **Light the whole grid.** A large bonus if every tile is live when the core cracks. Rare, and only for those who want it.
+23. **M** **Choose your core.** A near one that pays little, and a guarded one that pays well, on the same grid.
+24. **L** **Layers.** A cracked core opens a deeper grid inside it: the line you built stays and leads into the next one, and only the last layer counts as a core.
+
+### D. Clock, risk and score
+25. **M** **A score beyond cores.** Points for each core by its size and ICE, plus the bonuses below, with cores still shown. It would start the best score again.
+26. **S** **Clean crack.** A bonus for cracking a grid in few taps, shown on the card ("clean").
+27. **S** **Streaks.** Cores cracked quickly one after another raise a multiplier; a slow grid lets it drop.
+28. **S** **No time thrown away.** Time over the 99 s limit turns into score, or fills a new icebreaker.
+29. **S** **A bonus that shrinks** a little with every grid, so a good run still ends (the lever named in `README.md` section 6).
+30. **S** **Keep growing after grid 13:** more ICE, new pairs of ICE types, or quicker creeping, instead of the same kind of grid for ever.
+31. **S** **Black ICE that wounds first.** The first touch burns away an icebreaker or a good part of the clock; only touching it with nothing left ends the run. Perhaps on Easy only (44).
+32. **M** **Jack out.** Every few grids you may leave with what you have, or go on for a higher multiplier and risk losing part of it. Changes what losing means.
+33. **S** **Buy with blood.** Give up 15 s of the clock for one icebreaker, any time.
+34. **S** **Fast poison, slow poison.** The clock runs faster while your line is live and near black ICE, or slower for a moment after each clean crack.
+
+### E. The shape of a run
+35. **L** **Systems.** A run moves through systems of 4 or 5 grids: a small one, a corporation, a bank, the orbital home. Each has its own colour, one ICE type it is known for, and a harder last grid.
+36. **M** **Choose the next target.** The grid card offers two grids: an easy one and a guarded one that pays more, each with small signs of its ICE.
+37. **M** **A guardian grid** at the end of each system: a larger core with its own rule, such as two locks that must both be live, or ICE that answers every few taps.
+38. **POSTPONED** **L** **Upgrades.** After a system, pick one of three programs for the rest of the run (39).
+39. **M** **What the programs could do:** turn tiles both ways; two seconds more before creeping ICE locks; see the next grid's ICE; the first black ICE touch forgiven; one tile already right on every grid; a larger clock; shards worth double. Comes with 38.
+40. **POSTPONED** **L** **An ending where the two AIs merge** (plot moment 5). After the last system, one final grid with two networks to join into one. Then the run is won, or goes on without an end.
+41. **POSTPONED** **L** **Hand-made grids.** A few set pieces, best used as guardian grids (37) or as an ICE type's first grid (48).
+42. **M** **Grid of the day.** One seed for everyone per date, with its own best score kept on the device.
+43. **S** **No clock.** A quiet way to play: black ICE still ends the run, but the poison waits. Its own best score, or none.
+44. **M** **Easy, Normal and Hard,** through the shared setting (`../README.md` 4.8): clock, ICE and how long black ICE arms.
+
+### F. Help and learning
+45. **POSTPONED** **M** **A hint helper** (plot moment 2): the recorded mind of the dead hacker. Ask it and one tile on the route turns itself right, at the price of time or an icebreaker.
+46. **S** **Show the way at the end.** At game over, the route you were missing glows on the last grid, with your own line beside it.
+47. **S** **Show what burned you.** When black ICE ends the run, hold the picture for a second with the touching tile and the ICE lit, before the panel comes.
+48. **S** **New ICE arrives alone.** The first grid with a new type is a little easier and built round it, so you learn it by meeting it.
+49. **S** **The black ICE tip in the game's own words.** It says the cell is "about to go live", but live is the word for your line; black ICE is "armed" ([`GLOSSARY.md`](GLOSSARY.md)).
+50. **S** **A How to play panel** with small pictures of each ICE type, and a shorter start screen (the engine's hook, built for Spice Run).
+
+## Controls
+
+### G. Touch and keys
+51. **S** **Turn the other way.** A short swipe across a tile turns it that way, so three taps become one swipe. Taps work as before.
+52. **S** **Tap the side.** Another way to do 51: the left half of a tile turns it left, the right half turns it right. Easy to get wrong on small cells.
+53. **S** **Taps while holding.** Other tiles can be turned with a second finger while one is held; today those taps are ignored.
+54. **S** **A more forgiving tap.** A tap just outside the grid's edge counts for the nearest tile.
+55. **S** **The hold you can see.** The ring that fills while you hold is drawn larger than the finger; today's thin bar is under it.
+56. **S** **Keys on a computer.** Arrows move a marker, Space turns, holding Space breaks a lock.
+57. **NOT RECOMMENDED** **L** **Draw the line with a finger,** the tiles turning to follow it. It takes away the puzzle: what is left is only seeing the way.
+
+### H. Room on the screen
+58. **M** **Tall grids.** Upright, grids grow in height rather than width (5×6, 5×7, 5×8), so they use the empty room and the cells stay as large as on a 5×5 grid. On its side the same grid lies down.
+59. **S** **Bigger tiles on small grids.** 4×4 grids may use larger cells than today's limit of 76 px where the screen has the room.
+60. **NOT RECOMMENDED** **M** **Larger grids with zoom or scrolling.** Moving the view costs time against the clock, and a drag would be mistaken for a tap.
+
+## Visual
+They change only the look, never a rule. Danger is shown by shape and motion as well as colour. Glow and depth come from soft gradients painted once into textures, with no hard outlines or thin drawn strokes. Reduced motion applies to everything that moves: it stays still, or shows its end state. Anything over the whole screen is checked on the phone for its frame rate.
+
+### I. The look's direction
+Pick one of 62 to 64 from a prototype first; every group below then follows it.
+
+61. **POSTPONED** **L** **A new look:** soft glow on the lines, a pulse running to the core, richer ICE. The parent of groups I to P; its parts are the ideas below.
+62. **L** **Style A, light in the dark.** Lines are tubes of soft light on near-black glass, and the light spills onto the tiles round them. The closest to today, and the easiest to read.
+63. **L** **Style B, inside the ice.** The whole grid sits in a block of cold, clear ice: pale blue depth, frost at the edges, your line a warm glow melting its way through. The furthest from the usual neon.
+64. **L** **Style C, a city of data.** Tiles are low blocks of light seen from straight above, with soft shadows, lanes between them and a far-off glow under everything.
+65. **M** **Depth behind the grid.** Large soft shapes drift slowly far below, instead of plain black, and move a little as the grid changes.
+66. **M** **A colour for each stage.** The palette moves as the run goes deeper, from cold blue to violet to a hot, dangerous red gold, or by system (35), so grid 10 does not look like grid 2.
+67. **NOT RECOMMENDED** **S** **More old-screen effects** (stronger scanlines, a curved screen, flicker). They look dated and make thin lines harder to read. Today's faint scanlines could go as well.
+68. **NOT RECOMMENDED** **L** **The grid tilted in perspective.** It looks good in a picture, but the far cells become smaller and harder to tap.
+
+### J. Lines and tiles
+69. **M** **Lines as soft light:** a bright middle that fades out into a glow, instead of a flat bar.
+70. **S** **Real curves.** A bend is one smooth curve, a T-junction flows together, and the round knob in the middle of every tile goes.
+71. **S** **Quiet until live.** Lines that are not joined are dim and cool; only the live line shines. The one change that would make the grid easiest to read.
+72. **M** **Light that travels.** When a tile joins, the light runs on through it tile by tile, and it drains away when you cut the line.
+73. **S** **A pulse along the live line,** soft beads of light moving from the entry point towards its end, so the direction is always clear.
+74. **S** **The open end calls.** A small warm glow where the live line stops, so your eye finds the next tile.
+75. **S** **Tiles of dark glass:** soft edges, a faint shine at the top, a shadow below, no outline.
+76. **S** **A turn with weight:** the tile lifts a little, swings past the end and settles, in the same time as now.
+77. **S** **A press you can see.** The tile dips and lights under the finger at once.
+78. **S** **A click of light** when two lines meet, a tiny spark at the seam.
+79. **S** **Used tiles rest.** Tiles on the finished line stay lit while the rest of the grid fades, so the way you made is the picture.
+
+### K. Entry point and core
+80. **S** **The entry point as a socket:** a soft ring of light where you jack in, breathing slowly, instead of a triangle.
+81. **M** **The core as a jewel:** a many-sided body with light turning inside it, instead of an empty diamond.
+82. **S** **The core wakes up.** It turns faster and brighter as your line comes nearer.
+83. **M** **Cracking the core.** A pulse runs the whole line, the core fills with light, cracks and bursts into shards. The best moment of the game deserves the most work.
+84. **S** **The shards fly** to the score and to the clock, so you see what you earned.
+85. **S** **Cores by worth.** A better guarded core (23, 36) is larger and has more facets.
+86. **S** **A trophy row.** A tiny jewel for each core cracked in this run, on the card or at game over.
+
+### L. ICE and icebreakers
+87. **M** **Locked ICE as real ice:** a clear block over the tile with frost in its corners and small cracks inside, the line still readable through it.
+88. **S** **Cracks that spread while you hold,** from your finger outward, until the block bursts.
+89. **S** **The break:** chunks of ice slide off and melt, a cold mist, and the tile underneath is free.
+90. **S** **No icebreaker left:** the ice only gives a dull flash and stays whole, so a refusal can be seen as well as heard.
+91. **M** **Creeping ICE that grows:** frost feathers in from a tile's edge, instead of a white flash and a finished lock. Needed for 2 and 3.
+92. **M** **Black ICE as black glass:** a dark, sharp body with a red light moving deep inside, instead of a red square with a cross. Its spiked shape says danger without the colour.
+93. **S** **Arming you can read:** the red light gathers and the spikes push out as it arms, then it stays still and open.
+94. **S** **Its reach shows.** The edges it can burn from glow faint red, and brighter when your live line is one tile away.
+95. **M** **Burned:** the red runs back along your line to the entry point, tile by tile, and the grid goes dark behind it.
+96. **S** **Icebreakers as small shards of light** in the HUD; one flies to the tile when it is used.
+97. **S** **The icebreaker looks alive:** a small thing of many bright parts that eats into the ice (for 5, plot moment 3).
+98. **S** **Every ICE type has its own shape:** straight-edged locks, feathered frost, spiked black ICE, so they differ at a glance and without colour.
+
+### M. The poison and the HUD
+99. **M** **The clock as blood.** A soft vein or vial across the top that empties, with a darker stain spreading through it as the poison works, instead of a cyan bar.
+100. **S** **It beats.** A slow swell along the vein, faster as the time runs out.
+101. **S** **The last 10 seconds close in.** The edges of the screen darken and pulse with the heartbeat, never over the grid's middle.
+102. **S** **Time gained pours in.** The clock fills up with a warm glow instead of jumping.
+103. **S** **Sick colours.** The glow of the whole grid turns a little green and dull as the clock gets low, and clears when you crack a core.
+104. **S** **One clear row.** Time large and easy to read, the grid's number small, icebreakers bigger than today.
+105. **S** **What this grid holds:** small signs for its ICE types beside the grid's number.
+106. **S** **The whole title.** On a phone the top bar has no room for "ICEBREAKER" while playing: smaller letters, or the score without its "Best".
+107. **S** **Passing your best:** a soft gold shimmer over the score the moment you beat it.
+
+### N. The grid card and the way to the next grid
+108. **M** **Through the core.** The view dives into the cracked core and the next grid opens out of its light, instead of a dark card over a frozen grid.
+109. **S** **The next grid builds itself:** tiles arrive in a soft wave from the entry point. The clock waits until it is done.
+110. **S** **A lighter card.** The words stand beside or below the finished line, which keeps glowing, instead of a dark cover over everything.
+111. **S** **A picture of the new ICE** next to its line, moving as it does on the grid.
+112. **S** **A shorter card when there is nothing new:** only the time gained, over the way to the next grid; the full card only for new ICE or a story line.
+113. **S** **Numbers that count:** the time and score count up quickly.
+114. **M** **A story that goes somewhere.** The card lines come in an order that slowly tells who your employer is (plot moment 4), instead of at random. New lines need the author's approval.
+
+### O. Frame, menus and game over
+115. **M** **The frame redrawn soft:** dark glass with light inside its edge, instead of thin cyan lines and circuit corners.
+116. **S** **The frame answers the grid:** a wave of light when a core cracks, a cold edge when creeping ICE comes, red while black ICE arms.
+117. **S** **The frame gathers frost** as the run goes deeper.
+118. **S** **Panels as frosted glass** with soft edges and the grid's glow behind them.
+119. **S** **Buttons with light in them** that press in, instead of flat cyan blocks.
+120. **M** **Two different ends.** Out of time: the light drains from the grid and the panel is dull green. Burned: the panel is cracked black glass with red under it.
+121. **S** **The run's record at game over:** the cores as a row of small jewels, with the longest streak and the time played (the engine's hook, built for Spice Run).
+122. **S** **The best score as a lit jewel** that flashes when it is beaten.
+123. **S** **The last grid stays visible** above the game-over panel, for 46 and 47.
+
+### P. Screen-wide effects
+124. **M** **Glow over the whole picture** (Phaser 4 effects). Checked on the phone first; glow painted into textures (69) may be enough.
+125. **S** **A held breath:** two or three frozen frames as the core cracks (none in tests or with reduced motion).
+126. **S** **A soft ring** that spreads through the tiles from the cracked core.
+127. **S** **A small shake** when black ICE burns you (none with reduced motion).
+128. **S** **Colours splitting** for a moment as you are burned, and only then.
+129. **S** **Dust of light:** a few faint specks drifting over the grid, drawn towards your live line.
+130. **S** **A shadow at the edges** that keeps the eye on the grid.
+
+## Sound
+Sound effects only, no music.
+
+### Q. Sound and vibration
+131. **S** **Turns that climb.** Each tile that joins the live line sounds one step higher, so a good stretch builds up like a scale. The sound of getting it right.
+132. **S** **A line that hums.** A quiet tone under the game that grows fuller as the live line gets longer.
+133. **S** **A softer click** for the turn, with small differences each time, since it is heard hundreds of times in a run.
+134. **S** **Ice that sounds like ice:** creaks while you hold, a real crack when it breaks, a faint crackle where frost grows.
+135. **S** **Black ICE you can hear:** a low growl as it arms, louder when your line is one tile away.
+136. **M** **The core's crack in three parts,** matched to 83: the pulse runs, the core rings, the shards fall.
+137. **S** **A light tick in the hand** for every turn, and a stronger one when a tile joins the live line. Behind the vibration setting.
+138. **S** **The heartbeat quickens** through the last 10 seconds instead of keeping one pace.
+
+## Technical
+
+### R. Under the hood
+139. **M** **Tiles painted once.** Lines, tiles and ICE as textures instead of shapes drawn anew every frame. Glow, frost and soft edges need it, so it comes with the first visual group.
+140. **M** **A solver in the tests** that plays by the real rules, including locks and icebreakers. It must come with 1, where a grid is no longer solvable simply because of how it was built.
+141. **M** **Better grids.** The generator throws away dull ones: black ICE far from every route, routes that hug the edge, a much shorter way than the one it built.
+142. **S** **Start at grid N,** a playtest setting as in Spice Run, so the author can try grid 8 without playing the first seven.
+143. **S** **More in the tuning tables:** which ICE comes when, as one list by grid number, so a new type or a new order is a change of values.
+
+## Postponed
+
+| Idea | From | Why it waits | Return trigger |
+|---|---|---|---|
+| 61. A new look: soft glow on the lines, a pulse running to the core, richer ICE | Phaser Q&A, 2026-12-26 | The move to Phaser was a port only, so that any difference in feel came from the port. The author asked for a new look on 2026-12-27; groups I to P are its parts, and it leaves this table when the first of them is decided | Next playtest (the first on Phaser) |
+| 45. A hint helper: the recorded mind of the dead master hacker advises on a grid (plot moment 2) | Spec Q&A, 2026-11-29 | Scope rule: only if the game sticks | Next playtest (the first on Phaser) |
+| 40. An ending where the two AIs merge (plot moment 5) | Spec Q&A, 2026-11-29 | Scope rule; the run is endless today | Next playtest (the first on Phaser) |
+| 38. Upgrades | Spec Q&A, 2026-11-29 | Scope rule | Next playtest (the first on Phaser) |
+| 41. Hand-made levels | Spec Q&A, 2026-11-29 | Scope rule; every grid is generated | Next playtest (the first on Phaser) |
+
+## Dropped
+
+| Idea | From | Dropped | Reason |
+|---|---|---|---|

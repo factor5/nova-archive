@@ -18,7 +18,7 @@ The third book game, and the last under the first cap of 3 (section 2 of [`../RE
 | Sound and vibration | `sounds.js` (section 9) |
 | Frame | `frame.css` |
 | Terms | [`GLOSSARY.md`](GLOSSARY.md) |
-| Postponed ideas | [`POSTPONED.md`](POSTPONED.md) |
+| Ideas, also the postponed ones | [`IDEAS.md`](IDEAS.md) |
 | Architecture | Phaser 4 in three layers (section 10), moved from KAPLAY on 2026-12-26 |
 | Tests | `tests/neuromancer.feature`, `tests/steps.js` (Playwright Test, project `game-neuromancer`), `tests/sim/*.test.js` (Node) (section 8) |
 
@@ -96,7 +96,7 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Cores" via `scor
 - No screen flashes with reduced motion.
 
 ### 4.7 Left out on purpose (section 9.3 of the main spec)
-No hint helper (moment 2), no AI-merge ending (moment 5), no upgrades, no hand-made levels. They wait in [`POSTPONED.md`](POSTPONED.md).
+No hint helper (moment 2), no AI-merge ending (moment 5), no upgrades, no hand-made levels. They wait in [`IDEAS.md`](IDEAS.md), "Postponed".
 
 ## 5. Decorative frame
 `frame.css`, loaded only when the game opens. CSS and inline SVG only.
@@ -182,7 +182,7 @@ Sound effects only, made in code on the engine's audio service. Levels are first
 Icebreaker moves to Phaser 4 in the three layers of the other games ([ADR 0001](../../docs/adr/0001-phaser-and-three-layers.md); the precedents are [`../forever-war/README.md`](../forever-war/README.md) section 10 and [`../dune/README.md`](../dune/README.md) section 12). It was the last game on KAPLAY, so KAPLAY left the repo afterwards (10.8).
 
 ### 10.1 Scope
-- **Port only:** rules, tuning, text, sounds and look stay as they are (sections 2 to 9); small differences in how the renderer smooths lines are fine. A new look and other ideas wait in `POSTPONED.md`.
+- **Port only:** rules, tuning, text, sounds and look stay as they are (sections 2 to 9); small differences in how the renderer smooths lines are fine. A new look and other ideas wait in [`IDEAS.md`](IDEAS.md).
 - **Known cost:** the first open downloads about 409 KB (gzipped) of engine instead of 69 KB, unless a Phaser game was opened on that device before.
 
 ### 10.2 Layers and files
