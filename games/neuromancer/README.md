@@ -12,7 +12,7 @@ The third book game, and the last under the first cap of 3 (section 2 of [`../RE
 | Identity and text | `game.json` |
 | Glue | `game.js` (the simulation, the scenes, the input, the sounds and the engine; the grid's layout) |
 | Simulation | `sim/`: `index.js` (the rules), `grid.js` (generation, the live network, black ICE, creeping ICE), `rng.js` |
-| Drawing | `scenes/`: `grid.js`, `hud.js` (Phaser), `card.js` (the HTML grid card), `motion.js` (the turning tiles and the frost flash), `look.js` (colours, shared drawing), `text.js` (every word not in `game.json`) |
+| Drawing | `scenes/` (11.7): the shared base, `foundry/` (the theme), `card.js` (the HTML grid card), `loading.js` (the loading bar), `text.js` (every word not in `game.json`) |
 | Input | `input.js` |
 | Tuning | `sim/tuning.js` (rule numbers), `tuning.js` (look and sound) |
 | Sound and vibration | `sounds.js` (section 9) |
@@ -92,19 +92,20 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Cores" via `scor
 
 ### 4.6 World and art
 - Laid out in CSS pixels, not in the other games' 360-unit world: nothing moves on its own, so the layout is worked out from the play area's size, with cells of at most 76 px, and the grid stays centred and scaled when the phone turns (corrected 2026-12-26: this line used to give the 360-unit rule, which the game never followed).
-- Shapes drawn in code: cyan line tiles on black, magenta when live, deep red for black ICE, frost outline for locked tiles. Types are told apart by shape and motion as well as colour.
-- No screen flashes with reduced motion.
+- The look is a theme's (section 11), for now Foundry's: steel plates with copper lines, a blue-white arc along the live line, a red-lit saw for black ICE, a striped clamp with frost on a locked tile. Types are told apart by shape and motion as well as colour.
+- With reduced motion the background and the effects stand still.
 
 ### 4.7 Left out on purpose (section 9.3 of the main spec)
 No hint helper (moment 2), no AI-merge ending (moment 5), no upgrades, no hand-made levels. They wait in [`IDEAS.md`](IDEAS.md), "Postponed".
 
 ## 5. Decorative frame
-`frame.css`, loaded only when the game opens. CSS and inline SVG only.
-- Palette: black, cyan, magenta, a little deep red. Clearly different from the app's green-on-black Terminal theme.
-- Top bar: monospace title.
-- Play area: a faint scanline overlay and a thin cyan border.
-- Corners: circuit-trace ornaments.
-- Panels: dark glass with a cyan rule.
+`frame.css`, loaded only when the game opens. CSS only, in Foundry's colours and letters (11.5).
+- Palette: dark painted steel, amber, a black and yellow hazard stripe. Clearly different from the app's green-on-black Terminal theme.
+- Letters: narrow (Roboto Condensed, Arial Narrow or the phone's own condensed font).
+- Top bar: a steel beam with an amber title and a hazard stripe under it.
+- Play area: a steel frame with a round bolt on each corner.
+- Panels: a painted plate with a hazard stripe along its top; the main buttons amber, the others steel.
+- Loading bar and grid card: the same amber lamp as the clock's.
 
 ## 6. Tuning
 The values in this table go in `sim/tuning.js`; look and sound values go in `tuning.js`. First guesses, checked by the author's playtests, not by tests.
@@ -141,17 +142,20 @@ Those first values sat at the short end of the 2 to 5 minute target, and the fir
 | — | "It's good now" (2026-11-29) | Passed the success test; status `released` | this PR |
 | — | "It doesn't sit well on landscape mode. Better make it look one and the same like in the portrait mode" (2026-12-20, all games, after the new Settings panel) | Every panel (start, pause, game over, Settings) looks the same on a phone on its side as upright: Settings panes stacked with Done at the bottom, buttons in a column; a panel too tall scrolls; the ornament above a panel now shows on its side too (`../README.md` 4.8) | this PR |
 | — | (Phaser port, 2026-12-26) | Moved from KAPLAY to Phaser 4 in three layers: same rules, tuning, text, sounds and look; a hold the phone interrupts now cancels silently (10.4); the author plays it next | Icebreaker Phaser build PR |
+| — | "Just awesome now" (Foundry at the prototypes, 2026-12-27) | The new look, step 1 (11.6): the shared base and Foundry in place of the black, cyan and magenta look; a turn takes 625 ms, the core waits for the light, the game-over screen for the black ICE's strike. The build's own choices to confirm are in 11.7; the author plays it next | Icebreaker Foundry build PR |
 
 ## 8. Game-specific tests
 In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, project `game-neuromancer`). The shared shell is covered by `tests/features/13-games.feature`, which drives this game as its beta example. No tests for tuning values.
 - GM-33: solving a grid (seed 7, scripted taps at the cells' centres) cracks the core, raises the score, adds time and starts grid 2; then the clock runs out, "Out of time: the poison" with its tip, and the best score is kept.
 - GM-34: tapping a tile turns it a quarter turn clockwise.
 - GM-35: on grid 3, a locked tile does not turn on a tap; press and hold unlocks it and spends one icebreaker.
-- GM-38: with seed 21, on grid 5 once black ICE is armed, turning a live path tile into it ends the run with "Burned by black ICE" and its tip. The taps are planned in the page with the game's own `sim/grid.js`.
+- GM-38: with seed 21, on grid 5 once black ICE is armed, turning a live path tile into it ends the run with "Burned by black ICE" and its tip. The game-over screen and the crash wait until the black ICE has struck. The taps are planned in the page with the game's own `sim/grid.js`. This one and GM-161 allow motion, as the light and the strike take their time only then.
 - GM-39: turning the phone mid-run keeps the game going with the whole grid on the screen.
 - GM-40: a run plays its key sounds and vibrates (only that each moment fires). The icebreaker sound is checked in GM-35 and the black ICE crash in GM-38; the creeping ICE tick has no browser test (it needs grid 8).
 - GM-43: with the real catalog, the About page offers the beta switch only while a game is in beta, and Icebreaker shows without it.
 - GM-42: tapping the grid card starts the next grid (the game records whether a card ended by a tap or by time).
+- GM-160: starting before the theme's pictures are made shows a loading bar that grows while the clock stands still; then the bar goes and the clock runs. The test option `bakeMs` (milliseconds of work a frame, 0 for one step) keeps the pictures from being ready.
+- GM-161: with the line finished, the core does not crack, and the rules' half second does not start, before the light has reached it. It and GM-160 also check that the theme opens and plays without errors.
 - GM-41 (manual): the playtest checklist on the phone.
 
 **Node** (`tests/sim/*.test.js`, `node --test`, run by `tools/check.sh`; states are made by the real simulation, then given small named changes; rule numbers are read from `sim/tuning.js`):
@@ -159,11 +163,11 @@ In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, proj
 - `start` (what a seed fixes), `turning`, `card` (a cracked core), `clock`, `black`, `creeping` and `hold`: one file per rule area.
 - `text`: words for every flavour line, ICE type and way to end, and a tip for every game-over heading.
 - `input`: which finger holds a tile, and that lifting it releases while the phone taking it away cancels (10.4).
-- `motion`: the turning tiles and the frost flash follow the run's ticks, start afresh on a new grid, and stay still with reduced motion.
+- `motion`: after any quick taps every tile is drawn the way the rules have it; a new grid starts still; with reduced motion tiles stand right at once; the core waits for the light, and black ICE strikes once the tiles have landed and the light has reached it.
 - `invariants`: a scripted player over 20 seeds; after every action the state is valid. Every event the simulation names happens.
 
 ## 9. Sound and vibration
-Sound effects only, made in code on the engine's audio service. Levels are first guesses, balanced in the playtest.
+Sound effects only, made in code on the engine's audio service. The click comes at the tap, not when the tile lands (11.5); "burned by black ICE" sounds as it strikes (11.7). Levels are first guesses, balanced in the playtest.
 
 | Moment | Sound | Vibration |
 |---|---|---|
@@ -187,9 +191,9 @@ Icebreaker moves to Phaser 4 in the three layers of the other games ([ADR 0001](
 
 ### 10.2 Layers and files
 - **`sim/`:** pure and seeded, with no Phaser, page or engine (DI-19). `newRun(seed) → state`, `step(state, action) → {state, events}`, `canDo(state, action)`. `grid.js` moves here as `sim/grid.js`. Rule numbers are in `sim/tuning.js`.
-- **`scenes/`:** Phaser presentation: the grid, the HUD and the HTML grid card. Scenes draw the state and play events and never work out rules. Every player-facing word that is not in `game.json` is in `scenes/text.js`.
+- **`scenes/`:** Phaser presentation: the grid, the HUD and the HTML grid card (files: 11.7). Scenes draw the state and play events and never work out rules. Every player-facing word that is not in `game.json` is in `scenes/text.js`.
 - **`game.js`** (glue): the only file that knows all layers: the tick accumulator, the layout (shared by the drawing and the hit test), actions to `step`, events to the scenes and `sounds.js`, score and game over to the engine.
-- **`input.js`**, **`sounds.js`**, **`tuning.js`** (package root): the game's own input (nothing is shared with another game), sounds driven by events, and look and sound values only (such as `turnSpeed` and `S`).
+- **`input.js`**, **`sounds.js`**, **`tuning.js`** (package root): the game's own input (nothing is shared with another game), sounds driven by events, and look and sound values only (such as `LOOK` and `S`).
 
 ### 10.3 Time and randomness
 - The simulation moves in fixed ticks of 1/60 s and never gets a `dt`; every timer in its state is a whole number of ticks (`seconds(ticks)` turns it into seconds). Pause and the test hook's `speed` change only how much time reaches the accumulator.
@@ -201,19 +205,19 @@ Icebreaker moves to Phaser 4 in the three layers of the other games ([ADR 0001](
 - **An interrupted hold cancels silently** (the author, 2026-12-26): when the phone takes the touch away (`pointercancel`, for example a system gesture), the glue sends `cancel`, not `release`. This is a small, deliberate change from the KAPLAY game, which plays the refusal sound there; no icebreaker is spent either way.
 - **State** is plain data: `mode` (`play`, `live`, `card`), the grid with its number and tiles, the live line, the clock, cores, icebreakers, the arming and creeping timers, the held tile, the card, the random stream, and after death `end: {by}`.
 - **Events** are one-off moments, in the past tense, carrying cells, keys and numbers, never words: a grid started, a tile turned, the line went live, a core cracked (time added, icebreaker gained, new ICE types, which line), black ICE armed, creeping ICE locked a tile, an icebreaker broke a lock, a hold was refused, a heartbeat, the run ended.
-- **Not in the simulation:** the turning animation, the frost flash and the black ICE pulse belong to the scenes. They read the time from the simulation's ticks, so they stop on a pause and at the end; the glue hands `scenes/motion.js` each event as it happens, so a pause loses none.
+- **Not in the simulation:** the turning tiles, the path of the light and every effect belong to the scenes. `scenes/motion.js` moves them with the seconds the engine gives the glue in play, so they stop on a pause; the glue hands it each event as it happens, so a pause loses none. The glue asks it two things: whether the light has reached the core, before the `live` mode's ticks go on, and whether black ICE's strike has been seen, before it tells the engine that the run is over (11.5).
 
 ### 10.5 Input
 The canvas's own pointer events with pointer capture, in CSS pixels; Phaser input is not used. `destroy()` removes every listener.
 
 ### 10.6 Drawing and the grid card
-- **Grid and HUD:** Phaser, laid out in CSS pixels (4.6) on a camera with zoom = pixel ratio, text at the pixel ratio's resolution. Both scenes draw before every render, also while paused, so turning the phone on the pause screen lays the grid out again.
-- **Grid card:** HTML in the engine's `layer`, styles in `frame.css`: the same words, colours and sizes, the same shrinking bar, "Tap to continue", and a tap anywhere goes on after `cardSkipAfter`. The engine shows its layer only in play, so on the pause screen the finished grid shows without the card, which comes back on resume with its time left.
+- **Grid and HUD:** Phaser, laid out in CSS pixels (4.6) on a camera with zoom = pixel ratio, text at the pixel ratio's resolution. The scene draws before every render, also while paused, so turning the phone on the pause screen lays the grid out again.
+- **Grid card:** HTML in the engine's `layer`, styles in `frame.css`: the words, a shrinking bar, "Tap to continue", and a tap anywhere goes on after `cardSkipAfter`. The engine shows its layer only in play, so on the pause screen the finished grid shows without the card, which comes back on resume with its time left.
 
 ### 10.7 Tests
 - **Node tests** for the simulation, one file per rule area, logic only and no tuning values.
 - **GM-36 and GM-37 move to Node** with the same checks on the same number of grids, and their ids are retired (never reused): they only ever loaded `grid.js`. Done with the simulation (section 8).
-- **Every other scenario keeps its id and text;** only steps change, to the simulation's names. `__gameState()` is the simulation's state plus the glue's `layout`.
+- **Every other scenario keeps its id and text;** only steps change, to the simulation's names. `__gameState()` is the simulation's state plus the glue's `layout` (and since the themes `look`: whether the pictures are ready, the light has arrived and the black ICE has struck).
 
 ### 10.8 Build plan
 Three PRs:
@@ -222,7 +226,7 @@ Three PRs:
 3. **KAPLAY leaves the repo** (built 2026-12-27, on the author's word after the Phaser build). What went and what stayed is in [`../engine/README.md`](../engine/README.md), "One renderer, room for another".
 
 ## 11. The new look: themes (ideas 61 to 68)
-**Status: decided by the author on 2026-12-27, first the looks (three rounds of prototypes, nine themes), then the build (11.5); nothing is built.** Eight of the nine themes will be built, one per pull request, Foundry first (11.6). Until then sections 4.6 and 5 say how the game looks. Looks only: no rule changes.
+**Status: decided by the author on 2026-12-27, first the looks (three rounds of prototypes, nine themes), then the build (11.5). Step 1, the shared base and Foundry, is built (11.6, 11.7).** Eight of the nine themes will be built, one per pull request. Looks only: no rule changes.
 
 The prototype and its notes are on the branch `prototype/icebreaker-look`, which is never merged: `games/neuromancer/prototype-look/ROUND-2.md` (the first three themes) and `ROUND-3.md` (the other six) hold the author's words, how each theme was made and what was learned. The build reads them first.
 
@@ -309,7 +313,7 @@ Each theme has its own tiles, lines, ICE, entry point, core, frame, colours, bac
 ### 11.6 Build plan
 Each step is one pull request with the tests that belong to it, and the author plays it on the phone after the merge, before the next one.
 
-1. **The shared base and Foundry,** which replaces today's look for everyone at once, with no playtest switch: the loading bar, the 625 ms turn, the core waiting for the light and the held-back game-over screen. No Theme row yet, as there is only one theme. If it runs badly on the phone, it is fixed or the pull request reverted before other themes follow.
+1. **The shared base and Foundry** (built 2026-12-27), which replaces today's look for everyone at once, with no playtest switch: the loading bar, the 625 ms turn, the core waiting for the light and the held-back game-over screen. No Theme row yet, as there is only one theme. If it runs badly on the phone, it is fixed or the pull request reverted before other themes follow.
 2. **Neon city and the Theme row** in Settings.
 3. **Black glass.**
 4. **Biomech.**
@@ -321,3 +325,26 @@ Each step is one pull request with the tests that belong to it, and the author p
 To check on the phone, from step 1 on: that quick turns run smoothly, that the wait on first open does not bother, and that four quick taps, which take 1.3 to 1.8 s to settle, do not cost the player the clock on a late grid.
 
 The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked one by one here; where a theme already shows one, the theme decides.
+
+### 11.7 The shared base and Foundry, as built
+| File in `scenes/` | What |
+|---|---|
+| `motion.js` | What moves, as numbers only: each tile's lift, turn and drop, the couplings, the path of the light, the moments. No Phaser, tested in Node |
+| `line.js` | The points of the live line, as far as the light has run |
+| `kit.js` | The kit the pictures are made with: height maps, light on them, noise, words |
+| `studio.js` | Makes a theme's pictures a little every frame and keeps them for the next run; what depends on the screen or the grid is made again only when that changes |
+| `brush.js` | What a theme draws with, on Phaser: pictures, glows, soft lines, words, sparks, in pools |
+| `board.js` | The Phaser scene: works out what there is to see and calls the theme. What a theme must supply is written at its top |
+| `foundry/` | The theme: `parts.js` (tiles, ICE, case, gauge), `hall.js` (the background), `index.js` (what is drawn when) |
+
+A new theme is a folder like `foundry/`, with its turn in `tuning.js` (`LOOK.turn`). `game.js` picks the theme; step 2 makes that a setting.
+
+**The build's own choices, for the author to confirm on the phone:**
+- **The strike waits for the light too:** black ICE strikes once the tile has landed *and* the light has run up to it; otherwise the saw flared before anything had touched it. A long new stretch of line adds up to a second or so to the 1 to 2 s of 11.5.
+- **"Burned by black ICE" sounds and vibrates at the strike,** not at the tap.
+- **The grid card fades in** over about a second, so the light bursting from the core is seen first. It still takes a tap as early as before.
+- **On a phone on its side** there is no room under the case for "BLACK ICE ARMING", so it stands beside it.
+
+**Compared with the prototype,** side by side on the same screen size: the plates, the ICE, the case and the hall come from the same code and look the same. Rewritten for Phaser, and close but not identical: the arc's soft halo, the wave of light when the core cracks, and the sparks.
+
+**Measured** in headless Chromium at a phone's size, not on a phone: the pictures are ready about 3 s after the game opens (once; not on Play again), and the game's own code takes about 2 ms a frame. That browser draws without a graphics chip, so its frame rate says nothing about the phone.

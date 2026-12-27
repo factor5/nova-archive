@@ -8,15 +8,17 @@
    Implements the engine contract for a Phaser game (games/engine/README.md); imports nothing outside this package. */
 import * as S from './sim/index.js';
 import * as W from './scenes/text.js';
-import {LOOK} from './tuning.js';
+import {LOOK, PREPARE} from './tuning.js';
 import {makeInput} from './input.js';
 import {sounds} from './sounds.js';
-import {gridScene} from './scenes/grid.js';
-import {hudScene} from './scenes/hud.js';
+import {boardScene} from './scenes/board.js';
 import {createCard} from './scenes/card.js';
-import {motion} from './scenes/motion.js';
+import {createLoading} from './scenes/loading.js';
+import {createMotion} from './scenes/motion.js';
+import {createStudio} from './scenes/studio.js';
+import {foundry as theme} from './scenes/foundry/index.js';
 
-const KEYS = ['ib-grid', 'ib-hud'];
+const KEY = 'ib-board';
 
 /* Where an n x n grid sits in a w x h play area, in CSS pixels: its top left corner and the size of a cell (README 4.6). */
 function layoutFor(w, h, n) {
@@ -30,67 +32,88 @@ function cellAt({x0, y0, cs}, n, x, y) {
   return r >= 0 && r < n && c >= 0 && c < n ? r * n + c : -1;
 }
 
-export default function start(game, {Phaser, seed, canvas, layer, reducedMotion, audio, onScore, onGameOver}) {
+/* test (from the test hook only): {bakeMs}, how long to work on the theme's pictures each frame, instead of PREPARE's times. */
+export default function start(game, {Phaser, seed, canvas, layer, reducedMotion, audio, onScore, onGameOver, test = {}}) {
   const dpr = () => Math.min(2, window.devicePixelRatio || 1);
   const size = () => ({w: canvas.clientWidth, h: canvas.clientHeight});
   const layout = () => { const {w, h} = size(); return layoutFor(w, h, s.grid.n); };
 
   let s = S.newRun(seed);
   let acc = 0, playing = false, pending = [];
-  const snd = sounds(audio);
-  const view = {get: () => s, dpr, size, layout, reducedMotion, motion: motion(LOOK, reducedMotion)};
-  const card = createCard(layer, {onGoOn: () => { if (playing) act({type: 'goOn'}); }});
+  let burned = null, over = false;   // the end by black ICE, until its strike is seen; whether the engine knows the run is over
+  const snd = sounds(audio), motion = createMotion(theme.turn, reducedMotion), studio = createStudio(theme);
+  motion.start(s);
+
+  /* The theme's pictures for grid number g, or null while they are being made: asking for them is what gets them made. */
+  const picturesFor = g => {
+    const {w: W, h: H} = size(), n = S.sizeOf(g);
+    return studio.want({W, H, D: dpr(), n, cs: layoutFor(W, H, n).cs, step: Math.min(g, LOOK.depthGrids) - 1});
+  };
+  const pictures = () => picturesFor(s.grid.number);
+
+  const card = createCard(layer, {onGoOn: () => { if (playing) act({type: 'goOn'}); }}), loading = createLoading(layer);
   const input = makeInput(canvas, (x, y) => cellAt(layout(), s.grid.n, x, y), {
-    touch: cell => playing && !act({type: 'turn', cell}) && act({type: 'press', cell}),   // a tap turns a tile; a locked one is held
+    touch: cell => playing && !!pictures() && !act({type: 'turn', cell}) && act({type: 'press', cell}),   // a tap turns a tile; a locked one is held
     slide: cell => { if (s.held && cell !== s.held.cell) act({type: 'cancel'}); },
     release: () => act({type: 'release'}),
     cancel: () => act({type: 'cancel'}),
   });
-  game.scene.add(KEYS[0], gridScene(Phaser, view), true);
-  game.scene.add(KEYS[1], hudScene(Phaser, view), true);
+  game.scene.add(KEY, boardScene(Phaser, {key: KEY, theme, dpr, size, layout, get: () => s, motion, set: pictures, reducedMotion}), true);
 
   /* Send an action if the rules allow it now; returns whether they did. */
   function act(a) {
     if (!S.canDo(s, a)) return false;
     const r = S.step(s, a);
     s = r.state;
-    for (const e of r.events) view.motion.event(e, s.tick);
+    for (const e of r.events) motion.event(e, s);
     pending.push(...r.events);
     return true;
   }
 
-  /* One list of events per frame, in order, to the sounds and the engine. */
+  /* One list of events per frame, in order, to the sounds and the engine. Black ICE has the last word: its sound comes as it strikes,
+     and the game-over screen once the strike has been seen (README 11.5). */
   function flush() {
-    if (!pending.length) return;
-    const events = pending;
+    const events = pending.filter(e => e.type !== 'ended' || e.by !== 'black');
+    burned = burned || pending.find(e => !events.includes(e)) || null;
     pending = [];
-    snd.events(events);
-    for (const e of events) {
-      if (e.type === 'cracked') onScore(e.cores);
-      else if (e.type === 'ended') onGameOver(e.cores, W.ENDED[e.by]);
-    }
+    if (burned && motion.sinceStrike !== null && !burned.heard) { burned.heard = true; events.push(burned); }
+    if (events.length) snd.events(events);
+    for (const e of events) if (e.type === 'cracked') onScore(e.cores);
+    const end = events.find(e => e.type === 'ended' && e !== burned) || (motion.struckOut ? burned : null);
+    if (end && !over) { over = true; onGameOver(end.cores, W.ENDED[end.by]); }
   }
 
   return {
-    /* The engine's dt (already times the test speed) fills the accumulator; the simulation moves only in fixed ticks. */
+    /* The engine's dt (already times the test speed) moves the drawing and fills the accumulator; the simulation moves only in fixed
+       ticks. All of it waits while the theme's pictures are being made, and the finished line's time while its light still runs. */
     update(dt) {
-      if (s.end) return;
+      if (over || !pictures()) return;
+      motion.advance(dt, s);
       acc += dt;
-      while (acc >= S.TICK && !s.end) { acc -= S.TICK; act({type: 'tick'}); }
+      while (acc >= S.TICK && !s.end) {
+        acc -= S.TICK;
+        if (s.mode !== 'live' || motion.arrived) act({type: 'tick'});
+      }
     },
     draw() {
       flush();
+      const waiting = !pictures();
+      if (!waiting && s.mode === 'card') picturesFor(s.grid.number + 1);   // the next grid's, behind the card
+      studio.work(test.bakeMs ?? PREPARE[!playing ? 'start' : waiting ? 'waiting' : 'card']);
+      loading.render(waiting ? studio.progress : null);
       card.render(s);
     },
     phase(p) {
       playing = p === 'play';
       if (!playing) act({type: 'cancel'});   // a pause lets go of a held tile without a refusal
     },
-    state: () => ({...s, layout: layout()}),   // for the tests: the simulation's state, and where the grid is
+    /* For the tests: the simulation's state, where the grid is, and how far the drawing is (ready: the theme's pictures are made). */
+    state: () => ({...s, layout: layout(), look: {ready: !!pictures(), arrived: motion.arrived, struck: motion.sinceStrike !== null}}),
     destroy() {
       input.destroy();
       card.destroy();
-      for (const k of KEYS) if (game.scene.getScene(k)) game.scene.remove(k);
+      loading.destroy();
+      if (game.scene.getScene(KEY)) game.scene.remove(KEY);
     },
   };
 }

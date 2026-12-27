@@ -5,7 +5,7 @@
 // GM-38 plans its taps with the game's own grid module (games/neuromancer/sim/grid.js), loaded in the page.
 import { expect } from '@playwright/test';
 import { Given } from '../../../tests/fixtures.js';
-import { state, phase, startPlaying, frames, waitGame } from '../../../tests/steps/games.js';
+import { state, phase, startPlaying, openStart, audio, frames, tick, FRAME, STEP, SEED, waitGame } from '../../../tests/steps/games.js';
 
 /** Page time several grids, or a whole run, at test speed may take: longer than one condition usually needs. The game runs
  *  on the page clock the test owns (CLOCKED in tests/steps/games.js), so the waits below advance game time as they check. */
@@ -53,8 +53,11 @@ async function solve(env) {
   }
 }
 
+/** The test browser draws without a graphics chip, so a frame of the full picture is dear (about 40 ms here): "very fast" lets
+ *  each one count for more, for the scenarios that play long. */
+const VERY_FAST = 20;
 Given(/^I am playing "Icebreaker" (fast|very fast) with seed (\d+) from the Neuromancer book page$/, async ({ env }, speed, seed) => {
-  await startPlaying(env, 'Icebreaker', speed === 'fast' ? 3 : 6, seed);
+  await startPlaying(env, 'Icebreaker', speed === 'fast' ? 3 : VERY_FAST, seed);
 });
 
 Given(/^I solve the grid$/, async ({ env }) => { await solve(env); });
@@ -67,6 +70,49 @@ Given(/^the core is cracked, the score is 1 and the clock has more time$/, async
 Given(/^grid (\d+) is under way$/, async ({ env }, g) => {
   const s = await waitGrid(env, g);
   expect(s.card.added, `the cracked grid should have added time: ${JSON.stringify(s)}`).toBeGreaterThan(0);
+});
+
+// Reduced motion is on in every scenario; the light and the strike take their time only without it.
+Given(/^motion is allowed$/, async ({ env }) => { await env.page.emulateMedia({ reducedMotion: 'no-preference' }); });
+
+// One step of work a frame (README 11.5): the page's clock stands still within a frame, so otherwise all of it is done in one.
+Given(/^the start screen of "Icebreaker" while its pictures are still being made$/, async ({ env }) => {
+  await openStart(env, 'Icebreaker', 1, SEED, { bakeMs: 0 });
+  expect((await state(env)).look.ready).toBe(false);
+});
+
+const bar = env => env.page.getByRole('progressbar', { name: 'Loading' });
+
+Given(/^a loading bar shows and grows while the clock stands still$/, async ({ env }) => {
+  await expect(bar(env)).toBeVisible();
+  const before = await state(env), share = Number(await bar(env).getAttribute('aria-valuenow'));
+  expect(await waitGame(env, v => Number(document.querySelector('[role=progressbar]').getAttribute('aria-valuenow')) > v, share), 'the bar grows').toBe(true);
+  const s = await state(env);
+  expect([s.look.ready, s.tick, s.clock]).toEqual([false, 0, before.clock]);
+});
+
+Given(/^the pictures are made$/, async ({ env }) => {
+  await env.page.evaluate(() => { window.__gameTest.game.bakeMs = 1; });   // the rest of the work in the next frame
+  expect(await waitGame(env, () => window.__gameState().look.ready), 'the pictures are made').toBe(true);
+});
+
+Given(/^the loading bar goes and the clock runs$/, async ({ env }) => {
+  const { clock } = await state(env);
+  expect(await waitGame(env, c => window.__gameState().clock < c, clock), 'the clock runs').toBe(true);
+  await expect(bar(env)).toBeHidden();
+});
+
+Given(/^the core does not crack before the light has reached it$/, async ({ env }) => {
+  let s = await state(env);
+  expect(s.look.arrived, 'the light is still on its way').toBe(false);
+  for (; !s.look.arrived; s = await state(env)) {
+    expect([s.mode, s.modeTicks, s.cores], JSON.stringify(s.look)).toEqual(['live', 0, 0]);
+    await tick(env, STEP);
+  }
+});
+
+Given(/^the grid card shows$/, async ({ env }) => {
+  expect(await waitGame(env, () => window.__gameState().mode === 'card'), 'the grid card').toBe(true);
 });
 
 /** Tap until the card goes: the first taps may come before the card takes them. */
@@ -164,6 +210,18 @@ Given(/^I turn tiles so that the live line touches the black ICE$/, async ({ env
   }, s);
   expect(taps, 'no way to touch black ICE on this grid: choose another seed').toBeTruthy();
   for (const [i, q] of taps) await tap(env, s, i, q);
+});
+
+Given(/^the game over screen waits until the black ICE has struck$/, async ({ env }) => {
+  let s = await state(env);
+  expect(s.end, JSON.stringify(s)).toEqual({ by: 'black' });
+  expect(s.look.struck, 'the tile is still in the air').toBe(false);
+  for (; !s.look.struck; s = await state(env)) {
+    await expect(env.page.locator('#gPanel')).toBeHidden();
+    expect((await audio(env)).log).not.toContain('burn');
+    await tick(env, FRAME);
+  }
+  await expect(env.page.locator('#gPanel')).toBeHidden();   // and the strike itself is seen
 });
 
 Given(/^the run goes on with the whole grid on the screen$/, async ({ env }) => {

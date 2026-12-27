@@ -41,11 +41,13 @@ Feature: Icebreaker (Neuromancer)
 
   @GM-38
   Scenario: A live line that touches black ICE ends the run
-    Given I am playing "Icebreaker" fast with seed 21 from the Neuromancer book page
+    Given motion is allowed
+    And I am playing "Icebreaker" very fast with seed 21 from the Neuromancer book page
     When I solve grids until grid 5
     And black ICE has gone live
     And I turn tiles so that the live line touches the black ICE
-    Then the run ends with the heading "Burned by black ICE" and a tip
+    Then the game over screen waits until the black ICE has struck
+    And the run ends with the heading "Burned by black ICE" and a tip
     And the sound log includes "burn, vibrate:burn"
 
   @GM-39 @mobile
@@ -71,6 +73,24 @@ Feature: Icebreaker (Neuromancer)
     Then grid 2 is under way
     And the card was ended by the tap
 
+  @GM-160 @mobile
+  Scenario: Starting before the pictures are made shows a loading bar while the clock waits
+    Given the start screen of "Icebreaker" while its pictures are still being made
+    When I tap the game button "Start"
+    Then a loading bar shows and grows while the clock stands still
+    When the pictures are made
+    Then the loading bar goes and the clock runs
+    And the browser console shows no errors or unhandled rejections
+
+  @GM-161 @mobile
+  Scenario: The core cracks only once the light has run the whole line to it
+    Given motion is allowed
+    And I am playing "Icebreaker" from the Neuromancer book page
+    When I solve the grid
+    Then the core does not crack before the light has reached it
+    And the grid card shows
+    And the browser console shows no errors or unhandled rejections
+
   @GM-43 @smoke
   Scenario: The beta switch shows only while a game is in beta, and Icebreaker is released
     Then the About page offers the beta switch only if a game is in beta
@@ -81,7 +101,8 @@ Feature: Icebreaker (Neuromancer)
   Scenario: Playtest on the phone (Motorola Edge 30)
     Given the installed app with games (beta) switched on
     When I play Icebreaker a few times in portrait and once in landscape
-    Then it starts in about a second and plays smoothly
+    Then the wait for the pictures on the first open does not bother, and it plays smoothly, also with several tiles turning
+    And four quick taps, which take a while to settle, do not cost me the clock on a late grid
     And tapping tiles feels right, and the cells are big enough for a thumb on 6x6 grids
     And the goal (join the entry to the core) is understandable without explanation
     And locked, black and creeping ICE are each clear when they first appear, and the card names them

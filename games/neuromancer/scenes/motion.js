@@ -1,24 +1,150 @@
-/* Icebreaker: what moves on the grid for looks only (README 10.4): a turned tile swinging round and the frost flash where creeping
-   ICE locked a tile. It hears the simulation's events with the tick they came on and reads the time from the ticks, so it stops
-   with the run on a pause and at its end. With reduced motion (still) nothing swings or flashes. No Phaser, no page. */
-import {seconds} from '../sim/index.js';
+/* Icebreaker: everything that moves on the grid for looks only, the same for every theme (README 11.5): the tiles' turns, the couplings
+   between them, the path of the light along the live line, and when each moment is seen. No Phaser and no page, so Node tests it.
+   The rules turn a tile at once; the drawing owes it a lift, its quarter turns and a drop. Quick taps add to what is owed, and the
+   tile stays up until it has paid them all. The glue (game.js) feeds it the simulation's events and the seconds that pass in play, so it
+   stops on a pause, and asks it two things the drawing decides: whether the light has reached the core (`arrived`), and whether black
+   ICE's strike has been seen (`struckOut`). It never changes the simulation's state.
+   With reduced motion (still) tiles, couplings and light are where they belong at once. */
+import {DIRS, rotN} from '../sim/grid.js';
+import {LOOK} from '../tuning.js';
+import {clamp, hash} from './kit.js';
 
-export function motion({turnSpeed, flashSeconds}, still) {
-  const turns = new Map(), flashes = new Map();   // cell -> {left, tick}; cell -> tick
-  /* Quarter turns a tile still has to swing before it stands as the state has it. */
-  const left = (cell, tick) => {
-    const t = turns.get(cell);
-    return t ? Math.max(0, t.left - turnSpeed * seconds(tick - t.tick)) : 0;
+/* Every tile is one of three pictures, turned: a straight (north and south), a bend (north and east), a T (north, east and south). */
+const CANON = {I: 5, L: 3, T: 7};
+const kindOf = m => Object.keys(CANON).find(k => [0, 1, 2, 3].some(q => rotN(CANON[k], q) === m)) || null;
+const BACK = {1: 4, 2: 8, 4: 1, 8: 2};   // a side, and the side of the next tile it meets
+const LONG_AGO = -99;
+
+/* turn: the theme's {up, turn, down}, the seconds to lift a tile, to turn it a quarter and to drop it. */
+export function createMotion(turn, still) {
+  let now = 0, moments = [];
+  const m = {
+    /* tiles[cell]: kind (I, L, T, or null for black ICE); look (0..1, picks its picture); rot, quarter turns made; part, how far it is
+       into the next one; lift, 0 at rest to 1 up; owed, turns still to make; busy, off its place; lit, how bright its own line makes it;
+       lockAt and brokeAt, when it was locked and freed. */
+    tiles: [],
+    /* links: every place where two parts can join: cells a and b (-1 the entry point, -2 the core), x and y in cells from the grid's
+       corner, across (the line runs left to right), shut (0 open to 1 closed). */
+    links: [],
+    /* The light: cell -> {m, from: the side it comes in by, parent: the cell before, p: how far across the tile it has run}. */
+    light: new Map(),
+    core: 0,       // how far the core has lit up, 0..1
+    stirred: 0,    // goes up whenever a part leaves or takes its place, so what rests is drawn again only then
+    get now() { return now; },
+    get settled() { return m.tiles.every(t => !t.busy && !t.owed); },
+    get arrived() { return m.core >= 1; },
+    get struckOut() { return struckAt > LONG_AGO && now - struckAt >= LOOK.strikeSeconds; },
+    get sinceStart() { return now - startedAt; },
+    get sinceCrack() { return now - crackedAt; },
+    get sinceArmed() { return now - armedAt; },
+    get sinceStrike() { return struckAt > LONG_AGO ? now - struckAt : null; },   // null until black ICE strikes
+    pointing: cell => rotN(CANON[m.tiles[cell].kind], m.tiles[cell].rot),        // the sides the drawn tile opens to
+    start, event, advance,
+    /* The moments since the last call, for sparks and sounds: {type: landed | joined | crept | broke | cracked | struck, cell or link}. */
+    takeMoments() { const out = moments; moments = []; return out; },
   };
-  return {
-    event(e, tick) {
-      if (e.type === 'gridStarted') { turns.clear(); flashes.clear(); }
-      else if (still) return;
-      else if (e.type === 'turned') turns.set(e.cell, {left: left(e.cell, tick) + 1, tick});
-      else if (e.type === 'crept') flashes.set(e.cell, tick);
-    },
-    left,
-    /* How much of a cell's frost flash is left: 1 as the tile locks, 0 when it is over or there is none. */
-    flash: (cell, tick) => (flashes.has(cell) ? Math.max(0, 1 - seconds(tick - flashes.get(cell)) / flashSeconds) : 0),
-  };
+  let startedAt = 0, crackedAt = LONG_AGO, armedAt = LONG_AGO, struckAt = LONG_AGO, doomed = false;
+
+  /* A grid starts: every part at rest, as the state has it. */
+  function start(s) {
+    const {cells, n, r0, r1, number} = s.grid;
+    startedAt = now; crackedAt = armedAt = struckAt = LONG_AGO; doomed = false; moments = []; m.core = 0;
+    m.tiles = cells.map((c, i) => {
+      const kind = c.black ? null : kindOf(c.m);
+      let rot = 0;
+      if (kind) while (rotN(CANON[kind], rot) !== c.m) rot++;
+      if (kind === 'I' && hash(i, number, 5) < .5) rot += 2;   // a straight looks the same to the rules either way up
+      return {kind, look: hash(i, number, 6), rot, part: 0, lift: 0, owed: 0, busy: false, lit: 0, lockAt: LONG_AGO, brokeAt: LONG_AGO};
+    });
+    m.links = [];
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      const i = r * n + c;
+      if (c < n - 1) m.links.push({a: i, b: i + 1, x: c + 1, y: r + .5, across: true});
+      if (r < n - 1) m.links.push({a: i, b: i + n, x: c + .5, y: r + 1, across: false});
+    }
+    m.links.push({a: -1, b: r0 * n, x: 0, y: r0 + .5, across: true}, {a: r1 * n + n - 1, b: -2, x: n, y: r1 + .5, across: true});
+    for (const l of m.links) l.shut = joined(l, cells) ? 1 : 0;
+    m.light.clear(); relight(s); m.stirred++;
+  }
+
+  function event(e, s) {
+    const t = m.tiles[e.cell];
+    if (e.type === 'gridStarted') start(s);
+    else if (e.type === 'turned') { t.owed++; relight(s); }
+    else if (e.type === 'crept') { t.lockAt = now; moments.push(e); }
+    else if (e.type === 'broke') { t.brokeAt = now; moments.push(e); }
+    else if (e.type === 'armed') armedAt = now;
+    else if (e.type === 'cracked') { crackedAt = now; moments.push(e); }
+    else if (e.type === 'ended' && e.by === 'black') doomed = true;   // it strikes once the tiles have landed and the light has reached it
+  }
+
+  function advance(dt, s) {
+    now += dt;
+    m.tiles.forEach((t, i) => { if (t.owed || t.busy) turnTile(t, i, dt); });
+    for (const l of m.links) couple(l, s.grid.cells, dt);
+    runLight(s, dt);
+    // black ICE strikes once every tile has landed and the light has run up to it
+    if (doomed && struckAt === LONG_AGO && m.settled && [...m.light.values()].every(o => o.p >= 1)) { struckAt = now; moments.push({type: 'struck'}); }
+  }
+
+  function turnTile(t, cell, dt) {
+    if (still) { t.rot += t.owed; t.owed = 0; m.stirred++; return; }
+    if (!t.busy) { t.busy = true; m.stirred++; }
+    for (let left = dt; left > 1e-6 && t.busy;) {
+      if (t.owed && t.lift < 1) { const u = Math.min(left, (1 - t.lift) * turn.up); t.lift = Math.min(1, t.lift + u / turn.up + 1e-6); left -= u; }
+      else if (t.owed) {
+        const u = Math.min(left, (1 - t.part) * turn.turn); t.part += u / turn.turn; left -= u;
+        if (t.part > .9999) { t.part = 0; t.rot++; t.owed--; }
+      } else {
+        const u = Math.min(left, t.lift * turn.down); t.lift -= u / turn.down; left -= u;
+        if (t.lift < 1e-4) { t.lift = 0; t.busy = false; m.stirred++; moments.push({type: 'landed', cell}); }
+      }
+    }
+  }
+
+  /* ---- couplings: shut where two resting tiles point at each other ---- */
+  const away = cell => { const t = m.tiles[cell]; return !!t && (t.busy || t.owed > 0); };
+  function joined({a, b, across}, cells) {
+    const open = (i, bit) => i < 0 || !!(cells[i].m & bit);
+    return !away(a) && !away(b) && open(a, across ? 2 : 4) && open(b, across ? 8 : 1);
+  }
+  function couple(l, cells, dt) {
+    const on = joined(l, cells), was = l.shut;
+    l.shut = still ? +on : clamp(l.shut + (on ? dt / LOOK.coupleSeconds : -dt / LOOK.uncoupleSeconds));
+    if (l.shut === was) return;
+    m.stirred++;
+    if (l.shut === 1) moments.push({type: 'joined', link: l});
+  }
+
+  /* ---- the light: it runs from the entry point tile by tile ---- */
+  function relight(s) {
+    const {n, r0, cells} = s.grid, live = new Set(s.live), old = new Map(m.light), todo = [];
+    m.light.clear();
+    const add = (i, from, parent) => {
+      const was = old.get(i), same = was && was.m === cells[i].m && was.from === from && !m.tiles[i].owed;
+      m.light.set(i, {m: cells[i].m, from, parent, p: same ? was.p : 0, over: 0}); todo.push(i);
+    };
+    if (live.has(r0 * n)) add(r0 * n, 8, -1);
+    while (todo.length) {
+      const i = todo.shift();
+      for (const [bit, dr, dc] of DIRS) {
+        const r = Math.floor(i / n) + dr, c = i % n + dc, j = r * n + c;
+        if (cells[i].m & bit && r >= 0 && r < n && c >= 0 && c < n && live.has(j) && !m.light.has(j) && cells[j].m & BACK[bit]) add(j, BACK[bit], i);
+      }
+    }
+  }
+  function runLight(s, dt) {
+    for (const [i, o] of m.light) {   // the cells before come first, and hand on what is left of this step
+      const before = m.light.get(o.parent), cut = before && before.p < 1;
+      o.over = 0;
+      if (away(i) || cut) { if (m.tiles[i].owed || cut) o.p = 0; continue; }
+      if (o.p >= 1) continue;
+      const to = still ? 1 : o.p + (before && before.over > 0 ? before.over : dt * LOOK.lightSpeed);
+      o.p = Math.min(1, to); o.over = Math.max(0, to - 1);
+    }
+    m.tiles.forEach((t, i) => { const o = m.light.get(i), p = o ? o.p : 0; t.lit = still || p > t.lit ? p : Math.max(p, t.lit - dt * LOOK.darkSpeed); });
+    const {n, r1, cells} = s.grid, last = r1 * n + n - 1, there = !!m.light.get(last) && m.light.get(last).p >= 1 && !!(cells[last].m & 2);
+    m.core = still ? +there : clamp(m.core + (there ? dt / LOOK.coreSeconds : -dt * LOOK.darkSpeed));
+  }
+  return m;
 }

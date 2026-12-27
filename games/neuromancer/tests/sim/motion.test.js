@@ -1,35 +1,89 @@
-/* What moves for looks only (README 10.4), logic only and no tuning values: it follows the simulation's ticks and events. */
+/* What moves on the grid for looks only (README 11.5), logic only and no tuning values: the rules turn a tile at once and the drawing
+   follows, but it always ends up pointing the way the rules say. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ticksFor} from './helpers.js';
-import {motion} from '../../scenes/motion.js';
+import {S, SEEDS, gridWith, nextGrid, change, solution, besideBlack} from './helpers.js';
+import {rng} from '../../sim/rng.js';
+import {createMotion} from '../../scenes/motion.js';
 
-const LOOK = {turnSpeed: 10, flashSeconds: 1};   // made up: a quarter turn takes a tenth of a second
-const quarter = ticksFor(0.1), near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
+const TURN = {up: 0.2, turn: 0.3, down: 0.1}, FRAME = 1 / 60;   // made up: the seconds a tile takes to lift, turn a quarter and drop
 
-test('a turned tile swings a quarter turn as ticks pass, and quick taps add up', () => {
-  const m = motion(LOOK, false);
-  m.event({type: 'turned', cell: 2}, 100);
-  near(m.left(2, 100), 1); near(m.left(2, 100 + quarter / 2), 0.5); near(m.left(1, 100), 0);
-  m.event({type: 'turned', cell: 2}, 100 + quarter / 2);
-  near(m.left(2, 100 + quarter / 2), 1.5);
-  near(m.left(2, 100 + 5 * quarter), 0);
+/* A run and its drawing, moving together as in game.js; the clock is full, so the taps never run out of time. */
+function table(s, still = false) {
+  const m = createMotion(TURN, still);
+  s = change(s, c => { c.clock = 1e9; });
+  m.start(s);
+  return {
+    m, get s() { return s; },
+    act(a) { if (!S.canDo(s, a)) return; const r = S.step(s, a); s = r.state; for (const e of r.events) m.event(e, s); },
+    frames(n) { for (let i = 0; i < n; i++) m.advance(FRAME, s); },
+    settle() { for (let i = 0; !m.settled; i++) { assert.ok(i < 1e4, 'the tiles never settle'); m.advance(FRAME, s); } },
+  };
+}
+const pointsRight = ({m, s}, note) => s.grid.cells.forEach((c, i) => { if (!c.black) assert.equal(m.pointing(i), c.m, `${note}, cell ${i}`); });
+
+test('a grid starts with every tile drawn the way it points', () => {
+  for (const seed of SEEDS) pointsRight(table(gridWith('creep', seed)), `seed ${seed}`);
 });
 
-test('a frost flash fades where creeping ICE locked a tile, and nowhere else', () => {
-  const m = motion(LOOK, false);
-  m.event({type: 'crept', cell: 4}, 10);
-  near(m.flash(4, 10), 1); near(m.flash(4, 10 + ticksFor(0.5)), 0.5); near(m.flash(4, 10 + ticksFor(2)), 0); near(m.flash(3, 10), 0);
+test('after any quick taps, on many tiles at once, the drawing ends up as the rules say', () => {
+  for (const seed of SEEDS) {
+    const t = table(gridWith('lock', seed)), me = rng(seed), n = t.s.grid.cells.length;
+    for (let k = 0; k < 60; k++) {
+      const cell = Math.floor(me() * n);
+      for (let taps = Math.floor(me() * 6); taps > 0; taps--) { t.act({type: 'turn', cell}); t.frames(Math.floor(me() * 9)); }
+    }
+    t.settle();
+    pointsRight(t, `seed ${seed}`);
+  }
 });
 
-test('a new grid starts still', () => {
-  const m = motion(LOOK, false);
-  m.event({type: 'turned', cell: 0}, 5); m.event({type: 'crept', cell: 1}, 5); m.event({type: 'gridStarted', number: 2}, 5);
-  near(m.left(0, 5), 0); near(m.flash(1, 5), 0);
+test('a tapped tile is on its way until it has made every turn it owes, and the others stay put', () => {
+  const t = table(S.newRun(SEEDS[0])), cell = t.s.grid.path.find(i => !t.s.grid.cells[i].lock);
+  t.act({type: 'turn', cell}); t.act({type: 'turn', cell});
+  t.frames(1);
+  assert.ok(!t.m.settled);
+  assert.deepEqual(t.m.tiles.flatMap((tile, i) => (tile.busy ? [i] : [])), [cell]);
+  t.settle();
+  pointsRight(t, 'two taps');
 });
 
-test('nothing swings or flashes with reduced motion', () => {
-  const m = motion(LOOK, true);
-  m.event({type: 'turned', cell: 0}, 5); m.event({type: 'crept', cell: 1}, 5);
-  near(m.left(0, 5), 0); near(m.flash(1, 5), 0);
+test('with reduced motion a tile stands as the rules have it at once', () => {
+  const t = table(S.newRun(SEEDS[0]), true), cell = t.s.grid.path.find(i => !t.s.grid.cells[i].lock);
+  t.act({type: 'turn', cell});
+  t.frames(1);
+  assert.ok(t.m.settled);
+  pointsRight(t, 'reduced motion');
+});
+
+test('a new grid starts still, whatever was turning', () => {
+  const t = table(S.newRun(SEEDS[0]));
+  t.act({type: 'turn', cell: t.s.grid.path[0]});
+  t.frames(2);
+  const s = nextGrid(t.s);
+  t.m.event({type: 'gridStarted', number: s.grid.number}, s);
+  assert.ok(t.m.settled);
+  pointsRight({m: t.m, s}, 'the next grid');
+});
+
+test('the core waits until the light has run the whole line', () => {
+  const t = table(S.newRun(SEEDS[0])), {n, r1} = t.s.grid, last = r1 * n + n - 1;
+  for (const turn of solution(t.s)) t.act(turn);
+  assert.equal(t.s.mode, 'live');
+  assert.ok(!t.m.arrived);
+  for (let i = 0; !t.m.arrived; i++) {
+    assert.ok(i < 1e4, 'the light never arrives');
+    if (t.m.light.get(last).p < 1) assert.equal(t.m.core, 0);
+    t.frames(1);
+  }
+});
+
+test('black ICE strikes only once the tiles have landed and the light has reached it', () => {
+  const {state, entry} = besideBlack(S.newRun(SEEDS[0])), t = table(state);
+  t.act({type: 'turn', cell: entry});
+  assert.equal(t.s.end.by, 'black');
+  for (let i = 0; t.m.sinceStrike === null; i++) { assert.ok(i < 1e4, 'it never strikes'); t.frames(1); }
+  assert.ok(t.m.settled);
+  assert.ok([...t.m.light.values()].every(l => l.p >= 1));
+  assert.deepEqual(t.m.takeMoments().map(e => e.type).filter(k => k === 'struck'), ['struck']);
 });

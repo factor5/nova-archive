@@ -112,6 +112,14 @@ export async function betaOn(env) {
 }
 
 export async function startPlaying(env, game, speed = 1, seed = SEED, opts = {}) {
+  await openStart(env, game, speed, seed, opts);
+  await env.page.click('#gPanel button:text-is("Start")');
+  await phase(env, 'play');
+  // the run under way, as the first read on a real clock would see it
+  if (env.clock) expect(await waitGame(env, CLOCKED.get(game), null, T, FRAME), `${game}: the run under way after Start`).toBe(true);
+}
+/** Open a game from its book page, as far as its start screen. */
+export async function openStart(env, game, speed = 1, seed = SEED, opts = {}) {
   if (CLOCKED.has(game)) { await env.page.clock.install({ time: CLOCK_START }); env.clock = true; }
   await hook(env, speed, seed, { ...GAME_OPTS[game], ...opts });
   await betaOn(env);
@@ -119,10 +127,6 @@ export async function startPlaying(env, game, speed = 1, seed = SEED, opts = {})
   if (env.clock) await env.page.clock.pauseAt(PLAY_AT);
   await env.page.click('#playBtn');
   await phase(env, 'start');
-  await env.page.click('#gPanel button:text-is("Start")');
-  await phase(env, 'play');
-  // the run under way, as the first read on a real clock would see it
-  if (env.clock) expect(await waitGame(env, CLOCKED.get(game), null, T, FRAME), `${game}: the run under way after Start`).toBe(true);
 }
 
 // ---------------------------------------------------------------- catalog and beta switch
