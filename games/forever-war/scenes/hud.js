@@ -86,7 +86,7 @@ export function hudScene(Phaser, view) {
       const d = view.dpr();
       const text = (size, color) => this.add.text(0, 0, '', {fontFamily: HUD.font, fontStyle: 'bold', fontSize: Math.round(size * H.textScale) + 'px',
         color: css(color), stroke: css(HUD.track), strokeThickness: H.outline, resolution: d});
-      this.keys = new Set();   // the textures this scene painted, let go at shutdown
+      this.keys = new Set();   // the textures this scene painted, let go with the scene
       this.paintIcons();
       this.gBar = this.add.graphics();
       this.tourText = text(12, C.dim).setOrigin(0, 0.5).setPosition(EDGE, EDGE);
@@ -120,13 +120,14 @@ export function hudScene(Phaser, view) {
       };
       this.refit();
       this.scale.on('resize', this.refit);
-      this.events.once('shutdown', () => {
+      // 'destroy', not 'shutdown': Restart and Play again remove the scene, and Phaser does not shut a removed scene down first
+      this.events.once('destroy', () => {
         this.scale.off('resize', this.refit);
         for (const k of this.keys) if (this.textures.exists(k)) this.textures.remove(k);
       });
     }
 
-    /* A canvas texture of n by m pixels, painted by paint(ctx); kept until shutdown unless let go. */
+    /* A canvas texture of n by m pixels, painted by paint(ctx); kept until the scene goes unless let go. */
     canvas(key, n, m, paint) {
       if (this.textures.exists(key)) this.textures.remove(key);
       const tex = this.textures.createCanvas(key, Math.max(1, Math.ceil(n)), Math.max(1, Math.ceil(m)));

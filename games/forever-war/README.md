@@ -330,6 +330,7 @@ No tests on tuning values or on looks (`../README.md` 9.1).
 - GM-28: tapping an upgrade card (`data-upgrade`) applies it and starts tour 2; the gauge follows the upgrades and the years.
 - GM-29: with seed 6 (speed 30), tour 3 is a stasis field, the weapon is the blade and the screen is marked `stasis`.
 - GM-30: turning the phone mid-run keeps the game going; on its side the frame's strip is a column right of the play area, within the frame rule.
+- GM-159: turning the phone after Restart works: the scenes of the run before are gone and raise no error.
 - GM-31: a full run plays its key sounds, the strike sounds included, and vibrates.
 - GM-113: Random is the default Ship, and the run flies the ship Random picks for its seed.
 - GM-114: a ship picked in Settings during a pause is the ship of the next run; the panel fits upright and on its side.
@@ -392,6 +393,7 @@ Phaser 4 in the three layers of *The Weight of the Living* ([`../doomsday-book/R
 - **The screen shake** is the game's own: it fades, uses the scenes' seeded randomness and follows the test speed (Phaser's `camera.shake` does none of these).
 - **HUD and banner** (`scenes/hud.js`): Phaser, on a camera in CSS pixels (zoom = pixel ratio), text at the pixel ratio's resolution. They never shake. The joystick is a pool of images over them (`scenes/joystick.js`, 4.18).
 - **Jump card and upgrade choice** (`scenes/card.js`): HTML in the engine's `layer`, real `<button>`s with `data-upgrade="<key>"`, styles in `frame.css` (`.game-forever-war`). The layer shows only in play; a pause hides it under the engine's panel.
+- **Clean-up:** both Phaser scenes drop their resize listener and painted textures on `destroy`, not `shutdown`: Restart and Play again remove the scenes, and Phaser does not shut a removed scene down first.
 
 ### 10.7 Tests
 Section 8. The browser steps read `mode` and `end`; the shared moving steps read the player's x from `player.x` (`playerX` in `tests/steps/games.js`); `CLOCKED` is `__gameState().t > 0`.

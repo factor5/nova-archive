@@ -192,7 +192,8 @@ export function fieldScene(Phaser, view) {
       this.refit = () => view.fit(this.cameras.main);
       this.refit();
       this.scale.on('resize', this.refit);
-      this.events.once('shutdown', () => {
+      // 'destroy', not 'shutdown': Restart and Play again remove the scene, and Phaser does not shut a removed scene down first
+      this.events.once('destroy', () => {
         this.scale.off('resize', this.refit);
         for (const k of this.nebulaKeys) this.textures.remove(k);
         for (const k of this.baked.keys()) this.textures.remove(k);
