@@ -50,3 +50,23 @@ Page: `../prototype-look-2.html` (`node games/neuromancer/prototype-look/build.m
 - **The hall** is marched in 3D once per screen size, small and out of focus; the depth of the run tints it from blue to violet.
 - **Different from the game, to decide at the build:** the core cracks only once the light has reached the reactor (the rules' 0.5 s starts then).
 - **Measured in headless Chromium, not on a phone:** about 4 s of baking on the first open, about 0.4 s when the grid's size changes. The build would need the pictures made ahead or kept.
+
+## Handover to session 2: Neon city
+**Task:** `theme-neon.js` and `theme-neon.css` (id `neon`, name "Neon city"), complete, from column 1 of the table above, playable beside Foundry in the switch. Start with "start session 2 of the Icebreaker look, round 2, on prototype/icebreaker-look"; the work stays on this branch, no PR. Then: screenshots and the page to the author, the verdict into this file, commit, push.
+
+**Read:** this file, `engine.js`, `theme-foundry.js` (the bar for quality and the pattern to follow), `theme-foundry.css`. Not needed: round 1's `page.src.html`, the game's `scenes/`.
+
+**Fixed for every theme:** rules, grid size and place; a turn of 375 ms in total, split as suits the theme; black ICE is red and nothing else is; the live line is the brightest thing, unlit lines dim but readable; the run's depth changes only the background (blue to violet); reduced motion stands still. **Must differ from Foundry,** not only in colour: shapes of tiles and lines, how a tile turns, ICE, start and finish, frame, background and its slow movement, sparks and the finished line.
+
+**What tuning Foundry taught:**
+- Steel in the small parts (clamps, bolts, couplings) must be dark (colour about .12 to .24). The first version had them bright, and they drowned the lines. Bare chips in the paint too.
+- Added light turns white fast. The wire's own glow (`hot`) and the wide strokes stay weak, so the line's colour and detail show; for magenta this matters more, as it turns pink, then white. A red light added on grey steel looks pink: darken the part with a dark red picture first (`P.dusk`).
+- The background needs dark walls and a few bright lamps, not an even light. Its point of interest goes above the grid (about 27% down the screen), as the grid covers the middle and the switch the bottom.
+- Words on a tile must keep clear of the line and the corners, or they are cut.
+- The tile's `spill` picture (light on its neighbours) stays under .5.
+- `still` is painted again only when a tile leaves or lands or a coupling moves; whatever moves with a busy tile is drawn in `live`.
+- Two themes baked in one visit add up (about 4 s each here); each is baked when first shown.
+
+**Tools:** `node build.mjs`, then `node shot.cjs OUT_DIR 'late|theme=neon&grid=13||3000' 'turning|theme=neon&grid=6&seed=3|for(const c of [7,12])act({type:"turn",cell:c});ui.pace=30|1300' 'finished|theme=neon&grid=9&seed=5|solve()|6500'`, `SIDE=1` for a phone on its side, and `node shot.cjs check neon`. Also look at a close-up crop, a 4×4 grid (`grid=2`) and the end by black ICE.
+
+**Open, for the build and not for a prototype session:** the time to bake on a phone (not measured), sounds for each theme, the core waiting for the light, smoothness on the author's phone (they reported no trouble).
