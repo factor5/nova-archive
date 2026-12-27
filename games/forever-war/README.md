@@ -333,7 +333,7 @@ No tests on tuning values or on looks (`../README.md` 9.1).
 - GM-159: turning the phone after Restart works: the scenes of the run before are gone and raise no error.
 - GM-31: a full run plays its key sounds, the strike sounds included, and vibrates.
 - GM-113: Random is the default Ship, and the run flies the ship Random picks for its seed.
-- GM-114: a ship picked in Settings during a pause is the ship of the next run; the panel fits upright and on its side.
+- GM-114: a ship picked in Settings during a pause is the ship of the next run; the panel fits upright and on its side. It also turns the phone while paused with the tour banner up, which once froze the game.
 - GM-119: every Ship choice in the stepper draws a picture.
 - GM-121: a run reports its enemy family, the one its seed picks.
 - GM-126: walking into a strike at normal speed until a hit puts out a lamp and marks the screen `hit`.

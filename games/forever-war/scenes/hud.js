@@ -115,7 +115,7 @@ export function hudScene(Phaser, view) {
         this.w = w; this.h = h;
         this.cameras.main.setViewport(0, 0, this.scale.width, this.scale.height).setOrigin(0, 0).setZoom(dd).setScroll(0, 0);
         this.travelText.setPosition(w / 2, h * 0.3).setWordWrapWidth(Math.max(40, w - 40));
-        this.drop(this.bannerKey); this.bannerKey = null;   // painted again at the new width
+        if (this.banner.visible) this.paintBanner(view.get());   // at the new width, at once: a paused scene has no update to do it
         this.paintHeart();
       };
       this.refit();
