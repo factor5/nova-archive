@@ -1,0 +1,1051 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway (branch prototype/icebreaker-look, never merged). Question: which style should Icebreaker's new look take
+     (games/neuromancer/README.md section 11)? A playable grid with the game's real rules, today's look beside three styles
+     (?variant=T|A|B|C, the switch at the bottom):
+       T  Today:              flat cyan lines on thin-edged boxes, black behind, scanlines
+       A  Light in the dark:  tubes of soft light on near-black glass; the light spills onto the tiles round them
+       B  Inside the ice:     the grid is one block of clear ice; lines are frozen channels, the live line a warm glow melting through
+       C  A city of data:     tiles are low blocks seen from above with streets between them; the live line lights the streets
+     ?grid=N (Early 2, Late 13), ?shapes=0 the drifting shapes off, ?back=A|B|C another style's background, ?still=1 reduced motion,
+     ?seed=N. Canvas 2D, not Phaser; only the rules are the game's code. For looking at, not rules: the clock starts again at 60 s
+     instead of ending the run, and a cracked grid goes on by itself without the grid card. Lines, core, ICE and motions are rough
+     and decide nothing in groups J to P of IDEAS.md. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Icebreaker look</title>
+<style>
+/* Game engine: the full-screen game layer (bar, frame, play area, panels). Loaded by shell.js when a game opens.
+   Fixed sand palette, independent of the host app's theme. A game's frame.css restyles these hooks (see README.md). */
+html.game-open{overflow:hidden}
+.game{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;background:#2b1c10;color:#f6ead4;font-family:system-ui,sans-serif;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);height:100dvh}
+.gbar{display:flex;align-items:center;gap:8px;padding:6px 8px;min-height:48px;box-sizing:border-box}
+.gtitle{flex:1;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gscore{display:flex;gap:10px;font-size:14px}.gscore b{font-variant-numeric:tabular-nums}
+.gbtn{font:inherit;font-weight:600;font-size:15px;min-height:44px;min-width:44px;padding:8px 14px;border-radius:10px;cursor:pointer;
+  color:#2b1c10;background:#f2c97f;border:2px solid #f6ead4}
+.gbtn.ghost{background:transparent;color:#f6ead4}
+.gbtn.big{font-size:18px;padding:12px 26px}
+.gbtn.gicon{display:inline-flex;align-items:center;justify-content:center;padding:8px 10px}.gbtn.gicon svg{display:block}
+.gbtn.gicon[data-on="0"]{opacity:.75}
+.gbtn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.gframe{position:relative;flex:1;min-height:0;display:flex}
+/* the frame's strip (README.md, The frame's strip and marks): a row under the top bar that shows only while the game fills it; on a
+   phone on its side (landscape, at most 520 px tall) a column right of the play area. The game's frame.css styles its look. */
+.gstrip{display:flex;align-items:center;gap:8px;min-width:0}
+.gstrip:empty{display:none}
+@media (orientation:landscape) and (max-height:520px){
+  .game:has(>.gstrip:not(:empty)){display:grid;grid-template:"bar bar" auto "frame strip" minmax(0,1fr)/minmax(0,1fr) auto}
+  .game:has(>.gstrip:not(:empty))>.gbar{grid-area:bar}
+  .game:has(>.gstrip:not(:empty))>.gframe{grid-area:frame}
+  .game:has(>.gstrip:not(:empty))>.gstrip{grid-area:strip;flex-direction:column;justify-content:center;min-height:0}
+}
+.gstage{position:relative;flex:1;min-width:0;min-height:0}
+.gc{display:none}   /* corner ornaments: a game's css/games/<slug>.css styles them */
+.gintro{font-style:italic}.gtip{font-size:14px;opacity:.9}
+#gCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;-webkit-user-select:none;user-select:none}
+/* the game's HTML layer (README.md, The HTML layer): over the canvas, under the engine's panel, shown only in play. It lets taps
+   through to the canvas; a game sets pointer-events:auto on its own panels inside it. */
+.glayer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.glayer[hidden]{display:none}
+.gpanel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,calc(100% - 32px));max-height:calc(100% - 24px);overflow:auto;box-sizing:border-box;
+  background:rgba(43,28,16,.94);border:2px solid #f2c97f;border-radius:14px;padding:18px;text-align:center}
+.gpanel[hidden]{display:none}
+.gpanel h2{margin:0 0 10px;font-size:22px}.gpanel p{margin:8px 0;font-size:15px;line-height:1.4}.gpanel .gbig{font-size:20px}.gpanel .gbig+.gdetail{margin-top:-4px}
+.gsteps{display:flex;justify-content:center;gap:8px;margin:12px 0}   /* the run's record at game over: a mark per step, filled when done */
+.gstep{flex:0 1 auto;box-sizing:border-box;width:10px;height:10px;border:2px solid currentColor;border-radius:50%}.gstep[data-on]{background:currentColor}
+.gacts{display:flex;flex-direction:column;gap:10px;margin-top:14px;align-items:stretch}
+/* settings panel (../README.md 4.8): the shared pane (Sound, Vibration, Difficulty), then the game pane (the game's own settings),
+   one row per line, each label beside its choices (the chosen one filled, aria-pressed). The panes are stacked with a line between
+   and Done is at the bottom, on a phone on its side too: every panel looks the same as upright and scrolls if it is too tall (4.6).
+   A game's frame.css restyles the look of these hooks, never where the panes and rows sit. */
+.gsets{display:flex;flex-direction:column;gap:12px;text-align:left}
+.gpane{display:flex;flex-direction:column;gap:10px;min-width:0}
+.gpane.ggame{border-top:1px solid currentColor;padding-top:12px}
+.gset{display:flex;align-items:center;gap:10px}.gsetl{flex:0 0 84px;font-size:14px;font-weight:600}
+/* the choices: as many to a line as fit, equal widths on each line, more lines if needed */
+.gseg{flex:1;display:flex;flex-wrap:wrap;gap:6px;min-width:0}.gcrow{flex:1;min-width:0}.gseg .gbtn{flex:1 0 0;min-width:max(44px,min-content);padding:8px 6px;font-size:14px}
+.gnote,.gdiff{font-size:14px;font-weight:600}
+@media (max-width:480px){.gbar{gap:6px;padding:6px}.gbl{display:none}.gscore{gap:8px}}   /* phone: leave room for the title */
+/* Icebreaker (Neuromancer): decorative frame. Loaded by the game shell only when this game opens (meta.frame).
+   Black glass and neon: cyan lines, a little magenta, a faint scanline overlay on the play area, circuit-trace corner ornaments,
+   a monospace title, dark glass panels with a cyan rule. Clearly not the app's green-on-black Terminal theme.
+   All ornaments are drawn here (CSS and inline SVG), no image files. */
+.game-neuromancer{
+  --f-ink:#020305; --f-glass:#0a1018; --f-glass2:#111a26; --f-cyan:#22d3ee; --f-mag:#ff3ec8; --f-text:#d8f6ff; --f-mute:#7896aa;
+  background:var(--f-ink) radial-gradient(120% 80% at 50% 0%,rgba(34,211,238,.10),transparent 60%);color:var(--f-text)}
+
+/* top bar: dark glass, monospace title with a soft neon glow, a thin cyan and magenta rule underneath */
+.game-neuromancer .gbar{position:relative;background:linear-gradient(180deg,var(--f-glass2),var(--f-glass));margin-bottom:6px}
+.game-neuromancer .gbar::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:2px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,var(--f-cyan) 20%,var(--f-mag) 50%,var(--f-cyan) 80%,transparent)}
+.game-neuromancer .gtitle{font-family:ui-monospace,'SFMono-Regular','Cascadia Mono','Roboto Mono',Menlo,Consolas,monospace;
+  text-transform:uppercase;letter-spacing:.2em;color:var(--f-cyan);text-align:center;text-shadow:0 0 8px rgba(34,211,238,.55)}
+.game-neuromancer .gbar .gbtn{background:transparent;color:var(--f-cyan);border-color:rgba(34,211,238,.6)}
+.game-neuromancer .gscore{color:var(--f-text);font-family:ui-monospace,Menlo,Consolas,monospace}
+@media (max-width:480px){.game-neuromancer .gtitle{letter-spacing:.08em}}
+
+/* frame around the play area: a thin cyan border; the scanlines sit over the canvas without catching taps */
+.game-neuromancer .gframe{margin:0 6px 6px;padding:8px;border-radius:4px;background:var(--f-glass);
+  box-shadow:inset 0 0 0 1px rgba(34,211,238,.25),0 0 0 1px var(--f-ink)}
+.game-neuromancer .gstage{box-shadow:0 0 0 1px var(--f-cyan),0 0 14px rgba(34,211,238,.25)}
+.game-neuromancer .gstage::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
+  background:repeating-linear-gradient(180deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px)}
+
+/* corners: a circuit trace with a solder pad */
+.game-neuromancer .gc{display:block;position:absolute;width:30px;height:30px;z-index:2;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cpath d='M3 27V12l9-9h15' fill='none' stroke='%2322d3ee' stroke-width='1.6'/%3E%3Cpath d='M8 27V15l7-7h12' fill='none' stroke='%2322d3ee' stroke-width='1' opacity='.55'/%3E%3Ccircle cx='27' cy='3' r='2.4' fill='%23020305' stroke='%23ff3ec8' stroke-width='1.4'/%3E%3Ccircle cx='3' cy='27' r='2.4' fill='%23020305' stroke='%2322d3ee' stroke-width='1.4'/%3E%3C/svg%3E") center/contain no-repeat}
+.game-neuromancer .gc.tl{left:-4px;top:-4px}
+.game-neuromancer .gc.tr{right:-4px;top:-4px;transform:scaleX(-1)}
+.game-neuromancer .gc.bl{left:-4px;bottom:-4px;transform:scaleY(-1)}
+.game-neuromancer .gc.br{right:-4px;bottom:-4px;transform:scale(-1,-1)}
+
+/* panels: dark glass with a cyan rule */
+.game-neuromancer .gpanel{z-index:3;background:linear-gradient(180deg,rgba(17,26,38,.97),rgba(8,12,18,.97));color:var(--f-text);
+  border:1px solid var(--f-cyan);border-radius:6px;box-shadow:0 0 0 3px var(--f-ink),0 0 24px rgba(34,211,238,.25)}
+.game-neuromancer .gpanel::before{content:"";display:block;height:2px;margin:-4px -4px 10px;
+  background:linear-gradient(90deg,var(--f-cyan),var(--f-mag))}
+.game-neuromancer .gpanel h2{font-family:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--f-cyan)}
+.game-neuromancer .gpanel .gintro{color:#b8dcea}
+.game-neuromancer .gpanel .gtip{border-top:1px solid rgba(34,211,238,.3);padding-top:8px;opacity:1}
+.game-neuromancer .gpanel .gbtn{background:var(--f-cyan);color:var(--f-ink);border-color:var(--f-text)}
+.game-neuromancer .gpanel .gbtn.ghost{background:transparent;color:var(--f-text);border-color:var(--f-mute)}
+.game-neuromancer .gbtn:focus-visible{outline-color:var(--f-mag)}
+
+
+/* the grid card (README 10.6): HTML in the engine's layer, a dark veil over the grid and the HUD with the words centred; a tap
+   anywhere on it goes on. On a short play area the rows close up: --u is 1px, or down to 0.7px. A flavour line and a new ICE type
+   are boxes two lines tall, so one that wraps stays centred on its place. */
+.game-neuromancer .ibc{--c-frost:#cfe8ff;--c-warn:#ff465a;--c-dim:#146e82;
+  position:absolute;inset:0;pointer-events:auto;cursor:pointer;background:rgba(2,3,5,.78);color:var(--f-text);font-family:monospace;
+  text-align:center;touch-action:none;user-select:none;-webkit-user-select:none;container-type:size}
+.game-neuromancer .ibc[hidden]{display:none}
+.game-neuromancer .ibc p{margin:0;line-height:1}
+.game-neuromancer .ibc-words{--u:clamp(.7px,(100cqh - 120px)/280,1px);width:min(100% - 48px,480px);margin:0 auto;
+  padding-top:calc(max(70px,22cqh) - 8px)}
+.game-neuromancer .ibc .ibc-title{font-size:16px;color:var(--f-mag)}
+.game-neuromancer .ibc .ibc-added{font-size:26px;margin-top:calc(36*var(--u) - 21px)}
+.game-neuromancer .ibc :is(.ibc-line,.ibc-news){display:flex;align-items:center;justify-content:center}
+.game-neuromancer .ibc .ibc-line{font-size:15px;min-height:30px;margin-top:max(0px,40*var(--u) - 28px)}
+.game-neuromancer .ibc .ibc-gained{font-size:14px;color:var(--c-frost);margin-top:calc(44*var(--u) - 22px)}
+.game-neuromancer .ibc .ibc-news{font-size:14px;min-height:28px;color:var(--c-warn);margin-top:max(0px,34*var(--u) - 28px)}
+.game-neuromancer .ibc .ibc-line+.ibc-news{margin-top:calc(44*var(--u) - 29px)}
+.game-neuromancer .ibc .ibc-gained+.ibc-news{margin-top:max(0px,28*var(--u) - 21px)}
+.game-neuromancer .ibc-foot{position:absolute;left:0;right:0;bottom:14px;display:flex;flex-direction:column;align-items:center;gap:5px}
+.game-neuromancer .ibc-track{display:block;width:min(160px,100% - 80px);height:3px}
+.game-neuromancer .ibc-bar{display:block;height:3px;border-radius:2px;background:var(--c-dim)}
+.game-neuromancer .ibc .ibc-tap{font-size:12px;color:var(--f-mute)}
+
+html,body{margin:0;height:100%;background:#020305;overflow:hidden;-webkit-user-select:none;user-select:none}
+.soft .gstage::after{display:none!important}
+#gCanvas{-webkit-touch-callout:none}
+#sw{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:4;width:min(344px,calc(100% - 16px));box-sizing:border-box;padding:5px;border-radius:24px;
+  background:#f1f3f6;color:#10151d;box-shadow:0 3px 14px #000a;font:600 13px system-ui,sans-serif;touch-action:manipulation}
+#sw .r{display:flex;gap:5px;align-items:center}#sw .r+.r{margin-top:5px}
+#sw button{flex:1;min-height:36px;border:0;border-radius:18px;background:#dce1e8;color:#10151d;font:inherit;padding:0 6px;white-space:nowrap}
+#sw .ar{flex:0 0 44px;background:#10151d;color:#fff;font-size:20px}#sw #name{background:none;font-size:14px;font-weight:700}
+#sw .st{flex:0 0 38px;font-size:18px}#sw #num{flex:0 0 58px;text-align:center}#sw button.on{background:#10151d;color:#fff}
+#sw.min .r+.r{display:none}
+</style></head><body>
+<div class="game game-neuromancer" id="root">
+  <div class="gbar"><button class="gbtn ghost gicon" aria-label="Close">✕</button><div class="gtitle">Icebreaker</div>
+    <div class="gscore"><span>Cores <b id="cores">0</b></span></div></div>
+  <div class="gframe"><div class="gstage"><canvas id="gCanvas"></canvas>
+    <div id="sw"><div class="r"><button class="ar" id="prev" aria-label="Previous style">‹</button><button id="name"></button><button class="ar" id="next" aria-label="Next style">›</button></div>
+      <div class="r"><button id="early">Early</button><button class="st" id="less" aria-label="Grid before">−</button><span id="num"></span><button class="st" id="more" aria-label="Next grid">+</button><button id="late">Late</button></div>
+      <div class="r"><button id="shapes"></button><button id="back"></button><button id="still"></button><button id="fresh">New tiles</button></div></div></div>
+    <i class="gc tl"></i><i class="gc tr"></i><i class="gc bl"></i><i class="gc br"></i></div>
+</div>
+<script>
+const RNG=(()=>{
+/* Icebreaker: the simulation's own seeded generator (mulberry32). A stream's position is a plain number, so the run's stream can
+   live in its state: the same seed and actions always give the same run. */
+function next(pos) {
+  const out = (pos + 0x6D2B79F5) >>> 0;
+  let t = out;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return [((t ^ (t >>> 14)) >>> 0) / 4294967296, out];
+}
+
+/* A stream over a state's position field, `rng`: a function giving numbers in [0, 1). It writes the new position back to the
+   state it was given (step works on its own copy). */
+const stream = state => () => { const [v, p] = next(state.rng); state.rng = p; return v; };
+
+/* A stream of its own, from a seed. */
+const rng = seed => stream({rng: seed >>> 0});
+
+return {next,stream,rng}})();
+const TUNE={
+  // the run clock: the poison in your blood
+  clockStart:60, clockMax:99,
+  timePer:{4:10, 5:18, 6:24},         // seconds added for cracking a grid of that size
+  beatFrom:10,                        // heartbeat each second from here down
+
+  // grids: size by grid number (1-based)
+  size4Until:2, size5Until:6,         // grids 1-2: 4x4, grids 3-6: 5x5, then 6x6
+  pathMax:0.6,                        // the solution path covers at most this share of the grid
+
+  // ICE: first grid it appears on, then one more every N grids, up to a cap
+  lockFrom:3, lockEvery:3, lockMax:4,
+  blackFrom:5, blackEvery:4, blackMax:3,
+  blackArm:1.5,                       // black ICE pulses this long at the start of a grid before it is armed
+  creepFrom:8, creepEvery:6,          // creeping ICE locks one tile every creepEvery seconds
+
+  // icebreakers
+  breakersStart:2, breakerEvery:5, breakersMax:3,
+  holdBreak:0.5,                      // press and hold this long on a locked tile
+
+  // between grids
+  liveSeconds:0.5,                    // the live line shows before the card
+  cardSeconds:4,                      // the grid card stays this long (the clock is stopped meanwhile) ...
+  cardPerNews:3,                      // ... plus this for each new ICE type it names
+  cardSkipAfter:0.6,                  // after this, a tap on the card starts the next grid
+};
+const GRID=(()=>{const {rng}=RNG;
+/* Icebreaker grid logic: pure functions, part of the simulation (repo check DI-19). Used by sim/index.js, the grid scene and the
+   tests.
+   A grid is n x n tiles. Each tile's lines are a bit mask of the sides it opens to: N=1, E=2, S=4, W=8.
+   The entry point sits outside the left edge at row r0, the data core outside the right edge at row r1.
+   Every grid is built from a solution path first (README.md 4.3): the path tiles are straights and bends that join the entry
+   to the core; black ICE is never on the path, and a locked tile on the path is locked the right way round. */
+
+
+const N=1,E=2,S=4,W=8;
+const DIRS=[[N,-1,0],[E,0,1],[S,1,0],[W,0,-1]];   // bit, row step, column step
+const OPP={1:4,2:8,4:1,8:2};
+const rot1=m=>((m<<1)|(m>>3))&15;                  // a quarter turn clockwise
+const rotN=(m,q)=>{for(let i=0;i<(q&3);i++)m=rot1(m);return m};
+
+/* Each grid of a run has its own random stream, so grid g is the same for a seed whatever happens in play. */
+const gridSeed=(seed,g)=>(Math.imul((seed^0x9e3779b9)>>>0,0x85ebca6b)+Math.imul(g,0xc2b2ae35))>>>0;
+
+const pick=(R,a)=>a[Math.floor(R()*a.length)];
+function shuffle(R,a){for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+/* A random self-avoiding walk from the left edge to the right edge (depth first, random order). Returns cell indexes. */
+function walk(R,n,r0,r1){
+  const seen=new Uint8Array(n*n),path=[];
+  function go(r,c){
+    seen[r*n+c]=1;path.push(r*n+c);
+    if(c===n-1&&r===r1)return true;
+    for(const [,dr,dc] of shuffle(R,DIRS.slice())){
+      const rr=r+dr,cc=c+dc;
+      if(rr>=0&&rr<n&&cc>=0&&cc<n&&!seen[rr*n+cc]&&go(rr,cc))return true;
+    }
+    path.pop();return false;
+  }
+  go(r0,0);return path;
+}
+function dirTo(n,a,b){const d=b-a;return d===-n?N:d===1?E:d===n?S:W}
+
+/* opts: {n, locked, black, pathMax} -> {n, r0, r1, path, cells:[{m, sol, path, lock, black}]} */
+function makeGrid(seed,{n,locked=0,black=0,pathMax=0.6}){
+  const R=rng(seed);
+  let r0=0,r1=0,path=[];
+  for(let i=0;i<60;i++){   // keep the route from snaking over the whole grid
+    r0=Math.floor(R()*n);r1=Math.floor(R()*n);path=walk(R,n,r0,r1);
+    if(path.length<=Math.ceil(n*n*pathMax))break;
+  }
+  const cells=Array.from({length:n*n},()=>({m:0,sol:0,path:false,lock:false,black:false}));
+  path.forEach((ix,i)=>{
+    const a=i===0?W:dirTo(n,ix,path[i-1]),b=i===path.length-1?E:dirTo(n,ix,path[i+1]);
+    Object.assign(cells[ix],{sol:a|b,path:true});
+  });
+  const off=shuffle(R,cells.map((c,i)=>i).filter(i=>!cells[i].path));
+  for(const i of off){const x=R();cells[i].m=rotN(x<0.45?3:x<0.75?5:7,Math.floor(R()*4))}   // bend, straight or T, any way round
+  for(const i of off.slice(0,black))Object.assign(cells[i],{black:true,m:0});
+  const lockable=shuffle(R,cells.map((c,i)=>i).filter(i=>!cells[i].black));
+  for(const i of lockable.slice(0,locked)){cells[i].lock=true;if(cells[i].path)cells[i].m=cells[i].sol}
+  for(const i of path)if(!cells[i].lock)cells[i].m=rotN(cells[i].sol,1+Math.floor(R()*3));
+  const g={n,r0,r1,path,cells};
+  // the scramble must not start solved, nor with a live line already touching black ICE
+  for(let i=0;i<50;i++){
+    const lv=live(g),bad=touching(g,lv);
+    if(bad.length){for(const j of bad){cells[j].lock=cells[j].path&&cells[j].lock;if(!cells[j].lock)cells[j].m=rot1(cells[j].m)}continue}
+    if(solved(g,lv)){const j=path.find(j=>!cells[j].lock);if(j===undefined)break;cells[j].m=rot1(cells[j].m);continue}
+    break;
+  }
+  return g;
+}
+
+/* The live network: every tile joined to the entry point through matching lines on both sides. */
+function live(g){
+  const {n,cells}=g,start=g.r0*n,out=new Set();
+  if(cells[start].black||!(cells[start].m&W))return out;
+  const todo=[start];out.add(start);
+  while(todo.length){
+    const i=todo.pop(),r=Math.floor(i/n),c=i%n;
+    for(const [bit,dr,dc] of DIRS){
+      const rr=r+dr,cc=c+dc,j=rr*n+cc;
+      if(!(cells[i].m&bit)||rr<0||rr>=n||cc<0||cc>=n||out.has(j)||cells[j].black||!(cells[j].m&OPP[bit]))continue;
+      out.add(j);todo.push(j);
+    }
+  }
+  return out;
+}
+/* Live tiles with a line pointing into a black ICE cell. */
+function touching(g,lv){
+  const {n,cells}=g,bad=[];
+  for(const i of lv){
+    const r=Math.floor(i/n),c=i%n;
+    for(const [bit,dr,dc] of DIRS){const rr=r+dr,cc=c+dc;if((cells[i].m&bit)&&rr>=0&&rr<n&&cc>=0&&cc<n&&cells[rr*n+cc].black){bad.push(i);break}}
+  }
+  return bad;
+}
+const touches=(g,lv)=>touching(g,lv).length>0;
+/* Solved: the core's tile is live and opens to the core. */
+function solved(g,lv){const i=g.r1*g.n+g.n-1;return lv.has(i)&&!!(g.cells[i].m&E)}
+
+/* Creeping ICE: a random tile that is not on the solution path, not locked and not black ICE; -1 if there is none. */
+function creepPick(g,R){
+  const c=g.cells.map((x,i)=>i).filter(i=>!g.cells[i].path&&!g.cells[i].lock&&!g.cells[i].black);
+  return c.length?pick(R,c):-1;
+}
+
+return {DIRS,rot1,rotN,gridSeed,makeGrid,live,touching,touches,solved,creepPick}})();
+const SIM=(()=>{const T=TUNE,{stream}=RNG,{makeGrid,gridSeed,live,touches,solved,creepPick,rot1}=GRID;
+/* Icebreaker: the rules (README sections 4 and 10). Plain JavaScript, no Phaser, page, clock, timer or unseeded randomness
+   (repo check DI-19).
+
+   newRun(seed) -> state                    a fresh run on grid 1; state is plain data (JSON round-trips it unchanged)
+   step(state, action) -> {state, events}   never changes the state it is given; a disallowed action throws
+   canDo(state, action) -> boolean          whether step would take the action
+
+   Actions (README 10.4); a cell is an index into grid.cells, row by row:
+     {type: 'tick'}            one fixed tick of TICK seconds
+     {type: 'turn', cell}      in play, a tile that is neither locked nor black ICE, while no tile is held
+     {type: 'press', cell}     in play, a locked tile, while no tile is held: starts holding it
+     {type: 'release'}         while a tile is held: let go too early, which is refused
+     {type: 'cancel'}          while a tile is held: let go without a refusal (slid off the tile, paused)
+     {type: 'goOn'}            on the grid card, once it has shown for tuning.cardSkipAfter
+   After the end (state.end) every action throws.
+
+   Every timer in the state, and the time a crack adds, is a whole number of ticks (seconds(ticks) turns it into seconds); only a
+   heartbeat counts in seconds. Events and state carry cells, keys and numbers, never words (README 10.2).
+
+   Events:
+     gridStarted {number}                   every grid but the first, which newRun starts with no event
+     turned {cell}   wentLive               a tile turned; the whole line joined the core
+     cracked {cores, added, gained, news, line}   and the grid card shows: the time added, icebreakers gained (0 or 1), the
+                                            keys of the ICE that is new on the next grid, which flavour line (0 to LINES - 1)
+     armed                                  black ICE is armed
+     crept {cell}   broke {cell}            creeping ICE locked a tile; an icebreaker dissolved a lock
+     refused {cell}                         a hold let go too early, or with no icebreaker left
+     heartbeat {left}                       each second of the clock's last ones: the seconds left
+     ended {by, cores}                      by one of ENDS */
+
+
+
+
+
+
+const RATE = 60;                // ticks in a second
+const TICK = 1 / RATE;   // the simulation moves only in fixed ticks of this many seconds (README 10.3)
+const seconds = ticks => ticks / RATE;
+const ACTION_TYPES = ['tick', 'turn', 'press', 'release', 'cancel', 'goOn'];
+const EVENT_TYPES = ['gridStarted', 'turned', 'wentLive', 'cracked', 'armed', 'crept', 'broke', 'refused', 'heartbeat', 'ended'];
+const MODES = ['play', 'live', 'card'];     // solving; the finished line shows; the grid card shows
+const ICE = ['lock', 'black', 'creep'];     // the ICE types a grid card can name, in the order they unlock
+const ENDS = ['time', 'black'];             // out of time; burned by black ICE
+const LINES = 6;                            // grid card flavour lines; the card names one by index
+
+const ticksFor = secs => Math.round(secs * RATE);
+
+/* What grid number g of a run holds (README 4.3 and 4.5). */
+function config(g) {
+  const more = (from, every, max) => g >= from ? Math.min(max, 1 + Math.floor((g - from) / every)) : 0;
+  return {
+    n: g <= T.size4Until ? 4 : g <= T.size5Until ? 5 : 6,
+    locked: more(T.lockFrom, T.lockEvery, T.lockMax),
+    black: more(T.blackFrom, T.blackEvery, T.blackMax),
+    creep: g >= T.creepFrom,
+    pathMax: T.pathMax,
+  };
+}
+
+function newRun(seed) {
+  if (!Number.isInteger(seed)) throw new Error('newRun: seed must be an integer');
+  const s = {
+    seed,                            // each grid has its own stream, made from this and its number (gridSeed)
+    rng: seed >>> 0,                 // the run's stream: creeping ICE and the card lines share it
+    tick: 0,
+    mode: 'play', modeTicks: 0,      // modeTicks: how long this mode has lasted
+    clock: ticksFor(T.clockStart),   // the poison: what is left
+    lastBeat: null,                  // the second of the last heartbeat since the last crack, or null
+    cores: 0,
+    breakers: T.breakersStart,
+    grid: null,                      // {number, n, r0, r1, path, cells: [{m, sol, path, lock, black}]} (grid.js)
+    live: [],                        // the cells of the live line
+    arming: 0,                       // until black ICE is armed; 0 when it is, or when the grid has none
+    creeping: 0,                     // until creeping ICE locks its next tile, on a grid that has it
+    held: null,                      // the tile being held: {cell, ticks}
+    card: null,                      // the last grid card: {added, gained, news, line, ticks, endedBy}; ticks: how long it stays;
+                                     // endedBy: 'tap' or 'time', null while it shows
+    end: null,                       // after the end: {by}
+  };
+  startGrid(s, 1);
+  return s;
+}
+
+function why(s, a) {
+  if (!a || typeof a !== 'object') return 'action';
+  if (s.end) return 'ended';
+  switch (a.type) {
+    case 'tick': return null;
+    case 'turn':
+    case 'press': {
+      if (s.mode !== 'play') return 'mode';
+      if (s.held) return 'held';
+      const c = Number.isInteger(a.cell) ? s.grid.cells[a.cell] : null;
+      return !c || c.black || c.lock !== (a.type === 'press') ? 'cell' : null;
+    }
+    case 'release':
+    case 'cancel': return s.held ? null : 'held';
+    case 'goOn': return s.mode !== 'card' ? 'mode' : s.modeTicks < ticksFor(T.cardSkipAfter) ? 'early' : null;
+    default: return 'type';
+  }
+}
+
+const canDo = (s, a) => !why(s, a);
+
+function step(state, action) {
+  const reason = why(state, action);
+  if (reason) throw new Error(`step: ${action && action.type} not allowed (${reason})`);
+  const s = structuredClone(state), ev = [];
+  switch (action.type) {
+    case 'tick': tick(s, ev); break;
+    case 'turn': turn(s, action.cell, ev); break;
+    case 'press': s.held = {cell: action.cell, ticks: 0}; break;
+    case 'release': ev.push({type: 'refused', cell: s.held.cell}); s.held = null; break;
+    case 'cancel': s.held = null; break;
+    case 'goOn': nextGrid(s, 'tap', ev); break;
+  }
+  return {state: s, events: ev};
+}
+
+/* ---- rules ---- */
+
+function setMode(s, mode) { s.mode = mode; s.modeTicks = 0; }
+
+function startGrid(s, number) {
+  const conf = config(number);
+  s.grid = {number, ...makeGrid(gridSeed(s.seed, number), conf)};
+  s.live = [...live(s.grid)];
+  s.arming = conf.black ? ticksFor(T.blackArm) : 0;
+  s.creeping = ticksFor(T.creepEvery);
+  setMode(s, 'play');
+}
+
+function nextGrid(s, endedBy, ev) {
+  s.card.endedBy = endedBy;
+  startGrid(s, s.grid.number + 1);
+  ev.push({type: 'gridStarted', number: s.grid.number});
+}
+
+function end(s, by, ev) {
+  s.end = {by}; s.held = null;
+  ev.push({type: 'ended', by, cores: s.cores});
+}
+
+/* Armed black ICE that the live line touches ends the run. Returns whether it did. */
+function burned(s, line, ev) {
+  if (s.arming > 0 || !touches(s.grid, line)) return false;
+  end(s, 'black', ev);
+  return true;
+}
+
+function turn(s, cell, ev) {
+  const c = s.grid.cells[cell];
+  c.m = rot1(c.m);
+  ev.push({type: 'turned', cell});
+  const line = live(s.grid);
+  s.live = [...line];
+  if (burned(s, line, ev)) return;   // black ICE first, then a finished line
+  if (solved(s.grid, line)) { setMode(s, 'live'); ev.push({type: 'wentLive'}); }
+}
+
+function crack(s, ev) {
+  const now = config(s.grid.number), next = config(s.grid.number + 1);
+  const added = Math.min(ticksFor(T.timePer[s.grid.n]), ticksFor(T.clockMax) - s.clock);
+  s.cores++;
+  s.clock += added; s.lastBeat = null;
+  const gained = s.cores % T.breakerEvery === 0 && s.breakers < T.breakersMax ? 1 : 0;
+  s.breakers += gained;
+  const has = {lock: c => c.locked > 0, black: c => c.black > 0, creep: c => c.creep};
+  const news = ICE.filter(k => has[k](next) && !has[k](now));
+  const line = Math.floor(stream(s)() * LINES);
+  s.card = {added, gained, news, line, ticks: ticksFor(T.cardSeconds + news.length * T.cardPerNews), endedBy: null};
+  setMode(s, 'card');
+  ev.push({type: 'cracked', cores: s.cores, added, gained, news: [...news], line});
+}
+
+function tick(s, ev) {
+  s.tick++; s.modeTicks++;
+  // the clock stops while the finished line and the grid card show
+  if (s.mode === 'live') { if (s.modeTicks >= ticksFor(T.liveSeconds)) crack(s, ev); return; }
+  if (s.mode === 'card') { if (s.modeTicks >= s.card.ticks) nextGrid(s, 'time', ev); return; }
+  s.clock--;
+  if (s.clock <= 0) { end(s, 'time', ev); return; }
+  heartbeat(s, ev);
+  if (s.arming > 0 && --s.arming === 0) {
+    ev.push({type: 'armed'});
+    if (burned(s, live(s.grid), ev)) return;
+  }
+  if (config(s.grid.number).creep && --s.creeping <= 0) creep(s, ev);
+  if (s.held) hold(s, ev);
+}
+
+function heartbeat(s, ev) {
+  const left = Math.ceil(seconds(s.clock));
+  if (s.clock > ticksFor(T.beatFrom) || (s.lastBeat !== null && left >= s.lastBeat)) return;
+  s.lastBeat = left;
+  ev.push({type: 'heartbeat', left});
+}
+
+function creep(s, ev) {
+  s.creeping = ticksFor(T.creepEvery);
+  const cell = creepPick(s.grid, stream(s));
+  if (cell < 0) return;
+  s.grid.cells[cell].lock = true;
+  ev.push({type: 'crept', cell});
+}
+
+function hold(s, ev) {
+  const {cell} = s.held;
+  if (++s.held.ticks < ticksFor(T.holdBreak)) return;
+  s.held = null;
+  if (s.breakers > 0) {
+    s.breakers--; s.grid.cells[cell].lock = false;
+    ev.push({type: 'broke', cell});
+  } else ev.push({type: 'refused', cell});
+}
+
+return {TICK,seconds,ACTION_TYPES,EVENT_TYPES,MODES,ICE,ENDS,LINES,newRun,canDo,step,tuning:T}})();
+
+/* ---------- helpers ---------- */
+const TAU = Math.PI * 2, T = TUNE, sec = SIM.seconds, {DIRS} = GRID;
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const rgba = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`, hsl = (h, s, l, a = 1) => `hsla(${h},${s}%,${l}%,${a})`;
+const $ = id => document.getElementById(id);
+function hash(i, j, s) { let h = (Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(s, 982451653)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+function noise(x, y, s) {
+  const i = Math.floor(x), j = Math.floor(y), u = sstep(0, 1, x - i), v = sstep(0, 1, y - j);
+  return lerp(lerp(hash(i, j, s), hash(i + 1, j, s), u), lerp(hash(i, j + 1, s), hash(i + 1, j + 1, s), u), v);
+}
+const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
+/* A round glow that fades to nothing with no visible edge. */
+function glow(g, x, y, r, c, a = 1, ry = r, rot = 0) {
+  if (a <= 0 || r <= 0) return;
+  g.save(); g.translate(x, y); g.rotate(rot); g.scale(1, ry / r);
+  const f = g.createRadialGradient(0, 0, 0, 0, 0, r);
+  for (let i = 0; i <= 8; i++) { const t = i / 8; f.addColorStop(t, typeof c === 'string' ? c.replace('ALPHA', a * (1 - t * t) ** 2) : rgba(c, a * (1 - t * t) ** 2)); }
+  g.fillStyle = f; g.fillRect(-r, -r, 2 * r, 2 * r); g.restore();
+}
+/* Stroke a path as a soft tube: full strength inside wIn, fading out to wOut. One stroke per step, so parts of a path never add up. */
+function soft(g, path, wOut, wIn, c, a, steps = 12, pow = 1.6) {
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  let had = 0;
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps, want = a * t ** pow, add = 1 - (1 - want) / Math.max(1e-4, 1 - had);
+    had = want; g.lineWidth = lerp(wOut, wIn, t); g.strokeStyle = rgba(c, add); g.stroke(path);
+  }
+}
+const box = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2)); };
+
+/* ---------- the run: the glue of game.js, without the engine ---------- */
+const q = new URLSearchParams(location.search);
+const ORDER = ['T', 'A', 'B', 'C'];
+const ui = {v: ORDER.includes(q.get('variant')) ? q.get('variant') : 'A', shapes: q.get('shapes') !== '0', back: 'ABC'.includes(q.get('back') || '-') ? q.get('back') : '',
+  still: q.has('still') ? q.get('still') === '1' : matchMedia('(prefers-reduced-motion: reduce)').matches, seed: Number(q.get('seed')) || 7};
+let s, acc = 0, now = 0, wordsUntil = 0, words = '';
+const turns = new Map(), frosts = new Map(), breaks = new Map();
+let burst = -9, lostAt = -9, armedAt = -9;
+function toGrid(n) {
+  s = SIM.newRun(ui.seed);
+  if (n > 1) {   // the rules start any grid from the card of the one before
+    s.grid.number = n - 1; s.mode = 'card'; s.modeTicks = 1e6; s.breakers = T.breakersMax;
+    s.card = {added: 0, gained: 0, news: [], line: 0, ticks: 1e9, endedBy: null};
+    act({type: 'goOn'});
+  } else resetView();
+}
+function act(a) {
+  if (!SIM.canDo(s, a)) return false;
+  const r = SIM.step(s, a); s = r.state;
+  for (const e of r.events) heard(e);
+  return true;
+}
+function resetView() { turns.clear(); frosts.clear(); breaks.clear(); lit.clear(); armedAt = lostAt = burst = -9; coreGlow = 0; ghost = null; relight(); label(); }
+function heard(e) {
+  if (e.type === 'gridStarted') resetView();
+  if (e.type === 'turned') { if (!ui.still) turns.set(e.cell, {left: swing(e.cell) + 1, at: now}); relight(); }
+  if (e.type === 'crept') frosts.set(e.cell, now);
+  if (e.type === 'broke') breaks.set(e.cell, now);
+  if (e.type === 'armed') armedAt = now;
+  if (e.type === 'cracked') { burst = now; words = `CORE CRACKED  +${T.timePer[s.grid.n]} s`; label(); }
+  if (e.type === 'ended') lostAt = now;
+}
+const swing = i => { const t = turns.get(i); return t ? Math.max(0, t.left - 14 * (now - t.at)) : 0; };
+
+/* ---------- the live line's light: it runs from the entry point tile by tile ---------- */
+const lit = new Map();   // cell -> {m, from: side it comes in by, parent, p: how far it has run, 0..1}
+let rate = 16, coreGlow = 0, lightDirty = true, ghost = null;
+const BACK = {1: 4, 2: 8, 4: 1, 8: 2};
+function relight() {
+  const {grid} = s, {n} = grid, live = new Set(s.live), old = new Map(lit), todo = [];
+  let lost = false;
+  lit.clear();
+  const add = (i, from, parent) => {
+    const m = grid.cells[i].m, was = old.get(i);
+    lit.set(i, {m, from, parent, p: was && was.m === m && was.from === from ? was.p : 0}); todo.push(i);
+  };
+  if (live.has(grid.r0 * n)) add(grid.r0 * n, 8, -1);
+  while (todo.length) {
+    const i = todo.shift();
+    for (const [bit, dr, dc] of DIRS) {
+      const r = Math.floor(i / n) + dr, c = i % n + dc, j = r * n + c;
+      if (grid.cells[i].m & bit && r >= 0 && r < n && c >= 0 && c < n && live.has(j) && !lit.has(j) && grid.cells[j].m & BACK[bit]) add(j, BACK[bit], i);
+    }
+  }
+  for (const [i, o] of old) if (o.p > 0 && (!lit.has(i) || lit.get(i).p === 0)) lost = true;
+  if (lost && light && !ui.still) { const c = canvasOf(light.c.width, light.c.height); c.getContext('2d').drawImage(light.c, 0, 0); ghost = {c, at: now}; }
+  lightDirty = true;
+}
+function runLight(dt) {
+  let dark = 0; for (const o of lit.values()) dark += 1 - o.p;
+  rate = s.mode === 'play' ? 16 : Math.max(rate, 16, dark / .36);   // a finished line lights up before the core cracks
+  for (const [i, o] of lit) {   // parents come first, and hand on what is left of this frame's step
+    o.over = 0;
+    const from = o.parent >= 0 ? lit.get(o.parent) : null;
+    if (o.p >= 1 || (from && from.p < 1) || (swing(i) > 0 && s.mode === 'play')) continue;
+    const to = ui.still ? 1 : o.p + (from && from.over > 0 ? from.over : dt * rate);
+    o.p = Math.min(1, to); o.over = Math.max(1e-6, to - 1); if (to < 1) o.over = 0; lightDirty = true;
+  }
+  const k = s.grid.r1 * s.grid.n + s.grid.n - 1, there = lit.has(k) && lit.get(k).p >= 1 && s.grid.cells[k].m & 2;
+  const g = clamp(coreGlow + (there ? 1 : -1) * dt * 9); if (g !== coreGlow) { coreGlow = g; lightDirty = true; }
+}
+/* The points of a tile's line from side a to side b, round (0, 0), in cells. */
+const SIDE = {1: [0, -.5], 2: [.5, 0], 4: [0, .5], 8: [-.5, 0]};
+const curves = {};
+function curve(a, b, tight = false) {   // tight: a small corner near the middle, for T-junctions
+  const key = a * 16 + b + (tight ? 256 : 0); if (curves[key]) return curves[key];
+  const [ax, ay] = SIDE[a], [bx, by] = SIDE[b], out = [];
+  if (tight && BACK[a] !== b) {
+    const R = .36; out.push([ax, ay]);
+    for (let k = 0; k <= 9; k++) { const u = k / 9 * Math.PI / 2; out.push([(ax + bx) * R - bx * R * Math.cos(u) - ax * R * Math.sin(u), (ay + by) * R - by * R * Math.cos(u) - ay * R * Math.sin(u)]); }
+    out.push([bx, by]); return curves[key] = out;
+  }
+  for (let k = 0; k <= 10; k++) {
+    const t = k / 10;
+    if (BACK[a] === b) out.push([lerp(ax, bx, t), lerp(ay, by, t)]);
+    else { const cx = ax + bx, cy = ay + by, u = t * Math.PI / 2; out.push([cx - bx * Math.cos(u) - ax * Math.sin(u), cy - by * Math.cos(u) - ay * Math.sin(u)]); }
+  }
+  return curves[key] = out;
+}
+const sides = m => [1, 2, 4, 8].filter(b => m & b);
+function trace(path, pts, x, y, cs, p = 1) {
+  const end = p * (pts.length - 1);
+  path.moveTo(x + pts[0][0] * cs, y + pts[0][1] * cs);
+  for (let k = 1; k <= Math.ceil(end); k++) {
+    const f = Math.min(1, end - k + 1), a = pts[k - 1], b = pts[k];
+    path.lineTo(x + lerp(a[0], b[0], f) * cs, y + lerp(a[1], b[1], f) * cs);
+  }
+}
+/* A tile's whole line round (0, 0); trim keeps its ends off the tile's edge. */
+function tilePath(m, cs, trim = 0) {
+  const path = new Path2D(), b = sides(m), k = 1 - trim;
+  for (let i = 0; i < b.length; i++) for (let j = i + 1; j < b.length; j++) trace(path, curve(b[i], b[j], b.length > 2).map(([x, y]) => [clamp(x, -.5 * k, .5 * k), clamp(y, -.5 * k, .5 * k)]), 0, 0, cs);
+  return path;
+}
+function lightPath({x0, y0, cs}) {
+  const {n, r0, r1} = s.grid, path = new Path2D(), mid = i => [x0 + (i % n + .5) * cs, y0 + (Math.floor(i / n) + .5) * cs];
+  if (lit.size) { const y = y0 + (r0 + .5) * cs; path.moveTo(x0 - cs * .42, y); path.lineTo(x0, y); }
+  for (const [i, o] of lit) {
+    if (o.p <= 0) continue;
+    const [x, y] = mid(i), outs = sides(o.m).filter(b => b !== o.from);
+    for (const b of outs) trace(path, curve(o.from, b, outs.length > 1), x, y, cs, o.p);
+    if (o.p >= 1 && outs.length > 1) trace(path, curve(outs[0], outs[1], true), x, y, cs);
+  }
+  if (coreGlow > 0) { const y = y0 + (r1 + .5) * cs; path.moveTo(x0 + n * cs, y); path.lineTo(x0 + n * cs + cs * .42 * coreGlow, y); }
+  return path;
+}
+
+/* ---------- baked pictures, painted once for a style and a cell size ---------- */
+const cv = $('gCanvas'), g = cv.getContext('2d');
+let W = 0, H = 0, D = 1, light = null;
+const cache = new Map();
+/* A picture of w x h CSS pixels with (0, 0) in its middle. */
+function baked(key, w, h, draw) {
+  let c = cache.get(key);
+  if (!c) { const k = canvasOf(w * D, h * D), x = k.getContext('2d'); x.setTransform(D, 0, 0, D, k.width / 2, k.height / 2); draw(x, k); cache.set(key, c = {k, w: k.width / D, h: k.height / D}); }
+  return c;
+}
+function put(c, x, y, a = 1, rot = 0, scale = 1) {
+  if (a <= 0) return;
+  g.globalAlpha = a;
+  if (rot || scale !== 1) { g.save(); g.translate(x, y); g.rotate(rot); g.scale(scale, scale); g.drawImage(c.k, -c.w / 2, -c.h / 2, c.w, c.h); g.restore(); }
+  else g.drawImage(c.k, x - c.w / 2, y - c.h / 2, c.w, c.h);
+  g.globalAlpha = 1;
+}
+/* A picture worked out point by point: f(x, y) in cells round the middle -> [r, g, b, alpha 0..1]. */
+function pixels(k, cs, f) {
+  const x = k.getContext('2d'), d = x.createImageData(k.width, k.height), s0 = cs * D;
+  for (let j = 0, o = 0; j < k.height; j++) for (let i = 0; i < k.width; i++, o += 4) {
+    const c = f((i + .5 - k.width / 2) / s0, (j + .5 - k.height / 2) / s0);
+    d.data[o] = c[0]; d.data[o + 1] = c[1]; d.data[o + 2] = c[2]; d.data[o + 3] = clamp(c[3]) * 255;
+  }
+  x.putImageData(d, 0, 0);
+}
+/* How far inside a rounded square of half size hw, hh a point is (negative outside). */
+const inside = (x, y, hw, hh, r) => { const a = Math.max(0, Math.abs(x) - hw + r), b = Math.max(0, Math.abs(y) - hh + r); return r - Math.hypot(a, b) - Math.min(0, Math.max(Math.abs(x) - hw + r, Math.abs(y) - hh + r)); };
+/* Frost that grows in from a tile's edges, straight-edged, thick in the corners. */
+function frost(v, cs, {rim, veil, wide, c}, seed) {
+  return baked(v + 'frost' + seed, cs, cs, (x, k) => pixels(k, cs, (px, py) => {
+    const e = inside(px, py, .465, .465, .1), corner = Math.max(0, Math.abs(px) + Math.abs(py) - .62) * .5;
+    const feather = .65 * noise(px * 6 + 40, py * 6 + 40, seed) + .35 * noise(px * 15 + 40, py * 15 + 40, seed + 4), grain = noise(px * 26 + 60, py * 26 + 60, seed + 9);
+    const reach = wide * (.55 + .9 * feather) + corner, ice = 1 - sstep(0, reach, e);
+    const shine = Math.max(0, 1 - Math.abs(px + py * .6 + .12) / .1) * .16 * sstep(.05, .2, e);
+    return [...c, sstep(0, .035, e) * (veil + shine + rim * ice * (.78 + .22 * grain))];
+  }));
+}
+
+/* ---------- backgrounds: only these change with the run's depth (README section 11) ---------- */
+let depth = 0, slide = 0;
+const hueAt = d => d < .5 ? lerp(208, 238, d * 2) : lerp(238, 274, d * 2 - 1);
+const deepOf = n => clamp((n - 1) / 12);
+const bgc = document.createElement('canvas'), bx = bgc.getContext('2d');
+const grain = canvasOf(128, 128); { const x = grain.getContext('2d'), d = x.createImageData(128, 128); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() < .5 ? 0 : 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = Math.random() * 9; } x.putImageData(d, 0, 0); }
+const cityBake = {};
+/* A far-off city: soft lights along avenues, painted small because it is out of focus. */
+function farCity(step) {
+  if (cityBake[step]) return cityBake[step];
+  const S = 320, c = canvasOf(S, S), x = c.getContext('2d'), h = hueAt(step / 24), R = RNG.rng(31);
+  x.globalCompositeOperation = 'lighter';
+  for (let k = 0; k < 9; k++) {   // avenues
+    const along = R() * S, up = k % 2, col = `hsla(${h + R() * 30 - 15},75%,58%,ALPHA)`;
+    for (const o of [-S, 0, S]) up ? glow(x, along + o, S / 2, 9 + R() * 8, col, .2, S * .9) : glow(x, S / 2, along + o, S * .9, col, .2, 9 + R() * 8);
+  }
+  for (let k = 0; k < 150; k++) {   // districts
+    const px = R() * S, py = R() * S, r = 4 + R() ** 2 * 20, col = `hsla(${h + R() * 44 - 22},80%,${55 + R() * 20}%,ALPHA)`;
+    for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) if (px + ox > -30 && px + ox < S + 30 && py + oy > -30 && py + oy < S + 30) glow(x, px + ox, py + oy, r, col, .26 * (1 - r / 34));
+  }
+  return cityBake[step] = c;
+}
+function ground(v) {
+  const k = .5, w = Math.ceil(W * k), h = Math.ceil(H * k), hue = hueAt(depth), t = ui.still ? 0 : now, m = Math.max(W, H) / 2 * 1;
+  if (bgc.width !== w || bgc.height !== h) { bgc.width = w; bgc.height = h; }
+  const x = bx, cx = w / 2, cy = h * .53, f = x.createLinearGradient(0, 0, 0, h);
+  x.globalCompositeOperation = 'source-over';
+  const L = {A: [3, 5], B: [13, 7], C: [4, 4]}[v], sat = {A: 62, B: 56, C: 50}[v];
+  f.addColorStop(0, hsl(hue, sat, L[0])); f.addColorStop(1, hsl(hue + 6, sat, L[1])); x.fillStyle = f; x.fillRect(0, 0, w, h);
+  x.globalCompositeOperation = 'lighter';
+  const c = (dh, st, l) => `hsla(${hue + dh},${st}%,${l}%,ALPHA)`, sw = (sp, ph, amp) => Math.sin(t * sp + ph + slide * .55) * amp * m;
+  if (v === 'A') {
+    glow(x, cx, cy, m * .8, c(0, 70, 11), .8);
+    if (ui.shapes) for (const [px, py, r, sp, ph, dh, a, ry] of [[.1, .2, .62, .07, 0, -16, .5, .4], [.95, .36, .5, .055, 2, 14, .5, .62], [.18, .8, .58, .06, 4, 10, .5, .42], [.85, .92, .55, .075, 1, -12, .5, .36]])
+      glow(x, px * w + sw(sp, ph, .16), py * h + sw(sp * .8, ph + 1.7, .1), r * m, c(dh, 66, 13), a, ry * m, .5 * Math.sin(t * .04 + ph));
+  } else if (v === 'B') {
+    glow(x, cx, h * .3, m * 1.1, c(-8, 58, 17), .75);
+    if (ui.shapes) for (const [px, py, r, sp, ph, a, ry, rot] of [[.15, .16, .8, .05, 0, .34, .11, -.9], [.8, .3, .9, .042, 2, .3, .16, -1.05], [.3, .72, .85, .047, 4, .3, .13, -.75], [.95, .84, .8, .055, 1, .34, .1, -.95], [.5, .5, 1, .036, 3, .2, .24, -.85]])
+      glow(x, px * w + sw(sp, ph, .14), py * h + sw(sp * .9, ph + 2, .07), r * m, c(-8, 50, 33), a, ry * m, rot);
+  } else {
+    glow(x, cx, cy, m * .95, c(0, 66, 11), .8);
+    if (ui.shapes) {
+      const p = farCity(Math.round(depth * 24)), S = 460 * k * 1.15, ox = -((t * 2.2 + slide * 14) % S + S) % S, oy = -((t * 1.3 + slide * 9) % S + S) % S;
+      x.globalAlpha = .34; for (let a = ox; a < w; a += S) for (let b = oy; b < h; b += S) x.drawImage(p, a, b, S, S); x.globalAlpha = 1;
+    }
+  }
+  g.drawImage(bgc, 0, 0, W, H);
+  g.save(); g.scale(1 / D, 1 / D); g.fillStyle = g.createPattern(grain, 'repeat'); g.fillRect(0, 0, W * D, H * D); g.restore();   // no bands in the dark gradients
+}
+
+/* ---------- the styles ---------- */
+const RED = [255, 40, 58];
+/* Black ICE's body: spikes of black glass, each with a lit and a dark side. */
+function spikes(x, r, n, inner, light, dark, turn = 0) {
+  for (let i = 0; i < n; i++) {
+    const a = i / n * TAU + turn, h = Math.PI / n, R = r * (i % 2 ? .8 : 1), tip = [Math.cos(a) * R, Math.sin(a) * R];
+    for (const side of [-1, 1]) {
+      const b = a + side * h, lum = .5 + .5 * Math.cos(b + 2.3), c = light.map((v, k) => Math.round(lerp(dark[k], v, lum ** 1.5)));
+      x.beginPath(); x.moveTo(0, 0); x.lineTo(...tip); x.lineTo(Math.cos(b) * r * inner, Math.sin(b) * r * inner); x.closePath();
+      x.fillStyle = x.strokeStyle = rgba(c); x.lineWidth = .6; x.lineJoin = 'round'; x.fill(); x.stroke();
+    }
+  }
+}
+const STYLES = {
+  T: {name: 'T · Today'},
+  A: {
+    name: 'A · Light in the dark', live: [92, 224, 255], hot: [238, 253, 255], text: '#d9ecff', mute: '#8aa3c4', gem: [[60, 92, 140], [150, 235, 255]],
+    frost: {rim: .43, veil: .08, wide: .27, c: [196, 220, 246]},
+    under() {},
+    body(cs) { return baked('Abody', cs * 1.3, cs * 1.3, x => {
+      x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = cs * .12 * D; x.shadowOffsetY = cs * .05 * D;
+      box(x, -cs * .46, -cs * .46, cs * .92, cs * .92, cs * .15); x.fillStyle = '#0a101b'; x.fill(); x.shadowColor = 'transparent';
+      x.clip();
+      const f = x.createLinearGradient(0, -cs * .46, 0, cs * .46); f.addColorStop(0, 'rgba(140,175,230,.17)'); f.addColorStop(.5, 'rgba(120,155,215,.07)'); f.addColorStop(1, 'rgba(110,145,210,.03)');
+      x.fillStyle = f; x.fillRect(-cs, -cs, cs * 2, cs * 2);
+      glow(x, -cs * .12, -cs * .5, cs * .6, [190, 215, 255], .13, cs * .24);
+    }); },
+    wire(m, cs) { return baked('Awire' + m, cs * 1.2, cs * 1.2, x => soft(x, tilePath(m, cs, .18), cs * .2, cs * .07, [104, 131, 172], .82, 8, 1.2)); },
+    shine(x, p, cs) {
+      soft(x, p, cs * 1.7, cs * .3, [36, 140, 255], .3, 18, 2.2);
+      soft(x, p, cs * .42, cs * .14, this.live, .92, 12, 1.8);
+      soft(x, p, cs * .15, cs * .05, this.hot, 1, 6, 1);
+    },
+    black(cs) { return baked('Ablack', cs * 1.2, cs * 1.2, x => { spikes(x, cs * .44, 8, .5, [88, 62, 78], [8, 4, 9], .2); glow(x, 0, 0, cs * .2, [4, 0, 4], .9); }); },
+    blackGlow: .62,
+  },
+  B: {
+    name: 'B · Inside the ice', live: [255, 176, 74], hot: [255, 250, 226], text: '#eaf5ff', mute: '#b3cbe3', gem: [[56, 96, 146], [255, 214, 130]],
+    frost: {rim: .64, veil: .3, wide: .3, c: [240, 248, 255]},
+    /* the block of ice, over the whole grid: clear in the middle, frost at its edges, light planes inside */
+    under(l, n) {
+      const {x0, y0, cs} = l, size = n + 1.7;   // the margin holds the entry point and the core too
+      put(baked('Bslab' + n, size * cs, size * cs, (x, k) => {
+        const half = n / 2 + .1;
+        pixels(k, cs, (px, py) => {
+          const e = inside(px, py, half, half, .3) + (noise(px * 2.2 + 50, py * 2.2 + 50, 3) - .5) * .07;
+          const plane = Math.sin(px * 1.15 + py * .62 + 2.2 * noise(px * .45 + 20, py * .45 + 20, 5)), cloud = noise(px * .8 + 9, py * .8 + 9, 7);
+          const rim = 1 - sstep(0, .34 + .2 * cloud, e), gx = Math.abs(px + n / 2 - Math.round(px + n / 2)), gy = Math.abs(py + n / 2 - Math.round(py + n / 2));
+          const seam = e > .1 ? Math.max(1 - sstep(0, .075, gx), 1 - sstep(0, .075, gy)) : 0;
+          const lum = clamp(.5 + .2 * sstep(.2, 1, plane) + .1 * cloud - .12 * (py / n) + .42 * rim - .2 * seam);
+          return [lerp(70, 236, lum), lerp(120, 246, lum), lerp(172, 255, lum), sstep(-.02, .12, e) * (.5 + .38 * rim)];
+        });
+        x.setTransform(D, 0, 0, D, k.width / 2, k.height / 2);
+        for (let i = 0; i < n * n * 1.3; i++) { const px = (hash(i, 1, 2) - .5) * n * cs, py = (hash(i, 2, 2) - .5) * n * cs; glow(x, px, py, cs * (.02 + .04 * hash(i, 3, 2)), [255, 255, 255], .5); }   // bubbles
+      }), x0 + n * cs / 2, y0 + n * cs / 2);
+    },
+    body: null,
+    wire(m, cs) { return baked('Bwire' + m, cs * 1.2, cs * 1.2, x => {
+      const p = tilePath(m, cs, .2);
+      x.save(); x.translate(cs * .012, cs * .035); soft(x, p, cs * .24, cs * .12, [232, 246, 255], .4, 6, 1.4); x.restore();
+      soft(x, p, cs * .23, cs * .1, [14, 44, 88], .8, 8, 1.3);
+    }); },
+    shine(x, p, cs) {
+      soft(x, p, cs * 1.25, cs * .36, [255, 196, 128], .46, 18, 1.9);
+      soft(x, p, cs * .46, cs * .2, [255, 138, 38], .95, 12, 1.5);
+      soft(x, p, cs * .22, cs * .06, this.hot, 1, 8, 1.1);
+    },
+    black(cs) { return baked('Bblack', cs * 1.3, cs * 1.3, x => { glow(x, 0, 0, cs * .56, [6, 10, 30], .75); spikes(x, cs * .45, 6, .46, [84, 66, 92], [7, 5, 14], .35); glow(x, 0, 0, cs * .18, [4, 0, 6], .9); }); },
+    blackGlow: .5,
+  },
+  C: {
+    name: 'C · A city of data', live: [88, 246, 176], hot: [240, 255, 246], text: '#dfeaf8', mute: '#93a5c2', gem: [[66, 86, 128], [150, 255, 208]],
+    frost: {rim: .5, veil: .2, wide: .27, c: [214, 230, 250]},
+    turnsWhole: true,
+    under() {},
+    /* a city block cut by its line's street; roofs with smaller blocks on them, all lit from the top left */
+    block(m, cs, k) { return baked('Cblock' + m + '.' + k, cs * 1.4, cs * 1.4, (x, kc) => {
+      const roof = canvasOf(kc.width, kc.height), r = roof.getContext('2d'), u = cs;
+      r.setTransform(D, 0, 0, D, kc.width / 2, kc.height / 2);
+      box(r, -u * .455, -u * .455, u * .91, u * .91, u * .09);
+      const f = r.createLinearGradient(-u * .4, -u * .45, u * .3, u * .45); f.addColorStop(0, '#4a5b7e'); f.addColorStop(1, '#2c3853'); r.fillStyle = f; r.fill();
+      r.save(); r.clip();
+      for (let i = 0; i < 5; i++) {   // smaller blocks on the roofs
+        const w = u * (.14 + .2 * hash(i, 1, k + 3)), h = u * (.14 + .2 * hash(i, 2, k + 3)), px = u * (hash(i, 3, k + 3) - .5) * .9 - w / 2, py = u * (hash(i, 4, k + 3) - .5) * .9 - h / 2, up = hash(i, 5, k + 3);
+        r.shadowColor = 'rgba(6,10,22,.7)'; r.shadowBlur = u * .035 * D; r.shadowOffsetX = r.shadowOffsetY = u * .022 * D;
+        box(r, px, py, w, h, u * .018); r.fillStyle = rgba([lerp(50, 74, up), lerp(62, 91, up), lerp(90, 124, up)].map(Math.round)); r.fill(); r.shadowColor = 'transparent';
+        if (up > .72) glow(r, px + w / 2, py + h / 2, u * .045, [170, 205, 255], .5);   // a lamp
+      }
+      r.restore();
+      if (m) { r.globalCompositeOperation = 'destination-out'; r.lineCap = 'butt'; r.lineJoin = 'round'; r.lineWidth = u * .27; r.stroke(tilePath(m, u * 1.02)); }
+      // the shadow and the walls under the roofs
+      x.save(); x.shadowColor = 'rgba(1,3,10,.85)'; x.shadowBlur = u * .09 * D; x.shadowOffsetX = u * .045 * D; x.shadowOffsetY = u * .065 * D; x.drawImage(roof, -cs * .7, -cs * .7, cs * 1.4, cs * 1.4); x.restore();
+      const wall = canvasOf(kc.width, kc.height), wx = wall.getContext('2d'); wx.drawImage(roof, 0, 0); wx.globalCompositeOperation = 'source-in'; wx.fillStyle = '#161e32'; wx.fillRect(0, 0, wall.width, wall.height);
+      for (let i = 4; i > 0; i--) x.drawImage(wall, -cs * .7 + i * u * .007, -cs * .7 + i * u * .011, cs * 1.4, cs * 1.4);
+      x.drawImage(roof, -cs * .7, -cs * .7, cs * 1.4, cs * 1.4);
+      if (m) soft(x, tilePath(m, cs, .16), cs * .13, cs * .03, [122, 150, 200], .72, 6, 1.3);   // the dark street's own faint line
+    }); },
+    shine(x, p, cs) {
+      soft(x, p, cs * 1.35, cs * .32, [40, 220, 150], .34, 18, 2.1);
+      soft(x, p, cs * .34, cs * .2, [54, 222, 150], .88, 8, 1.2);
+      soft(x, p, cs * .13, cs * .04, this.hot, 1, 6, 1);
+    },
+    black(cs) { return baked('Cblack', cs * 1.5, cs * 1.5, x => {   // a spired tower, higher than the rest: a longer shadow
+      const t = cs * .36;
+      for (let i = 9; i > 0; i--) { x.globalAlpha = .1; x.fillStyle = '#01030a'; x.save(); x.translate(i * cs * .017, i * cs * .022); box(x, -t, -t, 2 * t, 2 * t, cs * .1); x.fill(); x.restore(); } x.globalAlpha = 1;
+      spikes(x, cs * .6, 4, .44, [104, 78, 98], [6, 4, 10], Math.PI / 4); spikes(x, cs * .4, 8, .56, [100, 70, 88], [12, 5, 12], .4); glow(x, 0, 0, cs * .16, [4, 0, 6], .9);
+    }); },
+    blackGlow: .56,
+  },
+};
+
+/* ---------- drawing ---------- */
+function layoutFor(w, h, n) {   // the game's own (game.js)
+  const hud = 58, margin = 12, cs = Math.max(18, Math.min(76, (w - 2 * margin) / (n + 1.2), (h - hud - 2 * margin) / n));
+  return {x0: (w - n * cs) / 2, y0: hud + Math.max(0, (h - hud - n * cs) / 2 - 4), cs};
+}
+const layout = () => layoutFor(W, H, s.grid.n);
+let bakedFor = '';
+function refit() {
+  const w = cv.clientWidth, h = cv.clientHeight, d = Math.min(2, devicePixelRatio || 1);
+  if (w !== W || h !== H || d !== D || !light) { W = w; H = h; D = d; cv.width = Math.round(W * D); cv.height = Math.round(H * D); light = {c: canvasOf(W * D, H * D)}; light.x = light.c.getContext('2d'); ghost = null; bakedFor = ''; }
+  const key = [ui.v, layout().cs.toFixed(3), D].join();
+  if (key !== bakedFor) { cache.clear(); bakedFor = key; ghost = null; lightDirty = true; }
+}
+function draw(dt) {
+  refit();
+  const want = deepOf(s.grid.number), k = ui.still ? 1 : 1 - Math.exp(-dt * 2.2);
+  depth += (want - depth) * k; slide += (s.grid.number - slide) * k;
+  g.setTransform(D, 0, 0, D, 0, 0); g.globalCompositeOperation = 'source-over';
+  if (ui.v === 'T') { g.fillStyle = '#05070a'; g.fillRect(0, 0, W, H); today(); hud('T'); return; }
+  const st = STYLES[ui.v], l = layout(), {x0, y0, cs} = l, {grid} = s, {n} = grid;
+  const X = i => x0 + (i % n + .5) * cs, Y = i => y0 + (Math.floor(i / n) + .5) * cs;
+  ground(ui.back || ui.v);
+  st.under(l, n);
+  // the entry point's and the core's leads
+  const ey = y0 + (grid.r0 + .5) * cs, ex = x0 - cs * .46, cy = y0 + (grid.r1 + .5) * cs, cx = x0 + n * cs + cs * .44;
+  const lead = new Path2D(); lead.moveTo(ex, ey); lead.lineTo(x0, ey); lead.moveTo(x0 + n * cs, cy); lead.lineTo(cx, cy);
+  soft(g, lead, cs * .18, cs * .06, st.gem[0].map(v => v + 34), .7, 5, 1.2);
+  // tiles and their unlit lines
+  grid.cells.forEach((c, i) => {
+    const a = -swing(i) * Math.PI / 2;
+    if (st.turnsWhole) { if (!c.black) put(st.block(c.m, cs, i % 4), X(i), Y(i), 1, a); }
+    else { if (st.body) put(st.body(cs), X(i), Y(i)); if (!c.black) put(st.wire(c.m, cs), X(i), Y(i), 1, a); }
+  });
+  // the live line's light
+  if (lightDirty) {
+    lightDirty = false;
+    const x = light.x; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, light.c.width, light.c.height); x.setTransform(D, 0, 0, D, 0, 0);
+    st.shine(x, lightPath(l), cs);
+  }
+  if (ghost) { const a = 1 - (now - ghost.at) / .32; if (a > 0) { g.globalAlpha = a * a; g.drawImage(ghost.c, 0, 0, W, H); g.globalAlpha = 1; } else ghost = null; }
+  g.drawImage(light.c, 0, 0, W, H);
+  if (!ui.still && !s.end) beads(st, l, X, Y);
+  // ICE
+  grid.cells.forEach((c, i) => {
+    if (c.black) blackIce(st, X(i), Y(i), cs, i);
+    const grown = frosts.has(i) && !ui.still ? sstep(0, .9, now - frosts.get(i)) : 1, held = s.held && s.held.cell === i ? clamp(sec(s.held.ticks) / T.holdBreak) : 0;
+    if (c.lock) put(frost(ui.v, cs, st.frost, i % 5), X(i), Y(i), grown * (1 - .5 * held), 0, lerp(1.12, 1, grown));
+    if (breaks.has(i) && !ui.still) { const t = (now - breaks.get(i)) / .45; if (t < 1) { put(frost(ui.v, cs, st.frost, i % 5), X(i), Y(i), (1 - t) ** 2, 0, 1 + .25 * t); glow(g, X(i), Y(i), cs * (.5 + .5 * t), [235, 246, 255], .5 * (1 - t)); } }
+    if (held > 0) { const p = new Path2D(); p.arc(X(i), Y(i), cs * .72, -Math.PI / 2, -Math.PI / 2 + TAU * held); soft(g, p, cs * .22, cs * .06, s.breakers ? [236, 247, 255] : RED, .95, 6, 1.4); }
+  });
+  socket(st, ex, ey, cs); core(st, cx, cy, cs);
+  hud(ui.v);
+}
+/* Soft beads of light along the live line, from the entry point outward. */
+function beads(st, {cs}, X, Y) {
+  const far = new Map(); g.globalCompositeOperation = 'lighter';
+  for (const [i, o] of lit) {
+    const d = o.parent < 0 ? 0 : far.get(o.parent) + 1; far.set(i, d);
+    if (o.p < 1) continue;
+    const u = ((now * 3.2 - d) % 5 + 5) % 5; if (u >= 1) continue;
+    for (const b of sides(o.m)) if (b !== o.from) { const pts = curve(o.from, b, sides(o.m).length > 2), z = pts.length - 1, k = u * z, a = pts[Math.floor(k)], e = pts[Math.min(z, Math.floor(k) + 1)], f = k % 1; glow(g, X(i) + lerp(a[0], e[0], f) * cs, Y(i) + lerp(a[1], e[1], f) * cs, cs * .2, st.hot, .55); }
+  }
+  g.globalCompositeOperation = 'source-over';
+}
+function blackIce(st, x, y, cs, i) {
+  const arming = s.arming > 0, pulse = ui.still ? .7 : .5 + .5 * Math.sin(now * 11), grow = arming && !ui.still ? .8 + .2 * (1 - sec(s.arming) / T.blackArm) : 1;
+  const pop = ui.still ? 0 : clamp(1 - (now - armedAt) / .4) * .5 + clamp(1 - (now - lostAt) / 1.2), power = (arming ? .25 + .6 * pulse : .9) + pop;
+  glow(g, x, y, cs * (.74 + .25 * pop), RED, st.blackGlow * power);
+  put(st.black(cs), x, y, 1, 0, grow);
+  const t = ui.still ? 0 : now * .9 + i;   // the red light moving inside
+  g.globalCompositeOperation = 'lighter';
+  glow(g, x + Math.cos(t) * cs * .045, y + Math.sin(t * 1.3) * cs * .045, cs * .27, RED, clamp(power));
+  glow(g, x + Math.cos(t) * cs * .045, y + Math.sin(t * 1.3) * cs * .045, cs * .1, [255, 170, 160], .85 * clamp(power));
+  g.globalCompositeOperation = 'source-over';
+}
+function socket(st, x, y, cs) {
+  const on = lit.size > 0, br = ui.still ? .5 : .5 + .5 * Math.sin(now * 2), p = new Path2D(); p.arc(x, y, cs * .15, 0, TAU);
+  glow(g, x, y, cs * .5, st.live, on ? .5 : .22 + .14 * br);
+  soft(g, p, cs * .15, cs * .05, st.live, on ? 1 : .75, 6, 1.3); glow(g, x, y, cs * .12, st.hot, on ? 1 : .5 + .3 * br);
+}
+/* The data core: a many-sided jewel with light turning on its faces. */
+function core(st, x, y, cs) {
+  const on = coreGlow, t = ui.still ? .6 : now * (.5 + on), r = cs * .3, b = clamp((now - burst) / .7), going = now - burst < .7 && !ui.still;
+  glow(g, x, y, cs * (.55 + .5 * on), st.live, .2 + .6 * on);
+  const at = (a, k) => [x + Math.cos(a) * r * k, y + Math.sin(a) * r * k], tone = l => rgba(st.gem[0].map((v, k) => Math.round(lerp(lerp(v * .55, Math.min(255, v * 2.1), l), lerp(st.gem[1][k] * .8, 255, l), on))));
+  const face = (pts, l) => { g.beginPath(); pts.forEach((p, k) => k ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); g.fillStyle = g.strokeStyle = tone(clamp(l)); g.lineWidth = .7; g.fill(); g.stroke(); };
+  for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + Math.PI / 6, e = a + TAU / 6; face([at(a, 1), at(e, 1), at(e, .56), at(a, .56)], .4 + .45 * Math.cos(a + .5 - t)); }
+  face([0, 1, 2, 3, 4, 5].map(i => at(i / 6 * TAU + Math.PI / 6, .56)), .62 + .2 * Math.sin(t * 1.4));
+  glow(g, x - r * .15, y - r * .2, r * .8, st.hot, .22 + .7 * on);
+  if (going) { g.globalCompositeOperation = 'lighter'; glow(g, x, y, cs * (.6 + 2.4 * b), st.live, .7 * (1 - b) ** 2); for (let i = 0; i < 16; i++) { const a = hash(i, 1, 5) * TAU, d = cs * (.3 + 2.1 * hash(i, 2, 5)) * (1 - (1 - b) ** 2); glow(g, x + Math.cos(a) * d, y + Math.sin(a) * d, cs * .13, st.hot, 1 - b); } g.globalCompositeOperation = 'source-over'; }
+}
+/* The HUD: today's places and words, in the style's colours. */
+function hud(v) {
+  const st = STYLES[v], left = sec(s.clock), low = left <= T.beatFrom, E = 26, w = W - 2 * E, old = v === 'T', fill = low ? '#ff465a' : old ? '#22d3ee' : rgba(st.live);
+  const say = (t, x, y, size, c, al) => { g.font = size + 'px monospace'; g.textAlign = al; g.textBaseline = 'middle'; g.fillStyle = c; g.fillText(t, x, y); };
+  box(g, E, 14, w, 8, 4); g.fillStyle = old ? '#0b1220' : 'rgba(4,10,24,.5)'; g.fill();
+  if (old) { g.strokeStyle = '#18283c'; g.lineWidth = 1; g.stroke(); }
+  box(g, E, 14, w * left / T.clockMax, 8, 4); g.fillStyle = fill; g.fill();
+  say(Math.ceil(left) + ' s', E, 40, low ? 16 : 14, low ? '#ff465a' : old ? '#d8f6ff' : st.text, 'left');
+  say('GRID ' + s.grid.number, W / 2, 40, 12, old ? '#7896aa' : st.mute, 'center');
+  for (let i = 0; i < T.breakersMax; i++) {
+    const x = W - E - 8 - i * 20, has = i < s.breakers; g.beginPath(); for (let k = 0; k < 6; k++) g.lineTo(x + Math.cos(k * TAU / 6 + Math.PI / 6) * 7, 40 + Math.sin(k * TAU / 6 + Math.PI / 6) * 7); g.closePath();
+    if (old) { g.fillStyle = has ? '#cfe8ff' : '#020305'; g.fill(); g.strokeStyle = '#cfe8ff'; g.lineWidth = 1.5; g.stroke(); }
+    else { if (has) glow(g, x, 40, 15, [200, 226, 255], .4); g.fillStyle = has ? '#e4f1ff' : 'rgba(200,222,250,.2)'; g.fill(); }
+  }
+  const {y0, cs} = layout(), y = y0 + s.grid.n * cs + (old ? 16 : 26);
+  if (s.end) { say('BURNED BY BLACK ICE', W / 2, y, 14, '#ff7a86', 'center'); say('Tap to try this grid again', W / 2, y + 20, 12, old ? '#7896aa' : st.mute, 'center'); }
+  else if (s.mode === 'card') say(words, W / 2, y, 14, old ? '#ff3ec8' : st.text, 'center');
+  else if (s.arming > 0) say('BLACK ICE ARMING', W / 2, y, 12, '#ff5a6c', 'center');
+}
+/* Today's look, from scenes/grid.js. */
+function today() {
+  const {grid} = s, {n} = grid, {x0, y0, cs} = layout(), live = new Set(s.live), done = s.mode !== 'play' || GRID.solved(grid, live);
+  const wire = Math.max(3, cs * .16), r = cs * .22, C = '#22d3ee', M = '#ff3ec8', F = '#cfe8ff';
+  const line = (a, b, c, d, w, col) => { g.lineCap = 'butt'; g.lineWidth = w; g.strokeStyle = col; g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); };
+  const shape = (p, col, out) => { g.beginPath(); p.forEach(q => g.lineTo(...q)); g.closePath(); g.fillStyle = col; g.fill(); if (out) { g.lineWidth = 2.5; g.strokeStyle = out; g.stroke(); } };
+  const ey = y0 + (grid.r0 + .5) * cs, en = live.size ? M : C, cy = y0 + (grid.r1 + .5) * cs, cx = x0 + n * cs + cs * .42, d = r * 1.3;
+  line(x0 - cs * .45, ey, x0 + 2, ey, wire, en); shape([[x0 - cs * .5 - r, ey - r], [x0 - cs * .5 + r * .6, ey], [x0 - cs * .5 - r, ey + r]], en);
+  line(x0 + n * cs - 2, cy, cx, cy, wire, done ? M : '#146e82'); shape([[cx, cy - d], [cx + d, cy], [cx, cy + d], [cx - d, cy]], done ? M : '#020305', done ? M : C);
+  grid.cells.forEach((c, i) => {
+    const x = x0 + (i % n) * cs, y = y0 + Math.floor(i / n) * cs, mx = x + cs / 2, my = y + cs / 2;
+    box(g, x + 2, y + 2, cs - 4, cs - 4, 4);
+    if (c.black) {
+      const p = ui.still ? 1 : .5 + .5 * Math.sin(now * 14), k = cs * .22; g.fillStyle = `rgba(179,18,46,${s.arming ? .35 + .5 * p : 1})`; g.fill();
+      line(mx - k, my - k, mx + k, my + k, 3, '#ff465a'); line(mx + k, my - k, mx - k, my + k, 3, '#ff465a'); return;
+    }
+    g.fillStyle = '#0b1220'; g.fill(); g.lineWidth = 1; g.strokeStyle = '#18283c'; g.stroke();
+    const a = -swing(i) * Math.PI / 2, co = Math.cos(a), si = Math.sin(a), re = cs / 2 - 2, col = live.has(i) ? M : C;
+    for (const [bit, dr, dc] of DIRS) if (c.m & bit) line(mx, my, mx + (dc * co - dr * si) * re, my + (dc * si + dr * co) * re, wire, col);
+    g.beginPath(); g.arc(mx, my, wire * .62, 0, TAU); g.fillStyle = col; g.fill();
+    if (c.lock) {
+      box(g, x + 3, y + 3, cs - 6, cs - 6, 4); g.lineWidth = 2.5; g.strokeStyle = F; g.stroke();
+      const k = cs * .16; for (const [px, py, sx, sy] of [[x + 5, y + 5, 1, 1], [x + cs - 5, y + 5, -1, 1], [x + 5, y + cs - 5, 1, -1], [x + cs - 5, y + cs - 5, -1, -1]]) shape([[px, py], [px + k * sx, py], [px, py + k * sy]], F);
+    }
+    if (s.held && s.held.cell === i) { g.fillStyle = s.breakers ? F : '#ff465a'; g.fillRect(x + 2, y + cs - 6, (cs - 4) * Math.min(1, sec(s.held.ticks) / T.holdBreak), 4); }
+    const f = frosts.has(i) && !ui.still ? 1 - (now - frosts.get(i)) / .5 : 0; if (f > 0) { box(g, x + 2, y + 2, cs - 4, cs - 4, 4); g.fillStyle = `rgba(207,232,255,${.6 * f})`; g.fill(); }
+  });
+}
+
+/* ---------- touch and the switch ---------- */
+let holder = null;
+const cellOf = e => { const b = cv.getBoundingClientRect(), {x0, y0, cs} = layout(), {n} = s.grid, c = Math.floor((e.clientX - b.left - x0) / cs), r = Math.floor((e.clientY - b.top - y0) / cs); return r >= 0 && r < n && c >= 0 && c < n ? r * n + c : -1; };
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (s.end) { if (now - lostAt > .5) toGrid(s.grid.number); return; }
+  if (s.mode === 'card') { act({type: 'goOn'}); return; }
+  const cell = cellOf(e);
+  if (!act({type: 'turn', cell}) && act({type: 'press', cell})) { holder = e.pointerId; try { cv.setPointerCapture(holder); } catch (_) {} }
+});
+cv.addEventListener('pointermove', e => { if (e.pointerId === holder && s.held && cellOf(e) !== s.held.cell) act({type: 'cancel'}); });
+cv.addEventListener('pointerup', e => { if (e.pointerId === holder) { holder = null; act({type: 'release'}); } });
+cv.addEventListener('pointercancel', e => { if (e.pointerId === holder) { holder = null; act({type: 'cancel'}); } });
+cv.addEventListener('contextmenu', e => e.preventDefault());
+function label() {
+  $('name').textContent = STYLES[ui.v].name + ($('sw').classList.contains('min') ? '  ▴' : '  ▾'); $('num').textContent = 'Grid ' + s.grid.number; $('cores').textContent = s.cores;
+  $('early').className = s.grid.number === 2 ? 'on' : ''; $('late').className = s.grid.number === 13 ? 'on' : '';
+  $('shapes').textContent = 'Shapes ' + (ui.shapes ? 'on' : 'off'); $('back').textContent = 'Back: ' + (ui.back || 'own'); $('still').textContent = ui.still ? 'Still' : 'Moving';
+  $('root').classList.toggle('soft', ui.v !== 'T');
+  try { history.replaceState(null, '', `?variant=${ui.v}&grid=${s.grid.number}&seed=${ui.seed}${ui.shapes ? '' : '&shapes=0'}${ui.back ? '&back=' + ui.back : ''}${ui.still ? '&still=1' : ''}`); } catch (_) { /* a sandboxed viewer */ }
+}
+const step = d => { ui.v = ORDER[(ORDER.indexOf(ui.v) + d + 4) % 4]; label(); };
+const on = (id, f) => $(id).addEventListener('click', () => { f(); label(); });
+on('prev', () => step(-1)); on('next', () => step(1)); on('name', () => $('sw').classList.toggle('min'));
+on('early', () => toGrid(2)); on('late', () => toGrid(13)); on('less', () => toGrid(Math.max(1, s.grid.number - 1))); on('more', () => toGrid(Math.min(20, s.grid.number + 1)));
+on('shapes', () => { ui.shapes = !ui.shapes; }); on('back', () => { ui.back = {'': 'A', A: 'B', B: 'C', C: ''}[ui.back]; }); on('still', () => { ui.still = !ui.still; });
+on('fresh', () => { ui.seed = 1 + Math.floor(Math.random() * 1e6); toGrid(s.grid.number); });
+addEventListener('keydown', e => { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); });
+
+{ const h = cv.clientHeight, l = layoutFor(cv.clientWidth, h, 6); $('sw').classList.toggle('min', l.y0 + 6 * l.cs > h - 145); }   // a short screen: folded, clear of the grid
+toGrid(clamp(Number(q.get('grid')) || 13, 1, 20)); depth = deepOf(s.grid.number); slide = s.grid.number;
+let last = performance.now();
+requestAnimationFrame(function frame(t) {
+  const dt = Math.min(.05, Math.max(0, (t - last) / 1000)); last = t; now += dt;
+  if (!s.end) { acc += dt; while (acc >= SIM.TICK && !s.end) { acc -= SIM.TICK; if (s.clock <= 2) s.clock = T.clockStart * 60; act({type: 'tick'}); if (s.mode === 'card' && s.modeTicks > 120) act({type: 'goOn'}); } }
+  runLight(dt); draw(dt);
+  requestAnimationFrame(frame);
+});
+window.__proto = {get s() { return s; }, act, layout, ui, toGrid};
+</script></body></html>
