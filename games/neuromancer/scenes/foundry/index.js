@@ -78,11 +78,11 @@ function scene(brush) {
 
   return {
     /* Behind the grid: the hall, one small step more violet every grid. */
-    ground({W, H, now, still, sinceStart, sinceCrack}) {
+    ground({W, H, now, still, deepening, sinceCrack}) {
       ground.begin();
-      const cover = [W / 2, H / 2, W * 1.02, H * 1.02], change = still ? 1 : clamp(sinceStart / LOOK.depthSeconds);
-      if (change < 1) ground.stretch('hallBefore', ...cover);
-      ground.stretch('hall', ...cover, {a: change});
+      const cover = [W / 2, H / 2, W * 1.02, H * 1.02];
+      if (deepening < 1) ground.stretch('hallBefore', ...cover);
+      ground.stretch('hall', ...cover, {a: deepening});
       if (!still) {
         for (const [px, py, r, a, pace] of [[.2, .2, .7, .1, .07], [.85, .3, .6, .08, .05], [.5, .82, .8, .07, .06]])   // drifting haze
           ground.glow(W * (px + .12 * Math.sin(now * pace + px * 9)), H * (py + .03 * Math.sin(now * pace * 1.4)), W * r, [90, 120, 180], a, W * r * .34);
@@ -205,8 +205,8 @@ function scene(brush) {
   }
   /* Black ICE: a saw that runs up while it arms, and flares when it strikes. */
   function black({tiles, X, Y, cs, now, still, armed, sinceArmed, sinceStrike}, dt) {
-    const arming = armed < 1, beat = still ? .7 : .5 + .5 * Math.sin(now * (arming ? 13 : 3.2)), strike = sinceStrike === null ? 0 : clamp(1 - sinceStrike / 1.5);
-    const red = clamp((arming ? .2 + .6 * beat * armed : .72 + .2 * beat) + clamp(1 - sinceArmed / .5) * .5 + strike), blur = still ? 0 : sstep(.35, .9, armed) * .42;
+    const arming = armed < 1, beat = still ? .7 : .5 + .5 * Math.sin(now * (arming ? 13 : 3.2)), strike = sinceStrike === null ? 0 : still ? 1 : clamp(1 - sinceStrike / 1.5);
+    const red = clamp((arming ? .2 + .6 * beat * armed : .72 + .2 * beat) + (still ? 0 : clamp(1 - sinceArmed / .5) * .5) + strike), blur = still ? 0 : sstep(.35, .9, armed) * .42;
     if (!still) saw += dt * (1 + 15 * armed * armed);
     tiles.forEach((t, i) => {
       if (t.kind) return;
@@ -245,4 +245,4 @@ function scene(brush) {
   }
 }
 
-export const foundry = {name: 'foundry', turn: LOOK.turn.foundry, parts: PARTS, sheets, scene};
+export const foundry = {turn: LOOK.turn.foundry, parts: PARTS, sheets, scene};

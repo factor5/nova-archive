@@ -40,7 +40,8 @@ export default function start(game, {Phaser, seed, canvas, layer, reducedMotion,
 
   let s = S.newRun(seed);
   let acc = 0, playing = false, pending = [];
-  let burned = null, over = false;   // the end by black ICE, until its strike is seen; whether the engine knows the run is over
+  let burned = null, heard = false;   // the end by black ICE, and whether its strike has sounded
+  let over = false;                   // whether the engine knows the run is over
   const snd = sounds(audio), motion = createMotion(theme.turn, reducedMotion), studio = createStudio(theme);
   motion.start(s);
 
@@ -58,7 +59,7 @@ export default function start(game, {Phaser, seed, canvas, layer, reducedMotion,
     release: () => act({type: 'release'}),
     cancel: () => act({type: 'cancel'}),
   });
-  game.scene.add(KEY, boardScene(Phaser, {key: KEY, theme, dpr, size, layout, get: () => s, motion, set: pictures, reducedMotion}), true);
+  game.scene.add(KEY, boardScene(Phaser, {key: KEY, theme, dpr, size, layout, get: () => s, motion, pictures, reducedMotion}), true);
 
   /* Send an action if the rules allow it now; returns whether they did. */
   function act(a) {
@@ -73,13 +74,18 @@ export default function start(game, {Phaser, seed, canvas, layer, reducedMotion,
   /* One list of events per frame, in order, to the sounds and the engine. Black ICE has the last word: its sound comes as it strikes,
      and the game-over screen once the strike has been seen (README 11.5). */
   function flush() {
-    const events = pending.filter(e => e.type !== 'ended' || e.by !== 'black');
-    burned = burned || pending.find(e => !events.includes(e)) || null;
+    const events = [];
+    let end = null;
+    for (const e of pending) {
+      if (e.type === 'ended' && e.by === 'black') { burned = e; continue; }
+      events.push(e);
+      if (e.type === 'cracked') onScore(e.cores);
+      else if (e.type === 'ended') end = e;
+    }
     pending = [];
-    if (burned && motion.sinceStrike !== null && !burned.heard) { burned.heard = true; events.push(burned); }
+    if (burned && !heard && motion.sinceStrike !== null) { heard = true; events.push(burned); }
+    if (burned && motion.struckOut) end = burned;
     if (events.length) snd.events(events);
-    for (const e of events) if (e.type === 'cracked') onScore(e.cores);
-    const end = events.find(e => e.type === 'ended' && e !== burned) || (motion.struckOut ? burned : null);
     if (end && !over) { over = true; onGameOver(end.cores, W.ENDED[end.by]); }
   }
 
@@ -99,6 +105,7 @@ export default function start(game, {Phaser, seed, canvas, layer, reducedMotion,
       flush();
       const waiting = !pictures();
       if (!waiting && s.mode === 'card') picturesFor(s.grid.number + 1);   // the next grid's, behind the card
+      if (!waiting && over) picturesFor(1);                                // Play again's, behind the game-over screen
       studio.work(test.bakeMs ?? PREPARE[!playing ? 'start' : waiting ? 'waiting' : 'card']);
       loading.render(waiting ? studio.progress : null);
       card.render(s);

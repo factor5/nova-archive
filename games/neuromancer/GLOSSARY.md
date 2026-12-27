@@ -40,6 +40,12 @@ _Avoid_: Goal, exit
 Said only of the line: joined to the **entry point**. The whole line "goes live" when it reaches the **core**.
 _Avoid_: Live for **black ICE** (say **armed**)
 
+### The look
+
+**Theme**:
+How the whole game looks: its tiles, line, **ICE**, background, frame and effects. It never changes the rules. The first is Foundry.
+_Avoid_: Skin, style
+
 ### ICE
 
 **ICE**:
