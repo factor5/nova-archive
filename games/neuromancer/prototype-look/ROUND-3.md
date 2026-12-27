@@ -2,7 +2,7 @@
 
 Throwaway, on `prototype/icebreaker-look` only. Round 2 (`ROUND-2.md`) made Foundry, Neon city and Black glass, all approved. The author wants more themes "to increase the chance for playability", and gave five ideas with two pictures each (2026-12-27). One theme per session, each judged before the next.
 
-**Status:** the ideas and pictures are the author's; the order and the two greens are approved (2026-12-27); names and the rest of the table are the agent's proposal, to be judged theme by theme. Biomech is built and approved (session 1). Synapse is built and approved (session 2). Next is Coolant (handover at the end of this file).
+**Status:** the ideas and pictures are the author's; the order and the two greens are approved (2026-12-27); names and the rest of the table are the agent's proposal, to be judged theme by theme. Biomech is built and approved (session 1). Synapse is built and approved (session 2). Coolant is built and waits for the author's verdict (session 3, at the end of this file). After it: Plague, then Sewer.
 
 ## The author's ideas, in their words, and what the pictures show
 The pictures are illustrative only: nothing is copied, and they are not in the repo (other people's work, some with stock watermarks).
@@ -109,3 +109,18 @@ Rules, grid size and place; a turn of 375 ms; the live line the brightest, unlit
 - Background: a wall of hoses with slow ripples, blue to violet with the run's depth.
 
 **Watch for:** black on black reads only by reflections (few strong lights in `env`, colours under .03); added light goes white fast; Synapse's layered background made its resting frame the dearest so far, so put still layers into one picture.
+
+## Session 3 as built (2026-12-27): Coolant
+**The author's verdict:** not given yet.
+
+- **Files:** `theme-coolant.js`, `theme-coolant.css`, the id in `build.mjs`. The engine and the other five themes are unchanged.
+- **Tanks:** black chrome rims with a coil on the floor under dark liquid, in two kinds (a spiral, a radiator). They stay in place; only the hose in them moves.
+- **Line:** clear hose with a wire wound in its wall, in chrome hex nuts; three hoses meet in a round manifold with a window. A sleeve slides shut where two nuts meet. Live, white-blue liquid visibly runs in from the pump, lights the coil under it, and carries bubbles and darker swirls.
+- **Turning (375 ms: 115 down, 155 round, 105 up):** the hose sinks, gets smaller, soft and blue under the liquid's skin, turns down there with rings and bubbles, comes up and couples, each end lit for a moment. A faint shape stays visible, so the eye can follow it.
+- **Locked ICE:** rime, and sharp crystals grown in from the four corners; the cross in the middle stays free, so the line under it is readable. It cracks while held, and the crystals break away one by one.
+- **Black ICE:** a pump with a snail-shell housing, its five-bladed impeller black against red light. It races as it arms, and floods red when it kills.
+- **Start, finish:** a glass barrel with a piston that presses the liquid out; a six-sided core in a glass sphere, asleep until the line arrives. When the grid cracks, a wave runs through every tank.
+- **Background:** hoses running into a burst of light, more hoses behind them; slow ripples of light run outwards over them. Blue to violet with the run's depth.
+- **Agent's choices to judge:** "ONO-SENDAI" on the case; the low clock is amber, as nothing else in this theme is; ICE breakers shown as drops.
+- **Learned:** hard height steps in a background look drawn: bake it, then soften it by 4. Ripples are cheap as one lit picture seen through a round gradient (`sweep` in `ground`). Ice needs a ridge along each crystal; flat tops look like leaves or card.
+- **Checked** in headless Chromium, not on a phone: `shot.cjs check coolant` passes; about 1.5 to 2 s of baking on the first open, up to about 5 s with several pages baking at once. A resting frame costs 17 ms drawn in software, against 15 for Black glass and 20 for Synapse in the same run; with four hoses turning it is 28, against 17 and 26. If quick turns stutter on the author's phone, draw fewer bubbles in `sunk`.
