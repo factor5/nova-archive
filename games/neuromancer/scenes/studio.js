@@ -8,7 +8,7 @@
    spec is {W, H, D, n, cs, step}: the play area in CSS pixels, the pixel ratio, the grid's size, a cell's size and how deep the run is.
    A sheet is {canvas, frames: {name: {x, y, w, h (points), cw, ch (cells), u (points a cell)}}}. A set is {key, frames: {name: {sheet key,
    …}}, sheets} with everything one grid needs.
-   What is made stays for the next run and the next time the game opens (one theme at a time), so only the first open waits. */
+   The parts stay for the next run and the next time the game opens (one theme at a time); of the sheets, those of the last two sets. */
 import {canvasOf, shrinkInto} from './kit.js';
 
 let shelf = null;   // {theme, pics, baking, done: parts made, sheets: key -> sheet}
@@ -43,7 +43,11 @@ export function createStudio(theme, now = () => performance.now()) {
     /* The set for spec, or null while it is still being made; asking for it is what gets it made. */
     want(spec) {
       const key = keyOf(spec);
-      if (sets.has(key)) return sets.get(key);
+      if (sets.has(key)) {   // the one asked for last goes last, so a new one never pushes out the grid in play
+        const set = sets.get(key);
+        sets.delete(key); sets.set(key, set);
+        return set;
+      }
       if (!job || job.key !== key) { job = {key, done: 0, total: theme.parts.length + 1}; job.run = prepare(spec, job); }
       return null;
     },

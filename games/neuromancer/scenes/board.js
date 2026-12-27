@@ -1,21 +1,22 @@
 /* Icebreaker: the picture of the run, as one Phaser scene in CSS pixels (README 11.5): the background, the grid and the HUD, drawn by the
    theme. This file knows the state (sim/) and the motion (motion.js) and tells the theme what there is to see; the theme never reads
    the rules. It draws nothing until the theme's pictures for this grid are made.
-   A theme (scenes/foundry/) is {name, turn, parts, sheets, scene}: turn is its {up, turn, down} in seconds, parts and sheets say how its
+   A theme (scenes/foundry/) is {turn, parts, sheets, scene}: turn is its {up, turn, down} in seconds, parts and sheets say how its
    pictures are made (studio.js), and scene(brush) returns what draws them (brush.js):
      ground(v)      the background, every frame
      rest(v)        every part at rest, only when one of them changes
      live(v, dt)    all that lights up or moves, every frame; dt stops with the run
      hud(v)         the clock, the grid's number, the icebreakers held and the warning while black ICE arms, every frame
-     moment(e, v)   something happened: landed, joined, crept, broke, cracked or struck (motion.js)
+     moment(e, v)   something happened: landed, joined, crept, broke, cracked or struck (motion.js); never with reduced motion
    v is the view, worked out in viewOf below. */
 import * as S from '../sim/index.js';
 import * as W from './text.js';
+import {LOOK} from '../tuning.js';
 import {createBrush} from './brush.js';
 
 const T = S.tuning;
 
-export function boardScene(Phaser, {key, theme, dpr, size, layout, get, motion, set, reducedMotion}) {
+export function boardScene(Phaser, {key, theme, dpr, size, layout, get, motion, pictures, reducedMotion}) {
   return class BoardScene extends Phaser.Scene {
     constructor() { super(key); }
 
@@ -32,16 +33,16 @@ export function boardScene(Phaser, {key, theme, dpr, size, layout, get, motion, 
     }
 
     draw() {
-      const pictures = set(), moments = motion.takeMoments();
-      this.cameras.main.setVisible(!!pictures);
-      if (!pictures) return;
+      const set = pictures(), moments = motion.takeMoments();
+      this.cameras.main.setVisible(!!set);
+      if (!set) return;
       const v = viewOf(), dt = motion.now - this.last;
       this.last = motion.now;
-      this.brush.use(pictures, v.D, v.cs);
+      this.brush.use(set, v.D, v.cs);
       if (!this.look) this.look = theme.scene(this.brush);
-      for (const e of moments) this.look.moment(e, v);
+      if (!reducedMotion) for (const e of moments) this.look.moment(e, v);
       this.look.ground(v);
-      const now = [pictures.key, motion.stirred, v.x0, v.y0].join();
+      const now = [set.key, motion.stirred, v.x0, v.y0].join();
       if (this.drawn !== now) { this.look.rest(v); this.drawn = now; }
       this.look.live(v, dt);
       this.look.hud(v);
@@ -56,7 +57,8 @@ export function boardScene(Phaser, {key, theme, dpr, size, layout, get, motion, 
       now: motion.now, still: reducedMotion,
       cells, tiles: motion.tiles, links: motion.links, light: motion.light,         // cells: the rules' tiles, for their locks
       entry: {y: y0 + (r0 + .5) * cs}, core: {y: y0 + (r1 + .5) * cs, lit: motion.core},
-      sinceStart: motion.sinceStart, sinceCrack: motion.sinceCrack, sinceArmed: motion.sinceArmed, sinceStrike: motion.sinceStrike,
+      deepening: number > LOOK.depthGrids || reducedMotion ? 1 : Math.min(1, motion.sinceStart / LOOK.depthSeconds),   // this grid's step into the violet, 0 to 1
+      sinceCrack: motion.sinceCrack, sinceArmed: motion.sinceArmed, sinceStrike: motion.sinceStrike,
       armed: 1 - S.seconds(s.arming) / T.blackArm,                                  // black ICE, 0 to 1
       held: i => s.held && s.held.cell === i ? Math.min(1, S.seconds(s.held.ticks) / T.holdBreak) : 0,
       clock: {share: left / T.clockMax, low: left <= T.beatFrom, text: W.HUD.clock(Math.ceil(left))},

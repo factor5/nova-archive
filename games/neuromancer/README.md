@@ -72,7 +72,7 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Cores" via `scor
 
 ### 4.3 Grids
 - Tiles: straight, bend and T-junction lines, an **entry point** on one edge and a **data core** inside or on the opposite side.
-- When one unbroken line joins the entry to the core, the grid **goes live** (the line turns magenta) and is cleared by itself, then the grid card shows and the next grid starts. No Submit button.
+- When one unbroken line joins the entry to the core, the grid **goes live** (the light runs along the whole line to the core) and is cleared by itself, then the grid card shows and the next grid starts. No Submit button.
 - **Always solvable:** each grid is generated from a solution path first, then the tiles are scrambled. Black ICE is never placed on the solution path.
 - Size grows with the run (4×4, then 5×5, then 6×6) and never goes past 6×6, so cells stay large enough for a thumb in portrait.
 
@@ -164,6 +164,7 @@ In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, proj
 - `text`: words for every flavour line, ICE type and way to end, and a tip for every game-over heading.
 - `input`: which finger holds a tile, and that lifting it releases while the phone taking it away cancels (10.4).
 - `motion`: after any quick taps every tile is drawn the way the rules have it; a new grid starts still; with reduced motion tiles stand right at once; the core waits for the light, and black ICE strikes once the tiles have landed and the light has reached it.
+- `studio`: preparing the next grid's pictures never drops those of the grid in play; the parts are made once.
 - `invariants`: a scripted player over 20 seeds; after every action the state is valid. Every event the simulation names happens.
 
 ## 9. Sound and vibration
@@ -343,8 +344,10 @@ A new theme is a folder like `foundry/`, with its turn in `tuning.js` (`LOOK.tur
 - **The strike waits for the light too:** black ICE strikes once the tile has landed *and* the light has run up to it; otherwise the saw flared before anything had touched it. A long new stretch of line adds up to a second or so to the 1 to 2 s of 11.5.
 - **"Burned by black ICE" sounds and vibrates at the strike,** not at the tap.
 - **The grid card fades in** over about a second, so the light bursting from the core is seen first. It still takes a tap as early as before.
+- **The loading bar can also show during a run,** with the clock stopped, for as long as the pictures for a new size take: when the phone is turned, when the grid card is tapped away very soon, or on Restart from a later grid. Play again's are made behind the game-over screen.
+- **Leaving while black ICE strikes** counts as leaving a run: the score is kept only once the game-over screen shows, as before, and that now comes a second or two later.
 - **On a phone on its side** there is no room under the case for "BLACK ICE ARMING", so it stands beside it.
 
 **Compared with the prototype,** side by side on the same screen size: the plates, the ICE, the case and the hall come from the same code and look the same. Rewritten for Phaser, and close but not identical: the arc's soft halo, the wave of light when the core cracks, and the sparks.
 
-**Measured** in headless Chromium at a phone's size, not on a phone: the pictures are ready about 3 s after the game opens (once; not on Play again), and the game's own code takes about 2 ms a frame. That browser draws without a graphics chip, so its frame rate says nothing about the phone.
+**Measured** in headless Chromium at a phone's size, not on a phone: the pictures are ready about 3 s after the game opens (once; for a larger grid or a turned phone about 0.2 to 0.6 s more), and the game's own code takes about 2 ms a frame. That browser draws without a graphics chip, so its frame rate says nothing about the phone.

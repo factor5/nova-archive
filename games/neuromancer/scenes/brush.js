@@ -46,32 +46,40 @@ export function createBrush(Phaser, scene) {
     for (const key of known) if (!set.sheets.has(key) && !(before && before.sheets.has(key))) { scene.textures.remove(own + key); known.delete(key); }
   }
 
-  function layer(depth) {
+  /* Things made once with make() and handed out again from the first at every begin(); end() hides what was not asked for. */
+  function pooled(make) {
     const pool = [];
     let used = 0;
+    return {
+      next() { const o = pool[used] || (pool[used] = make()); used++; return o; },
+      begin() { used = 0; },
+      end() { for (let i = used; i < pool.length && pool[i].visible; i++) pool[i].setVisible(false); },
+    };
+  }
+
+  function layer(depth) {
+    const pool = pooled(() => scene.add.image(0, 0, '__WHITE').setDepth(depth));
     const next = (name, f) => {
-      const im = pool[used] || (pool[used] = scene.add.image(0, 0, '__WHITE').setDepth(depth));
-      used++;
+      const im = pool.next();
       if (im.shows !== f) { im.setTexture(own + f.sheet, name); im.shows = f; im.setOrigin(.5, .5); if (im.isCropped) im.setCrop(); }
       return im;
     };
-    const set_ = (im, x, y, sx, sy, rot, a, add, tint) => im.setPosition(x, y).setScale(sx, sy).setRotation(rot).setAlpha(Math.min(1, a)).setBlendMode(add ? ADD : NORMAL).setTint(tint).setVisible(true);
+    const place = (im, x, y, sx, sy, rot, a, add, tint) => im.setPosition(x, y).setScale(sx, sy).setRotation(rot).setAlpha(Math.min(1, a)).setBlendMode(add ? ADD : NORMAL).setTint(tint).setVisible(true);
     const L = {
-      begin() { used = 0; },
-      end() { for (let i = used; i < pool.length && pool[i].visible; i++) pool[i].setVisible(false); },
+      begin: pool.begin, end: pool.end,
       /* A picture with its middle at x, y. cell: the size of a cell it is drawn for (default the grid's). At rest it sits on whole
          points of the screen, so it stays sharp. */
       put(name, x, y, {a = 1, rot = 0, scale = 1, add = false, cell = cs} = {}) {
         if (a <= .003) return;
         const f = frame(name), im = next(name, f), k = f.cw * cell / f.w * scale, still = scale === 1 && Math.abs(k * D - 1) < .02;
         if (still && Math.abs(rot % (Math.PI / 2)) < 1e-6) { x = (Math.round(x * D - f.w / 2) + f.w / 2) / D; y = (Math.round(y * D - f.h / 2) + f.h / 2) / D; }
-        set_(im, x, y, still ? 1 / D : k, still ? 1 / D : k, rot, a, add, 0xffffff);
+        place(im, x, y, still ? 1 / D : k, still ? 1 / D : k, rot, a, add, 0xffffff);
       },
       /* A picture stretched over w x h, its middle at x, y; tinted if given a colour. */
       stretch(name, x, y, w, h, {a = 1, rot = 0, add = false, col = null} = {}) {
         if (a <= .003 || w <= 0 || h <= 0) return null;
         const f = frame(name);
-        return set_(next(name, f), x, y, w / f.w, h / f.h, rot, a, add, col ? colour(col) : 0xffffff);
+        return place(next(name, f), x, y, w / f.w, h / f.h, rot, a, add, col ? colour(col) : 0xffffff);
       },
       /* Added light: a round soft glow of radius r (ry: an oval). */
       glow(x, y, r, col, a = 1, ry = r) { L.stretch('glow', x, y, 2 * r, 2 * ry, {a, add: true, col}); },
@@ -93,16 +101,13 @@ export function createBrush(Phaser, scene) {
   }
 
   function strips(depth) {
-    const pool = [];
-    let used = 0;
+    const pool = pooled(() => scene.add.mesh2d(0, 0, '__WHITE', [], []).setDepth(depth).setBlendMode(ADD));
     return {
-      begin() { used = 0; },
-      end() { for (let i = used; i < pool.length && pool[i].visible; i++) pool[i].setVisible(false); },
+      begin: pool.begin, end: pool.end,
       /* Added light along runs of points [[x, y], …], w wide with soft sides. */
       draw(runs, w, col, a) {
         if (a <= .003 || !runs.length) return;
-        const f = frame('line'), mesh = pool[used] || (pool[used] = scene.add.mesh2d(0, 0, '__WHITE', [], []).setDepth(depth).setBlendMode(ADD));
-        used++;
+        const f = frame('line'), mesh = pool.next();
         if (mesh.shows !== f) { mesh.setTexture(own + f.sheet, 'line'); mesh.shows = f; }
         const {u0, u1, v0, v1} = mesh.frame, u = (u0 + u1) / 2, V = mesh.vertices, I = mesh.indices;
         let v = 0, t = 0;
@@ -117,8 +122,8 @@ export function createBrush(Phaser, scene) {
     };
   }
 
-  const words = (depth, {size, font, x = .5, shadow = 0}) => {
-    const t = scene.add.text(0, 0, '', {fontFamily: font, fontStyle: '700', fontSize: size + 'px', color: '#fff', resolution: D}).setOrigin(x, .5).setDepth(depth);
+  const words = (depth, {size, font, shadow = 0}) => {
+    const t = scene.add.text(0, 0, '', {fontFamily: font, fontStyle: '700', fontSize: size + 'px', color: '#fff', resolution: D}).setOrigin(.5, .5).setDepth(depth);
     if (shadow) t.setPadding(shadow).setShadow(0, 0, '#000', shadow, true, true);
     return {
       say(text, x, y, col) { if (t.style.resolution !== D) t.setResolution(D); if (t.text !== text) t.setText(text); if (t.style.color !== col) t.setColor(col); t.setPosition(x, y).setVisible(true); },
@@ -146,7 +151,6 @@ export function createBrush(Phaser, scene) {
         layer.stretch('streak', p.x - Math.cos(way) * long / 2, p.y - Math.sin(way) * long / 2, long + 1, 2.2 * p.size, {a, rot: way, add: true, col: hot(p.col, .6 * a)});
       }
     },
-    clear() { flying.length = 0; },
   };
   return {use, layer, strips, words, sparks, destroy() { for (const key of known) scene.textures.remove(own + key); known.clear(); }};
 }
