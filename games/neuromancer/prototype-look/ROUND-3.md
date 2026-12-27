@@ -1,0 +1,51 @@
+# Icebreaker look prototype: round 3 brief, five more themes
+
+Throwaway, on `prototype/icebreaker-look` only. Round 2 (`ROUND-2.md`) made Foundry, Neon city and Black glass, all approved. The author wants more themes "to increase the chance for playability", and gave five ideas with two pictures each (2026-12-27). One theme per session, each judged before the next.
+
+**Status:** the ideas and pictures are the author's; names, table, colours and order are the agent's proposal, **not approved yet**. Nothing is built.
+
+## The author's ideas, in their words, and what the pictures show
+The pictures are illustrative only: nothing is copied, and they are not in the repo (other people's work, some with stock watermarks).
+1. **"bio mechanical, rotation should not be mechanical here, but some mixture organic-mechanic looking"**
+   - Giant jellyfish-like growths at dusk: grey ribbed caps, hanging tendrils, inside them a honeycomb sac glowing yellow-green; a translucent organic tower with small gold lights; a dark ship with orange engines; violet-grey haze.
+   - A wall of bone-like, segmented tubes and ribs, brown-grey and worn, round openings filled with blue mist, a ribbed figure in the middle; cold blue fog, floating dust.
+2. **"neuron network, synapces, rotation is more like morphing"**
+   - A dark faceted cell wrapped in an orange web of cells, thin steel-blue branches, orange sparks, blurred depth.
+   - Blue round cell bodies woven from fine threads, tapering bundles between them, orange lights at the joints, deep blue blur behind.
+3. **"virus, rotation like mini glowing viruses shifting and infecting nearest cells, spreading the plague"**
+   - A round virus with club-shaped spikes, glowing red-orange, red smoke on blue-black.
+   - A dark virus with long crimson spikes; a red network on the left, mint-green lines of code and circuits on the right.
+4. **"liquid cooling, wiring, deep blue, transparent, rotation by going deep, fading, rotation, going up, connecting"**
+   - Glossy dark pipes and hoses in deep blue, a white-blue burst of energy with rippling rings.
+   - A glowing cyan brain in a glass sphere, held by black chrome hoses, ribbed tubes and cables; small cyan lamps.
+5. **"sewers with tubes, wires, growing fungus, fluorescent/poisonous green/yellow, connection can be like fungus web, rotation can cause torn in the connection"**
+   - A dark tunnel with a shaft of pale light, hanging vines, a glowing green stream, moss, floating spores.
+   - A brick sewer with big riveted pipes pouring green water, a horned beast's head as a spout, mist, wet stone.
+
+## Proposal
+| | 1 Biomech | 2 Synapse | 3 Plague | 4 Coolant | 5 Sewer |
+|---|---|---|---|---|---|
+| Tiles | ribbed bone and cartilage plates grown into a metal frame | dark cell bodies in a soft membrane | living cells in a dish, with a nucleus | glass tanks with coils under dark liquid | wet brick and rusted pipe with moss |
+| Line | segmented tubes, like a spine | tapering bundles of nerve | a vein through the cell | clear hoses in chrome fittings | threads of fungus over a cracked pipe |
+| Live line | yellow-green fluid | orange pulses on a blue world | violet infection | white-blue liquid with bubbles | poison green, spores rising |
+| Turning (375 ms) | muscles pull the plate round, it breathes out as it settles | the nerve draws in, flows to its new shape, reaches out | the line breaks into small viruses that swarm to the new sides; neighbours shiver | sinks into the liquid, fades, turns, rises, couples | the web tears, the pipe turns, threads grow back |
+| Locked ICE | a shell of bone plates | a sheath of frozen gel | a hard capsule | frozen coolant | a crust of hardened fungus |
+| Black ICE (red) | a red eye among ribs | a dead cell with red claws | a crimson spiked virus | a red pump with blades | a red-gilled toadstool |
+| Start, finish | a heart; a sac that lights up | an eye; a brain | a syringe; the nucleus | a pump; a core in a glass sphere | a drain spout; a glowing giant mushroom |
+| Background | ribbed hall in fog, tendrils swaying | blurred network with drifting sparks | dark plasma, cells drifting, faint code | wall of hoses with slow ripples | tunnel with a shaft of light and a slow green stream |
+
+**Order:** Biomech, Synapse, Coolant, Plague, Sewer. Biomech first, because soft, grown shapes are the biggest unknown for the baking kit, and three later themes need them too. It also keeps the two green themes apart.
+
+## Fixed, from round 2
+Rules, grid size and place; a turn of 375 ms; the live line the brightest, unlit lines dim but readable; the run's depth (blue to violet) only in the background; reduced motion stands still; soft gradients, nothing that looks drawn. "What tuning Foundry taught", the "Learned" lines and the tools in `ROUND-2.md` still hold. Infecting neighbours and tearing the web are looks only: they never change a neighbour or the rules.
+
+## Open, for the author
+1. **Red in Plague.** Both pictures are red, but black ICE alone is red in every theme, so the danger is always clear. Proposed: the infection is violet and only black ICE is crimson.
+2. **Two green themes.** Proposed: Biomech yellow-green on bone and violet-grey, Sewer a deeper poison green on wet brick.
+3. The order above.
+
+## Watch for
+- Nerves, webs and fungus threads easily look like drawn lines: use tapering, shaded strands with soft light, few and thick enough for a tile about 47 px wide on a phone.
+- A morph or a swarm still has to show clearly which way the tile now points when it settles.
+- `engine.js` turns a tile as one stiff picture. Synapse and Plague need their own drawing while a tile is `busy`, inside the theme.
+- `build.mjs` lists the theme ids by hand: add each new one.
