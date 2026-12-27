@@ -59,6 +59,15 @@ Feature: Long Tour (The Forever War)
     And the play area fills the wider screen
     And the frame's strip shows right of the play area
 
+  @GM-159 @mobile
+  Scenario: Turning the phone after a restart still works
+    Given I am playing "Long Tour" from the The Forever War book page
+    When I tap the game button "Pause"
+    And I tap the game button "Restart"
+    And I turn the phone to landscape
+    Then the tour goes on with the player on the screen
+    And the browser console shows no errors or unhandled rejections
+
   @GM-31
   Scenario: Key moments play their sound and vibrate
     Given I am playing "Long Tour" fast from the The Forever War book page
