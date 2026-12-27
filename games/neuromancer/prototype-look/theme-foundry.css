@@ -1,0 +1,11 @@
+/* Foundry's frame: dark painted steel, a hazard stripe, amber words. */
+.th-foundry{--f-ink:#07090b;--f-text:#e6edf3;--f-mute:#93a1ad;background:#0b0e11 linear-gradient(180deg,#1a2026,#0a0d10 40%,#07090b)}
+.th-foundry .gbar{background:linear-gradient(180deg,#39424a,#262d34 45%,#1a2026);box-shadow:inset 0 1px 0 #6b7883,inset 0 -1px 0 #000,0 2px 6px #000}
+.th-foundry .gbar::after{height:5px;bottom:-6px;background:repeating-linear-gradient(135deg,#c08a1e 0 9px,#15181b 9px 18px);box-shadow:inset 0 1px 1px #0008,inset 0 -1px 1px #0008;opacity:.9}
+.th-foundry .gtitle,.th-foundry .gscore{font-family:"Roboto Condensed","Arial Narrow",sans-serif-condensed,sans-serif}
+.th-foundry .gtitle{color:#ffc766;letter-spacing:.14em;font-weight:700;text-shadow:0 1px 0 #000,0 0 12px #ff9a2055}
+.th-foundry .gbar .gbtn{color:#e6edf3;border-color:#0b0e11;background:linear-gradient(180deg,#4b565f,#2a3138);box-shadow:inset 0 1px 0 #8a97a2}
+.th-foundry .gframe{margin-top:8px;background:linear-gradient(135deg,#39434b,#1d2329 30%,#2b333a 60%,#14181c);border-radius:5px;box-shadow:inset 0 1px 0 #7d8a95,inset 0 -1px 0 #000,0 0 0 1px #000}
+.th-foundry .gstage{box-shadow:0 0 0 1px #000,0 0 0 2px #56626c80,inset 0 0 12px #000}
+.th-foundry .gc{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#aab6c0,#5b6670 45%,#2a3138 75%);box-shadow:0 1px 3px #000,inset 0 0 0 1px #0006}
+.th-foundry .gc.tl,.th-foundry .gc.bl{left:-4px}.th-foundry .gc.tr,.th-foundry .gc.br{right:-4px}

@@ -1,0 +1,40 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway (branch prototype/icebreaker-look, never merged). Round 2, see prototype-look/ROUND-2.md. Question: do baked,
+     mechanical tiles in three themes give Icebreaker the look the author wants? A playable grid with the game's real rules.
+     ?theme=foundry, ?grid=N (Early 2, Late 13), ?pace=1.5 a slower turn, ?still=1 reduced motion, ?seed=N. Canvas 2D, not Phaser.
+     For looking at, not rules: the clock starts again at 60 s instead of ending the run, a cracked grid goes on by itself without the
+     grid card, "Solve" finishes the grid, and the core cracks only when the light has reached it. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Icebreaker look 2</title>
+<style>
+/*SHELL_CSS*/
+html,body{margin:0;height:100%;background:#07090c;overflow:hidden;-webkit-user-select:none;user-select:none}
+.game-neuromancer .gstage::after{display:none}
+#gCanvas{-webkit-touch-callout:none}
+#sw{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:4;width:min(344px,calc(100% - 16px));box-sizing:border-box;padding:5px;border-radius:24px;
+  background:#f1f3f6;color:#10151d;box-shadow:0 3px 14px #000a;font:600 13px system-ui,sans-serif;touch-action:manipulation}
+#sw .r{display:flex;gap:5px;align-items:center}#sw .r+.r{margin-top:5px}
+#sw button{flex:1;min-height:36px;border:0;border-radius:18px;background:#dce1e8;color:#10151d;font:inherit;padding:0 6px;white-space:nowrap}
+#sw .ar{flex:0 0 44px;background:#10151d;color:#fff;font-size:20px}#sw #name{background:none;font-size:14px;font-weight:700}
+#sw .st{flex:0 0 38px;font-size:18px}#sw #num{flex:0 0 58px;text-align:center}#sw button.on{background:#10151d;color:#fff}
+#sw.min .r+.r,#sw [hidden]{display:none}#sw.min{width:210px}
+@media (orientation:landscape) and (max-height:560px){#sw{left:8px;transform:none;width:300px;font-size:12px}#sw.min{width:130px}#sw .st{flex-basis:32px}}
+/*THEME_CSS*/
+</style></head><body>
+<div class="game game-neuromancer" id="root">
+  <div class="gbar"><button class="gbtn ghost gicon" aria-label="Close">✕</button><div class="gtitle">Icebreaker</div>
+    <div class="gscore"><span>Cores <b id="cores">0</b></span></div></div>
+  <div class="gframe"><div class="gstage"><canvas id="gCanvas"></canvas>
+    <div id="sw"><div class="r"><button class="ar" id="prev" aria-label="Previous theme">‹</button><button id="name"></button><button class="ar" id="next" aria-label="Next theme">›</button></div>
+      <div class="r"><button id="early">Early</button><button class="st" id="less" aria-label="Grid before">−</button><span id="num"></span><button class="st" id="more" aria-label="Next grid">+</button><button id="late">Late</button></div>
+      <div class="r"><button id="pace"></button><button id="solve">Solve</button><button id="still"></button><button id="fresh">New tiles</button></div></div></div>
+    <i class="gc tl"></i><i class="gc tr"></i><i class="gc bl"></i><i class="gc br"></i></div>
+</div>
+<script>
+/*SIM*/
+/*THEME_LIST*/
+/*ENGINE*/
+/*THEMES*/
+begin();
+window.__proto = {get s() { return s; }, get ready() { return ready; }, get tiles() { return tiles; }, act, ui, toGrid, solve, layout: () => layoutFor(W, H, s.grid.n)};
+</script></body></html>

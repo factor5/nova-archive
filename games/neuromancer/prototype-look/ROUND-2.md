@@ -39,3 +39,12 @@ Files: `engine.js` (rules glue, switch, baking, tile motion, light, particles) a
 2. **Neon city**, with the author's corrections from 1.
 3. **Black glass**.
 4. Corrections across all three; then the verdict goes into README section 11 (three themes, a setting) in its own docs PR, before any build.
+
+## Session 1 as built (2026-12-27): the engine and Foundry
+**Waits for the author's verdict** on the quality and the mechanical turn; nothing else is started before it. Page: `../prototype-look-2.html` (`node games/neuromancer/prototype-look/build.mjs`); round 1's page is unchanged.
+- **Files:** `engine.js` (its head comment is the contract of a theme), `theme-foundry.js`, `theme-foundry.css` (the frame), `page2.src.html`. The build picks up `theme-neon.js` and `theme-glass.js` (with `.css`) when they exist, and the switch then shows its arrows.
+- **Baking:** each part is a height map with materials (`makeMap`), then lit (`shade`): paint chips off raised edges, dirt gathers in corners. A plate has four pictures, one per quarter turn, so the light always falls from the top left; while it turns, two are mixed. `lamplight` is the second layer, the same steel lit by its own line.
+- **Turning:** 70 ms up, 120 ms round, 60 ms down (first guesses). Quick taps keep the tile in the air until it has made all its turns. The power is cut as soon as the tile is tapped, and comes back when it has landed.
+- **The hall** is marched in 3D once per screen size, small and out of focus; the depth of the run tints it from blue to violet.
+- **Different from the game, to decide at the build:** the core cracks only once the light has reached the reactor (the rules' 0.5 s starts then).
+- **Measured in headless Chromium, not on a phone:** about 4 s of baking on the first open, about 0.4 s when the grid's size changes. The build would need the pictures made ahead or kept.

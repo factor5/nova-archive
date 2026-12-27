@@ -1,0 +1,1299 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway (branch prototype/icebreaker-look, never merged). Round 2, see prototype-look/ROUND-2.md. Question: do baked,
+     mechanical tiles in three themes give Icebreaker the look the author wants? A playable grid with the game's real rules.
+     ?theme=foundry, ?grid=N (Early 2, Late 13), ?pace=1.5 a slower turn, ?still=1 reduced motion, ?seed=N. Canvas 2D, not Phaser.
+     For looking at, not rules: the clock starts again at 60 s instead of ending the run, a cracked grid goes on by itself without the
+     grid card, "Solve" finishes the grid, and the core cracks only when the light has reached it. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Icebreaker look 2</title>
+<style>
+/* Game engine: the full-screen game layer (bar, frame, play area, panels). Loaded by shell.js when a game opens.
+   Fixed sand palette, independent of the host app's theme. A game's frame.css restyles these hooks (see README.md). */
+html.game-open{overflow:hidden}
+.game{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;background:#2b1c10;color:#f6ead4;font-family:system-ui,sans-serif;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);height:100dvh}
+.gbar{display:flex;align-items:center;gap:8px;padding:6px 8px;min-height:48px;box-sizing:border-box}
+.gtitle{flex:1;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gscore{display:flex;gap:10px;font-size:14px}.gscore b{font-variant-numeric:tabular-nums}
+.gbtn{font:inherit;font-weight:600;font-size:15px;min-height:44px;min-width:44px;padding:8px 14px;border-radius:10px;cursor:pointer;
+  color:#2b1c10;background:#f2c97f;border:2px solid #f6ead4}
+.gbtn.ghost{background:transparent;color:#f6ead4}
+.gbtn.big{font-size:18px;padding:12px 26px}
+.gbtn.gicon{display:inline-flex;align-items:center;justify-content:center;padding:8px 10px}.gbtn.gicon svg{display:block}
+.gbtn.gicon[data-on="0"]{opacity:.75}
+.gbtn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.gframe{position:relative;flex:1;min-height:0;display:flex}
+/* the frame's strip (README.md, The frame's strip and marks): a row under the top bar that shows only while the game fills it; on a
+   phone on its side (landscape, at most 520 px tall) a column right of the play area. The game's frame.css styles its look. */
+.gstrip{display:flex;align-items:center;gap:8px;min-width:0}
+.gstrip:empty{display:none}
+@media (orientation:landscape) and (max-height:520px){
+  .game:has(>.gstrip:not(:empty)){display:grid;grid-template:"bar bar" auto "frame strip" minmax(0,1fr)/minmax(0,1fr) auto}
+  .game:has(>.gstrip:not(:empty))>.gbar{grid-area:bar}
+  .game:has(>.gstrip:not(:empty))>.gframe{grid-area:frame}
+  .game:has(>.gstrip:not(:empty))>.gstrip{grid-area:strip;flex-direction:column;justify-content:center;min-height:0}
+}
+.gstage{position:relative;flex:1;min-width:0;min-height:0}
+.gc{display:none}   /* corner ornaments: a game's css/games/<slug>.css styles them */
+.gintro{font-style:italic}.gtip{font-size:14px;opacity:.9}
+#gCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;-webkit-user-select:none;user-select:none}
+/* the game's HTML layer (README.md, The HTML layer): over the canvas, under the engine's panel, shown only in play. It lets taps
+   through to the canvas; a game sets pointer-events:auto on its own panels inside it. */
+.glayer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.glayer[hidden]{display:none}
+.gpanel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,calc(100% - 32px));max-height:calc(100% - 24px);overflow:auto;box-sizing:border-box;
+  background:rgba(43,28,16,.94);border:2px solid #f2c97f;border-radius:14px;padding:18px;text-align:center}
+.gpanel[hidden]{display:none}
+.gpanel h2{margin:0 0 10px;font-size:22px}.gpanel p{margin:8px 0;font-size:15px;line-height:1.4}.gpanel .gbig{font-size:20px}.gpanel .gbig+.gdetail{margin-top:-4px}
+.gsteps{display:flex;justify-content:center;gap:8px;margin:12px 0}   /* the run's record at game over: a mark per step, filled when done */
+.gstep{flex:0 1 auto;box-sizing:border-box;width:10px;height:10px;border:2px solid currentColor;border-radius:50%}.gstep[data-on]{background:currentColor}
+.gacts{display:flex;flex-direction:column;gap:10px;margin-top:14px;align-items:stretch}
+/* settings panel (../README.md 4.8): the shared pane (Sound, Vibration, Difficulty), then the game pane (the game's own settings),
+   one row per line, each label beside its choices (the chosen one filled, aria-pressed). The panes are stacked with a line between
+   and Done is at the bottom, on a phone on its side too: every panel looks the same as upright and scrolls if it is too tall (4.6).
+   A game's frame.css restyles the look of these hooks, never where the panes and rows sit. */
+.gsets{display:flex;flex-direction:column;gap:12px;text-align:left}
+.gpane{display:flex;flex-direction:column;gap:10px;min-width:0}
+.gpane.ggame{border-top:1px solid currentColor;padding-top:12px}
+.gset{display:flex;align-items:center;gap:10px}.gsetl{flex:0 0 84px;font-size:14px;font-weight:600}
+/* the choices: as many to a line as fit, equal widths on each line, more lines if needed */
+.gseg{flex:1;display:flex;flex-wrap:wrap;gap:6px;min-width:0}.gcrow{flex:1;min-width:0}.gseg .gbtn{flex:1 0 0;min-width:max(44px,min-content);padding:8px 6px;font-size:14px}
+.gnote,.gdiff{font-size:14px;font-weight:600}
+@media (max-width:480px){.gbar{gap:6px;padding:6px}.gbl{display:none}.gscore{gap:8px}}   /* phone: leave room for the title */
+/* Icebreaker (Neuromancer): decorative frame. Loaded by the game shell only when this game opens (meta.frame).
+   Black glass and neon: cyan lines, a little magenta, a faint scanline overlay on the play area, circuit-trace corner ornaments,
+   a monospace title, dark glass panels with a cyan rule. Clearly not the app's green-on-black Terminal theme.
+   All ornaments are drawn here (CSS and inline SVG), no image files. */
+.game-neuromancer{
+  --f-ink:#020305; --f-glass:#0a1018; --f-glass2:#111a26; --f-cyan:#22d3ee; --f-mag:#ff3ec8; --f-text:#d8f6ff; --f-mute:#7896aa;
+  background:var(--f-ink) radial-gradient(120% 80% at 50% 0%,rgba(34,211,238,.10),transparent 60%);color:var(--f-text)}
+
+/* top bar: dark glass, monospace title with a soft neon glow, a thin cyan and magenta rule underneath */
+.game-neuromancer .gbar{position:relative;background:linear-gradient(180deg,var(--f-glass2),var(--f-glass));margin-bottom:6px}
+.game-neuromancer .gbar::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:2px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,var(--f-cyan) 20%,var(--f-mag) 50%,var(--f-cyan) 80%,transparent)}
+.game-neuromancer .gtitle{font-family:ui-monospace,'SFMono-Regular','Cascadia Mono','Roboto Mono',Menlo,Consolas,monospace;
+  text-transform:uppercase;letter-spacing:.2em;color:var(--f-cyan);text-align:center;text-shadow:0 0 8px rgba(34,211,238,.55)}
+.game-neuromancer .gbar .gbtn{background:transparent;color:var(--f-cyan);border-color:rgba(34,211,238,.6)}
+.game-neuromancer .gscore{color:var(--f-text);font-family:ui-monospace,Menlo,Consolas,monospace}
+@media (max-width:480px){.game-neuromancer .gtitle{letter-spacing:.08em}}
+
+/* frame around the play area: a thin cyan border; the scanlines sit over the canvas without catching taps */
+.game-neuromancer .gframe{margin:0 6px 6px;padding:8px;border-radius:4px;background:var(--f-glass);
+  box-shadow:inset 0 0 0 1px rgba(34,211,238,.25),0 0 0 1px var(--f-ink)}
+.game-neuromancer .gstage{box-shadow:0 0 0 1px var(--f-cyan),0 0 14px rgba(34,211,238,.25)}
+.game-neuromancer .gstage::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
+  background:repeating-linear-gradient(180deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px)}
+
+/* corners: a circuit trace with a solder pad */
+.game-neuromancer .gc{display:block;position:absolute;width:30px;height:30px;z-index:2;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cpath d='M3 27V12l9-9h15' fill='none' stroke='%2322d3ee' stroke-width='1.6'/%3E%3Cpath d='M8 27V15l7-7h12' fill='none' stroke='%2322d3ee' stroke-width='1' opacity='.55'/%3E%3Ccircle cx='27' cy='3' r='2.4' fill='%23020305' stroke='%23ff3ec8' stroke-width='1.4'/%3E%3Ccircle cx='3' cy='27' r='2.4' fill='%23020305' stroke='%2322d3ee' stroke-width='1.4'/%3E%3C/svg%3E") center/contain no-repeat}
+.game-neuromancer .gc.tl{left:-4px;top:-4px}
+.game-neuromancer .gc.tr{right:-4px;top:-4px;transform:scaleX(-1)}
+.game-neuromancer .gc.bl{left:-4px;bottom:-4px;transform:scaleY(-1)}
+.game-neuromancer .gc.br{right:-4px;bottom:-4px;transform:scale(-1,-1)}
+
+/* panels: dark glass with a cyan rule */
+.game-neuromancer .gpanel{z-index:3;background:linear-gradient(180deg,rgba(17,26,38,.97),rgba(8,12,18,.97));color:var(--f-text);
+  border:1px solid var(--f-cyan);border-radius:6px;box-shadow:0 0 0 3px var(--f-ink),0 0 24px rgba(34,211,238,.25)}
+.game-neuromancer .gpanel::before{content:"";display:block;height:2px;margin:-4px -4px 10px;
+  background:linear-gradient(90deg,var(--f-cyan),var(--f-mag))}
+.game-neuromancer .gpanel h2{font-family:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--f-cyan)}
+.game-neuromancer .gpanel .gintro{color:#b8dcea}
+.game-neuromancer .gpanel .gtip{border-top:1px solid rgba(34,211,238,.3);padding-top:8px;opacity:1}
+.game-neuromancer .gpanel .gbtn{background:var(--f-cyan);color:var(--f-ink);border-color:var(--f-text)}
+.game-neuromancer .gpanel .gbtn.ghost{background:transparent;color:var(--f-text);border-color:var(--f-mute)}
+.game-neuromancer .gbtn:focus-visible{outline-color:var(--f-mag)}
+
+
+/* the grid card (README 10.6): HTML in the engine's layer, a dark veil over the grid and the HUD with the words centred; a tap
+   anywhere on it goes on. On a short play area the rows close up: --u is 1px, or down to 0.7px. A flavour line and a new ICE type
+   are boxes two lines tall, so one that wraps stays centred on its place. */
+.game-neuromancer .ibc{--c-frost:#cfe8ff;--c-warn:#ff465a;--c-dim:#146e82;
+  position:absolute;inset:0;pointer-events:auto;cursor:pointer;background:rgba(2,3,5,.78);color:var(--f-text);font-family:monospace;
+  text-align:center;touch-action:none;user-select:none;-webkit-user-select:none;container-type:size}
+.game-neuromancer .ibc[hidden]{display:none}
+.game-neuromancer .ibc p{margin:0;line-height:1}
+.game-neuromancer .ibc-words{--u:clamp(.7px,(100cqh - 120px)/280,1px);width:min(100% - 48px,480px);margin:0 auto;
+  padding-top:calc(max(70px,22cqh) - 8px)}
+.game-neuromancer .ibc .ibc-title{font-size:16px;color:var(--f-mag)}
+.game-neuromancer .ibc .ibc-added{font-size:26px;margin-top:calc(36*var(--u) - 21px)}
+.game-neuromancer .ibc :is(.ibc-line,.ibc-news){display:flex;align-items:center;justify-content:center}
+.game-neuromancer .ibc .ibc-line{font-size:15px;min-height:30px;margin-top:max(0px,40*var(--u) - 28px)}
+.game-neuromancer .ibc .ibc-gained{font-size:14px;color:var(--c-frost);margin-top:calc(44*var(--u) - 22px)}
+.game-neuromancer .ibc .ibc-news{font-size:14px;min-height:28px;color:var(--c-warn);margin-top:max(0px,34*var(--u) - 28px)}
+.game-neuromancer .ibc .ibc-line+.ibc-news{margin-top:calc(44*var(--u) - 29px)}
+.game-neuromancer .ibc .ibc-gained+.ibc-news{margin-top:max(0px,28*var(--u) - 21px)}
+.game-neuromancer .ibc-foot{position:absolute;left:0;right:0;bottom:14px;display:flex;flex-direction:column;align-items:center;gap:5px}
+.game-neuromancer .ibc-track{display:block;width:min(160px,100% - 80px);height:3px}
+.game-neuromancer .ibc-bar{display:block;height:3px;border-radius:2px;background:var(--c-dim)}
+.game-neuromancer .ibc .ibc-tap{font-size:12px;color:var(--f-mute)}
+
+html,body{margin:0;height:100%;background:#07090c;overflow:hidden;-webkit-user-select:none;user-select:none}
+.game-neuromancer .gstage::after{display:none}
+#gCanvas{-webkit-touch-callout:none}
+#sw{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:4;width:min(344px,calc(100% - 16px));box-sizing:border-box;padding:5px;border-radius:24px;
+  background:#f1f3f6;color:#10151d;box-shadow:0 3px 14px #000a;font:600 13px system-ui,sans-serif;touch-action:manipulation}
+#sw .r{display:flex;gap:5px;align-items:center}#sw .r+.r{margin-top:5px}
+#sw button{flex:1;min-height:36px;border:0;border-radius:18px;background:#dce1e8;color:#10151d;font:inherit;padding:0 6px;white-space:nowrap}
+#sw .ar{flex:0 0 44px;background:#10151d;color:#fff;font-size:20px}#sw #name{background:none;font-size:14px;font-weight:700}
+#sw .st{flex:0 0 38px;font-size:18px}#sw #num{flex:0 0 58px;text-align:center}#sw button.on{background:#10151d;color:#fff}
+#sw.min .r+.r,#sw [hidden]{display:none}#sw.min{width:210px}
+@media (orientation:landscape) and (max-height:560px){#sw{left:8px;transform:none;width:300px;font-size:12px}#sw.min{width:130px}#sw .st{flex-basis:32px}}
+/* Foundry's frame: dark painted steel, a hazard stripe, amber words. */
+.th-foundry{--f-ink:#07090b;--f-text:#e6edf3;--f-mute:#93a1ad;background:#0b0e11 linear-gradient(180deg,#1a2026,#0a0d10 40%,#07090b)}
+.th-foundry .gbar{background:linear-gradient(180deg,#39424a,#262d34 45%,#1a2026);box-shadow:inset 0 1px 0 #6b7883,inset 0 -1px 0 #000,0 2px 6px #000}
+.th-foundry .gbar::after{height:5px;bottom:-6px;background:repeating-linear-gradient(135deg,#c08a1e 0 9px,#15181b 9px 18px);box-shadow:inset 0 1px 1px #0008,inset 0 -1px 1px #0008;opacity:.9}
+.th-foundry .gtitle,.th-foundry .gscore{font-family:"Roboto Condensed","Arial Narrow",sans-serif-condensed,sans-serif}
+.th-foundry .gtitle{color:#ffc766;letter-spacing:.14em;font-weight:700;text-shadow:0 1px 0 #000,0 0 12px #ff9a2055}
+.th-foundry .gbar .gbtn{color:#e6edf3;border-color:#0b0e11;background:linear-gradient(180deg,#4b565f,#2a3138);box-shadow:inset 0 1px 0 #8a97a2}
+.th-foundry .gframe{margin-top:8px;background:linear-gradient(135deg,#39434b,#1d2329 30%,#2b333a 60%,#14181c);border-radius:5px;box-shadow:inset 0 1px 0 #7d8a95,inset 0 -1px 0 #000,0 0 0 1px #000}
+.th-foundry .gstage{box-shadow:0 0 0 1px #000,0 0 0 2px #56626c80,inset 0 0 12px #000}
+.th-foundry .gc{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#aab6c0,#5b6670 45%,#2a3138 75%);box-shadow:0 1px 3px #000,inset 0 0 0 1px #0006}
+.th-foundry .gc.tl,.th-foundry .gc.bl{left:-4px}.th-foundry .gc.tr,.th-foundry .gc.br{right:-4px}
+
+</style></head><body>
+<div class="game game-neuromancer" id="root">
+  <div class="gbar"><button class="gbtn ghost gicon" aria-label="Close">✕</button><div class="gtitle">Icebreaker</div>
+    <div class="gscore"><span>Cores <b id="cores">0</b></span></div></div>
+  <div class="gframe"><div class="gstage"><canvas id="gCanvas"></canvas>
+    <div id="sw"><div class="r"><button class="ar" id="prev" aria-label="Previous theme">‹</button><button id="name"></button><button class="ar" id="next" aria-label="Next theme">›</button></div>
+      <div class="r"><button id="early">Early</button><button class="st" id="less" aria-label="Grid before">−</button><span id="num"></span><button class="st" id="more" aria-label="Next grid">+</button><button id="late">Late</button></div>
+      <div class="r"><button id="pace"></button><button id="solve">Solve</button><button id="still"></button><button id="fresh">New tiles</button></div></div></div>
+    <i class="gc tl"></i><i class="gc tr"></i><i class="gc bl"></i><i class="gc br"></i></div>
+</div>
+<script>
+const RNG=(()=>{
+/* Icebreaker: the simulation's own seeded generator (mulberry32). A stream's position is a plain number, so the run's stream can
+   live in its state: the same seed and actions always give the same run. */
+function next(pos) {
+  const out = (pos + 0x6D2B79F5) >>> 0;
+  let t = out;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return [((t ^ (t >>> 14)) >>> 0) / 4294967296, out];
+}
+
+/* A stream over a state's position field, `rng`: a function giving numbers in [0, 1). It writes the new position back to the
+   state it was given (step works on its own copy). */
+const stream = state => () => { const [v, p] = next(state.rng); state.rng = p; return v; };
+
+/* A stream of its own, from a seed. */
+const rng = seed => stream({rng: seed >>> 0});
+
+return {next,stream,rng}})();
+const TUNE={
+  // the run clock: the poison in your blood
+  clockStart:60, clockMax:99,
+  timePer:{4:10, 5:18, 6:24},         // seconds added for cracking a grid of that size
+  beatFrom:10,                        // heartbeat each second from here down
+
+  // grids: size by grid number (1-based)
+  size4Until:2, size5Until:6,         // grids 1-2: 4x4, grids 3-6: 5x5, then 6x6
+  pathMax:0.6,                        // the solution path covers at most this share of the grid
+
+  // ICE: first grid it appears on, then one more every N grids, up to a cap
+  lockFrom:3, lockEvery:3, lockMax:4,
+  blackFrom:5, blackEvery:4, blackMax:3,
+  blackArm:1.5,                       // black ICE pulses this long at the start of a grid before it is armed
+  creepFrom:8, creepEvery:6,          // creeping ICE locks one tile every creepEvery seconds
+
+  // icebreakers
+  breakersStart:2, breakerEvery:5, breakersMax:3,
+  holdBreak:0.5,                      // press and hold this long on a locked tile
+
+  // between grids
+  liveSeconds:0.5,                    // the live line shows before the card
+  cardSeconds:4,                      // the grid card stays this long (the clock is stopped meanwhile) ...
+  cardPerNews:3,                      // ... plus this for each new ICE type it names
+  cardSkipAfter:0.6,                  // after this, a tap on the card starts the next grid
+};
+const GRID=(()=>{const {rng}=RNG;
+/* Icebreaker grid logic: pure functions, part of the simulation (repo check DI-19). Used by sim/index.js, the grid scene and the
+   tests.
+   A grid is n x n tiles. Each tile's lines are a bit mask of the sides it opens to: N=1, E=2, S=4, W=8.
+   The entry point sits outside the left edge at row r0, the data core outside the right edge at row r1.
+   Every grid is built from a solution path first (README.md 4.3): the path tiles are straights and bends that join the entry
+   to the core; black ICE is never on the path, and a locked tile on the path is locked the right way round. */
+
+
+const N=1,E=2,S=4,W=8;
+const DIRS=[[N,-1,0],[E,0,1],[S,1,0],[W,0,-1]];   // bit, row step, column step
+const OPP={1:4,2:8,4:1,8:2};
+const rot1=m=>((m<<1)|(m>>3))&15;                  // a quarter turn clockwise
+const rotN=(m,q)=>{for(let i=0;i<(q&3);i++)m=rot1(m);return m};
+
+/* Each grid of a run has its own random stream, so grid g is the same for a seed whatever happens in play. */
+const gridSeed=(seed,g)=>(Math.imul((seed^0x9e3779b9)>>>0,0x85ebca6b)+Math.imul(g,0xc2b2ae35))>>>0;
+
+const pick=(R,a)=>a[Math.floor(R()*a.length)];
+function shuffle(R,a){for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+/* A random self-avoiding walk from the left edge to the right edge (depth first, random order). Returns cell indexes. */
+function walk(R,n,r0,r1){
+  const seen=new Uint8Array(n*n),path=[];
+  function go(r,c){
+    seen[r*n+c]=1;path.push(r*n+c);
+    if(c===n-1&&r===r1)return true;
+    for(const [,dr,dc] of shuffle(R,DIRS.slice())){
+      const rr=r+dr,cc=c+dc;
+      if(rr>=0&&rr<n&&cc>=0&&cc<n&&!seen[rr*n+cc]&&go(rr,cc))return true;
+    }
+    path.pop();return false;
+  }
+  go(r0,0);return path;
+}
+function dirTo(n,a,b){const d=b-a;return d===-n?N:d===1?E:d===n?S:W}
+
+/* opts: {n, locked, black, pathMax} -> {n, r0, r1, path, cells:[{m, sol, path, lock, black}]} */
+function makeGrid(seed,{n,locked=0,black=0,pathMax=0.6}){
+  const R=rng(seed);
+  let r0=0,r1=0,path=[];
+  for(let i=0;i<60;i++){   // keep the route from snaking over the whole grid
+    r0=Math.floor(R()*n);r1=Math.floor(R()*n);path=walk(R,n,r0,r1);
+    if(path.length<=Math.ceil(n*n*pathMax))break;
+  }
+  const cells=Array.from({length:n*n},()=>({m:0,sol:0,path:false,lock:false,black:false}));
+  path.forEach((ix,i)=>{
+    const a=i===0?W:dirTo(n,ix,path[i-1]),b=i===path.length-1?E:dirTo(n,ix,path[i+1]);
+    Object.assign(cells[ix],{sol:a|b,path:true});
+  });
+  const off=shuffle(R,cells.map((c,i)=>i).filter(i=>!cells[i].path));
+  for(const i of off){const x=R();cells[i].m=rotN(x<0.45?3:x<0.75?5:7,Math.floor(R()*4))}   // bend, straight or T, any way round
+  for(const i of off.slice(0,black))Object.assign(cells[i],{black:true,m:0});
+  const lockable=shuffle(R,cells.map((c,i)=>i).filter(i=>!cells[i].black));
+  for(const i of lockable.slice(0,locked)){cells[i].lock=true;if(cells[i].path)cells[i].m=cells[i].sol}
+  for(const i of path)if(!cells[i].lock)cells[i].m=rotN(cells[i].sol,1+Math.floor(R()*3));
+  const g={n,r0,r1,path,cells};
+  // the scramble must not start solved, nor with a live line already touching black ICE
+  for(let i=0;i<50;i++){
+    const lv=live(g),bad=touching(g,lv);
+    if(bad.length){for(const j of bad){cells[j].lock=cells[j].path&&cells[j].lock;if(!cells[j].lock)cells[j].m=rot1(cells[j].m)}continue}
+    if(solved(g,lv)){const j=path.find(j=>!cells[j].lock);if(j===undefined)break;cells[j].m=rot1(cells[j].m);continue}
+    break;
+  }
+  return g;
+}
+
+/* The live network: every tile joined to the entry point through matching lines on both sides. */
+function live(g){
+  const {n,cells}=g,start=g.r0*n,out=new Set();
+  if(cells[start].black||!(cells[start].m&W))return out;
+  const todo=[start];out.add(start);
+  while(todo.length){
+    const i=todo.pop(),r=Math.floor(i/n),c=i%n;
+    for(const [bit,dr,dc] of DIRS){
+      const rr=r+dr,cc=c+dc,j=rr*n+cc;
+      if(!(cells[i].m&bit)||rr<0||rr>=n||cc<0||cc>=n||out.has(j)||cells[j].black||!(cells[j].m&OPP[bit]))continue;
+      out.add(j);todo.push(j);
+    }
+  }
+  return out;
+}
+/* Live tiles with a line pointing into a black ICE cell. */
+function touching(g,lv){
+  const {n,cells}=g,bad=[];
+  for(const i of lv){
+    const r=Math.floor(i/n),c=i%n;
+    for(const [bit,dr,dc] of DIRS){const rr=r+dr,cc=c+dc;if((cells[i].m&bit)&&rr>=0&&rr<n&&cc>=0&&cc<n&&cells[rr*n+cc].black){bad.push(i);break}}
+  }
+  return bad;
+}
+const touches=(g,lv)=>touching(g,lv).length>0;
+/* Solved: the core's tile is live and opens to the core. */
+function solved(g,lv){const i=g.r1*g.n+g.n-1;return lv.has(i)&&!!(g.cells[i].m&E)}
+
+/* Creeping ICE: a random tile that is not on the solution path, not locked and not black ICE; -1 if there is none. */
+function creepPick(g,R){
+  const c=g.cells.map((x,i)=>i).filter(i=>!g.cells[i].path&&!g.cells[i].lock&&!g.cells[i].black);
+  return c.length?pick(R,c):-1;
+}
+
+return {DIRS,rot1,rotN,gridSeed,makeGrid,live,touching,touches,solved,creepPick}})();
+const SIM=(()=>{const T=TUNE,{stream}=RNG,{makeGrid,gridSeed,live,touches,solved,creepPick,rot1}=GRID;
+/* Icebreaker: the rules (README sections 4 and 10). Plain JavaScript, no Phaser, page, clock, timer or unseeded randomness
+   (repo check DI-19).
+
+   newRun(seed) -> state                    a fresh run on grid 1; state is plain data (JSON round-trips it unchanged)
+   step(state, action) -> {state, events}   never changes the state it is given; a disallowed action throws
+   canDo(state, action) -> boolean          whether step would take the action
+
+   Actions (README 10.4); a cell is an index into grid.cells, row by row:
+     {type: 'tick'}            one fixed tick of TICK seconds
+     {type: 'turn', cell}      in play, a tile that is neither locked nor black ICE, while no tile is held
+     {type: 'press', cell}     in play, a locked tile, while no tile is held: starts holding it
+     {type: 'release'}         while a tile is held: let go too early, which is refused
+     {type: 'cancel'}          while a tile is held: let go without a refusal (slid off the tile, paused)
+     {type: 'goOn'}            on the grid card, once it has shown for tuning.cardSkipAfter
+   After the end (state.end) every action throws.
+
+   Every timer in the state, and the time a crack adds, is a whole number of ticks (seconds(ticks) turns it into seconds); only a
+   heartbeat counts in seconds. Events and state carry cells, keys and numbers, never words (README 10.2).
+
+   Events:
+     gridStarted {number}                   every grid but the first, which newRun starts with no event
+     turned {cell}   wentLive               a tile turned; the whole line joined the core
+     cracked {cores, added, gained, news, line}   and the grid card shows: the time added, icebreakers gained (0 or 1), the
+                                            keys of the ICE that is new on the next grid, which flavour line (0 to LINES - 1)
+     armed                                  black ICE is armed
+     crept {cell}   broke {cell}            creeping ICE locked a tile; an icebreaker dissolved a lock
+     refused {cell}                         a hold let go too early, or with no icebreaker left
+     heartbeat {left}                       each second of the clock's last ones: the seconds left
+     ended {by, cores}                      by one of ENDS */
+
+
+
+
+
+
+const RATE = 60;                // ticks in a second
+const TICK = 1 / RATE;   // the simulation moves only in fixed ticks of this many seconds (README 10.3)
+const seconds = ticks => ticks / RATE;
+const ACTION_TYPES = ['tick', 'turn', 'press', 'release', 'cancel', 'goOn'];
+const EVENT_TYPES = ['gridStarted', 'turned', 'wentLive', 'cracked', 'armed', 'crept', 'broke', 'refused', 'heartbeat', 'ended'];
+const MODES = ['play', 'live', 'card'];     // solving; the finished line shows; the grid card shows
+const ICE = ['lock', 'black', 'creep'];     // the ICE types a grid card can name, in the order they unlock
+const ENDS = ['time', 'black'];             // out of time; burned by black ICE
+const LINES = 6;                            // grid card flavour lines; the card names one by index
+
+const ticksFor = secs => Math.round(secs * RATE);
+
+/* What grid number g of a run holds (README 4.3 and 4.5). */
+function config(g) {
+  const more = (from, every, max) => g >= from ? Math.min(max, 1 + Math.floor((g - from) / every)) : 0;
+  return {
+    n: g <= T.size4Until ? 4 : g <= T.size5Until ? 5 : 6,
+    locked: more(T.lockFrom, T.lockEvery, T.lockMax),
+    black: more(T.blackFrom, T.blackEvery, T.blackMax),
+    creep: g >= T.creepFrom,
+    pathMax: T.pathMax,
+  };
+}
+
+function newRun(seed) {
+  if (!Number.isInteger(seed)) throw new Error('newRun: seed must be an integer');
+  const s = {
+    seed,                            // each grid has its own stream, made from this and its number (gridSeed)
+    rng: seed >>> 0,                 // the run's stream: creeping ICE and the card lines share it
+    tick: 0,
+    mode: 'play', modeTicks: 0,      // modeTicks: how long this mode has lasted
+    clock: ticksFor(T.clockStart),   // the poison: what is left
+    lastBeat: null,                  // the second of the last heartbeat since the last crack, or null
+    cores: 0,
+    breakers: T.breakersStart,
+    grid: null,                      // {number, n, r0, r1, path, cells: [{m, sol, path, lock, black}]} (grid.js)
+    live: [],                        // the cells of the live line
+    arming: 0,                       // until black ICE is armed; 0 when it is, or when the grid has none
+    creeping: 0,                     // until creeping ICE locks its next tile, on a grid that has it
+    held: null,                      // the tile being held: {cell, ticks}
+    card: null,                      // the last grid card: {added, gained, news, line, ticks, endedBy}; ticks: how long it stays;
+                                     // endedBy: 'tap' or 'time', null while it shows
+    end: null,                       // after the end: {by}
+  };
+  startGrid(s, 1);
+  return s;
+}
+
+function why(s, a) {
+  if (!a || typeof a !== 'object') return 'action';
+  if (s.end) return 'ended';
+  switch (a.type) {
+    case 'tick': return null;
+    case 'turn':
+    case 'press': {
+      if (s.mode !== 'play') return 'mode';
+      if (s.held) return 'held';
+      const c = Number.isInteger(a.cell) ? s.grid.cells[a.cell] : null;
+      return !c || c.black || c.lock !== (a.type === 'press') ? 'cell' : null;
+    }
+    case 'release':
+    case 'cancel': return s.held ? null : 'held';
+    case 'goOn': return s.mode !== 'card' ? 'mode' : s.modeTicks < ticksFor(T.cardSkipAfter) ? 'early' : null;
+    default: return 'type';
+  }
+}
+
+const canDo = (s, a) => !why(s, a);
+
+function step(state, action) {
+  const reason = why(state, action);
+  if (reason) throw new Error(`step: ${action && action.type} not allowed (${reason})`);
+  const s = structuredClone(state), ev = [];
+  switch (action.type) {
+    case 'tick': tick(s, ev); break;
+    case 'turn': turn(s, action.cell, ev); break;
+    case 'press': s.held = {cell: action.cell, ticks: 0}; break;
+    case 'release': ev.push({type: 'refused', cell: s.held.cell}); s.held = null; break;
+    case 'cancel': s.held = null; break;
+    case 'goOn': nextGrid(s, 'tap', ev); break;
+  }
+  return {state: s, events: ev};
+}
+
+/* ---- rules ---- */
+
+function setMode(s, mode) { s.mode = mode; s.modeTicks = 0; }
+
+function startGrid(s, number) {
+  const conf = config(number);
+  s.grid = {number, ...makeGrid(gridSeed(s.seed, number), conf)};
+  s.live = [...live(s.grid)];
+  s.arming = conf.black ? ticksFor(T.blackArm) : 0;
+  s.creeping = ticksFor(T.creepEvery);
+  setMode(s, 'play');
+}
+
+function nextGrid(s, endedBy, ev) {
+  s.card.endedBy = endedBy;
+  startGrid(s, s.grid.number + 1);
+  ev.push({type: 'gridStarted', number: s.grid.number});
+}
+
+function end(s, by, ev) {
+  s.end = {by}; s.held = null;
+  ev.push({type: 'ended', by, cores: s.cores});
+}
+
+/* Armed black ICE that the live line touches ends the run. Returns whether it did. */
+function burned(s, line, ev) {
+  if (s.arming > 0 || !touches(s.grid, line)) return false;
+  end(s, 'black', ev);
+  return true;
+}
+
+function turn(s, cell, ev) {
+  const c = s.grid.cells[cell];
+  c.m = rot1(c.m);
+  ev.push({type: 'turned', cell});
+  const line = live(s.grid);
+  s.live = [...line];
+  if (burned(s, line, ev)) return;   // black ICE first, then a finished line
+  if (solved(s.grid, line)) { setMode(s, 'live'); ev.push({type: 'wentLive'}); }
+}
+
+function crack(s, ev) {
+  const now = config(s.grid.number), next = config(s.grid.number + 1);
+  const added = Math.min(ticksFor(T.timePer[s.grid.n]), ticksFor(T.clockMax) - s.clock);
+  s.cores++;
+  s.clock += added; s.lastBeat = null;
+  const gained = s.cores % T.breakerEvery === 0 && s.breakers < T.breakersMax ? 1 : 0;
+  s.breakers += gained;
+  const has = {lock: c => c.locked > 0, black: c => c.black > 0, creep: c => c.creep};
+  const news = ICE.filter(k => has[k](next) && !has[k](now));
+  const line = Math.floor(stream(s)() * LINES);
+  s.card = {added, gained, news, line, ticks: ticksFor(T.cardSeconds + news.length * T.cardPerNews), endedBy: null};
+  setMode(s, 'card');
+  ev.push({type: 'cracked', cores: s.cores, added, gained, news: [...news], line});
+}
+
+function tick(s, ev) {
+  s.tick++; s.modeTicks++;
+  // the clock stops while the finished line and the grid card show
+  if (s.mode === 'live') { if (s.modeTicks >= ticksFor(T.liveSeconds)) crack(s, ev); return; }
+  if (s.mode === 'card') { if (s.modeTicks >= s.card.ticks) nextGrid(s, 'time', ev); return; }
+  s.clock--;
+  if (s.clock <= 0) { end(s, 'time', ev); return; }
+  heartbeat(s, ev);
+  if (s.arming > 0 && --s.arming === 0) {
+    ev.push({type: 'armed'});
+    if (burned(s, live(s.grid), ev)) return;
+  }
+  if (config(s.grid.number).creep && --s.creeping <= 0) creep(s, ev);
+  if (s.held) hold(s, ev);
+}
+
+function heartbeat(s, ev) {
+  const left = Math.ceil(seconds(s.clock));
+  if (s.clock > ticksFor(T.beatFrom) || (s.lastBeat !== null && left >= s.lastBeat)) return;
+  s.lastBeat = left;
+  ev.push({type: 'heartbeat', left});
+}
+
+function creep(s, ev) {
+  s.creeping = ticksFor(T.creepEvery);
+  const cell = creepPick(s.grid, stream(s));
+  if (cell < 0) return;
+  s.grid.cells[cell].lock = true;
+  ev.push({type: 'crept', cell});
+}
+
+function hold(s, ev) {
+  const {cell} = s.held;
+  if (++s.held.ticks < ticksFor(T.holdBreak)) return;
+  s.held = null;
+  if (s.breakers > 0) {
+    s.breakers--; s.grid.cells[cell].lock = false;
+    ev.push({type: 'broke', cell});
+  } else ev.push({type: 'refused', cell});
+}
+
+return {TICK,seconds,ACTION_TYPES,EVENT_TYPES,MODES,ICE,ENDS,LINES,newRun,canDo,step,tuning:T}})();
+
+const THEME_LIST={"foundry":1};
+/* PROTOTYPE, throwaway (round 2, ROUND-2.md). Everything the themes share: the bake kit (height map -> lit picture), the real rules'
+   glue, the tiles' mechanical motion, the live line's light, sparks, the switch. A theme never touches the rules.
+
+   A theme is THEMES.<id> = {
+     name, css           its frame (CSS on .th-<id>)
+     bend                radius of a bent line's corner, in cells
+     motion              {up, turn, down}: seconds to lift, to turn a quarter, to drop
+     *bake(kit)          a generator: bakes its pictures into `this.pic`, one yield per step (the loading bar moves)
+     *fit(view)          a generator: what depends on the screen or the grid's size, into `this.fitted`
+     ground(g, view)     behind everything
+     still(g, view)      what only changes when a tile leaves or lands or a coupling moves: chassis, resting tiles, couplings (kept in
+                         one picture; everything round a tile that is `busy` belongs in live)
+     live(g, view)       every frame: light, ICE, moving tiles, start and finish
+     hud(g, view)
+     landed(cell, view), joined, cracked, burned, crept, broke: moments, mostly sparks }
+   Lengths in a baked picture are in cells; x right, y down, height towards the eye. */
+const TAU = Math.PI * 2, T = TUNE, sec = SIM.seconds, {DIRS, rotN} = GRID, THEMES = {};
+const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const rgba = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`, $ = id => document.getElementById(id);
+function hash(i, j, s) { let h = (Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(s, 982451653)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+function noise(x, y, s) {
+  const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
+  const a = hash(i, j, s), b = hash(i + 1, j, s), c = hash(i, j + 1, s), d = hash(i + 1, j + 1, s);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
+
+/* ================= the bake kit ================= */
+/* Signed distance to a rounded box, negative inside; and to a capsule. */
+const sdBox = (x, y, hw, hh, r = 0) => { const a = Math.abs(x) - hw + r, b = Math.abs(y) - hh + r; return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - r; };
+const sdSeg = (x, y, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)); return Math.hypot(x - ax - dx * t, y - ay - dy * t); };
+const sdHex = (x, y, r, a = 0) => { const c = Math.cos(a), s = Math.sin(a), u = Math.abs(x * c + y * s), v = Math.abs(y * c - x * s); return Math.max(v, u * .866 + v * .5) - r; };
+/* Height of a part with a slanted edge: 0 outside, `top` once `w` inside. */
+const rise = (d, w, top) => top * clamp(-d / w);
+/* Distance from a tile's middle line. Canonical tiles: 'I' north-south, 'L' north-east, 'T' north-east-south. */
+function wireD(kind, x, y, R) {
+  if (kind === 'I') return Math.abs(x);
+  if (kind === 'T') return Math.min(Math.abs(x), x > 0 ? Math.abs(y) : Math.hypot(x, y));
+  if (y <= -R) return Math.abs(x);
+  if (x >= R) return Math.abs(y);
+  return Math.abs(Math.hypot(x - R, y + R) - R);
+}
+/* A map of w x h cells at `res` pixels a cell. fn(x, y, o) fills in one point: o.h height, o.a cover, o.r/g/b colour (linear, 0..1),
+   o.m metal, o.ro roughness, o.p paint (over it, o.pr/pg/pb), o.w how worn, o.er/eg/eb own light, o.pd distance from the wire.
+   Paint then chips off raised edges down to bright steel, and dirt gathers in the corners. */
+function makeMap(res, w, h, fn, {dirt = 1} = {}) {
+  const W = Math.ceil(w * res), H = Math.ceil(h * res), N = W * H, F = () => new Float32Array(N);
+  const m = {res, w, h, W, H, h_: F(), a: F(), c: new Float32Array(N * 3), m: F(), ro: F(), e: new Float32Array(N * 3), pd: F(), ao: F()};
+  const P = F(), pc = new Float32Array(N * 3), wear = F(), o = {};
+  for (let j = 0, i = 0; j < H; j++) for (let k = 0; k < W; k++, i++) {
+    o.h = 0; o.a = 1; o.r = o.g = o.b = .3; o.m = 1; o.ro = .4; o.p = 0; o.w = 1; o.er = o.eg = o.eb = 0; o.pd = 9;
+    fn((k + .5 - W / 2) / res, (j + .5 - H / 2) / res, o);
+    m.h_[i] = o.h; m.a[i] = clamp(o.a); m.m[i] = o.m; m.ro[i] = o.ro; m.pd[i] = o.pd; P[i] = o.p; wear[i] = o.w;
+    const t = i * 3; m.c[t] = o.r; m.c[t + 1] = o.g; m.c[t + 2] = o.b; m.e[t] = o.er; m.e[t + 1] = o.eg; m.e[t + 2] = o.eb; pc[t] = o.pr; pc[t + 1] = o.pg; pc[t + 2] = o.pb;
+  }
+  const near = blurred(m.h_, W, H, Math.max(1, Math.round(res * .018))), far = blurred(m.h_, W, H, Math.max(2, Math.round(res * .06)));
+  for (let j = 0, i = 0; j < H; j++) for (let k = 0; k < W; k++, i++) {
+    if (!m.a[i]) continue;
+    const x = k / res, y = j / res, t = i * 3, edge = clamp((m.h_[i] - near[i]) * 90), cav = clamp((far[i] - m.h_[i]) * 26), pit = clamp((near[i] - m.h_[i]) * 60);
+    m.ao[i] = 1 - .72 * cav - .2 * pit;
+    const n1 = noise(x * 6 + 3, y * 6 + 9, 11), n2 = noise(x * 19, y * 19, 12), n3 = noise(x * 47, y * 47, 13);
+    if (P[i] > 0) {
+      const chip = sstep(.66, .73, wear[i] * (.34 * n1 + .3 * n2 + .16 * n3 + .5 * edge)), p = P[i] * (1 - chip), fade = .8 + .3 * n1;
+      for (let q = 0; q < 3; q++) m.c[t + q] = lerp(chip > .01 ? [.2, .205, .215][q] : m.c[t + q], pc[t + q] * fade, p);
+      m.m[i] = lerp(chip > .01 ? 1 : m.m[i], 0, p); m.ro[i] = lerp(m.ro[i], .5, p); m.h_[i] += .0035 * p;
+    } else if (edge > .1) for (let q = 0; q < 3; q++) m.c[t + q] = Math.min(1, m.c[t + q] * (1 + .5 * edge));
+    const d = clamp(dirt * (cav * 1.1 + pit * .6) * (.45 + .8 * n2) + dirt * .3 * sstep(.62, .85, n1) * n2);
+    m.c[t] = lerp(m.c[t], .028, d); m.c[t + 1] = lerp(m.c[t + 1], .02, d); m.c[t + 2] = lerp(m.c[t + 2], .015, d); m.m[i] *= 1 - d; m.ro[i] = lerp(m.ro[i], .85, d);
+  }
+  return m;
+}
+function blurred(src, W, H, r) {
+  let a = src;
+  for (let pass = 0; pass < 2; pass++) {
+    const b = new Float32Array(W * H), c = new Float32Array(W * H), k = 1 / (2 * r + 1);
+    for (let j = 0; j < H; j++) { let sum = 0; const o = j * W; for (let i = -r; i <= r; i++) sum += a[o + clamp(i, 0, W - 1)]; for (let i = 0; i < W; i++) { b[o + i] = sum * k; sum += a[o + Math.min(W - 1, i + r + 1)] - a[o + Math.max(0, i - r)]; } }
+    for (let i = 0; i < W; i++) { let sum = 0; for (let j = -r; j <= r; j++) sum += b[clamp(j, 0, H - 1) * W + i]; for (let j = 0; j < H; j++) { c[j * W + i] = sum * k; sum += b[Math.min(H - 1, j + r + 1) * W + i] - b[Math.max(0, j - r) * W + i]; } }
+    a = c;
+  }
+  return a;
+}
+const toByte = v => 255 * Math.pow(clamp(1 - Math.exp(-v * 1.55)), 1 / 2.2);
+/* The room's light on a map. The picture stays in the map's own frame; `q` says how many quarter turns it will be drawn at, so the
+   light still falls from the top left of the screen. env(rx, ry, ro, out) is what a surface facing that way reflects. */
+function shade(m, env, {q = 0, sun = .92, amb = .2, flat = false} = {}) {
+  const {W, H, res, h_: h} = m, c = canvasOf(W, H), x = c.getContext('2d'), im = x.createImageData(W, H), d = im.data, out = [0, 0, 0];
+  let lx = -.46, ly = -.62, lz = .64; if (flat) { lx = ly = 0; lz = 1; }
+  let mx = lx, my = ly; for (let k = 0; k < q; k++) [mx, my] = [my, -mx];   // the light, turned back into the map's frame
+  const len = Math.hypot(mx, my) || 1, sx = mx / len, sy = my / len, slope = lz / (Math.hypot(lx, ly) || 1);
+  for (let j = 0, i = 0; j < H; j++) for (let k = 0; k < W; k++, i++) {
+    if (!m.a[i]) continue;
+    const h0 = h[i], dx = (h[k < W - 1 ? i + 1 : i] - h[k ? i - 1 : i]) * res / 2, dy = (h[j < H - 1 ? i + W : i] - h[j ? i - W : i]) * res / 2;
+    const nl = 1 / Math.sqrt(dx * dx + dy * dy + 1), lnx = -dx * nl, lny = -dy * nl;
+    let nx = lnx, ny = lny, px = (k - W / 2) / res, py = (j - H / 2) / res;
+    for (let r = 0; r < q; r++) { [nx, ny] = [-ny, nx]; [px, py] = [-py, px]; }
+    let sh = 1;
+    if (!flat) for (let s = 1; s <= 9; s++) {
+      const dist = s * .014, a = Math.round(k + sx * dist * res), b = Math.round(j + sy * dist * res);
+      if (a < 0 || b < 0 || a >= W || b >= H) break;
+      const over = h[b * W + a] - h0 - dist * slope; if (over > 0) sh = Math.min(sh, 1 - clamp(over / .012));
+    }
+    const dif = Math.max(0, nx * lx + ny * ly + nl * lz) * sun * (.12 + .88 * sh) + amb * (.55 + .45 * nl) * m.ao[i], me = m.m[i], t = i * 3;
+    env(2 * nl * nx + px * .3, 2 * nl * ny + py * .42, m.ro[i], out);
+    const fr = .04 + .3 * (1 - nl) ** 3, occ = m.ao[i] * (.4 + .6 * sh);
+    for (let r = 0; r < 3; r++) {
+      const al = m.c[t + r];
+      d[i * 4 + r] = toByte(al * (1 - me) * dif + (me * al + (1 - me) * fr) * out[r] * occ + al * me * dif * .22 + m.e[t + r]);
+    }
+    d[i * 4 + 3] = m.a[i] * 255;
+  }
+  x.putImageData(im, 0, 0);
+  return {c, w: m.w, h: m.h};
+}
+/* The same surface lit only by its own wire (or by a point, `at`), to be added on top as the light arrives. */
+function lamplight(m, col, {at = null, up = .1, reach = .13, power = 1.6, hot = null, wide = .045, below = 9} = {}) {
+  const {W, H, res, h_: h, pd} = m, c = canvasOf(W, H), x = c.getContext('2d'), im = x.createImageData(W, H), d = im.data;
+  for (let j = 0, i = 0; j < H; j++) for (let k = 0; k < W; k++, i++) {
+    if (!m.a[i]) continue;
+    let vx, vy, dist;
+    if (at) { vx = at[0] - (k - W / 2) / res; vy = at[1] - (j - H / 2) / res; dist = Math.hypot(vx, vy); }
+    else { const s = 2, l = pd[k >= s ? i - s : i], r = pd[k < W - s ? i + s : i], u = pd[j >= s ? i - s * W : i], b = pd[j < H - s ? i + s * W : i]; dist = pd[i]; const g0 = Math.hypot(r - l, b - u) || 1; vx = -(r - l) / g0 * dist; vy = -(b - u) / g0 * dist; }
+    const dx = (h[k < W - 1 ? i + 1 : i] - h[k ? i - 1 : i]) * res / 2, dy = (h[j < H - 1 ? i + W : i] - h[j ? i - W : i]) * res / 2, nz = 1 / Math.sqrt(dx * dx + dy * dy + 1);
+    const vz = Math.max(.02, up + .1 - h[i]), L = Math.hypot(vx, vy, vz), nx = -dx * nz, ny = -dy * nz, nd = Math.max(0, (nx * vx + ny * vy + nz * vz) / L);
+    const spec = Math.max(0, (2 * nz * nx * vx + 2 * nz * ny * vy + (2 * nz * nz - 1) * vz) / L) ** (4 + 22 * (1 - m.ro[i])), fall = power / (1 + (dist / reach) ** 2) * sstep(below, below * .6, dist), me = m.m[i], t = i * 3;
+    const glow = hot ? 1 - sstep(wide * .4, wide * 1.3, dist) : 0;
+    for (let r = 0; r < 3; r++) { const al = m.c[t + r]; d[i * 4 + r] = toByte((al * (1 - me) * nd * 1.5 + (me * al + (1 - me) * .05) * (spec * 2.6 + nd * .5)) * fall * m.ao[i] * col[r] + (hot ? glow * hot[r] : 0)); }
+    d[i * 4 + 3] = m.a[i] * 255;
+  }
+  x.putImageData(im, 0, 0);
+  return {c, w: m.w, h: m.h};
+}
+/* A picture point by point, not lit: f(x, y) -> [r, g, b, a], 0..255 and 0..1. */
+function paint(res, w, h, f) {
+  const W = Math.ceil(w * res), H = Math.ceil(h * res), c = canvasOf(W, H), x = c.getContext('2d'), im = x.createImageData(W, H);
+  for (let j = 0, i = 0; j < H; j++) for (let k = 0; k < W; k++, i += 4) { const p = f((k + .5 - W / 2) / res, (j + .5 - H / 2) / res); im.data[i] = p[0]; im.data[i + 1] = p[1]; im.data[i + 2] = p[2]; im.data[i + 3] = clamp(p[3]) * 255; }
+  x.putImageData(im, 0, 0);
+  return {c, w, h};
+}
+/* Words or signs as a mask to read in a map: 0..1 at (x, y), over w x h cells. */
+function stencil(w, h, draw, res = 260) {
+  const c = canvasOf(w * res, h * res), x = c.getContext('2d', {willReadFrequently: true}); x.scale(res, res); x.translate(w / 2, h / 2); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; draw(x);
+  const d = x.getImageData(0, 0, c.width, c.height).data;
+  return (px, py) => { const i = Math.floor((px + w / 2) * res), j = Math.floor((py + h / 2) * res); return i < 0 || j < 0 || i >= c.width || j >= c.height ? 0 : d[(j * c.width + i) * 4 + 3] / 255; };
+}
+/* A round soft glow, painted once per colour and stretched to size. */
+const glows = new Map();
+function glow(g, x, y, r, c, a = 1, ry = r) {
+  if (a <= .003 || r <= 0) return;
+  const k = c.join(); let p = glows.get(k);
+  if (!p) { p = canvasOf(128, 128); const q = p.getContext('2d'), im = q.createImageData(128, 128); for (let j = 0, i = 0; j < 128; j++) for (let l = 0; l < 128; l++, i += 4) { const d = Math.hypot(l - 63.5, j - 63.5) / 63; im.data[i] = c[0]; im.data[i + 1] = c[1]; im.data[i + 2] = c[2]; im.data[i + 3] = d < 1 ? 255 * (1 - d * d) ** 2.4 + Math.random() - .5 : 0; } q.putImageData(im, 0, 0); glows.set(k, p); }
+  g.globalAlpha = Math.min(1, a); g.drawImage(p, x - r, y - ry, 2 * r, 2 * ry); g.globalAlpha = 1;
+}
+/* A baked picture at the size it is shown, shrunk in halves so fine detail stays clean. */
+const sized = new Map();
+function sizedTo(p, px) {
+  const k = p.id || (p.id = ++sizedTo.n), key = k + ':' + px; let c = sized.get(key);
+  if (c) return c;
+  const w = Math.max(1, Math.round(p.w * px)), h = Math.max(1, Math.round(p.h * px)); let s = p.c;
+  while (s.width > w * 2) { const t = canvasOf(s.width / 2, s.height / 2), x = t.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(s, 0, 0, t.width, t.height); s = t; }
+  c = canvasOf(w, h); const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(s, 0, 0, w, h);
+  sized.set(key, c); return c;
+}
+sizedTo.n = 0;
+/* Draw a picture with its middle at (x, y) CSS pixels, at `cs` a cell. */
+function put(g, p, x, y, cs, {a = 1, rot = 0, scale = 1, add = false} = {}) {
+  if (a <= .003) return;
+  const c = sizedTo(p, cs * D);
+  g.save(); g.globalAlpha *= Math.min(1, a); if (add) g.globalCompositeOperation = 'lighter';
+  if (!rot && scale === 1) { g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(c, Math.round(x * D - c.width / 2), Math.round(y * D - c.height / 2)); }
+  else { g.translate(x, y); g.rotate(rot); g.scale(scale / D, scale / D); g.drawImage(c, -c.width / 2, -c.height / 2); }
+  g.restore();
+}
+
+/* ================= the run: the glue of game.js, without the engine ================= */
+const q = new URLSearchParams(location.search), IDS = Object.keys(THEME_LIST);
+const ui = {v: IDS.includes(q.get('theme')) ? q.get('theme') : IDS[0], still: q.has('still') ? q.get('still') === '1' : matchMedia('(prefers-reduced-motion: reduce)').matches,
+  pace: Number(q.get('pace')) || 1, seed: Number(q.get('seed')) || 7};
+const cv = $('gCanvas'), g = cv.getContext('2d', {alpha: false});
+let W = 0, H = 0, D = 1, s, acc = 0, now = 0, words = '', theme = null, ready = false;
+let armedAt = -9, crackedAt = -99, lostAt = -99, demo = [];
+const act = a => { if (!SIM.canDo(s, a)) return false; const r = SIM.step(s, a); s = r.state; for (const e of r.events) heard(e); return true; };
+function toGrid(n) {
+  s = SIM.newRun(ui.seed);
+  if (n > 1) {   // the rules start any grid from the card of the one before
+    s.grid.number = n - 1; s.mode = 'card'; s.modeTicks = 1e6; s.breakers = T.breakersMax;
+    s.card = {added: 0, gained: 0, news: [], line: 0, ticks: 1e9, endedBy: null}; act({type: 'goOn'});
+  } else fresh();
+}
+function heard(e) {
+  if (e.type === 'gridStarted') fresh();
+  if (e.type === 'turned') { tiles[e.cell].owed++; relight(); }
+  if (e.type === 'crept') { tiles[e.cell].lockAt = now; theme.crept?.(e.cell, view()); }
+  if (e.type === 'broke') { tiles[e.cell].brokeAt = now; theme.broke?.(e.cell, view()); }
+  if (e.type === 'armed') armedAt = now;
+  if (e.type === 'cracked') { crackedAt = now; words = `CORE CRACKED  +${T.timePer[s.grid.n]} s`; label(); theme.cracked?.(view()); }
+  if (e.type === 'ended') { lostAt = now; theme.burned?.(view()); }
+}
+
+/* ---------- the tiles' mechanical motion ----------
+   The rules turn a tile at once; the picture owes it a lift, its quarter turns and a drop. Quick taps add to what is owed, and the
+   tile stays up until it has paid them all. */
+const KIND = {5: 'I', 10: 'I', 3: 'L', 6: 'L', 12: 'L', 9: 'L', 7: 'T', 14: 'T', 13: 'T', 11: 'T'}, CANON = {I: 5, L: 3, T: 7};
+let tiles = [], links = [], stillDirty = true;
+function fresh() {
+  tiles = s.grid.cells.map((c, i) => {
+    const kind = KIND[c.m]; let rot = 0; if (kind) { while (rotN(CANON[kind], rot) !== c.m) rot++; if (kind === 'I' && hash(i, s.grid.number, 5) < .5) rot += 2; }
+    return {kind, v: hash(i, s.grid.number, 6), rot, part: 0, lift: 0, owed: 0, busy: false, at: -9, lit: 0, lockAt: -9, brokeAt: -9};
+  });
+  links = []; const {n, r0, r1} = s.grid;   // every place where two parts can join: x, y in cells, across: the line runs left to right
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) { const i = r * n + c; if (c < n - 1) links.push({a: i, b: i + 1, x: c + 1, y: r + .5, across: true}); if (r < n - 1) links.push({a: i, b: i + n, x: c + .5, y: r + 1, across: false}); }
+  links.push({a: -1, b: r0 * n, x: 0, y: r0 + .5, across: true}, {a: r1 * n + n - 1, b: -2, x: n, y: r1 + .5, across: true});
+  for (const l of links) l.shut = isJoined(l) ? 1 : 0;
+  sparks.length = 0; demo = []; armedAt = lostAt = crackedAt = -99; coreGlow = 0; coreWas = false; lit.clear(); relight(); stillDirty = true; label();
+}
+const opens = (i, bit) => i < 0 || !!(s.grid.cells[i].m & bit);
+const isJoined = l => (l.across ? opens(l.a, 2) && opens(l.b, 8) : opens(l.a, 4) && opens(l.b, 1)) && !(tiles[l.a]?.busy || tiles[l.b]?.busy || tiles[l.a]?.owed || tiles[l.b]?.owed);
+function moveTiles(dt) {
+  const M = theme.motion, k = dt / ui.pace;
+  tiles.forEach((t, i) => {
+    if (t.owed || t.busy) {
+      const was = t.busy;
+      if (ui.still) { t.rot += t.owed; t.owed = 0; t.busy = false; t.lift = t.part = 0; }
+      else {
+        t.busy = true; let left = k;
+        while (left > 1e-6 && t.busy) {
+          if (t.owed && t.lift < 1) { const u = Math.min(left, (1 - t.lift) * M.up); t.lift = Math.min(1, t.lift + u / M.up + 1e-6); left -= u; }
+          else if (t.owed) { const u = Math.min(left, (1 - t.part) * M.turn); t.part += u / M.turn; left -= u; if (t.part > .9999) { t.part = 0; t.rot++; t.owed--; } }
+          else { const u = Math.min(left, t.lift * M.down); t.lift -= u / M.down; left -= u; if (t.lift < 1e-4) { t.lift = 0; t.busy = false; t.at = now; theme.landed?.(i, view()); } }
+        }
+      }
+      if (t.busy !== was || ui.still) stillDirty = true;   // only when it leaves or lands
+    }
+  });
+  for (const l of links) { const on = isJoined(l), was = l.shut; l.shut = ui.still ? +on : clamp(l.shut + (on ? 1 / .09 : -1 / .05) * k); if (l.shut !== was) { stillDirty = true; if (l.shut === 1) theme.joined?.(l, view()); } }
+}
+/* The turn as seen, 0..1 of a quarter: slow out, fast, and a touch past the stop. */
+const turning = u => { const t = u < .5 ? 2 * u * u : 1 - (2 - 2 * u) ** 2 / 2; return t + .035 * Math.sin(clamp((u - .6) / .4) * Math.PI); };
+
+/* ---------- the live line's light: it runs from the entry point tile by tile ---------- */
+const lit = new Map(), BACK = {1: 4, 2: 8, 4: 1, 8: 2};   // cell -> {m, from: side it comes in by, parent, p: how far it has run}
+let coreGlow = 0, coreWas = false;
+function relight() {
+  const {grid} = s, {n} = grid, live = new Set(s.live), old = new Map(lit), todo = []; lit.clear();
+  const add = (i, from, parent) => { const m = grid.cells[i].m, was = old.get(i); lit.set(i, {m, from, parent, p: was && was.m === m && was.from === from && !tiles[i].owed ? was.p : 0}); todo.push(i); };
+  if (live.has(grid.r0 * n)) add(grid.r0 * n, 8, -1);
+  while (todo.length) {
+    const i = todo.shift();
+    for (const [bit, dr, dc] of DIRS) { const r = Math.floor(i / n) + dr, c = i % n + dc, j = r * n + c; if (grid.cells[i].m & bit && r >= 0 && r < n && c >= 0 && c < n && live.has(j) && !lit.has(j) && grid.cells[j].m & BACK[bit]) add(j, BACK[bit], i); }
+  }
+}
+function runLight(dt) {
+  const rate = 15 / ui.pace;
+  for (const [i, o] of lit) {   // parents come first, and hand on what is left of this frame's step
+    o.over = 0; const from = o.parent >= 0 ? lit.get(o.parent) : null;
+    if (from && from.p < 1) o.p = 0;   // the line was cut before it
+    if (o.p >= 1 || (from && from.p < 1) || tiles[i].busy || tiles[i].owed) { if (tiles[i].owed) o.p = 0; continue; }
+    const to = ui.still ? 1 : o.p + (from && from.over > 0 ? from.over : dt * rate);
+    o.p = Math.min(1, to); o.over = Math.max(0, to - 1);
+  }
+  tiles.forEach((t, i) => { const p = lit.get(i)?.p || 0; t.lit = ui.still ? p : p > t.lit ? p : Math.max(p, t.lit - dt * 7); });
+  const k = s.grid.r1 * s.grid.n + s.grid.n - 1, there = lit.get(k)?.p >= 1 && s.grid.cells[k].m & 2;
+  coreGlow = ui.still ? +!!there : clamp(coreGlow + (there ? 5 : -7) * dt);
+}
+/* The points of a line across a tile from side a to side b, round (0, 0), in cells. */
+const SIDE = {1: [0, -.5], 2: [.5, 0], 4: [0, .5], 8: [-.5, 0]}, sides = m => [1, 2, 4, 8].filter(b => m & b), curves = new Map();
+function curve(a, b, R) {
+  const key = a + ',' + b + ',' + R; let out = curves.get(key); if (out) return out;
+  const [ax, ay] = SIDE[a], [bx, by] = SIDE[b]; out = [];
+  if (BACK[a] === b || R === 0) { for (let k = 0; k <= 6; k++) out.push([ax * (1 - k / 6), ay * (1 - k / 6)]); for (let k = 1; k <= 6; k++) out.push([bx * k / 6, by * k / 6]); }
+  else { const A = [ax * 2, ay * 2], B = [bx * 2, by * 2], cx = (A[0] + B[0]) * R, cy = (A[1] + B[1]) * R; out.push([ax, ay], [A[0] * (.25 + R / 2), A[1] * (.25 + R / 2)]); for (let k = 0; k <= 8; k++) { const u = k / 8 * Math.PI / 2; out.push([cx - B[0] * R * Math.cos(u) - A[0] * R * Math.sin(u), cy - B[1] * R * Math.cos(u) - A[1] * R * Math.sin(u)]); } out.push([B[0] * (.25 + R / 2), B[1] * (.25 + R / 2)], [bx, by]); }
+  curves.set(key, out); return out;
+}
+/* The live line as runs of points in CSS pixels, each as far as the light has come. */
+function liveRuns({X, Y, cs}) {
+  const runs = [];
+  for (const [i, o] of lit) {
+    if (o.p <= 0) continue;
+    const outs = sides(o.m).filter(b => b !== o.from);
+    for (const b of outs) {
+      const pts = curve(o.from, b, outs.length > 1 ? 0 : theme.bend), end = o.p * (pts.length - 1), r = [];
+      for (let k = 0; k <= Math.ceil(end); k++) { const f = Math.min(1, end - k + 1), p = pts[k], w = pts[Math.max(0, k - 1)]; r.push([X(i) + lerp(w[0], p[0], f) * cs, Y(i) + lerp(w[1], p[1], f) * cs]); }
+      runs.push(r);
+    }
+  }
+  return runs;
+}
+
+/* ---------- sparks ---------- */
+const sparks = [];
+function spray(x, y, count, {speed = 90, col = [255, 190, 110], life = .4, size = 1, dir = null, fan = TAU, fall = 260, seed = Math.random() * 1e9} = {}) {
+  if (ui.still) return;
+  for (let i = 0; i < count && sparks.length < 260; i++) { const a = (dir ?? 0) + (hash(i, 1, seed | 0) - .5) * fan, v = speed * (.3 + .9 * hash(i, 2, seed | 0)); sparks.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: life * (.5 + .8 * hash(i, 3, seed | 0)), col, size, fall}); }
+}
+function drawSparks(g, dt) {
+  g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const p = sparks[i]; p.t += dt; if (p.t > p.life) { sparks.splice(i, 1); continue; }
+    p.vy += p.fall * dt; p.vx *= 1 - 2 * dt; p.vy *= 1 - 2 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+    const a = 1 - p.t / p.life, l = .022; glow(g, p.x, p.y, 4.5 * p.size, p.col, .5 * a);
+    g.strokeStyle = rgba(p.col.map(v => Math.round(lerp(v, 255, .6 * a))), a); g.lineWidth = .9 * p.size; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * l, p.y - p.vy * l); g.stroke();
+  }
+  g.restore();
+}
+
+/* ---------- a frame ---------- */
+function layoutFor(w, h, n) {   // the game's own (game.js)
+  const hud = 58, margin = 12, cs = Math.max(18, Math.min(76, (w - 2 * margin) / (n + 1.2), (h - hud - 2 * margin) / n));
+  return {x0: (w - n * cs) / 2, y0: hud + Math.max(0, (h - hud - n * cs) / 2 - 4), cs};
+}
+let depth = 0;   // 0 to 1 over grids 1 to 13 (README section 11): only the background shows it
+const deepOf = n => clamp((n - 1) / 12);
+function view() {
+  const l = layoutFor(W, H, s.grid.n), {n} = s.grid, {x0, y0, cs} = l;
+  return {...l, n, W, H, D, s, tiles, links, lit, now, depth, coreGlow, still: ui.still, sinceCrack: now - crackedAt, sinceArmed: now - armedAt, sinceLost: now - lostAt, words,
+    X: i => x0 + (i % n + .5) * cs, Y: i => y0 + (Math.floor(i / n) + .5) * cs,
+    held: i => s.held && s.held.cell === i ? clamp(sec(s.held.ticks) / T.holdBreak) : 0};
+}
+const stillC = canvasOf(1, 1), stillG = stillC.getContext('2d');
+let job = null, fitKey = '';
+function refit() {
+  const w = cv.clientWidth, h = cv.clientHeight, d = Math.min(2, devicePixelRatio || 1);
+  if (w !== W || h !== H || d !== D) { W = w; H = h; D = d; cv.width = stillC.width = Math.round(W * D); cv.height = stillC.height = Math.round(H * D); }
+  const key = [ui.v, W, H, D, s.grid.n].join();
+  if (key !== fitKey) { fitKey = key; sized.clear(); ready = false; const th = theme = THEMES[ui.v]; job = (function* () { if (!th.pic) { th.pic = {}; yield* th.bake(); } th.fitted = {}; yield* th.fit(view()); })(); job.steps = 0; stillDirty = true; }
+}
+let bakeMs = 0;
+function frame(dt) {
+  refit();
+  if (job) {   // bake a little, then let the screen breathe
+    const t0 = performance.now(); let r; do { r = job.next(); job.steps++; } while (!r.done && performance.now() - t0 < 30); bakeMs += performance.now() - t0;
+    if (r.done) { job = null; ready = true; window.__bakeMs = Math.round(bakeMs); bakeMs = 0; }
+    else { g.setTransform(D, 0, 0, D, 0, 0); g.fillStyle = '#07090c'; g.fillRect(0, 0, W, H); g.fillStyle = '#1a2028'; g.fillRect(W / 2 - 70, H / 2, 140, 4); g.fillStyle = '#c9d6e2'; g.fillRect(W / 2 - 70, H / 2, 140 * (1 - Math.exp(-job.steps / 12)), 4); return; }
+  }
+  if (demo.length && !tiles.some(t => t.busy || t.owed > 1)) demo.shift()();
+  moveTiles(dt); runLight(dt);
+  depth += (deepOf(s.grid.number) - depth) * (ui.still ? 1 : 1 - Math.exp(-dt * 2.2));
+  const v = view(); g.setTransform(D, 0, 0, D, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  theme.ground(g, v);
+  if (stillDirty) { stillDirty = false; stillG.setTransform(1, 0, 0, 1, 0, 0); stillG.clearRect(0, 0, stillC.width, stillC.height); stillG.setTransform(D, 0, 0, D, 0, 0); theme.still(stillG, v); }
+  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(stillC, 0, 0); g.setTransform(D, 0, 0, D, 0, 0);
+  theme.live(g, v, dt); drawSparks(g, dt); theme.hud(g, v);
+}
+
+/* ---------- touch and the switch ---------- */
+let holder = null;
+const cellOf = e => { const b = cv.getBoundingClientRect(), {n} = s.grid, {x0, y0, cs} = layoutFor(W, H, n), c = Math.floor((e.clientX - b.left - x0) / cs), r = Math.floor((e.clientY - b.top - y0) / cs); return r >= 0 && r < n && c >= 0 && c < n ? r * n + c : -1; };
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault(); if (!ready) return;
+  if (s.end) { if (now - lostAt > .7) toGrid(s.grid.number); return; }
+  if (s.mode === 'card') { act({type: 'goOn'}); return; }
+  const cell = cellOf(e); if (!act({type: 'turn', cell}) && act({type: 'press', cell})) { holder = e.pointerId; try { cv.setPointerCapture(holder); } catch (_) {} }
+});
+cv.addEventListener('pointermove', e => { if (e.pointerId === holder && s.held && cellOf(e) !== s.held.cell) act({type: 'cancel'}); });
+cv.addEventListener('pointerup', e => { if (e.pointerId === holder) { holder = null; act({type: 'release'}); } });
+cv.addEventListener('pointercancel', e => { if (e.pointerId === holder) { holder = null; act({type: 'cancel'}); } });
+cv.addEventListener('contextmenu', e => e.preventDefault());
+/* Finish the grid by itself, from the core back to the entry point, to look at the finished line. A tile's in-between turns are
+   shown but not played, so the line never brushes black ICE on the way. */
+function solve() {
+  if (s.mode !== 'play' || s.end) return; s.held = null;
+  demo = [...s.grid.path].reverse().filter(i => s.grid.cells[i].m !== s.grid.cells[i].sol && !s.grid.cells[i].lock).map(i => () => {
+    if (s.mode !== 'play' || s.end) return; const c = s.grid.cells[i]; let k = 0; while (rotN(c.m, k) !== c.sol) k++;
+    if (!k) return; c.m = rotN(c.sol, 3); tiles[i].owed += k - 1; act({type: 'turn', cell: i});
+  });
+}
+function label() {
+  $('name').textContent = THEMES[ui.v].name + ($('sw').classList.contains('min') ? '  ▴' : '  ▾'); $('num').textContent = 'Grid ' + s.grid.number; $('cores').textContent = s.cores;
+  $('early').className = s.grid.number === 2 ? 'on' : ''; $('late').className = s.grid.number === 13 ? 'on' : '';
+  $('still').textContent = ui.still ? 'Still' : 'Moving'; $('pace').textContent = `Turn ${Math.round(1000 * ui.pace * Object.values(THEMES[ui.v].motion).reduce((a, b) => a + b))} ms`;
+  $('root').className = 'game game-neuromancer th-' + ui.v; $('prev').hidden = $('next').hidden = IDS.length < 2;
+  try { history.replaceState(null, '', `?theme=${ui.v}&grid=${s.grid.number}&seed=${ui.seed}${ui.pace !== 1 ? '&pace=' + ui.pace : ''}${ui.still ? '&still=1' : ''}`); } catch (_) { /* a sandboxed viewer */ }
+}
+function begin() {
+  const step = d => { ui.v = IDS[(IDS.indexOf(ui.v) + d + IDS.length) % IDS.length]; label(); }, on = (id, f) => $(id).addEventListener('click', () => { f(); label(); });
+  on('prev', () => step(-1)); on('next', () => step(1)); on('name', () => $('sw').classList.toggle('min'));
+  on('early', () => toGrid(2)); on('late', () => toGrid(13)); on('less', () => toGrid(Math.max(1, s.grid.number - 1))); on('more', () => toGrid(Math.min(20, s.grid.number + 1)));
+  on('still', () => { ui.still = !ui.still; }); on('pace', () => { ui.pace = {1: 1.5, 1.5: 4, 4: .7, .7: 1}[ui.pace] || 1; }); on('solve', solve); on('fresh', () => { ui.seed = 1 + Math.floor(Math.random() * 1e6); toGrid(s.grid.number); });
+  addEventListener('keydown', e => { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); });
+  theme = THEMES[ui.v]; const h = cv.clientHeight, l = layoutFor(cv.clientWidth, h, 6); $('sw').classList.toggle('min', l.y0 + 6 * l.cs > h - 150);   // a short screen: folded, clear of the grid
+  toGrid(clamp(Number(q.get('grid')) || 13, 1, 20)); depth = deepOf(s.grid.number);
+  let last = performance.now();
+  requestAnimationFrame(function loop(t) {
+    const dt = Math.min(.05, Math.max(0, (t - last) / 1000)); last = t; now += dt;
+    if (ready && !s.end) {
+      acc += dt;
+      while (acc >= SIM.TICK && !s.end) {
+        acc -= SIM.TICK; if (s.clock <= 2) s.clock = T.clockStart * 60;
+        if (s.mode === 'live' && coreGlow < 1) continue;   // the finished line lights up all the way before the core cracks
+        act({type: 'tick'}); if (s.mode === 'card' && s.modeTicks > 170) act({type: 'goOn'});
+      }
+    }
+    frame(dt); requestAnimationFrame(loop);
+  });
+}
+
+{
+/* PROTOTYPE, throwaway. Theme "Foundry": heavy steel plates with worn yellow paint in one machined chassis, copper bars on ceramic
+   insulators, a blue-white electric arc, a generator and a reactor, a machine hall behind. See engine.js for the kit. */
+const RES = 200, BEND = .3, ARC = [120, 175, 255], ARC1 = [.42, .72, 1.5], WHITE = [226, 240, 255], RED = [255, 44, 40], WARM = [255, 186, 104];
+const YEL = [.60, .315, .022], INK = [.012, .013, .015];
+/* The hall as steel sees it: cold tube lamps above, a little rust-warm floor below. */
+function env(rx, ry, ro, out) {
+  const w = .07 + ro * .5, k = 1 - .62 * ro, a = (ry + .46 + rx * .12) / w, b = (ry - .03 + rx * .3) / (w * 1.3), base = .15 + .3 * clamp(.5 - ry * .7);
+  const c = base + (a < 3 && a > -3 ? 1.9 * k * Math.exp(-a * a) : 0) + (b < 3 && b > -3 ? .62 * k * Math.exp(-b * b) : 0), f = Math.max(0, ry - .15) * .4;
+  out[0] = c * .88 + f; out[1] = c * .97 + f * .55; out[2] = c * 1.1 + f * .2;
+}
+const col = (o, r, g, b, m, ro) => { o.r = r; o.g = g; o.b = b; o.m = m; o.ro = ro; };
+const steel = (o, l = .34, ro = .36) => { col(o, l, l * 1.02, l * 1.07, 1, ro); o.p = 0; };
+const coat = (o, c, p = 1, wear = 1) => { [o.pr, o.pg, o.pb] = c; o.p = p; o.w = wear; };
+function bolt(o, x, y, cx, cy, r, base, turn = 0) {
+  const d = Math.hypot(x - cx, y - cy); if (d > r * 1.7) return;
+  if (d < r * 1.5) { const h = base + rise(d - r * 1.5, .006, .009); if (h > o.h) { o.h = h; steel(o, .15, .5); } }
+  const x6 = sdHex(x - cx, y - cy, r, turn); if (x6 < 0) { o.h = base + .009 + rise(x6, r * .3, r * .62) - (d < r * .35 ? .004 : 0); steel(o, .24, .4); }
+}
+/* Diagonal black and yellow. */
+const hazard = (o, t, wear = 1) => coat(o, (t - Math.floor(t)) < .5 ? YEL : INK, 1, wear);
+
+/* ---- a plate: painted steel, its line in an insulated trench ---- */
+const FEET = {I: [[0, -.25, 0], [0, .25, 0]], L: [[0, -.37, 0], [.37, 0, 1], [.088, -.088, 2]], T: [[0, -.31, 0], [0, .31, 0], [.31, 0, 1]]};
+function plateFn(kind, style, marks) {
+  const px = 1 / RES;
+  return (x, y, o) => {
+    const e = Math.max(sdBox(x, y, .47, .47, .02), (Math.abs(x) + Math.abs(y) - .805) * .707), d = wireD(kind, x, y, BEND);
+    o.pd = d; o.a = .5 - e / px; if (o.a <= 0) return;
+    o.h = rise(e, .026, .1); steel(o, .3, .4); o.h += .0011 * noise(x * 7, y * 150, 3);
+    const rim = e > -.082, seam = Math.abs(e + .082);
+    if (style === 'yellow') coat(o, YEL, 1, rim ? 1.1 : .97);
+    else if (rim) coat(o, YEL, 1, 1.16);
+    else coat(o, [.062, .072, .08], 1, 1.02);
+    if (style === 'yellow' && !rim && d > .165 && marks(x, y) > .5) coat(o, INK, 1, 1);
+    if (style !== 'yellow' && !rim && marks(x, y) > .5) coat(o, [.42, .43, .42], .85, 1.05);
+    if (seam < .011) { o.h -= .016 * (1 - sstep(.003, .011, seam)); o.p *= .4; }
+    // cooling slots in the free quarter of a bend
+    if (kind === 'L' && d > .17) { const u = x + .16, v = y - .16; if (Math.abs(u) < .13 && Math.abs(v) < .115) { const t = ((v + .115) / .0575) % 1, s = sdBox(u, (t - .5) * .0575, .125, .013, .012); if (s < 0) { o.h -= .05 * clamp(-s / .008); col(o, .03, .03, .035, 0, .9); o.p = 0; } } }
+    // the guard round the trench, bare where hands and tools rub it
+    if (d < .152 && d > .112) { o.h = Math.max(o.h, rise(e, .02, .1) + .013 * Math.min(clamp((.152 - d) / .009), 1)); steel(o, .17, .4); }
+    if (d <= .117) {
+      const deep = clamp((.117 - d) / .012); o.h = .113 - .092 * deep - (e > -.03 ? 0 : 0); steel(o, .2, .5);
+      if (deep >= .9) col(o, .016, .017, .02, 0, .7);
+      for (const [fx, fy, way] of FEET[kind]) {   // ceramic feet, ribbed
+        let u = x - fx, v = y - fy; if (way === 1) [u, v] = [v, u]; if (way === 2) [u, v] = [(u - v) * .707, (u + v) * .707]; if (way === 2) [u, v] = [v, u];
+        const b = sdBox(u, v, .1, .036, .012); if (b < 0) { o.h = .021 + rise(b, .012, .05) - .008 * (.5 + .5 * Math.cos(v * 260)) * clamp(-b / .01); col(o, .66, .62, .54, 0, .22); }
+      }
+      const tip = e > -.062, half = tip ? .072 : .056;
+      if (d < half) { const h = .03 + .058 * clamp((half - d) / .015); if (h > o.h || d < half - .006) { o.h = h; tip ? col(o, .8, .74, .62, 1, .22) : col(o, .88, .30, .10, 1, .3); o.h += .001 * noise(x * 60, y * 60, 8); if (!tip && Math.abs(d - .02) < .0035) o.h -= .006; } }
+      if (kind === 'T') { const c = Math.hypot(x, y); if (c < .1) { o.h = .034 + rise(c - .1, .014, .066); col(o, .93, .42, .18, 1, .25); } bolt(o, x, y, 0, 0, .042, .1, .3); }
+      if (kind === 'I') bolt(o, x, y, 0, 0, .026, .086, .2);
+    }
+    if (d > .19) for (const [bx, by, t] of [[-.29, -.29, .2], [.29, -.29, .9], [.29, .29, .5], [-.29, .29, 0]]) if (!(kind === 'L' && bx < 0 && by > 0)) bolt(o, x, y, bx, by, .033, .1, t);
+    if (kind === 'L') for (const [bx, by] of [[-.33, -.33], [.33, .33]]) if (d > .19) bolt(o, x, y, bx, by, .024, .1, .4);
+  };
+}
+/* What is under a plate: the socket with its lifting spindle, rails and spring contacts. */
+function socketFn(x, y, o) {
+  const ax = Math.abs(x), ay = Math.abs(y), m = Math.max(ax, ay), r = Math.hypot(x, y);
+  steel(o, .16, .55); coat(o, [.03, .036, .042], 1, .95); o.h = -.12;
+  const wall = m - .482; if (wall > -.02) { o.h = -.12 + .19 * clamp((wall + .02) / .02); steel(o, .1, .5); }
+  if (wall < -.02) {
+    if (Math.min(Math.abs(ax - .27), Math.abs(ay - .27)) < .035) { o.h += .03; steel(o, .22, .45); }
+    if (ax > .34 && ay < .1 || ay > .34 && ax < .1) { o.h = -.05; col(o, .8, .38, .17, 1, .35); o.p = 0; }
+    if (r < .19) { o.h = -.12 + rise(r - .19, .02, .05); steel(o, .3, .35); }
+    if (r < .11) { o.h = -.07 + rise(r - .11, .012, .06); steel(o, .55, .16); }
+    if (Math.min(ax, ay) < .014 && r < .1) o.h -= .03;
+    for (let k = 0; k < 6; k++) bolt(o, x, y, Math.cos(k * TAU / 6) * .15, Math.sin(k * TAU / 6) * .15, .014, -.07);
+  }
+}
+/* One clamp finger for the bottom right corner: (0, 0) is the corner where four tiles meet, it reaches up and left. */
+function fingerFn(x, y, o) {
+  const u = -(x + y) * .707, v = (x - y) * .707, wide = .052 - .1 * Math.max(0, u - .12), e = Math.max(Math.abs(v) - wide, u - .235, -u - .02);
+  o.a = .5 - e * RES; if (o.a <= 0) return; o.h = rise(e, .016, .15); steel(o, .15, .42);
+  if (u > .165) coat(o, YEL, 1, 1.15); if (Math.abs(u - .16) < .006) o.h -= .012; if (Math.abs(v) < .012 && u > .05 && u < .14) { o.h -= .03; col(o, .05, .05, .05, 0, .8); }
+}
+function hubFn(x, y, o) {
+  const r = Math.hypot(x, y); o.a = .5 - (r - .088) * RES; if (o.a <= 0) return; o.h = .12 + rise(r - .088, .016, .05); steel(o, .12, .45); bolt(o, x, y, 0, 0, .047, .17, .26);
+}
+/* Half of a coupling, the upper one for a line that runs left to right; its lower edge closes on the bar. */
+function jawFn(x, y, o) {
+  const e = sdBox(x, y, .078, .046, .012); o.a = .5 - e * RES; if (o.a <= 0) return; o.h = .05 + rise(e, .014, .1); steel(o, .15, .4);
+  if (y > .02) { col(o, .93, .42, .18, 1, .25); o.h -= .012; } if (Math.abs(Math.abs(x) - .045) < .007 && y < .015) o.h -= .02; bolt(o, x, y, 0, -.012, .014, .15);
+}
+function bracketFn(x, y, o) {
+  const ax = Math.abs(x), ay = Math.abs(y), e = Math.max(sdBox(x, y, .505, .505, .05), -sdBox(x, y, .325, .325, .03), .165 - Math.min(ax, ay));
+  o.a = .5 - e * RES; if (o.a <= 0) return; o.h = .06 + rise(e, .02, .13); steel(o, .36, .34); hazard(o, (x + y * Math.sign(x * y)) * 4.6 + .2, .9);
+  if (e > -.022) o.p *= .15; bolt(o, ax, ay, .425, .425, .036, .19, .5);
+}
+const holeAt = (x, y, n, r, s, t = 0) => { let b = 9; for (let k = 0; k < n; k++) { const a = k / n * TAU + t; b = Math.min(b, Math.hypot(x - Math.cos(a) * r, y - Math.sin(a) * r) - s); } return b; };
+function sawBedFn(x, y, o) {
+  const e = Math.max(sdBox(x, y, .47, .47, .02), (Math.abs(x) + Math.abs(y) - .805) * .707), r = Math.hypot(x, y); o.a = .5 - e * RES; if (o.a <= 0) return;
+  o.h = rise(e, .026, .11); steel(o, .2, .42); coat(o, [.03, .031, .035], 1, 1.05);
+  if (r < .445 && r > .41) { o.h = Math.max(o.h, .125); steel(o, .13, .45); }
+  if (r < .41) { o.h = .11 - .15 * clamp((.41 - r) / .02); steel(o, .1, .5); o.p = 0; }
+}
+const TEETH = 14, sawEdge = a => { const t = ((a / TAU * TEETH) % 1 + 1) % 1; return .405 - .075 * t ** .8; };
+function sawFn(x, y, o) {
+  const r = Math.hypot(x, y), a = Math.atan2(y, x), e = Math.max((r - sawEdge(a)) * .8, -holeAt(x, y, 5, .225, .042, .3), -(Math.abs(((a / TAU * 7) % 1 + 1) % 1 - .5) * r * .9 - .006 + (r > .27 ? 0 : 9)));
+  o.a = .5 - e * RES; if (o.a <= 0) return; o.h = rise(e, .02, .035); const ring = noise(r * 95, 0, 4); steel(o, .11 + .05 * ring, .42); o.h += .002 * ring;
+  if (r > .345) steel(o, .4, .3); if (r < .15) { o.h = .035 + rise(r - .15, .02, .03); steel(o, .08, .5); } if (r < .15) for (let k = 0; k < 5; k++) bolt(o, x, y, Math.cos(k * TAU / 5) * .115, Math.sin(k * TAU / 5) * .115, .015, .065);
+}
+/* The generator on the left: a ribbed housing with copper windings showing, its output bar to the right. */
+function generatorFn(x, y, o) {
+  const e = sdBox(x, y, .29, .54, .06); o.pd = Math.hypot(x, y); o.a = .5 - e * RES; if (o.a <= 0) return;
+  const cyl = Math.sqrt(Math.max(0, 1 - (x / .3) ** 2)); o.h = Math.min(rise(e, .03, .16), .16) + .14 * cyl; steel(o, .3, .36); coat(o, YEL, 1, 1.02);
+  const ay = Math.abs(y); if (ay > .27 && ay < .46) { const t = ((ay - .27) / .038) % 1; o.h -= .05 * sstep(.3, .5, Math.abs(t - .5) * 1.0 + .12); coat(o, [.06, .07, .078], 1, 1); }
+  if (ay < .22) { o.h = .1 + .16 * cyl; steel(o, .4, .28); }
+  if (ay < .175 && Math.abs(x) < .235) { const w = ((x + y * .35) / .036 % 1 + 1) % 1; o.h = .06 + .12 * cyl + .02 * Math.sin(w * Math.PI); col(o, .9, .37, .14, 1, .3); if (w < .12) col(o, .03, .02, .02, 0, .8); }
+  if (Math.abs(y) < .1 && x > .1) { o.h = .3; steel(o, .36, .3); } if (Math.abs(y) < .058 && x > .13) { o.h = .27; col(o, .93, .42, .18, 1, .25); }
+  for (const by of [-.5, .5]) for (const bx of [-.21, .21]) bolt(o, x, y, bx, by, .026, o.h, .3);
+}
+/* The reactor on the right: a round vessel with magnets round a window. */
+function reactorFn(x, y, o) {
+  const r = Math.hypot(x, y), e = Math.min(r - .335, sdBox(x, y, .29, .54, .06)); o.pd = r; o.a = .5 - e * RES; if (o.a <= 0) return;
+  o.h = rise(e, .03, .14); steel(o, .3, .36); coat(o, YEL, 1, 1.03); const ay = Math.abs(y);
+  if (ay > .37 && ay < .5 && Math.abs(x) < .2) { const t = ((x + .2) / .05) % 1; if (t > .3) { o.h -= .06; col(o, .03, .03, .035, 0, .9); o.p = 0; } }
+  if (r < .325) { o.h = .15 + rise(r - .325, .025, .07); steel(o, .34, .3); }
+  const k = Math.round(Math.atan2(y, x) / TAU * 8) / 8 * TAU, u = x * Math.cos(k) + y * Math.sin(k), v = -x * Math.sin(k) + y * Math.cos(k), b = sdBox(u - .252, v, .045, .052, .01);
+  if (b < 0) { o.h = .22 + rise(b, .015, .05); const t = (v / .021 % 1 + 1) % 1; col(o, .92, .4, .16, 1, .3); if (t < .2) col(o, .05, .03, .02, 0, .8); }
+  if (r < .19) { o.h = .22 + rise(r - .19, .015, .04); steel(o, .5, .2); }
+  if (r < .16) { o.h = .1 + .12 * Math.sqrt(1 - (r / .16) ** 2) * .5; col(o, .012, .02, .035, 0, .08); }
+  if (x < -.2 && ay < .058) { o.h = .27; col(o, .93, .42, .18, 1, .25); }
+}
+const rotorFn = (x, y, o) => { const r = Math.hypot(x, y), a = Math.atan2(y, x), v = ((a / TAU * 3 + r * 1.6) % 1 + 1) % 1; o.a = Math.min(.5 - (r - .15) * RES, .5 - (Math.abs(v - .5) * r * 2 - .055) * RES); if (r < .05) o.a = 1; if (o.a <= 0) return; o.h = .03; steel(o, .4, .3); };
+/* The chassis round the grid: beams above and below, pipes down the sides. */
+function chassisFn(n, signs) {
+  const g = n / 2;
+  return (x, y, o) => {
+    const ax = Math.abs(x), ay = Math.abs(y), in0 = sdBox(x, y, g, g); if (in0 < -.02) { o.a = 0; return; }
+    const e = Math.max(sdBox(x, y, g + .69, g + .5, .03), (ax + ay - 2 * g - 1.03) * .707); o.a = .5 - e * chassisFn.res; if (o.a <= 0) return;
+    o.h = rise(e, .035, .17); steel(o, .3, .4); coat(o, [.05, .062, .07], 1, .98);
+    if (in0 < .055) { o.h = .1 + .05 * clamp(in0 / .02); steel(o, .16, .42); return; }
+    if (in0 < .07) { o.h -= .03; return; }
+    if (ay > g) {
+      const v = ay - g; if (Math.abs(v - .1) < .006 || Math.abs(v - .42) < .006) o.h -= .014;
+      if (y > 0 && v > .15 && v < .37 && ax < g - .1) { hazard(o, (x + y) * 2.6, 1.08); o.h += .004; }
+      if (y < 0 && v > .15 && v < .37) { if (signs(x, y + g + .26) > .5) coat(o, [.55, .56, .54], .9, 1.05); const u = ax - (g - .55); if (u > 0 && u < .8) { const t = (u / .08) % 1; if (t > .45) { o.h -= .05; col(o, .02, .02, .025, 0, .9); o.p = 0; } } }
+      const k = Math.round(x * 2) / 2; if (y > 0 && ax > g - .05) bolt(o, x, y, k, Math.sign(y) * (g + .26), .038, .17, k); else if (ax < g - .02) bolt(o, x, y, Math.round(x * 2 + .5) / 2 - .25, Math.sign(y) * (g + (y > 0 ? .455 : .455)), .02, .17, k);
+    } else {
+      const w = ax - g; o.h = .06; coat(o, [.028, .034, .04], 1, .9); if (w > .62) { o.h = .17; coat(o, [.05, .062, .07], 1, 1); }
+      for (const [at, r, c] of [[.2, .085, [.055, .07, .08]], [.42, .11, [.36, .055, .02]]]) { const d = Math.abs(w - at); if (d < r) { o.h = .04 + Math.sqrt(r * r - d * d) * 1.15; steel(o, .3, .4); coat(o, c, 1, 1.0); } }
+      const f = Math.abs(y - Math.round(y)); if (f < .06 && w < .6 && w > .08) { o.h = .16 + rise(f - .06, .015, .03); steel(o, .32, .35); for (const b of [.1, .31, .57]) bolt(o, x, y, Math.sign(x) * (g + b), Math.round(y), .02, .19); }
+    }
+  };
+}
+
+/* ---- the machine hall: marched in 3D once, small, as it is out of focus ---- */
+const seg3 = (x, y, z, a, b, r) => { const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], t = clamp(((x - a[0]) * dx + (y - a[1]) * dy + (z - a[2]) * dz) / (dx * dx + dy * dy + dz * dz)); return Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t, z - a[2] - dz * t) - r; };
+const box3 = (x, y, z, a, b, c) => { const u = Math.abs(x) - a, v = Math.abs(y) - b, w = Math.abs(z) - c; return Math.hypot(Math.max(u, 0), Math.max(v, 0), Math.max(w, 0)) + Math.min(Math.max(u, v, w), 0); };
+let hit = 0;
+function hallD(x, y, z) {
+  const X = Math.abs(x), bay = Math.floor(z / 7), zr = z - bay * 7 - 3.5; let d = y; hit = 1;
+  const see = (v, id) => { if (v < d) { d = v; hit = id; } };
+  see(12 - y, 2); see(7.6 - X, 2);
+  see(Math.max(box3(X - 6.7, y - 6, zr, .42, 6, .5), -box3(X - 6.7, y - 6, Math.abs(zr) - .4, .3, 7, .3)), 3);                      // I-beam columns
+  see(box3(x, y - 10.4, zr, 7, .5, .22), 3); see(box3(X - 3.6, y - 9.7, 0, .16, .4, 99), 3);                                         // roof beams, crane rails
+  see(Math.hypot(X - 6.9, y - 4.6) - .34, 4); see(Math.hypot(X - 6.6, y - 5.5) - .18, 5); see(Math.hypot(X - 5.6, y - 9) - .5, 4);  // pipes along the hall
+  see(box3(X - 5.6, y - .7, Math.abs(zr) - 2.2, .8, .7, .8), 3);
+  if (X > 1 && X < 6 && y < 6) { const s = x > 0 ? 1 : -1, w = hash(bay, s, 3) * 1.2 - .6, e = [3.5, 4 + w, .2 + w], f = [2.1, 3.1 + w, -.7]; see(seg3(X, y, zr, [4.5, 0, 0], [4.5, .9, 0], .62), 3); see(seg3(X, y, zr, [4.5, 1, 0], e, .34), 6); see(seg3(X, y, zr, e, f, .24), 6); see(seg3(X, y, zr, f, [1.9, 2.3 + w, -.8], .13), 3); }
+  if (bay === 3) see(box3(x + 1.2, y - 8.9, zr, 1.5, .55, .9), 6);
+  return d;
+}
+const lampD = (x, y, z) => { const zr = z - Math.floor(z / 7) * 7 - 3.5; return Math.hypot(Math.abs(x) - 2.3, y - 9.3, Math.max(0, Math.abs(zr) - 2.3)); };
+function march(ox, oy, oz, dx, dy, dz, far, steps, out) {
+  let t = .05, haze = 0, id = 0, tube = 0;
+  for (let k = 0; k < steps && t < far; k++) {
+    const x = ox + dx * t, y = oy + dy * t, z = oz + dz * t, l = lampD(x, y, z), d = hallD(x, y, z); if (l < .11 + t * .002) { tube = 3.2 * Math.exp(-t * .02); break; } const st = Math.max(.03, Math.min(d * .92, .25 + l * .6));
+    haze += st * .016 / (.05 + l * l) * Math.exp(-t * .022); if (d < .012 + t * .0012) { id = hit; break; } t += st;
+  }
+  const x = ox + dx * t, y = oy + dy * t, z = oz + dz * t; let r = 0, g = 0, b = 0, nx = 0, ny = 1, nz = 0;
+  if (id) {
+    const e = .02, d0 = hallD(x, y, z); nx = hallD(x + e, y, z) - d0; ny = hallD(x, y + e, z) - d0; nz = hallD(x, y, z + e) - d0; const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+    let li = .035; for (const s of [-1, 1]) { const vx = s * 2.3 - x, vy = 9.3 - y, L = Math.hypot(vx, vy); li += Math.max(0, (nx * vx + ny * vy) / L * .85 + .12) * 5.2 / (3 + L * L * .8); }
+    const ao = clamp(hallD(x + nx * .5, y + ny * .5, z + nz * .5) * 1.7, .15, 1), grime = .55 + .6 * noise(x * .9 + z * .5, y * .9 + z * .3, 21) * noise(z * 2.1, (x + y) * 2.1, 22) * 1.6;
+    const c = {1: [.13, .13, .135], 2: [.12, .135, .15], 3: [.17, .185, .2], 4: [.2, .22, .24], 5: [.5, .13, .05], 6: [.85, .47, .05]}[id]; li *= ao * grime;
+    if (id === 1 && Math.abs(Math.abs(x) - 1.55) < .1) { r = .8 * li; g = .46 * li; b = .05 * li; } else { r = c[0] * li; g = c[1] * li; b = c[2] * li; }
+  }
+  haze += tube; const f = Math.exp(-t * .03), q = .1 * (1 - f); out[0] = r * 1.5 * f + q * .3 + haze * .8; out[1] = g * 1.5 * f + q * .42 + haze * .96; out[2] = b * 1.5 * f + q * .56 + haze * 1.12;
+  out[3] = id === 1 ? 1 : 0; out[4] = x; out[5] = z; out[6] = t;
+}
+function* hall(W, H) {
+  const w = 240, h = Math.round(w * H / W), c = canvasOf(w, h), x = c.getContext('2d'), im = x.createImageData(w, h), o = [], m = [], asp = Math.max(1, H / W), k0 = asp > 1 ? .68 : .6 * W / H;
+  for (let j = 0, i = 0; j < h; j++) {
+    for (let k = 0; k < w; k++, i += 4) {
+      let dx = ((k + .5) / w - .5) * 2 * k0, dy = -((j + .5) / h - .27) * 2 * k0 * H / W, dz = 1; const l = Math.hypot(dx, dy, dz); dx /= l; dy /= l; dz /= l;
+      march(0, 4.3, 1, dx, dy, dz, 90, 110, o);
+      if (o[3]) { const wob = (noise(o[4] * 2.5, o[5] * 1.2, 31) - .5) * .05, wet = .22 + .5 * sstep(.4, .7, noise(o[4] * .5 + 7, o[5] * .25, 32)); march(o[4], .03, o[5], dx + wob, -dy, dz, 50, 46, m); for (let r = 0; r < 3; r++) o[r] += m[r] * wet * (.35 + .65 * (1 + dy) ** 3); }
+      for (let r = 0; r < 3; r++) im.data[i + r] = toByte(o[r] * .62) + (hash(k, j, r) - .5) * 2; im.data[i + 3] = 255;
+    }
+    if (j % 6 === 5) yield;
+  }
+  x.putImageData(im, 0, 0);   // out of focus: the mean of a small ring of shifted copies
+  const f = canvasOf(w * 2, h * 2), y = f.getContext('2d'); y.imageSmoothingQuality = 'high';
+  for (let k = 0; k < 13; k++) { const a = k * 2.4, d = 1.75 * Math.sqrt(k / 12); y.globalAlpha = 1 / (k + 1); y.drawImage(c, Math.cos(a) * d - 2, Math.sin(a) * d - 2, w * 2 + 4, h * 2 + 4); }
+  return f;
+}
+
+THEMES.foundry = {
+  name: 'Foundry', bend: BEND, motion: {up: .07, turn: .12, down: .06},
+  *bake() {
+    const P = this.pic, all = (m, o) => [0, 1, 2, 3].map(q => shade(m, env, {...o, q}));
+    const font = (x, s, w = 700) => { x.font = `${w} ${s}px "Roboto Condensed","Arial Narrow",sans-serif-condensed,sans-serif`; };
+    P.plate = {}; P.lamp = {};
+    const sets = {I: [['07', -.24, 0], ['IB', .24, 0]], L: [], T: [['24', -.24, .02]]};
+    for (const kind of ['I', 'L', 'T']) for (const style of ['yellow', 'grey']) {
+      const marks = stencil(1, 1, x => { font(x, .13); for (const [t, a, b] of sets[kind]) { x.save(); x.translate(a, b); if (style === 'grey' && kind === 'I') x.rotate(Math.PI / 2); x.fillText(style === 'grey' ? {'07': 'B-11', IB: '400V', H3: 'K9', 24: '16'}[t] : t, 0, 0); x.restore(); } });
+      const m = makeMap(RES, .98, .98, plateFn(kind, style, marks)); yield;
+      P.plate[kind + style] = []; for (let q = 0; q < 4; q++) { P.plate[kind + style].push(shade(m, env, {q})); yield; }
+      P.lamp[kind + style] = lamplight(m, ARC1, {hot: [.07, .16, .5], up: .16, reach: .15, power: 1.5}); yield;
+    }
+    for (const kind of ['I', 'L', 'T']) { P['spill' + kind] = paint(60, 2, 2, (x, y) => { const out = Math.max(0, Math.abs(x) - .5, Math.abs(y) - .5), d = Math.hypot(wireD(kind, clamp(x, -.5, .5), clamp(y, -.5, .5), BEND) * .8, out); return [...ARC, .62 * Math.exp(-d * d * 13) * sstep(.5, .2, out)]; }); }
+    yield; P.socket = shade(makeMap(RES, 1, 1, socketFn), env); yield;
+    P.finger = all(makeMap(RES, .5, .5, fingerFn)); P.hub = shade(makeMap(RES, .2, .2, hubFn), env); P.jaw = all(makeMap(RES, .18, .12, jawFn)); yield;
+    P.bracket = shade(makeMap(RES, 1.04, 1.04, bracketFn), env); yield;
+    P.frost = [1, 2, 3].map(k => paint(RES, 1, 1, (x, y) => {
+      const e = -sdBox(x, y, .49, .49, .05), a = noise(x * 5 + 40, y * 5 + 40, k), rid = 1 - Math.abs(2 * noise(x * 13 + a * 5 + 40, y * 13 - a * 4 + 40, k + 4) - 1), fine = 1 - Math.abs(2 * noise(x * 31 + a * 6 + 60, y * 31 + 60, k + 9) - 1);
+      const cr = .55 * rid ** 3 + .45 * fine ** 3, reach = .15 + .2 * a, ice = 1 - sstep(0, reach, e - .09 * cr), v = .1 + .08 * a + ice * (.3 + .5 * cr), l = .72 + .28 * cr;
+      return [205 * l, 228 * l, 250 * l, sstep(0, .03, e) * Math.min(.9, v)];
+    })); yield;
+    const bed = makeMap(RES, .98, .98, sawBedFn), saw = makeMap(RES, .86, .86, sawFn); P.bed = shade(bed, env); P.bedRed = lamplight(bed, [1.9, .02, .012], {at: [0, 0], up: .12, reach: .17, power: 1.2}); yield;
+    P.saw = shade(saw, env, {flat: true, sun: .9}); P.sawRed = lamplight(saw, [1.7, .02, .012], {at: [0, 0], up: .2, reach: .085, power: 1.5}); yield;
+    P.blur = paint(RES, .86, .86, (x, y) => { const r = Math.hypot(x, y), v = 48 + 40 * noise(r * 90, 1, 4); return [v, v * 1.02, v * 1.06, sstep(.405, .33, r) * sstep(.1, .16, r) * .92]; });
+    P.dusk = paint(80, .86, .86, (x, y) => [70, 0, 4, .62 * sstep(.42, .36, Math.hypot(x, y))]);
+    P.sheen = paint(RES, .86, .86, (x, y) => { const r = Math.hypot(x, y), a = Math.atan2(y, x) + 2.2, v = Math.abs(Math.cos(a)) ** 22 + .5 * Math.abs(Math.cos(a + 1.2)) ** 30; return [214, 230, 250, v * .34 * sstep(.385, .33, r) * sstep(.14, .17, r)]; }); yield;
+    const gen = makeMap(RES, .62, 1.14, generatorFn), rea = makeMap(RES, .7, 1.14, reactorFn);
+    P.gen = shade(gen, env); P.genLit = lamplight(gen, ARC1, {at: [0, 0], up: .34, reach: .22, power: 1.8}); yield;
+    P.rea = shade(rea, env); P.reaLit = lamplight(rea, ARC1, {at: [0, 0], up: .34, reach: .24, power: 2.4}); yield;
+    P.rotor = shade(makeMap(RES, .34, .34, rotorFn), env, {flat: true});
+    P.shadow = paint(60, 1.7, 1.7, (x, y) => [0, 0, 0, .8 * sstep(.2, -.14, sdBox(x, y, .46, .46, .1))]);
+    P.under = paint(80, 1.2, 1.2, (x, y) => [0, 0, 0, .75 * sstep(.05, -.04, sdBox(x, y, .47, .47, .08))]);
+    P.hex = shade(makeMap(RES, .4, .4, (x, y, o) => { const e = sdHex(x, y, .15); o.a = .5 - e * RES; if (o.a <= 0) return; o.h = rise(e, .03, .08); steel(o, .4, .28); if (sdHex(x, y, .09) < 0) { o.h = .05; col(o, .02, .03, .04, 0, .3); } }), env); yield;
+  },
+  *fit({W, H, D, n, cs}) {
+    const F = this.fitted; if (this.hallFor !== W + 'x' + H) { this.hallC = yield* hall(W, H); this.hallFor = W + 'x' + H; this.tintFor = null; }
+    chassisFn.res = Math.min(RES, cs * D);
+    const signs = stencil(n, .4, x => { x.font = '700 .15px "Roboto Condensed","Arial Narrow",sans-serif-condensed,sans-serif'; x.letterSpacing = '.03px'; x.fillText('DANGER  HIGH VOLTAGE', 0, 0); }, 120); yield;
+    const key = n + ',' + chassisFn.res; if (this.chFor !== key) { const m = makeMap(chassisFn.res, n + 1.44, n + 1.06, chassisFn(n, signs)); yield; this.ch = shade(m, env); this.chFor = key; } F.chassis = this.ch; yield;
+    // the gauge above: a steel panel with a long window for the lamp and three small ones for the words, in 40 px units
+    const U = 40, w = (W - 12) / U, h = 52 / U, slot = (x, y) => Math.min(sdBox(x, y + .37, w / 2 - .42, .14, .13), sdBox(x + w / 2 - 1.12, y - .22, .7, .27, .06), sdBox(x, y - .22, 1.05, .27, .06), sdBox(x - w / 2 + 1.12, y - .22, .82, .27, .06));
+    F.gauge = shade(makeMap(U * D, w, h, (x, y, o) => {
+      const e = Math.max(sdBox(x, y, w / 2 - .02, h / 2 - .02, .05), (Math.abs(x) + Math.abs(y) - w / 2 - h / 2 + .2) * .707), s = slot(x, y); o.a = .5 - e * U * D; if (o.a <= 0) return;
+      o.h = rise(e, .05, .14); steel(o, .3, .4); coat(o, [.05, .062, .07], 1, .98); if (s < .055) { o.h += .02; steel(o, .34, .32); } if (s < 0) { o.h = .16 - .14 * clamp(-s / .03); col(o, .012, .015, .018, 0, .25); }
+      for (const sx of [-1, 1]) for (const by of [-.4, .42]) bolt(o, x, y, sx * (w / 2 - .2), by, .055, .14, by);
+    }), env); this.U = U; yield;
+  },
+
+  ground(g, {W, H, depth, now, still, sinceCrack}) {
+    const step = Math.round(depth * 24), key = this.hallFor + step + D;
+    if (this.tintFor !== key) {   // cold blue at first, deep violet by grid 13
+      this.tintFor = key; const c = this.tint = canvasOf(W * D, H * D), x = c.getContext('2d'), d = step / 24, hue = d < .5 ? lerp(206, 236, d * 2) : lerp(236, 268, d * 2 - 1);
+      x.imageSmoothingQuality = 'high'; x.drawImage(this.hallC, 0, 0, c.width, c.height);
+      x.globalCompositeOperation = 'color'; x.globalAlpha = .34; x.fillStyle = `hsl(${hue},45%,50%)`; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = 'soft-light'; x.globalAlpha = .42; x.fillStyle = `hsl(${hue},75%,30%)`; x.fillRect(0, 0, c.width, c.height); x.globalAlpha = 1;
+    }
+    g.drawImage(this.tint, 0, 0, W, H); g.save(); g.globalCompositeOperation = 'lighter';
+    if (!still) {
+      for (const [px, py, r, a, sp] of [[.2, .2, .7, .1, .07], [.85, .3, .6, .08, .05], [.5, .82, .8, .07, .06]]) glow(g, W * (px + .12 * Math.sin(now * sp + px * 9)), H * (py + .03 * Math.sin(now * sp * 1.4)), W * r, [90, 120, 180], a, W * r * .34);   // drifting haze
+      const w = Math.floor(now / 5.3), t = now - w * 5.3, on = t < 1.5 && hash(Math.floor(now * 22), w, 4) > .35 ? 1 : 0;   // a welder somewhere far down the hall
+      if (on) { const sx = W * (hash(w, 1, 9) < .5 ? .37 : .63), sy = H * .3; glow(g, sx, sy, 34, [150, 190, 255], .5); glow(g, sx, sy, 7, WHITE, .9); }
+    }
+    if (sinceCrack < 2) glow(g, W / 2, H * .42, W * 1.1, ARC, .34 * (1 - sinceCrack / 2) ** 2, H * .7);   // the finished grid lights the hall
+    g.restore();
+  },
+
+  /* chassis, resting tiles, couplings */
+  still(g, {X, Y, cs, n, x0, y0, tiles, links, s, H}) {
+    const P = this.pic, cx = x0 + n * cs / 2, cy = y0 + n * cs / 2;
+    g.save(); g.shadowColor = 'rgba(0,0,0,.8)'; g.shadowBlur = cs * .4 * D; g.shadowOffsetY = cs * .15 * D; g.fillStyle = '#0a0c0f'; g.fillRect(cx - (n / 2 + .5) * cs, cy - (n / 2 + .4) * cs, (n + 1) * cs, (n + .8) * cs); g.restore();
+    put(g, this.fitted.chassis, cx, cy, cs);
+    tiles.forEach((t, i) => put(g, P.socket, X(i), Y(i), cs));
+    tiles.forEach((t, i) => {
+      if (t.busy) return; put(g, P.under, X(i), Y(i) + cs * .015, cs);
+      if (!t.kind) put(g, P.bed, X(i), Y(i), cs); else this.plate(g, t, X(i), Y(i), cs);
+    });
+    // a large, slow change of light over the whole machine, so the tiles do not all shine alike
+    const f = g.createLinearGradient(x0, y0 - cs, x0 + n * cs * .5, y0 + (n + 1) * cs); f.addColorStop(0, 'rgba(190,215,255,.13)'); f.addColorStop(.35, 'rgba(120,140,170,0)'); f.addColorStop(1, 'rgba(0,2,8,.36)');
+    g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = f; g.fillRect(x0 - cs, y0 - cs, (n + 2) * cs, (n + 2) * cs); g.restore();
+    for (const l of links) { const u = l.shut * l.shut * (3 - 2 * l.shut), o = lerp(.142, .046, u) * cs, x = x0 + l.x * cs, y = y0 + l.y * cs; if (l.across) { put(g, P.jaw[0], x, y - o, cs); put(g, P.jaw[2], x, y + o, cs, {rot: Math.PI}); } else { put(g, P.jaw[1], x + o, y, cs, {rot: Math.PI / 2}); put(g, P.jaw[3], x - o, y, cs, {rot: -Math.PI / 2}); } }
+    tiles.forEach((t, i) => { if (!t.busy) this.fingers(g, t, X(i), Y(i), cs); });
+    for (let r = 0; r <= n; r++) for (let c = 0; c <= n; c++) put(g, P.hub, x0 + c * cs, y0 + r * cs, cs);
+    put(g, P.gen, x0 - .33 * cs, y0 + (s.grid.r0 + .5) * cs, cs); put(g, P.rea, x0 + (n + .33) * cs, y0 + (s.grid.r1 + .5) * cs, cs);
+  },
+  key: t => t.kind + (t.v < .42 ? 'yellow' : 'grey'),
+  /* A plate at rest or on its way round: the light stays put while it turns, so two pictures lit for either end are mixed. */
+  plate(g, t, x, y, cs, scale = 1) {
+    const set = this.pic.plate[this.key(t)], u = t.part ? turning(t.part) : 0, q = t.rot % 4, rot = (t.rot + u) * Math.PI / 2;
+    put(g, set[q], x, y, cs, {rot, scale}); if (u > 0) put(g, set[(q + 1) % 4], x, y, cs, {rot, scale, a: u});
+  },
+  fingers(g, t, x, y, cs) {
+    const out = sstep(0, .7, t.lift) * .115 * cs;
+    [[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(([a, b], q) => put(g, this.pic.finger[q], x + a * (cs / 2 + out * .707), y + b * (cs / 2 + out * .707), cs, {rot: q * Math.PI / 2}));
+  },
+
+  live(g, v, dt) {
+    const {X, Y, cs, n, x0, y0, tiles, s, now, still, coreGlow, sinceArmed, sinceLost, sinceCrack} = v, P = this.pic, gx = x0 - .33 * cs, gy = y0 + (s.grid.r0 + .5) * cs, rx = x0 + (n + .33) * cs, ry = y0 + (s.grid.r1 + .5) * cs;
+    const flick = still ? 1 : .86 + .14 * noise(now * 19, 0, 2) + .1 * noise(now * 47, 3, 2), dying = s.end ? clamp(1 - sinceLost / .9) * (hash(Math.floor(now * 30), 1, 1) > .4 ? 1 : .2) : 1, surge = 1 + .8 * clamp(1 - sinceCrack / .8);
+    // steel lit by its own line
+    tiles.forEach((t, i) => { if (t.lit <= 0 || !t.kind || t.busy) return; const a = t.lit * flick * dying, rot = t.rot % 4 * Math.PI / 2; put(g, P.lamp[this.key(t)], X(i), Y(i), cs, {rot, a, add: true}); put(g, P['spill' + t.kind], X(i), Y(i), cs, {rot, a: a * .42 * surge, add: true}); });
+    // the generator always runs
+    const hum = still ? .8 : .72 + .28 * Math.sin(now * 9) * Math.sin(now * 2.3); put(g, P.genLit, gx, gy, cs, {a: .75 * hum, add: true});
+    g.save(); g.globalCompositeOperation = 'lighter'; glow(g, gx - cs * .02, gy, cs * .34, ARC, .4 * hum);
+    if (!still) for (let k = 0; k < 3; k++) { const u = (now * 1.3 + k / 3) % 1; glow(g, gx + (u - .5) * cs * .44, gy, cs * .07, WHITE, .6 * Math.sin(u * Math.PI), cs * .2); } g.restore();
+    // the reactor: dark until the line reaches it, then its rotor runs up
+    this.spin = (this.spin || 0) + dt * (still ? 0 : .6 + 22 * coreGlow); put(g, P.rotor, rx, ry, cs, {rot: this.spin, a: .8});
+    if (coreGlow > 0) put(g, P.reaLit, rx, ry, cs, {a: coreGlow * flick, add: true});
+    g.save(); g.globalCompositeOperation = 'lighter'; glow(g, rx, ry, cs * .2, ARC, .22 + .1 * (still ? 0 : Math.sin(now * 2)) + .7 * coreGlow); glow(g, rx, ry, cs * (.75 + .5 * (surge - 1)), ARC, .75 * coreGlow); glow(g, rx, ry, cs * .16, WHITE, coreGlow);
+    if (sinceCrack < .9 && !still) { const u = sinceCrack / .9, r = cs * (.4 + 7 * u); g.beginPath(); g.rect(x0 - .69 * cs, y0 - .5 * cs, (n + 1.38) * cs, (n + 1) * cs); g.clip(); const f = g.createRadialGradient(rx, ry, Math.max(0, r - cs * 1.5), rx, ry, r + cs * .3); f.addColorStop(0, rgba(ARC, 0)); f.addColorStop(.75, rgba(ARC, .42 * (1 - u))); f.addColorStop(.86, rgba(WHITE, .5 * (1 - u))); f.addColorStop(1, rgba(ARC, 0)); g.fillStyle = f; g.fillRect(0, 0, v.W, v.H); }
+    g.restore();
+    if (dying > 0) this.arcs(g, v, dying * flick, surge);
+    // black ICE: the saw runs up while it arms
+    const arming = s.arming > 0, power = arming ? 1 - sec(s.arming) / T.blackArm : 1, beat = still ? .7 : .5 + .5 * Math.sin(now * (arming ? 13 : 3.2)), hot = clamp((arming ? .2 + .6 * beat * power : .72 + .2 * beat) + clamp(1 - sinceArmed / .5) * .5 + (s.end ? clamp(1 - sinceLost / 1.5) : 0));
+    this.saw = (this.saw || 0) + dt * (still ? 0 : 1 + 15 * power * power);
+    tiles.forEach((t, i) => {
+      if (t.kind) return; const x = X(i), y = Y(i), fast = still ? 0 : sstep(.35, .9, power) * .42;
+      put(g, P.bedRed, x, y, cs, {a: hot, add: true}); put(g, P.saw, x, y, cs, {rot: this.saw + i}); put(g, P.blur, x, y, cs, {a: fast}); put(g, P.sheen, x, y, cs, {add: true}); put(g, P.dusk, x, y, cs, {a: .3 + .5 * hot}); put(g, P.sawRed, x, y, cs, {rot: this.saw + i, a: hot, add: true});
+      g.save(); g.globalCompositeOperation = 'lighter'; glow(g, x, y, cs * .62, [200, 0, 6], .5 * hot); glow(g, x, y, cs * .2, [255, 14, 12], hot); glow(g, x, y, cs * .07, [255, 190, 170], hot); g.restore();
+    });
+    // locked ICE: a striped steel clamp, and frost
+    tiles.forEach((t, i) => {
+      const x = X(i), y = Y(i), held = v.held(i);
+      if (s.grid.cells[i].lock) { const u = still ? 1 : clamp((now - t.lockAt) / .16), grow = still ? 1 : sstep(.1, 1, now - t.lockAt); put(g, P.frost[i % 3], x, y, cs, {a: grow * (1 - .6 * held)}); const j = held && !still ? (hash(Math.floor(now * 40), i, 1) - .5) * cs * .03 * held : 0; put(g, P.bracket, x + j, y, cs, {scale: lerp(1.5, 1, u * u) + .05 * held, a: u}); }
+      else if (!still && now - t.brokeAt < .4) { const u = (now - t.brokeAt) / .4; put(g, P.bracket, x, y, cs, {scale: 1 + .5 * u, a: (1 - u) ** 2, rot: .15 * u}); put(g, P.frost[i % 3], x, y, cs, {scale: 1 + .15 * u, a: (1 - u) ** 2}); }
+      if (held > 0) { g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; for (const [w, a] of [[.2, .16], [.12, .3], [.05, 1]]) { g.strokeStyle = rgba(s.breakers ? [255, 196, 120] : RED, a); g.lineWidth = cs * w; g.beginPath(); g.arc(x, y, cs * .68, -Math.PI / 2, -Math.PI / 2 + TAU * held); g.stroke(); } g.restore(); }
+    });
+    // tiles in the air, above everything, and their open clamps under them
+    tiles.forEach((t, i) => { if (!t.busy) return; this.fingers(g, t, X(i), Y(i), cs); for (const a of [-.5, .5]) for (const b of [-.5, .5]) put(g, P.hub, X(i) + a * cs, Y(i) + b * cs, cs); });
+    tiles.forEach((t, i) => {
+      if (!t.busy) return; const x = X(i), y = Y(i), h = sstep(0, 1, t.lift); put(g, P.shadow, x + cs * .1 * h, y + cs * .17 * h, cs, {a: .35 + .55 * h, scale: 1 + .06 * h}); this.plate(g, t, x, y - cs * .05 * h, cs, 1 + .13 * h);
+    });
+  },
+  /* The arc: a few strands that jump about the copper, the same shift where two tiles meet. */
+  arcs(g, v, a, surge) {
+    const {cs, now, still, x0, y0, s, n, coreGlow} = v, runs = liveRuns(v); if (!runs.length) return;
+    runs.unshift([[x0 - .16 * cs, y0 + (s.grid.r0 + .5) * cs], [x0, y0 + (s.grid.r0 + .5) * cs]]); if (coreGlow > 0) runs.push([[x0 + n * cs, y0 + (s.grid.r1 + .5) * cs], [x0 + (n + .2) * cs, y0 + (s.grid.r1 + .5) * cs]]);
+    const f = still ? 3 : now * 17, k = Math.floor(f), u = sstep(0, 1, f - k), strand = (seed, amp) => {
+      const p = new Path2D(), wob = (x, y, q) => { const i = Math.round(x * 2), j = Math.round(y * 2); return (lerp(hash(i, j, seed + q + k * 7), hash(i, j, seed + q + k * 7 + 7), u) - .5) * amp * cs; };
+      for (const r of runs) r.forEach(([x, y], i) => { const c = [x + wob(x, y, 1), y + wob(x, y, 2)]; i ? p.lineTo(...c) : p.moveTo(...c); }); return p;
+    };
+    const base = new Path2D(); for (const r of runs) r.forEach((p, i) => i ? base.lineTo(...p) : base.moveTo(...p));
+    g.save(); g.globalCompositeOperation = 'lighter'; g.lineJoin = 'round'; g.lineCap = 'round';
+    const line = (p, w, c, al) => { g.lineWidth = w * cs; g.strokeStyle = rgba(c, clamp(al * a)); g.stroke(p); };
+    for (const [w, al] of [[.3, .04], [.2, .06], [.12, .08]]) line(base, w * (.8 + .2 * surge), ARC, al * surge);
+    const A = strand(1, .1), B = strand(90, .21), C = strand(300, .13); line(A, .075, ARC, .3); line(A, .03, WHITE, 1); line(B, .035, ARC, .4); line(B, .013, WHITE, .75); line(C, .016, WHITE, .7);
+    g.restore();
+  },
+
+  hud(g, {W, s, x0, y0, n, cs, words, now, still}) {
+    const cx = W / 2, F = '"Roboto Condensed","Arial Narrow",sans-serif-condensed,sans-serif', left = sec(s.clock), low = left <= T.beatFrom, w = W - 12 - .84 * this.U - 8, x = cx - w / 2, y = 6 + 26 - .37 * this.U;
+    put(g, this.fitted.gauge, cx, 32, this.U);
+    const c = low ? [255, 70, 56] : [255, 178, 66], k = low && !still ? .7 + .3 * Math.sin(now * 9) : 1, len = w * left / T.clockMax;   // the poison: a lamp that burns down
+    g.save(); g.lineCap = 'round'; g.globalCompositeOperation = 'lighter'; for (const [t, a, q] of [[9, .22, c], [6, .55, c], [2.4, .95, c.map(v => Math.round(lerp(v, 255, .65)))]]) { g.lineWidth = t; g.strokeStyle = rgba(q, a * k); g.beginPath(); g.moveTo(x + 4, y); g.lineTo(x + Math.max(4.1, len - 4), y); g.stroke(); } g.restore();
+    const say = (t, x, y, size, c, al = 'center') => { g.font = `700 ${size}px ${F}`; g.textAlign = al; g.textBaseline = 'middle'; g.fillStyle = c; g.fillText(t, x, y); }, ty = 32 + .22 * this.U + 1;
+    say(Math.ceil(left) + ' s', 6 + 1.12 * this.U, ty, 17, low ? '#ff6a58' : '#ffd08a'); say('GRID ' + s.grid.number, cx, ty, 15, '#c3d0dc');
+    for (let i = 0; i < T.breakersMax; i++) { const hx = W - 6 - 1.12 * this.U + (1 - i) * 19, on = i < s.breakers; put(g, this.pic.hex, hx, ty - 1, 46, {a: on ? 1 : .5}); if (on) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, hx, ty - 1, 12, [150, 215, 255], .7); glow(g, hx, ty - 1, 5, WHITE, .9); g.restore(); } }
+    const my = y0 + (n + .5) * cs + 20, tell = (t, y, size, c) => { g.save(); g.shadowColor = '#000'; g.shadowBlur = 8 * D; say(t, cx, y, size, c); g.restore(); };
+    if (s.end) { tell('BURNED BY BLACK ICE', my, 17, '#ff7a6a'); tell('Tap to try this grid again', my + 21, 14, '#c3d0dc'); } else if (s.mode === 'card') tell(words, my, 18, '#eaf3ff'); else if (s.arming > 0) tell('BLACK ICE ARMING', my, 15, '#ff6a58');
+  },
+
+  landed(i, {X, Y, cs}) { for (const [a, b] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) spray(X(i) + a * cs * .42, Y(i) + b * cs * .42, 3, {speed: 75, col: WARM, life: .26, size: .8, dir: Math.atan2(b, a), fan: 1.6}); },
+  joined(l, {x0, y0, cs, lit}) { if (lit.has(l.a) && lit.has(l.b) || l.a === -1 && lit.has(l.b)) spray(x0 + l.x * cs, y0 + l.y * cs, 9, {speed: 110, col: ARC, life: .34}); },
+  crept(i, {X, Y, cs}) { spray(X(i), Y(i), 14, {speed: 120, col: [190, 225, 255], life: .4}); },
+  broke(i, {X, Y, cs}) { spray(X(i), Y(i), 26, {speed: 190, col: [190, 225, 255], life: .55}); spray(X(i), Y(i), 12, {speed: 150, col: WARM, life: .4}); },
+  cracked({x0, y0, n, cs, s, lit, X, Y}) { spray(x0 + (n + .33) * cs, y0 + (s.grid.r1 + .5) * cs, 40, {speed: 230, col: [170, 210, 255], life: .8}); for (const i of lit.keys()) spray(X(i), Y(i), 5, {speed: 120, col: ARC, life: .5}); },
+  burned({tiles, X, Y}) { tiles.forEach((t, i) => { if (!t.kind) spray(X(i), Y(i), 46, {speed: 260, col: [255, 110, 70], life: .8, size: 1.2}); }); },
+};
+
+}
+begin();
+window.__proto = {get s() { return s; }, get ready() { return ready; }, get tiles() { return tiles; }, act, ui, toGrid, solve, layout: () => layoutFor(W, H, s.grid.n)};
+</script></body></html>
