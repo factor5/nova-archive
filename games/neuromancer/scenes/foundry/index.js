@@ -3,7 +3,7 @@
    (scene). Colours are bytes, lengths of parts are cells (cs pixels each).
    What a theme is: scenes/board.js. */
 import {TAU, clamp, hash, lerp, makeMap, noise, paint, sdBox, shade, sstep, stencil, wash} from '../kit.js';
-import {hot} from '../brush.js';
+import {hot, putTurned} from '../brush.js';
 import {pack, packParts, single} from '../studio.js';
 import {liveRuns} from '../line.js';
 import {LOOK} from '../../tuning.js';
@@ -50,12 +50,7 @@ function scene(brush) {
   let rotor = 0, saw = 0;
 
   /* A plate at rest or on its way round. The light stays put while it turns, so two pictures lit for either end are mixed. */
-  const eased = u => (u < .5 ? 2 * u * u : 1 - (2 - 2 * u) ** 2 / 2) + .035 * Math.sin(clamp((u - .6) / .4) * Math.PI);   // a little too far, and back
-  function plate(layer, t, x, y, scale = 1) {
-    const u = t.part ? eased(t.part) : 0, q = t.rot % 4, rot = (q + u) * quarter, name = `plate:${look(t)}:`;
-    layer.put(name + q, x, y, {rot, scale});
-    if (u > 0) layer.put(name + (q + 1) % 4, x, y, {rot, scale, a: u});
-  }
+  const plate = (layer, t, x, y, scale) => putTurned(layer, 'plate:' + look(t), t, x, y, scale);
   /* The four clamps on a tile's corners, drawn back as it lifts. */
   function clamps(layer, t, x, y, cs) {
     const out = cs / 2 + sstep(0, .7, t.lift) * .081 * cs;

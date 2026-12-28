@@ -3,9 +3,9 @@
    painted steel, a hazard stripe under the top bar, round bolts on the corners, amber words in narrow letters. A theme's own part, at
    the end, sets the --f- colours anew and changes the ornaments. All ornaments are drawn here in CSS, no image files. */
 .game-neuromancer{
-  --f-ink:#07090b; --f-text:#e6edf3; --f-mute:#a3b0bb; --f-amber:#ffc766; --f-frost:#cfe8ff; --f-warn:#ff7a6a;
+  --f-ink:#07090b; --f-text:#e6edf3; --f-mute:#a3b0bb; --f-accent:#ffc766; --f-frost:#cfe8ff; --f-warn:#ff7a6a;
   --f-font:"Roboto Condensed","Arial Narrow",sans-serif-condensed,sans-serif;
-  --f-hazard:repeating-linear-gradient(135deg,#c08a1e 0 9px,#15181b 9px 18px);
+  --f-stripe:repeating-linear-gradient(135deg,#c08a1e 0 9px,#15181b 9px 18px);
   --f-key:linear-gradient(180deg,#4b565f,#2a3138); --f-key-edge:#8a97a2;   /* a button, and its lit upper edge */
   --f-main:linear-gradient(180deg,#ffd27a,#e09a24 55%,#b97812); --f-main-edge:#fff0c8; --f-main-ink:#1a1204;   /* the main one */
   --f-lamp:#ffe3ad; --f-lamp-glow:#ffb242; --f-rule:#56626c; --f-intro:#c3d0dc; --f-veil:rgba(5,7,10,.8);
@@ -14,10 +14,10 @@
 /* top bar: a steel beam with a hazard stripe under it */
 .game-neuromancer .gbar{position:relative;margin-bottom:8px;background:linear-gradient(180deg,#39424a,#262d34 45%,#1a2026);
   box-shadow:inset 0 1px 0 #6b7883,inset 0 -1px 0 #000,0 2px 6px #000}
-.game-neuromancer .gbar::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:5px;pointer-events:none;background:var(--f-hazard);
+.game-neuromancer .gbar::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:5px;pointer-events:none;background:var(--f-stripe);
   box-shadow:inset 0 1px 1px #0008,inset 0 -1px 1px #0008;opacity:.9}
 .game-neuromancer :is(.gtitle,.gscore){font-family:var(--f-font)}
-.game-neuromancer .gtitle{text-align:center;text-transform:uppercase;letter-spacing:.14em;font-weight:700;color:var(--f-amber);
+.game-neuromancer .gtitle{text-align:center;text-transform:uppercase;letter-spacing:.14em;font-weight:700;color:var(--f-accent);
   text-shadow:0 1px 0 #000,0 0 12px #ff9a2055}
 .game-neuromancer .gscore{color:var(--f-text)}
 .game-neuromancer .gbar .gbtn{color:var(--f-text);border-color:var(--f-ink);background:var(--f-key);box-shadow:inset 0 1px 0 var(--f-key-edge)}
@@ -37,8 +37,8 @@
 /* panels: a painted plate with a hazard stripe along its top */
 .game-neuromancer .gpanel{z-index:3;color:var(--f-text);background:linear-gradient(170deg,#2c353c,#1a2026 45%,#12161a);
   border:1px solid #000;border-radius:7px;box-shadow:inset 0 1px 0 #7d8a95,inset 0 0 0 1px #46525c,0 0 0 1px #56626c80,0 10px 30px #000c}
-.game-neuromancer .gpanel::before{content:"";display:block;height:6px;margin:0 0 12px;border-radius:1px;background:var(--f-hazard);box-shadow:0 0 0 1px #000,inset 0 1px 1px #0008}
-.game-neuromancer .gpanel h2{font-family:var(--f-font);text-transform:uppercase;letter-spacing:.08em;color:var(--f-amber);text-shadow:0 1px 0 #000}
+.game-neuromancer .gpanel::before{content:"";display:block;height:6px;margin:0 0 12px;border-radius:1px;background:var(--f-stripe);box-shadow:0 0 0 1px #000,inset 0 1px 1px #0008}
+.game-neuromancer .gpanel h2{font-family:var(--f-font);text-transform:uppercase;letter-spacing:.08em;color:var(--f-accent);text-shadow:0 1px 0 #000}
 .game-neuromancer .gpanel .gintro{color:var(--f-intro)}
 .game-neuromancer .gpanel .gtip{border-top:1px solid var(--f-rule);padding-top:8px;opacity:1}
 .game-neuromancer .gpanel .gbtn{font-family:var(--f-font);letter-spacing:.02em;border:1px solid #000;color:var(--f-main-ink);
@@ -71,7 +71,7 @@
 .game-neuromancer .ibc p{margin:0;line-height:1}
 .game-neuromancer .ibc-words{--u:clamp(.7px,(100cqh - 120px)/280,1px);width:min(100% - 48px,480px);margin:0 auto;
   padding-top:calc(max(70px,22cqh) - 8px)}
-.game-neuromancer .ibc .ibc-title{font-size:19px;font-weight:700;letter-spacing:.1em;color:var(--f-amber)}
+.game-neuromancer .ibc .ibc-title{font-size:19px;font-weight:700;letter-spacing:.1em;color:var(--f-accent)}
 .game-neuromancer .ibc .ibc-added{font-size:28px;font-weight:700;margin-top:calc(36*var(--u) - 22px)}
 .game-neuromancer .ibc :is(.ibc-line,.ibc-news){display:flex;align-items:center;justify-content:center}
 .game-neuromancer .ibc .ibc-line{font-size:17px;min-height:34px;margin-top:max(0px,40*var(--u) - 30px)}
@@ -86,9 +86,9 @@
 
 /* ---- Neon city: black lacquered metal, thin light edges, cut corners, cyan words in the letters of a terminal ---- */
 .game-neuromancer[data-look=neon]{
-  --f-ink:#07060d; --f-text:#e4f6ff; --f-mute:#a3a7cc; --f-amber:#a9f2ff; --f-frost:#bdf0ff; --f-warn:#ff7f9c;
+  --f-ink:#07060d; --f-text:#e4f6ff; --f-mute:#a3a7cc; --f-accent:#a9f2ff; --f-frost:#bdf0ff; --f-warn:#ff7f9c;
   --f-font:ui-monospace,"Roboto Mono",Menlo,monospace;
-  --f-hazard:linear-gradient(90deg,#1fd6f000,#1fd6f0 22%,#6a55e0 60%,#b03bd0 82%,#b03bd000);
+  --f-stripe:linear-gradient(90deg,#1fd6f000,#1fd6f0 22%,#6a55e0 60%,#b03bd0 82%,#b03bd000);
   --f-key:linear-gradient(180deg,#2a2648,#141126); --f-key-edge:#5b5590;
   --f-main:linear-gradient(180deg,#a4f1ff,#2fbfe6 55%,#1a8fbd); --f-main-edge:#e6fcff; --f-main-ink:#04141c;
   --f-lamp:#c9f7ff; --f-lamp-glow:#2ac0f0; --f-rule:#3c7f9c; --f-intro:#c3c8ea; --f-veil:rgba(6,4,14,.8);

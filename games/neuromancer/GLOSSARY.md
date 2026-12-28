@@ -42,8 +42,6 @@ _Avoid_: Live for **black ICE** (say **armed**)
 
 ### The look
 
-### The look
-
 **Theme**:
 How the whole game looks: its tiles, line, **ICE**, background, frame and effects. It never changes the rules. The first is Foundry.
 _Avoid_: Skin, style
@@ -73,9 +71,3 @@ _Avoid_: Spreading ICE
 **Icebreaker**:
 A charge spent by pressing and holding a locked **tile**; also the game's title.
 _Avoid_: Key, bomb, virus
-
-### The look
-
-**Theme**:
-One complete look of the game (tiles, line, ICE, background, frame), chosen in Settings; it never changes a rule.
-_Avoid_: Skin, style, look (and not the app's own colour themes)

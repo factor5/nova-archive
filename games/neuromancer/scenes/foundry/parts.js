@@ -1,7 +1,7 @@
 /* Foundry's parts, as height maps for the kit (scenes/kit.js, makeMap): heavy steel plates with worn yellow paint in one machined case,
    copper bars on ceramic feet, clamps, a generator and a reactor. Each fills in one point (x, y) of a part, lengths in cells; an edge
    is smoothed over one point of the map, so a part is made for one RES. Then the pictures made from them, a few a step (PARTS). */
-import {TAU, clamp, lamplight, makeMap, noise, paint, rise, sdBox, sdHex, shade, sstep, stencil, wireD} from '../kit.js';
+import {TAU, clamp, col, frac, lamplight, makeMap, noise, paint, quarters, rise, sdBox, sdHex, shade, sstep, stencil, wireD} from '../kit.js';
 import {brushPictures} from '../brush.js';
 
 export const RES = 200;    // points a cell the parts are made at
@@ -19,12 +19,10 @@ export function env(rx, ry, ro, out) {
 }
 
 /* ---- materials ---- */
-const col = (o, r, g, b, metal, rough) => { o.r = r; o.g = g; o.b = b; o.m = metal; o.ro = rough; };
 const steel = (o, l = .34, ro = .36) => { col(o, l, l * 1.02, l * 1.07, 1, ro); o.p = 0; };
 const copper = (o, ro = .25) => col(o, .93, .42, .18, 1, ro);
 const coat = (o, c, p = 1, wear = 1) => { [o.pr, o.pg, o.pb] = c; o.p = p; o.w = wear; };
 const hazard = (o, t, wear = 1) => coat(o, t - Math.floor(t) < .5 ? YELLOW : BLACK, 1, wear);   // diagonal black and yellow
-const frac = v => (v % 1 + 1) % 1;
 /* A hexagon bolt on its washer. */
 function bolt(o, x, y, cx, cy, r, base, turn = 0) {
   const d = Math.hypot(x - cx, y - cy);
@@ -269,7 +267,7 @@ function hexagon(x, y, o) {
 }
 
 /* ---- the pictures, one or a few a step; a part that turns has one for each quarter turn, so the light always falls from the top left ---- */
-const KINDS = ['I', 'L', 'T'], STYLES = ['yellow', 'grey'], QUARTERS = [0, 1, 2, 3];
+const KINDS = ['I', 'L', 'T'], STYLES = ['yellow', 'grey'];
 /* The marks painted on a plate: [words on yellow, words on grey, x, y]. */
 const MARKS = {I: [['07', 'B-11', -.24, 0], ['IB', '400V', .24, 0]], L: [], T: [['24', '16', -.24, .02]]};
 const marksOn = (kind, style) => stencil(1, 1, x => {
@@ -281,13 +279,12 @@ const marksOn = (kind, style) => stencil(1, 1, x => {
   }
 });
 const map = (w, h, fn) => makeMap(RES, w, h, fn);
-function* quarters(pics, name, m) { for (const q of QUARTERS) pics[`${name}:${q}`] = yield* shade(m, env, {q}); }
 
 export const PARTS = [
   brushPictures,
   ...KINDS.flatMap(kind => STYLES.map(style => function* (pics) {
     const m = yield* map(.98, .98, plate(kind, style, marksOn(kind, style)));
-    yield* quarters(pics, `plate:${kind}:${style}`, m);
+    yield* quarters(pics, `plate:${kind}:${style}`, m, env);
     pics[`lamp:${kind}:${style}`] = yield* lamplight(m, ARC_LIGHT, {hot: [.07, .16, .5], up: .16, reach: .15, power: 1.5});
   })),
   ...KINDS.map(kind => function* (pics) {   // a live line's light on the tiles round its own
@@ -297,8 +294,8 @@ export const PARTS = [
     });
   }),
   function* (pics) { pics.socket = yield* shade(yield* map(1, 1, socket), env); },
-  function* (pics) { yield* quarters(pics, 'finger', yield* map(.5, .5, finger)); },
-  function* (pics) { yield* quarters(pics, 'jaw', yield* map(.18, .12, jaw)); pics.hub = yield* shade(yield* map(.2, .2, hub), env); },
+  function* (pics) { yield* quarters(pics, 'finger', yield* map(.5, .5, finger), env); },
+  function* (pics) { yield* quarters(pics, 'jaw', yield* map(.18, .12, jaw), env); pics.hub = yield* shade(yield* map(.2, .2, hub), env); },
   function* (pics) { pics.bracket = yield* shade(yield* map(1.04, 1.04, bracket), env); },
   ...[1, 2, 3].map(k => function* (pics) { pics[`frost:${k - 1}`] = yield* paint(RES, 1, 1, frost(k)); }),
   function* (pics) { const m = yield* map(.98, .98, sawBed); pics.bed = yield* shade(m, env); pics.bedRed = yield* lamplight(m, [1.9, .02, .012], {at: [0, 0], up: .12, reach: .17, power: 1.2}); },

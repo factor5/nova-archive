@@ -2,14 +2,14 @@
    glass tubes in metal collars, a jack socket, a data vault, a spiked sentinel, cryo glass. Each fills in one point (x, y) of a part,
    lengths in cells; an edge is smoothed over one point of the map, so a part is made for one RES. Then the pictures made from them, a
    few a step (PARTS). Dark metal needs a dark room with few strong lights (env), or it looks milky. */
-import {TAU, clamp, hash, lamplight, makeMap, noise, paint, rise, sdBox, sdHex, shade, sstep, wireD} from '../kit.js';
+import {TAU, clamp, col, frac, hash, lamplight, makeMap, noise, paint, quarters, rise, sdBox, sdHex, shade, sstep, wireD} from '../kit.js';
 import {brushPictures} from '../brush.js';
 
 export const RES = 200;    // points a cell the parts are made at
 export const BEND = .5;    // a bent line is a full quarter circle
 export const MAGENTA = [255, 24, 150], PALE = [255, 214, 240], CYAN = [60, 214, 255], AMBER = [255, 176, 80], RED = [255, 30, 26];   // as bytes
 export const FONT = 'ui-monospace,"Roboto Mono",Menlo,monospace';
-export const HOLE = .186;  // the vault's opening
+const HOLE = .186;  // the vault's opening
 const MAGENTA_LIGHT = [1.5, .05, .72], RED_LIGHT = [1.7, .015, .012];   // the same as light on metal
 
 /* The street as metal sees it: a cold sign above, cyan on the left, violet on the right. */
@@ -20,11 +20,9 @@ export function env(rx, ry, ro, out) {
 }
 
 /* ---- materials and small parts ---- */
-const col = (o, r, g, b, metal, rough) => { o.r = r; o.g = g; o.b = b; o.m = metal; o.ro = rough; };
 const alloy = (o, l = .16, ro = .36) => col(o, l, l, l * 1.2, 1, ro);
 const gold = (o, ro = .2) => col(o, .5, .36, .16, 1, ro);
 const lampOn = (o, c, k = 1) => { o.er = c[0] / 255 * k; o.eg = c[1] / 255 * k; o.eb = c[2] / 255 * k; };
-const frac = v => (v % 1 + 1) % 1;
 const cover = (o, e, res = RES) => { o.a = .5 - e * res; return o.a > 0; };
 const round = (r, d) => Math.sqrt(Math.max(0, r * r - d * d));   // the height of a tube of radius r, d from its middle
 function screw(o, x, y, cx, cy, r, base) {
@@ -323,25 +321,24 @@ function pick(x, y, o) {
 /* ---- the pictures, one or a few a step; a part that turns has one for each quarter turn, so the light always falls from the top left ---- */
 const KINDS = ['I', 'L', 'T'];
 const map = (w, h, fn, dirt) => makeMap(RES, w, h, fn, {dirt});
-function* quarters(pics, name, m) { for (const q of [0, 1, 2, 3]) pics[`${name}:${q}`] = yield* shade(m, env, {q}); }
 const redLight = (m, up, reach, power) => lamplight(m, RED_LIGHT, {at: [0, 0], up, reach, power});
 
 export const PARTS = [
   brushPictures,
   ...KINDS.flatMap(kind => [true, false].map(board => function* (pics) {
     const m = yield* map(.98, .98, moduleOf(kind, board), .5), name = kind + (board ? ':board' : ':alloy');
-    yield* quarters(pics, `module:${name}`, m);
+    yield* quarters(pics, `module:${name}`, m, env);
     pics[`lamp:${name}`] = yield* lamplight(m, MAGENTA_LIGHT, {up: .14, reach: .15, power: 1.7});
   })),
   ...KINDS.map(kind => function* (pics) {
-    yield* quarters(pics, `collar:${kind}`, yield* map(.98, .98, moduleOf(kind, false, true), .3));
+    yield* quarters(pics, `collar:${kind}`, yield* map(.98, .98, moduleOf(kind, false, true), .3), env);
     pics[`spill:${kind}`] = yield* paint(60, 2, 2, (x, y) => {   // a live line's light on the modules round its own
       const out = Math.max(0, Math.abs(x) - .5, Math.abs(y) - .5), d = Math.hypot(wireD(kind, clamp(x, -.5, .5), clamp(y, -.5, .5), BEND) * .8, out);
       return [...MAGENTA, .6 * Math.exp(-d * d * 12) * sstep(.5, .2, out)];
     });
   }),
   function* (pics) { pics.well = yield* shade(yield* map(1, 1, well), env); },
-  function* (pics) { yield* quarters(pics, 'sleeve', yield* map(.2, .2, sleeve, .3)); },
+  function* (pics) { yield* quarters(pics, 'sleeve', yield* map(.2, .2, sleeve, .3), env); },
   function* (pics) {   // a module's side, seen as it rises, and its lowest slice in the well's light
     pics.side = yield* paint(RES, .98, .98, (x, y) => [16, 14, 28, .5 - edgeOf(x, y) * RES]);
     pics.sideLit = yield* paint(RES, .98, .98, (x, y) => [30, 92, 124, .5 - edgeOf(x, y) * RES]);

@@ -27,6 +27,17 @@ export function* brushPictures(pics) {
 }
 export const BRUSH_PICTURES = ['glow', 'line', 'streak', 'ring', 'tubeEnd', 'tubeMid'];
 
+/* A quarter turn on its way: a little too far, and back. */
+const eased = u => (u < .5 ? 2 * u * u : 1 - (2 - 2 * u) ** 2 / 2) + .035 * Math.sin(clamp((u - .6) / .4) * Math.PI);
+/** How far tile t is turned as drawn, in radians. */
+export const facing = t => (t.rot % 4 + (t.part ? eased(t.part) : 0)) * Math.PI / 2;
+/** Tile t's picture `name` (kit.js `quarters`) as it turns: the next quarter's light fades in over this one's. */
+export function putTurned(layer, name, t, x, y, scale = 1) {
+  const q = t.rot % 4, rot = facing(t);
+  layer.put(`${name}:${q}`, x, y, {rot, scale});
+  if (t.part) layer.put(`${name}:${(q + 1) % 4}`, x, y, {rot, scale, a: eased(t.part)});
+}
+
 export function createBrush(Phaser, scene) {
   const {ADD, NORMAL} = Phaser.BlendModes, known = new Set(), own = `ib${++brushes}:`;   // own: a run's textures never meet those of the run before
   let set = null, D = 1, cs = 1;
