@@ -5,6 +5,7 @@ import {E, S as SOUTH, W} from '../../sim/grid.js';
 
 export {S};
 export const T = S.tuning;
+export const LEVELS = ['easy', 'normal', 'hard'];
 export const SEEDS = Array.from({length: 20}, (_, i) => 1000 + i * 7919);
 export const TICK = {type: 'tick'};
 

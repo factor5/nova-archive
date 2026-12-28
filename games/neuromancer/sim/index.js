@@ -1,9 +1,11 @@
 /* Icebreaker: the rules (README sections 4 and 10). Plain JavaScript, no Phaser, page, clock, timer or unseeded randomness
    (repo check DI-19).
 
-   newRun(seed) -> state                    a fresh run on grid 1; state is plain data (JSON round-trips it unchanged)
+   newRun(seed, {difficulty}) -> state      a fresh run on grid 1 ('easy', 'normal' or 'hard'; anything else plays Normal); state is
+                                            plain data (JSON round-trips it unchanged)
    step(state, action) -> {state, events}   never changes the state it is given; a disallowed action throws
    canDo(state, action) -> boolean          whether step would take the action
+   tuningOf(state) -> rule numbers          the ones this run plays by, from its difficulty (tuning.js)
 
    Actions (README 10.4); a cell is an index into grid.cells, row by row:
      {type: 'tick'}            one fixed tick of TICK seconds
@@ -27,11 +29,13 @@
      refused {cell}                         a hold let go too early, or with no icebreaker left
      heartbeat {left}                       each second of the clock's last ones: the seconds left
      ended {by, cores}                      by one of ENDS */
-import T from './tuning.js';
+import normal, {D} from './tuning.js';
 import {stream} from './rng.js';
 import {makeGrid, gridSeed, live, touches, solved, creepPick, rot1} from './grid.js';
 
-export {T as tuning};
+export {normal as tuning};
+const RULES = Object.fromEntries(Object.entries(D).map(([level, own]) => [level, {...normal, ...own}]));
+export const tuningOf = s => RULES[s.difficulty];
 
 const RATE = 60;                // ticks in a second
 export const TICK = 1 / RATE;   // the simulation moves only in fixed ticks of this many seconds (README 10.3)
@@ -46,7 +50,8 @@ export const LINES = 6;                            // grid card flavour lines; t
 const ticksFor = secs => Math.round(secs * RATE);
 
 /* What grid number g of a run holds (README 4.3 and 4.5). */
-function config(g) {
+function config(s, g) {
+  const T = tuningOf(s);
   const more = (from, every, max) => g >= from ? Math.min(max, 1 + Math.floor((g - from) / every)) : 0;
   return {
     n: g <= T.size4Until ? 4 : g <= T.size5Until ? 5 : 6,
@@ -57,12 +62,15 @@ function config(g) {
   };
 }
 
-/* How many tiles across grid number g is, so the drawing can prepare the next one. */
-export const sizeOf = g => config(g).n;
+/* How many tiles across grid number g of a run is, so the drawing can prepare the next one. */
+export const sizeOf = (s, g) => config(s, g).n;
 
-export function newRun(seed) {
+export function newRun(seed, {difficulty} = {}) {
   if (!Number.isInteger(seed)) throw new Error('newRun: seed must be an integer');
+  if (!Object.hasOwn(RULES, difficulty)) difficulty = 'normal';
+  const T = RULES[difficulty];
   const s = {
+    difficulty,
     seed,                            // each grid has its own stream, made from this and its number (gridSeed)
     rng: seed >>> 0,                 // the run's stream: creeping ICE and the card lines share it
     tick: 0,
@@ -98,7 +106,7 @@ function why(s, a) {
     }
     case 'release':
     case 'cancel': return s.held ? null : 'held';
-    case 'goOn': return s.mode !== 'card' ? 'mode' : s.modeTicks < ticksFor(T.cardSkipAfter) ? 'early' : null;
+    case 'goOn': return s.mode !== 'card' ? 'mode' : s.modeTicks < ticksFor(tuningOf(s).cardSkipAfter) ? 'early' : null;
     default: return 'type';
   }
 }
@@ -125,7 +133,7 @@ export function step(state, action) {
 function setMode(s, mode) { s.mode = mode; s.modeTicks = 0; }
 
 function startGrid(s, number) {
-  const conf = config(number);
+  const T = tuningOf(s), conf = config(s, number);
   s.grid = {number, ...makeGrid(gridSeed(s.seed, number), conf)};
   s.live = [...live(s.grid)];
   s.arming = conf.black ? ticksFor(T.blackArm) : 0;
@@ -162,7 +170,7 @@ function turn(s, cell, ev) {
 }
 
 function crack(s, ev) {
-  const now = config(s.grid.number), next = config(s.grid.number + 1);
+  const T = tuningOf(s), now = config(s, s.grid.number), next = config(s, s.grid.number + 1);
   const added = Math.min(ticksFor(T.timePer[s.grid.n]), ticksFor(T.clockMax) - s.clock);
   s.cores++;
   s.clock += added; s.lastBeat = null;
@@ -177,6 +185,7 @@ function crack(s, ev) {
 }
 
 function tick(s, ev) {
+  const T = tuningOf(s);
   s.tick++; s.modeTicks++;
   // the clock stops while the finished line and the grid card show
   if (s.mode === 'live') { if (s.modeTicks >= ticksFor(T.liveSeconds)) crack(s, ev); return; }
@@ -188,19 +197,19 @@ function tick(s, ev) {
     ev.push({type: 'armed'});
     if (burned(s, live(s.grid), ev)) return;
   }
-  if (config(s.grid.number).creep && --s.creeping <= 0) creep(s, ev);
+  if (config(s, s.grid.number).creep && --s.creeping <= 0) creep(s, ev);
   if (s.held) hold(s, ev);
 }
 
 function heartbeat(s, ev) {
   const left = Math.ceil(seconds(s.clock));
-  if (s.clock > ticksFor(T.beatFrom) || (s.lastBeat !== null && left >= s.lastBeat)) return;
+  if (s.clock > ticksFor(tuningOf(s).beatFrom) || (s.lastBeat !== null && left >= s.lastBeat)) return;
   s.lastBeat = left;
   ev.push({type: 'heartbeat', left});
 }
 
 function creep(s, ev) {
-  s.creeping = ticksFor(T.creepEvery);
+  s.creeping = ticksFor(tuningOf(s).creepEvery);
   const cell = creepPick(s.grid, stream(s));
   if (cell < 0) return;
   s.grid.cells[cell].lock = true;
@@ -209,7 +218,7 @@ function creep(s, ev) {
 
 function hold(s, ev) {
   const {cell} = s.held;
-  if (++s.held.ticks < ticksFor(T.holdBreak)) return;
+  if (++s.held.ticks < ticksFor(tuningOf(s).holdBreak)) return;
   s.held = null;
   if (s.breakers > 0) {
     s.breakers--; s.grid.cells[cell].lock = false;

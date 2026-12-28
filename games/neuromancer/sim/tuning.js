@@ -26,3 +26,11 @@ export default {
   cardPerNews:3,                      // ... plus this for each new ICE type it names
   cardSkipAfter:0.6,                  // after this, a tap on the card starts the next grid
 };
+
+/* Difficulty (Settings, README 6.1): Normal is the values above as they are; Easy and Hard replace these. First guesses. Grid sizes
+   and icebreakers are the same on all three. */
+export const D={
+  normal:{},
+  easy:{clockStart:75, timePer:{4:13, 5:24, 6:32}, lockFrom:4, blackFrom:7, blackMax:2, blackArm:2.5, creepFrom:10, creepEvery:8},
+  hard:{clockStart:50, timePer:{4:8, 5:14, 6:18}, lockFrom:2, blackFrom:3, blackMax:4, blackArm:1, creepFrom:6, creepEvery:4},
+};

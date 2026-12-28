@@ -2,17 +2,17 @@
    the no-change check every DEEP-th tick, to keep the suite quick). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {S, T, SEEDS, TICK, play, until, toEnd, solve, change, gridWith, lockedCell} from './helpers.js';
+import {S, SEEDS, LEVELS, TICK, play, until, toEnd, solve, change, gridWith, lockedCell} from './helpers.js';
 import {live, solved, touches} from '../../sim/grid.js';
 import {rng} from '../../sim/rng.js';
 
-const GRIDS = Math.max(T.lockFrom, T.blackFrom, T.creepFrom) + 2;   // far enough for every ICE type
 const DEEP = 20;
 
-/* A seeded player, quick or slow (some must hear the heartbeat): it mostly turns the next wrong path tile and sometimes any tile, presses locked tiles (the odd
+/* A seeded player on one of the difficulties, quick or slow (some must hear the heartbeat): it mostly turns the next wrong path tile and sometimes any tile, presses locked tiles (the odd
    seeds let go or slide off some of them), and taps some cards away. */
 function playRun(seed, step) {
-  let s = S.newRun(seed);
+  let s = S.newRun(seed, {difficulty: LEVELS[seed % LEVELS.length]});
+  const T = S.tuningOf(s), grids = Math.max(T.lockFrom, T.blackFrom, T.creepFrom) + 2;   // far enough for every ICE type
   const me = rng(seed ^ 0x9e3779b9), log = [], pace = 20 * (1 + seed % 6);
   const pick = () => {
     if (s.held) return seed % 2 && me() < 0.1 ? {type: me() < 0.5 ? 'release' : 'cancel'} : TICK;
@@ -22,7 +22,7 @@ function playRun(seed, step) {
     const cell = me() < 0.8 && next !== undefined ? next : Math.floor(me() * cells.length);
     return {type: cells[cell].lock ? 'press' : 'turn', cell};
   };
-  while (!s.end && s.grid.number <= GRIDS) {
+  while (!s.end && s.grid.number <= grids) {
     const want = pick(), a = S.canDo(s, want) ? want : TICK;
     s = step(s, a);
     log.push(a);
@@ -38,6 +38,7 @@ test('invariants hold after every action', () => {
       assert.equal(JSON.stringify(prev), before, 'step changed the state it was given');
       assert.deepEqual(JSON.parse(JSON.stringify(s)), s, 'JSON round-trip');
     }
+    const T = S.tuningOf(s);
     for (const e of events) assert.ok(S.EVENT_TYPES.includes(e.type), e.type);
     assert.ok(S.MODES.includes(s.mode), s.mode);
     assert.ok(s.clock >= 0 && S.seconds(s.clock) <= T.clockMax, 'clock in range');
@@ -67,7 +68,7 @@ test('every event the simulation names happens, each on a state made for it', ()
 test('the same seed and actions give the same run', () => {
   for (const seed of SEEDS.slice(0, 5)) {
     const {log, last} = playRun(seed, (s, a) => S.step(s, a).state);
-    assert.deepEqual(log.reduce((s, a) => S.step(s, a).state, S.newRun(seed)), last);
+    assert.deepEqual(log.reduce((s, a) => S.step(s, a).state, S.newRun(seed, {difficulty: last.difficulty})), last);
   }
 });
 
