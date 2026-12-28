@@ -12,7 +12,7 @@ The third book game, and the last under the first cap of 3 (section 2 of [`../RE
 | Identity and text | `game.json` |
 | Glue | `game.js` (the simulation, the scenes, the input, the sounds and the engine; the grid's layout) |
 | Simulation | `sim/`: `index.js` (the rules), `grid.js` (generation, the live network, black ICE, creeping ICE), `rng.js` |
-| Drawing | `scenes/` (11.7): the shared base, `foundry/`, `neon/`, `glass/`, `biomech/`, `synapse/`, `coolant/` and `plague/` (the themes), `card.js` (the HTML grid card), `loading.js` (the loading bar), `text.js` (every word not in `game.json`) |
+| Drawing | `scenes/` (11.7): the shared base, `foundry/`, `neon/`, `glass/`, `biomech/`, `synapse/`, `coolant/`, `plague/` and `hollow/` (the themes), `card.js` (the HTML grid card), `loading.js` (the loading bar), `text.js` (every word not in `game.json`) |
 | Settings | Difficulty (6.1), a text row; Theme (11.4), a custom row in `themerow.js` |
 | Input | `input.js` |
 | Tuning | `sim/tuning.js` (rule numbers), `tuning.js` (look and sound) |
@@ -151,6 +151,13 @@ No hint helper (moment 2), no AI-merge ending (moment 5), no upgrades, no hand-m
 - Panels and buttons are very round; the main buttons are pale lilac, the others dark violet.
 - Loading bar and grid card: lilac, as the clock's.
 
+**Hollow**
+- Palette: wet concrete gone green, pale worn stone; a rail of iron studs under the top bar and along the top of a panel.
+- Letters: heavy ones (Arial Black, Roboto Black or the phone's own bold); the small buttons in Settings have ordinary bold ones, which fit.
+- Play area: a stone frame with moss in two of its corners and a round iron stud on each.
+- Panels and buttons have small round corners; the main buttons are pale stone, the others dark green-grey.
+- Loading bar and grid card: pale daylight, close to the clock's.
+
 ## 6. Tuning
 The values in this table go in `sim/tuning.js`, with Easy's and Hard's (6.1, `D`); look and sound values go in `tuning.js`. First guesses, checked by the author's playtests, not by tests.
 
@@ -213,6 +220,7 @@ The author asked for Easy, Normal and Hard "like for the Spice Run", so it is th
 | — | Synapse approved at the prototypes (2026-12-27) | The new look, step 5 (11.6): Synapse, a fifth choice in the Theme row; the other four look as before. The build's own choices to confirm are in 11.7; the author plays it next | Icebreaker Synapse PR |
 | — | Coolant approved at the prototypes (2026-12-27) | The new look, step 6 (11.6): Coolant, a sixth choice in the Theme row; the other five look as before. The build's own choices to confirm are in 11.7; the author plays it next | Icebreaker Coolant PR |
 | — | Plague "i like it" at the prototypes (2026-12-27) | The new look, step 7 (11.6): Plague, a seventh choice in the Theme row; the other six look as before. The build's own choices to confirm are in 11.7; the author plays it next | Icebreaker Plague PR |
+| — | Hollow "keep both" (beside Sewer) at the prototypes (2026-12-27) | The new look, step 8 (11.6), the last: Hollow, an eighth choice in the Theme row; the other seven look as before. The build's own choices to confirm are in 11.7; the author plays it next | Icebreaker Hollow PR |
 
 ## 8. Game-specific tests
 In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, project `game-neuromancer`). The shared shell is covered by `tests/features/13-games.feature`, which drives this game as its beta example. No tests for tuning values.
@@ -302,7 +310,7 @@ Three PRs:
 3. **KAPLAY leaves the repo** (built 2026-12-27, on the author's word after the Phaser build). What went and what stayed is in [`../engine/README.md`](../engine/README.md), "One renderer, room for another".
 
 ## 11. The new look: themes (ideas 61 to 68)
-**Status: decided by the author on 2026-12-27, first the looks (three rounds of prototypes, nine themes), then the build (11.5). Steps 1 to 7, the shared base, Foundry, Neon city, the Theme row, Black glass, Biomech, Synapse, Coolant and Plague, are built (11.6, 11.7).** Eight of the nine themes will be built, one per pull request. Looks only: no rule changes.
+**Status: decided by the author on 2026-12-27, first the looks (three rounds of prototypes, nine themes), then the build (11.5). All eight steps, the shared base, Foundry, Neon city, the Theme row, Black glass, Biomech, Synapse, Coolant, Plague and Hollow, are built (11.6, 11.7).** Eight of the nine themes are built, one per pull request. Looks only: no rule changes.
 
 The prototype and its notes are on the branch `prototype/icebreaker-look`, which is never merged: `games/neuromancer/prototype-look/ROUND-2.md` (the first three themes) and `ROUND-3.md` (the other six) hold the author's words, how each theme was made and what was learned. The build reads them first.
 
@@ -396,7 +404,7 @@ Each step is one pull request with the tests that belong to it, and the author p
 5. **Synapse** (built 2026-12-28).
 6. **Coolant** (built 2026-12-28).
 7. **Plague** (built 2026-12-28).
-8. **Hollow.**
+8. **Hollow** (built 2026-12-28).
 
 To check on the phone, from step 1 on: that quick turns run smoothly, that the wait on first open does not bother, and that four quick taps, which take 1.3 to 1.8 s to settle, do not cost the player the clock on a late grid.
 
@@ -419,6 +427,7 @@ The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked 
 | `synapse/` | A theme: `neuron.js` (the neuron's shape, at rest and at every point of its turn), `parts.js` (cells, neurons, ICE, case, gauge), `net.js` (the background), `index.js` (what is drawn when) |
 | `coolant/` | A theme: `hose.js` (where a hose runs, for its picture and its liquid), `parts.js` (tanks, hoses, ICE, case, gauge), `wall.js` (the background), `index.js` (what is drawn when) |
 | `plague/` | A theme: `vein.js` (the vein's shape, whole and broken into beads), `parts.js` (cells, veins, viruses, ICE, case, gauge), `plasma.js` (the background), `index.js` (what is drawn when) |
+| `hollow/` | A theme: `stone.js` (brick, concrete, rust, moss), `fungus.js` (the ghost fungus, alive and dead), `threads.js` (the web, the frayed threads, the knots), `parts.js` (slabs, holes, ICE, case, gauge), `hall.js` (the background), `index.js` (what is drawn when) |
 
 **To build a new theme, start with [`scenes/THEMES.md`](scenes/THEMES.md)** and the starter theme it copies, `tests/theme-starter/`: whole but plain, and never offered to players. `tests/theme-viewer/` takes pictures of any theme in every state. A new theme is a folder like `foundry/` with its turn in `tuning.js` (`LOOK.turn`), a line in `themes.js`, an option in `game.json`, a section in `frame.css` and a row in GM-164. The Theme row (`themerow.js`) takes the names from `game.json` and the strips of colours from the themes, so it needs no change; a button's accessible name is the theme's label, and the strip is only decoration.
 
@@ -511,3 +520,16 @@ The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked 
 **Plague compared with the prototype,** side by side on the same screen size: the cells, the veins, the ICE, the case, the plasma and the giant virus come from the same code and look the same. The moving parts are rewritten for Phaser and close but not identical.
 
 **Plague measured** in the theme viewer, headless and not on a phone: its pictures take about 1.8 s to make (Foundry 2.2 s, Synapse 2.2 s and Coolant 1.0 s, each opened on its own the same day). Frame rate was not measured. If quick turns stutter on the phone, start with the neighbours' shiver (`shivers` in `index.js`).
+
+**The build's own choices in step 8, for the author to confirm on the phone:**
+- **The Theme row's strip** for Hollow: dark stone, mossy grey, rust and poison green.
+- **The main buttons are pale stone,** not green: that stays the live line's.
+- **The low clock turns amber,** as in the prototype.
+- **The light hands over softly to the pipe's glowing split** behind its bright head; in the prototype each slab switched from one picture to the other at once.
+- **The clots of light, what runs from the drain, the spores and the red fungus's breath and embers change speed evenly** as a grid cracks or black ICE arms, and the red fungus swells and sinks back smoothly; the prototype worked them out from the time, the fault fixed in Neon city after step 3.
+- **The torn threads follow their slab without a jump** as it starts to turn and to drop, and two slabs that turn side by side no longer cover each other with their holes.
+- **The small letters in Settings are ordinary bold ones,** and the name at the top is set closer, so they fit a narrow phone.
+
+**Hollow compared with the prototype,** by eye, at about the same screen size: the slabs, the fungus, the ICE, the case and the hall come from the same code and look the same. The moving parts are rewritten for Phaser and close but not identical.
+
+**Hollow measured** in the theme viewer, headless and not on a phone: its pictures take about 2.5 s to make (Foundry 2.0 s, Synapse 2.1 s and Plague 1.6 s, each opened on its own the same day), the longest of the four. Frame rate was not measured.

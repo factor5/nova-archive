@@ -317,7 +317,8 @@
 .game-neuromancer[data-look=hollow] .gpanel::before{height:8px;margin:0 0 12px;border-radius:3px;box-shadow:none;opacity:.9}
 .game-neuromancer[data-look=hollow] .gpanel h2{font-size:19px;letter-spacing:.04em;font-weight:800;text-shadow:0 1px 0 #000,0 0 12px #7bbf4a60}
 .game-neuromancer[data-look=hollow] .gpanel .gbtn{border-radius:10px;font-weight:700}
-/* smaller and closer, as these letters are wide: so "Normal" and the themes' names fit their buttons */
+/* ordinary bold letters, as the heavy ones are too wide: so "Normal" and the themes' names fit their buttons */
+.game-neuromancer[data-look=hollow] :is(.gseg,.ibt) .gbtn{font-family:Roboto,system-ui,sans-serif}
 .game-neuromancer[data-look=hollow] .gseg .gbtn{padding-inline:2px;letter-spacing:-.02em;font-size:12.5px}
 .game-neuromancer[data-look=hollow] .ibt .gbtn{border-radius:8px;padding-inline:2px;letter-spacing:-.04em;font-size:11px}
 .game-neuromancer[data-look=hollow] .ibt-strip{border-radius:3px}
