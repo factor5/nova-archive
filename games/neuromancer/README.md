@@ -365,7 +365,7 @@ Two more, Network and Station, are described in 11.8.
 
 ### 11.4 The theme setting
 - One of the game's own settings in the Settings panel (`../README.md` 4.8): **a choice of look only**, one of the built themes. It changes no rule, so there is one best score for all themes.
-- **A 3×3 block of buttons** (a custom row), each with the theme's name and a strip of its colours, so every theme is in view and one tap away. Not a stepper with a picture like Long Tour's Ship: a true picture of a theme needs all its preparation (11.5). Nine themes fill the block; the tenth, Station, stands alone on a fourth line (11.8). Later each button gets a pregenerated icon of its theme (idea 148).
+- **A 3×3 block of buttons** (a custom row), each with the theme's name and a strip of its colours, so every theme is in view and one tap away. Not a stepper with a picture like Long Tour's Ship: a true picture of a theme needs all its preparation (11.5). Nine themes fill the block; the tenth, Station, stands alone on a fourth line (11.8). Later each button gets a pregenerated icon of its theme (11.9).
 - **Network is the default** (decided 2026-12-28, 11.8; before that, Foundry).
 - It follows the panel's rules: kept on the device, and a change takes effect from the next run.
 
@@ -560,7 +560,7 @@ The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked 
 
 **Hollow measured** in the theme viewer, headless and not on a phone: its pictures take about 2.5 s to make (Foundry 2.0 s, Synapse 2.1 s and Plague 1.6 s, each opened on its own the same day), the longest of the four. Frame rate was not measured.
 
-**The build's own choices in step 10, for the author to confirm on the phone:**
+**The build's own choices in step 10, confirmed by the author on the phone (2026-12-28):**
 - **The Theme row's strip** for Network: dark blue, turquoise, blue and violet-pink.
 - **The main buttons are pale blue,** as no single colour belongs to the line here.
 - **The low clock turns amber,** as in the prototype.
@@ -640,7 +640,21 @@ The other line colours that were tried (Turquoise and Gold; Aurora and Sunrise) 
 **Decided after the prototypes** (the author, 2026-12-28)
 - **Names:** "names are good", so Settings says Network and Station, and the cases say BACKBONE and HIGH ORBIT.
 - **The Theme row gets a fourth line** of buttons. Network comes first, as the default, then the eight built themes in today's order, and Station last, alone on the new line. The buttons follow the order in `game.json` and the block wraps by itself, so this needs no code. Tried with ten buttons in headless Chromium: Settings fits without scrolling at 390 × 844, and scrolls a little on small phones (39 px at 360 × 640, 12 px at 375 × 667), where eight themes still fit.
-- **An icon for each theme, later:** the author wants a dedicated, pregenerated picture on each button (idea 148). Not part of steps 10 and 11.
+- **An icon for each theme, later:** the author wants a dedicated, pregenerated picture on each button (idea 148). Not part of steps 10 and 11; being decided in 11.9.
 - **Network simply becomes the default,** with nothing done for settings already stored: "noone but me is still playing the game".
 
 **Network became the default** in step 10: a theme stored on the device stays. The Settings panel stores all of a game's settings when any one is changed, so on a device where a setting was ever changed, Foundry stays until Network is picked in Settings. GM-163 expects Network as the default, and Foundry is among the examples of GM-164.
+
+### 11.9 An icon for each theme
+**Status: being decided in a Q&A with the author (idea 148), started 2026-12-28; nothing is built yet.**
+
+**Decided in round 1** (the author, 2026-12-28)
+- **Icons are image files,** an exception to "no image files" (`../README.md` 4.6): small pictures made only from the game's own themes by a script, never by hand. Making them live is no option, as a theme's pictures take about 1 to 2.5 s to make.
+- **The icon replaces the strip of colours** on a theme's button. The name stays under it, for reading and as the button's accessible name.
+- **Three buttons to a line, as now.** Settings may scroll.
+- **Samples first:** Network, Station and Hollow, each in three ways, for the author to judge on the phone before all ten are made:
+  - a tile close up with the live line lit across it (the favourite until the samples are seen);
+  - a small piece of the board with the lit line and the core;
+  - the theme's own landmark, such as Station's ring or Network's processor.
+
+**Still open:** which of the three; the files' size and format; how the script is run and kept up to date; what is tested; how many pull requests.
