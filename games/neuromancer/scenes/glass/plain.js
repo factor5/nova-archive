@@ -2,7 +2,7 @@
    in the floor's gloss. Made once for each shape of play area (plain), then coloured for how deep the run is (tinted). What moves on it
    is drawn by index.js, which gets the lie of the floor from floorOf. Painted with the browser's 2D canvas; lengths are CSS pixels, z is
    the distance from the eye. */
-import {canvasOf, clamp, hash, lerp, noise, paint, sstep} from '../kit.js';
+import {canvasOf, clamp, hash, lerp, noise, paint, soft, sstep, tint} from '../kit.js';
 
 const SHARP = 1.5, MOST = 1200;   // points a pixel, and points along a picture's longer side at most
 export const LANE = .4;           // between two of the floor's lines
@@ -25,18 +25,17 @@ export function* plain(W, H) {
   const fade = m.createLinearGradient(0, at.horizon, 0, at.horizon + H * .3);
   fade.addColorStop(0, 'rgba(0,0,0,.6)'); fade.addColorStop(1, 'rgba(0,0,0,0)');
   m.globalCompositeOperation = 'destination-in'; m.fillStyle = fade; m.fillRect(0, 0, W, H);
-  const soft = canvasOf(W * .5, H * .7), g = soft.getContext('2d'), f = floor.getContext('2d');
+  const low = canvasOf(W * .5, H * .7), g = low.getContext('2d'), f = floor.getContext('2d');
   g.imageSmoothingQuality = f.imageSmoothingQuality = 'high';
-  g.drawImage(mirror, 0, 0, soft.width, soft.height); f.drawImage(soft, 0, 0, floor.width, floor.height);
+  g.drawImage(mirror, 0, 0, low.width, low.height); f.drawImage(low, 0, 0, floor.width, floor.height);
   return {floor, slabs};
 }
 
 /* The air, the ring and the floor's lines that run away from the eye. Those across it move, so they are not in the picture. */
 function* light(W, H, {side, horizon, F, R, cx, cy}, res) {
-  const line = (d, w) => Math.exp(-((d / w) ** 2));
-  const ring = (x, y, soft) => {
+  const ring = (x, y, blur) => {
     const d = Math.hypot(x - cx, y - cy) - R;
-    return .85 * line(d, 1.3 + soft) + .3 * Math.exp(-Math.abs(d) / (7 + soft)) + .1 * Math.exp(-Math.abs(d) / 34) + (soft ? 0 : .13 * sstep(-1, -4, d) * sstep(-13, -6, d));
+    return .85 * soft(d, 1.3 + blur) + .3 * Math.exp(-Math.abs(d) / (7 + blur)) + .1 * Math.exp(-Math.abs(d) / 34) + (blur ? 0 : .13 * sstep(-1, -4, d) * sstep(-13, -6, d));
   };
   return yield* paint(res, W, H, (px, py) => {
     const x = px + W / 2, y = py + H / 2, dy = Math.max(.3, y - horizon);
@@ -44,13 +43,13 @@ function* light(W, H, {side, horizon, F, R, cx, cy}, res) {
     if (y < horizon) {
       const up = (horizon - y) / H;
       l = .035 + .1 * Math.exp(-up * 15) * (.5 + .7 * noise(x / W * 3 + 5, up * 24, 31)) + .05 * noise(x / W * 2 + 3, up * 9, 32) * Math.exp(-up * 5) + ring(x, y, 0);
-      white = .5 * line(Math.hypot(x - cx, y - cy) - R, 1.4);
+      white = .5 * soft(Math.hypot(x - cx, y - cy) - R, 1.4);
     } else {
       const z = F / dy, u = (x - cx) * z / F / LANE, d = Math.abs(u - Math.round(u)) * LANE, wide = Math.max(.007, .75 * z / F), fog = fades(z);
       const wave = (1.5 * Math.sin(dy * .42) + .8 * Math.sin(dy * .97)) * clamp(dy / 40) * (side ? .6 : 1);   // the ring's image is not quite still
-      l = .022 + .55 * fog * (line(d, wide) * Math.min(1, (.007 / wide) ** .55) + .24 * Math.exp(-d / .035)) + .06 * Math.exp(-dy / 26);
-      l += .5 * ring(x + wave, horizon - dy * 1.05, 2 + dy * .05) * Math.exp(-dy / (R * 1.5)) + .1 * line(x - cx, R * (1.1 + dy / 260)) * Math.exp(-dy / 190);
-      white = .25 * fog * line(d, wide);
+      l = .022 + .55 * fog * (soft(d, wide) * Math.min(1, (.007 / wide) ** .55) + .24 * Math.exp(-d / .035)) + .06 * Math.exp(-dy / 26);
+      l += .5 * ring(x + wave, horizon - dy * 1.05, 2 + dy * .05) * Math.exp(-dy / (R * 1.5)) + .1 * soft(x - cx, R * (1.1 + dy / 260)) * Math.exp(-dy / 190);
+      white = .25 * fog * soft(d, wide);
     }
     l = clamp(l + (hash(x * res | 0, y * res | 0, 3) - .5) * .012);   // a grain, so faint light shows no steps
     return [255 * clamp(l * .45 + white * .35), 255 * clamp(l * .86 + white * .1), 255 * clamp(l * 1.1), 1];
@@ -84,14 +83,7 @@ function slab(g, [wx, z, thin, high, deep], {side, horizon, F, cx}, up) {
 /* The floor and the slabs in the colour of how deep the run is, 0 to 1: blue at first, then violet. */
 export function* tinted({floor, slabs}, deep) {
   const hue = deep < .5 ? lerp(200, 226, deep * 2) : lerp(226, 274, deep * 2 - 1), out = [];
-  for (const p of [floor, slabs]) {
-    const c = canvasOf(p.width, p.height), x = c.getContext('2d');
-    x.drawImage(p, 0, 0);
-    x.globalCompositeOperation = 'color'; x.globalAlpha = .82; x.fillStyle = `hsl(${hue},84%,56%)`; x.fillRect(0, 0, c.width, c.height);
-    x.globalCompositeOperation = 'destination-in'; x.globalAlpha = 1; x.drawImage(p, 0, 0);
-    out.push(c);
-    yield;
-  }
+  for (const p of [floor, slabs]) { out.push(tint(p, `hsl(${hue},84%,56%)`, .82)); yield; }
   return out;
 }
 /* The same as the colour of light in the air, for what moves. */

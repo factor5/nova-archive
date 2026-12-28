@@ -2,7 +2,7 @@
    glass tubes in metal collars, a jack socket, a data vault, a spiked sentinel, cryo glass. Each fills in one point (x, y) of a part,
    lengths in cells; an edge is smoothed over one point of the map, so a part is made for one RES. Then the pictures made from them, a
    few a step (PARTS). Dark metal needs a dark room with few strong lights (env), or it looks milky. */
-import {TAU, clamp, col, frac, hash, lamplight, makeMap, noise, paint, quarters, rise, sdBox, sdHex, shade, sstep, wireD} from '../kit.js';
+import {TAU, clamp, col, coverAt, frac, hash, lamplight, lampOn, makeMap, noise, paint, quarters, rise, sdBox, sdHex, shade, sstep, wireD} from '../kit.js';
 import {brushPictures} from '../brush.js';
 
 export const RES = 200;    // points a cell the parts are made at
@@ -22,8 +22,7 @@ export function env(rx, ry, ro, out) {
 /* ---- materials and small parts ---- */
 const alloy = (o, l = .16, ro = .36) => col(o, l, l, l * 1.2, 1, ro);
 const gold = (o, ro = .2) => col(o, .5, .36, .16, 1, ro);
-const lampOn = (o, c, k = 1) => { o.er = c[0] / 255 * k; o.eg = c[1] / 255 * k; o.eb = c[2] / 255 * k; };
-const cover = (o, e, res = RES) => { o.a = .5 - e * res; return o.a > 0; };
+const cover = coverAt(RES);
 const round = (r, d) => Math.sqrt(Math.max(0, r * r - d * d));   // the height of a tube of radius r, d from its middle
 function screw(o, x, y, cx, cy, r, base) {
   const u = x - cx, v = y - cy, d = Math.hypot(u, v);

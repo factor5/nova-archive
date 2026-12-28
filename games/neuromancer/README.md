@@ -120,7 +120,7 @@ No hint helper (moment 2), no AI-merge ending (moment 5), no upgrades, no hand-m
 - Palette: black gloss with one soft reflection across it, thin cyan edges, a cyan line of light under the top bar and along the top of a panel.
 - Letters: light and spaced out (Helvetica Neue, Roboto or the phone's own font).
 - Play area: a black frame with a thin angle of light on each corner.
-- Panels and buttons have sharp corners; the main buttons are pale cyan glass, the others black glass.
+- The buttons in the top bar have their corners cut off, panels and their buttons have sharp ones; the main buttons are pale cyan glass, the others black glass.
 - Loading bar and grid card: cyan, as the clock's.
 
 ## 6. Tuning
@@ -410,7 +410,8 @@ A new theme is a folder like `foundry/` with its turn in `tuning.js` (`LOOK.turn
 **The build's own choices in step 3, for the author to confirm on the phone:**
 - **The Theme row's strip** for Black glass: black, steel, cyan and amber.
 - **The title is smaller and closer on a narrow phone:** spaced out as in the prototype, it did not fit beside the score, the best score and the buttons.
-- **The core's beams reach past the case** as the grid cracks; in the prototype they stopped at its edge.
+- **The core's beams reach past the case,** faintly once it is lit and far as the grid cracks; in the prototype they stopped at its edge.
+- **Two faults of the prototype are gone:** the ring lamps flickered at random as the grid cracked, and the lights on the floor all changed lanes at once in mid-run.
 - **The low clock turns white,** as in the prototype: amber belongs to the line.
 
 **Black glass compared with the prototype,** side by side on the same screen size: the rotors, the ICE, the case and the plain come from the same code and look the same. The moving parts are rewritten for Phaser and close but not identical.

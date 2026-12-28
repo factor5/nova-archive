@@ -1,7 +1,7 @@
 /* Neon city's background: three depths of towers over water, each a picture of its own so that they can drift apart, with their lit
    windows and signs, the sky behind them and the water under them. Made once for each shape of play area (city), then coloured for how
    deep the run is (tinted). Painted with the browser's 2D canvas, out of focus; lengths are CSS pixels. */
-import {canvasOf, hash, lerp, noise, paint, sstep} from '../kit.js';
+import {canvasOf, hash, lerp, noise, paint, sstep, tint} from '../kit.js';
 
 export const OVER = 40;   // how much wider than the play area a depth is, to drift in
 const MOST = 1200;        // points across a picture at most: it is out of focus
@@ -106,11 +106,7 @@ function* skyline(x, z, W, H, sea, depth) {
 export function* tinted({sky, sea, depths}, W, H, deep) {
   const hue = deep < .5 ? lerp(208, 236, deep * 2) : lerp(236, 276, deep * 2 - 1), out = [];
   for (const p of [sky, ...depths.map(d => d.towers)]) {
-    const c = canvasOf(p.width, p.height), x = context(c);
-    x.drawImage(p, 0, 0);
-    x.globalCompositeOperation = 'color'; x.globalAlpha = .42; x.fillStyle = `hsl(${hue},62%,50%)`; x.fillRect(0, 0, c.width, c.height);
-    x.globalCompositeOperation = 'destination-in'; x.globalAlpha = 1; x.drawImage(p, 0, 0);
-    out.push(c);
+    out.push(tint(p, `hsl(${hue},62%,50%)`, .42));
     yield;
   }
   // the water: the towers upside down, broken by ripples
