@@ -5,6 +5,7 @@ Every idea for Icebreaker, built or not, in one place: the ideas the agent draft
 ## How this list works
 - **DONE:** built. `README.md` says how it works now.
 - **PICKED:** the author has decided to build it; its section of `README.md` says how, and it is built in its own PR.
+- **IN PART:** some of it is built; the idea says what is and what is not. The rest is not picked yet.
 - **POSTPONED:** the author put it off rather than dropped it. It waits in the **Postponed** table below with where it came from, why it waits and its **return trigger**: *Next playtest* (looked at after any playtest) or *When <decision> is made*. When a trigger comes, the agent lists the ideas waiting on it and the author decides for each: keep waiting, drop it, or start on it now. Nothing leaves the table without the author's answer, and nothing on it is built without one (`../README.md`, "Postponed ideas"). Any option turned down "for later" in a Q&A or a wayfinder ticket is added here in the same commit.
 - **NOT RECOMMENDED:** the agent advises against it; kept so it is not proposed again.
 - **Unmarked:** not picked yet.
@@ -14,7 +15,7 @@ Every idea for Icebreaker, built or not, in one place: the ideas the agent draft
 - Size is the agent's rough guess: **S** small, **M** medium, **L** large.
 
 ## What the game is like today
-Read from the code, from screenshots at phone size, and from 2,000 generated grids of each size and stage (2026-12-27). These are facts about the rules and the picture; how it feels is for the author to say.
+Read from the code, from screenshots at phone size, and from 2,000 generated grids of each size and stage (2026-12-27). These are facts about the rules and the picture; how it feels is for the author to say. The themes (group I) have since changed the last three points: the picture is no longer flat, moving backgrounds fill the empty room (the cells are no larger), and the title is cut off only in Station on the narrowest phones.
 
 - **Icebreakers are never needed.** A locked tile on the built route is always locked the right way round, and more than half of the locked tiles are not on that route at all. Every grid can be cracked without breaking a lock.
 - **Creeping ICE never blocks the built route.** It only locks tiles that route does not use, so the last ICE to unlock does little harm, and even hints at where the route is not.
@@ -30,7 +31,7 @@ Read from the code, from screenshots at phone size, and from 2,000 generated gri
 A proposal only; the author picks.
 
 1. **Make the ICE matter** (1, 2, 4, with 30 and 48): small rule changes that give icebreakers, locks and creeping ICE a real job. The biggest gain for the least work.
-2. **The new look's direction** (group I), as a prototype of three styles on one real grid, then the lines and tiles (J), the core (K) and the ICE (L) in the picked style.
+2. **DONE** (as themes). **The new look's direction** (group I), as a prototype of three styles on one real grid, then the lines and tiles (J), the core (K) and the ICE (L) in the picked style.
 3. **A reason to take risks** (19, 26 to 28): something to be greedy about on each grid, and a score that shows good play.
 4. **A run with a shape** (35, 36, 38): systems, a choice of target and programs. The largest step, best decided after the first three have been played.
 
@@ -43,24 +44,24 @@ A proposal only; the author picks.
 | B (8 to 18), new ICE and new tiles | Not picked yet |
 | C (19 to 24), goals within a grid | Not picked yet |
 | D (25 to 34), clock, risk and score | Not picked yet |
-| E (35 to 44), the shape of a run | 38, 40 and 41 postponed; the rest not picked yet |
-| F (45 to 50), help and learning | 45 postponed; the rest not picked yet |
+| E (35 to 44), the shape of a run | 44 built 2026-12-28; 38, 40 and 41 postponed; the rest not picked yet |
+| F (45 to 50), help and learning | 47 built in part; 45 postponed; the rest not picked yet |
 | **Controls** | |
-| G (51 to 57), touch and keys | 57 not recommended; the rest not picked yet |
+| G (51 to 57), touch and keys | 55 built with the themes; 57 not recommended; the rest not picked yet |
 | H (58 to 60), room on the screen | 60 not recommended; the rest not picked yet |
 | **Visual** | |
-| I (61 to 68), the look's direction | Decided 2026-12-27 (`README.md` section 11): 61 picked as themes and a setting (nine prototypes, eight built; two more added 2026-12-28 and built: Network and Station), with 65 and 66; 144 and 146 postponed; 62 to 64 dropped; 67 and 68 not recommended |
-| J (69 to 79), lines and tiles | Not picked yet |
-| K (80 to 86), entry point and core | Not picked yet |
-| L (87 to 98), ICE and icebreakers | Not picked yet |
-| M (99 to 107), the poison and the HUD | Not picked yet |
+| I (61 to 68), the look's direction | 61, 65 and 66 built 2026-12-27 and 2026-12-28 as ten themes and a setting (`README.md` section 11), with an icon for each (148); 144 and 146 postponed; 62 to 64 dropped; 67 and 68 not recommended |
+| J (69 to 79), lines and tiles | With the themes: 69 to 71, 73, 75, 76 and 78 built; 72 and 77 in part; 74 and 79 not picked yet |
+| K (80 to 86), entry point and core | With the themes: 80, 81 and 83 built; 82 in part; 84 to 86 not picked yet |
+| L (87 to 98), ICE and icebreakers | With the themes: 87, 89, 91 to 93 and 98 built; 88, 90, 95 and 96 in part; 94 and 97 not picked yet |
+| M (99 to 107), the poison and the HUD | With the themes: 99, 100, 104 and 106 in part; the rest not picked yet |
 | N (108 to 114), the grid card and the way to the next grid | Not picked yet |
-| O (115 to 123), frame, menus and game over | Not picked yet |
-| P (124 to 130), screen-wide effects | Not picked yet |
+| O (115 to 123), frame, menus and game over | With the themes: 115 built; 118 and 119 in part; the rest not picked yet |
+| P (124 to 130), screen-wide effects | With the themes: 126 built; 129 in part; the rest not picked yet |
 | **Sound** | |
 | Q (131 to 138), sound and vibration | Not picked yet; 145 (a set per theme) postponed |
 | **Technical** | |
-| R (139 to 143), under the hood | Not picked yet; 147 postponed |
+| R (139 to 143), under the hood | 139 built with the themes; 147 postponed; the rest not picked yet |
 
 ## Gameplay
 
@@ -120,12 +121,12 @@ Each would unlock later in a run, or belong to one system (35). One at a time, e
 41. **POSTPONED** **L** **Hand-made grids.** A few set pieces, best used as guardian grids (37) or as an ICE type's first grid (48).
 42. **M** **Grid of the day.** One seed for everyone per date, with its own best score kept on the device.
 43. **S** **No clock.** A quiet way to play: black ICE still ends the run, but the poison waits. Its own best score, or none.
-44. **M** **Easy, Normal and Hard,** through the shared setting (`../README.md` 4.8): clock, ICE and how long black ICE arms.
+44. **DONE** **M** **Easy, Normal and Hard,** through the shared setting (`../README.md` 4.8): clock, ICE and how long black ICE arms. Built 2026-12-28 (`README.md` 6.1), with a best score for each.
 
 ### F. Help and learning
 45. **POSTPONED** **M** **A hint helper** (plot moment 2): the recorded mind of the dead hacker. Ask it and one tile on the route turns itself right, at the price of time or an icebreaker.
 46. **S** **Show the way at the end.** At game over, the route you were missing glows on the last grid, with your own line beside it.
-47. **S** **Show what burned you.** When black ICE ends the run, hold the picture for a second with the touching tile and the ICE lit, before the panel comes.
+47. **IN PART** **S** **Show what burned you.** When black ICE ends the run, hold the picture for a second with the touching tile and the ICE lit, before the panel comes. Built: the game-over screen waits about a second while the black ICE strikes. Not built: marking the tile that touched it.
 48. **S** **New ICE arrives alone.** The first grid with a new type is a little easier and built round it, so you learn it by meeting it.
 49. **S** **The black ICE tip in the game's own words.** It says the cell is "about to go live", but live is the word for your line; black ICE is "armed" ([`GLOSSARY.md`](GLOSSARY.md)).
 50. **S** **A How to play panel** with small pictures of each ICE type, and a shorter start screen (the engine's hook, built for Spice Run).
@@ -137,7 +138,7 @@ Each would unlock later in a run, or belong to one system (35). One at a time, e
 52. **S** **Tap the side.** Another way to do 51: the left half of a tile turns it left, the right half turns it right. Easy to get wrong on small cells.
 53. **S** **Taps while holding.** Other tiles can be turned with a second finger while one is held; today those taps are ignored.
 54. **S** **A more forgiving tap.** A tap just outside the grid's edge counts for the nearest tile.
-55. **S** **The hold you can see.** The ring that fills while you hold is drawn larger than the finger; today's thin bar is under it.
+55. **DONE** **S** **The hold you can see.** The ring that fills while you hold is drawn larger than the finger; today's thin bar is under it. Built with the themes: a ring round the tile, wider than the tile itself.
 56. **S** **Keys on a computer.** Arrows move a marker, Space turns, holding Space breaks a lock.
 57. **NOT RECOMMENDED** **L** **Draw the line with a finger,** the tiles turning to follow it. It takes away the puzzle: what is left is only seeing the way.
 
@@ -152,57 +153,58 @@ They change only the look, never a rule. Danger is shown by shape and motion as 
 ### I. The look's direction
 Decided on 2026-12-27 (`README.md` section 11), first in a Q&A and then over three rounds of prototypes: themes the player chooses from in the settings, instead of one style (nine prototypes, of which eight are built). On 2026-12-28 the author added the last two, a computer network, the new default, and a space station (`README.md` 11.8). Groups J to P are not picked one by one; where a theme already shows one of their ideas, the theme decides.
 
-61. **PICKED** (as themes) **L** **A new look:** soft glow on the lines, a pulse running to the core, richer ICE. The parent of groups I to P; its parts are the ideas below.
-65. **PICKED** **M** **Depth behind the grid.** Large soft shapes drift slowly far below, instead of plain black, and move a little as the grid changes.
-66. **PICKED** **M** **A colour for each stage.** The background's colours move a small step every grid, from cold blue to deep violet, so grid 10 does not look like grid 2. Lines and ICE keep their colours, and there is no red gold end, where black ICE would get lost.
+61. **DONE** (as themes) **L** **A new look:** soft glow on the lines, a pulse running to the core, richer ICE. The parent of groups I to P; its parts are the ideas below. Built 2026-12-27 and 2026-12-28: ten themes and the Theme setting (`README.md` 11.4 to 11.8).
+65. **DONE** **M** **Depth behind the grid.** Large soft shapes drift slowly far below, instead of plain black, and move a little as the grid changes. Built: each theme has its own moving background; it changes colour with the grid (66) but does not shift.
+66. **DONE** **M** **A colour for each stage.** The background's colours move a small step every grid, from cold blue to deep violet, so grid 10 does not look like grid 2. Lines and ICE keep their colours, and there is no red gold end, where black ICE would get lost. Built in every theme; violet from about grid 13.
 67. **NOT RECOMMENDED** **S** **More old-screen effects** (stronger scanlines, a curved screen, flicker). They look dated and make thin lines harder to read. Today's faint scanlines go as well, with the new look (decided 2026-12-27).
 68. **NOT RECOMMENDED** **L** **The grid tilted in perspective.** It looks good in a picture, but the far cells become smaller and harder to tap.
+148. **DONE** **S** **An icon for each theme** on its button in Settings, in place of the strip of colours. From the author, 2026-12-28; built the same day (`README.md` 11.9).
 
 ### J. Lines and tiles
-69. **M** **Lines as soft light:** a bright middle that fades out into a glow, instead of a flat bar.
-70. **S** **Real curves.** A bend is one smooth curve, a T-junction flows together, and the round knob in the middle of every tile goes.
-71. **S** **Quiet until live.** Lines that are not joined are dim and cool; only the live line shines. The one change that would make the grid easiest to read.
-72. **M** **Light that travels.** When a tile joins, the light runs on through it tile by tile, and it drains away when you cut the line.
-73. **S** **A pulse along the live line,** soft beads of light moving from the entry point towards its end, so the direction is always clear.
+69. **DONE** **M** **Lines as soft light:** a bright middle that fades out into a glow, instead of a flat bar. Built in every theme, each with its own kind of line.
+70. **DONE** **S** **Real curves.** A bend is one smooth curve, a T-junction flows together, and the round knob in the middle of every tile goes. Built: bends are curves (cut corners in Black glass), and the knob on every tile is gone; some themes keep a hub on a T-junction.
+71. **DONE** **S** **Quiet until live.** Lines that are not joined are dim and cool; only the live line shines. The one change that would make the grid easiest to read. Built, as a rule for every theme (`README.md` 11.3).
+72. **IN PART** **M** **Light that travels.** When a tile joins, the light runs on through it tile by tile, and it drains away when you cut the line. Built: the light runs tile by tile, and the core waits for it. Not built: the draining; a cut line fades all at once.
+73. **DONE** **S** **A pulse along the live line,** soft beads of light moving from the entry point towards its end, so the direction is always clear. Built in every theme but Foundry, whose arc flickers instead.
 74. **S** **The open end calls.** A small warm glow where the live line stops, so your eye finds the next tile.
-75. **S** **Tiles of dark glass:** soft edges, a faint shine at the top, a shadow below, no outline.
-76. **S** **A turn with weight:** the tile lifts a little, swings past the end and settles, in the same time as now.
-77. **S** **A press you can see.** The tile dips and lights under the finger at once.
-78. **S** **A click of light** when two lines meet, a tiny spark at the seam.
+75. **DONE** **S** **Tiles of dark glass:** soft edges, a faint shine at the top, a shadow below, no outline. Built as each theme's own tiles, with depth, light and shadow; glass only where the theme is.
+76. **DONE** **S** **A turn with weight:** the tile lifts a little, swings past the end and settles, in the same time as now. Built: every theme has its own turn, in 625 ms instead of the old 70 (`README.md` 11.3). No swing past the end.
+77. **IN PART** **S** **A press you can see.** The tile dips and lights under the finger at once. Built: the tile starts to move at the tap. Not built: a light under the finger.
+78. **DONE** **S** **A click of light** when two lines meet, a tiny spark at the seam. Built: sparks, drops or spores where a live line joins.
 79. **S** **Used tiles rest.** Tiles on the finished line stay lit while the rest of the grid fades, so the way you made is the picture.
 
 ### K. Entry point and core
-80. **S** **The entry point as a socket:** a soft ring of light where you jack in, breathing slowly, instead of a triangle.
-81. **M** **The core as a jewel:** a many-sided body with light turning inside it, instead of an empty diamond.
-82. **S** **The core wakes up.** It turns faster and brighter as your line comes nearer.
-83. **M** **Cracking the core.** A pulse runs the whole line, the core fills with light, cracks and bursts into shards. The best moment of the game deserves the most work.
+80. **DONE** **S** **The entry point as a socket:** a soft ring of light where you jack in, breathing slowly, instead of a triangle. Built as each theme's own entry point (a network port, a generator, a heart, a syringe).
+81. **DONE** **M** **The core as a jewel:** a many-sided body with light turning inside it, instead of an empty diamond. Built as each theme's own core instead of a jewel (a quantum computer, a reactor, a brain, a domed bridge).
+82. **IN PART** **S** **The core wakes up.** It turns faster and brighter as your line comes nearer. Built: the core sleeps, and wakes when the line reaches it. Not built: waking little by little as the line comes nearer.
+83. **DONE** **M** **Cracking the core.** A pulse runs the whole line, the core fills with light, cracks and bursts into shards. The best moment of the game deserves the most work. Built: the light runs the whole line, then the core lights up and bursts, each theme in its own way.
 84. **S** **The shards fly** to the score and to the clock, so you see what you earned.
 85. **S** **Cores by worth.** A better guarded core (23, 36) is larger and has more facets.
 86. **S** **A trophy row.** A tiny jewel for each core cracked in this run, on the card or at game over.
 
 ### L. ICE and icebreakers
-87. **M** **Locked ICE as real ice:** a clear block over the tile with frost in its corners and small cracks inside, the line still readable through it.
-88. **S** **Cracks that spread while you hold,** from your finger outward, until the block bursts.
-89. **S** **The break:** chunks of ice slide off and melt, a cold mist, and the tile underneath is free.
-90. **S** **No icebreaker left:** the ice only gives a dull flash and stays whole, so a refusal can be seen as well as heard.
-91. **M** **Creeping ICE that grows:** frost feathers in from a tile's edge, instead of a white flash and a finished lock. Needed for 2 and 3.
-92. **M** **Black ICE as black glass:** a dark, sharp body with a red light moving deep inside, instead of a red square with a cross. Its spiked shape says danger without the colour.
-93. **S** **Arming you can read:** the red light gathers and the spikes push out as it arms, then it stays still and open.
+87. **DONE** **M** **Locked ICE as real ice:** a clear block over the tile with frost in its corners and small cracks inside, the line still readable through it. Built as each theme's own lock, not always ice (a clamp with frost, cipher rings, shells of bone).
+88. **IN PART** **S** **Cracks that spread while you hold,** from your finger outward, until the block bursts. Built: the lock strains, cracks or opens while held, by the theme. Not built: cracks that spread from the finger.
+89. **DONE** **S** **The break:** chunks of ice slide off and melt, a cold mist, and the tile underneath is free. Built: the lock flies apart in pieces, by the theme; no melting or mist.
+90. **IN PART** **S** **No icebreaker left:** the ice only gives a dull flash and stays whole, so a refusal can be seen as well as heard. Built: the hold's ring has another colour when there is no icebreaker. Not built: the dull flash as it is refused.
+91. **DONE** **M** **Creeping ICE that grows:** frost feathers in from a tile's edge, instead of a white flash and a finished lock. Needed for 2 and 3. Built as a look: the lock grows or closes over the tile in up to a second. The slow growth you can answer is 2, not built.
+92. **DONE** **M** **Black ICE as black glass:** a dark, sharp body with a red light moving deep inside, instead of a red square with a cross. Its spiked shape says danger without the colour. Built as each theme's own black ICE (a saw, a pyramid, a black hole); its light is mint in Plague, red elsewhere.
+93. **DONE** **S** **Arming you can read:** the red light gathers and the spikes push out as it arms, then it stays still and open. Built in every theme; once armed it keeps moving instead of staying still.
 94. **S** **Its reach shows.** The edges it can burn from glow faint red, and brighter when your live line is one tile away.
-95. **M** **Burned:** the red runs back along your line to the entry point, tile by tile, and the grid goes dark behind it.
-96. **S** **Icebreakers as small shards of light** in the HUD; one flies to the tile when it is used.
+95. **IN PART** **M** **Burned:** the red runs back along your line to the entry point, tile by tile, and the grid goes dark behind it. Built: the black ICE strikes and the line's light dies before the game-over screen. Not built: the red running back along the line.
+96. **IN PART** **S** **Icebreakers as small shards of light** in the HUD; one flies to the tile when it is used. Built: small lit icebreakers in the HUD, in the theme's style. Not built: one flying to the tile.
 97. **S** **The icebreaker looks alive:** a small thing of many bright parts that eats into the ice (for 5, plot moment 3).
-98. **S** **Every ICE type has its own shape:** straight-edged locks, feathered frost, spiked black ICE, so they differ at a glance and without colour.
+98. **DONE** **S** **Every ICE type has its own shape:** straight-edged locks, feathered frost, spiked black ICE, so they differ at a glance and without colour. Built, as a rule for every theme (`README.md` 11.3).
 
 ### M. The poison and the HUD
-99. **M** **The clock as blood.** A soft vein or vial across the top that empties, with a darker stain spreading through it as the poison works, instead of a cyan bar.
-100. **S** **It beats.** A slow swell along the vein, faster as the time runs out.
+99. **IN PART** **M** **The clock as blood.** A soft vein or vial across the top that empties, with a darker stain spreading through it as the poison works, instead of a cyan bar. Built: the clock is a bar in the theme's own material (a lamp, fluid, a fuse of light). Not built: the spreading stain.
+100. **IN PART** **S** **It beats.** A slow swell along the vein, faster as the time runs out. Built: the bar pulses in the last 10 seconds, at one pace. Not built: the slow swell before that, and the quickening.
 101. **S** **The last 10 seconds close in.** The edges of the screen darken and pulse with the heartbeat, never over the grid's middle.
 102. **S** **Time gained pours in.** The clock fills up with a warm glow instead of jumping.
 103. **S** **Sick colours.** The glow of the whole grid turns a little green and dull as the clock gets low, and clears when you crack a core.
-104. **S** **One clear row.** Time large and easy to read, the grid's number small, icebreakers bigger than today.
+104. **IN PART** **S** **One clear row.** Time large and easy to read, the grid's number small, icebreakers bigger than today. Built: one framed row with the time, the grid's number and the icebreakers. The time is only a little larger than the number.
 105. **S** **What this grid holds:** small signs for its ICE types beside the grid's number.
-106. **S** **The whole title.** On a phone the top bar has no room for "ICEBREAKER" while playing: smaller letters, or the score without its "Best".
+106. **IN PART** **S** **The whole title.** On a phone the top bar has no room for "ICEBREAKER" while playing: smaller letters, or the score without its "Best". Built: smaller, closer letters on narrow phones. In Station it is still cut short at 360 px (`README.md` 11.7).
 107. **S** **Passing your best:** a soft gold shimmer over the score the moment you beat it.
 
 ### N. The grid card and the way to the next grid
@@ -215,11 +217,11 @@ Decided on 2026-12-27 (`README.md` section 11), first in a Q&A and then over thr
 114. **M** **A story that goes somewhere.** The card lines come in an order that slowly tells who your employer is (plot moment 4), instead of at random. New lines need the author's approval.
 
 ### O. Frame, menus and game over
-115. **M** **The frame redrawn soft:** dark glass with light inside its edge, instead of thin cyan lines and circuit corners.
+115. **DONE** **M** **The frame redrawn soft:** dark glass with light inside its edge, instead of thin cyan lines and circuit corners. Built as each theme's own frame (`README.md` section 5).
 116. **S** **The frame answers the grid:** a wave of light when a core cracks, a cold edge when creeping ICE comes, red while black ICE arms.
 117. **S** **The frame gathers frost** as the run goes deeper.
-118. **S** **Panels as frosted glass** with soft edges and the grid's glow behind them.
-119. **S** **Buttons with light in them** that press in, instead of flat cyan blocks.
+118. **IN PART** **S** **Panels as frosted glass** with soft edges and the grid's glow behind them. Built: panels in each theme's own material. Not built: the grid's glow showing through.
+119. **IN PART** **S** **Buttons with light in them** that press in, instead of flat cyan blocks. Built: buttons with light and depth in each theme's style. Not built: pressing in.
 120. **M** **Two different ends.** Out of time: the light drains from the grid and the panel is dull green. Burned: the panel is cracked black glass with red under it.
 121. **S** **The run's record at game over:** the cores as a row of small jewels, with the longest streak and the time played (the engine's hook, built for Spice Run).
 122. **S** **The best score as a lit jewel** that flashes when it is beaten.
@@ -228,10 +230,10 @@ Decided on 2026-12-27 (`README.md` section 11), first in a Q&A and then over thr
 ### P. Screen-wide effects
 124. **M** **Glow over the whole picture** (Phaser 4 effects). Checked on the phone first; glow painted into textures (69) may be enough.
 125. **S** **A held breath:** two or three frozen frames as the core cracks (none in tests or with reduced motion).
-126. **S** **A soft ring** that spreads through the tiles from the cracked core.
+126. **DONE** **S** **A soft ring** that spreads through the tiles from the cracked core. Built in every theme, as a ring or as a wave that runs from tile to tile.
 127. **S** **A small shake** when black ICE burns you (none with reduced motion).
 128. **S** **Colours splitting** for a moment as you are burned, and only then.
-129. **S** **Dust of light:** a few faint specks drifting over the grid, drawn towards your live line.
+129. **IN PART** **S** **Dust of light:** a few faint specks drifting over the grid, drawn towards your live line. Built only where a theme has it (dust in Biomech, spores in Hollow), and not drawn towards the line.
 130. **S** **A shadow at the edges** that keeps the eye on the grid.
 
 ## Sound
@@ -250,7 +252,7 @@ Sound effects only, no music.
 ## Technical
 
 ### R. Under the hood
-139. **M** **Tiles painted once.** Lines, tiles and ICE as textures instead of shapes drawn anew every frame. Glow, frost and soft edges need it, so it comes with the first visual group.
+139. **DONE** **M** **Tiles painted once.** Lines, tiles and ICE as textures instead of shapes drawn anew every frame. Glow, frost and soft edges need it, so it comes with the first visual group. Built 2026-12-27: each theme's pictures are made once and kept as textures (`README.md` 11.5).
 140. **M** **A solver in the tests** that plays by the real rules, including locks and icebreakers. It must come with 1, where a grid is no longer solvable simply because of how it was built.
 141. **M** **Better grids.** The generator throws away dull ones: black ICE far from every route, routes that hug the edge, a much shorter way than the one it built.
 142. **S** **Start at grid N,** a playtest setting as in Spice Run, so the author can try grid 8 without playing the first seven.
