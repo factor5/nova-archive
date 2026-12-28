@@ -330,6 +330,10 @@ export default [
      [
       "hollow",
       "Hollow"
+     ],
+     [
+      "station",
+      "Station"
      ]
     ],
     "default": "network"

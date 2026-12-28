@@ -3,6 +3,7 @@
    in cells.
      layer(depth)    pictures and soft light: begin(), put(), glow(), tube(), end(); what is not drawn again between them goes away
      bent(depth)     pictures whose middle and rim are turned by different amounts: begin(), put(), end()
+     plates(depth)   round pictures lying flat, seen from the side, the near or the far half of each: begin(), put(), end()
      strips(depth)   soft lines through points, such as an arc or a tube: begin(), draw(), end()
      veil(depth)     darkens what lies under it in rings round a point: draw()
      words(depth, …) a text
@@ -14,6 +15,7 @@ const colour = ([r, g, b]) => (r << 16) | (g << 8) | b;
 export const hot = (c, u) => c.map(v => Math.round(lerp(v, 255, u)));   // a colour on its way to white
 const MOST_SPARKS = 260;
 const RINGS_ROUND = 32;   // corners round a veil: too many to see, as its edges are soft
+const HALF_ROUND = 24;   // corners along half of a plate's rim, an even number
 const BENDS = 16;   // squares along a side of a bent picture: enough for a smooth curve
 let brushes = 0;
 
@@ -167,6 +169,34 @@ export function createBrush(Phaser, scene) {
     };
   }
 
+  /* A round picture turned about its own middle, then squashed and tilted: an image can only be turned last. */
+  function plates(depth) {
+    const pool = pooled(() => {
+      const mesh = scene.add.mesh2d(0, 0, '__WHITE', [], []).setDepth(depth), I = [];
+      for (let k = 1; k < HALF_ROUND; k += 2) I.push(k, 0, k + 1, 0, 0, k + 1, k + 2, 0);   // Phaser draws triangles in pairs that share a side
+      mesh.indicesOrdered = I;
+      return mesh.setUseOrderedIndices(true);
+    });
+    return {
+      begin: pool.begin, end: pool.end,
+      /* near: the half towards you (the lower one) or the other. spin: how far it is turned about its middle, tilt: how far its longer
+         side leans, in radians. flat: its height for its width, 0 to 1. Nothing of the picture outside its largest circle shows. */
+      put(name, x, y, near, {spin = 0, tilt = 0, flat = 1, scale = 1, a = 1, add = false} = {}) {
+        if (a <= .003) return;
+        const f = frame(name), mesh = pool.next();
+        if (mesh.shows !== f) { mesh.setTexture(own + f.sheet, name); mesh.shows = f; }
+        const {u0, u1, v0, v1} = mesh.frame, V = mesh.vertices, R = f.cw * cs * scale / 2, c = Math.cos(tilt), s = Math.sin(tilt);
+        let v = 0;
+        V[v++] = x; V[v++] = y; V[v++] = (u0 + u1) / 2; V[v++] = (v0 + v1) / 2;
+        for (let k = 0; k <= HALF_ROUND; k++) {
+          const way = (near ? 0 : Math.PI) + k / HALF_ROUND * Math.PI, p = Math.cos(way) * R, q = Math.sin(way) * R * flat;
+          V[v++] = x + p * c - q * s; V[v++] = y + p * s + q * c; V[v++] = lerp(u0, u1, .5 + .5 * Math.cos(way - spin)); V[v++] = lerp(v0, v1, .5 + .5 * Math.sin(way - spin));
+        }
+        mesh.setAlpha(Math.min(1, a)).setBlendMode(add ? ADD : NORMAL).setVisible(true);
+      },
+    };
+  }
+
   function strips(depth) {
     const pool = pooled(() => scene.add.mesh2d(0, 0, '__WHITE', [], []).setDepth(depth));
     return {
@@ -248,5 +278,5 @@ export function createBrush(Phaser, scene) {
       }
     },
   };
-  return {use, layer, bent, strips, veil, words, sparks, destroy() { for (const key of known) scene.textures.remove(own + key); known.clear(); }};
+  return {use, layer, bent, plates, strips, veil, words, sparks, destroy() { for (const key of known) scene.textures.remove(own + key); known.clear(); }};
 }

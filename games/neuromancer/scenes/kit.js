@@ -24,6 +24,12 @@ export function noise(x, y, s) {
   const a = hash(i, j, s), b = hash(i + 1, j, s), c = hash(i, j + 1, s), d = hash(i + 1, j + 1, s);
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
+/* The same in octaves, each twice as fine and half as strong: clouds, coasts, gas. */
+export function cloud(x, y, s, octaves = 5) {
+  let v = 0;
+  for (let i = 0, a = .5; i < octaves; i++, a /= 2) { v += a * noise(x, y, s + i); x = x * 2.03 + 7.1; y = y * 2.03 + 3.7; }
+  return v;
+}
 
 /* Signed distances, negative inside: a rounded box, a hexagon, and the plain distance to a line from (ax, ay) to (bx, by). smin joins two
    into one soft shape, k wide where they meet. And the height of a part with a slanted edge: 0 outside, top once w in; swell: the same

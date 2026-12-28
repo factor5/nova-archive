@@ -24,7 +24,8 @@
         ["synapse", "Synapse"],
         ["coolant", "Coolant"],
         ["plague", "Plague"],
-        ["hollow", "Hollow"]
+        ["hollow", "Hollow"],
+        ["station", "Station"]
       ],
       "default": "network"
     }
