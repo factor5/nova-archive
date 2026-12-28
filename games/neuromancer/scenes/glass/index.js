@@ -68,7 +68,7 @@ function scene(brush) {
   const words = {clock: text(17), number: text(14), arming: text(15, 600)};
   const look = t => t.kind + (t.look < .5 ? ':blades' : ':lens');
   let grid = null, came = [], locked = [];   // when the light came to each rotor, and when each last locked: see begin()
-  let spin = 0, sweep = 0;                   // how far the pyramids and the beacon have turned
+  let spin = 0, sweep = 0, current = 0;      // how far the pyramids and the beacon have turned, and the current has run along the line
 
   /* A rotor, at rest or on its way round. The light on its glass never turns with it. */
   function rotor(layer, t, x, y, scale = 1) {
@@ -93,7 +93,7 @@ function scene(brush) {
         if (y < H + 20) ground.stretch('across', cx, y, W * 1.5, high, {a: Math.min(1, fades(z) * Math.min(1, (thick / 1.1) ** .5) * (.85 + .8 * blaze)) * sstep(13.4, 11, z), add: true, col: hot(air, .4)});
       }
       if (!still) for (let k = 0; k < 9; k++) {   // light runs away down the others
-        const p = frac(t * (.05 + .05 * hash(k, 1, 5)) + hash(k, 2, 5)), z = .7 + 9 * p * p, lane = Math.round((hash(k, 3, 5 + Math.floor(t * .07 + k)) - .5) * 9), x = cx + F * lane * LANE / z, y = horizon + F / z, a = Math.sin(p * Math.PI);
+        const run = t * (.05 + .05 * hash(k, 1, 5)) + hash(k, 2, 5), p = frac(run), z = .7 + 9 * p * p, lane = Math.round((hash(k, 3, 5 + Math.floor(run)) - .5) * 9), x = cx + F * lane * LANE / z, y = horizon + F / z, a = Math.sin(p * Math.PI);
         ground.glow(x, y, 30 / z + 3, air, .55 * a, 12 / z + 2); ground.glow(x, y, 7 / z + 1.2, [215, 240, 255], .8 * a, 4 / z + 1);
       }
       ground.glow(cx, horizon, W * .9, air, .3 * blaze ** 2, H * .16);
@@ -132,7 +132,7 @@ function scene(brush) {
       const dying = sinceStrike === null ? 1 : still ? 0 : clamp(1 - sinceStrike / 1.1) * (hash(Math.floor(now * 22), 1, 1) > .4 ? 1 : .2), surge = still ? 0 : clamp(1 - sinceCrack / 1.3);
       lit.begin(); prism.begin(); haze.begin(); tower.begin(); ice.begin(); ring.begin(); sunk.begin();
       if (!still) shafts(v);
-      lamps(v, dying, surge); gate(v, dying); line(v, dying, surge); locks(v); beacon(v, dt, dying, surge); pyramids(v, dt); cages(v); turning(v); wave(v);
+      lamps(v, dt, dying, surge); gate(v, dying); line(v, dying, surge); locks(v); beacon(v, dt, dying, surge); pyramids(v, dt); cages(v); turning(v); wave(v);
       lit.end(); prism.end(); haze.end(); tower.end(); ice.end(); ring.end(); sunk.end();
       sparks.begin(); brush.sparks.draw(sparks, dt); sparks.end();
     },
@@ -185,14 +185,15 @@ function scene(brush) {
     }
   }
   /* The live rotors: lit glass, and an amber ring lamp that beats as the current passes. */
-  function lamps({tiles, light, X, Y, now, still}, dying, surge) {
+  function lamps({tiles, light, X, Y, now, still}, dt, dying, surge) {
+    current += dt * (4 + 7 * surge);
     const order = new Map();
     for (const [i, o] of light) order.set(i, o.parent >= 0 ? order.get(o.parent) + 1 : 0);
     tiles.forEach((t, i) => {
       if (t.lit < .05) came[i] = now;
       if (t.lit <= 0 || !t.kind || t.busy) return;
       const rot = facing(t), a = t.lit * dying, gap = surge > 0 ? 3 : 7, flash = still ? 0 : Math.exp(-(now - came[i]) * 5) * t.lit;
-      const beat = still ? .4 : Math.max(0, 1 - frac((now * (4 + 7 * surge) - (order.get(i) || 0)) / gap) * gap / 2.2) ** 2;
+      const beat = still ? .4 : Math.max(0, 1 - frac((current - (order.get(i) || 0)) / gap) * gap / 2.2) ** 2;
       lit.put('lamp:' + look(t), X(i), Y(i), {rot, a: a * (.8 + .2 * beat), add: true}); lit.put('spill:' + t.kind, X(i), Y(i), {rot, a: a * (.4 + .1 * beat + .2 * surge), add: true});
       lit.put('ringLive', X(i), Y(i), {a: a * clamp(.22 + .45 * beat + .6 * flash + .3 * surge), add: true});
     });
@@ -227,7 +228,7 @@ function scene(brush) {
     tiles.forEach((t, i) => {
       const u = (now - locked[i]) / .42;
       if (!t.kind || t.busy || u >= 1) return;
-      tower.put('ring', X(i), Y(i), {a: (1 - u) ** 1.5, add: true}); tower.put('ring', X(i), Y(i), {a: .5 * (1 - u) ** 2, scale: 1 + .22 * u, add: true});
+      tower.put('ringLit', X(i), Y(i), {a: (1 - u) ** 1.5, add: true}); tower.put('ringLit', X(i), Y(i), {a: .5 * (1 - u) ** 2, scale: 1 + .22 * u, add: true});
     });
   }
   /* The core: a lens whose beams turn, pale cyan while it waits, amber once the line arrives; as it cracks they sweep over the slab. */
@@ -287,7 +288,7 @@ function scene(brush) {
     tiles.forEach((t, i) => {
       if (!t.busy) return;
       const x = X(i), y = Y(i), h = sstep(0, 1, t.lift);
-      sunk.put('ring', x, y, {a: .75 * h, add: true}); rotor(sunk, t, x, y, 1 - .085 * h); sunk.put('deep', x, y, {a: .75 * h});
+      sunk.put('ringLit', x, y, {a: .75 * h, add: true}); rotor(sunk, t, x, y, 1 - .085 * h); sunk.put('deep', x, y, {a: .75 * h});
       sunk.put('comets', x, y, {rot: facing(t) * 2, a: h, add: true}); latches(sunk, x, y, cs, h);
     });
   }
@@ -296,7 +297,7 @@ function scene(brush) {
     if (still || sinceCrack > 1.5) return;
     tiles.forEach((t, i) => {
       const u = sinceCrack / .75 - Math.hypot(X(i) - x0 - (n + BEACON) * cs, Y(i) - core.y) / cs / (n + 1);
-      if (t.kind && !light.has(i) && u > 0 && u < .6) sunk.put('ring', X(i), Y(i), {a: Math.sin(u / .6 * Math.PI), scale: 1.02, add: true});
+      if (t.kind && !light.has(i) && u > 0 && u < .6) sunk.put('ringLit', X(i), Y(i), {a: Math.sin(u / .6 * Math.PI), scale: 1.02, add: true});
     });
   }
 }

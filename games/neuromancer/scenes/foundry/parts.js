@@ -1,7 +1,7 @@
 /* Foundry's parts, as height maps for the kit (scenes/kit.js, makeMap): heavy steel plates with worn yellow paint in one machined case,
    copper bars on ceramic feet, clamps, a generator and a reactor. Each fills in one point (x, y) of a part, lengths in cells; an edge
    is smoothed over one point of the map, so a part is made for one RES. Then the pictures made from them, a few a step (PARTS). */
-import {TAU, clamp, col, frac, lamplight, makeMap, noise, paint, quarters, rise, sdBox, sdHex, shade, sstep, stencil, wireD} from '../kit.js';
+import {TAU, clamp, col, coverAt, frac, lamplight, makeMap, noise, paint, quarters, rise, sdBox, sdHex, shade, sstep, stencil, wireD} from '../kit.js';
 import {brushPictures} from '../brush.js';
 
 export const RES = 200;    // points a cell the parts are made at
@@ -33,7 +33,7 @@ function bolt(o, x, y, cx, cy, r, base, turn = 0) {
 }
 /* The outline of a plate and of a saw's bed: a square with its corners cut. */
 const plateEdge = (x, y) => Math.max(sdBox(x, y, .47, .47, .02), (Math.abs(x) + Math.abs(y) - .805) * .707);
-const cover = (o, e, res = RES) => { o.a = .5 - e * res; return o.a > 0; };
+const cover = coverAt(RES);
 
 /* ---- a plate: painted steel, its line in an insulated trench ---- */
 const FEET = {I: [[0, -.25, 0], [0, .25, 0]], L: [[0, -.37, 0], [.37, 0, 1], [.088, -.088, 2]], T: [[0, -.31, 0], [0, .31, 0], [.31, 0, 1]]};

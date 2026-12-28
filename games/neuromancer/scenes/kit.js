@@ -7,6 +7,7 @@ export const TAU = Math.PI * 2;
 export const frac = v => (v % 1 + 1) % 1;   // the part after the point, also below 0
 export const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 export const lerp = (a, b, t) => a + (b - a) * t;
+export const soft = (d, w) => Math.exp(-((d / w) ** 2));   // a soft line w wide, d from its middle
 export const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
 /* A steady random number, 0..1, for three whole numbers; and smooth noise from it. */
@@ -49,6 +50,11 @@ export const canvasOf = (w, h) => {
 };
 /* For a map's point: its colour, how metallic and how rough. */
 export const col = (o, r, g, b, metal, rough) => { o.r = r; o.g = g; o.b = b; o.m = metal; o.ro = rough; };
+
+/* Light of its own, c in bytes, k strong. And how much of a point a part covers, its edge e away (below 0 inside), in a map of res points
+   a cell: returns whether it does at all. A theme has its own cover, for the res of its parts. */
+export const lampOn = (o, c, k = 1) => { o.er = c[0] / 255 * k; o.eg = c[1] / 255 * k; o.eb = c[2] / 255 * k; };
+export const coverAt = usual => (o, e, res = usual) => { o.a = .5 - e * res; return o.a > 0; };
 
 const POINTS = 6000;   // how many points are worked out before a generator yields
 const rows = W => Math.max(1, Math.round(POINTS / W));
@@ -203,6 +209,15 @@ export function stencil(w, h, draw, res = 260) {
   draw(x);
   const d = x.getImageData(0, 0, c.width, c.height).data;
   return (px, py) => { const i = Math.floor((px + w / 2) * res), j = Math.floor((py + h / 2) * res); return i < 0 || j < 0 || i >= c.width || j >= c.height ? 0 : d[(j * c.width + i) * 4 + 3] / 255; };
+}
+
+/* A copy of canvas p in another hue, a CSS colour laid on by `much`; what p leaves clear stays clear. */
+export function tint(p, colour, much) {
+  const c = canvasOf(p.width, p.height), x = c.getContext('2d');
+  x.drawImage(p, 0, 0);
+  x.globalCompositeOperation = 'color'; x.globalAlpha = much; x.fillStyle = colour; x.fillRect(0, 0, c.width, c.height);
+  x.globalCompositeOperation = 'destination-in'; x.globalAlpha = 1; x.drawImage(p, 0, 0);
+  return c;
 }
 
 /* A picture's canvas drawn at x, y of g as w x h points, shrunk in halves first so that fine detail stays clean. */

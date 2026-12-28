@@ -2,7 +2,7 @@
    the glass, prisms in channels with cut corners, latches, a ring of light, a lens beacon, a black pyramid, a cage of hard light. Each
    fills in one point (x, y) of a part, lengths in cells; an edge is smoothed over one point of the map, so a part is made for one RES.
    Then the pictures made from them, a few a step (PARTS). A colour under .03 is what reads as black glass; brighter, it is grey steel. */
-import {TAU, clamp, col, frac, hash, lamplight, lerp, makeMap, noise, paint, quarters, rise, sdBox, shade, sstep} from '../kit.js';
+import {TAU, clamp, col, coverAt, frac, lamplight, lampOn, lerp, makeMap, noise, paint, quarters, rise, sdBox, shade, soft, sstep} from '../kit.js';
 import {brushPictures} from '../brush.js';
 
 export const RES = 200;      // points a cell the parts are made at
@@ -24,10 +24,8 @@ export function env(rx, ry, ro, out) {
 /* ---- materials and shapes ---- */
 const black = (o, l = .05, ro = .16) => col(o, l * .36, l * .42, l * .48, 1, ro);
 const chrome = (o, l = .24, ro = .22) => col(o, l * .62, l * .68, l * .74, 1, ro);
-const lampOn = (o, c, k = 1) => { o.er = c[0] / 255 * k; o.eg = c[1] / 255 * k; o.eb = c[2] / 255 * k; };
-const cover = (o, e, res = RES) => { o.a = .5 - e * res; return o.a > 0; };
+const cover = coverAt(RES);
 const turn = (x, y) => Math.atan2(y, x) / TAU;   // where round the middle a point lies, in whole turns
-const line = (d, w) => Math.exp(-((d / w) ** 2));   // a soft line w wide, d from its middle
 const octagon = (x, y, a, c = Math.SQRT1_2) => Math.max(Math.abs(x), Math.abs(y), (Math.abs(x) + Math.abs(y)) * c) - a;
 /* A box hw x hh with its corners cut off by c. */
 const cutBox = (x, y, hw, hh, c) => Math.max(Math.abs(x) - hw, Math.abs(y) - hh, (Math.abs(x) + Math.abs(y) - hw - hh + c) * Math.SQRT1_2);
@@ -113,18 +111,18 @@ function bridge(x, y, o) {
 /* The studio's light on a rotor's glass, which stays where it is while the rotor turns under it. */
 function gloss(x, y) {
   const r = Math.hypot(x, y), window = sstep(0, .03, Math.hypot(x - .16, y - .5) - .53) * (.1 + .3 * clamp((-y - x * .35 + .02) * 1.9));
-  const rim = .3 * line(r - .355, .012) * clamp((-x - y) * 1.6), low = .16 * line(r - .345, .02) * clamp((x + y) * 1.7 - .3);
+  const rim = .3 * soft(r - .355, .012) * clamp((-x - y) * 1.6), low = .16 * soft(r - .345, .02) * clamp((x + y) * 1.7 - .3);
   return [185 - 450 * low, 232, 250, sstep(.372, .355, r) * (window + rim + low)];
 }
 /* The socket's ring lamp, lit: a soft ring of light. */
-const ringLamp = c => (x, y) => {
+const ringOf = c => (x, y) => {
   const d = Math.hypot(x, y) - .444, far = Math.abs(d);
-  return [...c.map(v => lerp(v, 255, .35 * line(d, .009))), .8 * line(d, .011) + .4 * Math.exp(-far / .035) * sstep(.155, .05, far)];
+  return [...c.map(v => lerp(v, 255, .35 * soft(d, .009))), .8 * soft(d, .011) + .4 * Math.exp(-far / .035) * sstep(.155, .05, far)];
 };
 /* Two lights, half a turn apart, that race round the socket, each with its tail behind it. */
 function comets(x, y) {
   const d = Math.hypot(x, y) - .444, t = frac(-2 * turn(x, y));
-  return [200, 246, 255, 2 * (1 - t) ** 3 * sstep(0, .04, t) * (line(d, .013) + .4 * Math.exp(-Math.abs(d) / .04) * sstep(.155, .05, Math.abs(d)))];
+  return [200, 246, 255, 2 * (1 - t) ** 3 * sstep(0, .04, t) * (soft(d, .013) + .4 * Math.exp(-Math.abs(d) / .04) * sstep(.155, .05, Math.abs(d)))];
 }
 
 /* ---- black ICE: a pyramid of two glass tiers with a hot tip, over its pit ---- */
@@ -144,8 +142,8 @@ function pyramidAt(face) {
     const upper = m < .17;   // the upper tier overhangs a lit gap
     o.h = upper ? .2 + 1.15 * (.17 - m) : .05 + .62 * (.285 - m); col(o, .04, .034, .038, 1, .16);
     if (m > .17 && m < .188) { o.h = .06; col(o, .02, 0, 0, 0, .4); }
-    const w = Math.abs(p - q), ridge = line(w, .009) + .08 * Math.exp(-w / .03), gap = line(m - .179, .012) + .12 * Math.exp(-Math.abs(m - .179) / .025), tip = line(m, .035);
-    const edge = Math.max(ridge * (upper ? .8 : .5), .55 * line(e, .012), gap * .5);
+    const w = Math.abs(p - q), ridge = soft(w, .009) + .08 * Math.exp(-w / .03), gap = soft(m - .179, .012) + .12 * Math.exp(-Math.abs(m - .179) / .025), tip = soft(m, .035);
+    const edge = Math.max(ridge * (upper ? .8 : .5), .55 * soft(e, .012), gap * .5);
     // one facet at a time takes the studio's light
     const fu = p > q ? Math.sign(u) : 0, fv = p > q ? 0 : Math.sign(v), facing = Math.max(0, -.62 * (fu * c - fv * s) - .78 * (fu * s + fv * c)) ** 3;
     const shine = facing * (.3 + .7 * clamp(upper ? m / .17 : (m - .19) / .1)) * .16;
@@ -165,7 +163,7 @@ function cage(x, y, hot = 0) {
   const {way, out, edge} = sideOf(x, y), lid = out < LID;
   if (out > OUTER + .05) return [0, 0, 0, 0];
   const lit = lid ? .55 + .6 * clamp(-x - y) : .5 + .5 * Math.cos(way + Math.PI * .72), deep = lid ? .4 : clamp((out - LID) / (OUTER - LID));
-  const bar = Math.max(line(out - OUTER, .022), .85 * line(out - LID, .021), lid ? 0 : .8 * line(edge, .02) * sstep(OUTER + .02, OUTER, out));
+  const bar = Math.max(soft(out - OUTER, .022), .85 * soft(out - LID, .021), lid ? 0 : .8 * soft(edge, .02) * sstep(OUTER + .02, OUTER, out));
   const halo = Math.max(Math.exp(-Math.abs(out - OUTER) / .035), .7 * Math.exp(-Math.abs(out - LID) / .03), lid || out > OUTER ? 0 : .7 * Math.exp(-edge / .03));
   const body = out < OUTER ? .04 + .46 * lit * lit * (.2 + .8 * deep) : 0, l = clamp(bar * (.55 + .6 * lit) + hot);
   return [lerp(70, 226, l), lerp(178, 250, l), lerp(222, 255, l), Math.min(.94, bar * (.26 + .4 * lit) + halo * .24 + body) * sstep(OUTER + .05, OUTER + .015, out)];
@@ -189,8 +187,8 @@ function gate(x, y, o) {
   if (x > .19) channel(o, ay, .17);
 }
 const gateRing = (x, y) => {
-  const d = Math.hypot(x, y) - .17, k = line(d, .012), far = Math.abs(d);
-  return [255, lerp(138, 236, k), lerp(18, 180, k), Math.min(1, line(d, .02) + .32 * Math.exp(-far / .045) * sstep(.17, .08, far))];
+  const d = Math.hypot(x, y) - .17, k = soft(d, .012), far = Math.abs(d);
+  return [255, lerp(138, 236, k), lerp(18, 180, k), Math.min(1, soft(d, .02) + .32 * Math.exp(-far / .045) * sstep(.17, .08, far))];
 };
 /* A lens tower on the right, its channel to the left. */
 function beacon(x, y, o) {
@@ -207,7 +205,7 @@ function beacon(x, y, o) {
 /* Its two beams, 6 cells across. */
 const beams = c => (x, y) => {
   const r = Math.hypot(x, y) / 3, t = Math.abs(Math.atan2(y, x));
-  return [...c, (line(t, .2) + line(Math.PI - t, .2)) * clamp(1 - r) ** 2.2 * sstep(0, .03, r)];
+  return [...c, (soft(t, .2) + soft(Math.PI - t, .2)) * clamp(1 - r) ** 2.2 * sstep(0, .03, r)];
 };
 
 /* ---- the case round the grid, and the gauge above it ---- */
@@ -227,7 +225,7 @@ export function caseOf(n, res) {
     function plate(above, v) {
       const long = above ? Math.min(1.7, g * .7) : g - .35, s = cutBox(x, v, long, above ? .13 : .05, above ? .07 : .03);
       if (s < .02) { o.h += .012; chrome(o, .16, .2); }
-      if (s < 0) { o.h = .16 - .06 * clamp(-s / .025); black(o, .025, .12); if (!above) lampOn(o, CYAN, .42 * line(v, .017) * sstep(0, -.12, s) * (.35 + .65 * line(x, g * .55))); }
+      if (s < 0) { o.h = .16 - .06 * clamp(-s / .025); black(o, .025, .12); if (!above) lampOn(o, CYAN, .42 * soft(v, .017) * sstep(0, -.12, s) * (.35 + .65 * soft(x, g * .55))); }
       if (above && ax > long + .15 && ax < g + .1 && Math.abs(v) < .07 && frac((ax - long) / .085) < .55) { o.h -= .04; black(o, .02, .4); }
     }
     function fins(w) {
@@ -236,7 +234,7 @@ export function caseOf(n, res) {
       o.h = .035 + .085 * t; black(o, .1, .16);
       if (t < .12) { o.h = .02; black(o, .01, .6); }
       if (u < .075) { o.h = .12 - .07 * clamp((.06 - u) / .012); chrome(o, .15, .2); }
-      if (u < .05) { col(o, .02, .09, .11, 0, .2); lampOn(o, CYAN, .34 * line(u, .022) * (.45 + .55 * noise(y * 1.7 + 30, x > 0 ? 3 : 9, 4))); }
+      if (u < .05) { col(o, .02, .09, .11, 0, .2); lampOn(o, CYAN, .34 * soft(u, .022) * (.45 + .55 * noise(y * 1.7 + 30, x > 0 ? 3 : 9, 4))); }
       if (f < .05) { o.h = .14 + rise(f - .05, .014, .024); chrome(o, .12, .2); }
     }
   };
@@ -254,7 +252,7 @@ export function gaugeOf(w, h, res) {
 }
 /* The lamp of an icebreaker held: an eight-sided ring with a light in it. */
 const pick = (x, y) => {
-  const e = octagon(x, y, .13), l = line(e, .022);
+  const e = octagon(x, y, .13), l = soft(e, .022);
   return [lerp(80, 220, l), lerp(205, 248, l), 255, Math.min(1, l * .95 + .3 * Math.exp(-Math.abs(e) / .04) * sstep(.12, .05, e) + .75 * sstep(.012, -.012, octagon(x, y, .05)))];
 };
 
@@ -277,10 +275,10 @@ export const PARTS = [
     },
   ]),
   function* (pics) { pics.socket = yield* shade(yield* map(1.03, 1.03, socket, .2), env); },
-  function* (pics) { yield* quarters(pics, 'bridge', yield* map(.26, .26, bridge, .2), env); },
+  function* (pics) { const m = yield* map(.26, .26, bridge, .2); for (const q of [0, 1]) pics[`bridge:${q}`] = yield* shade(m, env, {q}); },
   function* (pics) { for (let k = 0; k < 4; k++) pics[`latch:${k}`] = yield* shade(yield* map(.2, .2, latchOf(k), .1), env); },
   function* (pics) { pics.gloss = yield* paint(RES, .9, .9, gloss); },
-  function* (pics) { pics.ring = yield* paint(RES, 1.2, 1.2, ringLamp(CYAN)); pics.ringLive = yield* paint(RES, 1.2, 1.2, ringLamp(AMBER)); },
+  function* (pics) { pics.ringLit = yield* paint(RES, 1.2, 1.2, ringOf(CYAN)); pics.ringLive = yield* paint(RES, 1.2, 1.2, ringOf(AMBER)); },
   function* (pics) { pics.comets = yield* paint(RES, 1.2, 1.2, comets); },
   function* (pics) {   // the dark over a rotor sunk into the slab, and round one at rest
     pics.deep = yield* paint(RES, .94, .94, (x, y) => [0, 2, 4, sstep(.462, .452, Math.hypot(x, y)) * (.3 + .7 * sstep(.3, .47, Math.hypot(x - .05, y - .07)))]);
@@ -300,6 +298,6 @@ export const PARTS = [
   function* (pics) { pics.beams = yield* paint(60, 6, 6, beams(CYAN)); pics.beamsLive = yield* paint(60, 6, 6, beams([255, 176, 70])); },
   function* (pics) {
     pics.pick = yield* paint(RES, .5, .5, pick);
-    pics.fuse = yield* paint(64, 4, 1, (x, y) => [255, 255, 255, (.13 + .87 * (x / 4 + .5)) * clamp(.95 * line(y, .16) + .5 * sstep(1, 0, Math.abs(y) * 2))]);   // the clock's light, brightest at its end
+    pics.fuse = yield* paint(64, 4, 1, (x, y) => [255, 255, 255, (.13 + .87 * (x / 4 + .5)) * clamp(.95 * soft(y, .16) + .5 * sstep(1, 0, Math.abs(y) * 2))]);   // the clock's light, brightest at its end
   },
 ];
