@@ -1,7 +1,7 @@
 /* Icebreaker (Neuromancer): decorative frame. Loaded by the game shell only when this game opens (meta.frame).
-   In the run's theme (README 11.2), which game.js names in data-look. First what every theme shares, dressed as Foundry, the first one built: dark
-   painted steel, a hazard stripe under the top bar, round bolts on the corners, amber words in narrow letters. A theme's own part, at
-   the end, sets the --f- colours anew and changes the ornaments. All ornaments are drawn here in CSS, no image files. */
+   In the run's theme (README 11.2), which game.js names in data-look. First what every theme shares, dressed as Foundry, the first one built:
+   dark painted steel, a hazard stripe under the top bar, round bolts on the corners, amber words in narrow letters. A theme's own part,
+   at the end, sets the --f- colours anew and changes the ornaments. All ornaments are drawn here in CSS, no image files. */
 .game-neuromancer{
   --f-ink:#07090b; --f-text:#e6edf3; --f-mute:#a3b0bb; --f-accent:#ffc766; --f-frost:#cfe8ff; --f-warn:#ff7a6a;
   --f-font:"Roboto Condensed","Arial Narrow",sans-serif-condensed,sans-serif;

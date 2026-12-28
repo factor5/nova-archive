@@ -49,7 +49,7 @@ A proposal only; the author picks.
 | G (51 to 57), touch and keys | 57 not recommended; the rest not picked yet |
 | H (58 to 60), room on the screen | 60 not recommended; the rest not picked yet |
 | **Visual** | |
-| I (61 to 68), the look's direction | Decided 2026-12-27 (`README.md` section 11): 61 picked as themes and a setting (nine prototypes, eight built; two more, Network and Station, approved as prototypes 2026-12-28), with 65 and 66; 144 and 146 postponed; 62 to 64 dropped; 67 and 68 not recommended |
+| I (61 to 68), the look's direction | Decided 2026-12-27 (`README.md` section 11): 61 picked as themes and a setting (nine prototypes, eight built; two more added 2026-12-28: Network, built, and Station, approved as a prototype), with 65 and 66; 144 and 146 postponed; 62 to 64 dropped; 67 and 68 not recommended |
 | J (69 to 79), lines and tiles | Not picked yet |
 | K (80 to 86), entry point and core | Not picked yet |
 | L (87 to 98), ICE and icebreakers | Not picked yet |

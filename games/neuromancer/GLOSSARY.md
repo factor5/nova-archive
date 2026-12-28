@@ -43,7 +43,7 @@ _Avoid_: Live for **black ICE** (say **armed**)
 ### The look
 
 **Theme**:
-How the whole game looks: its tiles, line, **ICE**, background, frame and effects. It never changes the rules. The first is Foundry.
+How the whole game looks: its tiles, line, **ICE**, background, frame and effects. It never changes the rules. The first built was Foundry; the default is Network.
 _Avoid_: Skin, style
 
 ### ICE
