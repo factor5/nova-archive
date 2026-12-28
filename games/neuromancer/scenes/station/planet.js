@@ -4,17 +4,19 @@
 import {canvasOf, clamp, cloud, hash, lerp, noise, soft, sstep, tint, toByte} from '../kit.js';
 import {WARM} from './parts.js';
 
-const MARGIN = 110, OVER = 20;      // how much more ground there is at each side, to turn into view, and above its rim
-const MOST = 2040;                  // points across the largest picture: a texture any phone takes
+const OVER = 20;       // how much higher the ground's picture is than its rim
+const SWING = .055;    // how far the ground turns to each side, in radians
+const MOST = 2040;     // points across and down in a picture, at most: each pair or single one is a sheet of its own (index.js), so a texture any phone takes
 
 /* Where everything stands in a play area of W x H: the planet's middle and radius, the sun on its rim, the station. */
 let known = null;
 export function skyOf(W, H) {
   if (known && known.W === W && known.H === H) return known;
   const wide = W > H * 1.2, R = 1.25 * Math.max(H, W * .8), top = H * (wide ? .42 : .245), cx = W * .46, cy = top + R, sunAt = Math.asin(clamp((W * .85 - cx) / R));
+  const margin = SWING * R + 6, deeper = SWING * W + 6;   // what turns into view at the sides and at the bottom
   known = {
     W, H, R, top, cx, cy, sunAt, sun: {x: cx + Math.sin(sunAt) * R, y: cy - Math.cos(sunAt) * R},
-    ground: {w: W + 2 * MARGIN, h: H - top + OVER + 10, x: W / 2, y: (top + H + 10 - OVER) / 2},   // the ground's picture and its middle
+    margin, ground: {w: W + 2 * margin, h: H - top + OVER + deeper, x: W / 2, y: (top + H + deeper - OVER) / 2},   // the ground's picture and its middle
     base: wide ? {x: W * .16, y: H * .4, u: Math.min(W * .125, H * .3)} : {x: W * .45, y: H * .178, u: Math.min(W * .33, H * .14)},   // the station, u pixels to its unit
   };
   return known;
@@ -39,8 +41,8 @@ function spot(g, x, y, rx, ry, [r, gr, b], a) {
 }
 
 /* The ground, day and clouds, brighter towards its rim. */
-const groundOf = ({cx, cy, R, top}) => (px, py) => {
-  const X = px - MARGIN - cx, Y = cy - (top - OVER + py), r = Math.hypot(X, Y) / R;
+const groundOf = ({cx, cy, R, top, margin}) => (px, py) => {
+  const X = px - margin - cx, Y = cy - (top - OVER + py), r = Math.hypot(X, Y) / R;
   if (r > 1.002) return null;
   const f = Math.atan2(X, Y) * 7, th = Math.acos(Math.min(1, r)) * 5.4, wx = cloud(f * 1.4, th * 1.4, 71, 3) - .5, wy = cloud(f * 1.4 + 9, th * 1.4 + 4, 74, 3) - .5;
   const land = sstep(.5, .54, cloud(f * 1.15 + 3 + wx * .7, th * 1.15 + 1.3 + wy * .7, 77)), dry = noise(f * 5, th * 5, 96), rim = clamp((r - .8) / .2), day = .32 + .68 * rim;
@@ -63,10 +65,10 @@ const nightOf = (sky, air) => (x, y) => {
   return [0, 2 * k, 10 * k, all];
 };
 
-/* Everything that depends only on the play area's shape: {sky, land, towns, air, night}, canvases. k: points a pixel for the sky. */
+/* Everything that depends only on the play area's shape: {sky, land, towns, air, night}, canvases. */
 export function* skyPictures(W, H) {
-  const at = skyOf(W, H), {top, cx, cy, R, ground} = at, most = Math.min(1, MOST / 2 / Math.max(W, H)), fine = 2 * most, air = airOf(at);
-  const land = yield* filled(ground.w, ground.h, Math.min(1, MOST / ground.w), groundOf(at));
+  const at = skyOf(W, H), {top, cx, cy, R, ground, margin} = at, most = Math.min(1, MOST / 2 / Math.max(W, H)), fine = 2 * most, air = airOf(at);
+  const land = yield* filled(ground.w, ground.h, Math.min(1, MOST / Math.max(ground.w, ground.h)), groundOf(at));
   const pictures = {land, air: yield* filled(W, H, 1.5 * most, air), night: yield* filled(W, H, 1.5 * most, nightOf(at, air)), towns: canvasOf(land.width, land.height), sky: canvasOf(W * fine, H * fine)};
 
   const s = pictures.sky.getContext('2d'), dusk = s.createLinearGradient(0, 0, 0, top + 40);
@@ -84,18 +86,23 @@ export function* skyPictures(W, H) {
   t.scale(land.width / ground.w, land.width / ground.w); t.globalCompositeOperation = 'lighter';
   for (let k = 0; k < 420; k++) {   // lights of towns, eight to a town, on the night side
     const f = -.42 + .84 * hash(k >> 3, 1, 105) + (hash(k, 2, 105) - .5) * .05, r = R - 40 - H * .8 * hash(k >> 3, 3, 105) - (hash(k, 4, 105) - .5) * 26, x = cx + Math.sin(f) * r, y = cy - Math.cos(f) * r, size = 1.7 * (.7 + 1.1 * hash(k, 5, 105) ** 3);
-    spot(t, x + MARGIN, y - top + OVER, size, size, WARM, .55 * sstep(W * .9, W * .2, x) * sstep(20, 90, R - r));
+    spot(t, x + margin, y - top + OVER, size, size, WARM, .55 * sstep(W * .9, W * .2, x) * sstep(20, 90, R - r));
   }
   return pictures;
 }
 
-/* depth: 0 at grid 1 to 1 at grid 13. The sky, the ground with its towns and the air in that depth's colour. */
-export function deepened({sky, land, towns, air}, depth) {
-  const hue = `hsl(${lerp(214, 268, depth)} 70% 55%)`, ground = tint(land, hue, .12 + .72 * depth), g = ground.getContext('2d');
-  g.globalCompositeOperation = 'lighter';
-  for (let k = 0; k < 2; k++) g.drawImage(towns, 0, 0);
-  return {sky: tint(sky, hue, .3 + .6 * depth), ground, air: tint(air, hue, .85 * depth)};
-}
+/* depth: 0 at grid 1 to 1 at grid 13. The sky, the ground with its towns, and the air in that depth's colour. */
+const hueOf = depth => `hsl(${lerp(214, 268, depth)} 70% 55%)`;
+export const deepened = {
+  sky: ({sky}, depth) => tint(sky, hueOf(depth), .3 + .6 * depth),
+  ground({land, towns}, depth) {
+    const c = tint(land, hueOf(depth), .12 + .72 * depth), g = c.getContext('2d');
+    g.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < 2; k++) g.drawImage(towns, 0, 0);
+    return c;
+  },
+  air: ({air}, depth) => tint(air, hueOf(depth), .85 * depth),
+};
 /* How far the ground has turned after t seconds, in radians: there and back, within the ground there is. */
-export const turnedBy = t => .055 * Math.sin(t / 45);
+export const turnedBy = t => SWING * Math.sin(t / 45);
 export const steady = turnedBy(8);   // with reduced motion

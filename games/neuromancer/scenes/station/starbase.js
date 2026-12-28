@@ -12,7 +12,7 @@ const HULL = 1, RIBS = 2, DOME = 3, BRASS = 4, PANEL = 5;   // what a point is m
 const RIB = TAU / 48;
 
 /* Where a point of the model is in the picture, from its middle: [x, y, how near]. */
-export const spot = (x, y, z) => { const b = y * CE - z * SE; return [x * CR - b * SR, -(x * SR + b * CR), z * CE + y * SE]; };
+export const seenAt = (x, y, z) => { const b = y * CE - z * SE; return [x * CR - b * SR, -(x * SR + b * CR), z * CE + y * SE]; };
 /* How far round the ring angle a is from the middle of the open quarter. */
 export const fromGap = a => Math.abs(Math.atan2(Math.sin(a - GAP), Math.cos(a - GAP)));
 
@@ -68,7 +68,7 @@ function sunAt(x, y, z) {
 
 /* Two pictures, `px` points a unit: the station, and its lit windows alone. */
 export function* starbasePictures(px) {
-  const W = Math.ceil(px * WIDE), H = Math.ceil(px * HIGH), made2 = [0, 1].map(() => { const c = canvasOf(W, H), g = c.getContext('2d'); return {c, g, im: g.createImageData(W, H)}; }), [body, lamps] = made2, d = body.im.data, l = lamps.im.data;
+  const W = Math.ceil(px * WIDE), H = Math.ceil(px * HIGH), layers = [0, 1].map(() => { const c = canvasOf(W, H), g = c.getContext('2d'); return {c, g, im: g.createImageData(W, H)}; }), [body, lamps] = layers, d = body.im.data, l = lamps.im.data;
   for (let j = 0, i = 0; j < H; j++) {
     if (j % 8 === 7) yield;
     for (let k = 0; k < W; k++, i += 4) {
@@ -90,5 +90,5 @@ export function* starbasePictures(px) {
       if (lamp) { l[i] = 255; l[i + 1] = 208; l[i + 2] = 138; l[i + 3] = 255 * lamp; }
     }
   }
-  return made2.map(({c, g, im}) => { g.putImageData(im, 0, 0); return {c, w: WIDE, h: HIGH}; });
+  return layers.map(({c, g, im}) => { g.putImageData(im, 0, 0); return {c, w: WIDE, h: HIGH}; });
 }

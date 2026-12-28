@@ -292,7 +292,7 @@ function cut(pic, how, draw) {
   g.drawImage(pic.c, 0, 0); g.globalCompositeOperation = how; draw(g, c.width, c.height);
   return {c, w: pic.w, h: pic.h};
 }
-const outline = (e, thin, wide, far) => [255, 255, 255, .8 * Math.exp(-((e / thin) ** 2)) + .4 * Math.exp(-Math.abs(e) / wide) * sstep(far, far * .28, Math.abs(e))];   // soft light along an edge
+const outline = (e, thin, wide, far, halo) => [255, 255, 255, .8 * Math.exp(-((e / thin) ** 2)) + halo * Math.exp(-Math.abs(e) / wide) * sstep(far, far * .28, Math.abs(e))];   // soft light along an edge
 const glare = (x, y) => clamp((.42 - Math.abs(x)) / .04) * clamp((.23 - Math.abs(y)) / .04);   // nothing at a jet's picture's own sides
 
 export const PARTS = [
@@ -322,7 +322,7 @@ export const PARTS = [
     }
   },
   function* (pics) {
-    pics.edge = yield* paint(RES, 1.3, 1.3, (x, y) => outline(sdModule(x, y), .013, .045, .18));
+    pics.edge = yield* paint(RES, 1.3, 1.3, (x, y) => outline(sdModule(x, y), .013, .045, .18, .4));
     pics.under = yield* paint(60, 1.5, 1.5, (x, y) => [0, 1, 6, .85 * sstep(.13, -.14, sdModule(x, y, .47))]);
     pics.jet = yield* paint(100, .9, .5, (x, y) => {   // gas from a nozzle at its left end
       const u = clamp((x + .4) / .8), w = .018 + .15 * u ** .8, n = .8 + 1.4 * noise(x * 13 - 2, y * 22, 61) * noise(x * 31, y * 40, 62);
@@ -332,7 +332,7 @@ export const PARTS = [
   },
   function* (pics) {
     for (const v of [0, 1, 2]) pics['plate:' + v] = yield* shade(yield* map(.36, .36, plateOf(v), 0), env);
-    pics.rim = yield* paint(RES, .44, .44, (x, y) => outline(sdHex(x, y, .143), .009, .03, .07));
+    pics.rim = yield* paint(RES, .44, .44, (x, y) => outline(sdHex(x, y, .143), .009, .03, .07, .3));
   },
   function* (pics) {
     const m = yield* map(.96, .96, well, .2);
