@@ -50,7 +50,7 @@ Feature: Data and repository integrity
 
   @DI-11
   Scenario: Precache list is complete
-    Then the SHELL list in sw.js names every css/*.css and js/*.js file and each listed file exists
+    Then the SHELL list in sw.js names every css/*.css, js/*.js and games/*/icons/*.webp file and each listed file exists
 
   @DI-12
   Scenario: Every file referenced from index.html and the manifest exists

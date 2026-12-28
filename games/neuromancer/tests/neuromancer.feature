@@ -123,7 +123,7 @@ Feature: Icebreaker (Neuromancer)
     And I tap the game button "Settings"
     Then the settings offer only "Sound, Vibration, Difficulty, Theme"
     And the setting "Difficulty" is "Normal"
-    And the game panel fits without scrolling
+    And the game panel stays on the screen and scrolls to Done
     When I set "Difficulty" to "Hard"
     And I tap the game button "Done"
     And I tap the game button "Resume"
