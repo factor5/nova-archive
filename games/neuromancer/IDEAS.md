@@ -49,7 +49,7 @@ A proposal only; the author picks.
 | G (51 to 57), touch and keys | 57 not recommended; the rest not picked yet |
 | H (58 to 60), room on the screen | 60 not recommended; the rest not picked yet |
 | **Visual** | |
-| I (61 to 68), the look's direction | Decided 2026-12-27 (`README.md` section 11): 61 picked as themes and a setting (nine prototypes, eight built; two more added 2026-12-28: Network, built, and Station, approved as a prototype), with 65 and 66; 144 and 146 postponed; 62 to 64 dropped; 67 and 68 not recommended |
+| I (61 to 68), the look's direction | Decided 2026-12-27 (`README.md` section 11): 61 picked as themes and a setting (nine prototypes, eight built; two more added 2026-12-28 and built: Network and Station), with 65 and 66; 144 and 146 postponed; 62 to 64 dropped; 67 and 68 not recommended |
 | J (69 to 79), lines and tiles | Not picked yet |
 | K (80 to 86), entry point and core | Not picked yet |
 | L (87 to 98), ICE and icebreakers | Not picked yet |
@@ -269,7 +269,7 @@ Asked after the Foundry playtest (2026-12-28) about 38, 40, 41, 45 and 147, the 
 | 145. Sound effects and vibration of its own for each theme | Themes build Q&A, 2026-12-27 | Looks first; the author decides them later, theme by theme | Once the author has played the built themes |
 | 146. The Sewer theme, or a new theme in its place | Themes build Q&A, 2026-12-27 | The author may replace it; its prototype stays on `prototype/icebreaker-look` | When 144 is decided |
 | 147. Keep a theme's pictures on the device (0.4 to 1.1 MB each), so later opens are quick | Themes build Q&A, 2026-12-27 | Making them behind the start screen may be enough | Next playtest (Foundry), if the wait on first open bothers the author |
-| 148. A dedicated, pregenerated picture as an icon for each theme on its button in Settings | The author, 2026-12-28, after the Network and Station prototypes | The last two themes come first; strips of colours until then | Once Network and Station are built |
+| 148. A dedicated, pregenerated picture as an icon for each theme on its button in Settings | The author, 2026-12-28, after the Network and Station prototypes | The last two themes came first; strips of colours until then | Now that Network and Station are built (2026-12-28) |
 
 ## Dropped
 

@@ -12,7 +12,7 @@ The third book game, and the last under the first cap of 3 (section 2 of [`../RE
 | Identity and text | `game.json` |
 | Glue | `game.js` (the simulation, the scenes, the input, the sounds and the engine; the grid's layout) |
 | Simulation | `sim/`: `index.js` (the rules), `grid.js` (generation, the live network, black ICE, creeping ICE), `rng.js` |
-| Drawing | `scenes/` (11.7): the shared base, `network/`, `foundry/`, `neon/`, `glass/`, `biomech/`, `synapse/`, `coolant/`, `plague/` and `hollow/` (the themes), `card.js` (the HTML grid card), `loading.js` (the loading bar), `text.js` (every word not in `game.json`) |
+| Drawing | `scenes/` (11.7): the shared base, `network/`, `foundry/`, `neon/`, `glass/`, `biomech/`, `synapse/`, `coolant/`, `plague/`, `hollow/` and `station/` (the themes), `card.js` (the HTML grid card), `loading.js` (the loading bar), `text.js` (every word not in `game.json`) |
 | Settings | Difficulty (6.1), a text row; Theme (11.4), a custom row in `themerow.js` |
 | Input | `input.js` |
 | Tuning | `sim/tuning.js` (rule numbers), `tuning.js` (look and sound) |
@@ -165,6 +165,13 @@ No hint helper (moment 2), no AI-merge ending (moment 5), no upgrades, no hand-m
 - Panels and buttons have small round corners; the main buttons are pale stone, the others dark green-grey.
 - Loading bar and grid card: pale daylight, close to the clock's.
 
+**Station**
+- Palette: pale hull plates in the dark, brass, warm white light; a thin line of sunrise, blue to orange, under the top bar and along the top of a panel.
+- Letters: light and clear (Avenir Next, Segoe UI, Roboto or the phone's own).
+- Play area: a metal frame with a brass bolt on each corner.
+- Panels and buttons have large round corners; the main buttons are warm white, the others grey plates, with a brass ring round those in the top bar.
+- Loading bar and grid card: warm white, as the live line.
+
 ## 6. Tuning
 The values in this table go in `sim/tuning.js`, with Easy's and Hard's (6.1, `D`); look and sound values go in `tuning.js`. First guesses, checked by the author's playtests, not by tests.
 
@@ -229,6 +236,7 @@ The author asked for Easy, Normal and Hard "like for the Spice Run", so it is th
 | — | Plague "i like it" at the prototypes (2026-12-27) | The new look, step 7 (11.6): Plague, a seventh choice in the Theme row; the other six look as before. The build's own choices to confirm are in 11.7; the author plays it next | Icebreaker Plague PR |
 | — | Hollow "keep both" (beside Sewer) at the prototypes (2026-12-27) | The new look, step 8 (11.6), the last: Hollow, an eighth choice in the Theme row; the other seven look as before. The build's own choices to confirm are in 11.7; the author plays it next | Icebreaker Hollow PR |
 | — | Network "approved, go with Spectrum" at the prototypes (2026-12-28) | The new look, step 10 (11.6): Network, a ninth choice in the Theme row and the new default; the other eight look as before. The build's own choices to confirm are in 11.7; the author plays it next | Icebreaker Network PR |
+| — | Station "approved, go with Lamplight" at the prototypes (2026-12-28) | The new look, step 11 (11.6): Station, the tenth and last choice in the Theme row; the other nine look as before. The build's own choices to confirm are in 11.7; the author plays it next | Icebreaker Station PR |
 
 ## 8. Game-specific tests
 In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, project `game-neuromancer`). The shared shell is covered by `tests/features/13-games.feature`, which drives this game as its beta example. No tests for tuning values.
@@ -318,7 +326,7 @@ Three PRs:
 3. **KAPLAY leaves the repo** (built 2026-12-27, on the author's word after the Phaser build). What went and what stayed is in [`../engine/README.md`](../engine/README.md), "One renderer, room for another".
 
 ## 11. The new look: themes (ideas 61 to 68)
-**Status: decided by the author on 2026-12-27, first the looks (three rounds of prototypes, nine themes), then the build (11.5). Built so far: the shared base, the Theme row, Foundry, Neon city, Black glass, Biomech, Synapse, Coolant, Plague, Hollow and Network (11.6, 11.7), one theme per pull request.** Of the first nine themes only Sewer was left out. **On 2026-12-28 the author added the last two, a computer network and a space station (11.8): Network is built and is the default, Station is next.** Looks only: no rule changes.
+**Status: decided by the author on 2026-12-27, first the looks (three rounds of prototypes, nine themes), then the build (11.5). All of it is built: the shared base, the Theme row and ten themes, Foundry, Neon city, Black glass, Biomech, Synapse, Coolant, Plague, Hollow, Network and Station (11.6, 11.7), one theme per pull request.** Of the first nine themes only Sewer was left out. **On 2026-12-28 the author added the last two, a computer network and a space station (11.8): Network is the default, Station the last.** Looks only: no rule changes.
 
 The prototype and its notes are on the branch `prototype/icebreaker-look`, which is never merged: `games/neuromancer/prototype-look/ROUND-2.md` (the first three themes), `ROUND-3.md` (the next six) and `ROUND-4.md` (Network and Station) hold the author's words, how each theme was made and what was learned. The build reads them first.
 
@@ -341,7 +349,7 @@ Each theme has its own tiles, lines, ICE, entry point, core, frame, colours, bac
 | **Sewer** | wet brick, rusted pipes, webs of fungus | poison green | the web tears, the pipe turns, the threads grow back | shelves of hard fungus | a toadstool with red gills | kept as it is, though its mushrooms and pipes look "stamped on" |
 | **Hollow** | a second take on Sewer: the pipe and ghost fungus lie in the wall | poison green | the whole slab is pulled up, its threads tear, it drops back | dead, bleached fungus | a hole with red-glowing fungus | kept beside Sewer |
 
-Two more, Network (built) and Station (approved as a prototype), are described in 11.8.
+Two more, Network and Station, are described in 11.8.
 
 ### 11.3 What holds in every theme
 - **Rules, grid size and grid place** stay as they are. Effects that seem to touch other tiles (Plague infecting its neighbours) are looks only.
@@ -356,7 +364,7 @@ Two more, Network (built) and Station (approved as a prototype), are described i
 
 ### 11.4 The theme setting
 - One of the game's own settings in the Settings panel (`../README.md` 4.8): **a choice of look only**, one of the built themes. It changes no rule, so there is one best score for all themes.
-- **A 3×3 block of buttons** (a custom row), each with the theme's name and a strip of its colours, so every theme is in view and one tap away. Not a stepper with a picture like Long Tour's Ship: a true picture of a theme needs all its preparation (11.5). Nine themes fill the block; the tenth starts a fourth line (11.8). Later each button gets a pregenerated icon of its theme (idea 148).
+- **A 3×3 block of buttons** (a custom row), each with the theme's name and a strip of its colours, so every theme is in view and one tap away. Not a stepper with a picture like Long Tour's Ship: a true picture of a theme needs all its preparation (11.5). Nine themes fill the block; the tenth, Station, stands alone on a fourth line (11.8). Later each button gets a pregenerated icon of its theme (idea 148).
 - **Network is the default** (decided 2026-12-28, 11.8; before that, Foundry).
 - It follows the panel's rules: kept on the device, and a change takes effect from the next run.
 
@@ -388,6 +396,7 @@ Two more, Network (built) and Station (approved as a prototype), are described i
 | Coolant | SUBZERO |
 | Plague | STRAIN 11 |
 | Hollow | UNDERCITY |
+| Station | HIGH ORBIT |
 
 **What goes, what waits**
 - **Today's look goes** when Foundry arrives; it is not kept as a choice.
@@ -418,7 +427,7 @@ Each step is one pull request with the tests that belong to it, and the author p
 8. **Hollow** (built 2026-12-28).
 9. **Prototypes of Network and Station** (11.8; both approved 2026-12-28), on the branch `prototype/icebreaker-look`, which is never merged. The author judges them on the phone; their verdict and what is still open go into 11.8 in a docs pull request.
 10. **Network,** which is now the default (built 2026-12-28).
-11. **Station,** the last theme.
+11. **Station,** the last theme (built 2026-12-28).
 
 To check on the phone, from step 1 on: that quick turns run smoothly, that the wait on first open does not bother, and that four quick taps, which take 1.3 to 1.8 s to settle, do not cost the player the clock on a late grid.
 
@@ -431,7 +440,7 @@ The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked 
 | `line.js` | The points of the live line, as far as the light has run; a theme's corners are round, square or cut off. Also a point on its way along a tile in even steps, for what the line carries |
 | `kit.js` | The kit the pictures are made with: height maps, light on them, noise, words |
 | `studio.js` | Makes a theme's pictures a little every frame and keeps them for the next run; what depends on the screen or the grid is made again only when that changes |
-| `brush.js` | What a theme draws with, on Phaser: pictures, also bent ones, glows, soft lines, also ones that change colour along the way, words, sparks, in pools; a veil that darkens in rings round a point |
+| `brush.js` | What a theme draws with, on Phaser: pictures, also bent ones and round ones lying flat, glows, soft lines, also ones that change colour along the way, words, sparks, in pools; a veil that darkens in rings round a point |
 | `board.js` | The Phaser scene: works out what there is to see and calls the theme. What a theme must supply is written at its top |
 | `themes.js` | The list of themes, by the ids the setting uses |
 | `network/` | A theme: `circuits.js` (where the tracks and blocks on a wafer lie), `parts.js` (wafers in three layers, fibres, ICE, case, gauge), `mainboard.js` (the background), `index.js` (what is drawn when) |
@@ -443,6 +452,7 @@ The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked 
 | `coolant/` | A theme: `hose.js` (where a hose runs, for its picture and its liquid), `parts.js` (tanks, hoses, ICE, case, gauge), `wall.js` (the background), `index.js` (what is drawn when) |
 | `plague/` | A theme: `vein.js` (the vein's shape, whole and broken into beads), `parts.js` (cells, veins, viruses, ICE, case, gauge), `plasma.js` (the background), `index.js` (what is drawn when) |
 | `hollow/` | A theme: `stone.js` (brick, concrete, rust, moss), `fungus.js` (the ghost fungus, alive and dead), `threads.js` (the web, the frayed threads, the knots), `parts.js` (slabs, holes, ICE, case, gauge), `hall.js` (the background), `index.js` (what is drawn when) |
+| `station/` | A theme: `parts.js` (modules, corridors, ICE, shuttle, bridge, case, gauge), `starbase.js` (the far station, a small model in 3D), `planet.js` (the sky, the planet and its air), `index.js` (what is drawn when) |
 
 **To build a new theme, start with [`scenes/THEMES.md`](scenes/THEMES.md)** and the starter theme it copies, `tests/theme-starter/`: whole but plain, and never offered to players. `tests/theme-viewer/` takes pictures of any theme in every state. A new theme is a folder like `foundry/` with its turn in `tuning.js` (`LOOK.turn`), a line in `themes.js`, an option in `game.json`, a section in `frame.css` and a row in GM-164. The Theme row (`themerow.js`) takes the names from `game.json` and the strips of colours from the themes, so it needs no change; a button's accessible name is the theme's label, and the strip is only decoration.
 
@@ -568,8 +578,25 @@ The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked 
 
 **Network measured** in the theme viewer, headless and not on a phone: its pictures take about 0.9 to 1.1 s to make (Coolant 1.1 to 1.2 s, Plague 1.7 to 1.9 s and Foundry 2.2 to 3.3 s, each opened on its own the same day), the shortest of those. Working out what to draw takes 0.2 to 0.5 ms a frame (Coolant 0.15, Foundry up to 0.1). Frame rate was not measured. If it stutters on the phone, start with the data behind the grid (`ground` in `index.js`).
 
+**The build's own choices in step 11, for the author to confirm on the phone:**
+- **The Theme row's strip** for Station: deep blue, pale grey, brass and warm white.
+- **The main buttons are warm white,** like the live line; the low clock turns orange, as in the prototype.
+- **The cars of light have soft round ends** and are a little longer for it.
+- **The two halves of a docking collar slide together and meet** in the middle; in the prototype they only came up in place.
+- **The disc of the black hole, the beam and the light in the corridor change speed evenly** as black ICE arms or a grid cracks, and the hole calms down smoothly once it is armed.
+- **Plates of ice let go sink back;** in the prototype they dropped at once.
+- **The bridge's beam sweeps past the case** when the core cracks, as Network's orbits and Black glass's beams do; in the prototype it stopped at the case's edge.
+- **How far a hold has come shows as a ring of drops,** as in the other themes, not as a drawn arc.
+- **A module keeps its tone under the light over the case as it lifts.**
+- **The berths overlap a little,** so no thin dark gap shows between two; the prototype had some.
+- **The name at the top is set closer on narrow phones.** At 360 px it is still cut short during play.
+
+**Station compared with the prototype,** side by side in the same moments: the modules, the corridors, the ICE, the shuttle, the bridge, the case, the far station and the planet come from the same code and look the same. The moving parts are rewritten for Phaser and close but not identical.
+
+**Station measured** in the theme viewer, headless and not on a phone, each theme opened on its own in the same run: its pictures take about 2.0 s to make (Network 0.8 s, Foundry 1.9 s, Hollow 2.5 s); the prototype's took about 3.1 s. Working out what to draw takes 0.1 to 0.2 ms a frame. Frame rate was not measured. If it stutters on the phone, start with the background's large pictures (`ground` in `index.js`).
+
 ### 11.8 The last two themes: Network and Station
-**Status: asked for by the author on 2026-12-28, after Hollow; both prototypes approved the same day. Network is built (step 10), Station is not yet.** They complete the themes: ten in all. The names and the words on the case are decided: "Network" with "BACKBONE", "Station" with "HIGH ORBIT". What holds in every theme (11.3) holds for them too, and they are built like the others (11.5, `scenes/THEMES.md`).
+**Status: asked for by the author on 2026-12-28, after Hollow; both prototypes approved the same day, and both built (steps 10 and 11).** They complete the themes: ten in all. The names and the words on the case are decided: "Network" with "BACKBONE", "Station" with "HIGH ORBIT". What holds in every theme (11.3) holds for them too, and they are built like the others (11.5, `scenes/THEMES.md`).
 
 **What the author decided**
 
