@@ -17,7 +17,7 @@ html,body{margin:0;height:100%;background:#07090c;overflow:hidden;-webkit-user-s
 #sw button{flex:1;min-height:36px;border:0;border-radius:18px;background:#dce1e8;color:#10151d;font:inherit;padding:0 6px;white-space:nowrap}
 #sw .ar{flex:0 0 44px;background:#10151d;color:#fff;font-size:20px}#sw #name{background:none;font-size:14px;font-weight:700}
 #sw .st{flex:0 0 38px;font-size:18px}#sw #num{flex:0 0 58px;text-align:center}#sw button.on{background:#10151d;color:#fff}
-#sw.min .r+.r,#sw [hidden]{display:none}#sw.min{width:210px}
+#sw.min .r+.r,#sw [hidden]{display:none!important}#sw.min{width:210px}
 @media (orientation:landscape) and (max-height:560px){#sw{left:8px;transform:none;width:300px;font-size:12px}#sw.min{width:218px}#sw .st{flex-basis:32px}}
 /*THEME_CSS*/
 </style></head><body>
@@ -26,6 +26,7 @@ html,body{margin:0;height:100%;background:#07090c;overflow:hidden;-webkit-user-s
     <div class="gscore"><span>Cores <b id="cores">0</b></span></div></div>
   <div class="gframe"><div class="gstage"><canvas id="gCanvas"></canvas>
     <div id="sw"><div class="r"><button class="ar" id="prev" aria-label="Previous theme">‹</button><button id="name"></button><button class="ar" id="next" aria-label="Next theme">›</button></div>
+      <div class="r" id="lines"><button data-l="spectrum">Spectrum</button><button data-l="turquoise">Turquoise</button><button data-l="gold">Gold</button></div>
       <div class="r"><button id="early">Early</button><button class="st" id="less" aria-label="Grid before">−</button><span id="num"></span><button class="st" id="more" aria-label="Next grid">+</button><button id="late">Late</button></div>
       <div class="r"><button id="pace"></button><button id="solve">Solve</button><button id="still"></button><button id="fresh">New tiles</button></div></div></div>
     <i class="gc tl"></i><i class="gc tr"></i><i class="gc bl"></i><i class="gc br"></i></div>

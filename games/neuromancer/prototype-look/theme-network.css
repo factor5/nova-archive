@@ -1,0 +1,11 @@
+/* Network's frame: a rack in blue-black metal, fine tracks of light, plain bold letters. */
+.th-network{--f-ink:#03060f;--f-text:#e6f1ff;--f-mute:#8398bd;background:#03060f linear-gradient(180deg,#0d1730,#060b19 40%,#02040b)}
+.th-network .gbar{background:linear-gradient(180deg,#2b3a5a 0,#17223c 12%,#0c1428 70%,#070c1a);box-shadow:inset 0 1px 0 #6f8dc4,inset 0 -1px 0 #000,0 2px 10px #000}
+.th-network .gbar::after{height:2px;bottom:-4px;background:linear-gradient(90deg,#37f0dc00,#37e6e0 22%,#5f9bff 50%,#a873ff 78%,#a873ff00);box-shadow:0 0 10px 1px #3f7dff80;opacity:.9}
+.th-network .gtitle,.th-network .gscore{font-family:"SF Pro Display","Segoe UI",Roboto,system-ui,sans-serif}
+.th-network .gtitle{color:#eaf4ff;letter-spacing:.2em;font-weight:600;text-shadow:0 0 14px #3f8cff}
+.th-network .gbar .gbtn{color:#eaf4ff;border:0;border-radius:9px;background:linear-gradient(180deg,#3b4f7c,#1a2747 45%,#111b34);box-shadow:inset 0 1px 0 #86a6e0,inset 0 -5px 0 -3px #4fa0ff,0 1px 3px #000}
+.th-network .gframe{margin-top:8px;background:linear-gradient(150deg,#2c3c60,#0d162b 20%,#070c1a 55%,#1a2745 88%,#0a1122);border-radius:10px;box-shadow:inset 0 1px 0 #6381b8,inset 0 -1px 0 #000,0 0 0 1px #000}
+.th-network .gstage{box-shadow:0 0 0 1px #000,0 0 9px #3a7dff50,inset 0 0 16px #000}
+.th-network .gc{width:34px;height:8px;border:0;border-radius:3px;opacity:.95;background:repeating-linear-gradient(90deg,#6db4ff 0 4px,#12203f 4px 8px);box-shadow:0 0 6px #3a7dff80}
+.th-network .gc.tr,.th-network .gc.br{background:repeating-linear-gradient(90deg,#6db4ff 0 4px,#12203f 4px 20px,#ffa45c 20px 24px,#12203f 24px 28px)}
