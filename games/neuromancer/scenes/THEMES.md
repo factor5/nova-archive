@@ -6,7 +6,7 @@ For whoever builds the next Icebreaker theme. With this file, the starter and th
 1. `../README.md` 11.2 (the theme's row), 11.3 (what holds in every theme), 11.5 (how it is built, and the words on the case) and 11.6.
 2. This file, and the comment at the top of `board.js` (what a theme supplies, and `viewOf`: all it is told).
 3. The starter, `../tests/theme-starter/`: `index.js`, `parts.js`, `wall.js`.
-4. From the branch `prototype/icebreaker-look`, folder `games/neuromancer/prototype-look/`: `theme-<id>.js`, `theme-<id>.css`, and only the theme's own sections in `ROUND-2.md` or `ROUND-3.md` (`grep -n '^## '` finds them; the lines "Learned" and the author's verdict matter most).
+4. From the branch `prototype/icebreaker-look`, folder `games/neuromancer/prototype-look/`: `theme-<id>.js`, `theme-<id>.css`, and only the theme's own sections in `ROUND-2.md`, `ROUND-3.md` or `ROUND-4.md` (`grep -n '^## '` finds them; the lines "Learned" and the author's verdict matter most).
 
 Look up a helper with `grep -n '^export' scenes/kit.js scenes/brush.js scenes/line.js`; read its body only if the name and comment are not enough. Open another theme only for one named thing: a line that is liquid (`biomech`), a turn drawn as a morph from baked shapes (`synapse`), something that sinks and fades, light that ripples over the background (`coolant`), neighbours that react to a turn (`plague`), a tile torn out of the wall, with several tiles in the air at once (`hollow`), or a line of several strands whose colour changes along the way, and a tile that turns in layers (`network`).
 

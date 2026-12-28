@@ -33,7 +33,7 @@ const cover = coverAt(RES);
 const map = (w, h, fn, dirt = .15) => makeMap(RES, w, h, fn, {dirt});
 /* The distance to a square with its corners cut off; how far a point is from the middle of its own field in a pattern `step` wide; and
    from the nearest of the fibres, y across them. */
-export const sdCut = (x, y, a = HALF, c = CUT) => Math.max(Math.abs(x) - a, Math.abs(y) - a, (Math.abs(x) + Math.abs(y) - c) * .7071);
+const sdCut = (x, y, a = HALF, c = CUT) => Math.max(Math.abs(x) - a, Math.abs(y) - a, (Math.abs(x) + Math.abs(y) - c) * .7071);
 const field = (v, step) => frac(v / step + .5) - .5;
 const offFibre = y => Math.abs(y - Math.round(y / GAP) * GAP);
 const sdHub = (x, y) => sdCut(x, y, .16, .24);
@@ -206,8 +206,8 @@ const orbitOf = way => (x, y) => {
   const r = Math.hypot(x, y), t = frac(-way * Math.atan2(y, x) / TAU * 3), off = Math.abs(r - ORBIT);
   return [255, 255, 255, (1 - t) ** 2.2 * sstep(0, .03, t) * (soft(off, .012) + .35 * Math.exp(-off / .035) * sstep(.17, .08, off))];
 };
-/* An icebreaker held: a key, seen from its end. */
-const key = (x, y) => {
+/* An icebreaker held: a ring with a gap and a dot in it. */
+const breaker = (x, y) => {
   const r = Math.hypot(x, y), a = Math.atan2(y, x) + .9, gap = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < .42, ring = gap ? 0 : sstep(.01, -.008, Math.abs(r - .12) - .017), dot = sstep(.01, -.01, r - .05);
   return [lerp(120, 230, dot), lerp(200, 246, dot), 255, ring + dot + .3 * Math.exp(-Math.max(0, r - .12) / .035) * sstep(.24, .15, r)];
 };
@@ -325,6 +325,6 @@ export const PARTS = [
     const m = yield* map(.76, 1, core, .12);
     pics.core = yield* shade(m, env); pics.coreLit = yield* lamplight(m, [1.3, 1.3, 1.3], {at: [0, 0], up: .35, reach: .24, power: 2});
     for (const [name, way] of [['orbit:on', 1], ['orbit:back', -1]]) pics[name] = yield* paint(RES, 1, 1, orbitOf(way));
-    pics.key = yield* paint(RES, .5, .5, key);
+    pics.breaker = yield* paint(RES, .5, .5, breaker);
   },
 ];

@@ -8,7 +8,7 @@ const LID = .72, UP = .1;  // the processor's lid as a share of its carrier, and
 
 /* Lengths on the board are in halves of the processor's side, u to the right and v towards you.
    {at(u, v) -> [x, y, scale] on the screen, S: such a length at scale 1, middle: [x, y] of the processor, tracks: [four points [u, v], …],
-   from the processor outwards, ends: the lamps at the ends of the tracks in view, lid: {x, y, rx, ry}, the oval on the processor}.
+   from the processor outwards, all: the same with those out of view, ends: the lamps at the ends of the tracks in view, lid: {x, y, rx, ry}, the oval on the processor}.
    The last shape asked for is kept. */
 let last = null;
 export function boardOf(W, H) {
