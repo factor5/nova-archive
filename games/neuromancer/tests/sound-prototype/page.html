@@ -21,7 +21,7 @@ button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}button:acti
 .plate i{height:17%;background:#0009;border-radius:2px;transition:background .15s}
 .lit .plate i{background:var(--line);opacity:.75}.live .plate i{opacity:1;box-shadow:0 0 16px 3px var(--glow)}.cracked .plate i{opacity:1;box-shadow:0 0 34px 10px var(--glow);transition:box-shadow .1s}
 #say{text-align:center;min-height:1.5em;margin:14px 0 2px}
-.bar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}#vib{color:var(--mute);font-size:14px}#vib:empty{display:none}
+.bar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}#vib{color:var(--mute);font-size:14px}#vib:empty,#trouble:empty{display:none}#trouble{color:#ff9a9a}
 ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}li{display:grid;grid-template-columns:1fr 78px;gap:8px}
 .go{text-align:left;min-height:56px}.go b{display:block;font-weight:600}.go small{color:var(--mute);font-size:14px}
 .mark{font-size:14px;padding:4px;background:none;color:var(--mute)}.mark[aria-pressed=true]{background:#b3262e;color:#fff;border-color:#e0555c}
@@ -33,7 +33,7 @@ textarea{width:100%;height:112px;background:var(--panel);color:var(--ink);border
 <p id="voice"></p>
 <section id="board" aria-label="A row of tiles to play"><div id="row"></div><p id="say" role="status"></p></section>
 <div class="bar"><button id="stop">Stop</button><button id="buzz" aria-pressed="true">Vibration</button></div>
-<p id="vib"></p>
+<p id="trouble" role="alert"></p><p id="vib"></p>
 <div id="list"></div>
 <h2>Your verdict</h2>
 <p>Tap "Not right" beside a sound, in each theme, then copy this.</p>

@@ -135,6 +135,9 @@ $('#buzz').addEventListener('click', () => { P.buzzOn = !P.buzzOn; $('#buzz').se
 function vib() { $('#vib').textContent = !navigator.vibrate ? 'This device or browser cannot vibrate from a web page (iPhones never do).' : P.refused ? 'The browser refused to vibrate here. Open the page directly in Chrome.' : ''; }
 $('#copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('#verdict').value); $('#copy').textContent = 'Copied'; } catch (e) { $('#verdict').select(); $('#copy').textContent = 'Select and copy the text'; } });
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopAll(); });
+const trouble = s => { $('#trouble').textContent = s; };
+addEventListener('error', e => trouble('Sound error: ' + e.message));
+document.addEventListener('click', () => setTimeout(() => { if (!$('#trouble').textContent.startsWith('Sound error')) trouble(P.state === 'running' ? '' : `The browser has not started the sound yet (${P.state}). Tap once more.`); }, 700));
 choose(network); vib();
 window.__proto = {P, all, tiles: () => tiles, joined: () => joined};
 }

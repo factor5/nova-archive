@@ -7,3 +7,5 @@ Throwaway, never merged. The question: do Network, Foundry and Biomech sound lik
 - `node measure.cjs`: length, loudness, peak and making time of each sound. It cannot say how a sound sounds; only the author's ear can.
 
 The author's verdict: not given yet.
+
+**Learned:** the first version was silent on the author's phone. The echo (ConvolverNode) refuses a buffer that is not at the device's own rate, 48,000 a second on most phones, while headless Chromium here runs at 44,100. Test sound at both rates.

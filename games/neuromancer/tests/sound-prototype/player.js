@@ -5,6 +5,7 @@ const player = (() => {
   const audioBuf = (chs) => { const a = ctx.createBuffer(chs.length, chs[0].length, SR); chs.forEach((c, i) => a.copyToChannel(c, i)); return a; };
   function wake() {
     if (!ctx) {
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}   // iPhones: play with the mute switch on
       ctx = new (window.AudioContext || window.webkitAudioContext)();
       lim = ctx.createDynamicsCompressor(); lim.threshold.value = -6; lim.knee.value = 6; lim.ratio.value = 10; lim.attack.value = .002; lim.release.value = .18;
       lim.connect(ctx.destination);
@@ -12,11 +13,20 @@ const player = (() => {
     if (ctx.state !== 'running') ctx.resume().catch(() => {});
     if (theme && !bus) open();
   }
+  /* The echo must be at the device's own rate (48,000 a second on most phones), or the browser refuses it. */
+  function roomBuf() {
+    const k = SR / ctx.sampleRate, chs = room(theme.room).map(h => {
+      const r = new Float32Array(Math.floor((h.length - 1) / k));
+      for (let i = 0; i < r.length; i++) { const x = i * k, j = Math.floor(x); r[i] = (h[j] + (h[j + 1] - h[j]) * (x - j)) * Math.sqrt(k); }
+      return r;
+    });
+    const a = ctx.createBuffer(2, chs[0].length, ctx.sampleRate); chs.forEach((c, i) => a.copyToChannel(c, i)); return a;
+  }
   /* A fresh room: also how everything, echo included, is cut to silence. */
   function open() {
     if (bus) { bus.dry.disconnect(); bus.out.disconnect(); }
     const dry = ctx.createGain(), wet = ctx.createGain(), con = ctx.createConvolver(), out = ctx.createGain();
-    const key = theme.id + ':room'; if (!store.has(key)) store.set(key, audioBuf(room(theme.room)));
+    const key = theme.id + ':room'; if (!store.has(key)) store.set(key, roomBuf());
     con.normalize = false; con.buffer = store.get(key); wet.gain.value = theme.wet;
     dry.connect(out); dry.connect(con); con.connect(wet); wet.connect(out); out.connect(lim);
     bus = {dry, out}; loops = [];
