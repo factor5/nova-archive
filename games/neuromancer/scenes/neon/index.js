@@ -60,6 +60,7 @@ function scene(brush) {
   const words = {clock: text(16), number: text(14), arming: text(15)};
   const quarter = Math.PI / 2, look = t => t.kind + (t.look < .5 ? ':board' : ':alloy');
   let grid = null, struck = [], eyes = [], watched = {cell: -1, at: -99};   // what is remembered of this grid: see begin()
+  let current = 0;   // how far the data has run, in tiles: added up, as its speed changes
 
   /* A module at rest or on its way round. The light stays put while it turns, so two pictures lit for either end are mixed. */
   const module = (layer, t, x, y, scale) => putTurned(layer, 'module:' + look(t), t, x, y, scale);
@@ -127,7 +128,7 @@ function scene(brush) {
       const dying = sinceStrike === null ? 1 : still ? 0 : clamp(1 - sinceStrike / 1.1) * (hash(Math.floor(now * 26), 1, 1) > .45 ? 1 : .15);
       const surge = still ? 0 : clamp(1 - sinceCrack / 1.2), hum = still ? 1 : .95 + .05 * noise(now * 24, 0, 2), power = v.tiles.map((t, i) => strikes(t, i, v) * hum * dying);
       lit.begin(); glass.begin(); haze.begin(); metal.begin(); ice.begin(); ring.begin(); air.begin();
-      lamps(v, power, dying, surge); tubes(v, power, dying, surge); fittings(v, dying); pulses(v, dying, surge); vault(v, hum * dying, surge);
+      lamps(v, power, dying, surge); tubes(v, power, dying, surge); fittings(v, dying); pulses(v, dt, dying, surge); vault(v, hum * dying, surge);
       sentinels(v, dt); locked(v); lifted(v);
       lit.end(); glass.end(); haze.end(); metal.end(); ice.end(); ring.end(); air.end();
       sparks.begin(); brush.sparks.draw(sparks, dt); sparks.end();
@@ -224,13 +225,14 @@ function scene(brush) {
     }
   }
   /* Packets of data that run down the line, tile after tile. */
-  function pulses({light, X, Y, cs, now, still}, dying, surge) {
+  function pulses({light, X, Y, cs, still}, dt, dying, surge) {
     if (still) return;
+    current += dt * (4.5 + 5 * surge);
     const steps = new Map(), gap = surge > 0 ? 2 : 6;
     for (const [i, o] of light) {
       const step = o.parent >= 0 ? steps.get(o.parent) + 1 : 0;
       steps.set(i, step);
-      const u = ((now * (4.5 + 5 * surge) - step) % gap + gap) % gap, outs = outsOf(o);
+      const u = ((current - step) % gap + gap) % gap, outs = outsOf(o);
       if (o.p < 1 || u >= 1) continue;
       for (const b of outs) {
         const [x, y] = along(o.from, b, outs.length > 1 ? 0 : BEND, u);

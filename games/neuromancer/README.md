@@ -407,6 +407,8 @@ A new theme is a folder like `foundry/` with its turn in `tuning.js` (`LOOK.turn
 
 **Neon city measured** the same way: the pictures are ready about 1.7 s after the game opens (Foundry 3.2 to 3.5 s in the same run).
 
+**Fixed after step 3:** the pulses on Neon city's line jumped about at random as a grid cracked, a fault of the prototype too; they now speed up and slow down evenly (2026-12-28).
+
 **The build's own choices in step 3, for the author to confirm on the phone:**
 - **The Theme row's strip** for Black glass: black, steel, cyan and amber.
 - **The title is smaller and closer on a narrow phone:** spaced out as in the prototype, it did not fit beside the score, the best score and the buttons.
