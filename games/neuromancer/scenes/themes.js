@@ -7,5 +7,6 @@ import {biomech} from './biomech/index.js';
 import {synapse} from './synapse/index.js';
 import {coolant} from './coolant/index.js';
 import {plague} from './plague/index.js';
+import {hollow} from './hollow/index.js';
 
-export const THEMES = {foundry, neon, glass, biomech, synapse, coolant, plague};
+export const THEMES = {foundry, neon, glass, biomech, synapse, coolant, plague, hollow};

@@ -322,6 +322,10 @@ export default [
      [
       "plague",
       "Plague"
+     ],
+     [
+      "hollow",
+      "Hollow"
      ]
     ],
     "default": "foundry"

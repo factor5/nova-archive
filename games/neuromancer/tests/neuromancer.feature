@@ -175,3 +175,4 @@ Feature: Icebreaker (Neuromancer)
       | synapse |
       | coolant |
       | plague  |
+      | hollow  |
