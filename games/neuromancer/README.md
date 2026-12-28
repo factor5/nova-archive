@@ -132,6 +132,24 @@ Checked before the first playtest with a simulated solver (40 runs per speed; ti
 
 Those first values sat at the short end of the 2 to 5 minute target, and the first playtest confirmed it. After round 1 (+10 / +18 / +24 s) the same solver gives: medium about 3 min 45 s (8 grids), slow about 2 min (3 to 4 grids), and the quick solver no longer runs out of time within 40 grids. The solver ignores black and creeping ICE, so real runs end sooner; if a good run never ends, the next lever is a bonus that shrinks a little with every grid.
 
+### 6.1 Difficulty (decided 2026-12-28 in the author's Q&A)
+The author asked for Easy, Normal and Hard "like for the Spice Run", so it is the engine's shared setting (`../README.md` 4.8): in Settings, from the next run, with a best score for each. The author's answers:
+- **It changes time and ICE:** the clock, and how early and how much ICE appears. Not the grid sizes: bigger grids sooner could make Hard's first minutes too steep.
+- **Normal is the table above, unchanged.** Easy and Hard are first guesses until the author has played them.
+- **Icebreakers are the same on all three.** A grid can always be solved without them, so changing them would hardly be felt.
+- **Every grid can still be solved** on every difficulty (4.3).
+
+| | Easy | Normal | Hard |
+|---|---|---|---|
+| Clock at the start | 75 s | 60 s | 50 s |
+| Time per grid (4×4 / 5×5 / 6×6) | +13 / +24 / +32 s | +10 / +18 / +24 s | +8 / +14 / +18 s |
+| Locked ICE from grid | 4 | 3 | 2 |
+| Black ICE from grid | 7 | 5 | 3 |
+| Most black ICE on a grid | 2 | 3 | 4 |
+| Black ICE pulses before going live | 2.5 s | 1.5 s | 1 s |
+| Creeping ICE from grid | 10 | 8 | 6 |
+| Creeping ICE locks a tile every | 8 s | 6 s | 4 s |
+
 ## 7. Playtest log
 | Round | Feedback | Change | PR |
 |---|---|---|---|
