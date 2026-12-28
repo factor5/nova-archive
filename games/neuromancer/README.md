@@ -238,6 +238,7 @@ The author asked for Easy, Normal and Hard "like for the Spice Run", so it is th
 | — | Network "approved, go with Spectrum" at the prototypes (2026-12-28) | The new look, step 10 (11.6): Network, a ninth choice in the Theme row and the new default; the other eight look as before. The build's own choices to confirm are in 11.7; the author plays it next | Icebreaker Network PR |
 | — | Station "approved, go with Lamplight" at the prototypes (2026-12-28) | The new look, step 11 (11.6): Station, the tenth and last choice in the Theme row; the other nine look as before. The build's own choices are in 11.7 | #289 |
 | — | "all fine" (Station on the phone, 2026-12-28) | Nothing to change; the build's own choices in step 11 are confirmed (11.7). The theme icons (idea 148) come next, starting with a Q&A | this PR |
+| — | (theme icons Q&A, 2026-12-28) | An icon in place of the strip of colours on every theme's button, and bigger buttons under the "Theme" label (11.9); the author looks at them on the phone next | Icebreaker theme icons PR |
 
 ## 8. Game-specific tests
 In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, project `game-neuromancer`). The shared shell is covered by `tests/features/13-games.feature`, which drives this game as its beta example. No tests for tuning values.
@@ -252,7 +253,7 @@ In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, proj
 - GM-160: starting before the theme's pictures are made shows a loading bar that grows while the clock stands still; then the bar goes and the clock runs. The test option `bakeMs` (milliseconds of work a frame, 0 for one step) keeps the pictures from being ready.
 - GM-161: with the line finished, the core does not crack, and the rules' half second does not start, before the light has reached it. It and GM-160 also check that the theme opens and plays without errors.
 - GM-162: Settings offers difficulty; one chosen while paused leaves the run alone and the next run plays on it.
-- GM-163: Network is the default theme; another one chosen while paused leaves the run alone, is kept on the device and is worn, picture and frame, by the next run. Settings still fits an upright phone.
+- GM-163: Network is the default theme; another one chosen while paused leaves the run alone, is kept on the device and is worn, picture and frame, by the next run. Settings stays on the screen and scrolls to Done.
 - GM-164: a theme other than the default plays through locked and black ICE to its strike without errors, with motion allowed. A new theme adds a row to its examples; Network, the default, has GM-38, GM-160 and GM-161.
 - GM-41 (manual): the playtest checklist on the phone.
 
@@ -264,7 +265,7 @@ In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, proj
 - `input`: which finger holds a tile, and that lifting it releases while the phone taking it away cancels (10.4).
 - `motion`: after any quick taps every tile is drawn the way the rules have it; a new grid starts still; with reduced motion tiles stand right at once; the core waits for the light, and black ICE strikes once the tiles have landed and the light has reached it.
 - `studio`: preparing the next grid's pictures never drops those of the grid in play; the parts are made once.
-- `themes`: the Theme setting in `game.json` offers exactly the themes that exist, and each has its turn, its strip of colours and its pictures.
+- `themes`: the Theme setting in `game.json` offers exactly the themes that exist, and each has its turn, its pictures and its icon file.
 - `invariants`: a scripted player over 20 seeds, on every difficulty; after every action the state is valid. Every event the simulation names happens.
 
 ## 9. Sound and vibration
@@ -365,7 +366,7 @@ Two more, Network and Station, are described in 11.8.
 
 ### 11.4 The theme setting
 - One of the game's own settings in the Settings panel (`../README.md` 4.8): **a choice of look only**, one of the built themes. It changes no rule, so there is one best score for all themes.
-- **A 3×3 block of buttons** (a custom row), each with the theme's name and a strip of its colours, so every theme is in view and one tap away. Not a stepper with a picture like Long Tour's Ship: a true picture of a theme needs all its preparation (11.5). Nine themes fill the block; the tenth, Station, stands alone on a fourth line (11.8). Later each button gets a pregenerated icon of its theme (11.9).
+- **A block of buttons, three to a line** (a custom row), each with the theme's icon over its name (11.9), so every theme is in view and one tap away. Not a stepper with a picture like Long Tour's Ship: a true picture of a theme needs all its preparation (11.5). Nine themes fill the block; the tenth, Station, stands alone on a fourth line (11.8).
 - **Network is the default** (decided 2026-12-28, 11.8; before that, Foundry).
 - It follows the panel's rules: kept on the device, and a change takes effect from the next run.
 
@@ -413,7 +414,7 @@ Two more, Network and Station, are described in 11.8.
   - starting early shows the loading bar with the clock stopped;
   - the core waits for the light;
   - the game-over screen waits for the black ICE strike;
-  - Settings fits an upright phone.
+  - Settings fits an upright phone (since the icons, 11.9, it may scroll).
 
 ### 11.6 Build plan
 Each step is one pull request with the tests that belong to it, and the author plays it on the phone after the merge, before the next one.
@@ -455,7 +456,7 @@ The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked 
 | `hollow/` | A theme: `stone.js` (brick, concrete, rust, moss), `fungus.js` (the ghost fungus, alive and dead), `threads.js` (the web, the frayed threads, the knots), `parts.js` (slabs, holes, ICE, case, gauge), `hall.js` (the background), `index.js` (what is drawn when) |
 | `station/` | A theme: `parts.js` (modules, corridors, ICE, shuttle, bridge, case, gauge), `starbase.js` (the far station, a small model in 3D), `planet.js` (the sky, the planet and its air), `index.js` (what is drawn when) |
 
-**To build a new theme, start with [`scenes/THEMES.md`](scenes/THEMES.md)** and the starter theme it copies, `tests/theme-starter/`: whole but plain, and never offered to players. `tests/theme-viewer/` takes pictures of any theme in every state. A new theme is a folder like `foundry/` with its turn in `tuning.js` (`LOOK.turn`), a line in `themes.js`, an option in `game.json`, a section in `frame.css` and a row in GM-164. The Theme row (`themerow.js`) takes the names from `game.json` and the strips of colours from the themes, so it needs no change; a button's accessible name is the theme's label, and the strip is only decoration.
+**To build a new theme, start with [`scenes/THEMES.md`](scenes/THEMES.md)** and the starter theme it copies, `tests/theme-starter/`: whole but plain, and never offered to players. `tests/theme-viewer/` takes pictures of any theme in every state. A new theme is a folder like `foundry/` with its turn in `tuning.js` (`LOOK.turn`), a line in `themes.js`, an option in `game.json`, a section in `frame.css`, an icon (11.9) and a row in GM-164. The Theme row (`themerow.js`) takes the names from `game.json` and the icons from `icons/<id>.webp`, so it needs no change; a button's accessible name is the theme's label, and the icon is only decoration.
 
 **The build's own choices in step 1, for the author to confirm on the phone:**
 - **The strike waits for the light too:** black ICE strikes once the tile has landed *and* the light has run up to it; otherwise the saw flared before anything had touched it. A long new stretch of line adds up to a second or so to the 1 to 2 s of 11.5.
@@ -470,7 +471,7 @@ The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked 
 **Foundry measured** in headless Chromium at a phone's size, not on a phone: the pictures are ready about 3 s after the game opens (once; for a larger grid or a turned phone about 0.2 to 0.6 s more), and the game's own code takes about 2 ms a frame. That browser draws without a graphics chip, so its frame rate says nothing about the phone.
 
 **The build's own choices in step 2, for the author to confirm on the phone:**
-- **The Theme row's strips** show four colours each: Foundry steel, amber, rust and the blue-white arc; Neon city dark violet, cyan, violet and magenta. The chosen theme's button is filled like a main button.
+- **The chosen theme's button** in the Theme row is filled like a main button.
 - **Neon city's main buttons are cyan,** not magenta: magenta stays the live line's.
 - **The grid card's words are a little smaller in Neon city,** as terminal letters are wide and would wrap; so is the title in the top bar on a narrow phone.
 
@@ -481,7 +482,6 @@ The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked 
 **Fixed after step 3:** the pulses on Neon city's line jumped about at random as a grid cracked, a fault of the prototype too; they now speed up and slow down evenly (2026-12-28).
 
 **The build's own choices in step 3, for the author to confirm on the phone:**
-- **The Theme row's strip** for Black glass: black, steel, cyan and amber.
 - **The title is smaller and closer on a narrow phone:** spaced out as in the prototype, it did not fit beside the score, the best score and the buttons.
 - **The core's beams reach past the case,** faintly once it is lit and far as the grid cracks; in the prototype they stopped at its edge.
 - **Two faults of the prototype are gone:** the ring lamps flickered at random as the grid cracked, and the lights on the floor all changed lanes at once in mid-run.
@@ -492,7 +492,6 @@ The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked 
 **Black glass measured** the same way: the pictures are ready about 1.8 s after the game opens (Neon city 1.8 s and Foundry 3.2 s, each opened on its own the same day).
 
 **The build's own choices in step 4, for the author to confirm on the phone:**
-- **The Theme row's strip** for Biomech: pale bone, violet-grey, red-brown and yellow-green.
 - **The main buttons are pale bone,** not yellow-green: that stays the live line's.
 - **A plate is wrung round in one smooth bend;** the prototype turned it in 28 round slices, whose steps showed up close.
 - **The tendons' ends fade out;** in the prototype they were cut off square and showed over the next plates.
@@ -506,7 +505,6 @@ The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked 
 **Biomech measured** the same way: the pictures are ready about 2.5 s after the game opens (Black glass 1.8 s and Foundry 3.3 s, each opened on its own the same day), and the game's own code takes about 1.5 ms a frame at rest (Black glass 0.9, Foundry 1.1).
 
 **The build's own choices in step 5, for the author to confirm on the phone:**
-- **The Theme row's strip** for Synapse: dark blue, steel blue, pale blue and orange.
 - **The main buttons are pale blue,** not orange: that stays the live line's.
 - **The low clock turns white,** as in the prototype.
 - **Impulses, the dead cells' claws and their glow change speed evenly** as a grid cracks or black ICE arms; the prototype worked them out from the time, the fault fixed in Neon city after step 3.
@@ -519,7 +517,6 @@ The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked 
 **Synapse measured** the same way: the pictures are ready about 3.2 s after the game opens (Foundry 3.1 s and Biomech 2.3 s, each opened on its own the same day), as every shape of a turn is a picture of its own.
 
 **The build's own choices in step 6, for the author to confirm on the phone:**
-- **The Theme row's strip** for Coolant: near-black blue, pale steel blue, clear blue and white-blue.
 - **The main buttons are pale chrome,** not white-blue: that stays the live line's.
 - **The low clock turns amber,** as in the prototype.
 - **The liquid, the piston, the impellers, the core, the burst's bubbles and the glows change speed evenly** as a grid cracks or black ICE arms; the prototype worked them out from the time, the fault fixed in Neon city after step 3.
@@ -534,7 +531,6 @@ The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked 
 **Coolant measured** the same way: the pictures are ready about 1.6 s after the game opens (Foundry 2.4 s and Synapse 2.8 s, each opened on its own the same day), and the game's own code takes about 1.2 ms a frame at rest (Foundry and Synapse 0.9).
 
 **The build's own choices in step 7, for the author to confirm on the phone:**
-- **The Theme row's strip** for Plague: dark violet, violet, lilac and crimson.
 - **The main buttons are pale lilac,** not crimson: that stays the live line's.
 - **The low clock turns sulphur yellow,** as in the prototype.
 - **The viruses in the line, the plunger, the hunter's arms and its light change speed evenly** as a grid cracks or black ICE arms; the prototype worked them out from the time, the fault fixed in Neon city after step 3. The plunger and the viruses in the line stop when black ICE strikes.
@@ -548,7 +544,6 @@ The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked 
 **Plague measured** in the theme viewer, headless and not on a phone: its pictures take about 1.8 s to make (Foundry 2.2 s, Synapse 2.2 s and Coolant 1.0 s, each opened on its own the same day). Frame rate was not measured. If quick turns stutter on the phone, start with the neighbours' shiver (`shivers` in `index.js`).
 
 **The build's own choices in step 8, for the author to confirm on the phone:**
-- **The Theme row's strip** for Hollow: dark stone, mossy grey, rust and poison green.
 - **The main buttons are pale stone,** not green: that stays the live line's.
 - **The low clock turns amber,** as in the prototype.
 - **The light hands over softly to the pipe's glowing split** behind its bright head; in the prototype each slab switched from one picture to the other at once.
@@ -561,7 +556,6 @@ The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked 
 **Hollow measured** in the theme viewer, headless and not on a phone: its pictures take about 2.5 s to make (Foundry 2.0 s, Synapse 2.1 s and Plague 1.6 s, each opened on its own the same day), the longest of the four. Frame rate was not measured.
 
 **The build's own choices in step 10, confirmed by the author on the phone (2026-12-28):**
-- **The Theme row's strip** for Network: dark blue, turquoise, blue and violet-pink.
 - **The main buttons are pale blue,** as no single colour belongs to the line here.
 - **The low clock turns amber,** as in the prototype.
 - **The colours of the line wander back and forth between turquoise and violet;** in the prototype they jumped from one end to the other. The light on the wafers changes softly too, no longer in three steps.
@@ -580,7 +574,6 @@ The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked 
 **Network measured** in the theme viewer, headless and not on a phone: its pictures take about 0.9 to 1.1 s to make (Coolant 1.1 to 1.2 s, Plague 1.7 to 1.9 s and Foundry 2.2 to 3.3 s, each opened on its own the same day), the shortest of those. Working out what to draw takes 0.2 to 0.5 ms a frame (Coolant 0.15, Foundry up to 0.1). Frame rate was not measured. If it stutters on the phone, start with the data behind the grid (`ground` in `index.js`).
 
 **The build's own choices in step 11, confirmed by the author on the phone ("all fine", 2026-12-28):**
-- **The Theme row's strip** for Station: deep blue, pale grey, brass and warm white.
 - **The main buttons are warm white,** like the live line; the low clock turns orange, as in the prototype.
 - **The cars of light have soft round ends** and are a little longer for it.
 - **The black hole follows its arming smoothly** and calms down smoothly once it is armed.
@@ -646,7 +639,7 @@ The other line colours that were tried (Turquoise and Gold; Aurora and Sunrise) 
 **Network became the default** in step 10: a theme stored on the device stays. The Settings panel stores all of a game's settings when any one is changed, so on a device where a setting was ever changed, Foundry stays until Network is picked in Settings. GM-163 expects Network as the default, and Foundry is among the examples of GM-164.
 
 ### 11.9 An icon for each theme
-**Status: decided in a Q&A with the author on 2026-12-28 (idea 148); not built yet.**
+**Status: decided in a Q&A with the author on 2026-12-28 (idea 148), and built the same day.**
 
 **Decided in round 1** (the author, 2026-12-28)
 - **Icons are image files,** an exception to "no image files" (`../README.md` 4.6): small pictures made only from the game's own themes by a script, never by hand. Making them live is no option, as a theme's pictures take about 1 to 2.5 s to make.
@@ -661,3 +654,10 @@ The other line colours that were tried (Turquoise and Gold; Aurora and Sunrise) 
 - **One script makes all ten icons,** run by hand when a theme's look changes. The automatic check only confirms that every theme has its icon file, not that the picture is current: comparing pictures would fail over tiny differences between computers.
 - **The icons are saved with the app,** so they show offline too. The samples are 3 to 21 KB each (WebP, 315 × 210), so all ten should come to about 150 KB.
 - **One pull request** for the script, the ten icons, the buttons, the engine's option, the exception in `../README.md` 4.6 and `../engine/README.md`, and the docs.
+
+**As built** (2026-12-28)
+- **The script:** `node games/neuromancer/tests/theme-viewer/icons.mjs [theme ...]`, from the repo's folder; without names it makes all ten, in a little over a minute. Run it for a new theme or when a theme's look changes, look at the result, then run `tools/bump.py`.
+- **What an icon shows:** grid 2 of the theme viewer's run (seed 7) with its line lit, and of it the first bend where the line comes from the left and goes down: the same tile in every theme, as high as the icon, with the edges of its neighbours.
+- **The files:** `icons/<theme>.webp`, 315 × 210, 8 to 15 KB each, 121 KB in all. `tools/bump.py` puts them in the app's precache, and repo check DI-11 fails if one is missing there.
+- **The button:** the same narrow edge round the icon in every look, as in the sample, in place of each look's own spacing. The strips of colours are gone from the themes.
+- **Settings' height** in headless Chromium: at 390 × 844 it fits or scrolls by at most 10 px, by the look; about 170 px at 375 × 667 and 180 px at 360 × 640. An icon is 81, 76 and 71 px wide there.

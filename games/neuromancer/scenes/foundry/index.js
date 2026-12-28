@@ -223,4 +223,4 @@ function scene(brush) {
   }
 }
 
-export const foundry = {strip: ['#3a454e', '#d6981f', '#c9682c', '#8fbcff'], turn: LOOK.turn.foundry, parts: PARTS, sheets, scene};
+export const foundry = {turn: LOOK.turn.foundry, parts: PARTS, sheets, scene};

@@ -172,4 +172,4 @@ function scene(brush) {
   }
 }
 
-export const starter = {strip: ['#20262e', '#6f7f90', '#5abeff', '#f0faff'], turn: {up: .165, turn: .31, down: .15}, parts: PARTS, sheets, scene};   // a real theme's turn is in tuning.js: LOOK.turn
+export const starter = {turn: {up: .165, turn: .31, down: .15}, parts: PARTS, sheets, scene};   // a real theme's turn is in tuning.js: LOOK.turn

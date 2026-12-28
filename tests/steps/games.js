@@ -392,6 +392,13 @@ Given(/^the setting "([^"]+)" is a (custom|text) row$/, async ({ env }, name, ki
   else { await expect(row).not.toHaveClass(/\bgcustom\b/); await expect(row.locator('.gseg button[aria-pressed]').first()).toBeVisible(); }
 });
 
+/** A custom row may ask for its label above it ("labelAbove" in game.json); every other row has it beside its choices. */
+Given(/^the setting "([^"]+)" has its label (above|beside) its choices$/, async ({ env }, name, where) => {
+  const row = env.page.locator(setting(name));
+  const label = await row.locator('.gsetl').boundingBox(), choices = await row.locator('.gseg, .gcrow').first().boundingBox();
+  expect(where === 'above' ? label.y + label.height <= choices.y : label.x + label.width <= choices.x, JSON.stringify({ label, choices })).toBe(true);
+});
+
 /** The settings the current run started with, as the test game reports them in state() (GM-117, GM-118). */
 Given(/^the run started with the settings '([^']*)'$/, async ({ env }, json) => {
   await phase(env, 'play');

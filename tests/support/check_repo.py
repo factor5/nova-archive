@@ -40,7 +40,7 @@ vs = set(re.findall(r'\?v=(\d+)', html)) | set(re.findall(r'name="app-version" c
 ok(vs == {v}, 'DI-10 versions disagree: sw=%s html=%s' % (v, vs))
 shell = re.search(r"const SHELL = \[(.*?)\];", sw, re.S).group(1)
 listed = re.findall(r"'([^']+)'", shell)
-for f in glob.glob(P('css','*.css')) + glob.glob(P('js','*.js')):
+for f in glob.glob(P('css','*.css')) + glob.glob(P('js','*.js')) + glob.glob(P('games','*','icons','*.webp')):
     ok(os.path.relpath(f, R).replace(os.sep,'/') in listed, 'DI-11 not precached: %s' % f)
 for f in listed:
     ok(f == './' or os.path.exists(P(f)), 'DI-11 missing file %s' % f)

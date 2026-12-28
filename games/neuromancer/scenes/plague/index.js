@@ -355,4 +355,4 @@ function scene(brush) {
   }
 }
 
-export const plague = {strip: ['#1f1338', '#6d4bb0', '#cdb8ff', '#ff1e36'], turn: LOOK.turn.plague, parts: [...PARTS, giant, drifters], sheets, scene};
+export const plague = {turn: LOOK.turn.plague, parts: [...PARTS, giant, drifters], sheets, scene};

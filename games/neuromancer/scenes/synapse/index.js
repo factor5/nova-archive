@@ -310,4 +310,4 @@ function scene(brush) {
   }
 }
 
-export const synapse = {strip: ['#13294f', '#3f78c0', '#a9cbf7', '#ff7a14'], turn: LOOK.turn.synapse, parts: PARTS, sheets, scene};
+export const synapse = {turn: LOOK.turn.synapse, parts: PARTS, sheets, scene};

@@ -46,11 +46,10 @@
 .game-neuromancer .gpanel .gbtn.ghost{color:var(--f-text);background:var(--f-key);box-shadow:inset 0 1px 0 var(--f-key-edge),0 1px 2px #000}
 .game-neuromancer .gbtn:focus-visible{outline-color:#fff}
 
-/* the Theme row in Settings (themerow.js): three buttons to a line, each a name over a strip of the theme's colours */
+/* the Theme row in Settings (themerow.js): three buttons to a line, each the theme's icon over its name */
 .game-neuromancer .ibt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.game-neuromancer .ibt .gbtn{display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:5px;min-width:0;min-height:52px;padding:6px 4px;font-size:12px;line-height:1.1;letter-spacing:0}
-.game-neuromancer .ibt-strip{display:flex;width:100%;height:9px;border-radius:2px;overflow:hidden;box-shadow:0 0 0 1px #000}
-.game-neuromancer .ibt-strip i{flex:1}
+.game-neuromancer .ibt .gbtn{display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:5px;min-width:0;min-height:52px;padding:5px 5px 6px;font-size:12px;line-height:1.1;letter-spacing:0}
+.game-neuromancer .ibt img{display:block;width:100%;height:auto;aspect-ratio:3/2;border-radius:5px;box-shadow:0 0 0 1px #000,0 1px 3px #000a}
 
 /* the loading bar: the gauge's lamp in its slot, in the middle of the empty play area */
 .game-neuromancer .ibl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
@@ -110,8 +109,7 @@
 .game-neuromancer:is([data-look=network],:not([data-look])) .gpanel .gbtn{border-radius:9px;font-weight:600}
 .game-neuromancer:is([data-look=network],:not([data-look])) .gpanel .gbtn.ghost{box-shadow:inset 0 1px 0 var(--f-key-edge),inset 0 -5px 0 -3px #4fa0ff80,0 1px 2px #000}
 .game-neuromancer:is([data-look=network],:not([data-look])) .gseg .gbtn{padding-inline:2px;letter-spacing:-.01em;font-size:12.5px}
-.game-neuromancer:is([data-look=network],:not([data-look])) .ibt .gbtn{border-radius:8px;padding-inline:2px;letter-spacing:-.01em}
-.game-neuromancer:is([data-look=network],:not([data-look])) .ibt-strip{width:calc(100% - 10px);border-radius:3px}
+.game-neuromancer:is([data-look=network],:not([data-look])) .ibt .gbtn{border-radius:8px;letter-spacing:-.01em}
 .game-neuromancer:is([data-look=network],:not([data-look])) .ibc .ibc-title{font-weight:600;letter-spacing:.16em;text-shadow:0 0 14px #3f8cff}
 .game-neuromancer:is([data-look=network],:not([data-look])) .ibc .ibc-added{font-weight:600}
 /* spaced out, the title is wide: closer on a narrow phone, so it fits beside the score */
@@ -216,7 +214,7 @@
 .game-neuromancer[data-look=biomech] .gpanel h2{font-size:20px;letter-spacing:.05em;font-weight:400;text-shadow:0 1px 2px #000,0 0 14px #9fb0d870}
 .game-neuromancer[data-look=biomech] .gpanel .gbtn{border-radius:18px 15px 19px 14px;box-shadow:inset 0 1px 2px var(--f-main-edge),inset 0 -3px 6px #0005,0 1px 4px #000}
 .game-neuromancer[data-look=biomech] .gpanel .gbtn.ghost{box-shadow:inset 0 1px 2px var(--f-key-edge),inset 0 -3px 6px #0008,0 1px 4px #000}
-.game-neuromancer[data-look=biomech] .ibt .gbtn{border-radius:12px 10px 13px 9px;padding:7px 7px 9px;letter-spacing:0}
+.game-neuromancer[data-look=biomech] .ibt .gbtn{border-radius:12px 10px 13px 9px;letter-spacing:0}
 .game-neuromancer[data-look=biomech] .ibc .ibc-title{font-weight:400;letter-spacing:.14em;text-shadow:0 0 14px #9fb0d870}
 .game-neuromancer[data-look=biomech] .ibc .ibc-added{font-weight:400}
 /* spaced out, the title is wide: closer on a narrow phone, so it fits beside the score */
@@ -250,9 +248,7 @@
 .game-neuromancer[data-look=synapse] .gpanel .gbtn.ghost{box-shadow:inset 0 1px 3px var(--f-key-edge),inset 0 -4px 8px #0008,0 1px 5px #000}
 /* round letters are wide: closer, so "Normal" and the themes' names fit their buttons on a narrow phone */
 .game-neuromancer[data-look=synapse] .gseg .gbtn{padding-inline:2px;letter-spacing:0;font-size:13px}
-.game-neuromancer[data-look=synapse] .ibt .gbtn{border-radius:13px;padding:7px 2px 9px;letter-spacing:-.01em;font-size:11.5px;font-weight:500}
-.game-neuromancer[data-look=synapse] .ibt .ibt-strip{width:calc(100% - 14px)}
-.game-neuromancer[data-look=synapse] .ibt-strip{border-radius:5px}
+.game-neuromancer[data-look=synapse] .ibt .gbtn{border-radius:13px;letter-spacing:-.01em;font-size:11.5px;font-weight:500}
 .game-neuromancer[data-look=synapse] .ibc .ibc-title{font-weight:500;letter-spacing:.14em;text-shadow:0 0 16px #5c9cff90}
 .game-neuromancer[data-look=synapse] .ibc .ibc-added{font-weight:500}
 /* spaced out, the title is wide: closer on a narrow phone, so it fits beside the score */
@@ -285,7 +281,6 @@
 /* closer, so "Normal" and the themes' names also fit where the phone has no narrow letters */
 .game-neuromancer[data-look=coolant] .gseg .gbtn{padding-inline:2px;letter-spacing:0}
 .game-neuromancer[data-look=coolant] .ibt .gbtn{border-radius:12px;letter-spacing:-.01em;font-size:11.5px}
-.game-neuromancer[data-look=coolant] .ibt-strip{border-radius:5px}
 .game-neuromancer[data-look=coolant] .ibc .ibc-title{font-weight:600;letter-spacing:.18em;text-shadow:0 0 14px #2f8cff}
 .game-neuromancer[data-look=coolant] .ibc .ibc-added{font-weight:500}
 /* spaced out, the title is wide: closer on a narrow phone, so it fits beside the score */
@@ -318,8 +313,7 @@
 .game-neuromancer[data-look=plague] .gpanel .gbtn{border-radius:22px;font-weight:600}
 /* smaller and closer, as these letters are wide: so "Normal" and the themes' names fit their buttons */
 .game-neuromancer[data-look=plague] .gseg .gbtn{padding-inline:2px;letter-spacing:-.02em;font-size:12.5px}
-.game-neuromancer[data-look=plague] .ibt .gbtn{border-radius:14px;padding-inline:2px;letter-spacing:-.05em;font-size:11px}
-.game-neuromancer[data-look=plague] .ibt-strip{border-radius:5px}
+.game-neuromancer[data-look=plague] .ibt .gbtn{border-radius:14px;letter-spacing:-.05em;font-size:11px}
 .game-neuromancer[data-look=plague] .ibc .ibc-title{font-size:17px;font-weight:600;letter-spacing:.08em;text-shadow:0 0 14px #9468ff}
 .game-neuromancer[data-look=plague] .ibc .ibc-news{font-size:14px}
 .game-neuromancer[data-look=plague] .ibc .ibc-added{font-weight:500}
@@ -353,8 +347,7 @@
 /* ordinary bold letters, as the heavy ones are too wide: so "Normal" and the themes' names fit their buttons */
 .game-neuromancer[data-look=hollow] :is(.gseg,.ibt) .gbtn{font-family:Roboto,system-ui,sans-serif}
 .game-neuromancer[data-look=hollow] .gseg .gbtn{padding-inline:2px;letter-spacing:-.02em;font-size:12.5px}
-.game-neuromancer[data-look=hollow] .ibt .gbtn{border-radius:8px;padding-inline:2px;letter-spacing:-.04em;font-size:11px}
-.game-neuromancer[data-look=hollow] .ibt-strip{border-radius:3px}
+.game-neuromancer[data-look=hollow] .ibt .gbtn{border-radius:8px;letter-spacing:-.04em;font-size:11px}
 .game-neuromancer[data-look=hollow] .ibc .ibc-title{font-size:17px;font-weight:800;letter-spacing:.06em;text-shadow:0 0 12px #7bbf4a80}
 .game-neuromancer[data-look=hollow] .ibc .ibc-added{font-weight:700}
 /* the title is wide: closer on a narrow phone, so it fits beside the score */
@@ -383,8 +376,7 @@
 .game-neuromancer[data-look=station] .gpanel h2{font-size:20px;letter-spacing:.1em;font-weight:500;text-shadow:0 0 12px #ffb45a80}
 .game-neuromancer[data-look=station] .gpanel .gbtn{border-radius:14px;font-weight:600}
 .game-neuromancer[data-look=station] .gseg .gbtn{padding-inline:2px;letter-spacing:-.01em;font-size:12.5px}
-.game-neuromancer[data-look=station] .ibt .gbtn{border-radius:10px;padding-inline:2px;letter-spacing:-.01em}
-.game-neuromancer[data-look=station] .ibt-strip{width:calc(100% - 10px);border-radius:3px}
+.game-neuromancer[data-look=station] .ibt .gbtn{border-radius:10px;letter-spacing:-.01em}
 .game-neuromancer[data-look=station] .ibc .ibc-title{font-weight:500;letter-spacing:.18em;text-shadow:0 0 14px #ffb45a}
 .game-neuromancer[data-look=station] .ibc .ibc-added{font-weight:600}
 /* spaced out, the title is wide: closer on a narrow phone, so it fits beside the score */

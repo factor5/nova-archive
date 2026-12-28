@@ -1,9 +1,8 @@
 /* Icebreaker: the picture of the run, as one Phaser scene in CSS pixels (README 11.5): the background, the grid and the HUD, drawn by the
    theme. This file knows the state (sim/) and the motion (motion.js) and tells the theme what there is to see; the theme never reads
    the rules. It draws nothing until the theme's pictures for this grid are made.
-   A theme (scenes/foundry/, listed in themes.js) is {strip, turn, parts, sheets, scene}: strip is four CSS colours to know it by in
-   Settings, turn its {up, turn, down} in seconds, parts and sheets say how its pictures are made (studio.js), and scene(brush) returns
-   what draws them (brush.js):
+   A theme (scenes/foundry/, listed in themes.js) is {turn, parts, sheets, scene}: turn is its {up, turn, down} in seconds, parts and
+   sheets say how its pictures are made (studio.js), and scene(brush) returns what draws them (brush.js):
      ground(v)      the background, every frame
      rest(v)        every part at rest, only when one of them changes
      live(v, dt)    all that lights up or moves, every frame; dt stops with the run
