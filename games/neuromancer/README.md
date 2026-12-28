@@ -640,21 +640,24 @@ The other line colours that were tried (Turquoise and Gold; Aurora and Sunrise) 
 **Decided after the prototypes** (the author, 2026-12-28)
 - **Names:** "names are good", so Settings says Network and Station, and the cases say BACKBONE and HIGH ORBIT.
 - **The Theme row gets a fourth line** of buttons. Network comes first, as the default, then the eight built themes in today's order, and Station last, alone on the new line. The buttons follow the order in `game.json` and the block wraps by itself, so this needs no code. Tried with ten buttons in headless Chromium: Settings fits without scrolling at 390 × 844, and scrolls a little on small phones (39 px at 360 × 640, 12 px at 375 × 667), where eight themes still fit.
-- **An icon for each theme, later:** the author wants a dedicated, pregenerated picture on each button (idea 148). Not part of steps 10 and 11; being decided in 11.9.
+- **An icon for each theme, later:** the author wants a dedicated, pregenerated picture on each button (idea 148). Not part of steps 10 and 11; decided in 11.9.
 - **Network simply becomes the default,** with nothing done for settings already stored: "noone but me is still playing the game".
 
 **Network became the default** in step 10: a theme stored on the device stays. The Settings panel stores all of a game's settings when any one is changed, so on a device where a setting was ever changed, Foundry stays until Network is picked in Settings. GM-163 expects Network as the default, and Foundry is among the examples of GM-164.
 
 ### 11.9 An icon for each theme
-**Status: being decided in a Q&A with the author (idea 148), started 2026-12-28; nothing is built yet.**
+**Status: decided in a Q&A with the author on 2026-12-28 (idea 148); not built yet.**
 
 **Decided in round 1** (the author, 2026-12-28)
 - **Icons are image files,** an exception to "no image files" (`../README.md` 4.6): small pictures made only from the game's own themes by a script, never by hand. Making them live is no option, as a theme's pictures take about 1 to 2.5 s to make.
 - **The icon replaces the strip of colours** on a theme's button. The name stays under it, for reading and as the button's accessible name.
 - **Three buttons to a line, as now.** Settings may scroll.
-- **Samples first:** Network, Station and Hollow, each in three ways, for the author to judge on the phone before all ten are made:
-  - a tile close up with the live line lit across it (the favourite until the samples are seen);
-  - a small piece of the board with the lit line and the core;
-  - the theme's own landmark, such as Station's ring or Network's processor.
+- **Samples first:** Network, Station and Hollow, each as a tile, a piece of the board and the theme's landmark, judged by the author in a copy of the Settings panel. They are on the branch `prototype/icebreaker-theme-icons`, which is never merged; the scripts that made them are in its `tests/theme-viewer/icons-prototype*`.
 
-**Still open:** which of the three; the files' size and format; how the script is run and kept up to date; what is tested; how many pull requests.
+**Decided in round 2, after the samples** (the author, 2026-12-28)
+- **An icon shows one tile close up, with the live line lit across it.** Not a piece of the board (crowded when small) nor the landmark (Hollow's is dim and says little about the theme).
+- **Bigger icons:** the "Theme" label goes above the block, which then takes the panel's whole width. An icon is about 81 px wide on a 390 px screen, against 50 px beside the label. Settings scrolls more for it: in the sample, with three icons of ten, about 140 px at 360 × 640.
+- **A small option in the engine** for that, as games may not move the Settings rows themselves (`../engine/README.md`): a custom row can ask for its label above it. Off unless asked for, so the other games stay as they are.
+- **One script makes all ten icons,** run by hand when a theme's look changes. The automatic check only confirms that every theme has its icon file, not that the picture is current: comparing pictures would fail over tiny differences between computers.
+- **The icons are saved with the app,** so they show offline too. The samples are 3 to 21 KB each (WebP, 315 × 210), so all ten should come to about 150 KB.
+- **One pull request** for the script, the ten icons, the buttons, the engine's option, the exception in `../README.md` 4.6 and `../engine/README.md`, and the docs.

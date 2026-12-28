@@ -269,7 +269,7 @@ Asked after the Foundry playtest (2026-12-28) about 38, 40, 41, 45 and 147, the 
 | 145. Sound effects and vibration of its own for each theme | Themes build Q&A, 2026-12-27 | Looks first; the author decides them later, theme by theme | Once the author has played the built themes |
 | 146. The Sewer theme, or a new theme in its place | Themes build Q&A, 2026-12-27 | The author may replace it; its prototype stays on `prototype/icebreaker-look` | When 144 is decided |
 | 147. Keep a theme's pictures on the device (0.4 to 1.1 MB each), so later opens are quick | Themes build Q&A, 2026-12-27 | Making them behind the start screen may be enough | Next playtest (Foundry), if the wait on first open bothers the author |
-| 148. A dedicated, pregenerated picture as an icon for each theme on its button in Settings | The author, 2026-12-28, after the Network and Station prototypes | The last two themes came first; strips of colours until then | Being decided now (`README.md` 11.9, 2026-12-28) |
+| 148. A dedicated, pregenerated picture as an icon for each theme on its button in Settings | The author, 2026-12-28, after the Network and Station prototypes | The last two themes came first; strips of colours until then | Decided 2026-12-28 (`README.md` 11.9); leaves this table when built |
 
 ## Dropped
 
