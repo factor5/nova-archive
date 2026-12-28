@@ -256,3 +256,23 @@ Given(/^the run goes on with the whole grid and its case on the screen$/, async 
   const past = L.cs / 2;   // how far the case reaches past the grid, above and below
   expect(!s.end && L.x0 >= 0 && L.y0 - past >= L.hud && L.x0 + n * L.cs <= w + 1 && L.y0 + n * L.cs + past <= h + 1, JSON.stringify({ L, w, h })).toBe(true);
 });
+
+/** The themes' icons for the Theme row (README 11.9). */
+const ICON = /\/games\/neuromancer\/icons\/([\w-]+)\.webp(\?.*)?$/;
+Given(/^the downloads of the theme icons are noted$/, async ({ env }) => {
+  env.themeIcons = new Set();
+  env.ctx.on('response', r => { const m = ICON.exec(r.url()); if (m && r.ok()) env.themeIcons.add(m[1]); });
+});
+Given(/^the icon of every theme has been downloaded$/, async ({ env }) => {
+  const { settings } = await env.page.evaluate(async () => (await fetch('games/neuromancer/game.json')).json());
+  const themes = settings.find(s => s.id === 'theme').options.map(([id]) => id).sort();
+  await expect.poll(() => [...env.themeIcons].sort()).toEqual(themes);
+});
+Given(/^the theme icons cannot be downloaded$/, async ({ env }) => {
+  await env.ctx.route(ICON, r => r.abort());
+});
+Given(/^the Theme row shows only the names of the themes$/, async ({ env }) => {
+  await expect(env.page.locator('.ibt button').first()).toBeVisible();
+  await expect(env.page.locator('.ibt img')).toHaveCount(0);
+  for (const b of await env.page.locator('.ibt button').all()) await expect(b).toHaveText(/\w/);
+});

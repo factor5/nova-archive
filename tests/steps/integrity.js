@@ -32,7 +32,7 @@ const CHECKS = [
   [/^the output is byte-identical to data\.json$/, 'DI-07'],
   [/^no title or author has leading or trailing spaces, double spaces or control characters$/, 'DI-08'],
   [/^the VERSION in sw\.js, every "\?v=" in index\.html and the app-version meta are the same number$/, 'DI-10'],
-  [/^the SHELL list in sw\.js names every css\/\*\.css, js\/\*\.js and games\/\*\/icons\/\*\.webp file and each listed file exists$/, 'DI-11'],
+  [/^the SHELL list in sw\.js names every css\/\*\.css and js\/\*\.js file and each listed file exists$/, 'DI-11'],
   [/^stylesheets, scripts, icons and the manifest link all resolve$/, 'DI-12'],
   [/^"node --check" passes for every js\/\*\.js file$/, 'DI-13'],
   [/^every relative import points to an existing file$/, 'DI-13'],

@@ -3,7 +3,7 @@
    - Firebase SDK + Google Fonts: stale-while-revalidate runtime cache.
    - Firebase Auth helper URLs (/__/...) and Firestore/API traffic are never touched. */
 const VERSION = 'nova-v138';
-const SHELL = ['./', 'index.html', 'css/base.css', 'css/theme-dune.css', 'css/theme-nova.css', 'css/theme-paper.css', 'css/theme-terminal.css', 'js/actions.js', 'js/addbook.js', 'js/bookpage.js', 'js/cards.js', 'js/config.js', 'js/data.js', 'js/enrich.js', 'js/games.js', 'js/importlists.js', 'js/main.js', 'js/overlay.js', 'js/state.js', 'js/sync.js', 'js/theme.js', 'js/util.js', 'js/views.js', 'games/catalog.js', 'games/engine/difficulty.js', 'games/neuromancer/icons/biomech.webp', 'games/neuromancer/icons/coolant.webp', 'games/neuromancer/icons/foundry.webp', 'games/neuromancer/icons/glass.webp', 'games/neuromancer/icons/hollow.webp', 'games/neuromancer/icons/neon.webp', 'games/neuromancer/icons/network.webp', 'games/neuromancer/icons/plague.webp', 'games/neuromancer/icons/station.webp', 'games/neuromancer/icons/synapse.webp', 'data.json', 'firebase-config.js', 'manifest.webmanifest',
+const SHELL = ['./', 'index.html', 'css/base.css', 'css/theme-dune.css', 'css/theme-nova.css', 'css/theme-paper.css', 'css/theme-terminal.css', 'js/actions.js', 'js/addbook.js', 'js/bookpage.js', 'js/cards.js', 'js/config.js', 'js/data.js', 'js/enrich.js', 'js/games.js', 'js/importlists.js', 'js/main.js', 'js/overlay.js', 'js/state.js', 'js/sync.js', 'js/theme.js', 'js/util.js', 'js/views.js', 'games/catalog.js', 'games/engine/difficulty.js', 'data.json', 'firebase-config.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

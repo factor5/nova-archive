@@ -49,6 +49,7 @@
 /* the Theme row in Settings (themerow.js): three buttons to a line, each the theme's icon over its name */
 .game-neuromancer .ibt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .game-neuromancer .ibt .gbtn{display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:5px;min-width:0;min-height:52px;padding:5px 5px 6px;font-size:12px;line-height:1.1;letter-spacing:0}
+.game-neuromancer .ibt .gbtn:not(:has(img)){justify-content:center}   /* no icon: the name alone, in the middle */
 .game-neuromancer .ibt img{display:block;width:100%;height:auto;aspect-ratio:3/2;border-radius:5px;box-shadow:0 0 0 1px #000,0 1px 3px #000a}
 
 /* the loading bar: the gauge's lamp in its slot, in the middle of the empty play area */

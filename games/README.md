@@ -122,7 +122,8 @@ In short (details in [`engine/README.md`](engine/README.md)):
 
 ### 4.7 Offline and caching
 - Rely on the existing service worker (network first, cache fallback for same-origin files): **a game works offline after it has been played once**.
-- Game code, frame styles and the engine stay out of the precache, so the install size is the same for people who never play. The exceptions are the engine's tiny `difficulty.js`, which the app's bridge imports, and a game's icon files (`games/<slug>/icons/*.webp`, today Icebreaker's 121 KB; the author, 2026-12-28), so they show offline too (repo check DI-11).
+- Game code, frame styles and the engine stay out of the precache, so the install size is the same for people who never play. The one exception is the engine's tiny `difficulty.js`, which the app's bridge imports (repo check DI-11).
+- A file a game needs only later, such as Icebreaker's theme icons, is fetched in the background when the game opens, so it is there offline too (the author, 2026-12-28).
 - Known limit: each app update starts a new cache, so after an update a game must be played once online again before it works offline.
 - Version bump with `python3 tools/bump.py` for every app change, as usual.
 

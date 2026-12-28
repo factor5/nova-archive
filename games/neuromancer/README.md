@@ -255,6 +255,8 @@ In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, proj
 - GM-162: Settings offers difficulty; one chosen while paused leaves the run alone and the next run plays on it.
 - GM-163: Network is the default theme; another one chosen while paused leaves the run alone, is kept on the device and is worn, picture and frame, by the next run. Settings stays on the screen and scrolls to Done.
 - GM-164: a theme other than the default plays through locked and black ICE to its strike without errors, with motion allowed. A new theme adds a row to its examples; Network, the default, has GM-38, GM-160 and GM-161.
+- GM-165: opening the game fetches every theme's icon, without opening Settings.
+- GM-166: themes whose icons cannot be downloaded show their names and can be chosen.
 - GM-41 (manual): the playtest checklist on the phone.
 
 **Node** (`tests/sim/*.test.js`, `node --test`, run by `tools/check.sh`; states are made by the real simulation, then given small named changes; rule numbers are read from `sim/tuning.js`):
@@ -652,12 +654,16 @@ The other line colours that were tried (Turquoise and Gold; Aurora and Sunrise) 
 - **Bigger icons:** the "Theme" label goes above the block, which then takes the panel's whole width. An icon is about 81 px wide on a 390 px screen, against 50 px beside the label. Settings scrolls more for it: in the sample, with three icons of ten, about 140 px at 360 × 640.
 - **A small option in the engine** for that, as games may not move the Settings rows themselves (`../engine/README.md`): a custom row can ask for its label above it. Off unless asked for, so the other games stay as they are.
 - **One script makes all ten icons,** run by hand when a theme's look changes. The automatic check only confirms that every theme has its icon file, not that the picture is current: comparing pictures would fail over tiny differences between computers.
-- **The icons are saved with the app,** so they show offline too. The samples are 3 to 21 KB each (WebP, 315 × 210), so all ten should come to about 150 KB.
+- **The icons are saved on the device,** so they show offline too (how: "Changed at the pull request" below). The samples are 3 to 21 KB each (WebP, 315 × 210), so all ten should come to about 150 KB.
 - **One pull request** for the script, the ten icons, the buttons, the engine's option, the exception in `../README.md` 4.6 and `../engine/README.md`, and the docs.
 
 **As built** (2026-12-28)
-- **The script:** `node games/neuromancer/tests/theme-viewer/icons.mjs [theme ...]`, from the repo's folder; without names it makes all ten, in a little over a minute. Run it for a new theme or when a theme's look changes, look at the result, then run `tools/bump.py`.
+- **The script:** `node games/neuromancer/tests/theme-viewer/icons.mjs [theme ...]`, from the repo's folder; without names it makes all ten, in a little over a minute. Run it for a new theme or when a theme's look changes, and look at the result.
 - **What an icon shows:** grid 2 of the theme viewer's run (seed 7) with its line lit, and of it the first bend where the line comes from the left and goes down: the same tile in every theme, as high as the icon, with the edges of its neighbours.
-- **The files:** `icons/<theme>.webp`, 315 × 210, 8 to 15 KB each, 121 KB in all. `tools/bump.py` puts them in the app's precache, and repo check DI-11 fails if one is missing there.
+- **The files:** `icons/<theme>.webp`, 315 × 210, 8 to 15 KB each, 121 KB in all.
 - **The button:** the same narrow edge round the icon in every look, as in the sample, in place of each look's own spacing. The strips of colours are gone from the themes.
 - **Settings' height** in headless Chromium: at 390 × 844 it fits or scrolls by at most 10 px, by the look; about 170 px at 375 × 667 and 180 px at 360 × 640. An icon is 81, 76 and 71 px wide there.
+
+**Changed at the pull request** (the author, 2026-12-28)
+- **Only players download the icons.** The first build put them in the app's precache, so everyone who installs the app would have downloaded them with every version. Now the game fetches all ten in the background when it opens (`fetchIcons` in `themerow.js`) and the service worker keeps them, like the rest of the game (`../README.md` 4.7): they show offline once the game has been opened online, and again after each app update.
+- **If an icon cannot be downloaded,** its button shows only the theme's name. The author: "we can show the old colored buttons or simple labels"; the build took the labels, as the strips would need their colours back in all ten themes.
