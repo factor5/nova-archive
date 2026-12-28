@@ -10,6 +10,7 @@
    …}}, sheets} with everything one grid needs.
    The parts stay for the next run and the next time the game opens (one theme at a time); of the sheets, those of the last two sets. */
 import {canvasOf, shrinkInto} from './kit.js';
+import {BRUSH_PICTURES} from './brush.js';
 
 let shelf = null;   // {theme, pics, baking, done: parts made, sheets: key -> sheet}
 
@@ -77,5 +78,8 @@ export function* pack(list) {
   for (const {name, pic, u, x, y, w, h} of items) { shrinkInto(g, pic.c, x, y, w, h); frames[name] = {x, y, w, h, cw: pic.w, ch: pic.h, u}; yield; }
   return {canvas, frames};
 }
+/* A sheet with all of a theme's parts for tiles of res points; sizes: {name: points a cell} for those drawn at another size. */
+export const packParts = (pics, res, sizes = {}) => pack(Object.entries(pics).filter(([, p]) => p.c)
+  .map(([name, pic]) => ({name, pic, u: BRUSH_PICTURES.includes(name) ? Infinity : sizes[name] || res})));
 /* A sheet of one canvas, u points a cell. */
 export const single = (name, canvas, u) => ({canvas, frames: {[name]: {x: 0, y: 0, w: canvas.width, h: canvas.height, cw: canvas.width / u, ch: canvas.height / u, u}}});

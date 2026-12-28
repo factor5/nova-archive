@@ -2,7 +2,7 @@
    turns that into images kept in pools, so nothing is made or thrown away while playing. Lengths are CSS pixels, a picture's own size is
    in cells.
      layer(depth)    pictures and soft light: begin(), put(), glow(), tube(), end(); what is not drawn again between them goes away
-     strips(depth)   soft lines through points, such as an arc: begin(), draw(), end()
+     strips(depth)   soft lines through points, such as an arc or a tube: begin(), draw(), end()
      words(depth, …) a text
      sparks          the flying sparks: spray(), and draw(layer, dt) once a frame
    Phaser is passed in, never imported. */
@@ -101,11 +101,11 @@ export function createBrush(Phaser, scene) {
   }
 
   function strips(depth) {
-    const pool = pooled(() => scene.add.mesh2d(0, 0, '__WHITE', [], []).setDepth(depth).setBlendMode(ADD));
+    const pool = pooled(() => scene.add.mesh2d(0, 0, '__WHITE', [], []).setDepth(depth));
     return {
       begin: pool.begin, end: pool.end,
-      /* Added light along runs of points [[x, y], …], w wide with soft sides. */
-      draw(runs, w, col, a) {
+      /* Along runs of points [[x, y], …], w wide with soft sides: added light, or with add false a colour laid over what is there. */
+      draw(runs, w, col, a, add = true) {
         if (a <= .003 || !runs.length) return;
         const f = frame('line'), mesh = pool.next();
         if (mesh.shows !== f) { mesh.setTexture(own + f.sheet, 'line'); mesh.shows = f; }
@@ -117,16 +117,17 @@ export function createBrush(Phaser, scene) {
           if (i) { I[t++] = k - 2; I[t++] = k - 1; I[t++] = k; I[t++] = 0; I[t++] = k - 1; I[t++] = k; I[t++] = k + 1; I[t++] = 0; }
         }
         V.length = v; I.length = t; mesh.indicesOrdered = I;
-        mesh.setUseOrderedIndices(true).setTint(colour(col)).setAlpha(Math.min(1, a)).setVisible(true);
+        mesh.setUseOrderedIndices(true).setTint(colour(col)).setAlpha(Math.min(1, a)).setBlendMode(add ? ADD : NORMAL).setVisible(true);
       },
     };
   }
 
-  const words = (depth, {size, font, shadow = 0}) => {
-    const t = scene.add.text(0, 0, '', {fontFamily: font, fontStyle: '700', fontSize: size + 'px', color: '#fff', resolution: D}).setOrigin(.5, .5).setDepth(depth);
+  /* shadow: how far a soft shadow, or a halo in the colour given to say(), reaches. */
+  const words = (depth, {size, font, weight = 700, shadow = 0}) => {
+    const t = scene.add.text(0, 0, '', {fontFamily: font, fontStyle: String(weight), fontSize: size + 'px', color: '#fff', resolution: D}).setOrigin(.5, .5).setDepth(depth);
     if (shadow) t.setPadding(shadow).setShadow(0, 0, '#000', shadow, true, true);
     return {
-      say(text, x, y, col) { if (t.style.resolution !== D) t.setResolution(D); if (t.text !== text) t.setText(text); if (t.style.color !== col) t.setColor(col); t.setPosition(x, y).setVisible(true); },
+      say(text, x, y, col, halo = '#000') { if (t.style.resolution !== D) t.setResolution(D); if (t.text !== text) t.setText(text); if (t.style.color !== col) t.setColor(col); if (shadow && t.style.shadowColor !== halo) t.setShadowColor(halo); t.setPosition(x, y).setVisible(true); },
       hide() { t.setVisible(false); },
     };
   };
