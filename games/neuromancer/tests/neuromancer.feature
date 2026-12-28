@@ -173,3 +173,4 @@ Feature: Icebreaker (Neuromancer)
       | glass   |
       | biomech |
       | synapse |
+      | coolant |

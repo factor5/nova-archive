@@ -314,6 +314,10 @@ export default [
      [
       "synapse",
       "Synapse"
+     ],
+     [
+      "coolant",
+      "Coolant"
      ]
     ],
     "default": "foundry"

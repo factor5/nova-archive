@@ -1,7 +1,7 @@
 /* Synapse's background: a network of nerve cells out of focus, in three depths that drift apart, and a dark cell in an orange web in the
    upper part of the view, or near its left edge on its side. The cells and their branches are grown once for each shape of play area (networkOf), painted and put out of focus
    (netPictures), then coloured for how deep the run is. What moves in it is drawn by index.js, along the branches' paths. */
-import {TAU, canvasOf, clamp, hash, lerp, noise} from '../kit.js';
+import {TAU, canvasOf, clamp, hash, lerp, noise, softened} from '../kit.js';
 
 export const OVER = {w: 1.16, h: 1.1};   // each depth is this much larger than the play area, so it can drift
 const DETAIL = 2;                        // a picture out of focus needs only every second point
@@ -57,7 +57,7 @@ export function* netPictures(W, H) {
   const net = networkOf(W, H), out = {};
   yield;
   for (const [depth, blur, colours] of [['far', 8, ['#16407c', '#2a66b4', '#4a8edb', '#8cc0f4']], ['mid', 4, ['#081a3a', '#143c74', '#2f6cb2', '#6fabe6']], ['near', 16, ['#030a1a', '#061530', '#0d2850', '#1c4680']]]) {
-    out[depth] = outOfFocus(yield* weave(W, H, net[depth].stamps, colours), blur);
+    out[depth] = softened(yield* weave(W, H, net[depth].stamps, colours), blur, DETAIL);
     yield;
   }
   return out;
@@ -73,14 +73,6 @@ function* weave(W, H, stamps, colours) {
     yield;
   }
   return c;
-}
-/* Shrunk in halves until `blur` times smaller, and back up to the size it is kept at: soft, without a sharp edge anywhere. */
-function outOfFocus(c, blur) {
-  const scaled = (from, w, h) => { const t = canvasOf(w, h), g = t.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(from, 0, 0, t.width, t.height); return t; };
-  let s = c;
-  for (let k = 2; k <= blur; k *= 2) s = scaled(s, c.width / k, c.height / k);
-  for (let k = blur / 2; k >= DETAIL; k /= 2) s = scaled(s, c.width / k, c.height / k);
-  return s;
 }
 
 /* The colour of how deep the run is, 0 to 1: clear blue at first, then violet. */

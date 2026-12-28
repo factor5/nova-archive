@@ -5,5 +5,6 @@ import {neon} from './neon/index.js';
 import {glass} from './glass/index.js';
 import {biomech} from './biomech/index.js';
 import {synapse} from './synapse/index.js';
+import {coolant} from './coolant/index.js';
 
-export const THEMES = {foundry, neon, glass, biomech, synapse};
+export const THEMES = {foundry, neon, glass, biomech, synapse, coolant};

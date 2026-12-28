@@ -6,7 +6,7 @@
 import {TAU, clamp, frac, hash, lerp, makeMap, paint, sdBox, shade, sstep, wash} from '../kit.js';
 import {eased, putHold} from '../brush.js';
 import {pack, packParts, single} from '../studio.js';
-import {outsOf} from '../line.js';
+import {SIDE, outsOf} from '../line.js';
 import {LOOK} from '../../tuning.js';
 import {BASE, BLUE, CLAWS, DRAWN, FLOWN, FONT, LIVE, PALE, PARTS, RED, RES, SHARDS, caseOf, env, gaugeOf} from './parts.js';
 import {passage, reach} from './neuron.js';
@@ -19,7 +19,6 @@ const LAMP = 38;                 // a cell the icebreakers' lamps are drawn for,
 const ENDS = .35;                // how far outside the grid the eye and the brain sit
 const QUARTER = TAU / 4;
 const SHADE = [[0, 'rgba(70,140,255,.07)'], [.45, 'rgba(60,80,170,0)'], [1, 'rgba(6,2,34,.3)']];   // the light over the case: blue above, dark below
-const SIDE = {1: [0, -.5], 2: [.5, 0], 4: [0, .5], 8: [-.5, 0]};
 const APART = 3.4;               // tiles between two impulses
 
 /* ---- sheets: what depends on the screen and the grid ---- */

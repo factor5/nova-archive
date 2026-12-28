@@ -3,7 +3,7 @@
    in one point (x, y) of a part, lengths in cells; an edge is smoothed over one point of the map, so a part is made for one RES. Then the
    pictures made from them, a few a step (PARTS). Blue tissue needs very little red, or it looks like grey stone; and orange light added
    to blue goes grey, so a dark brown picture (dusk) goes over a cell before its own light. */
-import {TAU, bell, blurred, clamp, col, coverAt, frac, hash, lamplight, lampOn, lerp, makeMap, noise, paint, quarters, sdBox, shade, soft, smin, sstep, swell} from '../kit.js';
+import {TAU, bell, clamp, col, coverAt, frac, hash, lamplight, lampOn, lerp, makeMap, noise, paint, quarters, sdBox, shade, shadowOf, soft, smin, sstep, swell, wireAt} from '../kit.js';
 import {brushPictures, clockFluid} from '../brush.js';
 import {fibreAt, find, leadOf, neuronOf} from './neuron.js';
 
@@ -82,11 +82,6 @@ const firing = neuron => (x, y) => {
   const l = clamp(sstep(.004, -.066, e) * (twig ? .62 : 1) * (.84 + .2 * fibreAt(at, x, y)) + .16 * sstep(.02, -.09, core)), low = l / .6, high = (l - .6) / .4;
   return [lerp(168, 255, sstep(0, .35, l)), l < .6 ? lerp(40, 128, low) : lerp(128, 226, high), l < .6 ? lerp(2, 22, low) : lerp(22, 150, high), .5 - e * RES];
 };
-/* The soft dark a neuron throws on its cell: its own outline, blurred. */
-function* shadowOf(m) {
-  const b = yield* blurred(m.a, m.W, m.H, Math.round(m.res * .035)), index = (v, size, most) => Math.min(most - 1, Math.floor((v + size / 2) * m.res));
-  return yield* paint(m.res, m.w, m.h, (x, y) => [0, 2, 10, .85 * b[index(y, m.h, m.H) * m.W + index(x, m.w, m.W)]]);
-}
 /* A synapse: two feet in one soft bulb, for a line that runs left to right; and its light. */
 function joint(x, y, o) {
   const e = Math.hypot(x * 1.12, y) - .083 - .012 * Math.cos(Math.atan2(y, x) * 2), s = .5 + .5 * Math.cos(y * 105);
@@ -298,11 +293,7 @@ export const PARTS = [
     ...LOOKS.map(look => function* (pics) {
       const neuron = neuronOf(kind), m = yield* map(1, 1, cellOf(look, LOW), .4, LOW);
       for (let q = 0; q < 4; q++) {
-        for (let j = 0, i = 0; j < m.H; j++) for (let k = 0; k < m.W; k++, i++) {
-          let x = (k + .5) / LOW - .5, y = (j + .5) / LOW - .5;
-          for (let r = 0; r < q; r++) [x, y] = [y, -x];
-          m.pd[i] = Math.max(0, find(neuron, x, y).e + .05);
-        }
+        wireAt(m, q, (x, y) => Math.max(0, find(neuron, x, y).e + .05));
         yield;
         pics[`lamp:${look}:${kind}:${q}`] = yield* lamplight(m, LIVE_LIGHT, {up: .16, reach: .1, power: 1.5});
       }
