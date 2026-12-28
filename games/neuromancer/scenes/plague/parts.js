@@ -58,8 +58,8 @@ const ringLit = (x, y) => { const k = clamp(1 - (Math.hypot(x * 1.5, y) / .136) 
 
 /* ---- viruses ---- */
 /* A ball of radius R seen from above, with club-shaped spikes that stand L off it: spikes are directions [x, y, z], stem and knob how
-   thick a club's two parts are. skin(o, what, r) colours a point: what is 0 on the ball, to .5 along a stem, 1 on a knob; r is its distance
-   from the middle in balls. ball false: only the clubs. */
+   thick a club's two parts are. skin(o, what, r, x, y) colours a point: what is 0 on the ball, to .5 along a stem, 1 on a knob; r is its
+   distance from the middle in balls. ball false: only the clubs. */
 export function virus(spikes, {R, L, stem, knob, res, ball = true}, skin) {
   const at = z => (1 - z) * R * .94 + z * (R + L);
   return (x, y, o) => {
@@ -91,7 +91,7 @@ const mite = virus(CLUBS, {R: .088, L: .052, stem: .014, knob: .023, res: MITE_R
 const breaker = virus(CLUBS, {R: .15, L: .09, stem: .024, knob: .042, res: RES}, (o, what, r) => { col(o, .5, .42, .8, .2, .2); lampOn(o, [190, 160, 255], .3 + (what > .9 ? .3 : 0) + .3 * clamp(1 - r)); });
 
 /* ---- the cell: a double membrane, clear plasma with small bodies in it, and a nucleus to one side of the vein. Two of them, v 0 and 1 ---- */
-export const CELLS = [0, 1];
+const CELLS = [0, 1];
 const CORE = [[.27, -.265], [-.265, .27]];
 const cellAt = (x, y, v) => sdBox(x, y, .477, .477, .34) + .009 * Math.cos(Math.atan2(y, x) * (v ? 5 : 3) + 1 + 2 * v) * sstep(.25, .45, Math.hypot(x, y));
 const BODIES = CELLS.map(v => Array.from({length: 15}, (_, k) => {
@@ -329,7 +329,8 @@ export const PARTS = [
     }
   })),
   function* (pics) {
-    pics.mite = yield* shade(yield* map(.36, .36, mite, 0, MITE_RES), env); pics.breaker = yield* shade(yield* map(.6, .6, breaker), env);
+    pics.mite = yield* shade(yield* map(.36, .36, mite, 0, MITE_RES), env, {flat: true});   // flat: they spin, so their light must not
+    pics.breaker = yield* shade(yield* map(.6, .6, breaker), env);
     pics.medium = yield* shade(yield* map(1, 1, medium, .2), env); pics.fluid = yield* clockFluid();
   },
   function* (pics) {

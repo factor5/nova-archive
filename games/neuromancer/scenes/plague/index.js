@@ -64,10 +64,10 @@ function scene(brush) {
   const text = (size, weight = 600) => brush.words(80, {size, font: FONT, weight, shadow: 7});
   const words = {clock: text(16), number: text(13), arming: text(15, 700)};
   const cellOf = t => t.look < .5 ? 0 : 1;
-  let grid = null, landed = [];      // when each vein last joined up: see begin()
-  let run = 0, stroke = 0, stir = 0, throb = 0;   // how far the viruses in the line, the plunger, the hunters' arms and their light have come: added up, as their speed changes
+  let grid = null, landed = [], leaps = [];   // when each vein last joined up, and the viruses that leap from each tile as drawn, {out, seen}: see begin()
+  let run = .85, stroke = 0, stir = 0, throb = 0;   // how far the viruses in the line, the plunger, the hunters' arms and their light have come: added up, as their speed changes
 
-  function begin({tiles, now}) { grid = tiles; landed = tiles.map(() => now - 9); }
+  function begin({tiles, now}) { grid = tiles; landed = tiles.map(() => now - 9); leaps = tiles.map(() => ({out: 0, seen: 0})); }
   /* A vein lying still, with its shadow; o: rot is added to its own. */
   function vein(layer, t, x, y, cs, {rot = 0, scale = 1} = {}) {
     const q = t.rot % 4, o = {rot: q * QUARTER + rot, scale};
@@ -85,7 +85,7 @@ function scene(brush) {
     const r = Math.floor(i / n), c = i % n;
     return [[r > 0, i - n, 0, -1], [c < n - 1, i + 1, 1, 0], [r < n - 1, i + n, 0, 1], [c > 0, i - 1, -1, 0]].filter(([there]) => there).map(([, ...to]) => to);
   }
-  /* How far tile i is from the nucleus, 0 to about 1. */
+  /* How far the point x, y is from the core, 0 to about 1. */
   const farFrom = ({x0, n, cs, core}, x, y) => Math.hypot(x - x0 - (n + ENDS) * cs, y - core.y) / cs / (n + 1);
 
   return {
@@ -111,7 +111,7 @@ function scene(brush) {
       for (let k = 0; k < 8; k++) float('mid', k, 101, .09, .012, .85);
       // the giant: red smoke round it, dull until the core cracks
       for (let k = 0; k < 3; k++) ground.glow(x + S * .12 * Math.sin(t * .21 + k * 2.1), y + S * .07 * Math.cos(t * .17 + k * 2.6), S * (.42 + .3 * blaze), [150, 6, 40], .26 + .3 * blaze, S * (.3 + .2 * blaze));
-      const R = S * .46 * (1 + .012 * breath + .05 * blaze * Math.sin(t * 16)), rot = t * .035;
+      const R = S * .46 * (1 + .012 * breath + .05 * blaze * Math.sin(t * 16)), rot = .3 * Math.sin(t * .12);   // it only sways, or its light would turn with it
       ground.stretch('giant', x, y, R, R, {rot}); ground.stretch('rage', x, y, R, R, {rot, add: true, a: .1 + .05 * breath + .85 * blaze});
       for (let k = 0; k < 6; k++) {   // its young
         const u = frac(t * (.035 + .02 * hash(k, 1, 103)) + k / 6), a = k * 2.4 + u * 1.2, d = S * (.16 + .5 * u);
@@ -139,11 +139,11 @@ function scene(brush) {
       if (v.tiles !== grid) begin(v);
       const {still, sinceStrike, sinceCrack, armed} = v, dying = sinceStrike === null ? 1 : still ? 0 : clamp(1 - sinceStrike / 1.3) ** 1.5, surge = still ? 0 : clamp(1 - sinceCrack / 1.5);
       const arming = armed < 1, shiver = shivers(v), layers = [cells, filling, blood, ice, swarms];
-      if (!still) { run += dt * (.85 + 1.15 * surge); stir += dt * (arming ? 10 : 1.2); throb += dt * (arming ? 15 : 1.8); }
-      if (!still && sinceStrike === null) stroke += dt * (.42 + .9 * surge);
+      if (!still) { stir += dt * (arming ? 10 : 1.2); throb += dt * (arming ? 15 : 1.8); }
+      if (!still && sinceStrike === null) { run += dt * (.85 + 1.15 * surge); stroke += dt * (.42 + .9 * surge); }   // black ICE stops the line
       for (const l of layers) l.begin();
       infection(v, shiver, dying, surge); front(v, dying); swimmers(v, dying); syringe(v, dying); nucleus(v, dying, surge);
-      hunters(v); capsules(v); turning(v); flares(v, surge);
+      hunters(v); capsules(v); turning(v, dt); flares(v, surge);
       for (const l of layers) l.end();
       sparks.begin(); brush.sparks.draw(sparks, dt); sparks.end();
     },
@@ -196,11 +196,15 @@ function scene(brush) {
     const heat = tiles.map(t => t.kind && !t.busy ? t.lit * dying : 0), ill = tiles.map((t, i) => t.kind && !t.busy ? Math.max(heat[i], .62 * shiver[i], taken(i)) : 0);
     const jog = tiles.map((_, i) => { const k = shiver[i]; return k > 0 ? {rot: .045 * k * Math.sin(now * 46 + i * 2), scale: 1 + .022 * k + .02 * k * Math.sin(now * 39 + i)} : {}; });
     tiles.forEach((t, i) => { if (shiver[i] > 0) cells.put('medium', X(i), Y(i)); });   // over the cell at rest, which stays drawn underneath
+    // one after another over the whole grid, as the line's light falls on the cells round it too
+    tiles.forEach((t, i) => { if (shiver[i] > 0) { cells.put('cell:' + cellOf(t), X(i), Y(i), jog[i]); vein(cells, t, X(i), Y(i), cs, jog[i]); } });
     tiles.forEach((t, i) => {
-      const x = X(i), y = Y(i), kind = cellOf(t), a = heat[i], q = t.rot % 4;
-      if (shiver[i] > 0) { cells.put('cell:' + kind, x, y, jog[i]); vein(cells, t, x, y, cs, jog[i]); }
+      const x = X(i), y = Y(i), kind = cellOf(t);
       if (ill[i] <= 0) return;
       cells.put('dusk:' + kind, x, y, {...jog[i], a: ill[i]}); cells.put('sick:' + kind, x, y, {...jog[i], a: ill[i] * (.62 + .2 * beat)});
+    });
+    tiles.forEach((t, i) => {
+      const x = X(i), y = Y(i), kind = cellOf(t), a = heat[i], q = t.rot % 4;
       if (a > 0) { cells.put(`lamp:${kind}:${t.kind}:${q}`, x, y, {...jog[i], a: a * (.86 + .14 * beat), add: true}); cells.put('spill:' + t.kind, x, y, {rot: q * QUARTER, a: a * (.65 + .35 * surge), add: true}); }
       if (ill[i] > a && a < 1) vein(cells, t, x, y, cs, jog[i]);   // its own vein is not infected
     });
@@ -251,7 +255,7 @@ function scene(brush) {
     const x = x0 - ENDS * cs, y = entry.y, u = frac(stroke), push = still ? .4 : u < .8 ? sstep(0, .8, u) : 1 - sstep(.8, 1, u), rod = x + lerp(-.34, -.2, push) * cs, left = x - .2 * cs, right = x + .18 * cs, from = Math.max(left, rod + .2 * cs), high = 2 * BARREL * cs;
     blood.put('syringe:shadow', x + cs * .02, y + cs * .05); blood.stretch('barrelBack', (left + right) / 2, y, right - left, high); blood.stretch('serum', (from + right) / 2, y, right - from, high, {a: .22 + .78 * dying});
     blood.put('plunger', rod, y);
-    if (!still) for (let k = 0; k < 2; k++) { const f = frac(now * .5 + k / 2); blood.put('mite', lerp(from, right, f), y + (hash(k, 1, 131) - .5) * BARREL * cs, {rot: now * 2 + k, scale: .5, a: dying * Math.sin(f * Math.PI)}); }
+    if (!still) for (let k = 0; k < 2; k++) { const f = frac(stroke * 1.2 + k / 2); blood.put('mite', lerp(from, right, f), y + (hash(k, 1, 131) - .5) * BARREL * cs, {rot: stroke * 5 + k, scale: .5, a: dying * Math.sin(f * Math.PI)}); }
     blood.put('barrel', x, y); blood.put('syringe', x, y);
     blood.glow(x, y, cs * .45, LIVE, .28 * dying); blood.glow(x + .5 * cs, y, cs * .17, LIVE, (.45 + .4 * Math.sin(push * Math.PI)) * dying);
   }
@@ -265,9 +269,9 @@ function scene(brush) {
   }
   /* The turn: the vein is pinched into beads, the beads are viruses, they swarm round to the new sides and join up. One leaps into each
      neighbour and sinks in there. */
-  function turning({tiles, X, Y, cs, n, now}) {
+  function turning({tiles, X, Y, cs, n, now}, dt) {
     tiles.forEach((t, i) => {
-      if (!t.busy) return;
+      if (!t.busy) { leaps[i].out = leaps[i].seen = 0; return; }
       const x = X(i), y = Y(i), h = t.lift, q = t.rot % 4, rot = q * QUARTER, kind = cellOf(t), give = .035 * Math.sin(now * 34) * h * Math.cos(2 * facing(t));   // longer one way, shorter the other
       cells.stretch('cell:' + kind, x, y, cs * (1 + give), cs * (1 - give)); cells.stretch('dusk:' + kind, x, y, cs * (1 + give), cs * (1 - give), {a: .6 * h});
       const beads = clamp((h - .55) / .3);   // how far the viruses have come out of it
@@ -276,6 +280,7 @@ function scene(brush) {
         cells.put(`vein:${t.kind}:shadow`, x + cs * .02, y + cs * .035, {rot, a: 1 - sstep(0, .6, h)});
         one(k, Math.min(1, 2 - 2 * f)); one(k + 1, Math.min(1, 2 * f));   // one goes only once the next has come
       }
+      leap(t, i, x, y, tiles, cs, n, now, dt);
       if (beads <= 0) return;
       const wild = Math.sin(t.part * Math.PI);
       const at = ([bx, by], j, u) => {   // where virus j is: each starts a little later, swings out and circles on its way
@@ -292,12 +297,17 @@ function scene(brush) {
         swarms.stretch('glow', px, py, 2 * r, 2 * r, {col: [28, 0, 8], a: .95 * beads});   // dark round it, so it stands out
         swarms.put('mite', px, py, {rot: j + now * 5 * (j % 2 ? 1 : -1), a: beads, scale: (.5 + .24 * beads) * (.92 + .16 * hash(j, i, 113))});
       });
-      const out = t.owed ? sstep(.1, 1, t.part) : 1, seen = t.owed ? sstep(0, .25, t.part) * (t.owed > 1 ? sstep(1, .8, t.part) : 1) : h;
-      for (const [j, dx, dy] of beside(i, n)) if (tiles[j].kind) {
-        const d = lerp(.3, .72, out) * cs, sway = .09 * cs * Math.sin(out * 5 + j);
-        swarms.put('mite', x + dx * d + dy * sway, y + dy * d + dx * sway, {rot: now * 6 + j, scale: .7, a: seen});
-      }
     });
+  }
+  /* The viruses that leap from tile i: out as it turns, sinking in as it drops. They follow a little late, so a quick tap that starts the
+     turn again draws them back and never makes them jump. */
+  function leap(t, i, x, y, tiles, cs, n, now, dt) {
+    const l = leaps[i], follow = 1 - Math.exp(-dt * 30);
+    l.out += ((t.owed ? sstep(.1, 1, t.part) : 1) - l.out) * follow; l.seen += ((t.owed ? sstep(0, .25, t.part) : t.lift) - l.seen) * follow;
+    for (const [j, dx, dy] of beside(i, n)) if (tiles[j].kind) {
+      const d = lerp(.3, .72, l.out) * cs, sway = .09 * cs * Math.sin(l.out * 5 + j);
+      swarms.put('mite', x + dx * d + dy * sway, y + dy * d + dx * sway, {rot: now * 6 + j, scale: .7, a: l.seen});
+    }
   }
   /* Each open end of a vein flares as it takes hold. When the core cracks, a wave runs through the wells beside the rows. */
   function flares({tiles, cells: grid, X, Y, cs, n, x0, y0, now, still, core, sinceCrack}, surge) {

@@ -11,18 +11,18 @@ For whoever builds the next Icebreaker theme. With this file, the starter and th
 Look up a helper with `grep -n '^export' scenes/kit.js scenes/brush.js scenes/line.js`; read its body only if the name and comment are not enough. Open another theme only for one named thing: a line that is liquid (`biomech`), a turn drawn as a morph from baked shapes (`synapse`), something that sinks and fades, light that ripples over the background (`coolant`), or neighbours that react to a turn (`plague`).
 
 ## 2. Start from the starter
-It is a whole, playable theme in plain grey. From `games/neuromancer/`, for a theme with the id `plague`:
+It is a whole, playable theme in plain grey. From `games/neuromancer/`, for a theme with the id `hollow`:
 ```sh
-cp -r tests/theme-starter scenes/plague
-sed -i 's#\.\./\.\./scenes/#../#; s/starter/plague/g; s/Starter/Plague/g; s/STARTER/STRAIN 11/' scenes/plague/*.js
+cp -r tests/theme-starter scenes/hollow
+sed -i 's#\.\./\.\./scenes/#../#; s/starter/hollow/g; s/Starter/Hollow/g; s/STARTER/UNDERCITY/' scenes/hollow/*.js
 ```
 Then wire it in, and look at it before changing any picture:
 
 | Where | What |
 |---|---|
-| `tuning.js`, `LOOK.turn` | its `{up, turn, down}`, 0.625 s in all (11.3); then `turn: LOOK.turn.plague` in its `index.js` |
+| `tuning.js`, `LOOK.turn` | its `{up, turn, down}`, 0.625 s in all (11.3); then `turn: LOOK.turn.hollow` in its `index.js` |
 | `scenes/themes.js` | the import and its place in `THEMES` |
-| `game.json`, setting `theme` | `["plague", "Plague"]`, in the same place |
+| `game.json`, setting `theme` | `["hollow", "Hollow"]`, in the same place |
 | `frame.css` | its section: copy the last theme's, change the `--f-*` colours first, then the shapes |
 | `tests/neuromancer.feature`, GM-164 | a row |
 | `../../tools/bump.py` | once; it also writes `games/catalog.js` |
@@ -69,13 +69,13 @@ The maths is the same, so shapes and materials (`(x, y, o) => …`) can be copie
 
 ## 5. Look at it
 ```sh
-node games/neuromancer/tests/theme-viewer/shots.mjs plague /tmp/plague.png                          # every state, in one picture
-node games/neuromancer/tests/theme-viewer/shots.mjs plague /tmp/plague.png round strike --scale=2   # some, as sharp as on a phone
-node games/neuromancer/tests/theme-viewer/shots.mjs plague /tmp/plague.png deep --size=800x300      # a phone on its side
+node games/neuromancer/tests/theme-viewer/shots.mjs hollow /tmp/hollow.png                          # every state, in one picture
+node games/neuromancer/tests/theme-viewer/shots.mjs hollow /tmp/hollow.png round strike --scale=2   # some, as sharp as on a phone
+node games/neuromancer/tests/theme-viewer/shots.mjs hollow /tmp/hollow.png deep --size=800x300      # a phone on its side
 ```
 Run it from the repo's folder (it needs `npm ci` once). The states are in `../tests/theme-viewer/page.html`: the first grid, black ICE at rest and arming, grid 13, part of a line, a line filling, the core cracking, tiles going up and round, a hold, a lock breaking, the strike and after it, the low clock, and two with reduced motion. It ends with an error if a page has one, or if anything moves with reduced motion, and prints how long the pictures took to make.
 
-Then the app itself: the start screen, play, pause, Settings and the grid card, at 390 px. Set the theme with `localStorage['nova-games-settings'] = '{"neuromancer":{"theme":"plague"}}'` and the beta switch with `localStorage['nova-games-beta'] = '1'`.
+Then the app itself: the start screen, play, pause, Settings and the grid card, at 390 px. Set the theme with `localStorage['nova-games-settings'] = '{"neuromancer":{"theme":"hollow"}}'` and the beta switch with `localStorage['nova-games-beta'] = '1'`.
 
 Compare with the prototype side by side, measure how long the pictures take (each theme opened on its own), and write what differs into 11.7.
 
