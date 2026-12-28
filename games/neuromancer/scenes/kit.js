@@ -106,6 +106,20 @@ export function* makeMap(res, w, h, fn, {dirt = 1} = {}) {
   }
   return m;
 }
+/* The soft dark a part throws on what lies under it: its own outline, blurred. */
+export function* shadowOf(m, dark = .85) {
+  const b = yield* blurred(m.a, m.W, m.H, Math.round(m.res * .035)), index = (v, size, most) => Math.min(most - 1, Math.floor((v + size / 2) * m.res));
+  return yield* paint(m.res, m.w, m.h, (x, y) => [0, 2, 10, dark * b[index(y, m.h, m.H) * m.W + index(x, m.w, m.W)]]);
+}
+/* For a tile that lies still while its line turns: make far(x, y), the distance from the line as motion.js has it unturned, the map's
+   distance from the wire once that line lies q quarter turns round. Then lamplight() lights the tile by it. */
+export function wireAt(m, q, far) {
+  for (let j = 0, i = 0; j < m.H; j++) for (let k = 0; k < m.W; k++, i++) {
+    let x = (k + .5) / m.res - m.w / 2, y = (j + .5) / m.res - m.h / 2;
+    for (let r = 0; r < q; r++) [x, y] = [y, -x];
+    m.pd[i] = far(x, y);
+  }
+}
 /* Two passes of a box blur, r points to each side. */
 export function* blurred(src, W, H, r) {
   let a = src;
@@ -220,11 +234,12 @@ export function stencil(w, h, draw, res = 260) {
   return (px, py) => { const i = Math.floor((px + w / 2) * res), j = Math.floor((py + h / 2) * res); return i < 0 || j < 0 || i >= c.width || j >= c.height ? 0 : d[(j * c.width + i) * 4 + 3] / 255; };
 }
 
-/* A copy of canvas p in another hue, a CSS colour laid on by `much`; what p leaves clear stays clear. */
-export function tint(p, colour, much) {
+/* A copy of canvas p in another hue, a CSS colour laid on by `much`; what p leaves clear stays clear. by: 'color' takes its hue and how
+   strong it is, 'hue' the hue alone. */
+export function tint(p, colour, much, by = 'color') {
   const c = canvasOf(p.width, p.height), x = c.getContext('2d');
   x.drawImage(p, 0, 0);
-  x.globalCompositeOperation = 'color'; x.globalAlpha = much; x.fillStyle = colour; x.fillRect(0, 0, c.width, c.height);
+  x.globalCompositeOperation = by; x.globalAlpha = much; x.fillStyle = colour; x.fillRect(0, 0, c.width, c.height);
   x.globalCompositeOperation = 'destination-in'; x.globalAlpha = 1; x.drawImage(p, 0, 0);
   return c;
 }
@@ -238,6 +253,15 @@ export function shrinkInto(g, c, x, y, w, h) {
     c = t;
   }
   g.drawImage(c, x, y, w, h);
+}
+
+/* A canvas without a sharp edge anywhere: shrunk in halves until `blur` times smaller, and back up until `keep` times smaller. */
+export function softened(c, blur, keep = 1) {
+  const scaled = (from, w, h) => { const t = canvasOf(w, h), g = t.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(from, 0, 0, t.width, t.height); return t; };
+  let s = c;
+  for (let k = 2; k <= blur; k *= 2) s = scaled(s, c.width / k, c.height / k);
+  for (let k = blur / 2; k >= keep; k /= 2) s = scaled(s, c.width / k, c.height / k);
+  return s;
 }
 
 /* A canvas put out of focus, twice as large: the mean of copies laid over each other, up to spread points apart. */

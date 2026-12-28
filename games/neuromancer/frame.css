@@ -224,3 +224,36 @@
 .game-neuromancer[data-look=synapse] .ibc .ibc-added{font-weight:500}
 /* spaced out, the title is wide: closer on a narrow phone, so it fits beside the score */
 @media (max-width:480px){.game-neuromancer[data-look=synapse] .gtitle{font-size:14px;letter-spacing:.06em}}
+
+/* ---- Coolant: black chrome with a wet blue shine, a clear hose under the bar, round fittings, narrow letters ---- */
+.game-neuromancer[data-look=coolant]{
+  --f-ink:#02060d; --f-text:#e2f1ff; --f-mute:#8aa5c6; --f-accent:#e6f4ff; --f-frost:#cbe8ff; --f-warn:#ff8a90;
+  --f-font:"Avenir Next Condensed","Roboto Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-stripe:linear-gradient(180deg,#0a1626,#7fb4e6 26%,#1b4f94 42%,#0c2c60 66%,#3f86cc 88%,#050d18);
+  --f-key:linear-gradient(180deg,#4a6d94,#1a3150 12%,#0d1d33 50%,#071324 54%,#0f2440); --f-key-edge:#8fb6dc;
+  --f-main:linear-gradient(180deg,#f2f8ff,#b4cce6 46%,#7f9fc2 54%,#a9c4e0); --f-main-edge:#fff; --f-main-ink:#04101f;
+  --f-lamp:#9fd2ff; --f-lamp-glow:#2f7fe0; --f-rule:#2c5480; --f-intro:#bdd2ea; --f-veil:rgba(1,5,12,.8);
+  background:#02060d linear-gradient(180deg,#071426,#030a15 40%,#01040a)}
+.game-neuromancer[data-look=coolant] .gbar{background:linear-gradient(180deg,#5f86b4 0,#1a3150 5%,#0a1728 30%,#040a14 52%,#0a1a30 54%,#050c18);box-shadow:inset 0 -6px 10px #01030880,0 2px 12px #000}
+.game-neuromancer[data-look=coolant] .gbar::after{height:9px;bottom:-9px;border-radius:5px;box-shadow:none}
+.game-neuromancer[data-look=coolant] .gtitle{letter-spacing:.3em;font-weight:500;text-shadow:0 0 14px #2f8cff}
+.game-neuromancer[data-look=coolant] .gbar .gbtn{color:#eaf6ff;border-color:transparent;border-radius:50%;
+  background:radial-gradient(circle at 50% 50%,#0b2144 0,#071630 52%,#0000 54%) border-box,conic-gradient(from 200deg,#0c1a2c,#8fb6dc,#13273f,#050c16,#3d6a98,#0c1a2c) border-box;box-shadow:0 2px 6px #000,0 0 12px #1d6fd050}
+.game-neuromancer[data-look=coolant] .gframe{margin-top:12px;background:linear-gradient(135deg,#6f97c2,#13253c 8%,#050c17 32%,#1c3a5e 58%,#060e1a 74%,#2c5480);border-radius:22px;
+  box-shadow:inset 0 1px 3px #b5d8ff80,inset 0 -3px 7px #000,0 0 0 1px #000}
+.game-neuromancer[data-look=coolant] .gstage{border-radius:16px;overflow:hidden;box-shadow:0 0 6px 2px #000}
+.game-neuromancer[data-look=coolant] .gc{width:22px;height:22px;box-shadow:0 2px 6px #000;
+  background:radial-gradient(circle at 50% 50%,#3f9cff 0,#0c3a86 24%,#03070e 30%,#0000 32%),conic-gradient(from 210deg,#0c1a2c,#9fc4e8,#1a3352,#050c16,#4a7aac,#0c1a2c)}
+.game-neuromancer[data-look=coolant] .gpanel{background:linear-gradient(168deg,#1c3a5e,#0b1a2e 14%,#050c17 46%,#0a1a30 74%,#060e1a);border-radius:20px;
+  box-shadow:inset 0 1px 3px #b5d8ff80,inset 0 -4px 10px #000a,0 0 18px #1d6fd030,0 10px 30px #000c}
+.game-neuromancer[data-look=coolant] .gpanel::before{height:9px;margin:0 0 12px;border-radius:5px;box-shadow:none}
+.game-neuromancer[data-look=coolant] .gpanel h2{letter-spacing:.14em;font-weight:500;text-shadow:0 0 14px #2f8cff}
+.game-neuromancer[data-look=coolant] .gpanel .gbtn{border-radius:22px;font-weight:600}
+/* closer, so "Normal" and the themes' names also fit where the phone has no narrow letters */
+.game-neuromancer[data-look=coolant] .gseg .gbtn{padding-inline:2px;letter-spacing:0}
+.game-neuromancer[data-look=coolant] .ibt .gbtn{border-radius:12px;letter-spacing:-.01em;font-size:11.5px}
+.game-neuromancer[data-look=coolant] .ibt-strip{border-radius:5px}
+.game-neuromancer[data-look=coolant] .ibc .ibc-title{font-weight:600;letter-spacing:.18em;text-shadow:0 0 14px #2f8cff}
+.game-neuromancer[data-look=coolant] .ibc .ibc-added{font-weight:500}
+/* spaced out, the title is wide: closer on a narrow phone, so it fits beside the score */
+@media (max-width:480px){.game-neuromancer[data-look=coolant] .gtitle{font-size:14px;letter-spacing:.06em}}

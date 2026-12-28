@@ -4,6 +4,7 @@
      layer(depth)    pictures and soft light: begin(), put(), glow(), tube(), end(); what is not drawn again between them goes away
      bent(depth)     pictures whose middle and rim are turned by different amounts: begin(), put(), end()
      strips(depth)   soft lines through points, such as an arc or a tube: begin(), draw(), end()
+     veil(depth)     darkens what lies under it in rings round a point: draw()
      words(depth, …) a text
      sparks          the flying sparks: spray(), and draw(layer, dt) once a frame
    Phaser is passed in, never imported. */
@@ -12,6 +13,7 @@ import {TAU, clamp, hash, lerp, paint, sstep} from './kit.js';
 const colour = ([r, g, b]) => (r << 16) | (g << 8) | b;
 export const hot = (c, u) => c.map(v => Math.round(lerp(v, 255, u)));   // a colour on its way to white
 const MOST_SPARKS = 260;
+const RINGS_ROUND = 32;   // corners round a veil: too many to see, as its edges are soft
 const BENDS = 16;   // squares along a side of a bent picture: enough for a smooth curve
 let brushes = 0;
 
@@ -34,6 +36,8 @@ export function* clockFluid() {
     return [255, 255, 255, (.3 + .7 * u) * sstep(0, .02, u) * (.22 * sstep(1, .6, d) + .5 * sstep(.68, .42, d) + .45 * sstep(.4, .16, d))];
   });
 }
+/* The greys from black to white, left to right: what a veil() is drawn with. */
+export function* veilGreys() { return yield* paint(1, 256, 4, x => { const v = x + 127.5; return [v, v, v, 1]; }); }
 export const BRUSH_PICTURES = ['glow', 'line', 'streak', 'ring', 'tubeEnd', 'tubeMid'];
 
 /* A quarter turn on its way: a little too far, and back. */
@@ -64,7 +68,7 @@ export function putHold(layer, x, y, cs, h, col) {
 }
 
 export function createBrush(Phaser, scene) {
-  const {ADD, NORMAL} = Phaser.BlendModes, known = new Set(), own = `ib${++brushes}:`;   // own: a run's textures never meet those of the run before
+  const {ADD, MULTIPLY, NORMAL} = Phaser.BlendModes, known = new Set(), own = `ib${++brushes}:`;   // own: a run's textures never meet those of the run before
   let set = null, D = 1, cs = 1;
   const frame = name => { const f = set.frames[name]; if (!f) throw new Error(`no picture "${name}"`); return f; };
 
@@ -184,6 +188,32 @@ export function createBrush(Phaser, scene) {
     };
   }
 
+  /* One net of rings; it needs the picture `greys` (veilGreys). */
+  function veil(depth) {
+    let mesh = null, rings = 0;
+    return {
+      /* Round x, y out to radius r: levels, evenly from the middle outwards, say how much is left of what lies under it, 0 none to 1 all. */
+      draw(x, y, r, levels) {
+        const f = frame('greys'), row = RINGS_ROUND + 1;
+        if (!mesh) mesh = scene.add.mesh2d(0, 0, '__WHITE', [], []).setDepth(depth).setBlendMode(MULTIPLY);
+        if (mesh.shows !== f) { mesh.setTexture(own + f.sheet, 'greys'); mesh.shows = f; }
+        if (rings !== levels.length) {
+          const I = [];
+          rings = levels.length;
+          for (let j = 0; j < rings - 1; j++) for (let i = 0; i < RINGS_ROUND; i++) { const k = j * row + i; I.push(k, k + 1, k + row, 0, k + 1, k + row, k + row + 1, 0); }
+          mesh.indicesOrdered = I; mesh.setUseOrderedIndices(true);
+        }
+        const {u0, u1, v0, v1} = mesh.frame, V = mesh.vertices, far = r / Math.cos(Math.PI / RINGS_ROUND);   // its flat sides lie outside r
+        let v = 0;
+        for (let j = 0; j < rings; j++) for (let i = 0; i < row; i++) {
+          const a = i / RINGS_ROUND * TAU, d = far * j / (rings - 1);
+          V[v++] = x + Math.cos(a) * d; V[v++] = y + Math.sin(a) * d; V[v++] = lerp(u0, u1, (clamp(levels[j]) * 255 + .5) / 256); V[v++] = (v0 + v1) / 2;
+        }
+        V.length = v;
+      },
+    };
+  }
+
   /* shadow: how far a soft shadow, or a halo in the colour given to say(), reaches. */
   const words = (depth, {size, font, weight = 700, shadow = 0}) => {
     const t = scene.add.text(0, 0, '', {fontFamily: font, fontStyle: String(weight), fontSize: size + 'px', color: '#fff', resolution: D}).setOrigin(.5, .5).setDepth(depth);
@@ -215,5 +245,5 @@ export function createBrush(Phaser, scene) {
       }
     },
   };
-  return {use, layer, bent, strips, words, sparks, destroy() { for (const key of known) scene.textures.remove(own + key); known.clear(); }};
+  return {use, layer, bent, strips, veil, words, sparks, destroy() { for (const key of known) scene.textures.remove(own + key); known.clear(); }};
 }

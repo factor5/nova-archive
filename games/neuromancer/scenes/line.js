@@ -1,7 +1,8 @@
 /* Icebreaker: the shape of the live line as far as the light has run (README 11.5), for a theme to draw along. No Phaser, no page. */
 import {clamp, lerp} from './kit.js';
 
-const SIDE = {1: [0, -.5], 2: [.5, 0], 4: [0, .5], 8: [-.5, 0]}, SIDES = [1, 2, 4, 8];
+export const SIDE = {1: [0, -.5], 2: [.5, 0], 4: [0, .5], 8: [-.5, 0]};   // the middle of each side, in cells from the tile's middle
+const SIDES = [1, 2, 4, 8];
 const STEPS = 6;   // points from a side to the middle of a straight line
 const curves = new Map();
 

@@ -20,7 +20,8 @@
         ["neon", "Neon city"],
         ["glass", "Black glass"],
         ["biomech", "Biomech"],
-        ["synapse", "Synapse"]
+        ["synapse", "Synapse"],
+        ["coolant", "Coolant"]
       ],
       "default": "foundry"
     }
