@@ -310,9 +310,9 @@ Three PRs:
 3. **KAPLAY leaves the repo** (built 2026-12-27, on the author's word after the Phaser build). What went and what stayed is in [`../engine/README.md`](../engine/README.md), "One renderer, room for another".
 
 ## 11. The new look: themes (ideas 61 to 68)
-**Status: decided by the author on 2026-12-27, first the looks (three rounds of prototypes, nine themes), then the build (11.5). All eight steps, the shared base, Foundry, Neon city, the Theme row, Black glass, Biomech, Synapse, Coolant, Plague and Hollow, are built (11.6, 11.7).** Eight of the nine themes are built, one per pull request. **On 2026-12-28 the author added the last two, a computer network and a space station (11.8): planned, prototypes next.** Looks only: no rule changes.
+**Status: decided by the author on 2026-12-27, first the looks (three rounds of prototypes, nine themes), then the build (11.5). All eight steps, the shared base, Foundry, Neon city, the Theme row, Black glass, Biomech, Synapse, Coolant, Plague and Hollow, are built (11.6, 11.7).** Eight of the nine themes are built, one per pull request. **On 2026-12-28 the author added the last two, a computer network and a space station (11.8): both prototypes are approved, the build is next.** Looks only: no rule changes.
 
-The prototype and its notes are on the branch `prototype/icebreaker-look`, which is never merged: `games/neuromancer/prototype-look/ROUND-2.md` (the first three themes) and `ROUND-3.md` (the other six) hold the author's words, how each theme was made and what was learned. The build reads them first.
+The prototype and its notes are on the branch `prototype/icebreaker-look`, which is never merged: `games/neuromancer/prototype-look/ROUND-2.md` (the first three themes), `ROUND-3.md` (the next six) and `ROUND-4.md` (Network and Station) hold the author's words, how each theme was made and what was learned. The build reads them first.
 
 ### 11.1 From one style to several themes
 - The Q&A of 2026-12-27 planned one style, picked from three: light in the dark (62), inside the ice (63), a city of data (64). The author turned down 62 and 63 ("a bit childish, low detail, drawings") and found 64 "more promising but still drawn in low quality", with tiles loose "like a wooden domino".
@@ -333,7 +333,7 @@ Each theme has its own tiles, lines, ICE, entry point, core, frame, colours, bac
 | **Sewer** | wet brick, rusted pipes, webs of fungus | poison green | the web tears, the pipe turns, the threads grow back | shelves of hard fungus | a toadstool with red gills | kept as it is, though its mushrooms and pipes look "stamped on" |
 | **Hollow** | a second take on Sewer: the pipe and ghost fungus lie in the wall | poison green | the whole slab is pulled up, its threads tear, it drops back | dead, bleached fungus | a hole with red-glowing fungus | kept beside Sewer |
 
-Two more, Network and Station, are planned in 11.8.
+Two more, Network and Station, are approved as prototypes and described in 11.8.
 
 ### 11.3 What holds in every theme
 - **Rules, grid size and grid place** stay as they are. Effects that seem to touch other tiles (Plague infecting its neighbours) are looks only.
@@ -407,7 +407,7 @@ Each step is one pull request with the tests that belong to it, and the author p
 6. **Coolant** (built 2026-12-28).
 7. **Plague** (built 2026-12-28).
 8. **Hollow** (built 2026-12-28).
-9. **Prototypes of Network and Station** (11.8), on the branch `prototype/icebreaker-look`, which is never merged. The author judges them on the phone; their verdict and what is still open go into 11.8 in a docs pull request.
+9. **Prototypes of Network and Station** (11.8; both approved 2026-12-28), on the branch `prototype/icebreaker-look`, which is never merged. The author judges them on the phone; their verdict and what is still open go into 11.8 in a docs pull request.
 10. **Network,** which becomes the default.
 11. **Station,** the last theme.
 
@@ -540,20 +540,31 @@ The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked 
 **Hollow measured** in the theme viewer, headless and not on a phone: its pictures take about 2.5 s to make (Foundry 2.0 s, Synapse 2.1 s and Plague 1.6 s, each opened on its own the same day), the longest of the four. Frame rate was not measured.
 
 ### 11.8 The last two themes: Network and Station
-**Status: asked for by the author on 2026-12-28, after Hollow; not prototyped or built yet.** They complete the themes: ten in all. "Network" and "Station" are working names. What holds in every theme (11.3) holds for them too, and they are built like the others (11.5, `scenes/THEMES.md`).
+**Status: asked for by the author on 2026-12-28, after Hollow; both prototypes approved the same day, not built yet.** They complete the themes: ten in all. "Network" and "Station" are still working names. What holds in every theme (11.3) holds for them too, and they are built like the others (11.5, `scenes/THEMES.md`).
 
 **What the author decided**
 
 | | Network | Station |
 |---|---|---|
 | World | a computer network | a space station |
-| Tiles | (open) | modules of the station; each can be rotated to connect them |
-| Entry point | "some kind of network port" | (open) |
-| Core | "like abstract cpu or quantum computer" | (open) |
-| Look | "some cool colors, effects and fine details" | (open) |
+| Verdict on the prototype | "approved, go with Spectrum" | "approved, go with Lamplight" |
+| Live line | Spectrum: five fibres of light from turquoise over blue to violet | Lamplight: warm white |
 | Place | the default theme, instead of Foundry | the last theme |
 
-The order: this plan, then the prototypes, then the build in the game.
+The other line colours that were tried (Turquoise and Gold; Aurora and Sunrise) are not built. The order: this plan, then the prototypes, then the build in the game.
+
+**The approved looks.** The author's words asked for "some kind of network port" and a core "like abstract cpu or quantum computer" in Network, and for modules that can each be rotated to connect them in Station. The rest was the agent's proposal, approved as a whole; the details are in `ROUND-4.md` on the prototype branch.
+
+| | Network | Station |
+|---|---|---|
+| Tiles | wafers of circuits with cut corners, over a socket of gold pins | station modules (solar cells, or living quarters) berthed in an open truss with brass nodes |
+| Line | a ribbon of five glass fibres; packets of data run along it | a glazed corridor whose lamps come on; cars of white light run along it |
+| How a tile turns (625 ms) | the wafer comes apart in three layers, which turn one after another and close again | the module undocks with a puff of air, is spun and braked by jets in its corners, and docks |
+| Locked ICE | three frosted cipher rings | seven six-sided plates of ice |
+| Black ICE | sixteen black cubes that glitch over a red light | a small black hole with a red-hot disc |
+| Entry point | a network port with gold contacts | a moored shuttle |
+| Core | a quantum computer's gold plates, seen from below, with orbits of light | a domed bridge with rings of windows and a turning beam |
+| Background | one huge processor on a board of tracks | a ring station still being built, over a turning planet at sunrise |
 
 **What the author's pictures show.** Four pictures for the mood only: nothing in them is copied, and they are not in the repo. Two are stock pictures and one looks like a starbase from a film, so the station's shape has to be our own (`../README.md` 5.2).
 - **Network, 1:** a dark plain of thin light-blue circuit lines that run straight and turn at 45 and 90 degrees, with small orange points of light, going out of focus towards the horizon.
@@ -561,15 +572,15 @@ The order: this plan, then the prototypes, then the build in the game.
 - **Station, 1:** a ring of open trusses round a heavy core of machinery, with solar panels, dishes and copper and brass parts, above a blue planet with clouds and a sunrise.
 - **Station, 2:** a glass globe full of lit decks, with arms out to round docks, rows of small windows, ships moored and passing, in deep blue space.
 
-**To watch for in the prototypes**
+**To watch for in the build**
 - **Network must not look like Neon city or Black glass.** Neon city already has circuit modules with cyan and magenta, Black glass cyan with an amber line.
 - **Network needs more than thin lines:** the city of data (64) was turned down as "drawn in low quality", with loose tiles, and the author wants soft light and nothing that looks drawn (11.3).
-- **As the default, Network is what a new player sees first,** so the time its pictures take counts most here (Coolant's 1.0 s to Hollow's 2.5 s in the theme viewer, not on a phone).
+- **As the default, Network is what a new player sees first,** so the time its pictures take counts most here (Coolant's 1.0 s to Hollow's 2.5 s in the theme viewer, not on a phone). The prototype took about 0.8 s.
 - **Station's modules must read as one line when joined,** and the live line must stay brighter than the windows and the planet.
+- **Station's pictures take long:** about 3.1 s in the prototype, as long as Hollow's in the same run (headless Chromium, not a phone).
 
-**Open, for the author to decide with the prototypes**
-- The names in Settings, and the words on the case.
-- For both: the live line's colour, how a tile turns, locked ICE, black ICE. For Station also the entry point and the core.
+**Open, for the author to decide before or at the build**
+- The names in Settings ("Network", "Station") and the words on the case ("BACKBONE", "HIGH ORBIT"): in the prototypes, but the author has not spoken about them.
 - How ten themes fit the Theme row, a 3×3 block today (11.4).
 
 **When Network becomes the default** (step 10): a theme stored on the device stays. The Settings panel stores all of a game's settings when any one is changed, so a player who only ever changed the difficulty has Foundry stored and will not see Network by itself; whether to do something about that is decided at the build. GM-163 then expects Network as the default, and Foundry joins the examples of GM-164.
