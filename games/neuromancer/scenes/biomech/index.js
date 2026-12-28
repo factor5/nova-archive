@@ -332,4 +332,4 @@ function scene(brush) {
   }
 }
 
-export const biomech = {strip: ['#d2c3a0', '#574c58', '#8a4f46', '#b2e21a'], turn: LOOK.turn.biomech, parts: PARTS, sheets, scene};
+export const biomech = {turn: LOOK.turn.biomech, parts: PARTS, sheets, scene};

@@ -369,4 +369,4 @@ function scene(brush) {
   }
 }
 
-export const network = {strip: ['#14264a', '#3cffe2', '#78a0ff', '#ec78ff'], turn: LOOK.turn.network, parts: PARTS, sheets, scene};
+export const network = {turn: LOOK.turn.network, parts: PARTS, sheets, scene};

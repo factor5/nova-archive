@@ -294,6 +294,7 @@ export default [
     "id": "theme",
     "label": "Theme",
     "row": "custom",
+    "labelAbove": true,
     "options": [
      [
       "network",

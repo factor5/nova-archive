@@ -302,4 +302,4 @@ function scene(brush) {
   }
 }
 
-export const glass = {strip: ['#0c161b', '#5d757f', '#46d6f5', '#ff8a12'], turn: LOOK.turn.glass, parts: [...PARTS, floorLine], sheets, scene};
+export const glass = {turn: LOOK.turn.glass, parts: [...PARTS, floorLine], sheets, scene};

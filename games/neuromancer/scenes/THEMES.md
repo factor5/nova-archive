@@ -24,6 +24,7 @@ Then wire it in, and look at it before changing any picture:
 | `scenes/themes.js` | the import and its place in `THEMES` |
 | `game.json`, setting `theme` | `["attic", "Attic"]`, in the same place |
 | `frame.css` | its section: copy the last theme's, change the `--f-*` colours first, then the shapes |
+| `icons/attic.webp` | its icon for Settings, once its look is done: `node games/neuromancer/tests/theme-viewer/icons.mjs attic` from the repo's folder, before the bump; again whenever the look changes (README 11.9) |
 | `tests/neuromancer.feature`, GM-164 | a row |
 | `../../tools/bump.py` | once; it also writes `games/catalog.js` |
 | `README.md` | the drawing row in the file table, section 5 (the frame), 7 (playtest log), 11 (status), 11.6, 11.7 (file table; own choices; compared; measured) |
@@ -76,7 +77,7 @@ node games/neuromancer/tests/theme-viewer/shots.mjs attic /tmp/attic.png        
 node games/neuromancer/tests/theme-viewer/shots.mjs attic /tmp/attic.png round strike --scale=2   # some, as sharp as on a phone
 node games/neuromancer/tests/theme-viewer/shots.mjs attic /tmp/attic.png deep --size=800x300      # a phone on its side
 ```
-Run it from the repo's folder (it needs `npm ci` once). The states are in `../tests/theme-viewer/page.html`: the first grid, black ICE at rest and arming, grid 13, part of a line, a line filling, the core cracking, tiles going up and round, a hold, a lock breaking, the strike and after it, the low clock, and two with reduced motion. It ends with an error if a page has one, or if anything moves with reduced motion, and prints how long the pictures took to make.
+Run it from the repo's folder (it needs `npm ci` once). The states are in `../tests/theme-viewer/page.html`: the first grid, black ICE at rest and arming, grid 13, part of a line, a line filling, a line lit up to the core, the core cracking, tiles going up and round, a hold, a lock breaking, the strike and after it, the low clock, and two with reduced motion. It ends with an error if a page has one, or if anything moves with reduced motion, and prints how long the pictures took to make.
 
 Then the app itself: the start screen, play, pause, Settings and the grid card, at 390 px. Set the theme with `localStorage['nova-games-settings'] = '{"neuromancer":{"theme":"attic"}}'` and the beta switch with `localStorage['nova-games-beta'] = '1'`.
 

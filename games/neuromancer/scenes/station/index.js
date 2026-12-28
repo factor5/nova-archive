@@ -386,4 +386,4 @@ function scene(brush) {
   }
 }
 
-export const station = {strip: ['#1d3a78', '#9fb2cf', '#c08a48', '#ffe9c4'], turn: LOOK.turn.station, parts: PARTS, sheets, scene};
+export const station = {turn: LOOK.turn.station, parts: PARTS, sheets, scene};

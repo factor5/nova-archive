@@ -347,4 +347,4 @@ function scene(brush) {
 /* Which of the two kinds of hole and nest black ICE is. */
 const nestOf = t => t.look < .5 ? 0 : 1;
 
-export const hollow = {strip: ['#23292a', '#7d7f70', '#a5622f', '#5cff4a'], turn: LOOK.turn.hollow, parts: [...PARTS, function* (pics) { pics.shaft = yield* shaft(); }], sheets, scene};
+export const hollow = {turn: LOOK.turn.hollow, parts: [...PARTS, function* (pics) { pics.shaft = yield* shaft(); }], sheets, scene};

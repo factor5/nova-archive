@@ -298,6 +298,8 @@ Feature: Book games: the shared game shell
     And I tap the game button "Settings"
     Then the setting "Test pick" is a custom row
     And the setting "Test pick" is "Beta"
+    And the setting "Test pick" has its label above its choices
+    And the setting "Sound" has its label beside its choices
     When I set "Test pick" to "Gamma"
     Then the saved settings of the beta test game include '{"pick": "c"}'
     When I tap "Not listed" in the setting "Test pick"

@@ -149,7 +149,7 @@ Feature: Icebreaker (Neuromancer)
     When I tap the game button "Pause"
     And I tap the game button "Settings"
     Then the setting "Theme" is "Neon city"
-    And the game panel fits without scrolling
+    And the game panel stays on the screen and scrolls to Done
     And my Icebreaker theme is saved as "neon"
 
   @GM-164

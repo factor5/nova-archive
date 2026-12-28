@@ -47,6 +47,8 @@ html.game-open{overflow:hidden}
 .gpane{display:flex;flex-direction:column;gap:10px;min-width:0}
 .gpane.ggame{border-top:1px solid currentColor;padding-top:12px}
 .gset{display:flex;align-items:center;gap:10px}.gsetl{flex:0 0 84px;font-size:14px;font-weight:600}
+/* a custom row that asks for its label above it ("labelAbove"), so it has the pane's whole width */
+.gset.gabove{flex-direction:column;align-items:stretch}.gabove .gsetl{flex:none}
 /* the choices: as many to a line as fit, equal widths on each line, more lines if needed */
 .gseg{flex:1;display:flex;flex-wrap:wrap;gap:6px;min-width:0}.gcrow{flex:1;min-width:0}.gseg .gbtn{flex:1 0 0;min-width:max(44px,min-content);padding:8px 6px;font-size:14px}
 .gnote,.gdiff{font-size:14px;font-weight:600}

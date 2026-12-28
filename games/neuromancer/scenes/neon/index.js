@@ -321,4 +321,4 @@ function scene(brush) {
   }
 }
 
-export const neon = {strip: ['#1b1836', '#3cd6ff', '#7a4dff', '#ff1896'], turn: LOOK.turn.neon, parts: [...PARTS, searchlight], sheets, scene};
+export const neon = {turn: LOOK.turn.neon, parts: [...PARTS, searchlight], sheets, scene};

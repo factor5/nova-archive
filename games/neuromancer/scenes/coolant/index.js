@@ -290,4 +290,4 @@ function scene(brush) {
   }
 }
 
-export const coolant = {strip: ['#0a1422', '#8fb6dc', '#2f86ff', '#e2f7ff'], turn: LOOK.turn.coolant, parts: PARTS, sheets, scene};
+export const coolant = {turn: LOOK.turn.coolant, parts: PARTS, sheets, scene};

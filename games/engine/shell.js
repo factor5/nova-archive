@@ -176,7 +176,8 @@ export async function open(g,opts){
   }
   /* Settings panel, from the start, pause or game-over screen; the phase stays as it was (README.md, Settings). Two panes: the
      shared settings (Sound, Vibration, Difficulty), then the game's own; shell.css places them. A text row is the engine's buttons
-     (aria-pressed); a custom row ("row": "custom") is drawn and controlled by the game's rows[id]. Every row carries the label of its
+     (aria-pressed); a custom row ("row": "custom") is drawn and controlled by the game's rows[id], its label above it
+     if it asks ("labelAbove": true). Every row carries the label of its
      current choice in data-choice. */
   let setFrom='start';
   const choiceLabel=(options,cur)=>{const o=options.find(o=>o[0]===cur);return o?String(o[1]):''};
@@ -205,7 +206,7 @@ export async function open(g,opts){
     rowsOpen=[];
   }
   function customRow(d){
-    return rowShell('gset gcustom',d.label||d.id,d.options,cfg[d.id],` data-custom="${esc(d.id)}"`,'<div class="gcrow"></div>');
+    return rowShell(`gset gcustom${d.labelAbove?' gabove':''}`,d.label||d.id,d.options,cfg[d.id],` data-custom="${esc(d.id)}"`,'<div class="gcrow"></div>');
   }
   /* Calls rows[id](el, {value, choices, choose}) for each custom row; one that throws is drawn as a text row instead. choose(v) saves
      a listed choice at once and ignores anything else; it does not redraw the row, so focus stays where the row put it. */
