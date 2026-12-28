@@ -34,12 +34,12 @@ function cellAt({x0, y0, cs}, n, x, y) {
 }
 
 /* test (from the test hook only): {bakeMs}, how long to work on the theme's pictures each frame, instead of PREPARE's times. */
-export default function start(game, {Phaser, seed, canvas, layer, reducedMotion, audio, onScore, onGameOver, test = {}}) {
+export default function start(game, {Phaser, seed, settings, canvas, layer, reducedMotion, audio, onScore, onGameOver, test = {}}) {
   const dpr = () => Math.min(2, window.devicePixelRatio || 1);
   const size = () => ({w: canvas.clientWidth, h: canvas.clientHeight});
   const layout = () => { const {w, h} = size(); return layoutFor(w, h, s.grid.n); };
 
-  let s = S.newRun(seed);
+  let s = S.newRun(seed, {difficulty: settings.difficulty});
   let acc = 0, playing = false, pending = [];
   let burned = null, heard = false;   // the end by black ICE, and whether its strike has sounded
   let over = false;                   // whether the engine knows the run is over
@@ -48,7 +48,7 @@ export default function start(game, {Phaser, seed, canvas, layer, reducedMotion,
 
   /* The theme's pictures for grid number g, or null while they are being made: asking for them is what gets them made. */
   const picturesFor = g => {
-    const {w: W, h: H} = size(), n = S.sizeOf(g);
+    const {w: W, h: H} = size(), n = S.sizeOf(s, g);
     return studio.want({W, H, D: dpr(), n, cs: layoutFor(W, H, n).cs, step: Math.min(g, LOOK.depthGrids) - 1});
   };
   const pictures = () => picturesFor(s.grid.number);

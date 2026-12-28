@@ -14,8 +14,6 @@ import * as W from './text.js';
 import {LOOK} from '../tuning.js';
 import {createBrush} from './brush.js';
 
-const T = S.tuning;
-
 export function boardScene(Phaser, {key, theme, dpr, size, layout, get, motion, pictures, reducedMotion}) {
   return class BoardScene extends Phaser.Scene {
     constructor() { super(key); }
@@ -50,7 +48,7 @@ export function boardScene(Phaser, {key, theme, dpr, size, layout, get, motion, 
   };
 
   function viewOf() {
-    const s = get(), {w, h} = size(), {x0, y0, cs} = layout(), {n, cells, r0, r1, number} = s.grid, left = S.seconds(s.clock);
+    const s = get(), T = S.tuningOf(s), {w, h} = size(), {x0, y0, cs} = layout(), {n, cells, r0, r1, number} = s.grid, left = S.seconds(s.clock);
     return {
       W: w, H: h, D: dpr(), n, x0, y0, cs, cx: w / 2,
       X: i => x0 + (i % n + .5) * cs, Y: i => y0 + (Math.floor(i / n) + .5) * cs,   // a tile's middle

@@ -115,3 +115,19 @@ Feature: Icebreaker (Neuromancer)
     And the sounds are clear on the phone speaker and the tile click is not tiring
     And the heartbeat and its vibration are noticeable but not too much
     And I would play it again
+
+  @GM-162 @mobile
+  Scenario: Difficulty is offered in Settings and reaches the next run
+    Given I am playing "Icebreaker" from the Neuromancer book page
+    When I tap the game button "Pause"
+    And I tap the game button "Settings"
+    Then the settings offer only "Sound, Vibration, Difficulty"
+    And the setting "Difficulty" is "Normal"
+    And the game panel fits without scrolling
+    When I set "Difficulty" to "Hard"
+    And I tap the game button "Done"
+    And I tap the game button "Resume"
+    Then the game runs on "normal"
+    When I tap the game button "Pause"
+    And I tap the game button "Restart"
+    Then the game runs on "hard"

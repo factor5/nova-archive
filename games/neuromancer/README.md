@@ -77,7 +77,7 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Cores" via `scor
 - Size grows with the run (4×4, then 5×5, then 6×6) and never goes past 6×6, so cells stay large enough for a thumb in portrait.
 
 ### 4.4 Clock and losing
-- **One run clock**, the poison, starting at 60 s. Each cracked grid adds time (more for bigger grids); the clock never holds more than 99 s. No second, per-grid timer.
+- **One run clock**, the poison, starting at 60 s on Normal (6.1). Each cracked grid adds time (more for bigger grids); the clock never holds more than 99 s. No second, per-grid timer.
 - Two ways to lose:
   - **Out of time: the poison**: the clock reaches zero.
   - **Burned by black ICE**: the live line touches a black ICE cell; the run ends at once.
@@ -108,7 +108,7 @@ No hint helper (moment 2), no AI-merge ending (moment 5), no upgrades, no hand-m
 - Loading bar and grid card: the same amber lamp as the clock's.
 
 ## 6. Tuning
-The values in this table go in `sim/tuning.js`; look and sound values go in `tuning.js`. First guesses, checked by the author's playtests, not by tests.
+The values in this table go in `sim/tuning.js`, with Easy's and Hard's (6.1, `D`); look and sound values go in `tuning.js`. First guesses, checked by the author's playtests, not by tests.
 
 | Area | Values |
 |---|---|
@@ -161,7 +161,8 @@ The author asked for Easy, Normal and Hard "like for the Spice Run", so it is th
 | — | "It doesn't sit well on landscape mode. Better make it look one and the same like in the portrait mode" (2026-12-20, all games, after the new Settings panel) | Every panel (start, pause, game over, Settings) looks the same on a phone on its side as upright: Settings panes stacked with Done at the bottom, buttons in a column; a panel too tall scrolls; the ornament above a panel now shows on its side too (`../README.md` 4.8) | this PR |
 | — | (Phaser port, 2026-12-26) | Moved from KAPLAY to Phaser 4 in three layers: same rules, tuning, text, sounds and look; a hold the phone interrupts now cancels silently (10.4); the author plays it next | Icebreaker Phaser build PR |
 | — | "Just awesome now" (Foundry at the prototypes, 2026-12-27) | The new look, step 1 (11.6): the shared base and Foundry in place of the black, cyan and magenta look; a turn takes 625 ms, the core waits for the light, the game-over screen for the black ICE's strike. The build's own choices to confirm are in 11.7; the author plays it next | #275 |
-| — | "It plays well on the phone"; "in landscape mode the board is cut out from above and below" (Foundry in the game, 2026-12-28) | On a phone on its side the whole case fits between the HUD and the lower edge, so the cells are about a tenth smaller there; upright nothing changes | Icebreaker landscape PR |
+| — | "It plays well on the phone"; "in landscape mode the board is cut out from above and below" (Foundry in the game, 2026-12-28) | On a phone on its side the whole case fits between the HUD and the lower edge, so the cells are about a tenth smaller there; upright nothing changes | Icebreaker landscape and difficulty PR |
+| — | "Add a difficulty selector: easy, normal, hard like for the spice run" (2026-12-28) | Difficulty in Settings: Easy and Hard change the clock and the ICE (6.1), Normal stays as it was; the author plays Easy and Hard next | Icebreaker landscape and difficulty PR |
 
 ## 8. Game-specific tests
 In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, project `game-neuromancer`). The shared shell is covered by `tests/features/13-games.feature`, which drives this game as its beta example. No tests for tuning values.
@@ -175,16 +176,18 @@ In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, proj
 - GM-42: tapping the grid card starts the next grid (the game records whether a card ended by a tap or by time).
 - GM-160: starting before the theme's pictures are made shows a loading bar that grows while the clock stands still; then the bar goes and the clock runs. The test option `bakeMs` (milliseconds of work a frame, 0 for one step) keeps the pictures from being ready.
 - GM-161: with the line finished, the core does not crack, and the rules' half second does not start, before the light has reached it. It and GM-160 also check that the theme opens and plays without errors.
+- GM-162: Settings offers difficulty; one chosen while paused leaves the run alone and the next run plays on it.
 - GM-41 (manual): the playtest checklist on the phone.
 
 **Node** (`tests/sim/*.test.js`, `node --test`, run by `tools/check.sh`; states are made by the real simulation, then given small named changes; rule numbers are read from `sim/tuning.js`):
-- `grid`: 450 generated grids (every size, 4 locked and 3 black ICE each) are solved by turning their path tiles; no locked path tile is the wrong way round, no black ICE on a path, none starts solved or touching black ICE. Creeping ICE, run to exhaustion on 150 grids, never picks a path tile, black ICE or a locked tile. (These were GM-36 and GM-37 until 2026-12-26; both ids are retired.)
+- `grid`: 450 generated grids (every size, 4 locked and 4 black ICE each, the most on any difficulty) are solved by turning their path tiles; no locked path tile is the wrong way round, no black ICE on a path, none starts solved or touching black ICE. Creeping ICE, run to exhaustion on 150 grids, never picks a path tile, black ICE or a locked tile. (These were GM-36 and GM-37 until 2026-12-26; both ids are retired.)
+- `difficulty`: a run plays by its difficulty's numbers and keeps it, anything unknown plays Normal, and the grids can be solved on all three.
 - `start` (what a seed fixes), `turning`, `card` (a cracked core), `clock`, `black`, `creeping` and `hold`: one file per rule area.
 - `text`: words for every flavour line, ICE type and way to end, and a tip for every game-over heading.
 - `input`: which finger holds a tile, and that lifting it releases while the phone taking it away cancels (10.4).
 - `motion`: after any quick taps every tile is drawn the way the rules have it; a new grid starts still; with reduced motion tiles stand right at once; the core waits for the light, and black ICE strikes once the tiles have landed and the light has reached it.
 - `studio`: preparing the next grid's pictures never drops those of the grid in play; the parts are made once.
-- `invariants`: a scripted player over 20 seeds; after every action the state is valid. Every event the simulation names happens.
+- `invariants`: a scripted player over 20 seeds, on every difficulty; after every action the state is valid. Every event the simulation names happens.
 
 ## 9. Sound and vibration
 Sound effects only, made in code on the engine's audio service. The click comes at the tap, not when the tile lands (11.5); "burned by black ICE" sounds as it strikes (11.7). Levels are first guesses, balanced in the playtest.
@@ -210,7 +213,7 @@ Icebreaker moves to Phaser 4 in the three layers of the other games ([ADR 0001](
 - **Known cost:** the first open downloads about 409 KB (gzipped) of engine instead of 69 KB, unless a Phaser game was opened on that device before.
 
 ### 10.2 Layers and files
-- **`sim/`:** pure and seeded, with no Phaser, page or engine (DI-19). `newRun(seed) → state`, `step(state, action) → {state, events}`, `canDo(state, action)`. `grid.js` moves here as `sim/grid.js`. Rule numbers are in `sim/tuning.js`.
+- **`sim/`:** pure and seeded, with no Phaser, page or engine (DI-19). `newRun(seed, {difficulty}) → state`, `step(state, action) → {state, events}`, `canDo(state, action)`. `grid.js` moves here as `sim/grid.js`. Rule numbers are in `sim/tuning.js`.
 - **`scenes/`:** Phaser presentation: the grid, the HUD and the HTML grid card (files: 11.7). Scenes draw the state and play events and never work out rules. Every player-facing word that is not in `game.json` is in `scenes/text.js`.
 - **`game.js`** (glue): the only file that knows all layers: the tick accumulator, the layout (shared by the drawing and the hit test), actions to `step`, events to the scenes and `sounds.js`, score and game over to the engine.
 - **`input.js`**, **`sounds.js`**, **`tuning.js`** (package root): the game's own input (nothing is shared with another game), sounds driven by events, and look and sound values only (such as `LOOK` and `S`).
@@ -223,7 +226,7 @@ Icebreaker moves to Phaser 4 in the three layers of the other games ([ADR 0001](
 - **Actions:** `tick`; `turn {cell}`; `press {cell}`, `release` and `cancel` for press and hold; `goOn` on the grid card. The glue sends one only when `canDo` allows it; `step` throws otherwise. There is no `resize`: the rules know cells, never pixels.
 - **Press and hold is a rule in the simulation:** it counts the 0.5 s in ticks. As today: letting go early is refused with a sound, as is holding with no icebreaker left; sliding off the tile or pausing cancels silently; while a tile is held other taps are ignored.
 - **An interrupted hold cancels silently** (the author, 2026-12-26): when the phone takes the touch away (`pointercancel`, for example a system gesture), the glue sends `cancel`, not `release`. This is a small, deliberate change from the KAPLAY game, which plays the refusal sound there; no icebreaker is spent either way.
-- **State** is plain data: `mode` (`play`, `live`, `card`), the grid with its number and tiles, the live line, the clock, cores, icebreakers, the arming and creeping timers, the held tile, the card, the random stream, and after death `end: {by}`.
+- **State** is plain data: the difficulty, `mode` (`play`, `live`, `card`), the grid with its number and tiles, the live line, the clock, cores, icebreakers, the arming and creeping timers, the held tile, the card, the random stream, and after death `end: {by}`.
 - **Events** are one-off moments, in the past tense, carrying cells, keys and numbers, never words: a grid started, a tile turned, the line went live, a core cracked (time added, icebreaker gained, new ICE types, which line), black ICE armed, creeping ICE locked a tile, an icebreaker broke a lock, a hold was refused, a heartbeat, the run ended.
 - **Not in the simulation:** the turning tiles, the path of the light and every effect belong to the scenes. `scenes/motion.js` moves them with the seconds the engine gives the glue in play, so they stop on a pause; the glue hands it each event as it happens, so a pause loses none. The glue asks it two things: whether the light has reached the core, before the `live` mode's ticks go on, and whether black ICE's strike has been seen, before it tells the engine that the run is over (11.5).
 

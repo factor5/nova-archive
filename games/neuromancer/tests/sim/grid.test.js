@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import * as G from '../../sim/grid.js';
 import {rng} from '../../sim/rng.js';
 
-const ICE = {locked: 4, black: 3};
+const ICE = {locked: 4, black: 4};   // the most of each on any difficulty
 const GRIDS = 150;
 
 test('every generated grid can be solved by turning its path tiles, and starts neither solved nor touching black ICE', () => {
