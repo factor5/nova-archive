@@ -9,7 +9,7 @@ import {pack, packParts, single} from '../studio.js';
 import {along, liveRuns, outsOf} from '../line.js';
 import {LOOK} from '../../tuning.js';
 import {BASE, BEND, CLAWS, FONT, LIVE, MIST, PALE, PARTS, RED, RES, SHELL, caseOf, env, gaugeOf} from './parts.js';
-import {fogOf, hall, tinted} from './hall.js';
+import {HALL_END, fogOf, hall, tinted} from './hall.js';
 
 const SIGN = [...'HOST BODY'].join('\u2009\u200a');
 const DUST = [190, 200, 235], HOLD = [175, 208, 255], ORANGE = [255, 150, 74];
@@ -17,7 +17,9 @@ const GAUGE = 40;               // a unit of the gauge, in pixels
 const LAMP = 50;                // a cell the icebreakers' lamps are drawn for, in pixels
 const HEART = .34, SAC = .33;   // how far outside the grid the heart and the sac sit
 const QUARTER = TAU / 4;
-const SHADE = [[0, 'rgba(160,185,240,.15)'], [.4, 'rgba(110,100,150,0)'], [1, 'rgba(18,4,30,.34)']];   // the light over the case: cold above, dark below
+const DARK = {from: .4, col: [18, 4, 30], a: .34};   // the dark end of the light over the case
+const SHADE = [[0, 'rgba(160,185,240,.15)'], [DARK.from, 'rgba(110,100,150,0)'], [1, `rgba(${DARK.col},${DARK.a})`]];   // that light: cold above, dark below
+const shadeLine = n => [[-n / 2, -n / 2 - 1], [n * .2, n / 2 + 1]];   // where it starts and ends, in cells from the middle of a grid of n
 const GROWTHS = [   // far to near: where it hangs upright and on a phone on its side (shares of the play area), its size, its own time
   {tall: [.5, .3], side: [.5, .3], size: .2, late: 0, a: .5},
   {tall: [.17, .225], side: [.1, .36], size: .27, late: 2.4, a: .7},
@@ -30,7 +32,7 @@ const sheets = ({W, H, D, n, cs, step}) => {
   return [
     {key: ['biomech tiles', res].join(), make: pics => packParts(pics, res, {pick: LAMP * D, cap: Infinity, capSac: Infinity, bead: 20, fluid: Infinity})},
     {key: ['biomech case', n, res].join(), make: function* () {
-      const pic = yield* shade(yield* makeMap(res, n + 1.44, n + 1.06, caseOf(n, res), {dirt: .8}), env), over = wash(pic, n, n, [-n / 2, -n / 2 - 1], [n * .2, n / 2 + 1], SHADE);
+      const pic = yield* shade(yield* makeMap(res, n + 1.44, n + 1.06, caseOf(n, res), {dirt: .8}), env), over = wash(pic, n, n, ...shadeLine(n), SHADE);
       signOn(pic, n, res);
       const shadow = yield* paint(12, n + 3, n + 3, (x, y) => [2, 0, 6, .9 * sstep(.62, -.35, sdBox(x, y, n / 2 + .5, n / 2 + .4, .3))]);
       return yield* pack([{name: 'case', pic, u: res}, {name: 'wash', pic: over, u: res}, {name: 'caseShadow', pic: shadow, u: 12}]);
@@ -91,7 +93,7 @@ function scene(brush) {
   return {
     /* Behind the grid: growths drift in the hall's fog, one small step more violet every grid. */
     ground({W, H, now, still, depth, deepening, sinceCrack}) {
-      const t = still ? 4 : now, fog = fogOf(depth), blaze = still ? 0 : clamp(1 - sinceCrack / 2.4), S = Math.min(W, H * .62), end = H * .27;
+      const t = still ? 4 : now, fog = fogOf(depth), blaze = still ? 0 : clamp(1 - sinceCrack / 2.4), S = Math.min(W, H * .62), end = H * HALL_END;
       ground.begin();
       if (deepening < 1) ground.stretch('hallBefore', W / 2, H / 2, W, H);
       ground.stretch('hall', W / 2, H / 2, W, H, {a: deepening});
@@ -103,9 +105,10 @@ function scene(brush) {
       });
       for (const [px, py, r, a, pace] of [[.2, .36, .8, .07, .06], [.85, .5, .7, .06, .045], [.5, .9, .9, .1, .05]])
         ground.glow(W * (px + .14 * Math.sin(t * pace + px * 9)), H * (py + .02 * Math.sin(t * pace * 1.7)), W * r, fog, a, S * r * .3);
-      for (let k = 0; k < 26; k++) {   // dust, which lights up as the core cracks
+      const lit = DUST.map((c, i) => Math.round(lerp(c, LIVE[i], blaze)));
+      for (let k = 0; k < 26; k++) {   // dust, half of which lights up as the core cracks
         const z = .4 + hash(k, 3, 8), x = frac(hash(k, 1, 8) + t * .006 * z + .02 * Math.sin(t * .3 + k)) * W, y = frac(hash(k, 2, 8) - t * .011 * z) * H;
-        ground.glow(x, y, 1.6 + 2.6 * z * z, blaze > 0 && k % 2 ? LIVE : DUST, (.3 + .3 * Math.sin(t * .8 + k * 2)) * .8 + .4 * blaze);
+        ground.glow(x, y, 1.6 + 2.6 * z * z, k % 2 ? lit : DUST, (.3 + .3 * Math.sin(t * .8 + k * 2)) * .8 + .4 * blaze);
       }
       ground.glow(W / 2, H * .4, W * 1.1, LIVE, .2 * blaze ** 2, H * .5);
       ground.end();
@@ -310,13 +313,14 @@ function scene(brush) {
       const x = X(i), y = Y(i), h = sstep(0, 1, t.lift), scale = 1 + .1 * h - .13 * Math.sin(t.part * Math.PI);
       hauled.put('under', x, y, {a: .5 * (1 - t.lift)}); tendons(hauled, x, y, cs, t.part, h);
       hauled.put('shadow', x + cs * .06 * h, y + cs * .11 * h, {a: .35 + .45 * h, scale});
-      putWrung(wrung, 'plate:' + look(t), t, x, y - cs * .03 * h, scale, dusk(x - x0, y - y0, n * cs, cs, h));
+      putWrung(wrung, 'plate:' + look(t), t, x, y - cs * .03 * h, scale, dusk((x - x0) / cs, (y - y0) / cs, n, h));
     });
   }
-  /* The dark of the wash (SHADE) at a point of the grid, side pixels wide, as a tint: a lifted plate rises out of it, by h. */
-  function dusk(x, y, side, cs, h) {
-    const dx = side * .7, dy = side + 2 * cs, u = clamp((x * dx + (y + cs) * dy) / (dx * dx + dy * dy)), a = .34 * clamp((u - .4) / .6) * (1 - h);
-    return [18, 4, 30].map(c => Math.round(lerp(255, c, a)));
+  /* The dark of the wash (SHADE) at a point of a grid of n, in cells from its corner, as a tint: a lifted plate rises out of it, by h. */
+  function dusk(x, y, n, h) {
+    const [[ax, ay], [bx, by]] = shadeLine(n), dx = bx - ax, dy = by - ay, u = clamp(((x - n / 2 - ax) * dx + (y - n / 2 - ay) * dy) / (dx * dx + dy * dy));
+    const a = DARK.a * clamp((u - DARK.from) / (1 - DARK.from)) * (1 - h);
+    return DARK.col.map(c => Math.round(lerp(255, c, a)));
   }
   /* The cracked core sends spores over the case. */
   function spores({x0, y0, n, cs, core, sinceCrack}, surge) {

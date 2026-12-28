@@ -238,6 +238,13 @@ export function shrinkInto(g, c, x, y, w, h) {
   g.drawImage(c, x, y, w, h);
 }
 
+/* A canvas put out of focus, twice as large: the mean of copies laid over each other, up to spread points apart. */
+export function defocus(c, copies, spread) {
+  const w = c.width * 2, h = c.height * 2, out = canvasOf(w, h), g = out.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  for (let k = 0; k < copies; k++) { const a = k * 2.4, d = spread * Math.sqrt(k / (copies - 1)); g.globalAlpha = 1 / (k + 1); g.drawImage(c, Math.cos(a) * d - 2, Math.sin(a) * d - 2, w + 4, h + 4); }
+  return out;
+}
 /* A large, slow change of light to lay over a case and its w x h cells of tiles, so they do not all shine alike: the outline of the
    case's picture, filled. from, to: where the light changes, in cells from the middle; stops: [[0..1, a CSS colour], …]. */
 export function wash(pic, w, h, from, to, stops) {

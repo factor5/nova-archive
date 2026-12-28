@@ -22,7 +22,7 @@ export function env(rx, ry, ro, out) {
 }
 
 /* ---- materials and shapes ---- */
-export const bone = (o, l = .3, ro = .4) => col(o, l * 1.1, l * .9, l * .66, .12, ro);
+const bone = (o, l = .3, ro = .4) => col(o, l * 1.1, l * .9, l * .66, .12, ro);
 const flesh = (o, l = .1, ro = .3) => col(o, l * 1.12, l * .92, l * .98, .2, ro);
 const metal = (o, l = .12, ro = .35) => col(o, l, l * 1.02, l * 1.12, 1, ro);
 const skin = (o, ro) => col(o, .15, .175, .085, .25, ro);   // clear, over the fluid
@@ -34,7 +34,7 @@ const swell = (d, w, top) => { const t = clamp(-d / w); return top * Math.sqrt(1
 /* ---- the line: a spine ---- */
 const TUBE = .096, KNOT = .142;
 /* Where along a tile's line a point lies: one vertebra to every whole step. */
-function along(kind, x, y) {
+function stepAt(kind, x, y) {
   if (kind === 'L') return Math.atan2(y + .5, .5 - x) / (Math.PI / 2) * 7;
   return ((kind === 'I' || x < 0 || Math.abs(y) > x ? y : x) + .5) * 9;
 }
@@ -68,7 +68,7 @@ const SEAT = .035;   // how high the spine lies in its groove
 
 function plateOf(kind, ribbed) {
   return (x, y, o) => {
-    const d = wireD(kind, x, y, BEND), a = along(kind, x, y), e = plateEdge(x, y), n = noise(x * 5 + 9, y * 5 + 9, 3), tube = onTile(x, y);
+    const d = wireD(kind, x, y, BEND), a = stepAt(kind, x, y), e = plateEdge(x, y), n = noise(x * 5 + 9, y * 5 + 9, 3), tube = onTile(x, y);
     o.pd = d; o.h = -.02;
     cover(o, e);
     if (tube && d < TUBE) o.a = 1;
@@ -98,7 +98,7 @@ function cartilage(o, kind, x, y, d, n) {
 }
 /* Only the vertebrae of a tile's spine, and a T's ring, to lay over the light; thinner in the middle, so it shines through. */
 const vertebraeOf = kind => (x, y, o) => {
-  const d = wireD(kind, x, y, BEND), a = along(kind, x, y), t = fromVertebra(a), r = Math.hypot(x, y);
+  const d = wireD(kind, x, y, BEND), a = stepAt(kind, x, y), t = fromVertebra(a), r = Math.hypot(x, y);
   o.a = 0; o.h = -.02;
   if (onTile(x, y) && spine(o, d, a, SEAT) && t < .29) o.a = sstep(.29, .25, t) * lerp(.3, 1, sstep(.012, .06, d));
   if (kind === 'T' && r < KNOT) { knot(o, x, y); o.a = sstep(.07, .085, r) * sstep(KNOT, .136, r); }
@@ -199,7 +199,7 @@ function veinGlow(x, y) {
 }
 
 /* ---- the core: a honeycomb sac in a rim of bone, with the spine arriving on its left ---- */
-const SAC = .232, HONEY = .088, sacEdge = (x, y) => Math.hypot(x, y * .84) - SAC;
+const SAC_R = .232, HONEY = .088, sacEdge = (x, y) => Math.hypot(x, y * .84) - SAC_R;
 /* A honeycomb, s from cell to cell, at a point: {wall: how far to the nearest wall, middle: how far to the cell's middle, id: the cell's own number, 0..1}. */
 function comb(x, y, s) {
   let m1 = 9, m2 = 9, id = 0;
@@ -217,7 +217,7 @@ function sac(x, y, o) {
   o.h = swell(e, .07, .15) + .022 * t * sstep(.02, .06, s); bone(o, .26 + .1 * t, .36);
   if (s < .012) {
     const {wall, id} = comb(x, y, HONEY);
-    o.h = .08 + .2 * Math.sqrt(Math.max(0, 1 - ((s + SAC) / (SAC + .012)) ** 2)) + .022 * sstep(.017, .004, wall);
+    o.h = .08 + .2 * Math.sqrt(Math.max(0, 1 - ((s + SAC_R) / (SAC_R + .012)) ** 2)) + .022 * sstep(.017, .004, wall);
     if (wall < .011) bone(o, .3, .24); else { col(o, .12, .14, .05, .3, .1); lampOn(o, LIVE, .03 + .07 * id); }
   }
   if (x < -.24 && Math.abs(y) < .1) spine(o, Math.abs(y), (x + .02) * 9, .1);

@@ -1,11 +1,11 @@
 /* Biomech's background: a hall of ribs and tubes that runs away into fog, with a spine overhead and lit openings in its sides. Worked
    out in three dimensions, once for each shape of play area (hall), small and out of focus, then coloured for how deep the run is
    (tinted). What drifts in it is drawn by index.js. In the hall x is right, y up, z away from the eye. */
-import {TAU, canvasOf, clamp, frac, hash, lerp, noise, smin, sstep, tint, toByte} from '../kit.js';
+import {TAU, canvasOf, clamp, defocus, frac, hash, lerp, noise, smin, sstep, tint, toByte} from '../kit.js';
 
 const WIDE = 230;             // points across the picture as it is worked out
 const BAY = 3.4;              // from one great rib to the next
-const EYE = .27;              // how far down the picture the end of the hall is
+export const HALL_END = .27;  // how far down the picture the end of the hall is
 const STEPS = 120, FAR = 60;  // how many steps a look into the hall takes at most, and how far it goes
 const ROWS = 3;               // rows worked out before a generator yields
 
@@ -26,18 +26,14 @@ export function* hall(W, H) {
   const w = WIDE, h = Math.round(w * H / W), tall = H / W, view = tall > 1 ? .62 : .6 * W / H, small = canvasOf(w, h), g = small.getContext('2d'), im = g.createImageData(w, h);
   for (let j = 0, i = 0; j < h; j++) {
     for (let k = 0; k < w; k++, i += 4) {
-      const c = look(((k + .5) / w - .5) * 2 * view, -((j + .5) / h - EYE) * 2 * view * tall);
+      const c = look(((k + .5) / w - .5) * 2 * view, -((j + .5) / h - HALL_END) * 2 * view * tall);
       for (let q = 0; q < 3; q++) im.data[i + q] = toByte(c[q] * .62) + (hash(k, j, q) - .5) * 2;   // a grain, so faint light shows no steps
       im.data[i + 3] = 255;
     }
     if (j % ROWS === ROWS - 1) yield;
   }
   g.putImageData(im, 0, 0);
-  // out of focus: copies laid over each other, a little apart
-  const out = canvasOf(w * 2, h * 2), x = out.getContext('2d');
-  x.imageSmoothingQuality = 'high';
-  for (let k = 0; k < 11; k++) { const a = k * 2.4, d = 2.4 * Math.sqrt(k / 10); x.globalAlpha = 1 / (k + 1); x.drawImage(small, Math.cos(a) * d - 2, Math.sin(a) * d - 2, w * 2 + 4, h * 2 + 4); }
-  return out;
+  return defocus(small, 11, 2.4);
 }
 
 /* What the eye sees along (vx, vy, 1): linear light, red, green and blue. */
