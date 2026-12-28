@@ -59,7 +59,7 @@ A proposal only; the author picks.
 | O (115 to 123), frame, menus and game over | With the themes: 115 built; 118 and 119 in part; the rest not picked yet |
 | P (124 to 130), screen-wide effects | With the themes: 126 built; 129 in part; the rest not picked yet |
 | **Sound** | |
-| Q (131 to 138), sound and vibration | Not picked yet; 145 (a set per theme) postponed |
+| Q (131 to 138), sound and vibration | 145 (a set per theme) picked 2026-12-28 (`README.md` 9.1), and with it 133, 134, 137 and 138, 131 in another form and the first half of 135; 132 and the rest of 135 postponed; 136 not picked yet |
 | **Technical** | |
 | R (139 to 143), under the hood | 139 built with the themes; 147 postponed; the rest not picked yet |
 
@@ -240,14 +240,15 @@ Decided on 2026-12-27 (`README.md` section 11), first in a Q&A and then over thr
 Sound effects only, no music.
 
 ### Q. Sound and vibration
-131. **S** **Turns that climb.** Each tile that joins the live line sounds one step higher, so a good stretch builds up like a scale. The sound of getting it right.
-132. **S** **A line that hums.** A quiet tone under the game that grows fuller as the live line gets longer.
-133. **S** **A softer click** for the turn, with small differences each time, since it is heard hundreds of times in a run.
-134. **S** **Ice that sounds like ice:** creaks while you hold, a real crack when it breaks, a faint crackle where frost grows.
-135. **S** **Black ICE you can hear:** a low growl as it arms, louder when your line is one tile away.
+131. **PICKED** in another form (`README.md` 9.1): each join sounds fuller and heavier, not a note higher, as a scale sounds playful. **S** **Turns that climb.** Each tile that joins the live line sounds one step higher, so a good stretch builds up like a scale. The sound of getting it right.
+132. **POSTPONED** **S** **A line that hums.** A quiet tone under the game that grows fuller as the live line gets longer.
+133. **PICKED** (`README.md` 9.1: a turn in three parts, with small differences each time) **S** **A softer click** for the turn, with small differences each time, since it is heard hundreds of times in a run.
+134. **PICKED** (`README.md` 9.1, each theme in its own material) **S** **Ice that sounds like ice:** creaks while you hold, a real crack when it breaks, a faint crackle where frost grows.
+135. **PICKED** the growl as it arms (`README.md` 9.1); **POSTPONED** the louder growl when the line is near. **S** **Black ICE you can hear:** a low growl as it arms, louder when your line is one tile away.
 136. **M** **The core's crack in three parts,** matched to 83: the pulse runs, the core rings, the shards fall.
-137. **S** **A light tick in the hand** for every turn, and a stronger one when a tile joins the live line. Behind the vibration setting.
-138. **S** **The heartbeat quickens** through the last 10 seconds instead of keeping one pace.
+137. **PICKED** the tick as a tile locks in (`README.md` 9.1); a stronger one for a join is not picked. **S** **A light tick in the hand** for every turn, and a stronger one when a tile joins the live line. Behind the vibration setting.
+138. **PICKED** (`README.md` 9.1) **S** **The heartbeat quickens** through the last 10 seconds instead of keeping one pace.
+145. **PICKED** (`README.md` 9.1, decided 2026-12-28) **L** **Sound effects and vibration of its own for each theme.** From the themes build Q&A, 2026-12-27; postponed until the author had played the built themes.
 
 ## Technical
 
@@ -268,7 +269,8 @@ Asked after the Foundry playtest (2026-12-28) about 38, 40, 41, 45 and 147, the 
 | 38. Upgrades | Spec Q&A, 2026-11-29 | Scope rule | Next playtest (the first on Phaser) |
 | 41. Hand-made levels | Spec Q&A, 2026-11-29 | Scope rule; every grid is generated | Next playtest (the first on Phaser) |
 | 144. A simple story that leads from theme to theme: completing one reveals the next part of the story and the next theme, and revealed themes can then be chosen and replayed one by one. With a new opening theme as the default, and perhaps ten themes in all (both planned on 2026-12-28 without the story: `README.md` 11.8) | Themes build Q&A, 2026-12-27 (the author's idea) | Needs its own Q&A (what completing a theme means in an endless run, and the story); the themes come first | Once the author has played the built themes |
-| 145. Sound effects and vibration of its own for each theme | Themes build Q&A, 2026-12-27 | Looks first; the author decides them later, theme by theme | Once the author has played the built themes |
+| 132. A line that hums: a quiet tone that grows fuller as the live line gets longer | Sound Q&A, 2026-12-28 | Close to the drone the author found "too loud and distracting" in Deadly Zone; the new sounds are silent between the moments | Next playtest with the themes' own sounds |
+| 135, second half. Black ICE growls louder when your line is one tile away | Sound Q&A, 2026-12-28 | It gives the player a new hint, which affects the difficulty | Next playtest with the themes' own sounds |
 | 146. The Sewer theme, or a new theme in its place | Themes build Q&A, 2026-12-27 | The author may replace it; its prototype stays on `prototype/icebreaker-look` | When 144 is decided |
 | 147. Keep a theme's pictures on the device (0.4 to 1.1 MB each), so later opens are quick | Themes build Q&A, 2026-12-27 | Making them behind the start screen may be enough | Next playtest (Foundry), if the wait on first open bothers the author |
 
