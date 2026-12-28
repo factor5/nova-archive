@@ -296,6 +296,10 @@ export default [
     "row": "custom",
     "options": [
      [
+      "network",
+      "Network"
+     ],
+     [
       "foundry",
       "Foundry"
      ],
@@ -328,7 +332,7 @@ export default [
       "Hollow"
      ]
     ],
-    "default": "foundry"
+    "default": "network"
    }
   ],
   "intro": "They repaired your nerves so you could jack in again, then left a slow poison in your blood as insurance. Crack their cores before it dissolves.",

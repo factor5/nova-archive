@@ -1,5 +1,5 @@
 /* Icebreaker (Neuromancer): decorative frame. Loaded by the game shell only when this game opens (meta.frame).
-   In the run's theme (README 11.2), which game.js names in data-look. First what every theme shares, dressed as Foundry, the default: dark
+   In the run's theme (README 11.2), which game.js names in data-look. First what every theme shares, dressed as Foundry, the first one built: dark
    painted steel, a hazard stripe under the top bar, round bolts on the corners, amber words in narrow letters. A theme's own part, at
    the end, sets the --f- colours anew and changes the ornaments. All ornaments are drawn here in CSS, no image files. */
 .game-neuromancer{
@@ -83,6 +83,39 @@
 .game-neuromancer .ibc-track{display:block;width:min(160px,100% - 80px);height:3px}
 .game-neuromancer .ibc-bar{display:block;height:3px;border-radius:2px;background:var(--f-lamp-glow)}
 .game-neuromancer .ibc .ibc-tap{font-size:14px;color:var(--f-mute)}
+
+/* ---- Network, the default, so also the frame before game.js has named a theme: a rack in blue-black metal, a fine line of light from
+   turquoise to violet, small lamps on the corners, plain letters ---- */
+.game-neuromancer:is([data-look=network],:not([data-look])){
+  --f-ink:#03060f; --f-text:#e6f1ff; --f-mute:#93a7ca; --f-accent:#eaf4ff; --f-frost:#c4e4ff; --f-warn:#ff8a78;
+  --f-font:"SF Pro Display","Segoe UI",Roboto,system-ui,sans-serif;
+  --f-stripe:linear-gradient(90deg,#37f0dc00,#37e6e0 22%,#5f9bff 50%,#a873ff 78%,#a873ff00);
+  --f-key:linear-gradient(180deg,#3b4f7c,#1a2747 45%,#111b34); --f-key-edge:#86a6e0;
+  --f-main:linear-gradient(180deg,#d2e6ff,#7fb0f5 50%,#5a8fe0); --f-main-edge:#f4f9ff; --f-main-ink:#04102a;
+  --f-lamp:#d2e8ff; --f-lamp-glow:#60b0ff; --f-rule:#3d5486; --f-intro:#c0d0ea; --f-veil:rgba(2,5,14,.8);
+  background:#03060f linear-gradient(180deg,#0d1730,#060b19 40%,#02040b)}
+.game-neuromancer:is([data-look=network],:not([data-look])) .gbar{background:linear-gradient(180deg,#2b3a5a 0,#17223c 12%,#0c1428 70%,#070c1a);box-shadow:inset 0 1px 0 #6f8dc4,inset 0 -1px 0 #000,0 2px 10px #000}
+.game-neuromancer:is([data-look=network],:not([data-look])) .gbar::after{height:2px;bottom:-4px;box-shadow:0 0 10px 1px #3f7dff80}
+.game-neuromancer:is([data-look=network],:not([data-look])) .gtitle{letter-spacing:.2em;font-weight:600;text-shadow:0 0 14px #3f8cff}
+.game-neuromancer:is([data-look=network],:not([data-look])) .gbar .gbtn{color:#eaf4ff;border-color:transparent;border-radius:9px;background:var(--f-key) border-box;box-shadow:inset 0 1px 0 #86a6e0,inset 0 -5px 0 -3px #4fa0ff,0 1px 3px #000}
+.game-neuromancer:is([data-look=network],:not([data-look])) .gframe{margin-top:8px;background:linear-gradient(150deg,#2c3c60,#0d162b 20%,#070c1a 55%,#1a2745 88%,#0a1122);border-radius:10px;box-shadow:inset 0 1px 0 #6381b8,inset 0 -1px 0 #000,0 0 0 1px #000}
+.game-neuromancer:is([data-look=network],:not([data-look])) .gstage{box-shadow:0 0 0 1px #000,0 0 9px #3a7dff50}
+/* a row of small lamps on each corner in place of the bolts, one of them amber on the right */
+.game-neuromancer:is([data-look=network],:not([data-look])) .gc{width:34px;height:8px;border-radius:3px;opacity:.95;background:repeating-linear-gradient(90deg,#6db4ff 0 4px,#12203f 4px 8px);box-shadow:0 0 6px #3a7dff80}
+.game-neuromancer:is([data-look=network],:not([data-look])) .gc:is(.tr,.br){background:linear-gradient(90deg,#6db4ff 0 4px,#12203f 4px 20px,#ffa45c 20px 24px,#12203f 24px)}
+.game-neuromancer:is([data-look=network],:not([data-look])) .gpanel{background:linear-gradient(165deg,#22304f,#0f1830 40%,#080e1e 75%,#101a33);border-color:#3a5fa8;border-radius:12px;
+  box-shadow:inset 0 1px 0 #6f8dc4,0 0 14px #3a7dff40,0 10px 30px #000c}
+.game-neuromancer:is([data-look=network],:not([data-look])) .gpanel::before{height:2px;margin:4px 0 14px;box-shadow:0 0 10px 1px #3f7dff80}
+.game-neuromancer:is([data-look=network],:not([data-look])) .gpanel h2{font-size:20px;letter-spacing:.1em;font-weight:600;text-shadow:0 0 14px #3f8cff}
+.game-neuromancer:is([data-look=network],:not([data-look])) .gpanel .gbtn{border-radius:9px;font-weight:600}
+.game-neuromancer:is([data-look=network],:not([data-look])) .gpanel .gbtn.ghost{box-shadow:inset 0 1px 0 var(--f-key-edge),inset 0 -5px 0 -3px #4fa0ff80,0 1px 2px #000}
+.game-neuromancer:is([data-look=network],:not([data-look])) .gseg .gbtn{padding-inline:2px;letter-spacing:-.01em;font-size:12.5px}
+.game-neuromancer:is([data-look=network],:not([data-look])) .ibt .gbtn{border-radius:8px;padding-inline:2px;letter-spacing:-.01em}
+.game-neuromancer:is([data-look=network],:not([data-look])) .ibt-strip{width:calc(100% - 10px);border-radius:3px}
+.game-neuromancer:is([data-look=network],:not([data-look])) .ibc .ibc-title{font-weight:600;letter-spacing:.16em;text-shadow:0 0 14px #3f8cff}
+.game-neuromancer:is([data-look=network],:not([data-look])) .ibc .ibc-added{font-weight:600}
+/* spaced out, the title is wide: closer on a narrow phone, so it fits beside the score */
+@media (max-width:480px){.game-neuromancer:is([data-look=network],:not([data-look])) .gtitle{font-size:13px;letter-spacing:.02em}}
 
 /* ---- Neon city: black lacquered metal, thin light edges, cut corners, cyan words in the letters of a terminal ---- */
 .game-neuromancer[data-look=neon]{
