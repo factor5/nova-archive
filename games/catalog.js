@@ -306,6 +306,10 @@ export default [
      [
       "glass",
       "Black glass"
+     ],
+     [
+      "biomech",
+      "Biomech"
      ]
     ],
     "default": "foundry"

@@ -2,6 +2,7 @@
    turns that into images kept in pools, so nothing is made or thrown away while playing. Lengths are CSS pixels, a picture's own size is
    in cells.
      layer(depth)    pictures and soft light: begin(), put(), glow(), tube(), end(); what is not drawn again between them goes away
+     bent(depth)     pictures whose middle and rim are turned by different amounts: begin(), put(), end()
      strips(depth)   soft lines through points, such as an arc or a tube: begin(), draw(), end()
      words(depth, …) a text
      sparks          the flying sparks: spray(), and draw(layer, dt) once a frame
@@ -11,6 +12,7 @@ import {TAU, clamp, hash, lerp, paint, sstep} from './kit.js';
 const colour = ([r, g, b]) => (r << 16) | (g << 8) | b;
 export const hot = (c, u) => c.map(v => Math.round(lerp(v, 255, u)));   // a colour on its way to white
 const MOST_SPARKS = 260;
+const BENDS = 16;   // squares along a side of a bent picture: enough for a smooth curve
 let brushes = 0;
 
 /* The brush's own pictures, for a theme's parts: white, tinted as they are drawn. u: points a cell (they are stretched to size). */
@@ -28,7 +30,7 @@ export function* brushPictures(pics) {
 export const BRUSH_PICTURES = ['glow', 'line', 'streak', 'ring', 'tubeEnd', 'tubeMid'];
 
 /* A quarter turn on its way: a little too far, and back. */
-const eased = u => (u < .5 ? 2 * u * u : 1 - (2 - 2 * u) ** 2 / 2) + .035 * Math.sin(clamp((u - .6) / .4) * Math.PI);
+export const eased = u => (u < .5 ? 2 * u * u : 1 - (2 - 2 * u) ** 2 / 2) + .035 * Math.sin(clamp((u - .6) / .4) * Math.PI);
 /** How far tile t is turned as drawn, in radians. */
 export const facing = t => (t.rot % 4 + (t.part ? eased(t.part) : 0)) * Math.PI / 2;
 /** Tile t's picture `name` (kit.js `quarters`) as it turns: the next quarter's light fades in over this one's. */
@@ -36,6 +38,13 @@ export function putTurned(layer, name, t, x, y, scale = 1) {
   const q = t.rot % 4, rot = facing(t);
   layer.put(`${name}:${q}`, x, y, {rot, scale});
   if (t.part) layer.put(`${name}:${(q + 1) % 4}`, x, y, {rot, scale, a: eased(t.part)});
+}
+
+/** The same for a tile that is wrung round like flesh, on a bent() layer: its middle goes first and the rim follows. */
+export function putWrung(layer, name, t, x, y, scale = 1, tint = undefined) {
+  const q = t.rot % 4, turn = far => (q + (t.part ? eased(clamp(t.part * 1.5 - .5 * far)) : 0)) * Math.PI / 2;
+  layer.put(`${name}:${q}`, x, y, turn, {scale, tint});
+  if (t.part) layer.put(`${name}:${(q + 1) % 4}`, x, y, turn, {scale, tint, a: eased(t.part)});
 }
 
 export function createBrush(Phaser, scene) {
@@ -111,6 +120,32 @@ export function createBrush(Phaser, scene) {
     return L;
   }
 
+  /* A picture on a net of BENDS x BENDS squares; every knot of the net is turned on its own. */
+  function bent(depth) {
+    const pool = pooled(() => {
+      const mesh = scene.add.mesh2d(0, 0, '__WHITE', [], []).setDepth(depth), I = [], row = BENDS + 1;
+      for (let j = 0; j < BENDS; j++) for (let i = 0; i < BENDS; i++) { const k = j * row + i; I.push(k, k + 1, k + row, 0, k + 1, k + row, k + row + 1, 0); }
+      mesh.indicesOrdered = I;
+      return mesh.setUseOrderedIndices(true);
+    });
+    return {
+      begin: pool.begin, end: pool.end,
+      /* turn(far): the angle in radians, far 0 in the middle to 1 near the rim. tint: a colour to darken it by. */
+      put(name, x, y, turn, {a = 1, scale = 1, tint = [255, 255, 255]} = {}) {
+        if (a <= .003) return;
+        const f = frame(name), mesh = pool.next();
+        if (mesh.shows !== f) { mesh.setTexture(own + f.sheet, name); mesh.shows = f; }
+        const {u0, u1, v0, v1} = mesh.frame, V = mesh.vertices, w = f.cw * cs * scale, h = f.ch * cs * scale;
+        let v = 0;
+        for (let j = 0; j <= BENDS; j++) for (let i = 0; i <= BENDS; i++) {
+          const p = i / BENDS - .5, q = j / BENDS - .5, way = turn(Math.min(1, Math.hypot(p, q) / .62)), c = Math.cos(way), s = Math.sin(way);
+          V[v++] = x + (p * c) * w - (q * s) * h; V[v++] = y + (p * s) * w + (q * c) * h; V[v++] = lerp(u0, u1, i / BENDS); V[v++] = lerp(v0, v1, j / BENDS);
+        }
+        mesh.setTint(colour(tint)).setAlpha(Math.min(1, a)).setBlendMode(NORMAL).setVisible(true);
+      },
+    };
+  }
+
   function strips(depth) {
     const pool = pooled(() => scene.add.mesh2d(0, 0, '__WHITE', [], []).setDepth(depth));
     return {
@@ -164,5 +199,5 @@ export function createBrush(Phaser, scene) {
       }
     },
   };
-  return {use, layer, strips, words, sparks, destroy() { for (const key of known) scene.textures.remove(own + key); known.clear(); }};
+  return {use, layer, bent, strips, words, sparks, destroy() { for (const key of known) scene.textures.remove(own + key); known.clear(); }};
 }

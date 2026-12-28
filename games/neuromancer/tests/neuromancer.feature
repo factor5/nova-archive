@@ -168,6 +168,7 @@ Feature: Icebreaker (Neuromancer)
     And the browser console shows no errors or unhandled rejections
 
     Examples:
-      | theme |
-      | neon  |
-      | glass |
+      | theme   |
+      | neon    |
+      | glass   |
+      | biomech |
