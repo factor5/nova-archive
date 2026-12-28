@@ -22,6 +22,7 @@ const QUARTER = TAU / 4;
 const STROKE = .235;             // how far up from its middle the piston starts
 const BUBBLES = 5;               // in a tile's hose at a time
 const LEVELS = 40;               // steps from the burst outwards in which the ripples of light are worked out
+const BLAZE = 2.4;               // seconds the burst flares when the core cracks
 
 /* ---- sheets: what depends on the screen and the grid ---- */
 const sheets = ({W, H, D, n, cs, step}) => {
@@ -67,7 +68,7 @@ function scene(brush) {
   const words = {clock: text(18), number: text(15), arming: text(16, 700)};
   const tankOf = t => TANKS[t.look < .5 ? 0 : 1];
   let grid = null, landed = [];                       // when each hose last came up: see begin()
-  let run = 0, stroke = 0, spin = 0, stir = 0, blades = 0, throb = 0;   // how far the liquid, the piston, the core, its bubbles, the impellers and their glow have come: added up, as their speed changes
+  let run = 0, stroke = 0, spin = 0, stir = 0, blades = 0, throb = 0, rush = 0;   // how far the liquid, the piston, the core, its bubbles, the impellers, their glow and the burst's bubbles have come: added up, as their speed changes
 
   function begin({tiles, now}) { grid = tiles; landed = tiles.map(() => now - 9); }
   /* A picture with its soft shadow. */
@@ -83,7 +84,7 @@ function scene(brush) {
   return {
     /* Behind the grid: ripples of light that run outwards over the hoses, one small step more violet every grid. */
     ground({W, H, now, still, depth, deepening, sinceCrack}) {
-      const t = still ? 3 : now, {x, y, S} = burstOf(W, H), blaze = still ? 0 : clamp(1 - sinceCrack / 2.4), breath = .5 + .5 * Math.sin(t * .7), air = airOf(depth);
+      const t = still ? 3 : now, {x, y, S} = burstOf(W, H), blaze = still ? 0 : clamp(1 - sinceCrack / BLAZE), breath = .5 + .5 * Math.sin(t * .7), air = airOf(depth);
       const both = (layer, name, add) => { layer.stretch(name + 'Before', W / 2, H / 2, W, H, {a: add ? 1 - deepening : 1, add}); layer.stretch(name, W / 2, H / 2, W, H, {a: deepening, add}); };
       bright.begin(); both(bright, 'bright', false); bright.end();
       ripples.draw(x, y, Math.hypot(Math.max(x, W - x), Math.max(y, H - y)), Array.from({length: LEVELS + 1}, (_, i) => {
@@ -94,7 +95,7 @@ function scene(brush) {
       both(ground, 'dark', true);
       ground.glow(x, y, S * (.5 + .04 * breath), air, .3 + .4 * blaze); ground.glow(x, y, S * (.19 + .02 * breath + .12 * blaze), [90, 180, 255], .6); ground.glow(x, y, S * (.075 + .06 * blaze), [225, 244, 255], .7);
       for (let i = 0; i < 26; i++) {   // bubbles that stream out of it
-        const h = k => hash(i, k, 91), u = frac(t * (.035 + .05 * h(1)) + .7 * h(5) * (1 - blaze ** 2) + h(2)), a = h(3) * TAU + u * (h(4) - .5), r = S * (.06 + 1.1 * u);
+        const h = k => hash(i, k, 91), u = frac(t * (.035 + .05 * h(1)) + .7 * h(5) * rush + h(2)), a = h(3) * TAU + u * (h(4) - .5), r = S * (.06 + 1.1 * u);
         ground.glow(x + Math.cos(a) * r, y + Math.sin(a) * r, 1.6 + 5 * u * h(6), [150, 210, 255], .75 * Math.sin(u * Math.PI));
       }
       ground.end();
@@ -117,7 +118,9 @@ function scene(brush) {
       if (v.tiles !== grid) begin(v);
       const {still, sinceStrike, sinceCrack, armed, core} = v, dying = sinceStrike === null ? 1 : still ? 0 : clamp(1 - sinceStrike / 1.3) ** 1.5, surge = still ? 0 : clamp(1 - sinceCrack / 1.5);
       const arming = armed < 1, on = core.lit * dying, killing = sinceStrike === null ? 0 : clamp(1.6 - sinceStrike);
-      run += dt * (1.3 + 2 * surge); stroke += dt * (.8 + 1.2 * surge); spin += dt * (.25 + .9 * on); stir += dt * (.25 + .5 * on);
+      if (!still) { run += dt * (1.3 + 2 * surge); rush += dt * clamp(1 - sinceCrack / BLAZE) * 2 / BLAZE; }
+      if (sinceStrike === null) stroke += dt * (.8 + 1.2 * surge);
+      spin += dt * (.25 + .9 * on); stir += dt * (.25 + .5 * on);
       blades += dt * (1.5 + (arming ? 6 + 9 * armed : 0) + 14 * killing); throb += dt * (arming ? 13 : 1.9);
       const heat = v.tiles.map(t => t.kind && !t.busy ? t.lit * dying : 0), layers = [sunk, lit, filling, flowing, over, ice];
       for (const l of layers) l.begin();
@@ -232,7 +235,7 @@ function scene(brush) {
     flowing.glow(x, y, cs * .24, PALE, .5 * on); flowing.put('sphereGlass', x, y); flowing.put('cradle', x, y); flowing.put('cradleLit', x, y, {a: on, add: true});
     flowing.glow(x, y, cs * (.85 + .6 * surge), LIVE, .42 * on + .3 * surge); flowing.glow(x, y, cs * .5, PALE, .8 * surge ** 2);
   }
-  /* A ring runs out where a hose has come up, and each of its ends lights up as it couples. When the core cracks, a wave runs from it
+  /* A ring runs out where a hose has come up, and each of its open ends lights up. When the core cracks, a wave runs from it
      through every tank. */
   function waves({tiles, X, Y, cells, cs, n, x0, core, now, still, sinceCrack}) {
     if (still) return;

@@ -1,6 +1,6 @@
 /* Coolant's background: hoses that run into a burst of light in the upper part of the view, or near its left edge on its side, and more
    hoses behind them. Laid and lit once for each shape of play area (wallPictures): dark, as the room sees them, and once more as the burst
-   lights them; then coloured for how deep the run is (deepened). index.js lets the second show only where a ripple of light passes. */
+   lights them; then coloured for how deep the run is (deepened). index.js lets the second show round the burst and where a ripple of light passes, and hardly anywhere else. */
 import {TAU, clamp, col, frac, hash, lampOn, lamplight, lerp, makeMap, shade, softened, tint} from '../kit.js';
 import {chrome, env} from './parts.js';
 
