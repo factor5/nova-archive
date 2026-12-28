@@ -8,7 +8,7 @@ For whoever builds the next Icebreaker theme. With this file, the starter and th
 3. The starter, `../tests/theme-starter/`: `index.js`, `parts.js`, `wall.js`.
 4. From the branch `prototype/icebreaker-look`, folder `games/neuromancer/prototype-look/`: `theme-<id>.js`, `theme-<id>.css`, and only the theme's own sections in `ROUND-2.md`, `ROUND-3.md` or `ROUND-4.md` (`grep -n '^## '` finds them; the lines "Learned" and the author's verdict matter most).
 
-Look up a helper with `grep -n '^export' scenes/kit.js scenes/brush.js scenes/line.js`; read its body only if the name and comment are not enough. Open another theme only for one named thing: a line that is liquid (`biomech`), a turn drawn as a morph from baked shapes (`synapse`), something that sinks and fades, light that ripples over the background (`coolant`), neighbours that react to a turn (`plague`), a tile torn out of the wall, with several tiles in the air at once (`hollow`), or a line of several strands whose colour changes along the way, and a tile that turns in layers (`network`).
+Look up a helper with `grep -n '^export' scenes/kit.js scenes/brush.js scenes/line.js`; read its body only if the name and comment are not enough. Open another theme only for one named thing: a line that is liquid (`biomech`), a turn drawn as a morph from baked shapes (`synapse`), something that sinks and fades, light that ripples over the background (`coolant`), neighbours that react to a turn (`plague`), a tile torn out of the wall, with several tiles in the air at once (`hollow`), a line of several strands whose colour changes along the way, and a tile that turns in layers (`network`), or a background whose light, colour and slow turning are separate pictures, and a model in 3D drawn once (`station`).
 
 ## 2. Start from the starter
 It is a whole, playable theme in plain grey. From `games/neuromancer/`, for a theme with the id `attic` (put your own):
@@ -45,6 +45,7 @@ The maths is the same, so shapes and materials (`(x, y, o) => …`) can be copie
 | `sizedTo` | not needed: `packParts` makes each picture at its size on the screen, `sizes` names the exceptions |
 | strokes along `liveRuns(v)` | `brush.strips(depth).draw(liveRuns(light, v, BEND), width, colour, alpha)` |
 | a line's colour as a gradient over the grid | points `[x, y, u]` and a picture of the colours: `strips.draw(…, 'spectrum')` |
+| a round picture turned, then squashed (`rotate` inside `scale(1, flat)`), and cut in halves | `brush.plates(depth).put(name, x, y, near, {spin, tilt, flat})` |
 | `tinted(picture, colour)` | `layer.put(…, {col})` |
 | `way`, a point on the line in even steps | `evenly` in `line.js` |
 | the order of the calls | the layers' depths |
