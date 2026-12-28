@@ -44,9 +44,10 @@ export const BRUSH_PICTURES = ['glow', 'line', 'streak', 'ring', 'tubeEnd', 'tub
 export const eased = u => (u < .5 ? 2 * u * u : 1 - (2 - 2 * u) ** 2 / 2) + .035 * Math.sin(clamp((u - .6) / .4) * Math.PI);
 /** How far tile t is turned as drawn, in radians. */
 export const facing = t => (t.rot % 4 + (t.part ? eased(t.part) : 0)) * Math.PI / 2;
-/** Tile t's picture `name` (kit.js `quarters`) as it turns: the next quarter's light fades in over this one's. */
-export function putTurned(layer, name, t, x, y, scale = 1) {
-  const q = t.rot % 4, rot = facing(t);
+/** Tile t's picture `name` (kit.js `quarters`) as it turns: the next quarter's light fades in over this one's. askew: radians
+    it is out of line by, as it shakes. */
+export function putTurned(layer, name, t, x, y, scale = 1, askew = 0) {
+  const q = t.rot % 4, rot = facing(t) + askew;
   layer.put(`${name}:${q}`, x, y, {rot, scale});
   if (t.part) layer.put(`${name}:${(q + 1) % 4}`, x, y, {rot, scale, a: eased(t.part)});
 }

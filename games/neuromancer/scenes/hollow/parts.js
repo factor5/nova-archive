@@ -11,10 +11,11 @@ import {WEB, frayEdge, halfOf, knotEdge, strand} from './threads.js';
 export const FONT = '"Arial Black","Roboto Black",Roboto,system-ui,sans-serif';
 export const LIVE = [40, 255, 48], PALE = [214, 255, 120], RED = [255, 34, 12];   // the live line, its middle, black ICE
 const LIVE_LIGHT = [.16, 1.3, .14];
-export const RES = 176, LOW = 116;   // points a cell in the parts' maps: enough for the largest tile on a phone; and for soft ones
+export const RES = 176;              // points a cell in the parts' maps: enough for the largest tile on a phone
+const LOW = 116;                     // the same for soft ones
 export const BEND = .4;              // the radius of a bent pipe
 const PIPE = .118;                   // half as wide as the pipe
-export const SLABS = 3;              // kinds of slab for each line: two of brick, one of concrete
+const SLABS = 3;              // kinds of slab for each line: two of brick, one of concrete
 /* Which of them a tile is, by its look, 0 to 1. */
 export const slabOf = look => look < .42 ? 0 : look < .7 ? 1 : 2;
 export const hasPatch = (kind, slab) => !!PATCHES[kind][slab];
