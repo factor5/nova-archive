@@ -34,7 +34,7 @@ export function neuronOf(kind, lift = 0, part = 0) {
   });
   return {arms: [...arms, ...twigs], body, radius: .118 + .035 * lift};
 }
-/* A nerve that leads from the middle of the start or the finish to the grid: to the right (side 1) or the left (-1). */
+/* A nerve that leads from the middle of the entry point or the core to the grid: to the right (side 1) or the left (-1). */
 export const leadOf = side => ({arms: [limb([0, 0], [side * .15, 0], [side * .3, 0], t => .062 + .03 * sstep(.6, 1, t) + .02 * sstep(.4, 0, t))], body: [0, 0], radius: .05});
 
 /* Where a point lies on a neuron: e below 0 inside; across (-1..1) and along (0..1) the nearest arm; core below 0 in the body; twig,

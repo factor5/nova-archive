@@ -1,12 +1,12 @@
 /* Synapse's background: a network of nerve cells out of focus, in three depths that drift apart, and a dark cell in an orange web in the
-   middle of the view. The cells and their branches are grown once for each shape of play area (networkOf), painted and put out of focus
+   upper part of the view, or near its left edge on its side. The cells and their branches are grown once for each shape of play area (networkOf), painted and put out of focus
    (netPictures), then coloured for how deep the run is. What moves in it is drawn by index.js, along the branches' paths. */
 import {TAU, canvasOf, clamp, hash, lerp, noise} from '../kit.js';
 
 export const OVER = {w: 1.16, h: 1.1};   // each depth is this much larger than the play area, so it can drift
 const DETAIL = 2;                        // a picture out of focus needs only every second point
 
-/* {focus: [x, y, size] of the cell in the middle, far, mid, near}: each depth is {stamps, paths}, the discs [x, y, radius] that make it up
+/* {focus: [x, y, size] of the dark cell, far, mid, near}: each depth is {stamps, paths}, the discs [x, y, radius] that make it up
    and the ways along its branches, both in CSS pixels of the play area. The last shape asked for is kept. */
 let last = null;
 export function networkOf(W, H) {
