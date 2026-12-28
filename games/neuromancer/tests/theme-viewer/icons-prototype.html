@@ -1,0 +1,79 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway: page.html with tiles of any size (&cell=150) and a lit line, for the theme icons. -->
+<!-- One theme in one state, frozen: ?theme=coolant&state=strike. shots.mjs opens it; scenes/THEMES.md says how to use it. The real rules,
+     motion, studio and board, wired as in ../../game.js, but time passes only when a state asks for it. -->
+<meta charset="utf-8"><title>Icebreaker theme viewer</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{width:100%;height:100%;display:block}</style>
+<canvas id="c"></canvas>
+<script type="module">
+import * as P from '../../../engine/vendor/phaser-4.3.0.mjs';
+import * as SIM from '../../sim/index.js';
+import {LOOK} from '../../tuning.js';
+import {THEMES} from '../../scenes/themes.js';
+import {boardScene} from '../../scenes/board.js';
+import {createMotion} from '../../scenes/motion.js';
+import {createStudio} from '../../scenes/studio.js';
+import {starter} from '../theme-starter/index.js';
+
+const Phaser = P.default || P, q = new URLSearchParams(location.search), TICK = 1 / 60;
+const cellWith = f => { const i = s.grid.cells.findIndex(f); if (i < 0) throw new Error('no such tile in this grid'); return i; };
+const strike = () => { adv(1.7); solve(3); adv(1, false); motion.event({type: 'ended', by: 'black'}, s); until(() => motion.sinceStrike !== null); };
+/* The states: the grid to start on, still for reduced motion, and what happens before the picture is taken. */
+const STATES = {
+  lit: {grid: 2, run() { adv(1); solve(s.grid.path.length - 1); adv(3, false); }},
+  won: {grid: 2, run() { adv(1); solve(); until(() => motion.sinceCrack < 1); adv(Number(q.get('after') || .8)); }},
+  first: {grid: 1, run() { adv(2); }},
+  ice: {grid: 5, run() { adv(2); }},
+  arming: {grid: 5, run() { adv(1); }},
+  deep: {grid: 13, run() { adv(2); }},
+  part: {grid: 5, run() { adv(2); solve(3); adv(1.5, false); }},
+  filling: {grid: 5, run() { adv(2); solve(3); until(() => [...motion.light.values()].some(o => o.p > .4 && o.p < 1)); }},
+  cracked: {grid: 2, run() { adv(1); solve(); until(() => motion.sinceCrack < 1); adv(.3); }},
+  up: {grid: 5, run() { turnTwo(); until(() => motion.tiles.some(t => t.lift > .5)); }},
+  round: {grid: 5, run() { turnTwo(); until(() => motion.tiles.some(t => t.part > .4)); }},
+  hold: {grid: 13, run() { adv(2); act({type: 'press', cell: cellWith(c => c.lock)}); adv(.35); }},
+  broke: {grid: 13, run() { adv(2); const cell = cellWith(c => c.lock); act({type: 'press', cell}); until(() => !s.grid.cells[cell].lock); adv(.15); }},
+  strike: {grid: 5, run() { strike(); adv(.2, false); }},
+  struck: {grid: 5, run() { strike(); adv(1, false); }},
+  low: {grid: 2, run() { change(b => { b.clock = Math.round(5 / SIM.seconds(1)); }); adv(.3); }},
+  still: {grid: 5, still: true, run() { adv(2); solve(3); adv(1, false); }},
+  stillStruck: {grid: 5, still: true, run() { strike(); adv(.5, false); }},
+};
+const theme = {...THEMES, starter}[q.get('theme')], state = STATES[q.get('state')];
+if (!theme || !state) throw new Error(`?theme= one of ${Object.keys(THEMES).join(', ')}, starter; &state= one of ${Object.keys(STATES).join(', ')}`);
+const still = !!state.still, dpr = () => Math.min(2, devicePixelRatio), size = () => ({w: innerWidth, h: innerHeight});
+const layout = () => {   // as layoutFor in game.js
+  const {w, h} = size(), {n} = s.grid, cs = Number(q.get('cell'));
+  return {x0: (w - n * cs) / 2, y0: 58 + Math.max(0, (h - 58 - n * cs) / 2 - 4), cs, hud: 58};
+};
+
+let s = SIM.newRun(7, {difficulty: 'normal'});
+if (state.grid > 1) { change(b => { b.grid.number = state.grid - 1; b.mode = 'card'; b.modeTicks = 1e6; b.breakers = 2; b.card = {added: 0, gained: 0, news: [], line: 0, ticks: 1e9, endedBy: null}; }); s = SIM.step(s, {type: 'goOn'}).state; }
+const motion = createMotion(theme.turn, still), studio = createStudio(theme);
+motion.start(s);
+
+const from = performance.now();
+let set;
+while (!(set = studio.want({W: innerWidth, H: innerHeight, D: dpr(), n: s.grid.n, cs: layout().cs, step: Math.min(s.grid.number, LOOK.depthGrids) - 1}))) studio.work(1e9);
+const baked = Math.round(performance.now() - from);
+
+const game = new Phaser.Game({type: Phaser.WEBGL, canvas: document.getElementById('c'), parent: null, width: innerWidth * dpr(), height: innerHeight * dpr(), scale: {mode: Phaser.Scale.NONE}, audio: {noAudio: true}, banner: false, render: {preserveDrawingBuffer: true}});
+game.events.once('ready', () => {
+  game.scene.add('b', boardScene(Phaser, {key: 'b', theme, dpr, size, layout, get: () => s, motion, pictures: () => set, reducedMotion: still}), true);
+  game.events.once('poststep', () => { state.run(); drawn(() => { window.viewer = {layout: layout(), grid: s.grid, baked, still, later: () => new Promise(done => { adv(.4, false); drawn(done); })}; }); });
+});
+
+function drawn(then) { let k = 3; game.events.on('postrender', function wait() { if (--k <= 0) { game.events.off('postrender', wait); then(); } }); }
+function change(f) { const b = structuredClone(s); f(b); s = b; }
+function act(a) { if (!SIM.canDo(s, a)) return; const r = SIM.step(s, a); s = r.state; for (const e of r.events) motion.event(e, s); }
+/* Let time pass, drawn frame by frame; ticks false: only the drawing's, not the rules'. */
+function adv(seconds, ticks = true) {
+  for (let i = Math.round(seconds / TICK); i > 0; i--) { motion.advance(TICK, s); if (ticks && !s.end && (s.mode !== 'live' || motion.arrived)) act({type: 'tick'}); game.events.emit('poststep'); }
+}
+function until(f) { for (let i = 0; !f(); i++) { if (i > 1200) throw new Error('the state was never reached'); adv(TICK); } }
+/* Turn the first so many tiles of the way to the core as they belong. */
+function solve(tiles = Infinity) {
+  s.grid.path.slice(0, tiles).forEach(cell => { if (s.grid.cells[cell].lock) change(b => { b.grid.cells[cell].lock = false; }); while (s.grid.cells[cell].m !== s.grid.cells[cell].sol) act({type: 'turn', cell}); });
+}
+function turnTwo() { adv(2); const free = s.grid.cells.flatMap((c, i) => c.m && !c.lock ? [i] : []); act({type: 'turn', cell: free[3]}); act({type: 'turn', cell: free[8]}); }
+</script>
