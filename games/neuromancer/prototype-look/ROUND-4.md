@@ -2,7 +2,7 @@
 
 Throwaway, on `prototype/icebreaker-look` only. The plan is README 11.8 on `main` (decided 2026-12-28): Network, then Station. What holds in every theme is README 11.3.
 
-**Status:** Network is built and approved, with the Spectrum line. Station is built, waiting for the author's verdict.
+**Status:** Network is built and approved, with the Spectrum line. Station is built and approved, with the Lamplight line. Round 4 is complete.
 
 ## Network as built (2026-12-28)
 **The author's verdict (2026-12-28):** "approved, go with Spectrum". No corrections were asked for, and nothing was said about the agent's other choices below one by one (the name "Network", "BACKBONE" on the case, the clock, the keys), nor about smoothness on the phone. Turquoise and Gold stay in the switch here only; the build takes Spectrum alone.
@@ -23,7 +23,7 @@ Throwaway, on `prototype/icebreaker-look` only. The plan is README 11.8 on `main
 - **For the build in Phaser:** the fibres' colours are one gradient laid over the whole grid, and the packets are cut from the line by its true length (`along`); both need another way there (colour by point, `evenly` in `line.js`).
 
 ## Station as built (2026-12-28)
-**The author's verdict:** open.
+**The author's verdict (2026-12-28):** "approved, go with Lamplight". No corrections were asked for, and nothing was said about the agent's other choices below one by one (the name "Station", "HIGH ORBIT" on the case, the clock, the stars), nor about the 3.1 s of preparation or smoothness on the phone. Aurora and Sunrise stay in the switch here only; the build takes Lamplight alone.
 
 - **Files:** `theme-station.js`, `theme-station.css`, the id in `build.mjs` (last in the switch). `engine.js` and `page2.src.html`: the row of line colours is now made from the theme's own `lines` (`?line=lamplight|aurora|sunrise` here); its first colour is the default. `shot.cjs` stops at the first page error instead of waiting a minute. The other themes are unchanged.
 - **Tiles:** modules with scooped-out corners, berthed in an open truss with a brass node at every crossing, in two kinds: blue solar cells, or pale living quarters with windows, a hatch and gold foil. A few windows are lit at rest.
@@ -39,4 +39,4 @@ Throwaway, on `prototype/icebreaker-look` only. The plan is README 11.8 on `main
 - **For the build in Phaser:** the disc of the black hole is a turning picture squashed flat and cut in two halves (behind and before the hole); the planet is one large picture turned about a point far below the screen.
 
 ## Next
-The author's verdict on Station into this file, commit, push. Then the verdicts on both themes and what is still open go into README 11.8 in one docs pull request on `main`, before any build. How ten themes fit the Theme row is still open there.
+Both themes are approved and no corrections are open. The verdicts on both and what is still open go into README 11.8 in one docs pull request on `main`, before any build. How ten themes fit the Theme row is still open there.
