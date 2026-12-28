@@ -502,8 +502,9 @@ The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked 
 - **The Theme row's strip** for Plague: dark violet, violet, lilac and crimson.
 - **The main buttons are pale lilac,** not crimson: that stays the live line's.
 - **The low clock turns sulphur yellow,** as in the prototype.
-- **The viruses in the line, the plunger, the hunter's arms and its light change speed evenly** as a grid cracks or black ICE arms; the prototype worked them out from the time, the fault fixed in Neon city after step 3. The plunger stops when black ICE strikes.
-- **The virus that leaps into a neighbour** fades in as it leaves and sinks in as the tile comes to rest; in the prototype it appeared and vanished at once.
+- **The viruses in the line, the plunger, the hunter's arms and its light change speed evenly** as a grid cracks or black ICE arms; the prototype worked them out from the time, the fault fixed in Neon city after step 3. The plunger and the viruses in the line stop when black ICE strikes.
+- **The virus that leaps into a neighbour** fades in as it leaves and sinks in as the tile comes to rest, and a quick tap draws it back; in the prototype it appeared and vanished at once.
+- **The light on the viruses no longer turns with them,** and the giant sways instead of turning slowly round, for the same reason.
 - **Each swarming virus has a longer trail,** and the pictures of a breaking vein are sharper and flow into one another.
 - **The name at the top and the words in Settings are smaller and closer,** so they fit a narrow phone.
 
