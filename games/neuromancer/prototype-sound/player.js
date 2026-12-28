@@ -1,0 +1,51 @@
+/* PROTOTYPE. Plays the kit's sounds through the theme's room, and the vibration. */
+const player = (() => {
+  let ctx, lim, bus, theme, buzzOn = true, refused = false, loops = [];
+  const store = new Map();
+  const audioBuf = (chs) => { const a = ctx.createBuffer(chs.length, chs[0].length, SR); chs.forEach((c, i) => a.copyToChannel(c, i)); return a; };
+  function wake() {
+    if (!ctx) {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      lim = ctx.createDynamicsCompressor(); lim.threshold.value = -6; lim.knee.value = 6; lim.ratio.value = 10; lim.attack.value = .002; lim.release.value = .18;
+      lim.connect(ctx.destination);
+    }
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+    if (theme && !bus) open();
+  }
+  /* A fresh room: also how everything, echo included, is cut to silence. */
+  function open() {
+    if (bus) { bus.dry.disconnect(); bus.out.disconnect(); }
+    const dry = ctx.createGain(), wet = ctx.createGain(), con = ctx.createConvolver(), out = ctx.createGain();
+    const key = theme.id + ':room'; if (!store.has(key)) store.set(key, audioBuf(room(theme.room)));
+    con.normalize = false; con.buffer = store.get(key); wet.gain.value = theme.wet;
+    dry.connect(out); dry.connect(con); con.connect(wet); wet.connect(out); out.connect(lim);
+    bus = {dry, out}; loops = [];
+  }
+  function get(name, n = 0, d) {
+    const key = [theme.id, name, n, d || ''].join(':');
+    if (!store.has(key)) { const b = make(theme, name, n, d); store.set(key, audioBuf([b])); }
+    return store.get(key);
+  }
+  function play(name, {n, d, at = 0, rate = 1, g = 1, loop = false} = {}) {
+    if (!bus) return {stop() {}};
+    const N = VARIANTS[name] || 1; if (n == null) n = Math.floor(Math.random() * N);
+    const s = ctx.createBufferSource(), v = ctx.createGain(), t = ctx.currentTime + at;
+    s.buffer = get(name, n, d); s.playbackRate.value = rate; s.loop = loop;
+    v.gain.setValueAtTime(loop ? 0 : g, t); if (loop) v.gain.linearRampToValueAtTime(g, t + .5);
+    s.connect(v); v.connect(bus.dry); s.start(t);
+    const h = {stop(fade = .04) { const c = ctx.currentTime; try { v.gain.cancelScheduledValues(c); v.gain.setTargetAtTime(0, c, fade / 3); s.stop(c + fade * 2); } catch (e) {} }};
+    if (loop) loops.push(h);
+    return h;
+  }
+  function buzz(p) {
+    if (!buzzOn || !p) return;
+    try { refused = !navigator.vibrate || navigator.vibrate(p) === false; } catch (e) { refused = true; }
+  }
+  return {
+    wake, play, buzz, get,
+    set(t) { theme = t; if (ctx) open(); buzz(0); },
+    hush() { if (ctx && theme) open(); try { navigator.vibrate && navigator.vibrate(0); } catch (e) {} },
+    get theme() { return theme; }, get state() { return ctx ? ctx.state : 'none'; }, get refused() { return refused; },
+    get buzzOn() { return buzzOn; }, set buzzOn(v) { buzzOn = v; if (!v) try { navigator.vibrate(0); } catch (e) {} },
+  };
+})();
