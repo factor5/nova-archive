@@ -17,7 +17,7 @@ import {createLoading} from './scenes/loading.js';
 import {createMotion} from './scenes/motion.js';
 import {createStudio} from './scenes/studio.js';
 import {THEMES} from './scenes/themes.js';
-import {themeRow} from './themerow.js';
+import {fetchIcons, themeRow} from './themerow.js';
 
 const KEY = 'ib-board';
 
@@ -44,6 +44,7 @@ export default function start(game, {Phaser, seed, settings, canvas, layer, fram
   const layout = () => { const {w, h} = size(); return layoutFor(w, h, s.grid.n); };
 
   const theme = THEMES[settings.theme];
+  fetchIcons(Object.keys(THEMES));
   frame.set('look', settings.theme);   // the frame, panels and grid card in the theme's colours (frame.css)
 
   let s = S.newRun(seed, {difficulty: settings.difficulty});

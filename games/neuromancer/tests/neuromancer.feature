@@ -178,3 +178,19 @@ Feature: Icebreaker (Neuromancer)
       | plague  |
       | hollow  |
       | station |
+
+  @GM-165
+  Scenario: Opening the game fetches every theme's icon, so Settings shows them offline later
+    Given the downloads of the theme icons are noted
+    When I am playing "Icebreaker" from the Neuromancer book page
+    Then the icon of every theme has been downloaded
+
+  @GM-166
+  Scenario: Themes whose icons cannot be downloaded show their names and can be chosen
+    Given the theme icons cannot be downloaded
+    And I am playing "Icebreaker" from the Neuromancer book page
+    When I tap the game button "Pause"
+    And I tap the game button "Settings"
+    Then the Theme row shows only the names of the themes
+    When I set "Theme" to "Neon city"
+    Then my Icebreaker theme is saved as "neon"

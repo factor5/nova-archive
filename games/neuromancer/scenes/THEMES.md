@@ -24,7 +24,7 @@ Then wire it in, and look at it before changing any picture:
 | `scenes/themes.js` | the import and its place in `THEMES` |
 | `game.json`, setting `theme` | `["attic", "Attic"]`, in the same place |
 | `frame.css` | its section: copy the last theme's, change the `--f-*` colours first, then the shapes |
-| `icons/attic.webp` | its icon for Settings, once its look is done: `node games/neuromancer/tests/theme-viewer/icons.mjs attic` from the repo's folder, before the bump; again whenever the look changes (README 11.9) |
+| `icons/attic.webp` | its icon for Settings, once its look is done: `node games/neuromancer/tests/theme-viewer/icons.mjs attic` from the repo's folder; again whenever the look changes (README 11.9) |
 | `tests/neuromancer.feature`, GM-164 | a row |
 | `../../tools/bump.py` | once; it also writes `games/catalog.js` |
 | `README.md` | the drawing row in the file table, section 5 (the frame), 7 (playtest log), 11 (status), 11.6, 11.7 (file table; own choices; compared; measured) |
