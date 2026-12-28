@@ -310,7 +310,7 @@ Three PRs:
 3. **KAPLAY leaves the repo** (built 2026-12-27, on the author's word after the Phaser build). What went and what stayed is in [`../engine/README.md`](../engine/README.md), "One renderer, room for another".
 
 ## 11. The new look: themes (ideas 61 to 68)
-**Status: decided by the author on 2026-12-27, first the looks (three rounds of prototypes, nine themes), then the build (11.5). All eight steps, the shared base, Foundry, Neon city, the Theme row, Black glass, Biomech, Synapse, Coolant, Plague and Hollow, are built (11.6, 11.7).** Eight of the nine themes are built, one per pull request. Looks only: no rule changes.
+**Status: decided by the author on 2026-12-27, first the looks (three rounds of prototypes, nine themes), then the build (11.5). All eight steps, the shared base, Foundry, Neon city, the Theme row, Black glass, Biomech, Synapse, Coolant, Plague and Hollow, are built (11.6, 11.7).** Eight of the nine themes are built, one per pull request. **On 2026-12-28 the author added the last two, a computer network and a space station (11.8): planned, prototypes next.** Looks only: no rule changes.
 
 The prototype and its notes are on the branch `prototype/icebreaker-look`, which is never merged: `games/neuromancer/prototype-look/ROUND-2.md` (the first three themes) and `ROUND-3.md` (the other six) hold the author's words, how each theme was made and what was learned. The build reads them first.
 
@@ -333,6 +333,8 @@ Each theme has its own tiles, lines, ICE, entry point, core, frame, colours, bac
 | **Sewer** | wet brick, rusted pipes, webs of fungus | poison green | the web tears, the pipe turns, the threads grow back | shelves of hard fungus | a toadstool with red gills | kept as it is, though its mushrooms and pipes look "stamped on" |
 | **Hollow** | a second take on Sewer: the pipe and ghost fungus lie in the wall | poison green | the whole slab is pulled up, its threads tear, it drops back | dead, bleached fungus | a hole with red-glowing fungus | kept beside Sewer |
 
+Two more, Network and Station, are planned in 11.8.
+
 ### 11.3 What holds in every theme
 - **Rules, grid size and grid place** stay as they are. Effects that seem to touch other tiles (Plague infecting its neighbours) are looks only.
 - **A turn takes 625 ms,** split into up, round and down as suits the theme (today's takes about 70 ms). The author found 375 ms too fast to enjoy and 1000 ms too slow, then chose among 375, 500, 625 and 750 ms. As in the prototype, the rules turn the tile at once and the drawing follows; quick taps queue up in the air, and the light and the couplings keep pace with the turn.
@@ -346,8 +348,8 @@ Each theme has its own tiles, lines, ICE, entry point, core, frame, colours, bac
 
 ### 11.4 The theme setting
 - One of the game's own settings in the Settings panel (`../README.md` 4.8): **a choice of look only**, one of the built themes. It changes no rule, so there is one best score for all themes.
-- **A 3×3 block of buttons** (a custom row), each with the theme's name and a strip of its colours, so every theme is in view and one tap away. Not a stepper with a picture like Long Tour's Ship: a true picture of a theme needs all its preparation (11.5). Eight themes leave the ninth place free; a tenth theme would need a small change to the block.
-- **Foundry is the default** for now; the author expects a new opening theme to take its place later (idea 144).
+- **A 3×3 block of buttons** (a custom row), each with the theme's name and a strip of its colours, so every theme is in view and one tap away. Not a stepper with a picture like Long Tour's Ship: a true picture of a theme needs all its preparation (11.5). Eight themes leave the ninth place free; the tenth (11.8) needs a small change to the block.
+- **Foundry is the default** until Network is built, which then takes its place (decided 2026-12-28, 11.8).
 - It follows the panel's rules: kept on the device, and a change takes effect from the next run.
 
 ### 11.5 How it is built (the build's Q&A, 2026-12-27)
@@ -405,6 +407,9 @@ Each step is one pull request with the tests that belong to it, and the author p
 6. **Coolant** (built 2026-12-28).
 7. **Plague** (built 2026-12-28).
 8. **Hollow** (built 2026-12-28).
+9. **Prototypes of Network and Station** (11.8), on the branch `prototype/icebreaker-look`, which is never merged. The author judges them on the phone; their verdict and what is still open go into 11.8 in a docs pull request.
+10. **Network,** which becomes the default.
+11. **Station,** the last theme.
 
 To check on the phone, from step 1 on: that quick turns run smoothly, that the wait on first open does not bother, and that four quick taps, which take 1.3 to 1.8 s to settle, do not cost the player the clock on a late grid.
 
@@ -533,3 +538,38 @@ The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked 
 **Hollow compared with the prototype,** by eye, at about the same screen size: the slabs, the fungus, the ICE, the case and the hall come from the same code and look the same. The moving parts are rewritten for Phaser and close but not identical.
 
 **Hollow measured** in the theme viewer, headless and not on a phone: its pictures take about 2.5 s to make (Foundry 2.0 s, Synapse 2.1 s and Plague 1.6 s, each opened on its own the same day), the longest of the four. Frame rate was not measured.
+
+### 11.8 The last two themes: Network and Station
+**Status: asked for by the author on 2026-12-28, after Hollow; not prototyped or built yet.** They complete the themes: ten in all. "Network" and "Station" are working names. What holds in every theme (11.3) holds for them too, and they are built like the others (11.5, `scenes/THEMES.md`).
+
+**What the author decided**
+
+| | Network | Station |
+|---|---|---|
+| World | a computer network | a space station |
+| Tiles | (open) | modules of the station; each can be rotated to connect them |
+| Entry point | "some kind of network port" | (open) |
+| Core | "like abstract cpu or quantum computer" | (open) |
+| Look | "some cool colors, effects and fine details" | (open) |
+| Place | the default theme, instead of Foundry | the last theme |
+
+The order: this plan, then the prototypes, then the build in the game.
+
+**What the author's pictures show.** Four pictures for the mood only: nothing in them is copied, and they are not in the repo. Two are stock pictures and one looks like a starbase from a film, so the station's shape has to be our own (`../README.md` 5.2).
+- **Network, 1:** a dark plain of thin light-blue circuit lines that run straight and turn at 45 and 90 degrees, with small orange points of light, going out of focus towards the horizon.
+- **Network, 2:** a wall of circuits and tiny screens close up, sharp in the middle and blurred round it, in cyan, blue, magenta and red with a little orange and yellow.
+- **Station, 1:** a ring of open trusses round a heavy core of machinery, with solar panels, dishes and copper and brass parts, above a blue planet with clouds and a sunrise.
+- **Station, 2:** a glass globe full of lit decks, with arms out to round docks, rows of small windows, ships moored and passing, in deep blue space.
+
+**To watch for in the prototypes**
+- **Network must not look like Neon city or Black glass.** Neon city already has circuit modules with cyan and magenta, Black glass cyan with an amber line.
+- **Network needs more than thin lines:** the city of data (64) was turned down as "drawn in low quality", with loose tiles, and the author wants soft light and nothing that looks drawn (11.3).
+- **As the default, Network is what a new player sees first,** so the time its pictures take counts most here (Coolant's 1.0 s to Hollow's 2.5 s in the theme viewer, not on a phone).
+- **Station's modules must read as one line when joined,** and the live line must stay brighter than the windows and the planet.
+
+**Open, for the author to decide with the prototypes**
+- The names in Settings, and the words on the case.
+- For both: the live line's colour, how a tile turns, locked ICE, black ICE. For Station also the entry point and the core.
+- How ten themes fit the Theme row, a 3×3 block today (11.4).
+
+**When Network becomes the default** (step 10): a theme stored on the device stays. The Settings panel stores all of a game's settings when any one is changed, so a player who only ever changed the difficulty has Foundry stored and will not see Network by itself; whether to do something about that is decided at the build. GM-163 then expects Network as the default, and Foundry joins the examples of GM-164.
