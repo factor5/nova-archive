@@ -93,7 +93,7 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Cores" via `scor
 
 ### 4.6 World and art
 - Laid out in CSS pixels, not in the other games' 360-unit world: nothing moves on its own, so the layout is worked out from the play area's size, with cells of at most 76 px, and the grid stays centred and scaled when the phone turns (corrected 2026-12-26: this line used to give the 360-unit rule, which the game never followed). The case round the grid counts too: all of it shows between the HUD and the lower edge, so on a phone on its side the cells are a little smaller (2026-12-28).
-- The look is a theme's (section 11), chosen in Settings. In Foundry, the default: steel plates with copper lines, a blue-white arc along the live line, a red-lit saw for black ICE, a striped clamp with frost on a locked tile. Types are told apart by shape and motion as well as colour.
+- The look is a theme's (section 11), chosen in Settings. In Foundry: steel plates with copper lines, a blue-white arc along the live line, a red-lit saw for black ICE, a striped clamp with frost on a locked tile. Types are told apart by shape and motion as well as colour.
 - With reduced motion the background and the effects stand still.
 
 ### 4.7 Left out on purpose (section 9.3 of the main spec)
@@ -348,7 +348,7 @@ Two more, Network (built) and Station (approved as a prototype), are described i
 - **A turn takes 625 ms,** split into up, round and down as suits the theme (today's takes about 70 ms). The author found 375 ms too fast to enjoy and 1000 ms too slow, then chose among 375, 500, 625 and 750 ms. As in the prototype, the rules turn the tile at once and the drawing follows; quick taps queue up in the air, and the light and the couplings keep pace with the turn.
 - **Effects at the finest detail:** turning, joining, the finished line and the cracked core. "These effects of rotation, connection, completion, etc. are addictive. Keep them up at the finest detail." This is not where the build saves work.
 - **What stands out (71):** the live line is the brightest thing; lines not joined are dim but readable.
-- **Black ICE need not be red** (this replaces "only red for black ICE is fixed"): it is red in eight themes and mint in Plague, where the line is crimson. In every theme it differs at a glance, by shape too, from the line and from locked ICE.
+- **Black ICE need not be red** (this replaces "only red for black ICE is fixed"): it is red in nine themes and mint in Plague, where the line is crimson. In every theme it differs at a glance, by shape too, from the line and from locked ICE.
 - **Depth of the run (66):** only the background changes, a small step every grid, from blue to violet, staying there from about grid 13. Lines and ICE keep their colours.
 - **Behind the grid (65):** each theme's background has its own slow movement.
 - **Reduced motion:** the background and the effects stand still.
@@ -554,7 +554,8 @@ The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked 
 - **The main buttons are pale blue,** as no single colour belongs to the line here.
 - **The low clock turns amber,** as in the prototype.
 - **The colours of the line wander back and forth between turquoise and violet;** in the prototype they jumped from one end to the other. The light on the wafers changes softly too, no longer in three steps.
-- **The packets of data have soft ends,** a bright head and a fading tail.
+- **The packets of data have soft ends,** a bright head and a fading tail, and are a little longer for it.
+- **The core's orbits run with their bright heads first;** in the prototype the bright end came last. Their colours come up as the light reaches the core, not at once.
 - **The black cubes, the data behind and the orbits change speed evenly** as black ICE arms or a grid cracks, and the cubes calm down smoothly once it is armed.
 - **A cipher ring let go turns back** to where it was; in the prototype it jumped. On breaking, the notches are always in line.
 - **The rings of light on the processor are smooth arcs,** not rows of dots.

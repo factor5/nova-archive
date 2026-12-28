@@ -9,13 +9,13 @@ import {eased, hot, putHold} from '../brush.js';
 import {pack, packParts, single} from '../studio.js';
 import {evenly, outsOf} from '../line.js';
 import {LOOK} from '../../tuning.js';
-import {BEND, EMBER, FIBRES, FONT, GAP, ICE, LAMPS, PARTS, RED, RES, RINGS, SKY, WHITE, caseOf, env, gaugeOf, plateOf} from './parts.js';
+import {BEND, EMBER, FIBRES, FONT, GAP, ICE, LAMPS, PARTS, RES, RINGS, SKY, WHITE, caseOf, env, gaugeOf, plateOf} from './parts.js';
 import {airOf, boardOf, boardPicture, deepened, onTrack} from './mainboard.js';
 
 const SIGN = 'BACKBONE';                                 // the words on the case (README 11.5)
 const AMBER = [255, 176, 60], NO_BREAKER = [235, 240, 245], MINT = [90, 255, 200];
 const RIBBON = [16, 34, 120];                            // the dark colour under the fibres
-const GAUGE = 40, LAMP = 50;                             // a unit of the gauge, and a cell the icebreakers' keys are drawn for, in pixels
+const GAUGE = 40, LAMP = 50;                             // a unit of the gauge, and a cell the icebreakers' lamps are drawn for, in pixels
 const ENDS = .34;                                        // how far outside the grid the port and the core sit
 const QUARTER = TAU / 4;
 const SHADE = [[0, 'rgba(120,190,255,.1)'], [.45, 'rgba(90,120,255,.02)'], [.7, 'rgba(0,0,20,.04)'], [1, 'rgba(0,0,16,.3)']];   // the room's light over the case
@@ -29,7 +29,7 @@ const DATA = [{pace: 1, gap: 1.3, long: .26}, {pace: 1.35, gap: 1.7, long: .17},
 const sheets = ({W, H, D, n, cs, step}) => {
   const res = Math.min(RES, cs * D);
   return [
-    {key: ['network tiles', res].join(), make: pics => packParts(pics, res, {key: LAMP * D})},
+    {key: ['network tiles', res, D].join(), make: pics => packParts(pics, res, {breaker: LAMP * D})},
     {key: ['network case', n, res].join(), make: function* () {
       const pic = yield* shade(yield* makeMap(res, n + 1.44, n + 1.06, caseOf(n, res), {dirt: .2}), env), over = wash(pic, n, n, [-n / 2 - 1, -n / 2 - 1], [n / 2, n / 2], SHADE);
       signOn(pic, n, res);
@@ -67,16 +67,16 @@ function scene(brush) {
   const words = {clock: text(17), number: text(14), arming: text(15, 700)};
   // How far everything has come whose speed changes: added up from dt, never the time times a speed.
   let flow = .4, spin = .6, glitch = 3.2, hum = 3, seen = null, heat = 0;
-  let grid = null, woke = [], landed = [], locks = [];   // of this grid: when each wafer's light arrived, when it last landed, and its cipher rings {spun, h}: see begin()
+  let grid = null, woke = [], landed = [], places = [], locks = [];   // of this grid: when each wafer's light arrived, when it last landed, its place along the line, and its cipher rings {spun, h}: see begin()
 
-  function begin({tiles, now}) { grid = tiles; woke = tiles.map(() => now - 9); landed = tiles.map(() => now - 9); locks = tiles.map(() => ({spun: 0, h: 0})); }
+  function begin({tiles, now}) { grid = tiles; woke = tiles.map(() => now - 9); landed = tiles.map(() => now - 9); places = tiles.map(() => 0); locks = tiles.map(() => ({spun: 0, h: 0})); }
   const look = t => t.kind + (t.look < .5 ? ':tracks' : ':die');
   const facingOf = t => t.rot % 4 * QUARTER;
 
-  function plug(layer, l, {x0, y0, cs}) {
+  function plug(layer, l, {x0, y0, cs}, on = 1) {
     if (l.shut <= 0) return;
     const u = sstep(0, 1, l.shut);
-    layer.put(l.across ? 'plug:0' : 'plug:1', x0 + l.x * cs, y0 + l.y * cs, {rot: l.across ? 0 : QUARTER, a: Math.min(1, u * 1.6), scale: lerp(1.35, 1, u)});
+    layer.put(l.across ? 'plug:0' : 'plug:1', x0 + l.x * cs, y0 + l.y * cs, {rot: l.across ? 0 : QUARTER, a: Math.min(1, u * 1.6) * on, scale: lerp(1.35, 1, u)});
   }
 
   return {
@@ -143,9 +143,10 @@ function scene(brush) {
       tiles.forEach((t, i) => { if (t.lit < .05) woke[i] = now; if (t.busy) landed[i] = now; });
       const steps = new Map();
       for (const [i, o] of light) steps.set(i, o.parent >= 0 ? steps.get(o.parent) + 1 : 0);
+      for (const [i, step] of steps) places[i] = step;   // kept while the light of a cut line fades, so its colour does not jump
       const layers = [lit, ribbon, fibres, aura, data, metal, ice, air];
       for (const l of layers) l.begin();
-      rack(v); wafers(v, steps, dying, surge); line(v, steps, dying, surge); fittings(v, dying); port(v, dying); quantum(v, dying, surge);
+      rack(v); wafers(v, dying, surge); line(v, steps, dying, surge); fittings(v, dying); port(v, dying); quantum(v, dying, surge);
       cubes(v, burst); rings(v, dt); flights(v); waves(v);
       for (const l of layers) l.end();
       sparks.begin(); brush.sparks.draw(sparks, dt); sparks.end();
@@ -164,7 +165,7 @@ function scene(brush) {
       hud.glow(x + long / 2, y, long * .62, c, .22 * beat, 10); hud.glow(x + long, y, 13, c, .8 * beat, 8);
       words.clock.say(clock.text, 6 + 1.12 * GAUGE, row, clock.low ? '#ffb03c' : '#e2f1ff', clock.low ? '#7a4600' : '#2f7dff');
       words.number.say(number, cx, row, '#c2d6f0', '#0a2a5c');
-      for (let i = 0; i < breakers.most; i++) hud.put('key', W - 6 - 1.12 * GAUGE + (i - 1) * 18, row, {cell: LAMP, a: i < breakers.held ? 1 : .16});
+      for (let i = 0; i < breakers.most; i++) hud.put('breaker', W - 6 - 1.12 * GAUGE + (i - 1) * 18, row, {cell: LAMP, a: i < breakers.held ? 1 : .16});
       hud.end();
       if (arming) words.arming.say(arming.text, arming.x, arming.y, '#ff6654'); else words.arming.hide();
     },
@@ -204,12 +205,12 @@ function scene(brush) {
     }
   }
   /* The wafers at rest: lit by their line in its colours, their circuits awake for a moment as the light arrives and as they land. */
-  function wafers({tiles, X, Y, now, still}, steps, dying, surge) {
+  function wafers({tiles, X, Y, now, still}, dying, surge) {
     tiles.forEach((t, i) => {
       if (!t.kind || t.busy) return;
       const x = X(i), y = Y(i), rot = facingOf(t), wake = a => lit.put('wake:' + look(t), x, y, {rot, a, add: true}), since = (now - landed[i]) / .5;
       if (t.lit > 0) {
-        const a = t.lit * dying, col = mixed(LAMPS, frac(((steps.get(i) ?? 0) * .34 - (still ? 0 : now * .5)) / 3) * 3);
+        const a = t.lit * dying, col = mixed(LAMPS, frac((places[i] * .34 - (still ? 0 : now * .5)) / 3) * 3);
         lit.put('lamp:' + look(t), x, y, {rot, a: a * (.72 + .28 * surge), add: true, col}); lit.put('spill:' + t.kind, x, y, {rot, a: a * (.55 + .3 * surge), add: true, col});
         wake(a * clamp(.2 + .8 * (still ? 0 : Math.exp(-(now - woke[i]) * 4)) + .5 * surge));
       } else if (!still) wake(.22 * Math.max(0, Math.sin(now * .7 + t.look * 40)) ** 12);
@@ -221,11 +222,11 @@ function scene(brush) {
   function line({light, X, Y, x0, y0, cs, n, now, still, entry, core}, steps, dying, surge) {
     if (!light.size || dying <= 0) return;
     const shift = still ? 0 : now * .7, all = [], middle = [], packets = FIBRES.map(() => []);
-    const shade = (k, x, y) => {   // where on the spectrum fibre k is at this point: back and forth between its ends, so it never jumps
+    const colourAt = (k, x, y) => {   // where on the spectrum fibre k is at this point: back and forth between its ends, so it never jumps
       const far = ((x - x0) * .9 + (y - y0) * .7) / (n * cs * 1.3), p = Math.abs(k + 1.4 * Math.sin(far * 6.4 - shift + k * .3));
       return clamp((p > 4 ? 8 - p : p) / 4, .01, .99);
     };
-    const straight = (xa, xb, y) => FIBRES.forEach((_, k) => { const at = y + (k - 2) * GAP * cs, run = [xa, xb].map(x => [x, at, shade(k, x, at)]); all.push(run); if (k === 2) middle.push(run); });
+    const straight = (xa, xb, y) => FIBRES.forEach((_, k) => { const at = y + (k - 2) * GAP * cs, run = [xa, xb].map(x => [x, at, colourAt(k, x, at)]); all.push(run); if (k === 2) middle.push(run); });
     straight(x0 - .1 * cs, x0, entry.y);
     if (core.lit > 0) straight(x0 + n * cs, x0 + (n + .1) * cs, core.y);
     for (const [i, o] of light) {
@@ -233,10 +234,13 @@ function scene(brush) {
       for (const [a, b, start, stop] of legs) {
         const end = Math.min(stop, o.p), each = across(a) === b ? 6 : 14;
         if (end - start < .002) continue;
-        const way = (from, to, k, u) => Array.from({length: Math.max(1, Math.ceil((to - from) * each)) + 1}, (_, q, m = Math.max(1, Math.ceil((to - from) * each))) => {
-          const t = lerp(from, to, q / m), [px, py, dx, dy] = evenly(a, b, BEND, t), side = (k - 2) * GAP, x = X(i) + (px - dy * side) * cs, y = Y(i) + (py + dx * side) * cs;
-          return [x, y, u ? u(t) : shade(k, x, y)];
-        });
+        const way = (from, to, k, u) => {
+          const pieces = Math.max(1, Math.ceil((to - from) * each));
+          return Array.from({length: pieces + 1}, (_, q) => {
+            const t = lerp(from, to, q / pieces), [px, py, dx, dy] = evenly(a, b, BEND, t), side = (k - 2) * GAP, x = X(i) + (px - dy * side) * cs, y = Y(i) + (py + dx * side) * cs;
+            return [x, y, u ? u(t) : colourAt(k, x, y)];
+          });
+        };
         DATA.forEach(({pace, gap, long}, k) => {
           const run = way(start, end, k);
           all.push(run); if (k === 2) middle.push(run);
@@ -259,16 +263,16 @@ function scene(brush) {
   }
   /* The metal in front of the light: the clamps, the hub of a T with its lens, and the plugs. */
   function fittings(v, dying) {
-    const {tiles, links, light, X, Y, x0, y0, cs, core} = v;
+    const {tiles, links, X, Y, x0, y0, cs, core} = v, share = i => i === -1 ? 1 : i === -2 ? core.lit : tiles[i].lit;
     tiles.forEach((t, i) => {
       if (!t.lit || !t.kind || t.busy) return;
       metal.put(`clamps:${t.kind}:${t.rot % 4}`, X(i), Y(i), {rot: facingOf(t), a: t.lit});
       if (t.kind === 'T') { metal.glow(X(i), Y(i), cs * .12, FIBRES[1], .9 * t.lit * dying); metal.glow(X(i), Y(i), cs * .05, WHITE, .9 * t.lit * dying); }
     });
     for (const l of links) {
-      const on = l.b === -2 ? core.lit : light.has(l.b) && (l.a === -1 || light.get(l.a)?.p >= 1) ? 1 : 0;
+      const on = Math.min(share(l.a), share(l.b));
       if (on <= 0 || l.shut <= 0) continue;
-      plug(metal, l, v); metal.glow(x0 + l.x * cs, y0 + l.y * cs, cs * (l.across ? .05 : .17), FIBRES[2], .85 * dying * l.shut * on, cs * (l.across ? .17 : .05));
+      plug(metal, l, v, on); metal.glow(x0 + l.x * cs, y0 + l.y * cs, cs * (l.across ? .05 : .17), FIBRES[2], .85 * dying * l.shut * on, cs * (l.across ? .17 : .05));
     }
   }
   /* The port: its two lamps, and the light in its throat. */
@@ -291,15 +295,15 @@ function scene(brush) {
   }
   /* Black ICE: sixteen black cubes over a red light. They shift like a broken picture, more as it arms, and burst over their neighbours. */
   function cubes({tiles, X, Y, cs, still, sinceArmed}, burst) {
-    const beat = still ? .5 : .5 + .5 * Math.sin(glitch * 2.3), red = clamp(.5 + .2 * beat + .4 * heat + (still ? 0 : clamp(1 - sinceArmed / .5) * .4) + burst), far = .05 + .14 * heat;
+    const beat = still ? .5 : .5 + .5 * Math.sin(glitch * 2.3), red = clamp(.5 + .2 * beat + .4 * heat + (still ? 0 : clamp(1 - sinceArmed / .5) * .4) + burst), stir = still ? 0 : heat, far = .05 + .14 * stir;   // with reduced motion only their light says that they arm
     tiles.forEach((t, i) => {
       if (t.kind) return;
       const x = X(i), y = Y(i), list = [];
       ice.put('pitRed', x, y, {a: red, add: true}); ice.glow(x, y, cs * (.4 + .12 * heat + .5 * burst), [255, 14, 10], .85 * red); ice.glow(x, y, cs * .22, [255, 110, 70], (.2 + .5 * heat + .5 * burst) * red);
       for (let k = 0; k < 16; k++) {
         const f = glitch * (.6 + .5 * hash(k, i, 31)) + hash(k, i, 32) * 9, run = Math.floor(f), u = sstep(0, .28, f - run);
-        const place = r => { const h = hash(k + 16 * i, r, 33), much = sstep(h - .06, h + .06, .3 + .5 * heat); return [(hash(k, r, 34) - .5) * far * much, (hash(k, r, 35) - .5) * far * much, hash(k, r, 36) * (.09 + .16 * heat) * much]; };
-        const a = place(run - 1), b = place(run), cx = k % 4 - 1.5, cy = (k >> 2) - 1.5, apart = .176 + .022 * beat + .03 * heat + burst * (.12 + .2 * hash(k, i, 37));
+        const place = r => { const h = hash(k + 16 * i, r, 33), much = sstep(h - .06, h + .06, .3 + .5 * stir); return [(hash(k, r, 34) - .5) * far * much, (hash(k, r, 35) - .5) * far * much, hash(k, r, 36) * (.09 + .16 * stir) * much]; };
+        const a = place(run - 1), b = place(run), cx = k % 4 - 1.5, cy = (k >> 2) - 1.5, apart = .176 + .022 * beat + .03 * stir + burst * (.12 + .2 * hash(k, i, 37));
         list.push({x: cx * apart + lerp(a[0], b[0], u), y: cy * apart + lerp(a[1], b[1], u), h: .03 + lerp(a[2], b[2], u) + .05 * (1 - Math.hypot(cx, cy) / 2.2) + .2 * burst * hash(k, i, 38), kind: Math.floor(hash(k, i, 39) * 3)});
       }
       for (const c of list.sort((a, b) => a.h - b.h)) { ice.put('under', x + (c.x + c.h * .3) * cs, y + (c.y + c.h * .45) * cs, {cell: cs * .19, a: .8}); ice.put('cube:' + c.kind, x + c.x * cs, y + (c.y - c.h * .5) * cs, {scale: 1 + c.h * .9}); }
