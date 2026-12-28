@@ -12,7 +12,7 @@ The third book game, and the last under the first cap of 3 (section 2 of [`../RE
 | Identity and text | `game.json` |
 | Glue | `game.js` (the simulation, the scenes, the input, the sounds and the engine; the grid's layout) |
 | Simulation | `sim/`: `index.js` (the rules), `grid.js` (generation, the live network, black ICE, creeping ICE), `rng.js` |
-| Drawing | `scenes/` (11.7): the shared base, `foundry/`, `neon/`, `glass/`, `biomech/`, `synapse/` and `coolant/` (the themes), `card.js` (the HTML grid card), `loading.js` (the loading bar), `text.js` (every word not in `game.json`) |
+| Drawing | `scenes/` (11.7): the shared base, `foundry/`, `neon/`, `glass/`, `biomech/`, `synapse/`, `coolant/` and `plague/` (the themes), `card.js` (the HTML grid card), `loading.js` (the loading bar), `text.js` (every word not in `game.json`) |
 | Settings | Difficulty (6.1), a text row; Theme (11.4), a custom row in `themerow.js` |
 | Input | `input.js` |
 | Tuning | `sim/tuning.js` (rule numbers), `tuning.js` (look and sound) |
@@ -144,6 +144,13 @@ No hint helper (moment 2), no AI-merge ending (moment 5), no upgrades, no hand-m
 - Panels and buttons are round-ended; the main buttons are pale polished chrome, the others dark chrome.
 - Loading bar and grid card: clear blue, as the clock's.
 
+**Plague**
+- Palette: smoked violet glass with a lilac edge, like the lid of a culture dish; a lilac gleam under the top bar and along the top of a panel.
+- Letters: a laboratory's (the phone's own monospace font) for titles, buttons, numbers and the grid card.
+- Play area: a glass frame with wide round corners and a small cell with a lit nucleus on each.
+- Panels and buttons are very round; the main buttons are pale lilac, the others dark violet.
+- Loading bar and grid card: lilac, as the clock's.
+
 ## 6. Tuning
 The values in this table go in `sim/tuning.js`, with Easy's and Hard's (6.1, `D`); look and sound values go in `tuning.js`. First guesses, checked by the author's playtests, not by tests.
 
@@ -205,6 +212,7 @@ The author asked for Easy, Normal and Hard "like for the Spice Run", so it is th
 | — | Biomech "awesome" at the prototypes (2026-12-27) | The new look, step 4 (11.6): Biomech, a fourth choice in the Theme row; the other three look as before. The build's own choices to confirm are in 11.7; the author plays it next | Icebreaker Biomech PR |
 | — | Synapse approved at the prototypes (2026-12-27) | The new look, step 5 (11.6): Synapse, a fifth choice in the Theme row; the other four look as before. The build's own choices to confirm are in 11.7; the author plays it next | Icebreaker Synapse PR |
 | — | Coolant approved at the prototypes (2026-12-27) | The new look, step 6 (11.6): Coolant, a sixth choice in the Theme row; the other five look as before. The build's own choices to confirm are in 11.7; the author plays it next | Icebreaker Coolant PR |
+| — | Plague "i like it" at the prototypes (2026-12-27) | The new look, step 7 (11.6): Plague, a seventh choice in the Theme row; the other six look as before. The build's own choices to confirm are in 11.7; the author plays it next | Icebreaker Plague PR |
 
 ## 8. Game-specific tests
 In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, project `game-neuromancer`). The shared shell is covered by `tests/features/13-games.feature`, which drives this game as its beta example. No tests for tuning values.
@@ -294,7 +302,7 @@ Three PRs:
 3. **KAPLAY leaves the repo** (built 2026-12-27, on the author's word after the Phaser build). What went and what stayed is in [`../engine/README.md`](../engine/README.md), "One renderer, room for another".
 
 ## 11. The new look: themes (ideas 61 to 68)
-**Status: decided by the author on 2026-12-27, first the looks (three rounds of prototypes, nine themes), then the build (11.5). Steps 1 to 6, the shared base, Foundry, Neon city, the Theme row, Black glass, Biomech, Synapse and Coolant, are built (11.6, 11.7).** Eight of the nine themes will be built, one per pull request. Looks only: no rule changes.
+**Status: decided by the author on 2026-12-27, first the looks (three rounds of prototypes, nine themes), then the build (11.5). Steps 1 to 7, the shared base, Foundry, Neon city, the Theme row, Black glass, Biomech, Synapse, Coolant and Plague, are built (11.6, 11.7).** Eight of the nine themes will be built, one per pull request. Looks only: no rule changes.
 
 The prototype and its notes are on the branch `prototype/icebreaker-look`, which is never merged: `games/neuromancer/prototype-look/ROUND-2.md` (the first three themes) and `ROUND-3.md` (the other six) hold the author's words, how each theme was made and what was learned. The build reads them first.
 
@@ -387,7 +395,7 @@ Each step is one pull request with the tests that belong to it, and the author p
 4. **Biomech** (built 2026-12-28).
 5. **Synapse** (built 2026-12-28).
 6. **Coolant** (built 2026-12-28).
-7. **Plague.**
+7. **Plague** (built 2026-12-28).
 8. **Hollow.**
 
 To check on the phone, from step 1 on: that quick turns run smoothly, that the wait on first open does not bother, and that four quick taps, which take 1.3 to 1.8 s to settle, do not cost the player the clock on a late grid.
@@ -398,7 +406,7 @@ The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked 
 | File in `scenes/` | What |
 |---|---|
 | `motion.js` | What moves, as numbers only: each tile's lift, turn and drop, the couplings, the path of the light, the moments. No Phaser, tested in Node |
-| `line.js` | The points of the live line, as far as the light has run; a theme's corners are round, square or cut off |
+| `line.js` | The points of the live line, as far as the light has run; a theme's corners are round, square or cut off. Also a point on its way along a tile in even steps, for what the line carries |
 | `kit.js` | The kit the pictures are made with: height maps, light on them, noise, words |
 | `studio.js` | Makes a theme's pictures a little every frame and keeps them for the next run; what depends on the screen or the grid is made again only when that changes |
 | `brush.js` | What a theme draws with, on Phaser: pictures, also bent ones, glows, soft lines, words, sparks, in pools; a veil that darkens in rings round a point |
@@ -410,6 +418,7 @@ The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked 
 | `biomech/` | A theme: `parts.js` (plates, spine, ICE, case, gauge), `hall.js` (the background), `index.js` (what is drawn when) |
 | `synapse/` | A theme: `neuron.js` (the neuron's shape, at rest and at every point of its turn), `parts.js` (cells, neurons, ICE, case, gauge), `net.js` (the background), `index.js` (what is drawn when) |
 | `coolant/` | A theme: `hose.js` (where a hose runs, for its picture and its liquid), `parts.js` (tanks, hoses, ICE, case, gauge), `wall.js` (the background), `index.js` (what is drawn when) |
+| `plague/` | A theme: `vein.js` (the vein's shape, whole and broken into beads), `parts.js` (cells, veins, viruses, ICE, case, gauge), `plasma.js` (the background), `index.js` (what is drawn when) |
 
 **To build a new theme, start with [`scenes/THEMES.md`](scenes/THEMES.md)** and the starter theme it copies, `tests/theme-starter/`: whole but plain, and never offered to players. `tests/theme-viewer/` takes pictures of any theme in every state. A new theme is a folder like `foundry/` with its turn in `tuning.js` (`LOOK.turn`), a line in `themes.js`, an option in `game.json`, a section in `frame.css` and a row in GM-164. The Theme row (`themerow.js`) takes the names from `game.json` and the strips of colours from the themes, so it needs no change; a button's accessible name is the theme's label, and the strip is only decoration.
 
@@ -488,3 +497,16 @@ The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked 
 **Coolant compared with the prototype,** side by side on the same screen size: the tanks, the hoses, the ICE, the case and the hoses behind come from the same code and look the same. The moving parts are rewritten for Phaser and close but not identical.
 
 **Coolant measured** the same way: the pictures are ready about 1.6 s after the game opens (Foundry 2.4 s and Synapse 2.8 s, each opened on its own the same day), and the game's own code takes about 1.2 ms a frame at rest (Foundry and Synapse 0.9).
+
+**The build's own choices in step 7, for the author to confirm on the phone:**
+- **The Theme row's strip** for Plague: dark violet, violet, lilac and crimson.
+- **The main buttons are pale lilac,** not crimson: that stays the live line's.
+- **The low clock turns sulphur yellow,** as in the prototype.
+- **The viruses in the line, the plunger, the hunter's arms and its light change speed evenly** as a grid cracks or black ICE arms; the prototype worked them out from the time, the fault fixed in Neon city after step 3. The plunger stops when black ICE strikes.
+- **The virus that leaps into a neighbour** fades in as it leaves and sinks in as the tile comes to rest; in the prototype it appeared and vanished at once.
+- **Each swarming virus has a longer trail,** and the pictures of a breaking vein are sharper and flow into one another.
+- **The name at the top and the words in Settings are smaller and closer,** so they fit a narrow phone.
+
+**Plague compared with the prototype,** side by side on the same screen size: the cells, the veins, the ICE, the case, the plasma and the giant virus come from the same code and look the same. The moving parts are rewritten for Phaser and close but not identical.
+
+**Plague measured** in the theme viewer, headless and not on a phone: its pictures take about 1.8 s to make (Foundry 2.2 s, Synapse 2.2 s and Coolant 1.0 s, each opened on its own the same day). Frame rate was not measured. If quick turns stutter on the phone, start with the neighbours' shiver (`shivers` in `index.js`).

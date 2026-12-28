@@ -174,3 +174,4 @@ Feature: Icebreaker (Neuromancer)
       | biomech |
       | synapse |
       | coolant |
+      | plague  |

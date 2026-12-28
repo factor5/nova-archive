@@ -257,3 +257,38 @@
 .game-neuromancer[data-look=coolant] .ibc .ibc-added{font-weight:500}
 /* spaced out, the title is wide: closer on a narrow phone, so it fits beside the score */
 @media (max-width:480px){.game-neuromancer[data-look=coolant] .gtitle{font-size:14px;letter-spacing:.06em}}
+
+/* ---- Plague: smoked violet glass with a lilac edge, like the lid of a culture dish; a laboratory's letters ---- */
+.game-neuromancer[data-look=plague]{
+  --f-ink:#0a0612; --f-text:#efe8ff; --f-mute:#a89bc8; --f-accent:#f0e9ff; --f-frost:#d6ceff; --f-warn:#ff8f9a;
+  --f-font:ui-monospace,"SF Mono","Roboto Mono","DejaVu Sans Mono",monospace;
+  --f-stripe:linear-gradient(180deg,#1a1030,#b79cff 30%,#5b3fa6 52%,#28184c 74%,#8468cc 92%,#0a0612);
+  --f-key:linear-gradient(180deg,#5b4590,#2c1b50 16%,#1a1033 55%,#2a1a4c); --f-key-edge:#b79cff;
+  --f-main:linear-gradient(180deg,#f3ecff,#c9b4f6 46%,#a58ade 56%,#c4aef0); --f-main-edge:#fff; --f-main-ink:#160a2c;
+  --f-lamp:#cdb8ff; --f-lamp-glow:#8a5cff; --f-rule:#4d3a80; --f-intro:#cdc0ea; --f-veil:rgba(7,3,14,.8);
+  background:#0a0612 linear-gradient(180deg,#1c1230,#0e0819 40%,#07040d)}
+.game-neuromancer[data-look=plague] .gbar{background:radial-gradient(ellipse 50% 110% at 26% 0,#5d4596,#5d459600),radial-gradient(ellipse 40% 90% at 100% 100%,#3a1c52,#3a1c5200),linear-gradient(180deg,#271a45,#140c26 52%,#0b0716);
+  box-shadow:inset 0 1px 1px #c9b4ff70,inset 0 -8px 14px #050309,0 2px 12px #000}
+.game-neuromancer[data-look=plague] .gbar::after{height:8px;bottom:-8px;border-radius:4px;box-shadow:none;opacity:.8}
+.game-neuromancer[data-look=plague] .gtitle{letter-spacing:.2em;font-weight:500;text-shadow:0 0 14px #9468ff}
+.game-neuromancer[data-look=plague] .gbar .gbtn{color:#f6f0ff;border-color:transparent;border-radius:50%;
+  background:radial-gradient(circle at 34% 24%,#d2bfff,#7a5cc0 22%,#33205e 58%,#170e2c 86%,#7355b8) border-box;box-shadow:inset 0 -4px 8px #0008,0 0 12px #7a4ce050,0 2px 6px #000}
+.game-neuromancer[data-look=plague] .gframe{margin-top:12px;background:linear-gradient(150deg,#6d55a8,#1c1234 10%,#0d0819 38%,#33215c 62%,#0e081a 80%,#4d3a80);border-radius:28px;
+  box-shadow:inset 0 1px 4px #cdb8ff90,inset 0 -3px 8px #000,0 0 0 1px #000}
+.game-neuromancer[data-look=plague] .gstage{border-radius:21px;overflow:hidden;box-shadow:0 0 7px 2px #05030a}
+.game-neuromancer[data-look=plague] .gc{width:22px;height:22px;box-shadow:0 0 12px #8a5cff50,0 2px 6px #000;
+  background:radial-gradient(circle at 58% 44%,#c678ff 0,#6d2fa8 20%,#6d2fa800 28%),radial-gradient(circle at 36% 28%,#bfa8f2,#523a8c 36%,#1f1338 76%,#7d62bd)}
+.game-neuromancer[data-look=plague] .gpanel{background:radial-gradient(ellipse 90% 50% at 36% 0,#46307a,#46307a00),linear-gradient(165deg,#241640,#120a22 46%,#1f1338 76%,#0e081a);border-radius:26px;
+  box-shadow:inset 0 1px 4px #cdb8ff90,inset 0 -5px 12px #000a,0 0 20px #7a4ce030,0 10px 30px #000c}
+.game-neuromancer[data-look=plague] .gpanel::before{height:8px;margin:0 0 12px;border-radius:4px;box-shadow:none;opacity:.8}
+.game-neuromancer[data-look=plague] .gpanel h2{font-size:19px;letter-spacing:.05em;font-weight:500;text-shadow:0 0 14px #9468ff}
+.game-neuromancer[data-look=plague] .gpanel .gbtn{border-radius:22px;font-weight:600}
+/* smaller and closer, as these letters are wide: so "Normal" and the themes' names fit their buttons */
+.game-neuromancer[data-look=plague] .gseg .gbtn{padding-inline:2px;letter-spacing:-.02em;font-size:12.5px}
+.game-neuromancer[data-look=plague] .ibt .gbtn{border-radius:14px;padding-inline:2px;letter-spacing:-.05em;font-size:11px}
+.game-neuromancer[data-look=plague] .ibt-strip{border-radius:5px}
+.game-neuromancer[data-look=plague] .ibc .ibc-title{font-size:17px;font-weight:600;letter-spacing:.08em;text-shadow:0 0 14px #9468ff}
+.game-neuromancer[data-look=plague] .ibc .ibc-news{font-size:14px}
+.game-neuromancer[data-look=plague] .ibc .ibc-added{font-weight:500}
+/* the title is wide: closer on a narrow phone, so it fits beside the score */
+@media (max-width:480px){.game-neuromancer[data-look=plague] .gtitle{font-size:13px;letter-spacing:.02em}}

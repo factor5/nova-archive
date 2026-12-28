@@ -37,6 +37,17 @@ export function along(a, b, bend, u) {
   return [lerp(p[0], q[0], f - k), lerp(p[1], q[1], f - k)];
 }
 
+/* The same in even steps, for what is carried along the line at one speed, and which way it goes there: [x, y, dx, dy]. bend: a corner's
+   radius, 0 through the middle. */
+export function evenly(a, b, bend, u) {
+  const [ax, ay] = SIDE[a].map(v => v * 2), [bx, by] = SIDE[b].map(v => v * 2), R = ax === -bx && ay === -by ? 0 : bend, straight = .5 - R, arc = R * Math.PI / 2;
+  const d = clamp(u) * (arc + 2 * straight), left = arc + 2 * straight - d;
+  if (d < straight) return [ax * (.5 - d), ay * (.5 - d), -ax, -ay];
+  if (left <= straight) return [bx * (.5 - left), by * (.5 - left), bx, by];
+  const w = (d - straight) / R, c = Math.cos(w), s = Math.sin(w);
+  return [(ax * (1 - s) + bx * (1 - c)) * R, (ay * (1 - s) + by * (1 - c)) * R, bx * s - ax * c, by * s - ay * c];
+}
+
 /* The live line as runs of points in CSS pixels, each as far as the light has come and with its tile as `cell`. No two runs lie on each other, so added light
    stays even: a T is its stem, then its two arms from the middle. X(cell), Y(cell): a tile's middle; bend: as for curve. */
 export function liveRuns(light, {X, Y, cs}, bend) {

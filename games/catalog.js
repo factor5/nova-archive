@@ -318,6 +318,10 @@ export default [
      [
       "coolant",
       "Coolant"
+     ],
+     [
+      "plague",
+      "Plague"
      ]
     ],
     "default": "foundry"
