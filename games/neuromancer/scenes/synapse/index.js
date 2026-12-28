@@ -66,7 +66,7 @@ function scene(brush) {
   const words = {clock: text(17), number: text(14), arming: text(15, 700)};
   const cellOf = t => t.look < .5 ? 'web' : 'yarn';
   let grid = null, settled = [];    // when each neuron last took hold: see begin()
-  let gaze = [.03, 0];              // where the eye looks
+  let gaze = [.035, 0];             // where the eye looks
   let run = 0, stir = 0, throb = 0; // how far the impulses have run, and the dead cells' claws and glow: added up, as their speed changes
 
   /* A neuron lying still, with its shadow. */
@@ -234,15 +234,15 @@ function scene(brush) {
       steps.set(i, step);
       if (o.p <= 0 || t.busy) continue;
       const at = (to, u) => { const [x, y] = passage(t.kind, t.rot, SIDE[o.from], SIDE[to], u); return [X(i) + x * cs, Y(i) + y * cs]; };
-      const share = (o.p < 1 ? o.p : frac((run - step) / APART) * APART);
+      const head = o.p < 1 ? o.p : frac((run - step) / APART) * APART;   // how far the light has got, or where the last impulse is (past 1: in a later cell)
       outs.forEach((to, j) => {
         const own = u => u >= 0 && u < 1 && (!j || u >= .5);   // the arms of a T share the way in
-        if (o.p < 1) { if (own(share)) lit.glow(...at(to, share), cs * .42, PALE, .9); return; }
+        if (o.p < 1) { if (own(head)) lit.glow(...at(to, head), cs * .42, PALE, .9); return; }
         for (let q = 0; q < 5; q++) {
-          const u = share - q * .09;
+          const u = head - q * .09;
           if (own(u)) lit.glow(...at(to, u), cs * (q ? .15 : .19) * (1 - q * .1), q ? [255, 176, 84] : [255, 244, 214], (q ? .5 : 1) * (1 - q * .17) * dying);
         }
-        if (own(share)) lit.glow(...at(to, share), cs * .42, LIVE, .5 * dying);
+        if (own(head)) lit.glow(...at(to, head), cs * .42, LIVE, .5 * dying);
       });
     }
   }

@@ -25,7 +25,7 @@ export function env(rx, ry, ro, out) {
 /* ---- materials and shapes ---- */
 const tissue = (o, l = .06, ro = .3) => col(o, l * .2, l * .58, l * 1.85, .3, ro * .8);
 const cover = coverAt(RES);
-/* Fine threads wound in patches that cross each other, f of them to a cell and a bit: 0..1. */
+/* Fine threads wound in patches that cross each other; f is how fine they are, in radians to a cell: 0..1. */
 function yarn(x, y, f, s) {
   const w = .3 * noise(x * f * .05 + 9, y * f * .05 + 9, s), a = .5 + .5 * Math.cos((x * .8 + y * .6 + w) * f), b = .5 + .5 * Math.cos((x * .5 - y * .87 + w) * f);
   return lerp(a, b, sstep(.44, .56, noise(x * f * .07 + 40, y * f * .07 + 40, s + 1)));
@@ -238,7 +238,7 @@ function pick(x, y) {
   return [lerp(70, 235, k), lerp(150, 248, k), 255, sstep(1, .93, r) * clamp(.22 + .75 * sstep(.55, .95, r) + k + .6 * Math.exp(-((x + .07) ** 2 + (y + .08) ** 2) / .0011))];
 }
 
-/* ---- the cell in the middle of the background (net.js): dark facets wrapped in an orange web ---- */
+/* ---- the dark cell in the background (net.js): dark facets wrapped in an orange web ---- */
 const BALL = .42, SIDES = Array.from({length: 46}, (_, k) => {   // the way each facet of the ball looks, and how it leans
   const z = 1 - (k + .2 + .9 * hash(k, 5, 44)) / 46 * 1.5, a = k * 2.39996 + 1.5 * hash(k, 1, 44), r = Math.sqrt(1 - z * z);
   return [Math.cos(a) * r, Math.sin(a) * r, z, hash(k, 2, 44) - .5, hash(k, 3, 44) - .5];
