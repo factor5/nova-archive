@@ -401,7 +401,7 @@ The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked 
 | `line.js` | The points of the live line, as far as the light has run; a theme's corners are round, square or cut off |
 | `kit.js` | The kit the pictures are made with: height maps, light on them, noise, words |
 | `studio.js` | Makes a theme's pictures a little every frame and keeps them for the next run; what depends on the screen or the grid is made again only when that changes |
-| `brush.js` | What a theme draws with, on Phaser: pictures, also bent ones, glows, soft lines, words, sparks, in pools |
+| `brush.js` | What a theme draws with, on Phaser: pictures, also bent ones, glows, soft lines, words, sparks, in pools; a veil that darkens in rings round a point |
 | `board.js` | The Phaser scene: works out what there is to see and calls the theme. What a theme must supply is written at its top |
 | `themes.js` | The list of themes, by the ids the setting uses |
 | `foundry/` | A theme: `parts.js` (tiles, ICE, case, gauge), `hall.js` (the background), `index.js` (what is drawn when) |
@@ -478,7 +478,8 @@ A new theme is a folder like `foundry/` with its turn in `tuning.js` (`LOOK.turn
 - **The Theme row's strip** for Coolant: near-black blue, pale steel blue, clear blue and white-blue.
 - **The main buttons are pale chrome,** not white-blue: that stays the live line's.
 - **The low clock turns amber,** as in the prototype.
-- **The liquid, the piston, the impellers, the core and the glows change speed evenly** as a grid cracks or black ICE arms; the prototype worked them out from the time, the fault fixed in Neon city after step 3.
+- **The liquid, the piston, the impellers, the core, the burst's bubbles and the glows change speed evenly** as a grid cracks or black ICE arms; the prototype worked them out from the time, the fault fixed in Neon city after step 3.
+- **A sunk hose passes under the light of the line beside it,** and its rings are no longer cut off near the tile's edge.
 - **The light on an impeller stays at the top left as it turns;** in the prototype it jumped back at every blade.
 - **Bubbles travel on from tile to tile,** and the liquid that fills a T stays inside its joint.
 - **The crystals of a broken lock come away one after another,** not all at once.
