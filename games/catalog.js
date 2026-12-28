@@ -302,6 +302,10 @@ export default [
      [
       "neon",
       "Neon city"
+     ],
+     [
+      "glass",
+      "Black glass"
      ]
     ],
     "default": "foundry"

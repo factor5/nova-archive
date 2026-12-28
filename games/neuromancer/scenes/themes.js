@@ -2,5 +2,6 @@
    board.js. */
 import {foundry} from './foundry/index.js';
 import {neon} from './neon/index.js';
+import {glass} from './glass/index.js';
 
-export const THEMES = {foundry, neon};
+export const THEMES = {foundry, neon, glass};

@@ -8,12 +8,16 @@ const curves = new Map();
 /* The sides a tile's light leaves by, for one tile o of motion.js's light. */
 export const outsOf = o => SIDES.filter(b => o.m & b && b !== o.from);
 
-/* The points of a line across a tile from side a to side b, round (0, 0), in cells; R rounds the corner of a bend. */
-function curve(a, b, R) {
-  const key = [a, b, R].join();
+/* The points of a line across a tile from side a to side b, round (0, 0), in cells. bend is how a corner goes: a number rounds it (0 a
+   square one, .5 a quarter circle), {cut} cuts it off, straight across from `cut` before the middle to `cut` after it. */
+function curve(a, b, bend) {
+  const R = bend.cut ? 0 : bend, key = [a, b, R, bend.cut].join();
   if (curves.has(key)) return curves.get(key);
   const [ax, ay] = SIDE[a], [bx, by] = SIDE[b], out = [];
-  if ((ax === -bx && ay === -by) || R === 0) {
+  if (bend.cut && ax !== -bx && ay !== -by) {
+    const c = bend.cut * 2;   // only its four points, about as far apart: closer together, a wide glow would fold over itself inside the corner
+    out.push([ax, ay], [ax * c, ay * c], [bx * c, by * c], [bx, by]);
+  } else if ((ax === -bx && ay === -by) || R === 0) {
     for (let k = 0; k <= STEPS; k++) out.push([ax * (1 - k / STEPS), ay * (1 - k / STEPS)]);
     for (let k = 1; k <= STEPS; k++) out.push([bx * k / STEPS, by * k / STEPS]);
   } else {
@@ -27,13 +31,13 @@ function curve(a, b, R) {
 }
 
 /* The point a share u of the way from side a to side b, in cells from the tile's middle. */
-export function along(a, b, R, u) {
-  const pts = curve(a, b, R), f = clamp(u) * (pts.length - 1), k = Math.min(Math.floor(f), pts.length - 2), [p, q] = [pts[k], pts[k + 1]];
+export function along(a, b, bend, u) {
+  const pts = curve(a, b, bend), f = clamp(u) * (pts.length - 1), k = Math.min(Math.floor(f), pts.length - 2), [p, q] = [pts[k], pts[k + 1]];
   return [lerp(p[0], q[0], f - k), lerp(p[1], q[1], f - k)];
 }
 
 /* The live line as runs of points in CSS pixels, each as far as the light has come and with its tile as `cell`. No two runs lie on each other, so added light
-   stays even: a T is its stem, then its two arms from the middle. X(cell), Y(cell): a tile's middle; bend: how round a corner is. */
+   stays even: a T is its stem, then its two arms from the middle. X(cell), Y(cell): a tile's middle; bend: as for curve. */
 export function liveRuns(light, {X, Y, cs}, bend) {
   const runs = [];
   for (const [i, o] of light) {
