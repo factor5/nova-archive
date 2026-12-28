@@ -257,6 +257,7 @@ Sound effects only, no music.
 143. **S** **More in the tuning tables:** which ICE comes when, as one list by grid number, so a new type or a new order is a change of values.
 
 ## Postponed
+Asked after the Foundry playtest (2026-12-28) about 38, 40, 41, 45 and 147, the author said "later": all five keep waiting for the next playtest.
 
 | Idea | From | Why it waits | Return trigger |
 |---|---|---|---|
