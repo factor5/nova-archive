@@ -108,13 +108,13 @@ export function createBrush(Phaser, scene) {
     const place = (im, x, y, sx, sy, rot, a, add, tint) => im.setPosition(x, y).setScale(sx, sy).setRotation(rot).setAlpha(Math.min(1, a)).setBlendMode(add ? ADD : NORMAL).setTint(tint).setVisible(true);
     const L = {
       begin: pool.begin, end: pool.end,
-      /* A picture with its middle at x, y. cell: the size of a cell it is drawn for (default the grid's). At rest it sits on whole
-         points of the screen, so it stays sharp. */
-      put(name, x, y, {a = 1, rot = 0, scale = 1, add = false, cell = cs} = {}) {
+      /* A picture with its middle at x, y; tinted if given a colour. cell: the size of a cell it is drawn for (default the grid's). At
+         rest it sits on whole points of the screen, so it stays sharp. */
+      put(name, x, y, {a = 1, rot = 0, scale = 1, add = false, cell = cs, col = null} = {}) {
         if (a <= .003) return;
         const f = frame(name), im = next(name, f), k = f.cw * cell / f.w * scale, still = scale === 1 && Math.abs(k * D - 1) < .02;
         if (still && Math.abs(rot % (Math.PI / 2)) < 1e-6) { x = (Math.round(x * D - f.w / 2) + f.w / 2) / D; y = (Math.round(y * D - f.h / 2) + f.h / 2) / D; }
-        place(im, x, y, still ? 1 / D : k, still ? 1 / D : k, rot, a, add, 0xffffff);
+        place(im, x, y, still ? 1 / D : k, still ? 1 / D : k, rot, a, add, col ? colour(col) : 0xffffff);
       },
       /* A picture stretched over w x h, its middle at x, y; tinted if given a colour. */
       stretch(name, x, y, w, h, {a = 1, rot = 0, add = false, col = null} = {}) {
@@ -171,15 +171,17 @@ export function createBrush(Phaser, scene) {
     const pool = pooled(() => scene.add.mesh2d(0, 0, '__WHITE', [], []).setDepth(depth));
     return {
       begin: pool.begin, end: pool.end,
-      /* Along runs of points [[x, y], …], w wide with soft sides: added light, or with add false a colour laid over what is there. */
-      draw(runs, w, col, a, add = true) {
+      /* Along runs of points [[x, y], …], w wide with soft sides: added light, or with add false a colour laid over what is there.
+         picture: another one than `line`, as high as the strip is wide; a point [x, y, u] then shows it u of the way along, 0 to 1, so a
+         strip can change colour or fade from point to point. */
+      draw(runs, w, col, a, add = true, picture = 'line') {
         if (a <= .003 || !runs.length) return;
-        const f = frame('line'), mesh = pool.next();
-        if (mesh.shows !== f) { mesh.setTexture(own + f.sheet, 'line'); mesh.shows = f; }
-        const {u0, u1, v0, v1} = mesh.frame, u = (u0 + u1) / 2, V = mesh.vertices, I = mesh.indices;
+        const f = frame(picture), mesh = pool.next();
+        if (mesh.shows !== f) { mesh.setTexture(own + f.sheet, picture); mesh.shows = f; }
+        const {u0, u1, v0, v1} = mesh.frame, V = mesh.vertices, I = mesh.indices;
         let v = 0, t = 0;
         for (const r of runs) for (let i = 0; i < r.length; i++) {   // two corners at each point, square to the way the run goes there
-          const [x, y] = r[i], [px, py] = r[Math.max(0, i - 1)], [nx, ny] = r[Math.min(r.length - 1, i + 1)], dx = nx - px, dy = ny - py, len = Math.hypot(dx, dy) || 1, ox = -dy / len * w, oy = dx / len * w, k = v / 4;
+          const [x, y, at = .5] = r[i], u = lerp(u0, u1, at), [px, py] = r[Math.max(0, i - 1)], [nx, ny] = r[Math.min(r.length - 1, i + 1)], dx = nx - px, dy = ny - py, len = Math.hypot(dx, dy) || 1, ox = -dy / len * w, oy = dx / len * w, k = v / 4;
           V[v++] = x + ox; V[v++] = y + oy; V[v++] = u; V[v++] = v0; V[v++] = x - ox; V[v++] = y - oy; V[v++] = u; V[v++] = v1;
           if (i) { I[t++] = k - 2; I[t++] = k - 1; I[t++] = k; I[t++] = 0; I[t++] = k - 1; I[t++] = k; I[t++] = k + 1; I[t++] = 0; }
         }

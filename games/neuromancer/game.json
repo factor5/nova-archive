@@ -16,6 +16,7 @@
       "label": "Theme",
       "row": "custom",
       "options": [
+        ["network", "Network"],
         ["foundry", "Foundry"],
         ["neon", "Neon city"],
         ["glass", "Black glass"],
@@ -25,7 +26,7 @@
         ["plague", "Plague"],
         ["hollow", "Hollow"]
       ],
-      "default": "foundry"
+      "default": "network"
     }
   ],
   "intro": "They repaired your nerves so you could jack in again, then left a slow poison in your blood as insurance. Crack their cores before it dissolves.",

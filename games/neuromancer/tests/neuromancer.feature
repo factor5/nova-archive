@@ -133,16 +133,16 @@ Feature: Icebreaker (Neuromancer)
     Then the game runs on "hard"
 
   @GM-163 @mobile
-  Scenario: Foundry is the default theme; another one is kept and starts with the next run
+  Scenario: Network is the default theme; another one is kept and starts with the next run
     Given I am playing "Icebreaker" from the Neuromancer book page
-    Then the game wears the theme "foundry"
+    Then the game wears the theme "network"
     When I tap the game button "Pause"
     And I tap the game button "Settings"
-    Then the setting "Theme" is "Foundry"
+    Then the setting "Theme" is "Network"
     When I set "Theme" to "Neon city"
     And I tap the game button "Done"
     And I tap the game button "Resume"
-    Then the game wears the theme "foundry"
+    Then the game wears the theme "network"
     When I tap the game button "Pause"
     And I tap the game button "Restart"
     Then the game wears the theme "neon"
@@ -169,6 +169,7 @@ Feature: Icebreaker (Neuromancer)
 
     Examples:
       | theme   |
+      | foundry |
       | neon    |
       | glass   |
       | biomech |
