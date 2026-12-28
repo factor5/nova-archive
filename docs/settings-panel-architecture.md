@@ -98,14 +98,14 @@ flowchart TB
 
 - **Shared settings** (Sound, Vibration, Difficulty) come first, look alike everywhere; a game cannot hide, replace or reorder them.
 - **Two kinds of game row:** the ready-made **text row** (engine-drawn, as today) and the **custom row** (drawn in HTML and controlled by the game: its buttons, taps, focus and keys inside its space).
-- **Declaration is split:** `game.json` keeps every setting's id, label, choices with text labels, default, `playtest` flag, the `"difficulty": true` flag, and `"row": "custom"`; `game.js` exports only custom rows' drawing, keyed by setting id. A game with text rows only writes no settings code.
+- **Declaration is split:** `game.json` keeps every setting's id, label, choices with text labels, default, `playtest` flag, the `"difficulty": true` flag, `"row": "custom"` and, since 2026-12-28, `"labelAbove": true` for a custom row whose label goes above it; `game.js` exports only custom rows' drawing, keyed by setting id. A game with text rows only writes no settings code.
 - **Any number of custom rows:** one per setting marked custom.
 - **Values stay listed choices;** the engine checks every value against `game.json` and every choice keeps its text label (accessible name, fallback, book page, tests).
 - **Safety nets:** a repo check fails a PR where the `"row": "custom"` mark and the exported rows disagree; at run time a missing or throwing custom row is drawn as a text row.
 - **Layout (variant C):** two panes (shared left, game right in landscape; stacked upright), Done beside the heading in landscape, one game row per line, no row sizes. `.gsets.many` and `.gset.gwrap` go. A custom row picks its own height. (Landscape changed 2026-12-20 after the author's playtest: the panes stay stacked and Done at the bottom on a phone on its side too.)
 - **Long Tour's Ship** is a custom row: a stepper with one big ship picture, arrows, a dot per choice, each ship drawn into a small canvas from the same designs in `games/forever-war/scenes/ships.js`.
 - **One custom row sets one setting;** it cannot block Done or Escape.
-- **Fitting is the game's job:** each game's panel must fit a landscape phone, checked by a scenario; the engine's scrolling is only a safety net. (Changed 2026-12-20: fitting is checked upright only; on its side the panel may scroll.)
+- **Fitting is the game's job:** each game's panel must fit a landscape phone, checked by a scenario; the engine's scrolling is only a safety net. (Changed 2026-12-20: fitting is checked upright only; on its side the panel may scroll. 2026-12-28: Icebreaker's may scroll upright too, for its theme icons.)
 - **`frame.css` restyles the look only** (colours, fonts, borders, backgrounds, buttons); the panes' and rows' placement stays the engine's. The landscape rule hiding `.gpanel::before` moves from `shell.css` into each game's `frame.css` (removed altogether 2026-12-20: the ornament shows on its side too).
 - **Done returns to the screen that opened Settings**, focus back on its Settings button; saved playtest values are kept while the tools are off; one difficulty module serves the engine and the app.
 
