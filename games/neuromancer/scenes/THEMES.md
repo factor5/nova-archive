@@ -8,7 +8,7 @@ For whoever builds the next Icebreaker theme. With this file, the starter and th
 3. The starter, `../tests/theme-starter/`: `index.js`, `parts.js`, `wall.js`.
 4. From the branch `prototype/icebreaker-look`, folder `games/neuromancer/prototype-look/`: `theme-<id>.js`, `theme-<id>.css`, and only the theme's own sections in `ROUND-2.md` or `ROUND-3.md` (`grep -n '^## '` finds them; the lines "Learned" and the author's verdict matter most).
 
-Look up a helper with `grep -n '^export' scenes/kit.js scenes/brush.js scenes/line.js`; read its body only if the name and comment are not enough. Open another theme only for one named thing: a line that is liquid (`biomech`), a turn drawn as a morph from baked shapes (`synapse`), something that sinks and fades, light that ripples over the background (`coolant`), or neighbours that react to a turn (`plague`).
+Look up a helper with `grep -n '^export' scenes/kit.js scenes/brush.js scenes/line.js`; read its body only if the name and comment are not enough. Open another theme only for one named thing: a line that is liquid (`biomech`), a turn drawn as a morph from baked shapes (`synapse`), something that sinks and fades, light that ripples over the background (`coolant`), neighbours that react to a turn (`plague`), or a tile torn out of the wall, with several tiles in the air at once (`hollow`).
 
 ## 2. Start from the starter
 It is a whole, playable theme in plain grey. From `games/neuromancer/`, for a theme with the id `hollow`:
