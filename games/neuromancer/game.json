@@ -18,7 +18,8 @@
       "options": [
         ["foundry", "Foundry"],
         ["neon", "Neon city"],
-        ["glass", "Black glass"]
+        ["glass", "Black glass"],
+        ["biomech", "Biomech"]
       ],
       "default": "foundry"
     }

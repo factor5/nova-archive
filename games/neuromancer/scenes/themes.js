@@ -3,5 +3,6 @@
 import {foundry} from './foundry/index.js';
 import {neon} from './neon/index.js';
 import {glass} from './glass/index.js';
+import {biomech} from './biomech/index.js';
 
-export const THEMES = {foundry, neon, glass};
+export const THEMES = {foundry, neon, glass, biomech};

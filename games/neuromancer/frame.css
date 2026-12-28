@@ -152,3 +152,39 @@
 .game-neuromancer[data-look=glass] .ibc .ibc-added{font-weight:300}
 /* spaced out, the title is wide: closer on a narrow phone, so it fits beside the score */
 @media (max-width:480px){.game-neuromancer[data-look=glass] .gtitle{font-size:14px;letter-spacing:.08em}}
+
+/* ---- Biomech: dark violet-grey cartilage, knuckles of pale bone in the corners, soft swollen edges, letters with serifs ---- */
+.game-neuromancer[data-look=biomech]{
+  --f-ink:#0a090d; --f-text:#ece6da; --f-mute:#aaa2ad; --f-accent:#eadfc6; --f-frost:#cfdcff; --f-warn:#ff8a78;
+  --f-font:Georgia,"Noto Serif",serif;
+  --f-stripe:radial-gradient(ellipse 50% 50% at 50% 50%,#b3a68c,#6b6055 45%,#6b605500 75%) 0 0/16px 6px repeat-x;
+  --f-key:radial-gradient(ellipse 90% 130% at 40% 0,#6f645f,#443c42 50%,#28232b); --f-key-edge:#93867e;
+  --f-main:radial-gradient(ellipse 90% 140% at 40% 0,#f2e8d0,#cdbd9b 50%,#9c8c72); --f-main-edge:#fffaea; --f-main-ink:#1c1510;
+  --f-lamp:#e2eaff; --f-lamp-glow:#8ab6f0; --f-rule:#574d58; --f-intro:#cdc5cb; --f-veil:rgba(8,6,12,.8);
+  background:#0a090d linear-gradient(180deg,#1d1a22,#0e0c12 40%,#08070a)}
+.game-neuromancer[data-look=biomech] .gbar{background:radial-gradient(ellipse 60% 120% at 50% 0,#5b525a,#5b525a00),linear-gradient(180deg,#39333b,#241f27 50%,#141117);
+  box-shadow:inset 0 1px 0 #857a78,inset 0 -6px 10px #08060a,0 2px 10px #000}
+/* a row of small vertebrae in place of the hazard stripe */
+.game-neuromancer[data-look=biomech] .gbar::after{height:6px;bottom:-7px;box-shadow:none;opacity:.55}
+.game-neuromancer[data-look=biomech] .gtitle{letter-spacing:.2em;font-weight:400;text-shadow:0 1px 2px #000,0 0 14px #9fb0d870}
+.game-neuromancer[data-look=biomech] .gbar .gbtn{color:#f0e8d8;border-color:transparent;border-radius:46% 54% 52% 48%/52% 46% 54% 48%;
+  background:radial-gradient(circle at 36% 26%,#8c8078,#4a4247 46%,#221d25 85%) border-box;box-shadow:inset 0 -3px 6px #0009,0 1px 4px #000}
+.game-neuromancer[data-look=biomech] .gframe{margin-top:10px;background:linear-gradient(150deg,#4a4248,#1f1b22 25%,#352f35 58%,#151217);border-radius:22px;
+  box-shadow:inset 0 2px 4px #8a7e78,inset 0 -3px 6px #000,0 0 0 1px #000}
+.game-neuromancer[data-look=biomech] .gstage{border-radius:15px;overflow:hidden;box-shadow:0 0 5px 1px #000}
+.game-neuromancer[data-look=biomech] .gc{width:26px;height:26px;border-radius:50% 42% 54% 46%;background:radial-gradient(circle at 36% 28%,#cbbd9f,#8b7d6c 38%,#40373a 76%,#231e25);box-shadow:0 2px 6px #000}
+.game-neuromancer[data-look=biomech] .gc:is(.tl,.bl){left:-5px}
+.game-neuromancer[data-look=biomech] .gc:is(.tr,.br){right:-5px}
+.game-neuromancer[data-look=biomech] .gc:is(.tl,.tr){top:-5px}
+.game-neuromancer[data-look=biomech] .gc:is(.bl,.br){bottom:-5px}
+.game-neuromancer[data-look=biomech] .gpanel{background:radial-gradient(ellipse 90% 50% at 40% 0,#4c444b,#4c444b00),linear-gradient(170deg,#332d35,#1f1b22 45%,#141117);border-radius:22px;
+  box-shadow:inset 0 2px 4px #8a7e78,inset 0 -4px 10px #0009,0 10px 30px #000c}
+.game-neuromancer[data-look=biomech] .gpanel::before{box-shadow:none;opacity:.7}
+.game-neuromancer[data-look=biomech] .gpanel h2{font-size:20px;letter-spacing:.05em;font-weight:400;text-shadow:0 1px 2px #000,0 0 14px #9fb0d870}
+.game-neuromancer[data-look=biomech] .gpanel .gbtn{border-radius:18px 15px 19px 14px;box-shadow:inset 0 1px 2px var(--f-main-edge),inset 0 -3px 6px #0005,0 1px 4px #000}
+.game-neuromancer[data-look=biomech] .gpanel .gbtn.ghost{box-shadow:inset 0 1px 2px var(--f-key-edge),inset 0 -3px 6px #0008,0 1px 4px #000}
+.game-neuromancer[data-look=biomech] .ibt .gbtn{border-radius:12px 10px 13px 9px;padding:7px 7px 9px;letter-spacing:0}
+.game-neuromancer[data-look=biomech] .ibc .ibc-title{font-weight:400;letter-spacing:.14em;text-shadow:0 0 14px #9fb0d870}
+.game-neuromancer[data-look=biomech] .ibc .ibc-added{font-weight:400}
+/* spaced out, the title is wide: closer on a narrow phone, so it fits beside the score */
+@media (max-width:480px){.game-neuromancer[data-look=biomech] .gtitle{font-size:14px;letter-spacing:.05em}}

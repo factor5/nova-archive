@@ -12,7 +12,7 @@ The third book game, and the last under the first cap of 3 (section 2 of [`../RE
 | Identity and text | `game.json` |
 | Glue | `game.js` (the simulation, the scenes, the input, the sounds and the engine; the grid's layout) |
 | Simulation | `sim/`: `index.js` (the rules), `grid.js` (generation, the live network, black ICE, creeping ICE), `rng.js` |
-| Drawing | `scenes/` (11.7): the shared base, `foundry/`, `neon/` and `glass/` (the themes), `card.js` (the HTML grid card), `loading.js` (the loading bar), `text.js` (every word not in `game.json`) |
+| Drawing | `scenes/` (11.7): the shared base, `foundry/`, `neon/`, `glass/` and `biomech/` (the themes), `card.js` (the HTML grid card), `loading.js` (the loading bar), `text.js` (every word not in `game.json`) |
 | Settings | Difficulty (6.1), a text row; Theme (11.4), a custom row in `themerow.js` |
 | Input | `input.js` |
 | Tuning | `sim/tuning.js` (rule numbers), `tuning.js` (look and sound) |
@@ -123,6 +123,13 @@ No hint helper (moment 2), no AI-merge ending (moment 5), no upgrades, no hand-m
 - The buttons in the top bar have their corners cut off, panels and their buttons have sharp ones; the main buttons are pale cyan glass, the others black glass.
 - Loading bar and grid card: cyan, as the clock's.
 
+**Biomech**
+- Palette: dark violet-grey cartilage, pale bone, a row of small vertebrae under the top bar and along the top of a panel.
+- Letters: with serifs (Georgia, Noto Serif or the phone's own).
+- Play area: a frame with soft round corners and a knuckle of bone on each.
+- Panels and buttons are swollen and rounded, a little uneven; the main buttons are pale bone, the others cartilage.
+- Loading bar and grid card: misty blue, as the clock's.
+
 ## 6. Tuning
 The values in this table go in `sim/tuning.js`, with Easy's and Hard's (6.1, `D`); look and sound values go in `tuning.js`. First guesses, checked by the author's playtests, not by tests.
 
@@ -181,6 +188,7 @@ The author asked for Easy, Normal and Hard "like for the Spice Run", so it is th
 | — | "Add a difficulty selector: easy, normal, hard like for the spice run" (2026-12-28) | Difficulty in Settings: Easy and Hard change the clock and the ICE (6.1), Normal stays as it was; the author plays Easy and Hard next | Icebreaker landscape and difficulty PR |
 | — | Neon city approved at the prototypes (2026-12-27) | The new look, step 2 (11.6): Neon city, and the Theme row in Settings to choose it; Foundry stays the default and looks as before. The build's own choices to confirm are in 11.7; the author plays it next | Icebreaker Neon city PR |
 | — | Black glass approved at the prototypes (2026-12-27) | The new look, step 3 (11.6): Black glass, a third choice in the Theme row; the other two look as before. The build's own choices to confirm are in 11.7; the author plays it next | Icebreaker Black glass PR |
+| — | Biomech "awesome" at the prototypes (2026-12-27) | The new look, step 4 (11.6): Biomech, a fourth choice in the Theme row; the other three look as before. The build's own choices to confirm are in 11.7; the author plays it next | Icebreaker Biomech PR |
 
 ## 8. Game-specific tests
 In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, project `game-neuromancer`). The shared shell is covered by `tests/features/13-games.feature`, which drives this game as its beta example. No tests for tuning values.
@@ -270,7 +278,7 @@ Three PRs:
 3. **KAPLAY leaves the repo** (built 2026-12-27, on the author's word after the Phaser build). What went and what stayed is in [`../engine/README.md`](../engine/README.md), "One renderer, room for another".
 
 ## 11. The new look: themes (ideas 61 to 68)
-**Status: decided by the author on 2026-12-27, first the looks (three rounds of prototypes, nine themes), then the build (11.5). Steps 1 to 3, the shared base, Foundry, Neon city, the Theme row and Black glass, are built (11.6, 11.7).** Eight of the nine themes will be built, one per pull request. Looks only: no rule changes.
+**Status: decided by the author on 2026-12-27, first the looks (three rounds of prototypes, nine themes), then the build (11.5). Steps 1 to 4, the shared base, Foundry, Neon city, the Theme row, Black glass and Biomech, are built (11.6, 11.7).** Eight of the nine themes will be built, one per pull request. Looks only: no rule changes.
 
 The prototype and its notes are on the branch `prototype/icebreaker-look`, which is never merged: `games/neuromancer/prototype-look/ROUND-2.md` (the first three themes) and `ROUND-3.md` (the other six) hold the author's words, how each theme was made and what was learned. The build reads them first.
 
@@ -360,7 +368,7 @@ Each step is one pull request with the tests that belong to it, and the author p
 1. **The shared base and Foundry** (built 2026-12-27), which replaces today's look for everyone at once, with no playtest switch: the loading bar, the 625 ms turn, the core waiting for the light and the held-back game-over screen. No Theme row yet, as there is only one theme. If it runs badly on the phone, it is fixed or the pull request reverted before other themes follow.
 2. **Neon city and the Theme row** in Settings (built 2026-12-28).
 3. **Black glass** (built 2026-12-28).
-4. **Biomech.**
+4. **Biomech** (built 2026-12-28).
 5. **Synapse.**
 6. **Coolant.**
 7. **Plague.**
@@ -377,12 +385,13 @@ The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked 
 | `line.js` | The points of the live line, as far as the light has run; a theme's corners are round, square or cut off |
 | `kit.js` | The kit the pictures are made with: height maps, light on them, noise, words |
 | `studio.js` | Makes a theme's pictures a little every frame and keeps them for the next run; what depends on the screen or the grid is made again only when that changes |
-| `brush.js` | What a theme draws with, on Phaser: pictures, glows, soft lines, words, sparks, in pools |
+| `brush.js` | What a theme draws with, on Phaser: pictures, also bent ones, glows, soft lines, words, sparks, in pools |
 | `board.js` | The Phaser scene: works out what there is to see and calls the theme. What a theme must supply is written at its top |
 | `themes.js` | The list of themes, by the ids the setting uses |
 | `foundry/` | A theme: `parts.js` (tiles, ICE, case, gauge), `hall.js` (the background), `index.js` (what is drawn when) |
 | `neon/` | A theme: `parts.js` (modules, tubes, ICE, case, gauge), `city.js` (the background), `index.js` (what is drawn when) |
 | `glass/` | A theme: `parts.js` (rotors, prisms, ICE, case, gauge), `plain.js` (the background), `index.js` (what is drawn when) |
+| `biomech/` | A theme: `parts.js` (plates, spine, ICE, case, gauge), `hall.js` (the background), `index.js` (what is drawn when) |
 
 A new theme is a folder like `foundry/` with its turn in `tuning.js` (`LOOK.turn`), a line in `themes.js`, an option in `game.json`, a section in `frame.css` and a row in GM-164. The Theme row (`themerow.js`) takes the names from `game.json` and the strips of colours from the themes, so it needs no change; a button's accessible name is the theme's label, and the strip is only decoration.
 
@@ -419,3 +428,15 @@ A new theme is a folder like `foundry/` with its turn in `tuning.js` (`LOOK.turn
 **Black glass compared with the prototype,** side by side on the same screen size: the rotors, the ICE, the case and the plain come from the same code and look the same. The moving parts are rewritten for Phaser and close but not identical.
 
 **Black glass measured** the same way: the pictures are ready about 1.8 s after the game opens (Neon city 1.8 s and Foundry 3.2 s, each opened on its own the same day).
+
+**The build's own choices in step 4, for the author to confirm on the phone:**
+- **The Theme row's strip** for Biomech: pale bone, violet-grey, red-brown and yellow-green.
+- **The main buttons are pale bone,** not yellow-green: that stays the live line's.
+- **A plate is wrung round in one smooth bend;** the prototype turned it in 28 round slices, whose steps showed up close.
+- **The tendons' ends fade out;** in the prototype they were cut off square and showed over the next plates.
+- **The heart's beat and the pulses it sends speed up evenly** as a grid cracks; the prototype worked them out from the time, the fault fixed in Neon city after step 3.
+- **The low clock turns orange,** as in the prototype.
+
+**Biomech compared with the prototype,** side by side on the same screen size: the plates, the ICE, the case and the hall come from the same code and look the same. The moving parts are rewritten for Phaser and close but not identical.
+
+**Biomech measured** the same way: the pictures are ready about 2.5 s after the game opens (Black glass 1.8 s and Foundry 3.3 s, each opened on its own the same day), and the game's own code takes about 1.5 ms a frame at rest (Black glass 0.9, Foundry 1.1).

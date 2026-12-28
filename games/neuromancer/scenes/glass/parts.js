@@ -2,7 +2,7 @@
    the glass, prisms in channels with cut corners, latches, a ring of light, a lens beacon, a black pyramid, a cage of hard light. Each
    fills in one point (x, y) of a part, lengths in cells; an edge is smoothed over one point of the map, so a part is made for one RES.
    Then the pictures made from them, a few a step (PARTS). A colour under .03 is what reads as black glass; brighter, it is grey steel. */
-import {TAU, clamp, col, coverAt, frac, lamplight, lampOn, lerp, makeMap, noise, paint, quarters, rise, sdBox, shade, soft, sstep} from '../kit.js';
+import {TAU, bell, clamp, col, coverAt, frac, lamplight, lampOn, lerp, makeMap, noise, paint, quarters, rise, sdBox, shade, soft, sstep} from '../kit.js';
 import {brushPictures} from '../brush.js';
 
 export const RES = 200;      // points a cell the parts are made at
@@ -14,7 +14,6 @@ export const FONT = '"Helvetica Neue",Roboto,system-ui,sans-serif';
 const AMBER_LIGHT = [1.5, .6, .06], RED_LIGHT = [1.6, .012, .01];   // the same as light on glass
 
 /* A dark studio: one long cold light above, a cyan strip on the left, the glowing floor below. */
-const bell = v => v < 3 && v > -3 ? Math.exp(-v * v) : 0;
 export function env(rx, ry, ro, out) {
   const w = .05 + ro * .42, k = 1 - .5 * ro, base = .05 + .12 * clamp(.3 - ry * .7);
   const A = 2.3 * k * bell((ry + .44 + rx * .2) / w), B = 1.1 * k * bell((rx + .56 - ry * .2) / w), C = .55 * k * bell((ry - .62) / (w * 1.5));

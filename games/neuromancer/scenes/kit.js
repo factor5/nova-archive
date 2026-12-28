@@ -8,6 +8,7 @@ export const frac = v => (v % 1 + 1) % 1;   // the part after the point, also be
 export const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const soft = (d, w) => Math.exp(-((d / w) ** 2));   // a soft line w wide, d from its middle
+export const bell = v => v < 3 && v > -3 ? Math.exp(-v * v) : 0;   // the same round 0 with a width of 1, cut short to be quick
 export const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
 /* A steady random number, 0..1, for three whole numbers; and smooth noise from it. */
@@ -24,7 +25,8 @@ export function noise(x, y, s) {
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 
-/* Signed distances, negative inside: a rounded box, a hexagon. And the height of a part with a slanted edge: 0 outside, top once w in. */
+/* Signed distances, negative inside: a rounded box, a hexagon, and the plain distance to a line from (ax, ay) to (bx, by). smin joins two
+   into one soft shape, k wide where they meet. And the height of a part with a slanted edge: 0 outside, top once w in. */
 export const sdBox = (x, y, hw, hh, r = 0) => {
   const a = Math.abs(x) - hw + r, b = Math.abs(y) - hh + r;
   return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - r;
@@ -33,6 +35,11 @@ export const sdHex = (x, y, r, a = 0) => {
   const c = Math.cos(a), s = Math.sin(a), u = Math.abs(x * c + y * s), v = Math.abs(y * c - x * s);
   return Math.max(v, u * .866 + v * .5) - r;
 };
+export const sdSeg = (x, y, ax, ay, bx, by) => {
+  const dx = bx - ax, dy = by - ay, t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy));
+  return Math.hypot(x - ax - dx * t, y - ay - dy * t);
+};
+export const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k / 4; };
 export const rise = (d, w, top) => top * clamp(-d / w);
 /* The distance from a tile's middle line, for the three kinds as motion.js has them unturned; R rounds a bend's corner. */
 export function wireD(kind, x, y, R) {
