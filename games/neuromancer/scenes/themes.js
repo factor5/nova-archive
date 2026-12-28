@@ -9,5 +9,6 @@ import {synapse} from './synapse/index.js';
 import {coolant} from './coolant/index.js';
 import {plague} from './plague/index.js';
 import {hollow} from './hollow/index.js';
+import {station} from './station/index.js';
 
-export const THEMES = {network, foundry, neon, glass, biomech, synapse, coolant, plague, hollow};
+export const THEMES = {network, foundry, neon, glass, biomech, synapse, coolant, plague, hollow, station};

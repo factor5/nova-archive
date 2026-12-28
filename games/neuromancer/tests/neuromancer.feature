@@ -177,3 +177,4 @@ Feature: Icebreaker (Neuromancer)
       | coolant |
       | plague  |
       | hollow  |
+      | station |
