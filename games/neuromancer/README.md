@@ -581,7 +581,7 @@ The other line colours that were tried (Turquoise and Gold; Aurora and Sunrise) 
 
 **Decided after the prototypes** (the author, 2026-12-28)
 - **Names:** "names are good", so Settings says Network and Station, and the cases say BACKBONE and HIGH ORBIT.
-- **The Theme row gets a fourth line** of buttons. Network takes the ninth place, Station starts the new line. The block wraps by itself, so this needs no code. Tried with ten buttons in headless Chromium: Settings fits without scrolling at 390 × 844, and scrolls a little on small phones (39 px at 360 × 640, 12 px at 375 × 667), where eight themes still fit.
+- **The Theme row gets a fourth line** of buttons. Network comes first, as the default, then the eight built themes in today's order, and Station last, alone on the new line. The buttons follow the order in `game.json` and the block wraps by itself, so this needs no code. Tried with ten buttons in headless Chromium: Settings fits without scrolling at 390 × 844, and scrolls a little on small phones (39 px at 360 × 640, 12 px at 375 × 667), where eight themes still fit.
 - **An icon for each theme, later:** the author wants a dedicated, pregenerated picture on each button (idea 148). Not part of steps 10 and 11.
 - **Network simply becomes the default,** with nothing done for settings already stored: "noone but me is still playing the game".
 
