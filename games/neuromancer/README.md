@@ -348,7 +348,7 @@ Two more, Network and Station, are approved as prototypes and described in 11.8.
 
 ### 11.4 The theme setting
 - One of the game's own settings in the Settings panel (`../README.md` 4.8): **a choice of look only**, one of the built themes. It changes no rule, so there is one best score for all themes.
-- **A 3×3 block of buttons** (a custom row), each with the theme's name and a strip of its colours, so every theme is in view and one tap away. Not a stepper with a picture like Long Tour's Ship: a true picture of a theme needs all its preparation (11.5). Eight themes leave the ninth place free; the tenth (11.8) needs a small change to the block.
+- **A 3×3 block of buttons** (a custom row), each with the theme's name and a strip of its colours, so every theme is in view and one tap away. Not a stepper with a picture like Long Tour's Ship: a true picture of a theme needs all its preparation (11.5). Eight themes leave the ninth place free; the tenth starts a fourth line (11.8). Later each button gets a pregenerated icon of its theme (idea 148).
 - **Foundry is the default** until Network is built, which then takes its place (decided 2026-12-28, 11.8).
 - It follows the panel's rules: kept on the device, and a change takes effect from the next run.
 
@@ -540,7 +540,7 @@ The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked 
 **Hollow measured** in the theme viewer, headless and not on a phone: its pictures take about 2.5 s to make (Foundry 2.0 s, Synapse 2.1 s and Plague 1.6 s, each opened on its own the same day), the longest of the four. Frame rate was not measured.
 
 ### 11.8 The last two themes: Network and Station
-**Status: asked for by the author on 2026-12-28, after Hollow; both prototypes approved the same day, not built yet.** They complete the themes: ten in all. "Network" and "Station" are still working names. What holds in every theme (11.3) holds for them too, and they are built like the others (11.5, `scenes/THEMES.md`).
+**Status: asked for by the author on 2026-12-28, after Hollow; both prototypes approved the same day, not built yet.** They complete the themes: ten in all. The names and the words on the case are decided: "Network" with "BACKBONE", "Station" with "HIGH ORBIT". What holds in every theme (11.3) holds for them too, and they are built like the others (11.5, `scenes/THEMES.md`).
 
 **What the author decided**
 
@@ -579,8 +579,10 @@ The other line colours that were tried (Turquoise and Gold; Aurora and Sunrise) 
 - **Station's modules must read as one line when joined,** and the live line must stay brighter than the windows and the planet.
 - **Station's pictures take long:** about 3.1 s in the prototype, as long as Hollow's in the same run (headless Chromium, not a phone).
 
-**Open, for the author to decide before or at the build**
-- The names in Settings ("Network", "Station") and the words on the case ("BACKBONE", "HIGH ORBIT"): in the prototypes, but the author has not spoken about them.
-- How ten themes fit the Theme row, a 3×3 block today (11.4).
+**Decided after the prototypes** (the author, 2026-12-28)
+- **Names:** "names are good", so Settings says Network and Station, and the cases say BACKBONE and HIGH ORBIT.
+- **The Theme row gets a fourth line** of buttons. Network takes the ninth place, Station starts the new line. The block wraps by itself, so this needs no code. Tried with ten buttons in headless Chromium: Settings fits without scrolling at 390 × 844, and scrolls a little on small phones (39 px at 360 × 640, 12 px at 375 × 667), where eight themes still fit.
+- **An icon for each theme, later:** the author wants a dedicated, pregenerated picture on each button (idea 148). Not part of steps 10 and 11.
+- **Network simply becomes the default,** with nothing done for settings already stored: "noone but me is still playing the game".
 
-**When Network becomes the default** (step 10): a theme stored on the device stays. The Settings panel stores all of a game's settings when any one is changed, so a player who only ever changed the difficulty has Foundry stored and will not see Network by itself; whether to do something about that is decided at the build. GM-163 then expects Network as the default, and Foundry joins the examples of GM-164.
+**When Network becomes the default** (step 10): a theme stored on the device stays. The Settings panel stores all of a game's settings when any one is changed, so on a device where a setting was ever changed, Foundry stays until Network is picked in Settings. GM-163 then expects Network as the default, and Foundry joins the examples of GM-164.
