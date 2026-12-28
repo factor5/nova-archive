@@ -236,7 +236,8 @@ The author asked for Easy, Normal and Hard "like for the Spice Run", so it is th
 | — | Plague "i like it" at the prototypes (2026-12-27) | The new look, step 7 (11.6): Plague, a seventh choice in the Theme row; the other six look as before. The build's own choices to confirm are in 11.7; the author plays it next | Icebreaker Plague PR |
 | — | Hollow "keep both" (beside Sewer) at the prototypes (2026-12-27) | The new look, step 8 (11.6), the last: Hollow, an eighth choice in the Theme row; the other seven look as before. The build's own choices to confirm are in 11.7; the author plays it next | Icebreaker Hollow PR |
 | — | Network "approved, go with Spectrum" at the prototypes (2026-12-28) | The new look, step 10 (11.6): Network, a ninth choice in the Theme row and the new default; the other eight look as before. The build's own choices to confirm are in 11.7; the author plays it next | Icebreaker Network PR |
-| — | Station "approved, go with Lamplight" at the prototypes (2026-12-28) | The new look, step 11 (11.6): Station, the tenth and last choice in the Theme row; the other nine look as before. The build's own choices to confirm are in 11.7; the author plays it next | Icebreaker Station PR |
+| — | Station "approved, go with Lamplight" at the prototypes (2026-12-28) | The new look, step 11 (11.6): Station, the tenth and last choice in the Theme row; the other nine look as before. The build's own choices are in 11.7 | #289 |
+| — | "all fine" (Station on the phone, 2026-12-28) | Nothing to change; the build's own choices in step 11 are confirmed (11.7). The theme icons (idea 148) come next, starting with a Q&A | this PR |
 
 ## 8. Game-specific tests
 In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, project `game-neuromancer`). The shared shell is covered by `tests/features/13-games.feature`, which drives this game as its beta example. No tests for tuning values.
@@ -578,11 +579,12 @@ The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked 
 
 **Network measured** in the theme viewer, headless and not on a phone: its pictures take about 0.9 to 1.1 s to make (Coolant 1.1 to 1.2 s, Plague 1.7 to 1.9 s and Foundry 2.2 to 3.3 s, each opened on its own the same day), the shortest of those. Working out what to draw takes 0.2 to 0.5 ms a frame (Coolant 0.15, Foundry up to 0.1). Frame rate was not measured. If it stutters on the phone, start with the data behind the grid (`ground` in `index.js`).
 
-**The build's own choices in step 11, for the author to confirm on the phone:**
+**The build's own choices in step 11, confirmed by the author on the phone ("all fine", 2026-12-28):**
 - **The Theme row's strip** for Station: deep blue, pale grey, brass and warm white.
 - **The main buttons are warm white,** like the live line; the low clock turns orange, as in the prototype.
 - **The cars of light have soft round ends** and are a little longer for it.
 - **The black hole follows its arming smoothly** and calms down smoothly once it is armed.
+- **The black hole swells for 1.1 s when it strikes,** to match the game's strike time; in the prototype it took 1.2 s.
 - **Plates of ice let go sink back;** in the prototype they dropped at once.
 - **The bridge's beam grows out within a fifth of a second and sweeps past the case** when the core cracks, as Network's orbits and Black glass's beams do; in the prototype it was there at once and stopped at the case's edge.
 - **How far a hold has come shows as a ring of drops,** as in the other themes, not as a drawn arc.
