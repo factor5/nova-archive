@@ -224,7 +224,7 @@ Given(/^the game over screen waits until the black ICE has struck$/, async ({ en
   await expect(env.page.locator('#gPanel')).toBeHidden();   // and the strike itself is seen
 });
 
-Given(/^the run goes on with the whole grid on the screen$/, async ({ env }) => {
+Given(/^the run goes on with the whole grid and its case on the screen$/, async ({ env }) => {
   await phase(env, 'play');
   const s = await state(env);
   const [w, h] = await env.page.evaluate(() => {
@@ -232,5 +232,6 @@ Given(/^the run goes on with the whole grid on the screen$/, async ({ env }) => 
     return [c.width / d, c.height / d];
   });
   const L = s.layout, { n } = s.grid;
-  expect(!s.end && L.x0 >= 0 && L.y0 >= 0 && L.x0 + n * L.cs <= w + 1 && L.y0 + n * L.cs <= h + 1, JSON.stringify({ L, w, h })).toBe(true);
+  const past = L.cs / 2;   // how far the case reaches past the grid, above and below
+  expect(!s.end && L.x0 >= 0 && L.y0 - past >= L.hud && L.x0 + n * L.cs <= w + 1 && L.y0 + n * L.cs + past <= h + 1, JSON.stringify({ L, w, h })).toBe(true);
 });

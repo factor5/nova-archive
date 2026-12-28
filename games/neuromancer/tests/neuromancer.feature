@@ -54,7 +54,7 @@ Feature: Icebreaker (Neuromancer)
   Scenario: Turning the phone during a run keeps the game going
     Given I am playing "Icebreaker" from the Neuromancer book page
     When I turn the phone to landscape
-    Then the run goes on with the whole grid on the screen
+    Then the run goes on with the whole grid and its case on the screen
     And the play area fills the wider screen
 
   @GM-40

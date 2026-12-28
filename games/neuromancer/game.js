@@ -20,11 +20,12 @@ import {foundry as theme} from './scenes/foundry/index.js';
 
 const KEY = 'ib-board';
 
-/* Where an n x n grid sits in a w x h play area, in CSS pixels: its top left corner and the size of a cell (README 4.6). */
+/* Where an n x n grid sits in a w x h play area, in CSS pixels: its top left corner and the size of a cell (README 4.6). The case
+   round the grid reaches half a cell past it above and below, and must fit under the HUD's lower edge (hud) too. */
 function layoutFor(w, h, n) {
   const hud = 58, margin = 12;
-  const cs = Math.max(18, Math.min(76, (w - 2 * margin) / (n + 1.2), (h - hud - 2 * margin) / n));
-  return {x0: (w - n * cs) / 2, y0: hud + Math.max(0, (h - hud - n * cs) / 2 - 4), cs};
+  const cs = Math.max(18, Math.min(76, (w - 2 * margin) / (n + 1.2), (h - hud - margin) / (n + 1)));
+  return {x0: (w - n * cs) / 2, y0: hud + Math.max(0, (h - hud - n * cs) / 2 - 4), cs, hud};
 }
 /* The cell under a point, or -1 outside the grid. */
 function cellAt({x0, y0, cs}, n, x, y) {
