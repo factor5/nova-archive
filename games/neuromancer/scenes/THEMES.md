@@ -1,0 +1,81 @@
+# How to build a theme
+
+For whoever builds the next Icebreaker theme. With this file, the starter and the theme's own prototype you should not need to read another theme, or the prototype's `engine.js`. What a theme must look like is decided in [`../README.md`](../README.md) section 11; this file only says how to build it.
+
+## 1. What to read
+1. `../README.md` 11.2 (the theme's row), 11.3 (what holds in every theme), 11.5 (how it is built, and the words on the case) and 11.6.
+2. This file, and the comment at the top of `board.js` (what a theme supplies, and `viewOf`: all it is told).
+3. The starter, `../tests/theme-starter/`: `index.js`, `parts.js`, `wall.js`.
+4. From the branch `prototype/icebreaker-look`, folder `games/neuromancer/prototype-look/`: `theme-<id>.js`, `theme-<id>.css`, and only the theme's own sections in `ROUND-2.md` or `ROUND-3.md` (`grep -n '^## '` finds them; the lines "Learned" and the author's verdict matter most).
+
+Look up a helper with `grep -n '^export' scenes/kit.js scenes/brush.js scenes/line.js`; read its body only if the name and comment are not enough. Open another theme only for one named thing: a line that is liquid (`biomech`), a turn drawn as a morph from baked shapes (`synapse`), something that sinks and fades, or light that ripples over the background (`coolant`).
+
+## 2. Start from the starter
+It is a whole, playable theme in plain grey. From `games/neuromancer/`, for a theme with the id `plague`:
+```sh
+cp -r tests/theme-starter scenes/plague
+sed -i 's#\.\./\.\./scenes/#../#; s/starter/plague/g; s/Starter/Plague/g; s/STARTER/STRAIN 11/' scenes/plague/*.js
+```
+Then wire it in, and look at it before changing any picture:
+
+| Where | What |
+|---|---|
+| `tuning.js`, `LOOK.turn` | its `{up, turn, down}`, 0.625 s in all (11.3); then `turn: LOOK.turn.plague` in its `index.js` |
+| `scenes/themes.js` | the import and its place in `THEMES` |
+| `game.json`, setting `theme` | `["plague", "Plague"]`, in the same place |
+| `frame.css` | its section: copy the last theme's, change the `--f-*` colours first, then the shapes |
+| `tests/neuromancer.feature`, GM-164 | a row |
+| `../../tools/bump.py` | once; it also writes `games/catalog.js` |
+| `README.md` | the drawing row in the file table, section 5 (the frame), 7 (playtest log), 11 (status), 11.6, 11.7 (file table; own choices; compared; measured) |
+
+Correct the copied head comments, so they describe the new theme. Replace the starter's parts one at a time.
+
+## 3. From the prototype to here
+The maths is the same, so shapes and materials (`(x, y, o) => …`) can be copied as they are. Around them:
+
+| Prototype | Here |
+|---|---|
+| `hash`, `noise`, `sdBox`, `sdSeg`, `sdHex`, `wireD`, `rise`, `sstep`, `lerp`, `clamp`, `stencil` | the same names in `kit.js` |
+| `makeMap`, `shade`, `lamplight`, `paint`, `blurred` | the same, but generators: call them with `yield*` |
+| `for q … shade(m, env, {q})` | `quarters(pics, name, m, env)`, drawn with `putTurned` |
+| `this.pic.x` made in `*bake` | `pics.x` in one of the generators in `PARTS`; short ones, so the loading bar moves |
+| `*fit(view)`, `this.fitted` | `sheets(spec)`; a sheet's key names everything it depends on |
+| `put(g, picture, x, y, cs, {a, rot, scale, add})` | `layer.put('name', x, y, {a, rot, scale, add})`; `cell` for a size other than the grid's |
+| `glow(g, x, y, r, c, a, ry)` | `layer.glow(x, y, r, c, a, ry)`, always added light |
+| `sizedTo` | not needed: `packParts` makes each picture at its size on the screen, `sizes` names the exceptions |
+| strokes along `liveRuns(v)` | `brush.strips(depth).draw(liveRuns(light, v, BEND), width, colour, alpha)` |
+| the order of the calls | the layers' depths |
+| `ctx.filter`, clips, gradients drawn each frame | no such thing: bake a picture and stretch, tint or fade it |
+| `still(g, v)`, `live`, `ground`, `hud` | `rest(v)`, `live(v, dt)`, `ground(v)`, `hud(v)` |
+| `landed`, `joined`, `cracked`, `burned`, `crept`, `broke` | `moment(e, v)`; `burned` is `struck` |
+| `v.s.grid.cells`, `v.s.clock`, `v.s.breakers`, `v.lit` | `v.cells`, `v.clock`, `v.breakers.held`, `v.light` |
+| `v.sinceLost` | `v.sinceStrike`, `null` until black ICE strikes |
+| `v.depth` for the background's colour | two pictures, this grid's step and the one before, mixed by `v.deepening` |
+| the texts under the grid | only `v.arming`; the rest are HTML |
+
+## 4. Faults made before
+- **A speed that changes, multiplied by the time.** `now * (1 + 2 * surge)` jumps when `surge` does. Add it up: `flow += dt * (1 + 2 * surge)`. The prototypes do it wrong nearly everywhere: search the source for `now *` and `v.now`.
+- **Reduced motion.** With `v.still` nothing may move by itself: not the liquid in the line, nor what is added up from `dt`. Two screenshots a moment apart must be the same.
+- **The strike.** When `sinceStrike` is a number the light dies (`dying`), and what the line drives stops with it.
+- **Light that turns with the part.** It must stay at the top left: `putTurned` for a tile, `flat: true` for a wheel.
+- **`rest(v)` runs only when a part leaves or lands.** What breathes or glows belongs in `live`. A `busy` tile belongs in `live` too.
+- **Every layer and strip needs `begin()` and `end()`** in the frame it is drawn in, or old pictures stay.
+- **A T:** its two arms share the way in. Draw a moving thing there once, not twice.
+- **Pictures kept across grids** (`pics.wall`) must have no `.c`, or `packParts` packs them with the tiles.
+- **Resting lines and the live line:** unlit lines dim but readable, the live line the brightest thing on the screen; the low clock in a colour of its own.
+- **Nothing that looks drawn:** no hard lines, soft gradients. And the turn, the coupling, the finished line and the cracked core get the finest detail.
+- **Narrow phones:** a spaced-out title is cut off beside the score, and "Normal" or a theme's name spills over its button. Look at 390 px in play and in Settings.
+
+## 5. Look at it
+A page of your own outside the repo is quicker than the app: `createMotion(theme.turn, still)`, `createStudio(theme)` and `boardScene(Phaser, {…})` are all it takes, wired as in `../game.js`. Take several states in one run:
+
+grid 1; a grid with locked and black ICE; grid 13; part of a line; the whole line, and the core as it cracks; tiles turning; a hold; a lock breaking; the strike; the low clock; reduced motion; a phone on its side.
+
+Then the app itself: the start screen, play, pause, Settings and the grid card, at 390 px. Set the theme with `localStorage['nova-games-settings'] = '{"neuromancer":{"theme":"plague"}}'` and the beta switch with `localStorage['nova-games-beta'] = '1'`.
+
+Compare with the prototype side by side, measure how long the pictures take (each theme opened on its own), and write what differs into 11.7.
+
+## 6. Spend less on it
+- **Two sessions.** Build, wire in and commit in the first; `/clear`, then compare, measure, review and ship in the second.
+- **Small screenshots:** several states joined in one picture, cut to what you are looking at.
+- When two themes need the same thing, move it to the kit or the brush, and add it here if section 3 or 4 should know.
