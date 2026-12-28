@@ -7,7 +7,7 @@ const url = 'file://' + path.join(__dirname, '../prototype-look-2.html') + '?', 
 const viewport = process.env.SIDE ? {width: 844, height: 390} : {width: 390, height: 844};
 (async () => {
   const b = await chromium.launch();
-  const open = async qs => { const p = await b.newPage({viewport, deviceScaleFactor: 2, hasTouch: true}); p.on('pageerror', e => { console.log('ERR', e.message); process.exitCode = 1; }); await p.goto(url + qs); await p.waitForFunction(() => window.__proto?.ready, null, {timeout: 60000}); return p; };
+  const open = async qs => { const p = await b.newPage({viewport, deviceScaleFactor: 2, hasTouch: true}); p.on('pageerror', e => { console.log('ERR', e.message); process.exit(1); }); await p.goto(url + qs); await p.waitForFunction(() => window.__proto?.ready, null, {timeout: 60000}); return p; };
   const say = (what, ok) => { console.log(ok ? 'ok  ' : 'FAIL', what); if (!ok) process.exitCode = 1; };
   if (out !== 'check') await Promise.all(rest.map(async a => { const [name, qs, js, wait] = a.split('|'), p = await open(qs); if (js) await p.evaluate(js); await p.waitForTimeout(Number(wait) || 600); await p.screenshot({path: path.join(out, name + '.png')}); console.log(name, 'baked in', await p.evaluate(() => window.__bakeMs), 'ms'); }));
   else {

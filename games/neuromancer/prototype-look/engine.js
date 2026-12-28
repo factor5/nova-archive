@@ -175,7 +175,7 @@ function put(g, p, x, y, cs, {a = 1, rot = 0, scale = 1, add = false} = {}) {
 /* ================= the run: the glue of game.js, without the engine ================= */
 const q = new URLSearchParams(location.search), IDS = Object.keys(THEME_LIST);
 const ui = {v: IDS.includes(q.get('theme')) ? q.get('theme') : IDS[0], still: q.has('still') ? q.get('still') === '1' : matchMedia('(prefers-reduced-motion: reduce)').matches,
-  pace: Number(q.get('pace')) || 1, line: q.get('line') || 'spectrum', seed: Number(q.get('seed')) || 7};
+  pace: Number(q.get('pace')) || 1, line: q.get('line') || '', seed: Number(q.get('seed')) || 7};
 const cv = $('gCanvas'), g = cv.getContext('2d', {alpha: false});
 let W = 0, H = 0, D = 1, s, acc = 0, now = 0, words = '', theme = null, ready = false;
 let armedAt = -9, crackedAt = -99, lostAt = -99, demo = [];
@@ -368,16 +368,16 @@ function label() {
   $('name').textContent = THEMES[ui.v].name + ($('sw').classList.contains('min') ? '  ▴' : '  ▾'); $('num').textContent = 'Grid ' + s.grid.number; $('cores').textContent = s.cores;
   $('early').className = s.grid.number === 2 ? 'on' : ''; $('late').className = s.grid.number === 13 ? 'on' : '';
   $('still').textContent = ui.still ? 'Still' : 'Moving'; $('pace').textContent = `Turn ${Math.round(1000 * ui.pace * Object.values(THEMES[ui.v].motion).reduce((a, b) => a + b))} ms`;
-  const L = THEMES[ui.v].lines; $('lines').hidden = !L; if (L) [...$('lines').children].forEach(b => { b.className = b.dataset.l === ui.line ? 'on' : ''; });
+  const L = THEMES[ui.v].lines, line = L && (L[ui.line] ? ui.line : Object.keys(L)[0]); $('lines').hidden = !L;   // a theme's own line colours; its first is the default
+  if (L) $('lines').replaceChildren(...Object.entries(L).map(([id, l]) => { const b = document.createElement('button'); b.textContent = l.name; b.className = id === line ? 'on' : ''; b.addEventListener('click', () => { ui.line = id; label(); }); return b; }));
   $('root').className = 'game game-neuromancer th-' + ui.v; $('prev').hidden = $('next').hidden = IDS.length < 2;
-  try { history.replaceState(null, '', `?theme=${ui.v}&grid=${s.grid.number}&seed=${ui.seed}${ui.pace !== 1 ? '&pace=' + ui.pace : ''}${ui.still ? '&still=1' : ''}${THEMES[ui.v].lines ? '&line=' + ui.line : ''}`); } catch (_) { /* a sandboxed viewer */ }
+  try { history.replaceState(null, '', `?theme=${ui.v}&grid=${s.grid.number}&seed=${ui.seed}${ui.pace !== 1 ? '&pace=' + ui.pace : ''}${ui.still ? '&still=1' : ''}${L ? '&line=' + line : ''}`); } catch (_) { /* a sandboxed viewer */ }
 }
 function begin() {
   const step = d => { ui.v = IDS[(IDS.indexOf(ui.v) + d + IDS.length) % IDS.length]; label(); }, on = (id, f) => $(id).addEventListener('click', () => { f(); label(); });
   on('prev', () => step(-1)); on('next', () => step(1)); on('name', () => $('sw').classList.toggle('min'));
   on('early', () => toGrid(2)); on('late', () => toGrid(13)); on('less', () => toGrid(Math.max(1, s.grid.number - 1))); on('more', () => toGrid(Math.min(20, s.grid.number + 1)));
   on('still', () => { ui.still = !ui.still; }); on('pace', () => { const P = [1, 1.2, .6, .8]; ui.pace = P[(P.findIndex(p => Math.abs(p - ui.pace) < .01) + 1) % P.length]; }); on('solve', solve); on('fresh', () => { ui.seed = 1 + Math.floor(Math.random() * 1e6); toGrid(s.grid.number); });
-  for (const b of $('lines').children) b.addEventListener('click', () => { ui.line = b.dataset.l; label(); });
   addEventListener('keydown', e => { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); });
   theme = THEMES[ui.v]; const h = cv.clientHeight, l = layoutFor(cv.clientWidth, h, 6); $('sw').classList.toggle('min', l.y0 + 6 * l.cs > h - 150);   // a short screen: folded, clear of the grid
   toGrid(clamp(Number(q.get('grid')) || 13, 1, 20)); depth = deepOf(s.grid.number);
