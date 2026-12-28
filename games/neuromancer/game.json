@@ -22,7 +22,8 @@
         ["biomech", "Biomech"],
         ["synapse", "Synapse"],
         ["coolant", "Coolant"],
-        ["plague", "Plague"]
+        ["plague", "Plague"],
+        ["hollow", "Hollow"]
       ],
       "default": "foundry"
     }

@@ -106,10 +106,11 @@ export function* makeMap(res, w, h, fn, {dirt = 1} = {}) {
   }
   return m;
 }
-/* The soft dark a part throws on what lies under it: its own outline, blurred. */
-export function* shadowOf(m, dark = .85) {
+/* The soft dark a part throws on what lies under it: its own outline, blurred; fade: over how many cells it goes out
+   towards the picture's own sides, for a part that reaches them. */
+export function* shadowOf(m, dark = .85, fade = 0) {
   const b = yield* blurred(m.a, m.W, m.H, Math.round(m.res * .035)), index = (v, size, most) => Math.min(most - 1, Math.floor((v + size / 2) * m.res));
-  return yield* paint(m.res, m.w, m.h, (x, y) => [0, 2, 10, dark * b[index(y, m.h, m.H) * m.W + index(x, m.w, m.W)]]);
+  return yield* paint(m.res, m.w, m.h, (x, y) => [0, 2, 10, dark * (fade ? sstep(0, fade, Math.min(m.w / 2 - Math.abs(x), m.h / 2 - Math.abs(y))) : 1) * b[index(y, m.h, m.H) * m.W + index(x, m.w, m.W)]]);
 }
 /* For a tile that lies still while its line turns: make far(x, y), the distance from the line as motion.js has it unturned, the map's
    distance from the wire once that line lies q quarter turns round. Then lamplight() lights the tile by it. */

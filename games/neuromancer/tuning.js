@@ -3,7 +3,7 @@
 export const LOOK={
   // a tile's turn, in seconds: to lift, to turn a quarter, to drop; 625 ms in all in every theme (README 11.3)
   turn:{foundry:{up:.175,turn:.3,down:.15},neon:{up:.2,turn:.25,down:.175},glass:{up:.125,turn:.36,down:.14},biomech:{up:.165,turn:.325,down:.135},
-    synapse:{up:.165,turn:.31,down:.15},coolant:{up:.19,turn:.26,down:.175},plague:{up:.165,turn:.31,down:.15}},
+    synapse:{up:.165,turn:.31,down:.15},coolant:{up:.19,turn:.26,down:.175},plague:{up:.165,turn:.31,down:.15},hollow:{up:.175,turn:.28,down:.17}},
   coupleSeconds:.15,uncoupleSeconds:.083,   // a coupling between two tiles closes and opens
   lightSpeed:9,                             // tiles a second the light runs along the live line
   darkSpeed:7,                              // how fast a part goes dark once its light is cut (shares of full light a second)
