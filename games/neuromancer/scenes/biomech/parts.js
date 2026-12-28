@@ -2,8 +2,8 @@
    shows between the vertebrae, wet muscle under them, shells of old bone, an eye behind claws, a heart, a honeycomb sac. Each fills in
    one point (x, y) of a part, lengths in cells; an edge is smoothed over one point of the map, so a part is made for one RES. Then the
    pictures made from them, a few a step (PARTS). A plate must be much darker than the spine, or its ribs swallow the line. */
-import {TAU, bell, clamp, col, coverAt, frac, hash, lamplight, lampOn, lerp, makeMap, noise, paint, quarters, sdBox, sdSeg, shade, smin, soft, sstep, wireD} from '../kit.js';
-import {brushPictures} from '../brush.js';
+import {TAU, bell, clamp, col, coverAt, frac, hash, lamplight, lampOn, lerp, makeMap, noise, paint, quarters, sdBox, sdSeg, shade, smin, soft, sstep, swell, wireD} from '../kit.js';
+import {brushPictures, clockFluid} from '../brush.js';
 
 export const RES = 200;    // points a cell the parts are made at
 export const BEND = .5;    // a bent line is a full quarter circle
@@ -28,8 +28,6 @@ const metal = (o, l = .12, ro = .35) => col(o, l, l * 1.02, l * 1.12, 1, ro);
 const skin = (o, ro) => col(o, .15, .175, .085, .25, ro);   // clear, over the fluid
 const cover = coverAt(RES);
 const round = (r, d) => Math.sqrt(Math.max(0, r * r - d * d));   // the height of a tube of radius r, d from its middle
-/* A swollen edge: 0 outside, top once w inside, round all the way. */
-const swell = (d, w, top) => { const t = clamp(-d / w); return top * Math.sqrt(1 - (1 - t) * (1 - t)); };
 
 /* ---- the line: a spine ---- */
 const TUBE = .096, KNOT = .142;
@@ -349,9 +347,6 @@ export const PARTS = [
   function* (pics) { pics.cap = yield* shade(yield* makeMap(190, 1.04, .7, cap, {dirt: .5}), env); pics.capSac = yield* paint(190, .8, .7, capSac); pics.bead = yield* paint(60, 1, 1, bead); },
   function* (pics) {
     pics.pick = yield* shade(yield* map(.5, .5, pick, 0), env);
-    pics.fluid = yield* paint(64, 4, 1, (x, y) => {   // the clock's light: brightest at its end, 1 unit high for a tube about half as thick
-      const d = Math.abs(y) * 2, u = x / 4 + .5;
-      return [255, 255, 255, (.3 + .7 * u) * sstep(0, .02, u) * (.22 * sstep(1, .6, d) + .5 * sstep(.68, .42, d) + .45 * sstep(.4, .16, d))];
-    });
+    pics.fluid = yield* clockFluid();
   },
 ];

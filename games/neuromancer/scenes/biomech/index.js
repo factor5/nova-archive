@@ -4,7 +4,7 @@
    lengths of parts are cells (cs pixels each).
    What a theme is: scenes/board.js. */
 import {TAU, clamp, frac, hash, lerp, makeMap, paint, sdBox, shade, sstep, wash} from '../kit.js';
-import {eased, facing, putWrung} from '../brush.js';
+import {eased, facing, putHold, putWrung} from '../brush.js';
 import {pack, packParts, single} from '../studio.js';
 import {along, liveRuns, outsOf} from '../line.js';
 import {LOOK} from '../../tuning.js';
@@ -288,10 +288,7 @@ function scene(brush) {
         const u = still ? 1 : sstep(0, 1, (now - t.lockAt) / .3), strain = h && !still ? (hash(Math.floor(now * 40), i, 1) - .5) * cs * .035 * h : 0;
         ice.put('film', x, y, {a: u * (1 - .6 * h)}); four(x + strain, y, .22 * (1 - u) + .05 * h, u, h); ice.glow(x, y, cs * .45, MIST, .55 * h);
       } else if (!still && now - t.brokeAt < .5) { const u = (now - t.brokeAt) / .5, k = 1 - (1 - u) ** 2; four(x, y, .05 + .42 * k, (1 - u) ** 1.2, 1 - u, 2.4 * k); }
-      if (h > 0) for (let k = 0; k < 24; k++) {   // how far the hold has come: a ring of drops; white if there is no icebreaker to spend
-        const f = clamp(h * 24 - k), a = -QUARTER + (k + .5) * TAU / 24;
-        ice.glow(x + Math.cos(a) * cs * .7, y + Math.sin(a) * cs * .7, cs * (.08 + .05 * f), breakers.held ? HOLD : [235, 235, 235], .22 + .78 * f);
-      }
+      if (h > 0) putHold(ice, x, y, cs, h, breakers.held ? HOLD : [235, 235, 235]);
     });
   }
   /* A breath of mist round a plate that has just settled. */
