@@ -63,11 +63,11 @@ function scene(brush) {
   const ground = brush.layer(0), rest = brush.layer(10), lit = brush.layer(20), stream = brush.strips(22), over = brush.layer(24), lifted = brush.layer(45), sparks = brush.layer(60), hud = brush.layer(70);
   const text = (size, weight = 700) => brush.words(80, {size, font: FONT, weight, shadow: 7});
   const words = {clock: text(16), number: text(13), arming: text(15, 800)};
-  let grid = null, landed = [], torn = [], full = [];   // when each slab last came down, whether its threads are torn, how far its split has taken over from the light in it: see begin()
+  let grid = null, landed = [], torn = [], shine = [], splitOn = [];   // when each slab last came down, whether its threads are torn, how bright its patch and web are as drawn, how far its split has taken over from the light in it: see begin()
   // how far everything has come whose speed changes, added up; and how far black ICE has swollen, on its way to where it should be
   let flow = .3, seep = 0, rise = 0, breath = 0, embers = 0, swollen = 0;
 
-  function begin({tiles, now}) { grid = tiles; landed = tiles.map(() => now - 9); torn = tiles.map(() => false); full = tiles.map(() => 0); swollen = 0; }
+  function begin({tiles, now}) { grid = tiles; landed = tiles.map(() => now - 9); torn = tiles.map(() => false); shine = tiles.map(() => ({patch: 0, web: 0})); splitOn = tiles.map(() => 0); swollen = 0; }
   const nameOf = t => `${t.kind}:${slabOf(t.look)}`;
 
   /* The knot of threads round a joint: two halves that reach for each other, or let go. light: only its light, this strong. */
@@ -133,14 +133,16 @@ function scene(brush) {
         breath += dt * (fast ? 14 : 1.5); embers += dt * (fast ? .9 : .26);
       }
       tiles.forEach((t, i) => {
-        const o = light.get(i), filling = o && o.p > 0 && o.p < 1;
-        full[i] = still ? 1 : t.busy ? 0 : clamp(full[i] + (filling ? -dt : dt) / FLARE);
+        const o = light.get(i);
+        if (still) splitOn[i] = 1;
+        else if (t.busy || !t.lit || (o && o.p > 0 && o.p < 1)) splitOn[i] = 0;   // dark, or the light is still on its way
+        else if (o && o.p >= 1) splitOn[i] = Math.min(1, splitOn[i] + dt / FLARE);
       });
       const layers = [lit, stream, over, lifted];
       for (const l of layers) l.begin();
       const heat = tiles.map(t => t.kind && !t.busy ? t.lit * dying : 0);   // how bright its own line makes each slab
       gutter(v, surge); slabs(v, heat, surge); running(v, dying); joints(v, heat, dying); clots(v, dying);
-      drain(v, dying, surge); greatClump(v, dying, surge); blackIce(v); lockedIce(v); spores(v, heat, surge); turning(v); landings(v);
+      drain(v, dying, surge); greatClump(v, dying, surge); blackIce(v); lockedIce(v); spores(v, heat, surge); turning(v, dt); landings(v);
       for (const l of layers) l.end();
       sparks.begin(); brush.sparks.draw(sparks, dt); sparks.end();
     },
@@ -192,20 +194,22 @@ function scene(brush) {
       if (!t.kind || t.busy) return;
       const a = heat[i], x = X(i), y = Y(i), rot = facing(t), wave = awake(i), fresh = still ? 0 : clamp(1 - (now - landed[i]) / .55);
       lit.put('lamp:' + nameOf(t), x, y, {rot, a: a * (.86 + .14 * beat), add: true}); lit.put('spill:' + t.kind, x, y, {rot, a: a * (.6 + .4 * surge), add: true});
-      lit.put('web:' + t.kind, x, y, {rot, a: Math.max(a * (still ? .7 : .6 + .2 * Math.sin(now * 2.2 - i * .9)), wave, .7 * fresh ** 1.5)});
-      if (hasPatch(t.kind, slabOf(t.look))) lit.put('patch:' + nameOf(t), x, y, {rot, a: Math.max(still ? .16 : .15 + .05 * Math.sin(now * .9 + i * 1.9), a * (.88 + .12 * beat), wave, .5 * fresh)});
-      lit.put('split:' + t.kind, x, y, {rot, a: a * full[i]});
+      shine[i].web = Math.max(a * (still ? .7 : .6 + .2 * Math.sin(now * 2.2 - i * .9)), wave, .7 * fresh ** 1.5);
+      shine[i].patch = Math.max(still ? .16 : .15 + .05 * Math.sin(now * .9 + i * 1.9), a * (.88 + .12 * beat), wave, .5 * fresh);
+      lit.put('web:' + t.kind, x, y, {rot, a: shine[i].web});
+      if (hasPatch(t.kind, slabOf(t.look))) lit.put('patch:' + nameOf(t), x, y, {rot, a: shine[i].patch});
+      lit.put('split:' + t.kind, x, y, {rot, a: a * splitOn[i]});
     });
   }
   /* The light on its way through a slab, with a bright head; the slab's own split takes over behind it. */
   function running(v, dying) {
-    const {tiles, light, X, Y, cs} = v, way = new Map([...light].filter(([i, o]) => o.p > 0 && !tiles[i].busy && (o.p < 1 || full[i] < 1)));
+    const {tiles, light, X, Y, cs} = v, way = new Map([...light].filter(([i, o]) => o.p > 0 && !tiles[i].busy && (o.p < 1 || splitOn[i] < 1)));
     for (const run of liveRuns(way, v, BEND)) {
-      const a = dying * (1 - full[run.cell]);
+      const a = dying * (1 - splitOn[run.cell]);
       stream.draw([run], .12 * cs, [10, 122, 24], .8 * a, false); stream.draw([run], .085 * cs, [56, 255, 64], .9 * a, false); stream.draw([run], .04 * cs, [230, 255, 144], .9 * a, false);
     }
     for (const [i, o] of way) {
-      const outs = outsOf(o), a = .9 * dying * (o.p < 1 ? 1 : 1 - full[i]);
+      const outs = outsOf(o), a = .9 * dying * (o.p < 1 ? 1 : 1 - splitOn[i]);
       for (const to of outs) { const [x, y] = evenly(o.from, to, outs.length > 1 ? 0 : BEND, o.p), px = X(i) + x * cs, py = Y(i) + y * cs; over.glow(px, py, cs * .36, LIVE, a / (o.p < .5 ? outs.length : 1)); over.glow(px, py, cs * .15, PALE, a / (o.p < .5 ? outs.length : 1)); }
     }
   }
@@ -228,7 +232,7 @@ function scene(brush) {
           const u = frac(flow + first - e * .055);
           if (second && u < .5) continue;   // the arms of a T share the way in
           const [x, y] = evenly(o.from, to, outs.length > 1 ? 0 : BEND, u);
-          over.glow(X(i) + x * cs, Y(i) + y * cs, cs * (.17 - .035 * e), e ? LIVE : PALE, (.8 - .22 * e) * dying * full[i]);
+          over.glow(X(i) + x * cs, Y(i) + y * cs, cs * (.17 - .035 * e), e ? LIVE : PALE, (.8 - .22 * e) * dying * splitOn[i]);
         }
       });
     }
@@ -301,38 +305,34 @@ function scene(brush) {
   }
 
   /* Slabs on their way. First every hole they leave, with its light, then the threads, then the slabs, so that two side by side never cover each other. */
-  function turning({tiles, X, Y, cs, now}) {
+  function turning({tiles, X, Y, cs, now}, dt) {
     const busy = tiles.flatMap((t, i) => {
       if (!t.busy) { torn[i] = false; return []; }
       const up = sstep(0, 1, t.lift), round = Math.sin(t.part * Math.PI), rising = t.owed > 0 && t.part === 0;
-      if (!t.owed) torn[i] = false;
-      else if (!torn[i] && t.lift >= TORN) { torn[i] = true; brush.sparks.spray(X(i), Y(i), 12, {speed: 130, col: SPORE, life: .45, size: .8, fall: 60}); }
+      if (!torn[i] && t.lift >= TORN) { torn[i] = true; brush.sparks.spray(X(i), Y(i), 12, {speed: 130, col: SPORE, life: .45, size: .8, fall: 60}); }
       // it shakes until its threads tear, and grinds as it goes round, a little smaller, so its corners clear the slabs beside it
       const shake = rising && !torn[i] ? .02 * Math.sin(now * 70) * t.lift : .012 * Math.sin(now * 61) * round;
-      return [{t, i, x: X(i), y: Y(i), up, round, rot: facing(t) + shake, scale: 1 + .06 * up - .2 * round}];
+      return [{t, i, x: X(i), y: Y(i), up, round, shake, rot: facing(t) + shake, scale: 1 + .06 * up - .2 * round}];
     });
     for (const {x, y, up} of busy) {
       lifted.put('well', x, y, {scale: 1.01}); lifted.put('wellLit', x, y, {a: up}); lifted.put('wellLit', x, y, {a: .7 * up, rot: Math.PI, add: true}); lifted.glow(x, y, cs * .85, LIVE, .4 * up);
     }
     for (const {t, i, x, y, round, rot, scale} of busy) {
       // stretched from the wall to the slab, then torn and trailing behind it, and reaching out again as it drops
-      const o = !t.owed ? {a: sstep(0, .3, t.lift), scale: lerp(1.03, .986, t.lift), rot}
-        : !torn[i] ? {a: clamp(t.lift * 4), scale: 1 + .04 * t.lift, rot}
-        : t.part === 0 ? {scale: lerp(1.02, .986, clamp((t.lift - TORN) / (1 - TORN))), rot: rot + .03 * (1 - clamp((t.lift - TORN) / (1 - TORN)))}
+      const o = !torn[i] ? {a: clamp(t.lift * 4), scale: 1 + .04 * t.lift, rot}
+        : t.part === 0 ? {a: sstep(0, .3, t.lift), scale: lerp(1.03, .986, t.lift), rot}
         : {a: 1 - .3 * round, scale: scale * .93, rot: rot - .16 * round};
-      lifted.put('fray', x, y, o); lifted.put('frayLit', x, y, {...o, a: .85 * (o.a ?? 1)});
+      lifted.put('fray', x, y, o); lifted.put('frayLit', x, y, {...o, a: .85 * o.a});
     }
-    for (const {t, x, y, up, rot, scale} of busy) {
+    for (const {t, i, x, y, up, shake, rot, scale} of busy) {
       const off = cs * (.02 + .09 * up), py = y - .05 * cs * up, o = {rot, scale};
-      lifted.put('slabShadow', x + off * .7, y + off, {rot, scale: scale * .98, a: .35 + .65 * up}); slabInHand(t, x, py, o);
-      if (hasPatch(t.kind, slabOf(t.look))) lifted.put('patch:' + nameOf(t), x, py, {...o, a: t.owed ? .2 + .6 * up : lerp(.5, .8, up)});
-      lifted.put('web:' + t.kind, x, py, {...o, a: t.owed ? .35 * up : lerp(.7, .35, up)});
+      lifted.put('slabShadow', x + off * .7, y + off, {rot, scale: scale * .98, a: .35 + .65 * up}); putTurned(lifted, 'slab:' + nameOf(t), t, x, py, scale, shake);
+      // the light in them follows from what it was at rest, or when a tap caught the slab on its way down, without a jump
+      const soon = Math.min(1, dt * 16);
+      shine[i].patch += ((t.owed ? .2 + .6 * up : lerp(.5, .8, up)) - shine[i].patch) * soon; shine[i].web += ((t.owed ? .35 * up : lerp(.7, .35, up)) - shine[i].web) * soon;
+      if (hasPatch(t.kind, slabOf(t.look))) lifted.put('patch:' + nameOf(t), x, py, {...o, a: shine[i].patch});
+      lifted.put('web:' + t.kind, x, py, {...o, a: shine[i].web});
     }
-  }
-  /* A slab as it turns: the light stays at the top left, so the next quarter's picture fades in over this one's. */
-  function slabInHand(t, x, y, {rot, scale}) {
-    const q = t.rot % 4, name = 'slab:' + nameOf(t);
-    lifted.put(`${name}:${q}`, x, y, {rot, scale}); lifted.put(`${name}:${(q + 1) % 4}`, x, y, {rot, scale, a: t.part});
   }
   /* A slab that has just come down: a breath of light at each end of its pipe. */
   function landings({tiles, cells, X, Y, cs, now, still}) {
