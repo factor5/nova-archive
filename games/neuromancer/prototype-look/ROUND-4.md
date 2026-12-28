@@ -2,10 +2,10 @@
 
 Throwaway, on `prototype/icebreaker-look` only. The plan is README 11.8 on `main` (decided 2026-12-28): Network, then Station. What holds in every theme is README 11.3.
 
-**Status:** Network is built and waits for the author's verdict. Station is not started.
+**Status:** Network is built and approved, with the Spectrum line. Station is next, not started.
 
 ## Network as built (2026-12-28)
-**The author's verdict:** (open)
+**The author's verdict (2026-12-28):** "approved, go with Spectrum". No corrections were asked for, and nothing was said about the agent's other choices below one by one (the name "Network", "BACKBONE" on the case, the clock, the keys), nor about smoothness on the phone. Turquoise and Gold stay in the switch here only; the build takes Spectrum alone.
 
 - **Files:** `theme-network.js`, `theme-network.css`, the id in `build.mjs` (first in the switch, as it is to be the default). `engine.js` and `page2.src.html` got one more row in the switch, for a theme that has `lines`: the choice of the line's colour (`?line=spectrum|turquoise|gold`). The other themes are unchanged.
 - **Tiles:** wafers of circuits with cut corners, in two kinds: a processor's floor plan that shimmers in several colours, or fine tracks over a field of contacts.
@@ -23,4 +23,13 @@ Throwaway, on `prototype/icebreaker-look` only. The plan is README 11.8 on `main
 - **For the build in Phaser:** the fibres' colours are one gradient laid over the whole grid, and the packets are cut from the line by its true length (`along`); both need another way there (colour by point, `evenly` in `line.js`).
 
 ## Next: Station
+**Task:** `theme-station.js` and `theme-station.css` (id `station`), added to the ids in `build.mjs`, last in the order. Then screenshots and the page to the author, the verdict into this file, commit, push. After that the verdicts on both themes go into README 11.8 in one docs pull request.
+
+**Open, to propose and let the author judge:** the line's colour, how a tile turns, locked ICE, black ICE, the entry point, the core, the name and the words on the case. The tiles are modules of the station that turn to connect.
+
+**Taken by the other themes:**
+- Lines: blue-white arc, magenta, amber, yellow-green, orange, white-blue, crimson, poison green, and now several cool colours at once.
+- Locked ICE: clamp, block, cage, bone shells, gel sheath, corner crystals, capsule, dead fungus, cipher rings.
+- Black ICE: saw, spiked eye, pyramid, eye behind claws, dead cell, pump, hunter cell, toadstool, hole of fungus, block of cubes.
+
 Start with "start the Station prototype, README section 11.8". Read this file, `engine.js` and `theme-network.js` (the newest pattern).
