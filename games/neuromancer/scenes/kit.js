@@ -4,6 +4,7 @@
    them with yield*. Nothing touches the page before it is called, so Node can import the maths.
    A picture is {c: canvas, w, h}, w and h in cells. Lengths are in cells; x right, y down, height towards the eye. */
 export const TAU = Math.PI * 2;
+export const frac = v => (v % 1 + 1) % 1;   // the part after the point, also below 0
 export const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -46,6 +47,9 @@ export const canvasOf = (w, h) => {
   c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h));
   return c;
 };
+/* For a map's point: its colour, how metallic and how rough. */
+export const col = (o, r, g, b, metal, rough) => { o.r = r; o.g = g; o.b = b; o.m = metal; o.ro = rough; };
+
 const POINTS = 6000;   // how many points are worked out before a generator yields
 const rows = W => Math.max(1, Math.round(POINTS / W));
 
@@ -151,6 +155,8 @@ export function* shade(m, env, {q = 0, sun = .92, amb = .2, flat = false} = {}) 
   }
   return pic.done();
 }
+/* A map's picture under the same light for each quarter turn: `name:0` to `name:3`. */
+export function* quarters(pics, name, m, env) { for (let q = 0; q < 4; q++) pics[`${name}:${q}`] = yield* shade(m, env, {q}); }
 
 /* The same surface lit only by its own wire (or by a point, `at`), to be added on top as the light arrives. up: how high the light
    sits; reach: how far it carries; hot: the colour of the glowing wire itself, wide to each side. */

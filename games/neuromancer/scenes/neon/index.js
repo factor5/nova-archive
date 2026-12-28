@@ -4,7 +4,7 @@
    bytes, lengths of parts are cells (cs pixels each).
    What a theme is: scenes/board.js. */
 import {TAU, clamp, hash, lerp, makeMap, noise, paint, sdBox, shade, sstep, wash} from '../kit.js';
-import {hot} from '../brush.js';
+import {facing, hot, putTurned} from '../brush.js';
 import {pack, packParts, single} from '../studio.js';
 import {along, liveRuns, outsOf} from '../line.js';
 import {LOOK} from '../../tuning.js';
@@ -62,13 +62,7 @@ function scene(brush) {
   let grid = null, struck = [], eyes = [], watched = {cell: -1, at: -99};   // what is remembered of this grid: see begin()
 
   /* A module at rest or on its way round. The light stays put while it turns, so two pictures lit for either end are mixed. */
-  const eased = u => (u < .5 ? 2 * u * u : 1 - (2 - 2 * u) ** 2 / 2) + .035 * Math.sin(clamp((u - .6) / .4) * Math.PI);   // a little too far, and back
-  const facing = t => (t.rot % 4 + (t.part ? eased(t.part) : 0)) * quarter;
-  function module(layer, t, x, y, {scale = 1, name = 'module:' + look(t)} = {}) {
-    const q = t.rot % 4, rot = facing(t);
-    layer.put(`${name}:${q}`, x, y, {rot, scale});
-    if (t.part) layer.put(`${name}:${(q + 1) % 4}`, x, y, {rot, scale, a: eased(t.part)});
-  }
+  const module = (layer, t, x, y, scale) => putTurned(layer, 'module:' + look(t), t, x, y, scale);
   /* The gold sleeve that closes round two glass ends. */
   function sleeve(layer, l, x0, y0, cs) {
     const u = sstep(0, 1, l.shut);
@@ -221,7 +215,7 @@ function scene(brush) {
   }
   /* The metal in front of the light: collars and sleeves. */
   function fittings({tiles, links, X, Y, x0, y0, cs}, dying) {
-    tiles.forEach((t, i) => { if (t.lit > 0 && t.kind && !t.busy) module(metal, t, X(i), Y(i), {name: 'collar:' + t.kind}); });
+    tiles.forEach((t, i) => { if (t.lit > 0 && t.kind && !t.busy) putTurned(metal, 'collar:' + t.kind, t, X(i), Y(i)); });
     const share = i => i < 0 ? 1 : tiles[i].lit;
     for (const l of links) {
       const a = Math.min(share(l.a), share(l.b)) * l.shut;
@@ -320,7 +314,7 @@ function scene(brush) {
       const t = tiles[i], x = X(i), h = high(t), y = Y(i) - cs * .15 * h, scale = 1 + .12 * h, rot = facing(t);
       air.put('shadow', x, Y(i) + cs * .1 * h, {a: .3 + .3 * h});
       for (let k = 0; k < 7; k++) air.put(k ? 'side' : 'sideLit', x, y + cs * .085 * h * (1 - k / 7), {rot, scale});
-      module(air, t, x, y, {scale});
+      module(air, t, x, y, scale);
     }
   }
 }
