@@ -91,7 +91,7 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Cores" via `scor
 **Icebreakers:** a few charges per run (4.2), shown in the canvas. Each type is easy to cut if it plays badly.
 
 ### 4.6 World and art
-- Laid out in CSS pixels, not in the other games' 360-unit world: nothing moves on its own, so the layout is worked out from the play area's size, with cells of at most 76 px, and the grid stays centred and scaled when the phone turns (corrected 2026-12-26: this line used to give the 360-unit rule, which the game never followed).
+- Laid out in CSS pixels, not in the other games' 360-unit world: nothing moves on its own, so the layout is worked out from the play area's size, with cells of at most 76 px, and the grid stays centred and scaled when the phone turns (corrected 2026-12-26: this line used to give the 360-unit rule, which the game never followed). The case round the grid counts too: all of it shows between the HUD and the lower edge, so on a phone on its side the cells are a little smaller (2026-12-28).
 - The look is a theme's (section 11), for now Foundry's: steel plates with copper lines, a blue-white arc along the live line, a red-lit saw for black ICE, a striped clamp with frost on a locked tile. Types are told apart by shape and motion as well as colour.
 - With reduced motion the background and the effects stand still.
 
@@ -142,7 +142,8 @@ Those first values sat at the short end of the 2 to 5 minute target, and the fir
 | — | "It's good now" (2026-11-29) | Passed the success test; status `released` | this PR |
 | — | "It doesn't sit well on landscape mode. Better make it look one and the same like in the portrait mode" (2026-12-20, all games, after the new Settings panel) | Every panel (start, pause, game over, Settings) looks the same on a phone on its side as upright: Settings panes stacked with Done at the bottom, buttons in a column; a panel too tall scrolls; the ornament above a panel now shows on its side too (`../README.md` 4.8) | this PR |
 | — | (Phaser port, 2026-12-26) | Moved from KAPLAY to Phaser 4 in three layers: same rules, tuning, text, sounds and look; a hold the phone interrupts now cancels silently (10.4); the author plays it next | Icebreaker Phaser build PR |
-| — | "Just awesome now" (Foundry at the prototypes, 2026-12-27) | The new look, step 1 (11.6): the shared base and Foundry in place of the black, cyan and magenta look; a turn takes 625 ms, the core waits for the light, the game-over screen for the black ICE's strike. The build's own choices to confirm are in 11.7; the author plays it next | Icebreaker Foundry build PR |
+| — | "Just awesome now" (Foundry at the prototypes, 2026-12-27) | The new look, step 1 (11.6): the shared base and Foundry in place of the black, cyan and magenta look; a turn takes 625 ms, the core waits for the light, the game-over screen for the black ICE's strike. The build's own choices to confirm are in 11.7; the author plays it next | #275 |
+| — | "It plays well on the phone"; "in landscape mode the board is cut out from above and below" (Foundry in the game, 2026-12-28) | On a phone on its side the whole case fits between the HUD and the lower edge, so the cells are about a tenth smaller there; upright nothing changes | Icebreaker landscape PR |
 
 ## 8. Game-specific tests
 In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, project `game-neuromancer`). The shared shell is covered by `tests/features/13-games.feature`, which drives this game as its beta example. No tests for tuning values.
