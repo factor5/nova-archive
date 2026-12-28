@@ -170,3 +170,4 @@ Feature: Icebreaker (Neuromancer)
     Examples:
       | theme |
       | neon  |
+      | glass |

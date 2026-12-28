@@ -50,13 +50,14 @@ export function boardScene(Phaser, {key, theme, dpr, size, layout, get, motion, 
 
   function viewOf() {
     const s = get(), T = S.tuningOf(s), {w, h} = size(), {x0, y0, cs} = layout(), {n, cells, r0, r1, number} = s.grid, left = S.seconds(s.clock);
+    const step = Math.min(number, LOOK.depthGrids) - 1, deepening = number > LOOK.depthGrids || reducedMotion ? 1 : Math.min(1, motion.sinceStart / LOOK.depthSeconds);
     return {
       W: w, H: h, D: dpr(), n, x0, y0, cs, cx: w / 2,
       X: i => x0 + (i % n + .5) * cs, Y: i => y0 + (Math.floor(i / n) + .5) * cs,   // a tile's middle
       now: motion.now, still: reducedMotion,
       cells, tiles: motion.tiles, links: motion.links, light: motion.light,         // cells: the rules' tiles, for their locks
       entry: {y: y0 + (r0 + .5) * cs}, core: {y: y0 + (r1 + .5) * cs, lit: motion.core},
-      deepening: number > LOOK.depthGrids || reducedMotion ? 1 : Math.min(1, motion.sinceStart / LOOK.depthSeconds),   // this grid's step into the violet, 0 to 1
+      deepening, depth: Math.max(0, step - 1 + deepening) / (LOOK.depthGrids - 1),   // this grid's step into the violet, 0 to 1, and how deep the run is by now, 0 to 1
       sinceCrack: motion.sinceCrack, sinceArmed: motion.sinceArmed, sinceStrike: motion.sinceStrike,
       armed: 1 - S.seconds(s.arming) / T.blackArm,                                  // black ICE, 0 to 1
       held: i => s.held && s.held.cell === i ? Math.min(1, S.seconds(s.held.ticks) / T.holdBreak) : 0,

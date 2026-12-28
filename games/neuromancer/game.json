@@ -17,7 +17,8 @@
       "row": "custom",
       "options": [
         ["foundry", "Foundry"],
-        ["neon", "Neon city"]
+        ["neon", "Neon city"],
+        ["glass", "Black glass"]
       ],
       "default": "foundry"
     }
