@@ -582,12 +582,12 @@ The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked 
 - **The Theme row's strip** for Station: deep blue, pale grey, brass and warm white.
 - **The main buttons are warm white,** like the live line; the low clock turns orange, as in the prototype.
 - **The cars of light have soft round ends** and are a little longer for it.
-- **The two halves of a docking collar slide together and meet** in the middle; in the prototype they only came up in place.
-- **The disc of the black hole, the beam and the light in the corridor change speed evenly** as black ICE arms or a grid cracks, and the hole calms down smoothly once it is armed.
+- **The black hole follows its arming smoothly** and calms down smoothly once it is armed.
 - **Plates of ice let go sink back;** in the prototype they dropped at once.
-- **The bridge's beam sweeps past the case** when the core cracks, as Network's orbits and Black glass's beams do; in the prototype it stopped at the case's edge.
+- **The bridge's beam grows out within a fifth of a second and sweeps past the case** when the core cracks, as Network's orbits and Black glass's beams do; in the prototype it was there at once and stopped at the case's edge.
 - **How far a hold has come shows as a ring of drops,** as in the other themes, not as a drawn arc.
 - **A module keeps its tone under the light over the case as it lifts.**
+- **The blinking lamps of the ships fade out** instead of switching off.
 - **The berths overlap a little,** so no thin dark gap shows between two; the prototype had some.
 - **The name at the top is set closer on narrow phones.** At 360 px it is still cut short during play.
 

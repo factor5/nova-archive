@@ -35,7 +35,7 @@ The maths is the same, so shapes and materials (`(x, y, o) => …`) can be copie
 
 | Prototype | Here |
 |---|---|
-| `hash`, `noise`, `sdBox`, `sdSeg`, `sdHex`, `wireD`, `rise`, `sstep`, `lerp`, `clamp`, `stencil` | the same names in `kit.js` |
+| `hash`, `noise`, `sdBox`, `sdSeg`, `sdHex`, `wireD`, `rise`, `sstep`, `lerp`, `clamp`, `stencil` | the same names in `kit.js`; `fbm` is `cloud` there |
 | `makeMap`, `shade`, `lamplight`, `paint`, `blurred` | the same, but generators: call them with `yield*` |
 | `for q … shade(m, env, {q})` | `quarters(pics, name, m, env)`, drawn with `putTurned` |
 | `this.pic.x` made in `*bake` | `pics.x` in one of the generators in `PARTS`; short ones, so the loading bar moves |

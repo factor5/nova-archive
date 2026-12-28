@@ -11,7 +11,7 @@ import {evenly, outsOf} from '../line.js';
 import {LOOK} from '../../tuning.js';
 import {BEND, FONT, GAS, ICE, LAMP, LINE, PARTS, PLATES, RED, RES, SKY, UNDER, WARM, WHITE, WINDOW, caseOf, env, gaugeOf, signOf} from './parts.js';
 import {deepened, skyOf, skyPictures, steady, turnedBy} from './planet.js';
-import {GAP, HALF_GAP, HIGH, WIDE, fromGap, spot, starbasePictures} from './starbase.js';
+import {GAP, HALF_GAP, HIGH, WIDE, fromGap, seenAt, starbasePictures} from './starbase.js';
 
 const SIGN = 'HIGH ORBIT';                               // the words on the case (README 11.5)
 const ORANGE = [255, 126, 60], NO_BREAKER = [235, 240, 245], MINT = [120, 255, 210], EMBER = [255, 130, 80];
@@ -21,6 +21,7 @@ const QUARTER = TAU / 4;
 const SHADE = [[0, 'rgba(255,226,190,.1)'], [.4, 'rgba(120,150,255,.02)'], [.65, 'rgba(0,4,30,.08)'], [1, 'rgba(0,4,34,.38)']];   // sunlight over the case; its far corner lies in the planet's shade
 const CARS = .8, CAR = .32;                              // from one car of light to the next, and how long it is, in tiles
 const OPEN = {I: [-1, 1], L: [-1, 0], T: [-1, 0, 1]};    // the ends of each kind's corridor, in quarter turns from the right
+const MOST_BASE = 700;                                   // points a unit of the far station, at most: its picture has to fit a sheet
 const LIGHTS = 72;                                       // lamps round the far station's ring
 
 /* ---- sheets: what depends on the screen and the grid; a key names everything its sheet depends on ---- */
@@ -42,14 +43,15 @@ const sheets = ({W, H, D, n, cs, step}) => {
       const w = (W - 12) / GAUGE, h = 52 / GAUGE, res = GAUGE * D;
       return single('gauge', (yield* shade(yield* makeMap(res, w, h, gaugeOf(w, h, res), {dirt: .2}), env)).c, res);
     }},
-    {key: ['station base', size, D].join(), make: function* (pics) {
-      const {night} = yield* sky(pics), [base, windows] = yield* starbasePictures(skyOf(W, H).base.u * D);
-      return yield* pack([{name: 'base', pic: base, u: Infinity}, {name: 'windows', pic: windows, u: Infinity}, whole('night', night)]);
+    {key: ['station base', size, D].join(), make: function* () {
+      const [base, windows] = yield* starbasePictures(Math.min(MOST_BASE, skyOf(W, H).base.u * D));
+      return yield* pack([{name: 'base', pic: base, u: Infinity}, {name: 'windows', pic: windows, u: Infinity}]);
     }},
-    ...['', 'Before'].map((name, before) => ({key: ['station sky', size, step, name].join(), make: function* (pics) {   // this grid's step into the violet, and the one before
-      const {sky: s, ground, air} = deepened(yield* sky(pics), Math.max(0, step - before) / (LOOK.depthGrids - 1));
-      return yield* pack([whole('sky' + name, s), whole('ground' + name, ground), whole('air' + name, air)]);
-    }})),
+    {key: ['station night', size].join(), make: function* (pics) { return yield* pack([whole('night', (yield* sky(pics)).night)]); }},
+    // this grid's step into the violet and the one before, each picture on a sheet of its own, as they are large
+    ...['sky', 'ground', 'air'].flatMap(what => ['', 'Before'].map((when, before) => ({key: ['station', what + when, size, step].join(), make: function* (pics) {
+      return yield* pack([whole(what + when, deepened[what](yield* sky(pics), Math.max(0, step - before) / (LOOK.depthGrids - 1)))]);
+    }}))),
   ];
 };
 function signOn({c, w, h}, n, res) {
@@ -61,7 +63,7 @@ function signOn({c, w, h}, n, res) {
 
 /* ---- what is drawn when ---- */
 const across = side => side < 4 ? side * 4 : side / 4;   // the side opposite this one
-const deckOf = t => t.kind + (t.look < .42 ? ':cells' : ':quarters');
+const deckName = t => t.kind + (t.look < .42 ? ':cells' : ':quarters');
 const smooth = u => sstep(0, 1, u);
 
 function scene(brush) {
@@ -74,7 +76,7 @@ function scene(brush) {
   let grid = null, woke = [], landed = [], holds = [];   // of this grid: when each module's light arrived, when it last docked, and how far its ice is lifted
 
   function begin({tiles, now}) { grid = tiles; woke = tiles.map(() => now - 9); landed = tiles.map(() => now - 9); holds = tiles.map(() => 0); }
-  const still0 = t => t.rot % 4 * QUARTER;   // how far a module at rest is turned
+  const facingOf = t => t.rot % 4 * QUARTER;   // how far a module at rest is turned
 
   /* A docking collar in two halves: each slides out of its own module, and they meet in the middle. */
   function collar(layer, l, {x0, y0, cs}, on = 1) {
@@ -102,12 +104,12 @@ function scene(brush) {
 
       const {x: bx, y: mid, u} = S.base, by = mid + (still ? 0 : 1.6 * Math.sin(t * .23)), w = WIDE * u, h = HIGH * u;
       over('base', bx, by, w, h); over('windows', bx, by, w, h, {a: .8 + .2 * on, add: true}); over('windows', bx, by, w, h, {a: .7 * on, add: true});
-      const lamp = (x, y, z, r, col, a) => { const p = spot(x, y, z); glow(bx + p[0] * u, by + p[1] * u, r, col, a); }, blink = (every, late) => still ? .7 : Math.exp(-frac((t + late) / every) * every * 5);
+      const lamp = (x, y, z, r, col, a) => { const p = seenAt(x, y, z); glow(bx + p[0] * u, by + p[1] * u, r, col, a); }, blink = (every, late) => still ? .7 : Math.exp(-frac((t + late) / every) * every * 5);
       lamp(0, 1.02, 0, 9, [235, 245, 255], blink(1.9, 0)); lamp(0, -.74, 0, 7, SKY, blink(1.9, .9));
       for (const side of [-1, 1]) lamp(1.3 * side, -.6, 0, 6, SKY, blink(2.6, side));
       const lead = still ? 1 : t * .22;
       for (let k = 0; k < LIGHTS; k++) {   // round the ring, and at the crack over the open quarter too
-        const a = k / LIGHTS * TAU, p = spot(1.075 * Math.cos(a), .085, 1.075 * Math.sin(a)), f = frac((a - lead) / TAU * 3);
+        const a = k / LIGHTS * TAU, p = seenAt(1.075 * Math.cos(a), .085, 1.075 * Math.sin(a)), f = frac((a - lead) / TAU * 3);
         if (p[2] < -.1) continue;
         const built = fromGap(a) >= HALF_GAP;
         if (built) glow(bx + p[0] * u, by + p[1] * u, 2.4 + 2 * on, SKY, (.12 + .7 * f ** 5) * (1 - blaze));
@@ -133,7 +135,7 @@ function scene(brush) {
       tiles.forEach((t, i) => {
         if (t.busy) return;
         if (!t.kind) { rest.put('well', X(i), Y(i)); return; }
-        putTurned(rest, 'deck:' + deckOf(t), t, X(i), Y(i)); putTurned(rest, 'tube:' + t.kind, t, X(i), Y(i));
+        putTurned(rest, 'deck:' + deckName(t), t, X(i), Y(i)); putTurned(rest, 'tube:' + t.kind, t, X(i), Y(i));
       });
       for (const l of links) collar(rest, l, v);
       rest.put('shuttle', x0 - ENDS * cs, entry.y); rest.put('bridge', x0 + (n + ENDS) * cs, core.y);
@@ -216,7 +218,7 @@ function scene(brush) {
   function modules({tiles, X, Y, now, still}, dying, surge) {
     tiles.forEach((t, i) => {
       if (!t.kind || t.busy) return;
-      const x = X(i), y = Y(i), rot = still0(t), deck = deckOf(t), a = t.lit * dying, since = (now - landed[i]) / .6;
+      const x = X(i), y = Y(i), rot = facingOf(t), deck = deckName(t), a = t.lit * dying, since = (now - landed[i]) / .6;
       const flash = still ? 0 : Math.exp(-(now - woke[i]) * 3.5), idle = t.look >= .42 ? .18 + .16 * hash(i, 4, 97) : still ? .1 : .3 * Math.max(0, Math.sin(now * .5 + x * .012 + y * .02)) ** 8;
       const wake = a => lit.put('wake:' + deck, x, y, {rot, a, add: true});
       lit.put('lamp:' + deck, x, y, {rot, a: a * (.4 + .3 * flash + .15 * surge), add: true, col: LAMP}); lit.put('spill:' + t.kind, x, y, {rot, a: a * (.34 + .14 * surge), add: true, col: LAMP});
@@ -252,10 +254,10 @@ function scene(brush) {
     cars.draw(bright, .1 * cs, LINE[2], .6 * dying, true, 'car'); cars.draw(bright, .065 * cs, WHITE, dying, true, 'car');
     tiles.forEach((t, i) => {
       if (!t.lit || !t.kind || t.busy) return;
-      metal.put(`ribs:${t.kind}:${t.rot % 4}`, X(i), Y(i), {rot: still0(t), a: Math.min(1, t.lit * 3)});
+      metal.put(`ribs:${t.kind}:${t.rot % 4}`, X(i), Y(i), {rot: facingOf(t), a: Math.min(1, t.lit * 3)});
       if (t.kind === 'T') { metal.glow(X(i), Y(i), cs * .2, LINE[0], .8 * t.lit * dying); metal.glow(X(i), Y(i), cs * .1, LINE[2], .8 * t.lit * dying); }
     });
-    for (const [runs, w, c, a] of [[all, .35, 0, .06], [all, .2, 0, .08], [all, .155, 0, .24], [all, .1, 0, .1]]) aura.draw(runs, w * cs, LINE[c], a * dying * (1 + .4 * surge));
+    for (const [runs, w, c, a] of [[all, .35 * (1 + .4 * surge), 0, .06 * (1 + surge)], [all, .2, 0, .08], [all, .155, 0, .24], [all, .1, 0, .1]]) aura.draw(runs, w * cs, LINE[c], a * dying * (1 + .4 * surge));
     aura.draw(bright, .2 * cs, LINE[1], .3 * dying * (1 + .4 * surge), true, 'car');
     const share = i => i === -1 ? 1 : i === -2 ? core.lit : tiles[i].lit;
     for (const l of links) {
@@ -278,7 +280,7 @@ function scene(brush) {
   /* The bridge: three rings of windows under a dome. The line lights them one by one, and a lighthouse beam goes round; as the core cracks it
      sweeps over everything. */
   function bridge({x0, y0, n, cs, now, still, core, sinceCrack}, dying, surge) {
-    const x = x0 + (n + ENDS) * cs, y = core.y, on = core.lit * dying, wide = Math.sin(surge * Math.PI / 2);
+    const x = x0 + (n + ENDS) * cs, y = core.y, on = core.lit * dying, wide = Math.sin(surge * Math.PI / 2) * sstep(0, .2, sinceCrack);
     ends.put('bridgeLit', x, y, {a: .9 * on, add: true, col: LAMP});
     for (let k = 0; k < 3; k++) {
       const u = clamp(on * 3 - k);
@@ -326,7 +328,7 @@ function scene(brush) {
       if (cells[i].lock) {
         const form = still ? 1 : clamp((now - t.lockAt) / .5);
         draw(0, 1, holds[i], form);
-        if (t.kind) ice.put(`tube:${t.kind}:${t.rot % 4}`, x, y, {rot: still0(t), a: .3 * form * (1 - t.lit)});
+        if (t.kind) ice.put(`tube:${t.kind}:${t.rot % 4}`, x, y, {rot: facingOf(t), a: .3 * form * (1 - t.lit)});
         ice.glow(x, y, cs * .5, ICE, .4 * holds[i]);
       } else { draw(1 - (1 - since) ** 2, (1 - since) ** 1.3, 1, 1); ice.glow(x, y, cs * .7, ICE, .8 * (1 - since) ** 4); }
       if (h > 0) putHold(ice, x, y, cs, h, breakers.held ? ICE : NO_BREAKER);
@@ -337,7 +339,7 @@ function scene(brush) {
   function flights({tiles, X, Y, x0, y0, cs, n, now}) {
     tiles.forEach((t, i) => {
       if (!t.busy) return;
-      const x = X(i), y = Y(i), h = smooth(t.lift), rot = facing(t), high = y - .15 * h * cs, scale = 1 + .13 * h, deckY = y - .1275 * h * cs, name = deckOf(t);
+      const x = X(i), y = Y(i), h = smooth(t.lift), rot = facing(t), high = y - .15 * h * cs, scale = 1 + .13 * h, deckY = y - .1275 * h * cs, name = deckName(t);
       const dark = 1 - .28 * sstep(.75, 1.9, (x - x0 + y - y0) / (n * cs)), tone = [dark, dark, lerp(1, dark, .8)].map(v => 255 * v);   // the light over the case, as `wash` lays it over what rests
       const push = t.part <= 0 ? 0 : t.part < .5 ? sstep(0, .08, t.part) * sstep(.5, .3, t.part) : -sstep(.5, .62, t.part) * sstep(1, .86, t.part);   // one way, then the other
       air.glow(x, y, cs * .3, LAMP, .55 * t.lift);
@@ -379,7 +381,7 @@ function scene(brush) {
         air.put('edge', x, y, {a: (1 - u) ** 1.4, add: true, col: LAMP});
         for (let k = 0; k < 4; k++) { const a = (k + .5) * QUARTER, r = (.5 + .3 * (1 - (1 - u) ** 2)) * cs; air.put('puff', x + Math.cos(a) * r, y + Math.sin(a) * r, {cell: cs * .62, rot: a + i, scale: .5 + u, a: .5 * (1 - u) ** 1.5, add: true}); }
       }
-      if (w > 0 && w < 1 && !cells[i].lock) { const a = Math.sin(w * Math.PI); air.put('wake:' + deckOf(t), x, y, {rot: still0(t), a, add: true}); air.put('edge', x, y, {a: .55 * a, add: true, col: LAMP}); }
+      if (w > 0 && w < 1 && !cells[i].lock) { const a = Math.sin(w * Math.PI); air.put('wake:' + deckName(t), x, y, {rot: facingOf(t), a, add: true}); air.put('edge', x, y, {a: .55 * a, add: true, col: LAMP}); }
     });
   }
 }
