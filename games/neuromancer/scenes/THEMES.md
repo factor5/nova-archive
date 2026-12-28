@@ -8,7 +8,7 @@ For whoever builds the next Icebreaker theme. With this file, the starter and th
 3. The starter, `../tests/theme-starter/`: `index.js`, `parts.js`, `wall.js`.
 4. From the branch `prototype/icebreaker-look`, folder `games/neuromancer/prototype-look/`: `theme-<id>.js`, `theme-<id>.css`, and only the theme's own sections in `ROUND-2.md` or `ROUND-3.md` (`grep -n '^## '` finds them; the lines "Learned" and the author's verdict matter most).
 
-Look up a helper with `grep -n '^export' scenes/kit.js scenes/brush.js scenes/line.js`; read its body only if the name and comment are not enough. Open another theme only for one named thing: a line that is liquid (`biomech`), a turn drawn as a morph from baked shapes (`synapse`), something that sinks and fades, or light that ripples over the background (`coolant`).
+Look up a helper with `grep -n '^export' scenes/kit.js scenes/brush.js scenes/line.js`; read its body only if the name and comment are not enough. Open another theme only for one named thing: a line that is liquid (`biomech`), a turn drawn as a morph from baked shapes (`synapse`), something that sinks and fades, light that ripples over the background (`coolant`), or neighbours that react to a turn (`plague`).
 
 ## 2. Start from the starter
 It is a whole, playable theme in plain grey. From `games/neuromancer/`, for a theme with the id `plague`:
@@ -44,6 +44,7 @@ The maths is the same, so shapes and materials (`(x, y, o) => …`) can be copie
 | `glow(g, x, y, r, c, a, ry)` | `layer.glow(x, y, r, c, a, ry)`, always added light |
 | `sizedTo` | not needed: `packParts` makes each picture at its size on the screen, `sizes` names the exceptions |
 | strokes along `liveRuns(v)` | `brush.strips(depth).draw(liveRuns(light, v, BEND), width, colour, alpha)` |
+| `way`, a point on the line in even steps | `evenly` in `line.js` |
 | the order of the calls | the layers' depths |
 | `ctx.filter`, clips, gradients drawn each frame | no such thing: bake a picture and stretch, tint or fade it |
 | `still(g, v)`, `live`, `ground`, `hud` | `rest(v)`, `live(v, dt)`, `ground(v)`, `hud(v)` |

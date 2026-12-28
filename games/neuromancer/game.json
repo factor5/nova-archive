@@ -21,7 +21,8 @@
         ["glass", "Black glass"],
         ["biomech", "Biomech"],
         ["synapse", "Synapse"],
-        ["coolant", "Coolant"]
+        ["coolant", "Coolant"],
+        ["plague", "Plague"]
       ],
       "default": "foundry"
     }
