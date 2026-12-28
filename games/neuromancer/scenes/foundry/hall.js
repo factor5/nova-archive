@@ -1,6 +1,6 @@
 /* Foundry's background: a machine hall running away into the haze, with tube lamps, pipes, cranes and robot arms. It is marched in 3D
    once for each shape of play area, small, as it is out of focus. Lengths here are metres: x right, y up, z into the hall. */
-import {canvasOf, clamp, hash, noise, sstep, toByte} from '../kit.js';
+import {canvasOf, clamp, defocus, hash, noise, sstep, toByte} from '../kit.js';
 
 /* ---- the hall as distances: to the nearest surface, and which one that is ---- */
 const FLOOR = 1, WALL = 2, STEEL = 3, PIPE = 4, RED_PIPE = 5, YELLOW = 6;
@@ -83,11 +83,7 @@ export function* hall(W, H) {
     if (j % 2) yield;
   }
   x.putImageData(im, 0, 0);
-  // out of focus: the mean of a small ring of shifted copies
-  const soft = canvasOf(w * 2, h * 2), g = soft.getContext('2d');
-  g.imageSmoothingQuality = 'high';
-  for (let k = 0; k < 13; k++) { const a = k * 2.4, d = 1.75 * Math.sqrt(k / 12); g.globalAlpha = 1 / (k + 1); g.drawImage(c, Math.cos(a) * d - 2, Math.sin(a) * d - 2, w * 2 + 4, h * 2 + 4); }
-  return soft;
+  return defocus(c, 13, 1.75);
 }
 
 /* The hall in the colour of how deep the run is, 0 to 1: cold blue at first, then violet. */

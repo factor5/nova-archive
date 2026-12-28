@@ -436,6 +436,8 @@ A new theme is a folder like `foundry/` with its turn in `tuning.js` (`LOOK.turn
 - **The tendons' ends fade out;** in the prototype they were cut off square and showed over the next plates.
 - **The heart's beat and the pulses it sends speed up evenly** as a grid cracks; the prototype worked them out from the time, the fault fixed in Neon city after step 3.
 - **The low clock turns orange,** as in the prototype.
+- **The light over the case also falls on plates that breathe,** and its dark end on plates that turn; the prototype shaded only plates at rest, so a plate changed tone as it lifted.
+- **The name at the top is set closer on narrow phones,** as in Black glass.
 
 **Biomech compared with the prototype,** side by side on the same screen size: the plates, the ICE, the case and the hall come from the same code and look the same. The moving parts are rewritten for Phaser and close but not identical.
 
