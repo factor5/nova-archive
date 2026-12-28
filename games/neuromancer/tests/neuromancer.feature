@@ -121,7 +121,7 @@ Feature: Icebreaker (Neuromancer)
     Given I am playing "Icebreaker" from the Neuromancer book page
     When I tap the game button "Pause"
     And I tap the game button "Settings"
-    Then the settings offer only "Sound, Vibration, Difficulty"
+    Then the settings offer only "Sound, Vibration, Difficulty, Theme"
     And the setting "Difficulty" is "Normal"
     And the game panel fits without scrolling
     When I set "Difficulty" to "Hard"
@@ -131,3 +131,42 @@ Feature: Icebreaker (Neuromancer)
     When I tap the game button "Pause"
     And I tap the game button "Restart"
     Then the game runs on "hard"
+
+  @GM-163 @mobile
+  Scenario: Foundry is the default theme; another one is kept and starts with the next run
+    Given I am playing "Icebreaker" from the Neuromancer book page
+    Then the game wears the theme "foundry"
+    When I tap the game button "Pause"
+    And I tap the game button "Settings"
+    Then the setting "Theme" is "Foundry"
+    When I set "Theme" to "Neon city"
+    And I tap the game button "Done"
+    And I tap the game button "Resume"
+    Then the game wears the theme "foundry"
+    When I tap the game button "Pause"
+    And I tap the game button "Restart"
+    Then the game wears the theme "neon"
+    When I tap the game button "Pause"
+    And I tap the game button "Settings"
+    Then the setting "Theme" is "Neon city"
+    And the game panel fits without scrolling
+    And my Icebreaker theme is saved as "neon"
+
+  @GM-164
+  Scenario Outline: Every other theme plays through locked and black ICE to its end without errors
+    Given motion is allowed
+    And my Icebreaker theme is "<theme>"
+    And I am playing "Icebreaker" very fast with seed 21 from the Neuromancer book page
+    Then the game wears the theme "<theme>"
+    When I solve grids until grid 3
+    And I press and hold a locked tile
+    And I solve grids until grid 5
+    And black ICE has gone live
+    And I turn tiles so that the live line touches the black ICE
+    Then the game over screen waits until the black ICE has struck
+    And the run ends with the heading "Burned by black ICE" and a tip
+    And the browser console shows no errors or unhandled rejections
+
+    Examples:
+      | theme |
+      | neon  |

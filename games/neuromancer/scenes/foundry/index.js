@@ -2,9 +2,9 @@
    hall behind. The pictures are made in parts.js and hall.js; this file says which sheets they make (sheets) and what is drawn when
    (scene). Colours are bytes, lengths of parts are cells (cs pixels each).
    What a theme is: scenes/board.js. */
-import {TAU, canvasOf, clamp, hash, lerp, makeMap, noise, paint, sdBox, shade, sstep, stencil} from '../kit.js';
-import {BRUSH_PICTURES, hot} from '../brush.js';
-import {pack, single} from '../studio.js';
+import {TAU, clamp, hash, lerp, makeMap, noise, paint, sdBox, shade, sstep, stencil, wash} from '../kit.js';
+import {hot} from '../brush.js';
+import {pack, packParts, single} from '../studio.js';
 import {liveRuns} from '../line.js';
 import {LOOK} from '../../tuning.js';
 import {ARC, BEND, FONT, PARTS, RES, WHITE, caseOf, env, gaugeOf} from './parts.js';
@@ -14,21 +14,19 @@ const WARM = [255, 186, 104], RED = [255, 44, 40], ICE = [190, 225, 255];
 const GAUGE = 40;               // a unit of the gauge, in pixels
 const LAMP = 46;                // a cell the icebreakers' lamps are drawn for, in pixels
 const SIDE = .33;               // how far outside the grid the generator and the reactor sit
+const WASH = [[0, 'rgba(190,215,255,.13)'], [.35, 'rgba(120,140,170,0)'], [1, 'rgba(0,2,8,.36)']];   // the light over the case
 const CORNERS = [[1, 1], [-1, 1], [-1, -1], [1, -1]];
 
 /* ---- sheets: what depends on the screen and the grid ---- */
 const sheets = ({W, H, D, n, cs, step}) => {
   const res = Math.min(RES, cs * D);
   return [
-    {key: ['foundry tiles', res].join(), make: function* (pics) {
-      const own = new Set(BRUSH_PICTURES);
-      return yield* pack(Object.entries(pics).filter(([, p]) => p.c).map(([name, pic]) => ({name, pic, u: own.has(name) ? Infinity : name === 'hexagon' ? LAMP * D : res})));
-    }},
+    {key: ['foundry tiles', res].join(), make: pics => packParts(pics, res, {hexagon: LAMP * D})},
     {key: ['foundry case', n, res].join(), make: function* () {
       const signs = stencil(n, .4, x => { x.font = `700 .15px ${FONT}`; x.letterSpacing = '.03px'; x.fillText('DANGER  HIGH VOLTAGE', 0, 0); }, 120);
       const pic = yield* shade(yield* makeMap(res, n + 1.44, n + 1.06, caseOf(n, res, signs)), env);
       const shadow = yield* paint(12, n + 3, n + 3, (x, y) => [0, 0, 0, .8 * sstep(.62, -.35, sdBox(x, y, n / 2 + .5, n / 2 + .4, .3))]);
-      return yield* pack([{name: 'case', pic, u: res}, {name: 'wash', pic: wash(pic, n), u: res}, {name: 'caseShadow', pic: shadow, u: 12}]);
+      return yield* pack([{name: 'case', pic, u: res}, {name: 'wash', pic: wash(pic, n, n, [-n / 2, -n / 2 - 1], [0, n / 2 + 1], WASH), u: res}, {name: 'caseShadow', pic: shadow, u: 12}]);
     }},
     {key: ['foundry gauge', W, D].join(), make: function* () {
       const w = (W - 12) / GAUGE, h = 52 / GAUGE, res = GAUGE * D;
@@ -42,18 +40,6 @@ const sheets = ({W, H, D, n, cs, step}) => {
     }},
   ];
 };
-/* A large, slow change of light over the whole machine, so the tiles do not all shine alike: the case's outline, filled. */
-function wash(pic, n) {
-  const {c, w, h} = pic, o = canvasOf(c.width, c.height), g = o.getContext('2d'), u = c.width / w;
-  g.drawImage(c, 0, 0);
-  g.fillRect((w - n) / 2 * u - 2, (h - n) / 2 * u - 2, n * u + 4, n * u + 4);
-  g.globalCompositeOperation = 'source-in'; g.translate(o.width / 2, o.height / 2); g.scale(u, u);
-  const f = g.createLinearGradient(-n / 2, -n / 2 - 1, 0, n / 2 + 1);
-  f.addColorStop(0, 'rgba(190,215,255,.13)'); f.addColorStop(.35, 'rgba(120,140,170,0)'); f.addColorStop(1, 'rgba(0,2,8,.36)');
-  g.fillStyle = f; g.fillRect(-w / 2, -h / 2, w, h);
-  return {c: o, w, h};
-}
-
 /* ---- what is drawn when ---- */
 function scene(brush) {
   const ground = brush.layer(0), rest = brush.layer(10), lit = brush.layer(20), arc = brush.strips(30), ice = brush.layer(40), ring = brush.strips(45),
@@ -129,7 +115,7 @@ function scene(brush) {
     },
 
     /* The gauge: the poison as a lamp that burns down, the seconds, the grid's number and the icebreakers held. */
-    hud({W, H, now, still, cx, cs, n, x0, y0, clock, number, breakers, arming}) {
+    hud({W, now, still, cx, clock, number, breakers, arming}) {
       hud.begin();
       hud.put('gauge', cx, 32, {cell: GAUGE});
       const w = W - 20 - .84 * GAUGE, x = cx - w / 2, y = 32 - .37 * GAUGE, end = x + Math.max(4.1, w * clock.share - 4) + 4, col = clock.low ? [255, 70, 56] : [255, 178, 66];
@@ -144,10 +130,7 @@ function scene(brush) {
         if (on) { hud.glow(hx, row, 12, [150, 215, 255], .7); hud.glow(hx, row, 5, WHITE, .9); }
       }
       hud.end();
-      const under = y0 + (n + .5) * cs + 20, right = x0 + (n + .72) * cs;   // under the case, or beside it on a phone on its side
-      if (!arming) words.arming.hide();
-      else if (under < H - 8) words.arming.say(arming, cx, under, '#ff6a58');
-      else words.arming.say(arming, (right + W) / 2, H * .6, '#ff6a58');
+      if (arming) words.arming.say(arming.text, arming.x, arming.y, '#ff6a58'); else words.arming.hide();
     },
 
     /* The moments that throw sparks. */
@@ -245,4 +228,4 @@ function scene(brush) {
   }
 }
 
-export const foundry = {turn: LOOK.turn.foundry, parts: PARTS, sheets, scene};
+export const foundry = {strip: ['#3a454e', '#d6981f', '#c9682c', '#8fbcff'], turn: LOOK.turn.foundry, parts: PARTS, sheets, scene};

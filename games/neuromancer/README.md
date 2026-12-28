@@ -12,7 +12,8 @@ The third book game, and the last under the first cap of 3 (section 2 of [`../RE
 | Identity and text | `game.json` |
 | Glue | `game.js` (the simulation, the scenes, the input, the sounds and the engine; the grid's layout) |
 | Simulation | `sim/`: `index.js` (the rules), `grid.js` (generation, the live network, black ICE, creeping ICE), `rng.js` |
-| Drawing | `scenes/` (11.7): the shared base, `foundry/` (the theme), `card.js` (the HTML grid card), `loading.js` (the loading bar), `text.js` (every word not in `game.json`) |
+| Drawing | `scenes/` (11.7): the shared base, `foundry/` and `neon/` (the themes), `card.js` (the HTML grid card), `loading.js` (the loading bar), `text.js` (every word not in `game.json`) |
+| Settings | Difficulty (6.1), a text row; Theme (11.4), a custom row in `themerow.js` |
 | Input | `input.js` |
 | Tuning | `sim/tuning.js` (rule numbers), `tuning.js` (look and sound) |
 | Sound and vibration | `sounds.js` (section 9) |
@@ -92,20 +93,28 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Cores" via `scor
 
 ### 4.6 World and art
 - Laid out in CSS pixels, not in the other games' 360-unit world: nothing moves on its own, so the layout is worked out from the play area's size, with cells of at most 76 px, and the grid stays centred and scaled when the phone turns (corrected 2026-12-26: this line used to give the 360-unit rule, which the game never followed). The case round the grid counts too: all of it shows between the HUD and the lower edge, so on a phone on its side the cells are a little smaller (2026-12-28).
-- The look is a theme's (section 11), for now Foundry's: steel plates with copper lines, a blue-white arc along the live line, a red-lit saw for black ICE, a striped clamp with frost on a locked tile. Types are told apart by shape and motion as well as colour.
+- The look is a theme's (section 11), chosen in Settings. In Foundry, the default: steel plates with copper lines, a blue-white arc along the live line, a red-lit saw for black ICE, a striped clamp with frost on a locked tile. Types are told apart by shape and motion as well as colour.
 - With reduced motion the background and the effects stand still.
 
 ### 4.7 Left out on purpose (section 9.3 of the main spec)
 No hint helper (moment 2), no AI-merge ending (moment 5), no upgrades, no hand-made levels. They wait in [`IDEAS.md`](IDEAS.md), "Postponed".
 
 ## 5. Decorative frame
-`frame.css`, loaded only when the game opens. CSS only, in Foundry's colours and letters (11.5).
-- Palette: dark painted steel, amber, a black and yellow hazard stripe. Clearly different from the app's green-on-black Terminal theme.
+`frame.css`, loaded only when the game opens. CSS only, in the colours and letters of the run's theme (11.5): the glue calls `frame.set('look', id)`, and the styles go by `data-look`. Clearly different from the app's themes in every look.
+
+**Foundry**
+- Palette: dark painted steel, amber, a black and yellow hazard stripe.
 - Letters: narrow (Roboto Condensed, Arial Narrow or the phone's own condensed font).
 - Top bar: a steel beam with an amber title and a hazard stripe under it.
 - Play area: a steel frame with a round bolt on each corner.
 - Panels: a painted plate with a hazard stripe along its top; the main buttons amber, the others steel.
 - Loading bar and grid card: the same amber lamp as the clock's.
+
+**Neon city**
+- Palette: dark violet panels with thin cyan edges, a cyan to magenta line of light under the top bar and along the top of a panel.
+- Letters: a terminal's (the phone's own monospace font) for titles, buttons, numbers and the grid card.
+- Panels and buttons have two round corners and two sharp ones; the main buttons are cyan, the others violet.
+- Loading bar and grid card: cyan, as the clock's.
 
 ## 6. Tuning
 The values in this table go in `sim/tuning.js`, with Easy's and Hard's (6.1, `D`); look and sound values go in `tuning.js`. First guesses, checked by the author's playtests, not by tests.
@@ -163,6 +172,7 @@ The author asked for Easy, Normal and Hard "like for the Spice Run", so it is th
 | — | "Just awesome now" (Foundry at the prototypes, 2026-12-27) | The new look, step 1 (11.6): the shared base and Foundry in place of the black, cyan and magenta look; a turn takes 625 ms, the core waits for the light, the game-over screen for the black ICE's strike. The build's own choices to confirm are in 11.7; the author plays it next | #275 |
 | — | "It plays well on the phone"; "in landscape mode the board is cut out from above and below" (Foundry in the game, 2026-12-28) | On a phone on its side the whole case fits between the HUD and the lower edge, so the cells are about a tenth smaller there; upright nothing changes | Icebreaker landscape and difficulty PR |
 | — | "Add a difficulty selector: easy, normal, hard like for the spice run" (2026-12-28) | Difficulty in Settings: Easy and Hard change the clock and the ICE (6.1), Normal stays as it was; the author plays Easy and Hard next | Icebreaker landscape and difficulty PR |
+| — | Neon city approved at the prototypes (2026-12-27) | The new look, step 2 (11.6): Neon city, and the Theme row in Settings to choose it; Foundry stays the default and looks as before. The build's own choices to confirm are in 11.7; the author plays it next | Icebreaker Neon city PR |
 
 ## 8. Game-specific tests
 In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, project `game-neuromancer`). The shared shell is covered by `tests/features/13-games.feature`, which drives this game as its beta example. No tests for tuning values.
@@ -177,6 +187,8 @@ In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, proj
 - GM-160: starting before the theme's pictures are made shows a loading bar that grows while the clock stands still; then the bar goes and the clock runs. The test option `bakeMs` (milliseconds of work a frame, 0 for one step) keeps the pictures from being ready.
 - GM-161: with the line finished, the core does not crack, and the rules' half second does not start, before the light has reached it. It and GM-160 also check that the theme opens and plays without errors.
 - GM-162: Settings offers difficulty; one chosen while paused leaves the run alone and the next run plays on it.
+- GM-163: Foundry is the default theme; another one chosen while paused leaves the run alone, is kept on the device and is worn, picture and frame, by the next run. Settings still fits an upright phone.
+- GM-164: a theme other than the default plays through locked and black ICE to its strike without errors, with motion allowed. A new theme adds a row to its examples; Foundry has GM-38, GM-160 and GM-161.
 - GM-41 (manual): the playtest checklist on the phone.
 
 **Node** (`tests/sim/*.test.js`, `node --test`, run by `tools/check.sh`; states are made by the real simulation, then given small named changes; rule numbers are read from `sim/tuning.js`):
@@ -187,6 +199,7 @@ In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, proj
 - `input`: which finger holds a tile, and that lifting it releases while the phone taking it away cancels (10.4).
 - `motion`: after any quick taps every tile is drawn the way the rules have it; a new grid starts still; with reduced motion tiles stand right at once; the core waits for the light, and black ICE strikes once the tiles have landed and the light has reached it.
 - `studio`: preparing the next grid's pictures never drops those of the grid in play; the parts are made once.
+- `themes`: the Theme setting in `game.json` offers exactly the themes that exist, and each has its turn, its strip of colours and its pictures.
 - `invariants`: a scripted player over 20 seeds, on every difficulty; after every action the state is valid. Every event the simulation names happens.
 
 ## 9. Sound and vibration
@@ -240,7 +253,7 @@ The canvas's own pointer events with pointer capture, in CSS pixels; Phaser inpu
 ### 10.7 Tests
 - **Node tests** for the simulation, one file per rule area, logic only and no tuning values.
 - **GM-36 and GM-37 move to Node** with the same checks on the same number of grids, and their ids are retired (never reused): they only ever loaded `grid.js`. Done with the simulation (section 8).
-- **Every other scenario keeps its id and text;** only steps change, to the simulation's names. `__gameState()` is the simulation's state plus the glue's `layout` (and since the themes `look`: whether the pictures are ready, the light has arrived and the black ICE has struck).
+- **Every other scenario keeps its id and text;** only steps change, to the simulation's names. `__gameState()` is the simulation's state plus the glue's `layout` (and since the themes `look`: which theme the run wears, whether the pictures are ready, the light has arrived and the black ICE has struck).
 
 ### 10.8 Build plan
 Three PRs:
@@ -249,7 +262,7 @@ Three PRs:
 3. **KAPLAY leaves the repo** (built 2026-12-27, on the author's word after the Phaser build). What went and what stayed is in [`../engine/README.md`](../engine/README.md), "One renderer, room for another".
 
 ## 11. The new look: themes (ideas 61 to 68)
-**Status: decided by the author on 2026-12-27, first the looks (three rounds of prototypes, nine themes), then the build (11.5). Step 1, the shared base and Foundry, is built (11.6, 11.7).** Eight of the nine themes will be built, one per pull request. Looks only: no rule changes.
+**Status: decided by the author on 2026-12-27, first the looks (three rounds of prototypes, nine themes), then the build (11.5). Steps 1 and 2, the shared base, Foundry, Neon city and the Theme row, are built (11.6, 11.7).** Eight of the nine themes will be built, one per pull request. Looks only: no rule changes.
 
 The prototype and its notes are on the branch `prototype/icebreaker-look`, which is never merged: `games/neuromancer/prototype-look/ROUND-2.md` (the first three themes) and `ROUND-3.md` (the other six) hold the author's words, how each theme was made and what was learned. The build reads them first.
 
@@ -337,7 +350,7 @@ Each theme has its own tiles, lines, ICE, entry point, core, frame, colours, bac
 Each step is one pull request with the tests that belong to it, and the author plays it on the phone after the merge, before the next one.
 
 1. **The shared base and Foundry** (built 2026-12-27), which replaces today's look for everyone at once, with no playtest switch: the loading bar, the 625 ms turn, the core waiting for the light and the held-back game-over screen. No Theme row yet, as there is only one theme. If it runs badly on the phone, it is fixed or the pull request reverted before other themes follow.
-2. **Neon city and the Theme row** in Settings.
+2. **Neon city and the Theme row** in Settings (built 2026-12-28).
 3. **Black glass.**
 4. **Biomech.**
 5. **Synapse.**
@@ -349,7 +362,7 @@ To check on the phone, from step 1 on: that quick turns run smoothly, that the w
 
 The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked one by one here; where a theme already shows one, the theme decides.
 
-### 11.7 The shared base and Foundry, as built
+### 11.7 The shared base and the themes, as built
 | File in `scenes/` | What |
 |---|---|
 | `motion.js` | What moves, as numbers only: each tile's lift, turn and drop, the couplings, the path of the light, the moments. No Phaser, tested in Node |
@@ -358,11 +371,13 @@ The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked 
 | `studio.js` | Makes a theme's pictures a little every frame and keeps them for the next run; what depends on the screen or the grid is made again only when that changes |
 | `brush.js` | What a theme draws with, on Phaser: pictures, glows, soft lines, words, sparks, in pools |
 | `board.js` | The Phaser scene: works out what there is to see and calls the theme. What a theme must supply is written at its top |
-| `foundry/` | The theme: `parts.js` (tiles, ICE, case, gauge), `hall.js` (the background), `index.js` (what is drawn when) |
+| `themes.js` | The list of themes, by the ids the setting uses |
+| `foundry/` | A theme: `parts.js` (tiles, ICE, case, gauge), `hall.js` (the background), `index.js` (what is drawn when) |
+| `neon/` | A theme: `parts.js` (modules, tubes, ICE, case, gauge), `city.js` (the background), `index.js` (what is drawn when) |
 
-A new theme is a folder like `foundry/`, with its turn in `tuning.js` (`LOOK.turn`). `game.js` picks the theme; step 2 makes that a setting.
+A new theme is a folder like `foundry/` with its turn in `tuning.js` (`LOOK.turn`), a line in `themes.js`, an option in `game.json`, a section in `frame.css` and a row in GM-164. The Theme row (`themerow.js`) takes the names from `game.json` and the strips of colours from the themes, so it needs no change.
 
-**The build's own choices, for the author to confirm on the phone:**
+**The build's own choices in step 1, for the author to confirm on the phone:**
 - **The strike waits for the light too:** black ICE strikes once the tile has landed *and* the light has run up to it; otherwise the saw flared before anything had touched it. A long new stretch of line adds up to a second or so to the 1 to 2 s of 11.5.
 - **"Burned by black ICE" sounds and vibrates at the strike,** not at the tap.
 - **The grid card fades in** over about a second, so the light bursting from the core is seen first. It still takes a tap as early as before.
@@ -370,6 +385,15 @@ A new theme is a folder like `foundry/`, with its turn in `tuning.js` (`LOOK.tur
 - **Leaving while black ICE strikes** counts as leaving a run: the score is kept only once the game-over screen shows, as before, and that now comes a second or two later.
 - **On a phone on its side** there is no room under the case for "BLACK ICE ARMING", so it stands beside it.
 
-**Compared with the prototype,** side by side on the same screen size: the plates, the ICE, the case and the hall come from the same code and look the same. Rewritten for Phaser, and close but not identical: the arc's soft halo, the wave of light when the core cracks, and the sparks.
+**Foundry compared with the prototype,** side by side on the same screen size: the plates, the ICE, the case and the hall come from the same code and look the same. Rewritten for Phaser, and close but not identical: the arc's soft halo, the wave of light when the core cracks, and the sparks.
 
-**Measured** in headless Chromium at a phone's size, not on a phone: the pictures are ready about 3 s after the game opens (once; for a larger grid or a turned phone about 0.2 to 0.6 s more), and the game's own code takes about 2 ms a frame. That browser draws without a graphics chip, so its frame rate says nothing about the phone.
+**Foundry measured** in headless Chromium at a phone's size, not on a phone: the pictures are ready about 3 s after the game opens (once; for a larger grid or a turned phone about 0.2 to 0.6 s more), and the game's own code takes about 2 ms a frame. That browser draws without a graphics chip, so its frame rate says nothing about the phone.
+
+**The build's own choices in step 2, for the author to confirm on the phone:**
+- **The Theme row's strips** show four colours each: Foundry steel, amber, rust and the blue-white arc; Neon city dark violet, cyan, violet and magenta. The chosen theme's button is filled like a main button.
+- **Neon city's main buttons are cyan,** not magenta: magenta stays the live line's.
+- **The grid card's words are a little smaller in Neon city,** as terminal letters are wide and would wrap; so is the title in the top bar on a narrow phone.
+
+**Neon city compared with the prototype,** side by side on the same screen size: the modules, the ICE, the case and the city come from the same code and look the same, but for where some towers stand, as the picture is a slightly different height. The moving parts are rewritten for Phaser and close but not identical.
+
+**Neon city measured** the same way: the pictures are ready about 1.7 s after the game opens (Foundry 3.2 to 3.5 s in the same run).

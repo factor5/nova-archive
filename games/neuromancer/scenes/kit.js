@@ -50,19 +50,19 @@ const POINTS = 6000;   // how many points are worked out before a generator yiel
 const rows = W => Math.max(1, Math.round(POINTS / W));
 
 /* A map of w x h cells at res points a cell. fn(x, y, o) fills in one point: o.h height, o.a cover, o.r/g/b colour (linear, 0..1),
-   o.m metal, o.ro roughness, o.p paint (over it, o.pr/pg/pb), o.w how worn, o.pd distance from the wire. Paint then chips off raised
-   edges down to bare steel, and dirt gathers in the corners. */
-export function* makeMap(res, w, h, fn) {
+   o.m metal, o.ro roughness, o.p paint (over it, o.pr/pg/pb), o.w how worn, o.er/eg/eb light of its own (a lamp), o.pd distance from the
+   wire. Paint then chips off raised edges down to bare steel, and dirt gathers in the corners (dirt: how much, 1 for an old machine). */
+export function* makeMap(res, w, h, fn, {dirt = 1} = {}) {
   const W = Math.ceil(w * res), H = Math.ceil(h * res), N = W * H, F = (k = 1) => new Float32Array(N * k), every = rows(W);
-  const m = {res, w, h, W, H, h_: F(), a: F(), c: F(3), m: F(), ro: F(), pd: F(), ao: F()};
+  const m = {res, w, h, W, H, h_: F(), a: F(), c: F(3), m: F(), ro: F(), pd: F(), ao: F(), e: F(3)};
   const P = F(), pc = F(3), wear = F(), o = {};
   for (let j = 0, i = 0; j < H; j++) {
     for (let k = 0; k < W; k++, i++) {
-      o.h = 0; o.a = 1; o.r = o.g = o.b = .3; o.m = 1; o.ro = .4; o.p = 0; o.w = 1; o.pr = o.pg = o.pb = 0; o.pd = 9;
+      o.h = 0; o.a = 1; o.r = o.g = o.b = .3; o.m = 1; o.ro = .4; o.p = 0; o.w = 1; o.pr = o.pg = o.pb = o.er = o.eg = o.eb = 0; o.pd = 9;
       fn((k + .5 - W / 2) / res, (j + .5 - H / 2) / res, o);
       const t = i * 3;
       m.h_[i] = o.h; m.a[i] = clamp(o.a); m.m[i] = o.m; m.ro[i] = o.ro; m.pd[i] = o.pd; P[i] = o.p; wear[i] = o.w;
-      m.c[t] = o.r; m.c[t + 1] = o.g; m.c[t + 2] = o.b; pc[t] = o.pr; pc[t + 1] = o.pg; pc[t + 2] = o.pb;
+      m.c[t] = o.r; m.c[t + 1] = o.g; m.c[t + 2] = o.b; pc[t] = o.pr; pc[t + 1] = o.pg; pc[t + 2] = o.pb; m.e[t] = o.er; m.e[t + 1] = o.eg; m.e[t + 2] = o.eb;
     }
     if (j % every === 0) yield;
   }
@@ -79,7 +79,7 @@ export function* makeMap(res, w, h, fn) {
         for (let q = 0; q < 3; q++) m.c[t + q] = lerp(bare ? BARE[q] : m.c[t + q], pc[t + q] * fade, p);
         m.m[i] = lerp(bare ? 1 : m.m[i], 0, p); m.ro[i] = lerp(m.ro[i], .5, p); m.h_[i] += .0035 * p;
       } else if (edge > .1) for (let q = 0; q < 3; q++) m.c[t + q] = Math.min(1, m.c[t + q] * (1 + .5 * edge));
-      const d = clamp((cav * 1.1 + pit * .6) * (.45 + .8 * n2) + .3 * sstep(.62, .85, n1) * n2);
+      const d = clamp(dirt * ((cav * 1.1 + pit * .6) * (.45 + .8 * n2) + .3 * sstep(.62, .85, n1) * n2));
       for (let q = 0; q < 3; q++) m.c[t + q] = lerp(m.c[t + q], DIRT[q], d);
       m.m[i] *= 1 - d; m.ro[i] = lerp(m.ro[i], .85, d);
     }
@@ -144,7 +144,7 @@ export function* shade(m, env, {q = 0, sun = .92, amb = .2, flat = false} = {}) 
       const dif = Math.max(0, nx * lx + ny * ly + nz * lz) * sun * (.12 + .88 * sh) + amb * (.55 + .45 * nz) * m.ao[i], me = m.m[i], t = i * 3;
       env(2 * nz * nx + px * .3, 2 * nz * ny + py * .42, m.ro[i], out);
       const fr = .04 + .3 * (1 - nz) ** 3, occ = m.ao[i] * (.4 + .6 * sh);
-      for (let r = 0; r < 3; r++) { const al = m.c[t + r]; d[i * 4 + r] = toByte(al * (1 - me) * dif + (me * al + (1 - me) * fr) * out[r] * occ + al * me * dif * .22); }
+      for (let r = 0; r < 3; r++) { const al = m.c[t + r]; d[i * 4 + r] = toByte(al * (1 - me) * dif + (me * al + (1 - me) * fr) * out[r] * occ + al * me * dif * .22 + m.e[t + r]); }
       d[i * 4 + 3] = m.a[i] * 255;
     }
     if (j % every === 0) yield;
@@ -208,4 +208,17 @@ export function shrinkInto(g, c, x, y, w, h) {
     c = t;
   }
   g.drawImage(c, x, y, w, h);
+}
+
+/* A large, slow change of light to lay over a case and its w x h cells of tiles, so they do not all shine alike: the outline of the
+   case's picture, filled. from, to: where the light changes, in cells from the middle; stops: [[0..1, a CSS colour], …]. */
+export function wash(pic, w, h, from, to, stops) {
+  const o = canvasOf(pic.c.width, pic.c.height), g = o.getContext('2d'), u = pic.c.width / pic.w;
+  g.drawImage(pic.c, 0, 0);
+  g.fillRect((pic.w - w) / 2 * u - 2, (pic.h - h) / 2 * u - 2, w * u + 4, h * u + 4);
+  g.globalCompositeOperation = 'source-in'; g.translate(o.width / 2, o.height / 2); g.scale(u, u);
+  const f = g.createLinearGradient(...from, ...to);
+  for (const [at, colour] of stops) f.addColorStop(at, colour);
+  g.fillStyle = f; g.fillRect(-pic.w / 2, -pic.h / 2, pic.w, pic.h);
+  return {c: o, w: pic.w, h: pic.h};
 }

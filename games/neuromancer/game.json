@@ -10,6 +10,18 @@
   "background": "#07090c",
   "frame": true,
   "difficulty": true,
+  "settings": [
+    {
+      "id": "theme",
+      "label": "Theme",
+      "row": "custom",
+      "options": [
+        ["foundry", "Foundry"],
+        ["neon", "Neon city"]
+      ],
+      "default": "foundry"
+    }
+  ],
   "intro": "They repaired your nerves so you could jack in again, then left a slow poison in your blood as insurance. Crack their cores before it dissolves.",
   "help": [
     "Tap a tile to turn it (or click). Join the entry point to the core with one unbroken line, and the grid goes live.",

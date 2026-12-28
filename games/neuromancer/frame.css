@@ -1,11 +1,14 @@
 /* Icebreaker (Neuromancer): decorative frame. Loaded by the game shell only when this game opens (meta.frame).
-   Foundry (README 11.2): dark painted steel, a hazard stripe under the top bar, round bolts on the corners, amber words in narrow
-   letters. All ornaments are drawn here in CSS, no image files. */
+   In the run's theme (README 11.2), which game.js names in data-look. First what every theme shares, dressed as Foundry, the default: dark
+   painted steel, a hazard stripe under the top bar, round bolts on the corners, amber words in narrow letters. A theme's own part, at
+   the end, sets the --f- colours anew and changes the ornaments. All ornaments are drawn here in CSS, no image files. */
 .game-neuromancer{
   --f-ink:#07090b; --f-text:#e6edf3; --f-mute:#a3b0bb; --f-amber:#ffc766; --f-frost:#cfe8ff; --f-warn:#ff7a6a;
   --f-font:"Roboto Condensed","Arial Narrow",sans-serif-condensed,sans-serif;
   --f-hazard:repeating-linear-gradient(135deg,#c08a1e 0 9px,#15181b 9px 18px);
-  --f-key:linear-gradient(180deg,#4b565f,#2a3138);
+  --f-key:linear-gradient(180deg,#4b565f,#2a3138); --f-key-edge:#8a97a2;   /* a button, and its lit upper edge */
+  --f-main:linear-gradient(180deg,#ffd27a,#e09a24 55%,#b97812); --f-main-edge:#fff0c8; --f-main-ink:#1a1204;   /* the main one */
+  --f-lamp:#ffe3ad; --f-lamp-glow:#ffb242; --f-rule:#56626c; --f-intro:#c3d0dc; --f-veil:rgba(5,7,10,.8);
   background:#0b0e11 linear-gradient(180deg,#1a2026,#0a0d10 40%,#07090b);color:var(--f-text)}
 
 /* top bar: a steel beam with a hazard stripe under it */
@@ -17,7 +20,7 @@
 .game-neuromancer .gtitle{text-align:center;text-transform:uppercase;letter-spacing:.14em;font-weight:700;color:var(--f-amber);
   text-shadow:0 1px 0 #000,0 0 12px #ff9a2055}
 .game-neuromancer .gscore{color:var(--f-text)}
-.game-neuromancer .gbar .gbtn{color:var(--f-text);border-color:var(--f-ink);background:var(--f-key);box-shadow:inset 0 1px 0 #8a97a2}
+.game-neuromancer .gbar .gbtn{color:var(--f-text);border-color:var(--f-ink);background:var(--f-key);box-shadow:inset 0 1px 0 var(--f-key-edge)}
 @media (max-width:480px){.game-neuromancer .gtitle{letter-spacing:.03em}}
 
 /* frame around the play area, a bolt on each corner */
@@ -36,24 +39,30 @@
   border:1px solid #000;border-radius:7px;box-shadow:inset 0 1px 0 #7d8a95,inset 0 0 0 1px #46525c,0 0 0 1px #56626c80,0 10px 30px #000c}
 .game-neuromancer .gpanel::before{content:"";display:block;height:6px;margin:0 0 12px;border-radius:1px;background:var(--f-hazard);box-shadow:0 0 0 1px #000,inset 0 1px 1px #0008}
 .game-neuromancer .gpanel h2{font-family:var(--f-font);text-transform:uppercase;letter-spacing:.08em;color:var(--f-amber);text-shadow:0 1px 0 #000}
-.game-neuromancer .gpanel .gintro{color:#c3d0dc}
-.game-neuromancer .gpanel .gtip{border-top:1px solid #56626c;padding-top:8px;opacity:1}
-.game-neuromancer .gpanel .gbtn{font-family:var(--f-font);letter-spacing:.02em;border:1px solid #000;color:#1a1204;
-  background:linear-gradient(180deg,#ffd27a,#e09a24 55%,#b97812);box-shadow:inset 0 1px 0 #fff0c8,0 1px 2px #000}
-.game-neuromancer .gpanel .gbtn.ghost{color:var(--f-text);background:var(--f-key);box-shadow:inset 0 1px 0 #8a97a2,0 1px 2px #000}
+.game-neuromancer .gpanel .gintro{color:var(--f-intro)}
+.game-neuromancer .gpanel .gtip{border-top:1px solid var(--f-rule);padding-top:8px;opacity:1}
+.game-neuromancer .gpanel .gbtn{font-family:var(--f-font);letter-spacing:.02em;border:1px solid #000;color:var(--f-main-ink);
+  background:var(--f-main);box-shadow:inset 0 1px 0 var(--f-main-edge),0 1px 2px #000}
+.game-neuromancer .gpanel .gbtn.ghost{color:var(--f-text);background:var(--f-key);box-shadow:inset 0 1px 0 var(--f-key-edge),0 1px 2px #000}
 .game-neuromancer .gbtn:focus-visible{outline-color:#fff}
+
+/* the Theme row in Settings (themerow.js): three buttons to a line, each a name over a strip of the theme's colours */
+.game-neuromancer .ibt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.game-neuromancer .ibt .gbtn{display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:5px;min-width:0;min-height:52px;padding:6px 4px;font-size:12px;line-height:1.1;letter-spacing:0}
+.game-neuromancer .ibt-strip{display:flex;width:100%;height:9px;border-radius:2px;overflow:hidden;box-shadow:0 0 0 1px #000}
+.game-neuromancer .ibt-strip i{flex:1}
 
 /* the loading bar: the gauge's lamp in its slot, in the middle of the empty play area */
 .game-neuromancer .ibl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
 .game-neuromancer .ibl[hidden]{display:none}
 .game-neuromancer .ibl-track{box-sizing:border-box;width:min(220px,100% - 80px);height:16px;padding:5px 7px;border-radius:8px;background:#0b0e11;
-  box-shadow:inset 0 2px 4px #000,0 0 0 2px #56626c,0 0 0 3px #000}
-.game-neuromancer .ibl-bar{display:block;height:6px;min-width:6px;border-radius:3px;background:#ffe3ad;box-shadow:0 0 6px 1px #ffb242}
+  box-shadow:inset 0 2px 4px #000,0 0 0 2px var(--f-rule),0 0 0 3px #000}
+.game-neuromancer .ibl-bar{display:block;height:6px;min-width:6px;border-radius:3px;background:var(--f-lamp);box-shadow:0 0 6px 1px var(--f-lamp-glow)}
 
 /* the grid card (README 10.6): HTML in the engine's layer, a dark veil over the grid and the HUD with the words centred; a tap
    anywhere on it goes on. On a short play area the rows close up: --u is 1px, or down to 0.7px. A flavour line and a new ICE type
    are boxes two lines tall, so one that wraps stays centred on its place. */
-.game-neuromancer .ibc{position:absolute;inset:0;pointer-events:auto;cursor:pointer;background:rgba(5,7,10,.8);color:var(--f-text);font-family:var(--f-font);
+.game-neuromancer .ibc{position:absolute;inset:0;pointer-events:auto;cursor:pointer;background:var(--f-veil);color:var(--f-text);font-family:var(--f-font);
   text-align:center;touch-action:none;user-select:none;-webkit-user-select:none;container-type:size}
 /* the card comes up slowly, so the light bursting from the core is seen first */
 .game-neuromancer .ibc[hidden]{display:none}
@@ -72,5 +81,38 @@
 .game-neuromancer .ibc .ibc-gained+.ibc-news{margin-top:max(0px,28*var(--u) - 23px)}
 .game-neuromancer .ibc-foot{position:absolute;left:0;right:0;bottom:14px;display:flex;flex-direction:column;align-items:center;gap:6px}
 .game-neuromancer .ibc-track{display:block;width:min(160px,100% - 80px);height:3px}
-.game-neuromancer .ibc-bar{display:block;height:3px;border-radius:2px;background:#ffb242}
+.game-neuromancer .ibc-bar{display:block;height:3px;border-radius:2px;background:var(--f-lamp-glow)}
 .game-neuromancer .ibc .ibc-tap{font-size:14px;color:var(--f-mute)}
+
+/* ---- Neon city: black lacquered metal, thin light edges, cut corners, cyan words in the letters of a terminal ---- */
+.game-neuromancer[data-look=neon]{
+  --f-ink:#07060d; --f-text:#e4f6ff; --f-mute:#a3a7cc; --f-amber:#a9f2ff; --f-frost:#bdf0ff; --f-warn:#ff7f9c;
+  --f-font:ui-monospace,"Roboto Mono",Menlo,monospace;
+  --f-hazard:linear-gradient(90deg,#1fd6f000,#1fd6f0 22%,#6a55e0 60%,#b03bd0 82%,#b03bd000);
+  --f-key:linear-gradient(180deg,#2a2648,#141126); --f-key-edge:#5b5590;
+  --f-main:linear-gradient(180deg,#a4f1ff,#2fbfe6 55%,#1a8fbd); --f-main-edge:#e6fcff; --f-main-ink:#04141c;
+  --f-lamp:#c9f7ff; --f-lamp-glow:#2ac0f0; --f-rule:#3c7f9c; --f-intro:#c3c8ea; --f-veil:rgba(6,4,14,.8);
+  background:#07060d linear-gradient(180deg,#15122a,#0a0816 45%,#06050c)}
+.game-neuromancer[data-look=neon] .gbar{background:linear-gradient(180deg,#26223f,#141126 48%,#0c0a18);box-shadow:inset 0 1px 0 #5b5590,inset 0 -1px 0 #000,0 2px 8px #000}
+.game-neuromancer[data-look=neon] .gbar::after{height:2px;bottom:-4px;box-shadow:0 0 9px #3aa6f080}
+.game-neuromancer[data-look=neon] .gtitle{font-weight:600;text-shadow:0 0 5px #38d5f5b0,0 0 16px #2aa8f070}
+.game-neuromancer[data-look=neon] .gbar .gbtn{color:#d6f7ff;border-color:#3c7f9c;border-radius:4px 14px 4px 14px;box-shadow:inset 0 0 9px #1fb6e033,0 0 7px #1fb6e033}
+.game-neuromancer[data-look=neon] .gframe{background:linear-gradient(160deg,#2b2650,#100e1f 28%,#1b1733 62%,#0b0916);border-radius:14px 4px 14px 4px;box-shadow:inset 0 1px 0 #6a63a6,inset 0 -1px 0 #000,0 0 0 1px #000}
+.game-neuromancer[data-look=neon] .gstage{border-radius:8px 2px 8px 2px;box-shadow:0 0 0 1px #000,0 0 0 2px #3a8fb066,0 0 10px #2a9fd044}
+/* light round two opposite corners in place of the bolts */
+.game-neuromancer[data-look=neon] .gc{width:22px;height:22px;background:none;border:0 solid #4fd8f0;border-radius:0;box-shadow:none;filter:drop-shadow(0 0 4px #2ac0f0a0);opacity:.85}
+.game-neuromancer[data-look=neon] .gc.tl{border-width:2px 0 0 2px;border-top-left-radius:14px}
+.game-neuromancer[data-look=neon] .gc.br{border-width:0 2px 2px 0;border-bottom-right-radius:14px}
+.game-neuromancer[data-look=neon] .gc:is(.tr,.bl){display:none}
+.game-neuromancer[data-look=neon] .gpanel{background:linear-gradient(170deg,#221e3d,#141126 45%,#0b0917);border-color:#3a8fb0;border-radius:18px 4px 18px 4px;
+  box-shadow:inset 0 1px 0 #6a63a6,0 0 14px #2a9fd055,0 10px 30px #000c}
+.game-neuromancer[data-look=neon] .gpanel::before{height:2px;margin:4px 0 14px;box-shadow:0 0 9px #3aa6f080}
+.game-neuromancer[data-look=neon] .gpanel h2{font-size:20px;letter-spacing:.06em;text-shadow:0 0 5px #38d5f5b0,0 0 16px #2aa8f070}
+.game-neuromancer[data-look=neon] .gpanel .gbtn{border-radius:4px 12px 4px 12px;letter-spacing:0}
+.game-neuromancer[data-look=neon] .ibc .ibc-title{text-shadow:0 0 5px #38d5f5b0,0 0 16px #2aa8f070}
+/* these letters are wide: smaller, so a line of the card still takes two rows at most and the title fits beside the score */
+.game-neuromancer[data-look=neon] .ibc :is(.ibc-line,.ibc-news,.ibc-gained){font-size:14px}
+@media (max-width:480px){
+  .game-neuromancer[data-look=neon] .gtitle{font-size:14px;letter-spacing:0}
+  .game-neuromancer[data-look=neon] .gscore{font-size:12px}
+}

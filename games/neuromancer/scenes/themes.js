@@ -1,0 +1,6 @@
+/* Icebreaker: the themes the player can choose from in Settings (README 11.4), by their value in game.json's setting. What a theme is:
+   board.js. */
+import {foundry} from './foundry/index.js';
+import {neon} from './neon/index.js';
+
+export const THEMES = {foundry, neon};

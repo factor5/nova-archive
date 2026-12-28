@@ -1,8 +1,9 @@
 /* Icebreaker: the picture of the run, as one Phaser scene in CSS pixels (README 11.5): the background, the grid and the HUD, drawn by the
    theme. This file knows the state (sim/) and the motion (motion.js) and tells the theme what there is to see; the theme never reads
    the rules. It draws nothing until the theme's pictures for this grid are made.
-   A theme (scenes/foundry/) is {turn, parts, sheets, scene}: turn is its {up, turn, down} in seconds, parts and sheets say how its
-   pictures are made (studio.js), and scene(brush) returns what draws them (brush.js):
+   A theme (scenes/foundry/, listed in themes.js) is {strip, turn, parts, sheets, scene}: strip is four CSS colours to know it by in
+   Settings, turn its {up, turn, down} in seconds, parts and sheets say how its pictures are made (studio.js), and scene(brush) returns
+   what draws them (brush.js):
      ground(v)      the background, every frame
      rest(v)        every part at rest, only when one of them changes
      live(v, dt)    all that lights up or moves, every frame; dt stops with the run
@@ -61,7 +62,12 @@ export function boardScene(Phaser, {key, theme, dpr, size, layout, get, motion, 
       held: i => s.held && s.held.cell === i ? Math.min(1, S.seconds(s.held.ticks) / T.holdBreak) : 0,
       clock: {share: left / T.clockMax, low: left <= T.beatFrom, text: W.HUD.clock(Math.ceil(left))},
       number: W.HUD.grid(number), breakers: {held: s.breakers, most: T.breakersMax},
-      arming: s.mode === 'play' && !s.end && s.arming > 0 ? W.HUD.arming : '',
+      arming: s.mode === 'play' && !s.end && s.arming > 0 ? {text: W.HUD.arming, ...warningAt(w, h, x0, y0, n, cs)} : null,
     };
+  }
+  /* The warning's place: under the case, or beside it on a phone on its side. */
+  function warningAt(w, h, x0, y0, n, cs) {
+    const under = y0 + (n + .5) * cs + 20;
+    return under < h - 8 ? {x: w / 2, y: under} : {x: (x0 + (n + .72) * cs + w) / 2, y: h * .6};
   }
 }

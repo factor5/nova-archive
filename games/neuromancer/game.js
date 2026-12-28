@@ -16,9 +16,13 @@ import {createCard} from './scenes/card.js';
 import {createLoading} from './scenes/loading.js';
 import {createMotion} from './scenes/motion.js';
 import {createStudio} from './scenes/studio.js';
-import {foundry as theme} from './scenes/foundry/index.js';
+import {THEMES} from './scenes/themes.js';
+import {themeRow} from './themerow.js';
 
 const KEY = 'ib-board';
+
+/* The settings row the game draws itself (games/engine/README.md, Settings). */
+export const rows = {theme: themeRow};
 
 /* Where an n x n grid sits in a w x h play area, in CSS pixels: its top left corner and the size of a cell (README 4.6). The case
    round the grid reaches half a cell past it above and below, and must fit under the HUD's lower edge (hud) too. */
@@ -34,10 +38,13 @@ function cellAt({x0, y0, cs}, n, x, y) {
 }
 
 /* test (from the test hook only): {bakeMs}, how long to work on the theme's pictures each frame, instead of PREPARE's times. */
-export default function start(game, {Phaser, seed, settings, canvas, layer, reducedMotion, audio, onScore, onGameOver, test = {}}) {
+export default function start(game, {Phaser, seed, settings, canvas, layer, frame, reducedMotion, audio, onScore, onGameOver, test = {}}) {
   const dpr = () => Math.min(2, window.devicePixelRatio || 1);
   const size = () => ({w: canvas.clientWidth, h: canvas.clientHeight});
   const layout = () => { const {w, h} = size(); return layoutFor(w, h, s.grid.n); };
+
+  const theme = THEMES[settings.theme];
+  frame.set('look', settings.theme);   // the frame, panels and grid card in the theme's colours (frame.css)
 
   let s = S.newRun(seed, {difficulty: settings.difficulty});
   let acc = 0, playing = false, pending = [];
@@ -115,8 +122,9 @@ export default function start(game, {Phaser, seed, settings, canvas, layer, redu
       playing = p === 'play';
       if (!playing) act({type: 'cancel'});   // a pause lets go of a held tile without a refusal
     },
-    /* For the tests: the simulation's state, where the grid is, and how far the drawing is (ready: the theme's pictures are made). */
-    state: () => ({...s, layout: layout(), look: {ready: !!pictures(), arrived: motion.arrived, struck: motion.sinceStrike !== null}}),
+    /* For the tests: the simulation's state, where the grid is, and the theme, and how far the drawing is (ready: the
+       theme's pictures are made). */
+    state: () => ({...s, layout: layout(), look: {theme: settings.theme, ready: !!pictures(), arrived: motion.arrived, struck: motion.sinceStrike !== null}}),
     destroy() {
       input.destroy();
       card.destroy();

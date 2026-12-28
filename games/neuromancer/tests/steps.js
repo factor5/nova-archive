@@ -5,7 +5,7 @@
 // GM-38 plans its taps with the game's own grid module (games/neuromancer/sim/grid.js), loaded in the page.
 import { expect } from '@playwright/test';
 import { Given } from '../../../tests/fixtures.js';
-import { state, phase, startPlaying, openStart, audio, frames, tick, FRAME, STEP, SEED, waitGame } from '../../../tests/steps/games.js';
+import { GAME, state, phase, startPlaying, openStart, audio, frames, tick, FRAME, STEP, SEED, waitGame } from '../../../tests/steps/games.js';
 
 /** Page time several grids, or a whole run, at test speed may take: longer than one condition usually needs. The game runs
  *  on the page clock the test owns (CLOCKED in tests/steps/games.js), so the waits below advance game time as they check. */
@@ -58,6 +58,21 @@ async function solve(env) {
 const VERY_FAST = 20;
 Given(/^I am playing "Icebreaker" (fast|very fast) with seed (\d+) from the Neuromancer book page$/, async ({ env }, speed, seed) => {
   await startPlaying(env, 'Icebreaker', speed === 'fast' ? 3 : VERY_FAST, seed);
+});
+
+/** Where the app keeps every game's settings on the device, by slug (js/games.js). */
+const SETS = 'nova-games-settings';
+Given(/^my Icebreaker theme is "([^"]+)"$/, async ({ env }, theme) => {
+  await env.page.evaluate(([k, theme]) => localStorage.setItem(k, JSON.stringify({ neuromancer: { theme } })), [SETS, theme]);
+});
+Given(/^my Icebreaker theme is saved as "([^"]+)"$/, async ({ env }, theme) => {
+  expect(await env.page.evaluate(k => JSON.parse(localStorage.getItem(k)).neuromancer.theme, SETS)).toBe(theme);
+});
+
+/** The run's theme, in the picture and round it (frame.css goes by data-look). */
+Given(/^the game wears the theme "([^"]+)"$/, async ({ env }, theme) => {
+  expect((await state(env)).look.theme).toBe(theme);
+  await expect(env.page.locator(GAME)).toHaveAttribute('data-look', theme);
 });
 
 Given(/^I solve the grid$/, async ({ env }) => { await solve(env); });
@@ -129,7 +144,7 @@ Given(/^the card was ended by the tap$/, async ({ env }) => { expect((await stat
 
 Given(/^I solve grids until grid (\d+)$/, async ({ env, $testInfo }, g) => {
   $testInfo.slow(); // several grids at test speed
-  for (let n = 1; n < g; n++) { await waitGrid(env, n); await solve(env); }
+  for (let n = (await state(env)).grid.number; n < g; n++) { await waitGrid(env, n); await solve(env); }
   await waitGrid(env, g);
 });
 
@@ -169,13 +184,19 @@ Given(/^that tile has not turned and is still locked$/, async ({ env }) => {
   expect(c.m === env.before && c.lock, JSON.stringify(c)).toBe(true);
 });
 
-Given(/^I press and hold that tile$/, async ({ env }) => {
+Given(/^I press and hold a locked tile$/, async ({ env }) => {
+  env.i = (await state(env)).grid.cells.findIndex(c => c.lock);
+  expect(env.i, 'a locked tile on this grid').toBeGreaterThanOrEqual(0);
+  await hold(env);
+});
+Given(/^I press and hold that tile$/, async ({ env }) => { await hold(env); });
+async function hold(env) {
   const [x, y] = await cellXY(env, await state(env), env.i);
   const m = env.page.mouse;
   await m.move(x, y); await m.down();
   expect(await waitGame(env, i => !window.__gameState().grid.cells[i].lock, env.i), 'the tile unlocked').toBe(true);
   await m.up();
-});
+}
 
 Given(/^it is no longer locked and one icebreaker is spent$/, async ({ env }) => {
   const s = await state(env);

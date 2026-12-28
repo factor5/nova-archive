@@ -1,9 +1,12 @@
 /* Icebreaker: the shape of the live line as far as the light has run (README 11.5), for a theme to draw along. No Phaser, no page. */
-import {lerp} from './kit.js';
+import {clamp, lerp} from './kit.js';
 
 const SIDE = {1: [0, -.5], 2: [.5, 0], 4: [0, .5], 8: [-.5, 0]}, SIDES = [1, 2, 4, 8];
 const STEPS = 6;   // points from a side to the middle of a straight line
 const curves = new Map();
+
+/* The sides a tile's light leaves by, for one tile o of motion.js's light. */
+export const outsOf = o => SIDES.filter(b => o.m & b && b !== o.from);
 
 /* The points of a line across a tile from side a to side b, round (0, 0), in cells; R rounds the corner of a bend. */
 function curve(a, b, R) {
@@ -15,25 +18,31 @@ function curve(a, b, R) {
     for (let k = 1; k <= STEPS; k++) out.push([bx * k / STEPS, by * k / STEPS]);
   } else {
     const A = [ax * 2, ay * 2], B = [bx * 2, by * 2], cx = (A[0] + B[0]) * R, cy = (A[1] + B[1]) * R, on = .25 + R / 2;
-    out.push([ax, ay], [A[0] * on, A[1] * on]);
+    if (R < .5) out.push([ax, ay], [A[0] * on, A[1] * on]);   // a quarter circle has no straight ends
     for (let k = 0; k <= 8; k++) { const u = k / 8 * Math.PI / 2; out.push([cx - B[0] * R * Math.cos(u) - A[0] * R * Math.sin(u), cy - B[1] * R * Math.cos(u) - A[1] * R * Math.sin(u)]); }
-    out.push([B[0] * on, B[1] * on], [bx, by]);
+    if (R < .5) out.push([B[0] * on, B[1] * on], [bx, by]);
   }
   curves.set(key, out);
   return out;
 }
 
-/* The live line as runs of points in CSS pixels, each as far as the light has come. No two runs lie on each other, so added light
+/* The point a share u of the way from side a to side b, in cells from the tile's middle. */
+export function along(a, b, R, u) {
+  const pts = curve(a, b, R), f = clamp(u) * (pts.length - 1), k = Math.min(Math.floor(f), pts.length - 2), [p, q] = [pts[k], pts[k + 1]];
+  return [lerp(p[0], q[0], f - k), lerp(p[1], q[1], f - k)];
+}
+
+/* The live line as runs of points in CSS pixels, each as far as the light has come and with its tile as `cell`. No two runs lie on each other, so added light
    stays even: a T is its stem, then its two arms from the middle. X(cell), Y(cell): a tile's middle; bend: how round a corner is. */
 export function liveRuns(light, {X, Y, cs}, bend) {
   const runs = [];
   for (const [i, o] of light) {
     if (o.p <= 0) continue;
-    const outs = SIDES.filter(b => o.m & b && b !== o.from), place = ([x, y]) => [X(i) + x * cs, Y(i) + y * cs];
+    const outs = outsOf(o), place = ([x, y]) => [X(i) + x * cs, Y(i) + y * cs];
     const cut = (pts, from, end) => {   // the points from `from` to `end`, the last one part of the way
       const r = pts.slice(from, Math.floor(end) + 1).map(place), k = Math.floor(end), f = end - k;
       if (f > 0) { const [p, q] = [pts[k], pts[k + 1]]; r.push(place([lerp(p[0], q[0], f), lerp(p[1], q[1], f)])); }
-      if (r.length > 1) runs.push(r);
+      if (r.length > 1) { r.cell = i; runs.push(r); }
     };
     if (outs.length === 1) { const pts = curve(o.from, outs[0], bend); cut(pts, 0, o.p * (pts.length - 1)); continue; }
     const end = o.p * 2 * STEPS;
