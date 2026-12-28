@@ -172,3 +172,4 @@ Feature: Icebreaker (Neuromancer)
       | neon    |
       | glass   |
       | biomech |
+      | synapse |

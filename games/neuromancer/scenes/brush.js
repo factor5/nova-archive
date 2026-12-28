@@ -27,6 +27,13 @@ export function* brushPictures(pics) {
   pics.tubeEnd = yield* white(1, 2, 32, (x, y) => round(Math.hypot(x - .5, y)));
   pics.tubeMid = yield* white(.25, 2, 32, (x, y) => round(Math.abs(y)));
 }
+/* The clock's light in a gauge, for the themes whose clock is a fluid: brightest at its end, 1 unit high for a tube about half as thick. */
+export function* clockFluid() {
+  return yield* paint(64, 4, 1, (x, y) => {
+    const d = Math.abs(y) * 2, u = x / 4 + .5;
+    return [255, 255, 255, (.3 + .7 * u) * sstep(0, .02, u) * (.22 * sstep(1, .6, d) + .5 * sstep(.68, .42, d) + .45 * sstep(.4, .16, d))];
+  });
+}
 export const BRUSH_PICTURES = ['glow', 'line', 'streak', 'ring', 'tubeEnd', 'tubeMid'];
 
 /* A quarter turn on its way: a little too far, and back. */
@@ -45,6 +52,15 @@ export function putWrung(layer, name, t, x, y, scale = 1, tint = undefined) {
   const q = t.rot % 4, turn = far => (q + (t.part ? eased(clamp(t.part * 1.5 - .5 * far)) : 0)) * Math.PI / 2;
   layer.put(`${name}:${q}`, x, y, turn, {scale, tint});
   if (t.part) layer.put(`${name}:${(q + 1) % 4}`, x, y, turn, {scale, tint, a: eased(t.part)});
+}
+
+/** How far a hold on locked ICE has come, h 0 to 1: a ring of drops round the tile. col: white if there is no icebreaker to spend. */
+export function putHold(layer, x, y, cs, h, col) {
+  const DROPS = 24;
+  for (let k = 0; k < DROPS; k++) {
+    const f = clamp(h * DROPS - k), a = -TAU / 4 + (k + .5) * TAU / DROPS;
+    layer.glow(x + Math.cos(a) * cs * .7, y + Math.sin(a) * cs * .7, cs * (.08 + .05 * f), col, .22 + .78 * f);
+  }
 }
 
 export function createBrush(Phaser, scene) {

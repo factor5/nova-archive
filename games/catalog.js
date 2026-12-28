@@ -310,6 +310,10 @@ export default [
      [
       "biomech",
       "Biomech"
+     ],
+     [
+      "synapse",
+      "Synapse"
      ]
     ],
     "default": "foundry"

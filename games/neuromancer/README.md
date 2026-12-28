@@ -12,7 +12,7 @@ The third book game, and the last under the first cap of 3 (section 2 of [`../RE
 | Identity and text | `game.json` |
 | Glue | `game.js` (the simulation, the scenes, the input, the sounds and the engine; the grid's layout) |
 | Simulation | `sim/`: `index.js` (the rules), `grid.js` (generation, the live network, black ICE, creeping ICE), `rng.js` |
-| Drawing | `scenes/` (11.7): the shared base, `foundry/`, `neon/`, `glass/` and `biomech/` (the themes), `card.js` (the HTML grid card), `loading.js` (the loading bar), `text.js` (every word not in `game.json`) |
+| Drawing | `scenes/` (11.7): the shared base, `foundry/`, `neon/`, `glass/`, `biomech/` and `synapse/` (the themes), `card.js` (the HTML grid card), `loading.js` (the loading bar), `text.js` (every word not in `game.json`) |
 | Settings | Difficulty (6.1), a text row; Theme (11.4), a custom row in `themerow.js` |
 | Input | `input.js` |
 | Tuning | `sim/tuning.js` (rule numbers), `tuning.js` (look and sound) |
@@ -130,6 +130,13 @@ No hint helper (moment 2), no AI-merge ending (moment 5), no upgrades, no hand-m
 - Panels and buttons are swollen and rounded, a little uneven; the main buttons are pale bone, the others cartilage.
 - Loading bar and grid card: misty blue, as the clock's.
 
+**Synapse**
+- Palette: deep blue tissue under a wet film, soft pale blue light, no metal; a gleam under the top bar and along the top of a panel.
+- Letters: round ones (the phone's own, Avenir Next or Nunito).
+- Play area: a frame with wide round corners and a small lit cell on each.
+- Panels and buttons are very round; the main buttons are pale blue, the others deep blue.
+- Loading bar and grid card: clear blue, as the clock's.
+
 ## 6. Tuning
 The values in this table go in `sim/tuning.js`, with Easy's and Hard's (6.1, `D`); look and sound values go in `tuning.js`. First guesses, checked by the author's playtests, not by tests.
 
@@ -189,6 +196,7 @@ The author asked for Easy, Normal and Hard "like for the Spice Run", so it is th
 | — | Neon city approved at the prototypes (2026-12-27) | The new look, step 2 (11.6): Neon city, and the Theme row in Settings to choose it; Foundry stays the default and looks as before. The build's own choices to confirm are in 11.7; the author plays it next | Icebreaker Neon city PR |
 | — | Black glass approved at the prototypes (2026-12-27) | The new look, step 3 (11.6): Black glass, a third choice in the Theme row; the other two look as before. The build's own choices to confirm are in 11.7; the author plays it next | Icebreaker Black glass PR |
 | — | Biomech "awesome" at the prototypes (2026-12-27) | The new look, step 4 (11.6): Biomech, a fourth choice in the Theme row; the other three look as before. The build's own choices to confirm are in 11.7; the author plays it next | Icebreaker Biomech PR |
+| — | Synapse approved at the prototypes (2026-12-27) | The new look, step 5 (11.6): Synapse, a fifth choice in the Theme row; the other four look as before. The build's own choices to confirm are in 11.7; the author plays it next | Icebreaker Synapse PR |
 
 ## 8. Game-specific tests
 In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, project `game-neuromancer`). The shared shell is covered by `tests/features/13-games.feature`, which drives this game as its beta example. No tests for tuning values.
@@ -278,7 +286,7 @@ Three PRs:
 3. **KAPLAY leaves the repo** (built 2026-12-27, on the author's word after the Phaser build). What went and what stayed is in [`../engine/README.md`](../engine/README.md), "One renderer, room for another".
 
 ## 11. The new look: themes (ideas 61 to 68)
-**Status: decided by the author on 2026-12-27, first the looks (three rounds of prototypes, nine themes), then the build (11.5). Steps 1 to 4, the shared base, Foundry, Neon city, the Theme row, Black glass and Biomech, are built (11.6, 11.7).** Eight of the nine themes will be built, one per pull request. Looks only: no rule changes.
+**Status: decided by the author on 2026-12-27, first the looks (three rounds of prototypes, nine themes), then the build (11.5). Steps 1 to 5, the shared base, Foundry, Neon city, the Theme row, Black glass, Biomech and Synapse, are built (11.6, 11.7).** Eight of the nine themes will be built, one per pull request. Looks only: no rule changes.
 
 The prototype and its notes are on the branch `prototype/icebreaker-look`, which is never merged: `games/neuromancer/prototype-look/ROUND-2.md` (the first three themes) and `ROUND-3.md` (the other six) hold the author's words, how each theme was made and what was learned. The build reads them first.
 
@@ -369,7 +377,7 @@ Each step is one pull request with the tests that belong to it, and the author p
 2. **Neon city and the Theme row** in Settings (built 2026-12-28).
 3. **Black glass** (built 2026-12-28).
 4. **Biomech** (built 2026-12-28).
-5. **Synapse.**
+5. **Synapse** (built 2026-12-28).
 6. **Coolant.**
 7. **Plague.**
 8. **Hollow.**
@@ -392,6 +400,7 @@ The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked 
 | `neon/` | A theme: `parts.js` (modules, tubes, ICE, case, gauge), `city.js` (the background), `index.js` (what is drawn when) |
 | `glass/` | A theme: `parts.js` (rotors, prisms, ICE, case, gauge), `plain.js` (the background), `index.js` (what is drawn when) |
 | `biomech/` | A theme: `parts.js` (plates, spine, ICE, case, gauge), `hall.js` (the background), `index.js` (what is drawn when) |
+| `synapse/` | A theme: `neuron.js` (the neuron's shape, at rest and at every point of its turn), `parts.js` (cells, neurons, ICE, case, gauge), `net.js` (the background), `index.js` (what is drawn when) |
 
 A new theme is a folder like `foundry/` with its turn in `tuning.js` (`LOOK.turn`), a line in `themes.js`, an option in `game.json`, a section in `frame.css` and a row in GM-164. The Theme row (`themerow.js`) takes the names from `game.json` and the strips of colours from the themes, so it needs no change; a button's accessible name is the theme's label, and the strip is only decoration.
 
@@ -442,3 +451,16 @@ A new theme is a folder like `foundry/` with its turn in `tuning.js` (`LOOK.turn
 **Biomech compared with the prototype,** side by side on the same screen size: the plates, the ICE, the case and the hall come from the same code and look the same. The moving parts are rewritten for Phaser and close but not identical.
 
 **Biomech measured** the same way: the pictures are ready about 2.5 s after the game opens (Black glass 1.8 s and Foundry 3.3 s, each opened on its own the same day), and the game's own code takes about 1.5 ms a frame at rest (Black glass 0.9, Foundry 1.1).
+
+**The build's own choices in step 5, for the author to confirm on the phone:**
+- **The Theme row's strip** for Synapse: dark blue, steel blue, pale blue and orange.
+- **The main buttons are pale blue,** not orange: that stays the live line's.
+- **The low clock turns white,** as in the prototype.
+- **Impulses, the dead cells' claws and their glow change speed evenly** as a grid cracks or black ICE arms; the prototype worked them out from the time, the fault fixed in Neon city after step 3.
+- **A cell being turned stays under the light over the case,** so its tone no longer changes as it lifts and lands.
+- **The branches behind are smoother and grow in other places;** the prototype's thick ones showed the discs they are made of.
+- **The name at the top and the words in Settings are set closer,** so they fit a narrow phone.
+
+**Synapse compared with the prototype,** side by side on the same screen size: the cells, the neurons, the ICE and the case come from the same code and look the same. The moving parts are rewritten for Phaser and close but not identical.
+
+**Synapse measured** the same way: the pictures are ready about 3.2 s after the game opens (Foundry 3.1 s and Biomech 2.3 s, each opened on its own the same day), as every shape of a turn is a picture of its own.

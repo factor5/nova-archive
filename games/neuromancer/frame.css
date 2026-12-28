@@ -188,3 +188,39 @@
 .game-neuromancer[data-look=biomech] .ibc .ibc-added{font-weight:400}
 /* spaced out, the title is wide: closer on a narrow phone, so it fits beside the score */
 @media (max-width:480px){.game-neuromancer[data-look=biomech] .gtitle{font-size:14px;letter-spacing:.05em}}
+
+/* ---- Synapse: deep blue tissue under a wet film, soft pale light, round letters, no metal ---- */
+.game-neuromancer[data-look=synapse]{
+  --f-ink:#050913; --f-text:#dfeaff; --f-mute:#8ba0c4; --f-accent:#e2edff; --f-frost:#cfe4ff; --f-warn:#ff8a90;
+  --f-font:ui-rounded,"Avenir Next","Nunito","Segoe UI",system-ui,sans-serif;
+  --f-stripe:radial-gradient(ellipse 50% 50% at 50% 50%,#6fa6ee,#3565a8 30%,#3565a800 72%);
+  --f-key:radial-gradient(ellipse 90% 130% at 40% 0,#35609f,#1b3767 50%,#0e1f3f); --f-key-edge:#6f9bdc;
+  --f-main:radial-gradient(ellipse 90% 140% at 40% 0,#e6f1ff,#a5c8f8 50%,#6b98d8); --f-main-edge:#fbfdff; --f-main-ink:#061227;
+  --f-lamp:#cde4ff; --f-lamp-glow:#4696ff; --f-rule:#2f4f86; --f-intro:#bccfee; --f-veil:rgba(3,7,18,.8);
+  background:#050913 linear-gradient(180deg,#0f1b34,#070d1c 40%,#040711)}
+.game-neuromancer[data-look=synapse] .gbar{background:radial-gradient(ellipse 46% 130% at 50% 0,#2c5590,#2c559000),radial-gradient(ellipse 40% 90% at 100% 100%,#1d2c62,#1d2c6200),linear-gradient(180deg,#14264a,#0b1630 55%,#060c1b);
+  box-shadow:inset 0 -8px 14px #03060e,0 2px 12px #000}
+/* a soft gleam on the film in place of the hazard stripe */
+.game-neuromancer[data-look=synapse] .gbar::after{height:12px;bottom:-9px;box-shadow:none;opacity:.5}
+.game-neuromancer[data-look=synapse] .gtitle{letter-spacing:.24em;font-weight:500;text-shadow:0 0 16px #5c9cff90}
+.game-neuromancer[data-look=synapse] .gbar .gbtn{color:#eaf2ff;border-color:transparent;border-radius:52% 48% 46% 54%/48% 54% 46% 52%;
+  background:radial-gradient(circle at 36% 24%,#7fb0ee,#2b5290 34%,#112447 72%,#0b1830) border-box;box-shadow:inset 0 -4px 8px #0008,0 0 12px #2f6cc050}
+.game-neuromancer[data-look=synapse] .gframe{margin-top:10px;background:linear-gradient(150deg,#1d3a6b,#0a142b 28%,#16305c 60%,#070e20);border-radius:26px;
+  box-shadow:inset 0 2px 7px #5d8fd480,inset 0 -4px 9px #02040a,0 0 0 1px #02040a}
+.game-neuromancer[data-look=synapse] .gstage{border-radius:19px;overflow:hidden;box-shadow:0 0 7px 2px #02040a}
+.game-neuromancer[data-look=synapse] .gc{width:22px;height:22px;background:radial-gradient(circle at 36% 28%,#a9cbf7,#3d6cad 34%,#152c55 74%,#0b1833);box-shadow:0 0 12px #3a7ad860,0 2px 6px #000}
+.game-neuromancer[data-look=synapse] .gpanel{background:radial-gradient(ellipse 90% 50% at 40% 0,#234577,#23457700),linear-gradient(170deg,#152a50,#0c1834 45%,#070e20);border-color:#0a1530;border-radius:26px;
+  box-shadow:inset 0 2px 7px #5d8fd480,inset 0 -6px 14px #02040a90,0 0 18px #2f6cc040,0 10px 30px #000c}
+.game-neuromancer[data-look=synapse] .gpanel::before{height:10px;margin:-2px 0 10px;box-shadow:none;opacity:.6}
+.game-neuromancer[data-look=synapse] .gpanel h2{font-size:20px;letter-spacing:.06em;font-weight:500;text-shadow:0 0 16px #5c9cff90}
+.game-neuromancer[data-look=synapse] .gpanel .gbtn{border-color:transparent;border-radius:22px;font-weight:600;background-origin:border-box;box-shadow:inset 0 1px 3px var(--f-main-edge),inset 0 -4px 8px #0a1f4a50,0 1px 5px #000}
+.game-neuromancer[data-look=synapse] .gpanel .gbtn.ghost{box-shadow:inset 0 1px 3px var(--f-key-edge),inset 0 -4px 8px #0008,0 1px 5px #000}
+/* round letters are wide: closer, so "Normal" and the themes' names fit their buttons on a narrow phone */
+.game-neuromancer[data-look=synapse] .gseg .gbtn{padding-inline:2px;letter-spacing:0;font-size:13px}
+.game-neuromancer[data-look=synapse] .ibt .gbtn{border-radius:13px;padding:7px 2px 9px;letter-spacing:-.01em;font-size:11.5px;font-weight:500}
+.game-neuromancer[data-look=synapse] .ibt .ibt-strip{width:calc(100% - 14px)}
+.game-neuromancer[data-look=synapse] .ibt-strip{border-radius:5px}
+.game-neuromancer[data-look=synapse] .ibc .ibc-title{font-weight:500;letter-spacing:.14em;text-shadow:0 0 16px #5c9cff90}
+.game-neuromancer[data-look=synapse] .ibc .ibc-added{font-weight:500}
+/* spaced out, the title is wide: closer on a narrow phone, so it fits beside the score */
+@media (max-width:480px){.game-neuromancer[data-look=synapse] .gtitle{font-size:14px;letter-spacing:.06em}}

@@ -19,7 +19,8 @@
         ["foundry", "Foundry"],
         ["neon", "Neon city"],
         ["glass", "Black glass"],
-        ["biomech", "Biomech"]
+        ["biomech", "Biomech"],
+        ["synapse", "Synapse"]
       ],
       "default": "foundry"
     }
