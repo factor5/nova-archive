@@ -7,7 +7,7 @@ This folder is the game's self-contained package. General rules and the process 
 | Book | *Deathworld*, Harry Harrison (`deathworld--harry-harrison`; Hugo finalist 1961) |
 | Game | Deadly Zone (the author's title): reverse tower defence. You protect a town by steering wild creatures |
 | Slug | `deathworld` |
-| Status | `beta`: build step 3 of 8, Grazers and Hunters on the map (section 10); the author watches them next |
+| Status | `beta`: build step 4 of 8, light, siren and simple waves (section 10); the author plays it next: the checkpoint, is steering the creatures fun? |
 | Renderer | Phaser 4 (`"renderer": "phaser"`) |
 
 This design was agreed with the author in a Q&A on 2026-12-29, starting from the author's design file on reverse tower defence. The author: "This is a new approach and game design that might be different from the old one." It takes no rules from the first version, a wave defence game, which is kept as it was, with its spec and playtest log, on the branch `archive/deadly-zone-first-version`.
@@ -33,6 +33,15 @@ Points marked **(decided)** came from the author or were answered one by one. Th
 4. **Report.** You see people lost, what each creature did and what is recharging.
 
 A wave ends when every creature has left, died, been trapped or been shut in a dead end. Creatures that are shut in leave when the barricade goes.
+
+**As built** (`sim/run.js`, `tuning.js`, 2026-12-29; what the spec leaves open is the agent's choice, for the author to confirm or change after playing; every number is a first guess):
+
+- The town starts with 20 people. A Hunter that gets in costs 5, a herd one for every two Grazers; whatever gets in is gone from the map.
+- A Hunter at a gate damages it steadily. A panicked herd that has run into a gate pushes against it, each Grazer a little. Once a gate breaks, whoever broke it gets in, and others can follow through it for the rest of the wave. A broken gate is mended by half, like any other damage, so it stands again in the next wave.
+- Between waves each meadow gets back part of its grass.
+- The report says nothing about recharging: no tool recharges before step 5.
+- The run is lost at once when nobody is left. After wave six there is a report too, then the result.
+- Played by a script with these numbers: doing nothing loses the town in wave six, and a player who tries many plans for each wave can lose nobody. A wave lasts from half a minute to a little over a minute.
 
 ## 3. The map
 
@@ -88,12 +97,12 @@ A creature reacts only to what it can see, hear or smell, never to who caused it
 
 **Grazers and Hunters as built** (`sim/creatures.js`, 2026-12-29; what the table leaves open is the agent's choice, for the author to confirm or change after watching):
 
-- **A herd** smells meadows from some way off. It goes to the nearest one it has smelled that still has grass, eats it empty, and heads for the nearest way out when it knows of no more or its patience ends. On the way out a new meadow can still draw it. Meadows do not regrow yet; that comes with the waves (step 4).
+- **A herd** smells meadows from some way off. It goes to the nearest one it has smelled that still has grass, eats it empty, and heads for the nearest way out when it knows of no more or its patience ends. On the way out a new meadow can still draw it. Meadows regrow a little between waves.
 - **A frightened herd** runs where the next stretch of path takes it farthest from the Hunters it sees, into a gate if that is the way. At a gate it stays until it is safer to come back. It never runs into a dead end or back to a way in, and it stays put at a junction with a Hunter on every path. It fears every Hunter, also one that has eaten.
 - **A Hunter** follows the nearest herd it can see. When it loses sight of it, it first goes to where it last saw it, and only then on to the nearest gate. It turns back from the town, and from a gate, if it sees prey. A forest hides only prey that stands in it; trees in between hide nothing, and Grazers see Hunters in a forest.
 - **A catch** takes one Grazer out of the herd. The Hunter eats it on the spot and leaves by the nearest way out.
-- **At a gate** a Hunter attacks until its patience ends, then leaves. It does no damage yet: gates and people come with the waves (step 4).
-- **Until there are waves,** Start brings in a fixed group: two herds and three Hunters, one after another (`tuning.js`, `GROUP`). When they have all left, the map stays empty; Restart brings them again.
+- **At a gate** a Hunter attacks until its patience ends, then leaves, or until the gate breaks (section 2).
+- The author watched these on 2026-12-29 and asked for no changes (section 14).
 
 ## 5. Tools
 
@@ -121,6 +130,16 @@ Traps and barricades never make a creature aggressive towards you or the town **
 | **Burrowers** | Ignore it | Turn away | Pass under it | Pass under it |
 
 A creature with no other way waits, then turns back.
+
+**Light and siren as built** (`sim/run.js`, `sim/tools.js`, `sim/creatures.js`, 2026-12-29; what the table leaves open is the agent's choice, for the author to confirm or change):
+
+- **Placing:** the siren is placed at a junction too, and a junction holds one tool. Before a wave tools move freely; they stay where they are from wave to wave. "Move one tool" allows one move in each wave, also for a tool that had no place yet.
+- **A light** draws every calm herd that has seen it, before any meadow, and the nearest one wins. The herd stays there until the light goes out, something frightens it or its patience ends.
+- **Seen once is enough:** a herd on its way to a light keeps going when trees come between. It forgets a light that goes out or is moved.
+- **Reach** is a circle. A forest blocks light, also for a herd that stands in it; a rock blocks sound. The other way round nothing is blocked.
+- **The siren** works on everything it reaches at that moment. Grazers run from it for a few seconds, as from a Hunter. A Hunter forgets its prey and runs from it, then goes on; it never runs to a gate, and stands still if every other way leads nearer to the siren. One that has eaten, or is leaving, does not care.
+- **Off the map:** a herd or a Hunter that runs from the siren out through a way out is gone.
+- **Near a gate the siren can do harm:** a herd runs into the gate if that is the way away from it, and a Hunter at the gate only stops attacking for a moment.
 
 ## 6. State and behaviour
 
@@ -156,16 +175,22 @@ A Hunter differs in one step: with no prey to follow, its need becomes the town.
 
 - The whole map is always on the screen, with nothing to scroll.
 - Paths are the brightest lines on the map and stay clear of trees and rocks. Orange arrows mark the ways in, pale blue arrows the ways out, and both gates glow. A dead end stops in a round clearing closed off by rocks.
-- **The key** names the creatures, the goal's line, the two moods, the terrain, the ways in and out, the gates and the dead ends, with pictures cut from the map itself. It is below the map, or beside it on a wide screen. It uses the room that the tools will need from step 4 on.
+- **The key** names the creatures, the goal's line, the two moods, the terrain, the ways in and out, the gates and the dead ends, with pictures cut from the map itself. Since step 4 the button **Key** opens it over the map; a wave waits while it is open.
 - **Mood** is the colour of the ring round a herd or a Hunter: pale blue is calm, red is alarmed (step 3; the agent's choice, like the next two points).
 - **The goal** is a thin line in the same colour. It follows the paths the creature will take and ends in a dot at the goal. For a herd that runs, that is the next place where it chooses again.
 - **A meadow** turns brown as it is eaten. A Hunter that eats has its catch in front of it.
-- **On a phone on its side** the map lies a quarter turn round, with north to the left, so it stays large. When the preview names directions (step 4), its words must fit both ways of holding the phone.
+- **On a phone on its side** the map lies a quarter turn round, with north to the left, so it stays large. The preview's words, North, West and East, stand at the ways in on the map, so they fit both ways of holding the phone.
+- **The panel** (step 4; the agent's choice, like the points below) is below the map, or beside it on a wide screen: the wave and the people, one or two lines of text, the two lights and the siren, and one large button. It keeps its size, so the map never moves.
+- **Preview:** each way in shows who comes from there. The text says the same in words, then the hint for the wave after.
+- **Placing:** tap a tool, then a junction with a dashed ring. The chosen tool shows its circle, as does the one just put down, and the paths it really reaches are bright. A tap on the chosen light switches it.
+- **During a wave** a tap on a tool, on its button or on the map, switches a light or sounds the siren at once. The paths a burning light reaches glow faintly, and a ring runs out from the siren. The text tells of a catch, a broken gate and people lost.
+- **A damaged gate** has a ring that shows what is left of it, red below half; a broken one has a red cross.
+- **The report** names each creature of the wave and what it did.
 - The frame's dark leaves come from the first version and stay until the final looks (step 8).
 
 ## 8. The six waves
 
-This is the order for the full game. Until Guardians and Burrowers are built, all waves use Grazers and Hunters.
+This is the order for the full game. Until Guardians and Burrowers are built, all waves use Grazers and Hunters (`tuning.js`, `WAVES`; the agent's first guess). Waves 1 to 3 follow the table, though in wave 3 there is a herd on the map, only far from one of the Hunters. Waves 4 to 6 use Hunters and herds from two or three ways in; wave 5 has the most Hunters for each herd and wave 6 the most creatures.
 
 | Wave | New | What it asks of you |
 |---|---|---|
@@ -192,7 +217,7 @@ This is the order for the full game. Until Guardians and Burrowers are built, al
 1. Copy the old game to its own branch, kept as it is. Done 2026-12-29.
 2. The hand-made map and the town. Built 2026-12-29.
 3. Grazers and Hunters, with mood and goal visible. Built 2026-12-29.
-4. Light, siren and simple waves. **Checkpoint: is steering creatures fun?** If not, the rules change before anything is added.
+4. Light, siren and simple waves. Built 2026-12-29. **Checkpoint: is steering creatures fun?** If not, the rules change before anything is added.
 5. Barricade, trap and closing dead ends.
 6. Guardians, then Burrowers.
 7. The map generator and its checks.
@@ -212,22 +237,29 @@ Ideas put off for later are in [`POSTPONED.md`](POSTPONED.md), each with its ret
 |---|---|
 | `sim/map.js` | The map as plain data, and the line each path follows. No drawing (`../README.md` 4.0) |
 | `sim/ways.js` | Places, distances and shortest routes along the paths |
-| `sim/creatures.js` | What the creatures want and do, in fixed steps of 1/60 second |
+| `sim/creatures.js` | What the creatures want and do, and what they do to the gates, in fixed steps of 1/60 second |
+| `sim/tools.js` | How far a light and the siren reach, and what blocks them |
+| `sim/run.js` | One run: the waves, the people, and the player's tools |
 | `scenes/paint.js` | Paints the map into a canvas, once for each size of the screen |
-| `scenes/map.js` | The Phaser scene: places that picture and the creatures on it, upright or a quarter turn round |
+| `scenes/map.js` | The Phaser scene: places that picture, the tools and the creatures on it, upright or a quarter turn round |
 | `scenes/creatures.js` | Paints and moves the creatures, their rings and lines, and the eaten meadows |
-| `scenes/text.js` | The key's words, and where on the map each picture is cut |
-| `game.js` | The glue: the creatures' time, the scene, the HTML layer with the key, the engine contract |
-| `tuning.js` | Colours, sizes, how the creatures behave and the group that comes in |
-| `frame.css` | Frame, panels and the key's layout |
+| `scenes/tools.js` | Paints and draws the lights, the siren, what they reach, and damaged gates |
+| `scenes/panel.js` | The HTML: the panel, the places to tap on the map, the preview's labels, the report and the key |
+| `scenes/text.js` | The words of the preview, the news, the report and the key, and where on the map each of the key's pictures is cut |
+| `game.js` | The glue: the run's time, the scene, the HTML, the engine contract |
+| `tuning.js` | Colours, sizes, how the creatures and tools behave, and the six waves |
+| `frame.css` | Frame, panels and the layout of the HTML |
 
-There are no sounds of its own yet, and no score: a run has no end until there are waves (step 4). A best score saved by the first version on a device still shows on the book page; step 4 decides what happens to it, when the new score arrives.
+There are no sounds of its own yet, the siren included (step 8).
+
+**The best score starts fresh (decided 2026-12-29):** one saved by the first version on a device is ignored. `"edition": 2` in `game.json` gives the new game its own place for it (`js/games.js`); the old number stays on the device, unused.
 
 ## 13. Tests
 
 - **The map** (Node, `tests/sim/map.test.js`): the rules of section 3, such as a route to the town and a route past it from every way in, no single closed path that keeps the town safe, crossings of the river only at fords, and no path through rock.
 - **The creatures** (Node, `tests/sim/creatures.test.js`, with numbers of its own, so tuning never breaks it): herds eat and leave, take fright and calm down; Hunters chase, catch one and leave, lose prey in a forest, and go for a gate without prey; everything leaves in the end; nothing jitters; the same group always plays out the same.
-- **Browser** (`tests/deathworld.feature`): GM-168 (`@smoke`) the map and its key reach the screen, also after a restart (a run cannot end yet, so no scenario ends one until step 4); GM-169 the phone turned on its side and back; GM-175 the creatures come in, a frightened herd runs, and they are drawn where the simulation has them, also on the phone's side.
+- **The tools, the gates and the waves** (Node, `tests/sim/run.test.js`, also with numbers of its own): the phases of a run, herds come to lights and leave them, what blocks light and sound, the siren's blasts, one move a wave, gates break and are mended by half, people are lost, meadows regrow, every wave ends, and the same actions always play out the same.
+- **Browser** (`tests/deathworld.feature`): GM-168 (`@smoke`) the map, the panel and the key reach the screen, also after a restart; GM-176 (`@smoke`) a light placed by tapping draws the herd and lets it go; GM-177 the siren's blasts and the one move; GM-178 a won run ends with its people as a new best score, whatever the first version had; GM-179 a lost run; GM-169 the phone turned on its side and back; GM-175 the creatures come in, a frightened herd runs, and they are drawn where the simulation has them, also on the phone's side.
 - Looks and colours have no tests. The author judges them.
 
 ## 14. Playtest log
@@ -235,8 +267,9 @@ There are no sounds of its own yet, and no score: a run has no end until there a
 | Round | Feedback | Change | PR |
 |---|---|---|---|
 | Step 2, the map and the town (2026-12-29) | "Okay, it looks good. Probably later I'll request some design changes, but for now it looks promising." | None asked for yet; on to step 3 | #302 |
+| Step 3, Grazers and Hunters (2026-12-29) | "It looks funny, and it's definitely obvious what each creature wants and why it turns. I like it." | None asked for; on to step 4 | #304 |
 
-**To check at step 3, on the phone:** can you tell what each creature wants, and why it turns? Are calm and alarmed easy to tell apart? Do the lines help, or are they too many? Is anything too fast to follow?
+**To check at step 4, on the phone (the checkpoint):** is steering the creatures fun? Do you know why people were lost, and what you would try next? Are the lights and the siren easy to place and to use in time? Are the waves too easy, too hard or too long?
 
 ## 15. Book and text
 
@@ -250,4 +283,4 @@ Plot moments, approved by the author on 2026-12-25 for the first version, in our
 | 4 | The city destroys what it believes commands the attacks, and they get worse. |
 | 5 | He learns the truth: all life there unites against whatever kills without need, as it would against a natural disaster. |
 
-The words on the start screen (`game.json`) are drafts by the agent, for the author to correct. They say that so far you only watch; each build step updates them.
+The words on the start screen (`game.json`) are drafts by the agent, for the author to correct. Each build step updates them; since step 4 they explain the lights, the siren and the waves.

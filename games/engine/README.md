@@ -36,6 +36,7 @@ A game lives in `games/<slug>/` (the slug is the folder name).
 | `title`, `genre`, `blurb` | yes | Shown by the host and on the game screen |
 | `status` | yes | `beta` or `released` (host decides what to show) |
 | `renderer` | yes | The renderer the game runs on. Allowed values: `"phaser"` (Phaser 4, see Phaser). No default (repo check DI-24; see One renderer, room for another) |
+| `edition` | no | A number, for a game made anew under its old slug: the host then keeps its best scores apart from the old game's |
 | `scoreLabel` | no | Label for the score ("Score" if missing) |
 | `background` | no | Canvas background colour |
 | `frame` | no | `true` to load `frame.css` |
@@ -204,7 +205,7 @@ The engine draws the label beside `el`, as on a text row. With `"labelAbove": tr
 - Escape and Done close the panel whatever the row does with keys and taps (the engine reads Escape before the row does).
 - If `rows[<id>]` is missing, or throws while drawing, the engine draws the setting as a text row from the choices' labels (with a console warning), so it stays usable. The repo check DI-23 fails a PR where a setting is marked custom without a row in `rows`, or `rows` has a row for a setting not marked custom.
 
-**Saving** stays with the engine and the host: the engine checks saved values against `game.json`, fills in defaults (the first choice if `default` is not listed) and drops values for settings no longer declared and values that are not listed choices at the next save. A saved playtest value is kept while the playtest tools are off. The three difficulty levels and their names live in one small engine module, which `js/games.js` also imports; the `slug@<difficulty>` key for best scores stays in the app.
+**Saving** stays with the engine and the host: the engine checks saved values against `game.json`, fills in defaults (the first choice if `default` is not listed) and drops values for settings no longer declared and values that are not listed choices at the next save. A saved playtest value is kept while the playtest tools are off. The three difficulty levels and their names live in one small engine module, which `js/games.js` also imports; the key for best scores (`slug@<difficulty>`, with `edition` `slug#<edition>@<difficulty>`) stays in the app.
 
 **Playtest settings:** a setting marked `"playtest": true` shows only while the host passes `playtest: true`; otherwise the game does not get it and plays as with its default. A run that starts with any playtest setting away from its default is a **test run**: it saves no best score, gives no new-best cue, and the start and game-over screens say "Test run: the best score is not saved" (`.gtest`).
 

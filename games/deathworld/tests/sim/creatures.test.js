@@ -7,8 +7,9 @@ import {creatures} from '../../sim/creatures.js';
 
 const TUNE = {
   keep: 1.2,
-  grazers: {walk: 20, run: 34, smell: 200, sight: 70, calms: 3, look: 60, eats: 6, patience: 60},
-  hunter: {walk: 24, run: 46, sight: 120, calms: 2, reach: 9, eats: 3, patience: 50},
+  grazers: {walk: 20, run: 34, smell: 200, sight: 70, calms: 3, look: 60, eats: 6, patience: 60, pushes: 0, takes: 0.5},
+  hunter: {walk: 24, run: 46, sight: 120, calms: 2, reach: 9, eats: 3, patience: 50, hits: 0, takes: 4},   // no harm to the gates, so that these tests see only behaviour
+  light: {reach: 120}, siren: {reach: 130, blasts: 3, panics: 4, backsOff: 4},
 };
 const herd = (from, at = 0, count = 5) => ({species: 'grazers', from, at, count}), hunter = (from, at = 0) => ({species: 'hunter', from, at});
 const run = (group, {map = MAP, tune = TUNE} = {}) => creatures(map, group, tune);

@@ -1,0 +1,251 @@
+// The player's tools, the gates and the waves (README sections 1, 2 and 5). The numbers here are the tests' own, so that a change
+// of the game's tuning never breaks them. Run: node --test games/deathworld/tests/sim/*.test.js
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {MAP} from '../../sim/map.js';
+import {startRun} from '../../sim/run.js';
+import {reaches} from '../../sim/tools.js';
+
+const TUNE = {
+  people: 20, moves: 1, regrows: 0.25, keep: 1.2,
+  grazers: {walk: 20, run: 34, smell: 200, sight: 70, calms: 3, look: 60, eats: 6, patience: 40, pushes: 0.05, takes: 0.5},
+  hunter: {walk: 24, run: 46, sight: 120, calms: 2, reach: 9, eats: 3, patience: 50, hits: 0.1, takes: 6},
+  light: {reach: 120}, siren: {reach: 130, blasts: 3, panics: 4, backsOff: 4},
+};
+const tuned = (over = {}) => Object.fromEntries(Object.entries(TUNE).map(([k, v]) => [k, typeof v === 'object' ? {...v, ...over[k]} : over[k] ?? v]));
+const herd = (from, at = 0, count = 5) => ({species: 'grazers', from, at, count}), hunter = (from, at = 0) => ({species: 'hunter', from, at});
+const start = (waves, {tune = TUNE, map = MAP} = {}) => startRun(map, waves, tune);
+function until(run, fn, each = () => {}) {
+  for (let n = 0; !fn(run); n++) { assert.ok(n < 60 * 600, 'it never happened'); run.step(); each(run); }
+  return run;
+}
+const one = (run, id = 0) => run.world.creatures.find(c => c.id === id);
+const at = (c, node) => Math.hypot(c.x - MAP.nodes[node].x, c.y - MAP.nodes[node].y) < 1;
+const ended = run => run.phase !== 'wave';
+const noMeadow = {...MAP, meadow: []};
+
+test('a run goes through prepare, wave and report, and is won after the last report', () => {
+  const r = start([[herd('north')], [herd('west')]]);
+  assert.equal(r.phase, 'prepare');
+  assert.equal(r.next(), false);
+  r.start();
+  assert.equal(r.phase, 'wave');
+  until(r, ended);
+  assert.equal(r.phase, 'report');
+  assert.deepEqual([r.report.lost, r.report.creatures.length], [0, 1]);
+  r.next();
+  assert.deepEqual([r.phase, r.wave], ['prepare', 1]);
+  r.start();
+  until(r, ended);
+  assert.equal(r.report.creatures[0].from, 'west');
+  r.next();
+  assert.deepEqual([r.phase, r.won, r.people], ['over', true, 20]);
+});
+
+test('Grazers come to a light and stay until it goes out, then come to the next one', () => {
+  const r = start([[herd('north')]], {map: noMeadow});
+  r.place('light1', 'a');
+  r.place('light2', 'c');
+  r.toggle('light2');
+  r.start();
+  until(r, r => one(r) && at(one(r), 'a') && !one(r).legs.length);
+  for (let i = 0; i < 120; i++) r.step();
+  assert.ok(at(one(r), 'a'));
+  r.toggle('light1');
+  r.toggle('light2');
+  until(r, r => at(one(r), 'c') && !one(r).legs.length);
+  until(r, ended);   // its patience ends although the light is still on
+  assert.equal(r.report.creatures[0].end, 'out');
+});
+
+test('a light that is off, or behind a forest, draws no herd', () => {
+  const behind = {...noMeadow, forest: [{x: 130, y: 36, rx: 60, ry: 8}, {x: 180, y: 300, rx: 900, ry: 200}]};
+  for (const [map, off] of [[noMeadow, true], [behind, false]]) {
+    const r = start([[herd('north')]], {map});
+    r.place('light1', 'b');
+    if (off) r.toggle('light1');
+    r.start();
+    until(r, r => one(r) && r.world.creatures[0].y > 20, r => { if (one(r)) assert.notEqual(one(r).goal.kind, 'light'); });
+  }
+});
+
+test('Hunters ignore a light', () => {
+  const paths = [false, true].map(lit => {
+    const r = start([[hunter('north')]]), way = [];
+    if (lit) r.place('light1', 'b');
+    r.start();
+    until(r, ended, r => { if (one(r)) way.push([one(r).x, one(r).y]); });
+    return way;
+  });
+  assert.deepEqual(paths[0], paths[1]);
+});
+
+test('a forest blocks light but not sound, and a rock sound but not light', () => {
+  const wall = {x: 50, y: 0, rx: 5, ry: 20}, [from, to] = [{x: 0, y: 0}, {x: 100, y: 0}];
+  const map = (forest, rock) => ({forest, rock});
+  assert.deepEqual(['light', 'siren'].map(k => reaches(map([wall], []), k, from, to, 120)), [false, true]);
+  assert.deepEqual(['light', 'siren'].map(k => reaches(map([], [wall]), k, from, to, 120)), [true, false]);
+  assert.equal(reaches(map([], []), 'light', from, to, 90), false);
+  assert.equal(reaches(map([wall], []), 'light', from, {x: 0, y: 100}, 120), true);
+});
+
+test('Grazers that hear the siren panic and run from it, then calm down', () => {
+  const r = start([[herd('north')]]);
+  r.place('siren', 'b');
+  r.start();
+  until(r, r => one(r) && at(one(r), 'a') || (one(r)?.y > 60));
+  const far = c => Math.hypot(c.x - MAP.nodes.b.x, c.y - MAP.nodes.b.y), before = far(one(r));
+  assert.equal(r.blast(), true);
+  assert.deepEqual([one(r).mood, one(r).state], ['alarmed', 'fleeing']);
+  until(r, r => one(r).mood === 'calm');
+  assert.ok(far(one(r)) > before);
+  assert.notEqual(one(r).state, 'fleeing');
+});
+
+test('a Hunter that hears the siren backs off, then goes on; one that has eaten does not care', () => {
+  const r = start([[hunter('north')]]);
+  r.place('siren', 'e');
+  r.start();
+  until(r, r => one(r)?.y > 100);
+  r.blast();
+  assert.equal(one(r).state, 'fleeing');
+  until(r, r => one(r).state !== 'fleeing');
+  assert.equal(one(r).goal.kind, 'gate');
+
+  const fed = start([[herd('north'), hunter('north', 3)]]);
+  fed.place('siren', 'a');
+  fed.start();
+  until(fed, r => one(r, 1)?.state === 'eating');
+  fed.blast();
+  assert.equal(one(fed, 1).state, 'eating');
+});
+
+test('a herd that hears the siren still runs from a Hunter it sees', () => {
+  // the Hunter follows it down one path, the siren sounds ahead of it: it must not turn back into the Hunter
+  const r = start([[herd('north'), hunter('north', 2)]], {tune: tuned({hunter: {run: 30}})});
+  r.place('siren', 'e');
+  r.start();
+  until(r, r => one(r)?.state === 'fleeing' && one(r).path === one(r, 1).path && one(r).legs.length);
+  const [c, h] = [one(r), one(r, 1)];
+  r.blast();
+  assert.ok(!c.legs.length || (h.s - c.s) * (c.legs[0].to - c.s) < 0 || h.path !== c.path);
+});
+
+test('a Hunter near a gate does not run into it from the siren', () => {
+  const r = start([[hunter('north')]]);
+  r.place('siren', 'l');
+  r.start();
+  until(r, r => one(r) && Math.hypot(one(r).x - MAP.nodes.northGate.x, one(r).y - MAP.nodes.northGate.y) < 45);
+  const before = one(r).y;
+  r.blast();
+  for (let i = 0; i < 60; i++) r.step();
+  assert.ok(one(r).y <= before + 1);
+});
+
+test('the siren has its blasts for one wave, and gets them back for the next', () => {
+  const r = start([[herd('north')], [herd('north')]]);
+  assert.equal(r.blast(), false);
+  r.place('siren', 'k');
+  assert.equal(r.blast(), false);
+  r.start();
+  assert.deepEqual([1, 2, 3, 4].map(() => r.blast()), [true, true, true, false]);
+  until(r, ended);
+  r.next();
+  r.start();
+  assert.equal(r.blast(), true);
+});
+
+test('tools go to free junctions only: at will before a wave, one move during it, none in the report', () => {
+  const r = start([[herd('north')], [herd('north')]]);
+  assert.deepEqual([r.place('light1', 'a'), r.place('light1', 'b'), r.place('light2', 'b'), r.place('light2', 'northGate'), r.place('light2', 'hollow')], [true, true, false, false, false]);
+  r.start();
+  assert.deepEqual([r.place('light1', 'b'), r.place('light1', 'c'), r.place('light2', 'd')], [false, true, false]);
+  assert.deepEqual(r.world.lights.map(l => l.node), ['c']);
+  until(r, ended);
+  assert.equal(r.place('light1', 'a'), false);
+  r.next();
+  assert.equal(r.place('light1', 'a'), true);
+});
+
+test('a herd leaves for a light that was moved', () => {
+  const r = start([[herd('north')]], {map: noMeadow});
+  r.place('light1', 'a');
+  r.start();
+  until(r, r => one(r) && at(one(r), 'a'));
+  r.place('light1', 'c');
+  until(r, r => at(one(r), 'c'));
+});
+
+test('a Hunter breaks a gate, gets in and costs people; the run is lost when nobody is left', () => {
+  const r = start([[hunter('west'), hunter('west', 2)]], {tune: tuned({people: 10})});
+  r.start();
+  until(r, r => r.people === 4);
+  assert.equal(Object.values(r.world.gates).filter(g => g.strength === 0).length, 1);
+  assert.equal(r.phase, 'wave');
+  until(r, ended);
+  assert.deepEqual([r.phase, r.won, r.people], ['over', false, 0]);
+});
+
+test('a whole gate keeps a Hunter out until its patience ends', () => {
+  const r = start([[hunter('west')]], {tune: tuned({hunter: {hits: 0.001}})});
+  r.start();
+  until(r, ended);
+  const [c] = r.report.creatures;
+  assert.deepEqual([r.report.lost, c.end, c.broke.length, Object.keys(c.hurt).length], [0, 'out', 0, 1]);
+});
+
+test('a panicked herd pushes against the gate it is driven to, and gets in once it breaks', () => {
+  const r = start([[herd('north')]], {map: {...noMeadow, forest: []}, tune: tuned({grazers: {pushes: 0.5}, light: {reach: 900}})});
+  r.place('light1', 'l');
+  r.place('siren', 'h');
+  r.start();
+  until(r, r => one(r) && at(one(r), 'l'));
+  r.blast();
+  until(r, ended);
+  const [c] = r.report.creatures;
+  assert.deepEqual([c.broke, c.end, c.took, r.people], [['northGate'], 'town', 3, 17]);
+});
+
+test('between waves half of the damage to a gate is mended and the meadows regrow a little', () => {
+  const r = start([[herd('north'), hunter('west')], [herd('north')]], {tune: tuned({hunter: {hits: 0.02, sight: 0}})});
+  r.start();
+  until(r, ended);
+  const gate = Object.values(r.world.gates).find(g => g.strength < 1), left = gate.strength, meadow = r.world.meadows.find(m => m.grass === 0);
+  assert.ok(left > 0);
+  r.next();
+  assert.ok(Math.abs(gate.strength - (left + 1) / 2) < 1e-9);
+  assert.equal(meadow.grass, 0.25);
+  assert.ok(r.world.meadows.every(m => m.grass <= 1));
+});
+
+test('the same waves and the same actions always play out the same', () => {
+  const play = () => {
+    const r = start([[herd('north'), herd('west', 2), hunter('east', 4), hunter('north', 9)], [hunter('west')]]);
+    r.place('light1', 'e'); r.place('light2', 'i'); r.place('siren', 'h');
+    for (const [act, n] of [['start', 0], ['blast', 500], ['toggle', 300], ['blast', 400]]) { for (let i = 0; i < n; i++) r.step(); r[act]('light1'); }
+    until(r, ended);
+    return [r.people, r.world.t, r.world.log, r.report, r.world.gates];
+  };
+  assert.deepEqual(play(), play());
+});
+
+test('with the tools in use every wave still ends, and no creature trembles', () => {
+  const junctions = start([[]]).junctions;
+  junctions.forEach((node, n) => {
+    const r = start([[herd('north'), herd('west', 3), hunter('east', 4), hunter('west', 11)]]), was = {};
+    r.place('light1', node); r.place('light2', junctions[(n + 5) % 12]); r.place('siren', junctions[(n + 8) % 12]);
+    r.start();
+    let i = 0, heard = -9;
+    until(r, ended, r => {
+      if (++i % 420 === 0) { r.blast(); heard = r.world.t; }
+      if (i % 300 === 0) { r.toggle(i % 600 ? 'light1' : 'light2'); heard = r.world.t; }
+      for (const {id, species, path, state, legs: [leg]} of r.world.creatures) if (leg) {
+        const way = Math.sign(leg.to - leg.from), p = was[id], same = p && p.path === path && p.state === state, turned = same && p.way !== way;
+        const quick = turned && r.world.t - p.at < 0.5;   // once is a herd between two dangers, twice in a row is trembling
+        if (quick && r.world.t - heard > 0.5) assert.ok(!p.quick, `${species} at ${r.world.t}, ${node}`);
+        was[id] = {path, state, way, at: turned ? r.world.t : same ? p.at : -1, quick: turned ? quick : same && p.quick};
+      }
+    });
+    assert.ok(r.world.records.every(c => ['out', 'town', 'caught'].includes(c.end)), node);
+  });
+});

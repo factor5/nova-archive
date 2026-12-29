@@ -19,9 +19,10 @@ export function playtestOn(){try{return localStorage.getItem(PLAYTEST)==='1'}cat
 export function setPlaytest(on){try{on?localStorage.setItem(PLAYTEST,'1'):localStorage.removeItem(PLAYTEST)}catch(e){}}
 const shown=g=>g.status==='released'||betaOn();
 export const gameFor=id=>GAMES.find(g=>g.bookId===id&&shown(g))||null;
-/* Best scores per game and difficulty: '<slug>' for Normal (as before difficulty existed), '<slug>@easy' and '<slug>@hard'. */
+/* Best scores per game and difficulty: '<slug>' for Normal (as before difficulty existed), '<slug>@easy' and '<slug>@hard'.
+   A game made anew under its old slug sets `edition` in game.json: its scores go under '<slug>#<edition>', so none of the old game's count. */
 function bests(){try{const o=JSON.parse(localStorage.getItem(BEST)||'{}');return o&&typeof o==='object'?o:{}}catch(e){return {}}}
-const bestKey=(slug,d)=>!d||d==='normal'?slug:slug+'@'+d;
+function bestKey(slug,d){const g=GAMES.find(g=>g.slug===slug),key=g&&g.edition?slug+'#'+g.edition:slug;return !d||d==='normal'?key:key+'@'+d}
 export const best=(slug,d)=>Math.max(0,Math.floor(+bests()[bestKey(slug,d)]||0));
 function saveBest(slug,n,d){if(n<=best(slug,d))return false;const o=bests();o[bestKey(slug,d)]=n;try{localStorage.setItem(BEST,JSON.stringify(o))}catch(e){}return true}
 /* "Best: 12", or with other difficulties played "Best: Easy 20 · Normal 12 · Hard 5" (only those with a score). */
