@@ -84,8 +84,9 @@ export function drawTools(scene, run, map, land, name, showing) {
       });
       rings = run.phase === 'wave' ? rings.filter(r => world.t - r.from < 0.9) : [];
       for (const r of rings) { const f = (world.t - r.from) / 0.9; marks.lineStyle(5 * (1 - f) + 1, number(C.siren), 1 - f * 0.7).strokeCircle(r.x, r.y, CREATURES.siren.reach * f); }
-      for (const [id, {strength}] of Object.entries(world.gates)) if (strength < 1) {
+      for (const [id, {strength, hit}] of Object.entries(world.gates)) if (strength < 1) {
         const {x, y} = map.nodes[id];
+        if (strength > 0 && run.phase === 'wave' && world.t - hit < 0.2) marks.fillStyle(number(C.flash), 0.65 * (0.5 + 0.5 * Math.sin(world.t * TAU * 1.5))).fillCircle(x, y, 26);   // under attack
         marks.lineStyle(6, number(C.outline), 0.9).strokeCircle(x, y, 21);
         if (strength > 0) { marks.lineStyle(3.6, number(strength > 0.5 ? C.gate : C.siren), 1); marks.beginPath(); marks.arc(x, y, 21, -Math.PI / 2, -Math.PI / 2 + TAU * strength); marks.strokePath(); }
         else {

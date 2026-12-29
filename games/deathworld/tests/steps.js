@@ -1,6 +1,6 @@
 // Steps for games/deathworld/tests/deathworld.feature (Wildward), in the game-deathworld project only. Shared helpers and steps
 // (playing, turning the phone, the game buttons) come from tests/steps/games.js. window.__gameState() returns
-// {t, shown, phase, wave, people, tools, gates, creatures}: shown is the map's place on the page, {x, y, width, height, turned};
+// {t, ran, shown, phase, wave, people, tools, gates, creatures}: shown is the map's place on the page, {x, y, width, height, turned};
 // phase is prepare, wave, report or over; tools lists {id, at, on, blasts}; creatures lists {id, species, count, mood, state, goal,
 // x, y}, x and y in the map's units (sim/map.js). The panel, the key and the places to tap are HTML (scenes/panel.js). The test
 // options `waves` and `people` give a short run.
@@ -77,6 +77,10 @@ Given(/^a Hunter comes in and a herd runs from it, alarmed$/, async ({ env }) =>
 Given(/^I am playing a "([^"]+)" wave of one herd from the north$/, async ({ env }, game) => {
   await startPlaying(env, game, 4, SEED, { people: 20, waves: [[{ species: 'grazers', count: 5, from: 'north', at: 0.5 }]] });
 });
+Given(/^I am playing two "([^"]+)" waves of one herd from the north$/, async ({ env }, game) => {
+  const wave = [{ species: 'grazers', count: 5, from: 'north', at: 0.5 }];
+  await startPlaying(env, game, 4, SEED, { people: 20, waves: [wave, wave] });
+});
 Given(/^I am playing a "([^"]+)" wave of Hunters against a small town$/, async ({ env, $testInfo }, game) => {
   $testInfo.slow();
   await startPlaying(env, game, 8, SEED, { people: 1, waves: [['west', 'west', 'west'].map((from, i) => ({ species: 'hunter', from, at: 0.5 + i }))] });
@@ -115,9 +119,29 @@ Given(/^I drag "([^"]+)" from its button to the junction "([^"]+)"$/, async ({ e
 Given(/^I drag the tool on the junction "([^"]+)" to the junction "([^"]+)"$/, async ({ env }, from, node) => { await dragTo(env, spot(env, from), await middle(spot(env, node))); });
 Given(/^I drag the tool on the junction "([^"]+)" away from every junction$/, async ({ env }, from) => { await dragTo(env, spot(env, from), await middle(layer(env, '.dzinfo'))); });
 Given(/^I can move no other tool$/, async ({ env }) => { await expect(button(env, 'Tool moved')).toBeDisabled(); });
-Given(/^the labels on the map say "([^"]+)"$/, async ({ env }, labels) => {
-  const all = await layer(env, '.dzfrom').evaluateAll(els => els.map(el => [...el.children].map(c => c.textContent).join(' ')));
-  expect(all.join(', ')).toBe(labels);
+Given(/^the map shows "([^"]+)" at the way in "([^"]+)" and nothing at the others$/, async ({ env }, text, from) => {
+  await expect(layer(env, '.dzfrom:visible')).toHaveCount(1);
+  await expect(layer(env, `.dzfrom[data-from=${from}]`)).toHaveText(text);
+});
+Given(/^I tap the speed button$/, async ({ env }) => { await layer(env, '.dzfast').click(); });
+/** How far a walking herd gets for each second played: the button must reach the simulation, not only the panel. */
+Given(/^the wave runs at (\d) times the speed$/, async ({ env }, n) => {
+  await expect(layer(env, '.dzfast')).toHaveAttribute('aria-pressed', String(n === 2));
+  const walks = () => { const s = window.__gameState(), [c] = s.creatures; return c && c.y > 5 ? { t: s.t, ran: s.ran } : false; };
+  expect(await waitGame(env, walks), JSON.stringify(await state(env))).toBe(true);
+  const a = await env.page.evaluate(walks);
+  expect(await waitGame(env, t => window.__gameState().t > t + 1, a.t), 'a second is played').toBe(true);
+  const b = await state(env);
+  expect((b.ran - a.ran) / (b.t - a.t), JSON.stringify([a, b])).toBeCloseTo(n, 1);
+});
+Given(/^every line of How to play after the first three has a picture$/, async ({ env }) => {
+  const lines = await env.page.locator('#gPanel p').evaluateAll(ps => ps.map(p => {
+    const cv = p.querySelector('canvas');
+    return cv ? new Set(new Uint32Array(cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data.buffer)).size > 5 : null;
+  }));
+  expect(lines.slice(0, 3)).toEqual([null, null, null]);
+  expect(lines.length).toBeGreaterThan(3);
+  expect(lines.slice(3).every(Boolean), JSON.stringify(lines)).toBe(true);
 });
 
 const herdAt = ({ x, y }) => window.__gameState().creatures.some(c => c.species === 'grazers' && Math.hypot(c.x - x, c.y - y) < 1);

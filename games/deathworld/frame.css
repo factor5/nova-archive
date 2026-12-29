@@ -1,7 +1,7 @@
 /* Wildward (Deathworld): frame, panels and the key (README section 7). Loaded by the engine only when this game opens. The
    dark leaves come from the first version and stay until the final looks (build step 8). CSS and inline SVG only. */
 .game-deathworld{
-  --z-ink:#e9e2d0; --z-dim:#a3ad9d; --z-warm:#ffcf8a; --z-warm2:#e09a4c;
+  --z-ink:#e9e2d0; --z-dim:#a3ad9d; --z-warm:#ffcf8a; --z-warm2:#e09a4c; --z-land:#8d8a5c;
   --z-leaf:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 72'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23162a1f'/%3E%3Cstop offset='.7' stop-color='%23356046'/%3E%3Cstop offset='1' stop-color='%235c8a5e'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%230d1a13'/%3E%3Cstop offset='1' stop-color='%23274a36'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 0C28-6 56 2 70 16 46 22 18 16 0 0z' fill='url(%23b)'/%3E%3Cpath d='M0 0C-6 28 2 56 16 70 22 46 16 18 0 0z' fill='url(%23b)'/%3E%3Cpath d='M0 0C24 4 46 22 52 46 28 42 6 26 0 0z' fill='url(%23a)'/%3E%3Cpath d='M0 0C20-2 42 6 54 26 34 28 12 18 0 0z' fill='url(%23a)' opacity='.75'/%3E%3Cpath d='M0 0C-2 20 6 42 26 54 28 34 18 12 0 0z' fill='url(%23a)' opacity='.75'/%3E%3C/svg%3E");
   background:radial-gradient(120% 80% at 50% 45%,#13231a,#060c0a 75%);color:var(--z-ink);font-family:"Segoe UI",Roboto,system-ui,sans-serif}
 .game-deathworld .gbar{background:linear-gradient(180deg,#0a130e,#14241b)}
@@ -28,11 +28,13 @@
 .game-deathworld .dz [hidden]{display:none}
 .game-deathworld .dzmap{grid-area:map}
 .game-deathworld .dzpanel{grid-area:panel;display:grid;gap:6px;padding:6px 8px 8px;pointer-events:auto}
-.game-deathworld .dzhud{display:flex;align-items:center;gap:16px}
+.game-deathworld .dzhud{display:flex;align-items:center;gap:10px}
+.game-deathworld .dzhud span{white-space:nowrap}
 .game-deathworld .dzhud b{color:var(--z-warm);font-size:17px}
-.game-deathworld .dzhud button{margin-left:auto;padding:0 16px;height:36px}
+.game-deathworld .dzhud button{padding:0 16px;height:36px}
+.game-deathworld .dzhud .dzfast{display:grid;place-items:center;margin-left:auto;padding:0 12px}
+.game-deathworld .dzfast[aria-pressed=true]{color:#241505;border-color:var(--z-warm);background:linear-gradient(180deg,var(--z-warm),var(--z-warm2))}
 .game-deathworld .dzinfo{margin:0;height:3.9em;overflow:auto}
-.game-deathworld .dzinfo i{color:var(--z-dim)}
 .game-deathworld .dzbtn{font:inherit;color:var(--z-ink);border:2px solid #35523f;border-radius:10px;background:linear-gradient(180deg,#24382d,#1a2920);cursor:pointer;touch-action:manipulation}
 .game-deathworld .dzbtn:disabled{opacity:.45;cursor:default}
 .game-deathworld .dzbtn[data-chosen]{border-color:var(--z-warm);background:linear-gradient(180deg,#4a4429,#2c2a1a)}
@@ -44,7 +46,7 @@
 .game-deathworld .dzgo{min-height:44px;width:100%}
 .game-deathworld .dzgo:disabled{opacity:.45}
 
-/* on the map: the junctions to tap, and the names of the ways in */
+/* on the map: the junctions to tap, and what comes from each way in */
 .game-deathworld .dzon{position:absolute}
 .game-deathworld .dzspot{position:absolute;width:46px;height:46px;padding:0;border:0;border-radius:50%;background:none;pointer-events:auto;cursor:pointer;touch-action:manipulation}
 .game-deathworld .dzspot:disabled{pointer-events:none}
@@ -52,14 +54,22 @@
 .game-deathworld .dztool,.game-deathworld .dzspot[data-tool-here]{touch-action:none}   /* a tool can be dragged */
 .game-deathworld .dzheld{position:absolute;z-index:1;transform:translate(-50%,-50%);pointer-events:none;border-radius:50%}
 .game-deathworld .dzspot:focus-visible,.game-deathworld .dzbtn:focus-visible{outline:3px solid var(--z-ink);outline-offset:1px}
-.game-deathworld .dzfrom{position:absolute;display:flex;align-items:center;gap:5px;padding:2px 7px;border-radius:8px;background:rgba(12,14,10,.8);font-size:13px;white-space:nowrap;opacity:.75}
-.game-deathworld .dzfrom[data-coming]{opacity:1;box-shadow:0 0 0 2px rgb(255,138,58)}
+.game-deathworld .dzfrom{position:absolute;display:flex;align-items:center;gap:5px;padding:2px 7px;border-radius:8px;background:rgba(12,14,10,.8);font-size:13px;white-space:nowrap;box-shadow:0 0 0 2px rgb(255,138,58)}
 .game-deathworld .dzfrom span{display:inline-flex;align-items:center;font-weight:700}
+
+/* How to play: a picture beside each line */
+.game-deathworld .gpanel .dzhow{display:flex;align-items:center;gap:10px;text-align:left}
+.game-deathworld .dzhow canvas{flex:none;width:44px;height:44px;border-radius:8px;background:var(--z-land)}
+
+/* a creature's picture in a label or the report stands on ground as light as the map's, or a dark Hunter would not show */
+.game-deathworld .dzfrom canvas,.game-deathworld .dzreport canvas{margin-right:4px;border-radius:6px;background:var(--z-land)}
 
 /* over the map: the report of a wave, and the key */
 .game-deathworld .dzcard{grid-area:map;align-self:center;justify-self:center;z-index:2;box-sizing:border-box;width:min(94%,400px);max-height:96%;overflow:auto;padding:12px 14px;border-radius:14px;background:rgba(14,24,18,.95);box-shadow:0 8px 30px rgba(0,0,0,.6);pointer-events:auto}
 .game-deathworld .dzreport h3{margin:0 0 8px;color:var(--z-warm);font-size:18px}
 .game-deathworld .dzreport ul{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.game-deathworld .dzreport li{display:flex;align-items:center;gap:8px}
+.game-deathworld .dzreport li span{display:inline-flex;align-items:center;gap:2px;min-width:44px;font-weight:700}
 .game-deathworld .dzkeys .gbtn{width:100%;margin-top:12px;min-height:44px}
 .game-deathworld .dzkey{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;line-height:1.2}
 .game-deathworld .dzkey li{display:flex;align-items:center;gap:8px;min-width:0}
@@ -68,6 +78,8 @@
   .game-deathworld .dz{grid-template:"map panel" minmax(0,1fr)/minmax(0,1fr) 270px}
   .game-deathworld .dzpanel{align-content:center;overflow:auto}
   .game-deathworld .dzinfo{height:6.5em}
+  .game-deathworld .dzhud{gap:7px;font-size:13px}
+  .game-deathworld .dzhud button,.game-deathworld .dzhud .dzfast{padding:0 8px}
   .game-deathworld .dztools{gap:4px}
   .game-deathworld .dztool{grid-template:"i" auto "n" auto "s" auto/minmax(0,1fr);justify-items:center;text-align:center;font-size:13px}
 }

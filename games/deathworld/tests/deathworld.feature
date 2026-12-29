@@ -49,7 +49,7 @@ Feature: Wildward (Deathworld)
   @GM-176 @smoke @mobile
   Scenario: A light placed before the wave draws the herd, and switched off it lets it go
     Given I am playing a "Wildward" wave of one herd from the north
-    Then the labels on the map say "North 5, West, East"
+    Then the map shows "5" at the way in "north" and nothing at the others
     When I place "Light 1" on the junction "c"
     And I tap "Start wave 1" under the map
     Then the herd stands at the junction "c"
@@ -72,6 +72,27 @@ Feature: Wildward (Deathworld)
     And I tap the junction "c"
     Then "Light 1" stands on the junction "c"
     And I can move no other tool
+
+  @GM-181 @mobile
+  Scenario: The speed button makes the wave run twice as fast until it is tapped again, also in the next wave
+    Given I am playing two "Wildward" waves of one herd from the north
+    When I tap "Start wave 1" under the map
+    And I tap the speed button
+    Then the wave runs at 2 times the speed
+    And the report says "nobody lost" and lists 1 creature
+    When I tap "Prepare the next wave" under the map
+    And I tap "Start wave 2" under the map
+    Then the wave runs at 2 times the speed
+    When I tap the speed button
+    Then the wave runs at 1 times the speed
+
+  @GM-182
+  Scenario: How to play has a picture beside every later line
+    Given I am playing "Wildward" from the Deathworld book page
+    When I tap the game button "Pause"
+    And I tap the game button "How to play"
+    Then How to play says "The ring round a creature is its patience"
+    And every line of How to play after the first three has a picture
 
   @GM-178 @mobile
   Scenario: Surviving the last wave ends the run, and the people left are a new best score, whatever the first version had

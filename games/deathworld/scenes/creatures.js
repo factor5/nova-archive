@@ -44,6 +44,8 @@ function ring(c, r, mood) {
   oval(c, 0, 0, r, r, css(MOOD[mood], RIM.fill));
   for (const [w, colour] of [[RIM.dark[0], css(DARK, RIM.dark[1])], [RIM.mood[0], css(MOOD[mood], RIM.mood[1])]]) { c.strokeStyle = colour; c.lineWidth = w; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke(); }
 }
+/* One of the small marks, as it stands by a creature's head. */
+export const mark = (c, why) => SIGN[why](c);
 /* The key's pictures, in the middle of a canvas in the map's units: a creature, a mood or the line to a goal. */
 export function portrait(c, what) {
   if (what === 'goal') {

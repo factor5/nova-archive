@@ -45,7 +45,7 @@ From the author's notes of 2026-12-29, after the second playtest, with the place
 ## Where the agent would start
 A proposal only; the author picks.
 
-1. **Make the rules clear** (153, 154, 159, 158, 80, 156): the siren near a gate, patience you can see, no compass names, the speed button and the help. All small, and every later playtest gains from them.
+1. **Done: make the rules clear** (153, 154, 159, 158, 80, 156): the siren near a gate, patience you can see, no compass names, the speed button and the help. All small, and every later playtest gains from them.
 2. **The town defends itself** (152, 157) together with **waves that ask something** (1, 2) and **the difficulty** (7): cannons change how hard every wave is, so the numbers are set once, for all of them.
 3. **Life in the picture** (155), one group at a time: first the creatures, then water and trees, then the town.
 4. **The sound of the siren and the animals** (133 to 137).
@@ -57,15 +57,15 @@ A proposal only; the author picks.
 |---|---|
 | **Gameplay** | |
 | A (1 to 11), waves and balance | 7 wanted by the author; the rest not picked yet |
-| B (12 to 23, 152 to 154), tools and the town's defence | 152 wanted by the author, 153 and 154 to fix; 13 planned (step 5); the rest not picked yet |
+| B (12 to 23, 152 to 154), tools and the town's defence | 152 wanted by the author; 153 and 154 built; 13 planned (step 5); the rest not picked yet |
 | C (24 to 33), animals | 24 and 25 planned (step 6); 26 and 27 postponed; the rest not picked yet |
 | D (34 to 45), maps and routes | 34 planned (step 7); the rest not picked yet |
 | E (46 to 53), weather, day and night | 46 postponed; the rest not picked yet |
 | F (54 to 67), score, goals and replay | 60 to 66 postponed; 67 not recommended; the rest not picked yet |
 | **Controls and interface** | |
-| G (68 to 76, 157, 159), reading the creatures | 157 wanted by the author, 159 to fix; the rest not picked yet |
-| H (77 to 85), placing and using tools | 77 built; 80 wanted by the author; 85 not recommended; the rest not picked yet |
-| I (86 to 95, 156, 158), preview, report and learning | 156 and 158 wanted by the author; the rest not picked yet |
+| G (68 to 76, 157, 159), reading the creatures | 68, 71 and 159 built; 157 wanted by the author; the rest not picked yet |
+| H (77 to 85), placing and using tools | 77 and 80 built; 85 not recommended; the rest not picked yet |
+| I (86 to 95, 156, 158), preview, report and learning | 156 and 158 built; the rest not picked yet |
 | **Visual** | |
 | J (96 to 105, 155), the creatures and life in the picture | 155 and 96 wanted by the author; the rest not picked yet |
 | K (106 to 114), the map and the land | 107 and 108 wanted by the author as part of 155; 106 dropped; the rest not picked yet |
@@ -105,8 +105,8 @@ A proposal only; the author picks.
 21. **M** **Tools you improve.** After waves two and four you choose a small gain: a light that reaches farther, a fourth blast, a second move.
 22. **S** **Lights that run down.** A lamp burns for a set time in each wave, so you switch it off when nobody looks at it.
 152. **M** **The town defends its gates** **(the author, 2026-12-29)**: "like cannons or turrets. Those should not be too powerful so that to be able to kill everything that comes". One small cannon on the wall beside each gate turns to what attacks the gate and fires slowly, with smoke and a flash. It buys time and never wins a wave alone; steering stays the game. *To decide:* what a hit does. (a) It drives off: after two or three hits a Hunter gives up and leaves, and nothing dies; this fits the rule that the player never kills. (b) It kills after several hits; more natural, but then the rule changes and the last Hunters may solve themselves. The agent suggests (a). Also to decide: a limited number of shots in each wave, whether a panicked herd is fired at, and the start screen's line "The town has no guns", which must change.
-153. **FIX** **S** **The siren near a gate** **(the author, 2026-12-29)**: "the hunter just stops ... just freezes for a while. Then directs towards the gate again". Checked in the code on 2026-12-29: it works as it was built, but the rule is poor. A Hunter never runs from the siren to a gate, and when the siren stands on its only other way it has nowhere to go, so it stands for five seconds. New rule: a Hunter that hears the siren always runs, back the way it came and past the siren if it must, far enough that you win real time; one that is attacking a gate lets go of it at once. *To decide:* whether each further blast works less well on the same Hunter, so that three blasts cannot hold it for a whole wave.
-154. **FIX** **S** **What a light does is easy to see** **(the author, 2026-12-29)**: "they just stop on top of the light and sit there ... At some point they start moving again, but this feels like unusual behavior". It was meant this way: a herd stays at a light until the light goes out or its patience ends, 40 seconds after it came in, and then it leaves whether the light is on or not. Nothing shows that. Now: the herd gathers in a circle round the lamp, grazes and looks up at it; its patience shows (71); shortly before it leaves it grows restless, and then a sign says that the light no longer interests it. *To decide:* whether a herd should stay for a shorter time, such as 10 seconds at each light, so that a light leads it on instead of parking it.
+153. **DONE** (`README.md` 16, part 1) **S** **The siren near a gate** **(the author, 2026-12-29)**: "the hunter just stops ... just freezes for a while. Then directs towards the gate again". Checked in the code on 2026-12-29: it works as it was built, but the rule is poor. A Hunter never runs from the siren to a gate, and when the siren stands on its only other way it has nowhere to go, so it stands for five seconds. New rule: a Hunter that hears the siren always runs, back the way it came and past the siren if it must, far enough that you win real time; one that is attacking a gate lets go of it at once. *To decide:* whether each further blast works less well on the same Hunter, so that three blasts cannot hold it for a whole wave.
+154. **DONE** (`README.md` 16, part 1) **S** **What a light does is easy to see** **(the author, 2026-12-29)**: "they just stop on top of the light and sit there ... At some point they start moving again, but this feels like unusual behavior". It was meant this way: a herd stays at a light until the light goes out or its patience ends, 40 seconds after it came in, and then it leaves whether the light is on or not. Nothing shows that. Now: the herd gathers in a circle round the lamp, grazes and looks up at it; its patience shows (71); shortly before it leaves it grows restless, and then a sign says that the light no longer interests it. *To decide:* whether a herd should stay for a shorter time, such as 10 seconds at each light, so that a light leads it on instead of parking it.
 23. **S** **Bells on the paths.** Cheap markers that ring when something passes, useful once fog or night hides part of the map (47, 48).
 
 ### C. Animals
@@ -164,23 +164,23 @@ A proposal only; the author picks.
 ## Controls and interface
 
 ### G. Reading the creatures
-68. **S** **A sign above a creature** for a moment when it changes its mind: an eye when it sees prey, an ear when it hears the siren, a leaf for a meadow, a lamp for a light.
+68. **DONE** (`README.md` 16, part 1) **S** **A sign above a creature** for a moment when it changes its mind: an eye when it sees prey, an ear when it hears the siren, a leaf for a meadow, a lamp for a light.
 69. **S** **A gate calls for help.** When something heads for a gate, the gate pulses before it is reached, and an arrow points to it.
 70. **S** **Tap a creature** to read one line: what it wants, how much patience it has, what it fears now.
-71. **S** **Patience you can see.** The ring round a creature runs down like a clock, so you know when a Hunter will give up a gate and when a herd will leave a light. It answers two of the author's questions (154, 159).
+71. **DONE** (`README.md` 16, part 1) **S** **Patience you can see.** The ring round a creature runs down like a clock, so you know when a Hunter will give up a gate and when a herd will leave a light. It answers two of the author's questions (154, 159).
 72. **S** **Hungry and fed Hunters look different** at a glance, since only the hungry ones matter.
 73. **M** **What if.** While you hold a tool over a junction, the herds that would come to it show their new line faintly.
 74. **S** **Signs besides colour.** Calm and alarmed also differ in shape, a smooth and a jagged ring, for eyes that mix up colours.
 75. **S** **Lines for fewer creatures.** A setting shows the goal lines of all, only of Hunters, or only of the creature you tapped.
 76. **S** **Sight shown on demand.** Holding a finger on a Hunter shows how far it sees.
 157. **M** **A fight at the gate that you can see** **(the author, 2026-12-29)**: "the creatures come at the gates and something happens and people dies, but this is not represented in any way". The Hunter leaps at the gate and claws it, splinters fly and the gate shakes with each hit; when it breaks, the Hunter runs inside, people run, and the number of people falls one by one beside the gate ("-1") instead of all at once in the panel. Goes with 117 (gates that break in steps), 115 (people in the streets) and 136 (the sound of the hits).
-159. **FIX** **S** **Why a creature leaves a gate** **(the author, 2026-12-29)**: "not clear to me when a creature that currently attacks a gate stops doing that and moves away". Today there are three reasons: its patience ends, 45 seconds after it came onto the map; it sees prey; or it hears the siren. Each gets its own sign above the creature for a moment (68): a yawn, an eye, an ear. The ring that runs down (71) shows the first one in advance.
+159. **DONE** (`README.md` 16, part 1) **S** **Why a creature leaves a gate** **(the author, 2026-12-29)**: "not clear to me when a creature that currently attacks a gate stops doing that and moves away". Today there are three reasons: its patience ends, 45 seconds after it came onto the map; it sees prey; or it hears the siren. Each gets its own sign above the creature for a moment (68): a yawn, an eye, an ear. The ring that runs down (71) shows the first one in advance.
 
 ### H. Placing and using tools
 77. **DONE** **Drag a tool to move it** (2026-12-29, `README.md` section 7).
 78. **S** **The held tool floats above the finger,** if the finger hides the junction; or a small round window shows what is under it.
 79. **M** **Slow time.** While you hold a tool, the wave runs at a third of its speed. Or: holding the empty map slows time for a few seconds in each wave.
-80. **S** **A speed button** **(the author, 2026-12-29)**: "This can be like a button which, once pressed, the creatures start moving faster". Everything in the wave runs at double speed until you tap it again: creatures, patience, blasts and gates alike, so a wave plays out exactly the same, only sooner. It is off when a run starts and then keeps its setting from wave to wave. *To decide:* only double, or triple too; and whether it drops back to normal by itself when a gate is attacked.
+80. **DONE** (`README.md` 16, part 2) **S** **A speed button** **(the author, 2026-12-29)**: "This can be like a button which, once pressed, the creatures start moving faster". Everything in the wave runs at double speed until you tap it again: creatures, patience, blasts and gates alike, so a wave plays out exactly the same, only sooner. It is off when a run starts and then keeps its setting from wave to wave. *To decide:* only double, or triple too; and whether it drops back to normal by itself when a gate is attacked.
 81. **S** **Take back** the last placement before a wave, and "same as last wave" is shown as the starting point.
 82. **S** **Bigger targets.** Tools on the map react to a tap a little farther away when no other junction is near.
 83. **S** **Left hand.** On a phone on its side the panel can stand on the left.
@@ -197,8 +197,8 @@ A proposal only; the author picks.
 92. **S** **Praise in the report:** "Your light held 5 Grazers for 12 seconds", "The siren saved the north gate".
 93. **S** **Compare with last time.** The last screen shows this run beside your best, wave by wave.
 94. **S** **One tip for each way of losing** instead of one for all.
-156. **S** **How to play** **(the author, 2026-12-29)**: "a dedicated help section in the settings, like the one in the spice run". In Spice Run it is a button on the start and pause screens that opens a panel of its own; the shared shell has it ready. The start screen then keeps two or three lines, and the panel holds the rest in short parts with pictures from the game: the animals and what they want, the light, the siren, moving a tool, the gates, the signs and colours (today's **Key**). *To decide:* the button beside Settings as in Spice Run, or a row inside Settings.
-158. **S** **No compass names** **(the author, 2026-12-29)**: "the directions north, east, west, south don't bring any value to the game". The labels at the ways in keep only the pictures and numbers of who comes; the line under the map no longer repeats them and only tells about the wave after; the report shows each creature's picture instead of "from the north". The gates become "upper gate" and "side gate", or are only pointed at.
+156. **DONE** (`README.md` 16, part 2) **S** **How to play** **(the author, 2026-12-29)**: "a dedicated help section in the settings, like the one in the spice run". In Spice Run it is a button on the start and pause screens that opens a panel of its own; the shared shell has it ready. The start screen then keeps two or three lines, and the panel holds the rest in short parts with pictures from the game: the animals and what they want, the light, the siren, moving a tool, the gates, the signs and colours (today's **Key**). *To decide:* the button beside Settings as in Spice Run, or a row inside Settings.
+158. **DONE** (`README.md` 16, part 2) **S** **No compass names** **(the author, 2026-12-29)**: "the directions north, east, west, south don't bring any value to the game". The labels at the ways in keep only the pictures and numbers of who comes; the line under the map no longer repeats them and only tells about the wave after; the report shows each creature's picture instead of "from the north". The gates become "upper gate" and "side gate", or are only pointed at.
 95. **M** **Share a result** as a small picture: the map, the score and the marks of the six waves.
 
 ## Visual
