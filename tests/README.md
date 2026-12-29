@@ -166,9 +166,10 @@ the scopes it uses: `fNN` one app feature, `app` all of 01-12, `shell` 13-games,
 |---|---|
 | Docs (`*.md`), `tools/`, the browser-free checks, `.claude/`, `.github/` | no browser scenarios (the fast checks still run) |
 | `games/<slug>/…` | that game only (`game_<slug>`): the shell plays test games, not real ones |
-| `games/catalog.js` | `01-library-browsing.feature` ("Books with a game" counts the released games; the game whose `game.json` changed adds its own) |
+| `games/catalog.js` | `01-library-browsing.feature` and `11-navigation-and-accessibility.feature` ("Books with a game" counts the released games, the Games tab lists them; the game whose `game.json` changed adds its own) |
 | `tests/fixtures/games/` (the shell's test games) | the shell (`shell`, 13-games) |
-| `games/engine/`, `js/games.js`, `tests/steps/games.js` | the shell and every game (`f13`) |
+| `games/engine/`, `tests/steps/games.js` | the shell and every game (`f13`) |
+| `js/games.js` | the shell and every game (`f13`), and `11-navigation-and-accessibility.feature` (it draws the Games tab) |
 | `tests/features/NN-….feature` | that feature (`fNN`) |
 | other `tests/steps/` (not `common.js`), other `tests/fixtures/`, `tests/support/mocks/` | the app's features (`app`, 01-12) |
 | `index.html`, `sw.js` with only the version bump | nothing (every game PR bumps them) |

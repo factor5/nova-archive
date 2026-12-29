@@ -84,8 +84,9 @@ export function gamesPage(bookOf){
 }
 
 /* The router calls syncGame(bookId) for #play/<id> and syncGame(null) for every other page. */
-/* fromApp: the game was started with a Play button (book page or Games tab), so leaving it goes back in the history to that page;
-   a play address opened directly leaves to the book page. */
+/* fromApp: the game was started with a Play button (book page or Games tab), so leaving it goes back in the history to that page.
+   openNow moves it into the play address's history entry, where it survives a reload and the browser's Forward.
+   A play address opened directly has no such mark and leaves to the book page. */
 let cur=null,fromApp=false;
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-play]'))fromApp=true},true);
 export function syncGame(id){
@@ -96,14 +97,15 @@ export function syncGame(id){
   openNow(g,id);
 }
 async function openNow(g,id){
-  const me={g,id,h:null};cur=me;markPlayed(g.slug);
+  const me={g,id,h:null};cur=me;
+  if(fromApp){fromApp=false;history.replaceState({fromApp:true},'')}
   try{
     const shell=await import('../games/engine/shell.js');
     if(cur!==me)return;
     const h=await shell.open(g,{best:d=>best(g.slug,d),saveBest:(n,d)=>saveBest(g.slug,n,d),back:()=>back(id),prefs:prefs(),savePrefs,
       settings:settings(g.slug),saveSettings:s=>saveSettings(g.slug,s),playtest:playtestOn()});
     if(cur!==me){h.close();return}
-    me.h=h;
+    me.h=h;markPlayed(g.slug);
   }catch(err){
     if(cur!==me)return;
     cur=null;
@@ -112,7 +114,7 @@ async function openNow(g,id){
   }
 }
 function closeNow(){
-  const c=cur;cur=null;fromApp=false;
+  const c=cur;cur=null;
   if(c&&c.h){c.h.close();const p=[...document.querySelectorAll('[data-play]')].find(a=>a.getAttribute('href')===playHref(c.id));if(p)p.focus({preventScroll:true})}
 }
-function back(id){if(fromApp){fromApp=false;history.back()}else location.replace(bookHref(id))}
+function back(id){if(history.state&&history.state.fromApp)history.back();else location.replace(bookHref(id))}
