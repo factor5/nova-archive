@@ -27,18 +27,18 @@ const player = (() => {
   function open() {
     if (bus) { bus.dry.disconnect(); bus.out.disconnect(); }
     const dry = ctx.createGain(), out = ctx.createGain(), sends = {};
-    for (const simple of [false, true]) {
+    for (const simple of [true]) {
       const wet = ctx.createGain(), con = ctx.createConvolver(), key = `${theme.id}:room:${simple}`; if (!store.has(key)) store.set(key, roomBuf(simple));
       con.normalize = false; con.buffer = store.get(key); wet.gain.value = theme.wet * (simple ? .7 : 1); con.connect(wet); wet.connect(out); sends[simple] = con;
     }
     dry.connect(out); out.connect(lim); bus = {dry, out, sends}; loops = [];
   }
-  function get(name, n = 0, d, simple = false) {
+  function get(name, n = 0, d, simple = true) {
     const key = [theme.id, name, n, d || '', simple].join(':');
     if (!store.has(key)) { const b = make(theme, name, n, d, simple); store.set(key, audioBuf([b])); }
     return store.get(key);
   }
-  function play(name, {n, d, at = 0, rate = 1, g = 1, loop = false, simple = false} = {}) {
+  function play(name, {n, d, at = 0, rate = 1, g = 1, loop = false, simple = true} = {}) {
     if (!bus) return {stop() {}};
     const N = VARIANTS[name] || 1; if (n == null) n = Math.floor(Math.random() * N);
     const s = ctx.createBufferSource(), v = ctx.createGain(), t = ctx.currentTime + at;
@@ -55,7 +55,8 @@ const player = (() => {
   }
   return {
     wake, play, buzz, get,
-    set(t) { theme = t; if (ctx) open(); buzz(0); },
+    /* Ten themes' sounds would fill a phone's memory, so only the chosen theme's are kept. */
+    set(t) { if (theme !== t) for (const k of [...store.keys()]) if (!k.startsWith(t.id + ':')) store.delete(k); theme = t; if (ctx) open(); buzz(0); },
     hush() { if (ctx && theme) open(); try { navigator.vibrate && navigator.vibrate(0); } catch (e) {} },
     get theme() { return theme; }, get state() { return ctx ? ctx.state : 'none'; }, get refused() { return refused; },
     get buzzOn() { return buzzOn; }, set buzzOn(v) { buzzOn = v; if (!v) try { navigator.vibrate(0); } catch (e) {} },

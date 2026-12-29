@@ -1,18 +1,29 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Icebreaker sound samples</title>
-<meta name="claude:search" content="A throwaway sample page for the sounds and vibration of the puzzle game Icebreaker. Pick one of three themes (Network, Foundry, Biomech), turn a row of tiles, play each moment by button, and mark the ones that are not right. Dark, with each theme's own colours.">
+<meta name="claude:search" content="A throwaway sample page for the sounds and vibration of the puzzle game Icebreaker. Pick one of ten themes, from Network to Station, turn a row of tiles, play each moment by button, and mark the ones that are not right. A blind test plays sounds from random themes and asks which theme it was. Dark, with each theme's own colours.">
 <style>
 :root{color-scheme:dark;--bg:#060a16;--panel:#111b34;--key:#1f2e54;--edge:#3d5486;--ink:#e6f1ff;--mute:#a3b5d6;--hot:#7fb8ff;--hotink:#04102a;--line:linear-gradient(90deg,#37e6e0,#5f9bff,#a873ff);--glow:#5f9bff;--plate:linear-gradient(150deg,#33456f,#16213f);--r:9px;--font:"Segoe UI",Roboto,system-ui,sans-serif}
 [data-look=foundry]{--bg:#090c0f;--panel:#1a2026;--key:#303940;--edge:#5c6872;--ink:#e9eff4;--mute:#adb9c3;--hot:#ffb242;--hotink:#1a1204;--line:linear-gradient(#bfe0ff,#fff,#bfe0ff);--glow:#8cc6ff;--plate:linear-gradient(150deg,#5b666f,#2a3138);--r:3px;--font:"Roboto Condensed","Arial Narrow",sans-serif-condensed,sans-serif}
 [data-look=biomech]{--bg:#0c0a10;--panel:#231e27;--key:#40373f;--edge:#6f645f;--ink:#efe9dd;--mute:#b9b0ba;--hot:#e2d3b0;--hotink:#1c1510;--line:linear-gradient(#b8d43a,#eaff8a,#b8d43a);--glow:#c4e045;--plate:radial-gradient(ellipse at 35% 25%,#cbbd9f,#6b6055 70%);--r:17px;--font:Georgia,"Noto Serif",serif}
+[data-look=neon]{--bg:#07060d;--panel:#1b1733;--key:#2a2648;--edge:#5b5590;--ink:#e4f6ff;--mute:#a3a7cc;--hot:#2fbfe6;--hotink:#04141c;--line:linear-gradient(#ff5fd0,#ffd6f6,#ff5fd0);--glow:#ff3fc0;--plate:linear-gradient(150deg,#3d3768,#16132a);--r:5px;--font:ui-monospace,"Roboto Mono",Menlo,monospace}
+[data-look=glass]{--bg:#020406;--panel:#10181c;--key:#1a2327;--edge:#3f5a64;--ink:#e8f7fb;--mute:#8fa8b2;--hot:#7fdcf2;--hotink:#03141a;--line:linear-gradient(#ffb84d,#fff0cf,#ffb84d);--glow:#ff9d2a;--plate:radial-gradient(circle at 35% 20%,#4a5c64,#0a0f12 62%);--r:2px;--font:"Helvetica Neue",Roboto,system-ui,sans-serif}
+[data-look=synapse]{--bg:#050918;--panel:#101a38;--key:#1d2b56;--edge:#46609c;--ink:#e6eeff;--mute:#9fb0d8;--hot:#a9c4ff;--hotink:#060d22;--line:linear-gradient(#ff8a30,#ffe0b8,#ff8a30);--glow:#ff7a1c;--plate:radial-gradient(ellipse at 40% 30%,#34508f,#111c3f 72%);--r:20px;--font:"Trebuchet MS",Roboto,system-ui,sans-serif}
+[data-look=coolant]{--bg:#04090c;--panel:#0f1d24;--key:#1c3039;--edge:#4b6b78;--ink:#e6f4f8;--mute:#9db5be;--hot:#c6dae2;--hotink:#07141a;--line:linear-gradient(#a8e4ff,#fff,#a8e4ff);--glow:#7fd4ff;--plate:linear-gradient(170deg,#36505c,#0b171d 70%);--r:12px;--font:"Avenir Next",Roboto,system-ui,sans-serif}
+[data-look=plague]{--bg:#0c0612;--panel:#211230;--key:#37204c;--edge:#75539a;--ink:#f3e9fb;--mute:#bba6cf;--hot:#d9c0f0;--hotink:#1a0a28;--line:linear-gradient(#ff2f55,#ffc0cb,#ff2f55);--glow:#ff1f48;--plate:radial-gradient(circle at 38% 30%,#6f4796,#24123a 74%);--r:24px;--font:Optima,Candara,"Noto Sans",sans-serif}
+[data-look=hollow]{--bg:#0a0b09;--panel:#1d1f1b;--key:#33362f;--edge:#666a5c;--ink:#ecece2;--mute:#b1b2a4;--hot:#d4d0bd;--hotink:#17170f;--line:linear-gradient(#7fe05a,#e2ffcf,#7fe05a);--glow:#62d83c;--plate:linear-gradient(140deg,#5d5b50,#2b2a24);--r:4px;--font:Georgia,"Noto Serif",serif}
+[data-look=station]{--bg:#05080f;--panel:#141c28;--key:#263243;--edge:#5a6d86;--ink:#eef3f9;--mute:#a9b7c8;--hot:#ffe9c4;--hotink:#1c1406;--line:linear-gradient(#ffe2ad,#fff,#ffe2ad);--glow:#ffd48a;--plate:linear-gradient(150deg,#66758a,#222d3c);--r:8px;--font:"Roboto Condensed","Arial Narrow",sans-serif-condensed,sans-serif}
+[data-look=blind]{--bg:#0b0b0c;--panel:#1a1a1c;--key:#2b2b2e;--edge:#5b5b60;--ink:#f1f1f2;--mute:#b0b0b6;--hot:#ececee;--hotink:#111;--r:9px}
+[hidden]{display:none!important}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--font);-webkit-tap-highlight-color:transparent}
 main{max-width:560px;margin:auto;padding:14px 16px 40px}
 h1{font-size:26px;line-height:1.1;margin:4px 0 12px}h2{font-size:18px;margin:24px 0 8px}p{margin:8px 0}
 button{font:inherit;color:var(--ink);background:var(--key);border:1px solid var(--edge);border-radius:var(--r);min-height:46px;padding:6px 12px;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}button:active{filter:brightness(1.3)}
-#themes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pick [aria-pressed=true],#themes [aria-pressed=true],#buzz[aria-pressed=true]{background:var(--hot);color:var(--hotink);font-weight:700}
+#themes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.two,#names,#after{display:grid;grid-template-columns:1fr 1fr;gap:8px}#views{margin-bottom:14px}#themes button{line-height:1.2;padding:6px 4px}#themes small{display:block;font-size:13px;font-weight:400;opacity:.8}
+#blind{background:var(--panel);border-radius:var(--r);padding:16px}#blind h2{margin:0 0 6px;font-size:22px;line-height:1.2}#told{color:var(--mute);min-height:3em;margin:0 0 12px}#b-main,#next{background:var(--hot);color:var(--hotink);font-weight:700}#b-main{width:100%;min-height:64px;margin-bottom:12px}#unsure,#next{grid-column:1/-1}#names button:disabled{opacity:.45}#names .right,#names .wrong{opacity:1!important;color:#fff;font-weight:700}#names .right{background:#1d7a45;border-color:#46b877}#names .wrong{background:#b3262e;border-color:#e0555c}#after{margin-bottom:12px}
+#views [aria-pressed=true],#themes [aria-pressed=true],#buzz[aria-pressed=true]{background:var(--hot);color:var(--hotink);font-weight:700}
 #voice{color:var(--mute);margin-bottom:12px}
 #board{background:var(--panel);border-radius:var(--r);padding:20px 12px 12px;transition:filter .4s,box-shadow .4s}#board.dead{filter:brightness(.3) saturate(.2)}#board.danger{box-shadow:0 0 34px #d1202a88}
 #row{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}
@@ -25,21 +36,25 @@ button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}button:acti
 ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}li{display:grid;grid-template-columns:1fr 78px;gap:8px}
 .go{text-align:left;min-height:56px}.go b{display:block;font-weight:600}.go small{color:var(--mute);font-size:14px}
 .mark{font-size:14px;padding:4px;background:none;color:var(--mute)}.mark[aria-pressed=true]{background:#b3262e;color:#fff;border-color:#e0555c}
-textarea{width:100%;height:136px;background:var(--panel);color:var(--ink);border:1px solid var(--edge);border-radius:var(--r);padding:10px;font:16px/1.4 var(--font)}#copy{width:100%;margin-top:8px}
+textarea{width:100%;height:136px;background:var(--panel);color:var(--ink);border:1px solid var(--edge);border-radius:var(--r);padding:10px;font:16px/1.4 var(--font)}#verdict{height:270px}.two{margin-top:8px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body><main>
 <h1>Icebreaker sound samples</h1>
+<div id="views" class="two" role="group" aria-label="View"><button data-v="listen">Listen</button><button data-v="blind">Blind test</button></div>
+<div id="listen">
 <div id="themes" role="group" aria-label="Theme"></div>
 <p id="voice"></p>
 <section id="board" aria-label="A row of tiles to play"><div id="row"></div><p id="say" role="status"></p></section>
-<h2>How a tile turns</h2><div id="pick-turn" class="pick" role="group" aria-label="How a tile turns"></div>
-<h2>All other sounds</h2><div id="pick-rest" class="pick" role="group" aria-label="All other sounds"></div>
 <div class="bar"><button id="stop">Stop</button><button id="buzz" aria-pressed="true">Vibration</button></div>
-<p id="trouble" role="alert"></p><p id="vib"></p>
+<p id="vib"></p>
 <div id="list"></div>
+</div>
+<section id="blind" hidden><h2 id="q" role="status"></h2><p id="told" role="status"></p><button id="b-main"></button>
+<div id="after" hidden><button id="h-was"></button><button id="h-said"></button><button id="next"></button></div><div id="names" role="group" aria-label="Which theme"></div></section>
+<p id="trouble" role="alert"></p>
 <h2>Your verdict</h2>
-<p>Leave the versions you like best selected, tap "Not right" beside a sound, in each theme, then copy this.</p>
-<textarea id="verdict" readonly aria-label="Your verdict"></textarea><button id="copy">Copy</button>
+<p>Tap "Not right" beside a sound, in each theme, and play the blind test. Then copy this.</p>
+<textarea id="verdict" readonly aria-label="Your verdict"></textarea><div class="two"><button id="copy">Copy</button><button id="forget">Clear marks and guesses</button></div>
 </main>
 <script>
 /*CODE*/
