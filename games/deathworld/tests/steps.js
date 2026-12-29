@@ -102,6 +102,18 @@ Given(/^the tool "([^"]+)" says "([^"]+)"$/, async ({ env }, name, text) => { aw
 Given(/^"([^"]+)" stands on the junction "([^"]+)"$/, async ({ env }, name, node) => {
   expect((await state(env)).tools.find(t => t.id === toolId(name)).at).toBe(node);
 });
+/** Press on `from`, move to the page point `to` in a few steps, let go. */
+async function dragTo(env, from, to) {
+  const b = await from.boundingBox(), { mouse } = env.page;
+  await mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await mouse.down();
+  await mouse.move(to.x, to.y, { steps: 5 });
+  await mouse.up();
+}
+const middle = async at => { const b = await at.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+Given(/^I drag "([^"]+)" from its button to the junction "([^"]+)"$/, async ({ env }, name, node) => { await dragTo(env, toolButton(env, name), await middle(spot(env, node))); });
+Given(/^I drag the tool on the junction "([^"]+)" to the junction "([^"]+)"$/, async ({ env }, from, node) => { await dragTo(env, spot(env, from), await middle(spot(env, node))); });
+Given(/^I drag the tool on the junction "([^"]+)" away from every junction$/, async ({ env }, from) => { await dragTo(env, spot(env, from), await middle(layer(env, '.dzinfo'))); });
 Given(/^I can move no other tool$/, async ({ env }) => { await expect(button(env, 'Tool moved')).toBeDisabled(); });
 Given(/^the labels on the map say "([^"]+)"$/, async ({ env }, labels) => {
   const all = await layer(env, '.dzfrom').evaluateAll(els => els.map(el => [...el.children].map(c => c.textContent).join(' ')));

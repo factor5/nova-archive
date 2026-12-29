@@ -30,7 +30,7 @@ export function toolPicture(c, what) {
 const SIDE = TOOL * 3.4;   // how many units a picture's canvas shows
 
 /* Draws the run's tools and gates into the container `land`, under what is added to it later; `name` begins the textures' names.
-   showing(id) -> whether the player is placing this tool, so that its whole reach shows. */
+   showing(tool) -> the junction at which the player is placing this tool, so that its whole reach shows there, or null. */
 export function drawTools(scene, run, map, land, name, showing) {
   const {world} = run, {ways} = world, marks = scene.add.graphics(), images = run.tools.map(() => null), made = new Set(), paths = {};
   land.add(marks);
@@ -48,6 +48,10 @@ export function drawTools(scene, run, map, land, name, showing) {
       }
       return parts.filter(p => p.length > 1);
     });
+  }
+
+  function glow(kind, node, colour, width, alpha) {
+    for (const part of reached(kind, node)) { marks.lineStyle(width, colour, alpha); marks.beginPath(); part.forEach((p, i) => i ? marks.lineTo(p.x, p.y) : marks.moveTo(p.x, p.y)); marks.strokePath(); }
   }
 
   return {
@@ -68,13 +72,12 @@ export function drawTools(scene, run, map, land, name, showing) {
     draw() {
       marks.clear();
       run.tools.forEach((t, i) => {
-        const image = images[i], at = map.nodes[t.at], lit = t.kind === 'light' && t.on, colour = number(t.kind === 'light' ? C.lamp : C.siren);
+        const image = images[i], at = map.nodes[t.at], placing = showing(t), lit = t.kind === 'light' && t.on, colour = number(t.kind === 'light' ? C.lamp : C.siren);
         image.setVisible(!!at);
+        if (placing) { const {x, y} = map.nodes[placing], {reach} = CREATURES[t.kind]; marks.fillStyle(colour, 0.1).fillCircle(x, y, reach).lineStyle(1.6, colour, 0.7).strokeCircle(x, y, reach); glow(t.kind, placing, colour, 6, 0.75); }
         if (!at) return;
         image.setPosition(at.x, at.y).setTexture(`${name}-${t.kind === 'siren' ? 'siren' : lit ? 'light' : 'dark'}`).setDisplaySize(SIDE, SIDE);
-        const placing = showing(t.id);
-        if (placing) { const {reach} = CREATURES[t.kind]; marks.fillStyle(colour, 0.1).fillCircle(at.x, at.y, reach).lineStyle(1.6, colour, 0.7).strokeCircle(at.x, at.y, reach); }
-        if (placing || lit) for (const part of reached(t.kind, t.at)) { marks.lineStyle(placing ? 6 : 5, colour, placing ? 0.75 : 0.4); marks.beginPath(); part.forEach((p, i) => i ? marks.lineTo(p.x, p.y) : marks.moveTo(p.x, p.y)); marks.strokePath(); }
+        if (lit && placing !== t.at) glow(t.kind, t.at, colour, 5, 0.4);
         if (t.kind !== 'siren') return;
         if (t.blasts < blasts[i]) rings.push({...at, from: world.t});
         blasts[i] = t.blasts;
