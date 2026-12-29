@@ -59,7 +59,7 @@ A proposal only; the author picks.
 | O (115 to 123), frame, menus and game over | With the themes: 115 built; 118 and 119 in part; the rest not picked yet |
 | P (124 to 130), screen-wide effects | With the themes: 126 built; 129 in part; the rest not picked yet |
 | **Sound** | |
-| Q (131 to 138), sound and vibration | 145 (a set per theme) picked 2026-12-28 (`README.md` 9.1), and with it 133, 134, 137 and 138, 131 in another form and the first half of 135; 132 and the rest of 135 postponed; 136 not picked yet |
+| Q (131 to 138), sound and vibration | 145 (a set per theme) built 2026-12-29 (`README.md` 9.1, 9.2), and with it 133, 134, 137 and 138, 131 in another form and the first half of 135; 132 and the rest of 135 postponed; 136 not picked yet |
 | **Technical** | |
 | R (139 to 143), under the hood | 139 built with the themes; 147 postponed; the rest not picked yet |
 
@@ -240,15 +240,15 @@ Decided on 2026-12-27 (`README.md` section 11), first in a Q&A and then over thr
 Sound effects only, no music.
 
 ### Q. Sound and vibration
-131. **PICKED** in another form (`README.md` 9.1): each join sounds fuller and heavier, not a note higher, as a scale sounds playful. **S** **Turns that climb.** Each tile that joins the live line sounds one step higher, so a good stretch builds up like a scale. The sound of getting it right.
+131. **DONE** in another form (`README.md` 9.1): each join sounds fuller and heavier, not a note higher, as a scale sounds playful. **S** **Turns that climb.** Each tile that joins the live line sounds one step higher, so a good stretch builds up like a scale. The sound of getting it right.
 132. **POSTPONED** **S** **A line that hums.** A quiet tone under the game that grows fuller as the live line gets longer.
-133. **PICKED** (`README.md` 9.1: a soft click and a deep thunk, with small differences each time) **S** **A softer click** for the turn, with small differences each time, since it is heard hundreds of times in a run.
-134. **PICKED** (`README.md` 9.1, each theme in its own material) **S** **Ice that sounds like ice:** creaks while you hold, a real crack when it breaks, a faint crackle where frost grows.
-135. **PICKED** the growl as it arms (`README.md` 9.1); **POSTPONED** the louder growl when the line is near. **S** **Black ICE you can hear:** a low growl as it arms, louder when your line is one tile away.
+133. **DONE** (`README.md` 9.1: a soft click and a deep thunk, with small differences each time) **S** **A softer click** for the turn, with small differences each time, since it is heard hundreds of times in a run.
+134. **DONE** (`README.md` 9.1, each theme in its own material) **S** **Ice that sounds like ice:** creaks while you hold, a real crack when it breaks, a faint crackle where frost grows.
+135. **DONE** the growl as it arms (`README.md` 9.1); **POSTPONED** the louder growl when the line is near. **S** **Black ICE you can hear:** a low growl as it arms, louder when your line is one tile away.
 136. **M** **The core's crack in three parts,** matched to 83: the pulse runs, the core rings, the shards fall.
-137. **PICKED** the tick as a tile locks in (`README.md` 9.1); a stronger one for a join is not picked. **S** **A light tick in the hand** for every turn, and a stronger one when a tile joins the live line. Behind the vibration setting.
-138. **PICKED** (`README.md` 9.1) **S** **The heartbeat quickens** through the last 10 seconds instead of keeping one pace.
-145. **PICKED** (`README.md` 9.1, decided 2026-12-28) **L** **Sound effects and vibration of its own for each theme.** From the themes build Q&A, 2026-12-27; postponed until the author had played the built themes.
+137. **DONE** the tick as a tile locks in (`README.md` 9.1); a join's tick is stronger too, as in the samples, for the author to confirm (`README.md` 9.2). **S** **A light tick in the hand** for every turn, and a stronger one when a tile joins the live line. Behind the vibration setting.
+138. **DONE** (`README.md` 9.1) **S** **The heartbeat quickens** through the last 10 seconds instead of keeping one pace.
+145. **DONE** (`README.md` 9.1, decided 2026-12-28, built 2026-12-29) **L** **Sound effects and vibration of its own for each theme.** From the themes build Q&A, 2026-12-27; postponed until the author had played the built themes.
 
 ## Technical
 

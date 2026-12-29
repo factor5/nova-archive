@@ -115,6 +115,7 @@ Feature: Icebreaker (Neuromancer)
     And it works offline after the first play
     And the sounds are clear on the phone speaker and the tile click is not tiring
     And the heartbeat and its vibration are noticeable but not too much
+    And each of the ten themes sounds like its world, and I note the ones I doubt
     And I would play it again
 
   @GM-162 @mobile
