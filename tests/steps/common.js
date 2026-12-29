@@ -5,7 +5,7 @@ import { Given } from '../fixtures.js';
 
 export const T = 6000; // ms
 export const FILTERS = { 'Show': '#result', 'Status': '#read', 'Source': '#source', 'Decade': '#decade', 'Group by': '#group', 'Sort': '#sort' };
-const TABS = { 'Library': 'library', 'My Lists': 'lists', 'About': 'about' };
+const TABS = { 'Library': 'library', 'My Lists': 'lists', 'Games': 'games', 'About': 'about' };
 const BOOK = { // ids of the books used in scenarios
   'Dune': 'dune--frank-herbert', 'Hyperion': 'hyperion--dan-simmons', 'Neuromancer': 'neuromancer--william-gibson',
   'Ancillary Justice': 'ancillary-justice--ann-leckie',
@@ -40,10 +40,10 @@ export async function expectSaved(env, check, message) {
 }
 
 export async function waitReady(env) {
-  await env.page.locator('#results .card, .lside, .bpage, .about, .empty').first().waitFor({ timeout: T });
+  await env.page.locator('#results .card, .lside, .bpage, .about, #gameList, .empty').first().waitFor({ timeout: T });
 }
 
-const TAB_READY = { library: '#q', lists: '.lside', about: '.about' };
+const TAB_READY = { library: '#q', lists: '.lside', about: '.about', games: '#gameList' };
 
 /** Click a tab and wait until that page has actually rendered (not the one we left). */
 export async function goTab(env, key) {
@@ -177,6 +177,10 @@ Given(/^I reload the page$|^I reload$/, async ({ env }) => { await reload(env); 
 
 Given(/^I am on the "([^"]+)" tab$|^I open the "([^"]+)" tab$|^I tap the "([^"]+)" tab$/, async ({ env }, a, b, c) => {
   await goTab(env, TABS[a ?? b ?? c]);
+});
+
+Given(/^the "([^"]+)" tab is marked current$/, async ({ env }, tab) => {
+  await expect(env.page.locator(`nav.tabs a[data-tab="${TABS[tab]}"]`)).toHaveClass(/\bon\b/);
 });
 
 Given(/^I press Escape$/, async ({ env }) => { await env.page.keyboard.press('Escape'); });

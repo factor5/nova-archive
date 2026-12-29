@@ -78,7 +78,7 @@ Scenarios talk about things a user sees. Automation maps them to these stable ho
 | Sync status (text is its accessible name) | `#sync`, `#syncTxt` |
 | Theme button, sign-in/out button, back-to-top | `#themeBtn`, `#authBtn`, `#toTop` |
 | Toast message | `#toastRoot .toast` |
-| Tabs | `nav.tabs a[data-tab="library" \| "lists" \| "about"]`, count in `#listCount` |
+| Tabs | `nav.tabs a[data-tab="library" \| "lists" \| "games" \| "about"]`, count in `#listCount` |
 | Now reading row and cards | `#nowReading`, `#nowReading .ncard` |
 | Library filters | `#q`, `#result`, `#read`, `#decade`, `#source`, `#group`, `#sort`, `#awardPills .pill[data-aw]` |
 | Result count, cards, group headings | `#count`, `#results .card`, `.group h2` |
@@ -87,7 +87,7 @@ Scenarios talk about things a user sees. Automation maps them to these stable ho
 | Modal | `#ovRoot .modal` |
 | Lists page | `#newListName`, `[data-act="newlist"]`, `.litem`, `#listName`, `#lsort`, `.item`, `[data-act="up" \| "down" \| "rm" \| "copylist" \| "dellist"]` |
 | Book page | `.bpage`, `.bhead h2`, `#bookInfo`, `#pageNote`, `#pageFin`, `table.aw tbody tr`, `.sy`, `#cbT`, `#cbA`, `#cbY`, `#cbSave`, `#cbDel` |
-| Games | `#gamesToggle` (About), `#bookGame`, `#playBtn`, `#bookBest` (book page); `#gameRoot[data-phase=start\|play\|paused\|over]`, `link[data-game-css]` (frame stylesheet), `.gframe`, `.gc`, `#gCanvas`, `#gPanel`, `#gScore`, `#gBest`, `#gFinal`, `[data-g="back" \| "pause"]`. Test hook `window.__gameTest = {seed, speed}`, state via `window.__gameState()` |
+| Games | `#gameList .gamecard[data-game]`, `.gbest`, `.gbeta`, `[data-play]` (Games tab); `#gamesToggle` (About), `#bookGame`, `#playBtn`, `#bookBest` (book page); `#gameRoot[data-phase=start\|play\|paused\|over]`, `link[data-game-css]` (frame stylesheet), `.gframe`, `.gc`, `#gCanvas`, `#gPanel`, `#gScore`, `#gBest`, `#gFinal`, `[data-g="back" \| "pause"]`. Test hook `window.__gameTest = {seed, speed}`, state via `window.__gameState()` |
 | Add-a-book dialog | `#abQ`, `#abRes`, `#abT`, `#abA`, `#abY`, `#abMsg`, `[data-act="absave"]` |
 | Theme in effect | attribute `data-theme` on `<html>`; saved choice in local storage key `nova-theme` |
 | Saved user data (local copy) | local storage key `nova-archive-v1` (JSON) |
@@ -99,7 +99,7 @@ Automation implements these once; features reuse them. Steps are written in plai
 
 **Setup**
 - `Given a fresh browser profile` : empty storage, service worker blocked, outside services blocked.
-- `Given the app is open on the <tab> tab` : load `/#library`, `/#lists` or `/#about` and wait for the cards or the page.
+- `Given the app is open on the <tab> tab` : load `/#library`, `/#lists`, `/#games` or `/#about` and wait for the cards or the page.
 - `Given Firebase is configured with the test double` : route the mock `firebase-config.js` and SDK files.
 - `Given I am signed in as "<email>"` : set `fake-auth`, then load the app.
 - `Given the cloud holds <something> for my account` : seed `fake-fs` for `users/u1`.

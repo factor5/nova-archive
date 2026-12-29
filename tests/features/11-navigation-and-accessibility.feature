@@ -18,6 +18,7 @@ Feature: Navigation, keyboard and accessibility
       | tab      | hash     | marker                  |
       | Library  | #library | the search box          |
       | My Lists | #lists   | Mission board empty   |
+      | Games    | #games   | Spice Run               |
       | About    | #about   | What’s in here        |
 
   @NV-02
@@ -33,12 +34,12 @@ Feature: Navigation, keyboard and accessibility
   @NV-04
   Scenario: The Now reading row is visible on every tab when something is being read
     Given I started reading "Hyperion"
-    Then the "Now reading" row shows "Hyperion" on Library, My Lists and About
+    Then the "Now reading" row shows "Hyperion" on Library, My Lists, Games and About
 
   @NV-05
   Scenario: The tab bar stays on one line on a phone
     Given a 390 px wide screen
-    Then the three tabs fit on one row and none wraps
+    Then the four tabs fit on one row and none wraps
 
   @NV-10 @smoke
   Scenario: Back-to-top button

@@ -3,7 +3,6 @@ import { expect } from '@playwright/test';
 import { Given } from '../fixtures.js';
 import { T, btn, card, dialog, goBook, goTab, makeList, reload, tapOn } from './common.js';
 
-const TABS = { 'Library': 'library', 'My Lists': 'lists', 'About': 'about' };
 const toTop = env => env.page.locator('#toTop');
 const sideways = env => env.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const scrollY = env => env.page.evaluate(() => window.scrollY);
@@ -20,10 +19,6 @@ async function openPreview(env, title) {
 }
 
 // ---------------------------------------------------------------- pages and addresses
-Given(/^the "([^"]+)" tab is marked current$/, async ({ env }, tab) => {
-  await expect(env.page.locator(`nav.tabs a[data-tab="${TABS[tab]}"]`)).toHaveClass(/\bon\b/);
-});
-
 Given(/^the page shows "([^"]+)"$/, async ({ env }, marker) => {
   if (marker === 'the search box') await expect(env.page.locator('#q')).toBeVisible();
   else await expect(env.page.locator('main').first()).toContainText(marker);
@@ -33,8 +28,8 @@ Given(/^the About page is shown$/, async ({ env }) => { await expect(env.page.lo
 
 Given(/^the Library is shown$/, async ({ env }) => { await expect(env.page.locator('#q')).toBeVisible(); });
 
-Given(/^the "Now reading" row shows "([^"]+)" on Library, My Lists and About$/, async ({ env }, title) => {
-  for (const tab of ['library', 'lists', 'about']) {
+Given(/^the "Now reading" row shows "([^"]+)" on Library, My Lists, Games and About$/, async ({ env }, title) => {
+  for (const tab of ['library', 'lists', 'games', 'about']) {
     await goTab(env, tab);
     await expect(env.page.locator('#nowReading .nt'), `on ${tab}`).toHaveText(title);
   }
@@ -42,7 +37,7 @@ Given(/^the "Now reading" row shows "([^"]+)" on Library, My Lists and About$/, 
 
 Given(/^a (\d+) px wide screen$/, async ({ env }, width) => { await env.page.setViewportSize({ width, height: 800 }); });
 
-Given(/^the three tabs fit on one row and none wraps$/, async ({ env }) => {
+Given(/^the four tabs fit on one row and none wraps$/, async ({ env }) => {
   const boxes = await env.page.locator('nav.tabs a').evaluateAll(as => as.map(a => {
     const r = a.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)];
   }));

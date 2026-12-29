@@ -15,6 +15,7 @@ A personal web app for browsing science-fiction novel awards, tracking what you'
 - Book pages can show a cover, description and subjects from Open Library (only when a page is opened, cached in the browser, can be switched off on the About page).
 - Links to Wikipedia, Goodreads and ISFDB for every book and author.
 - Four themes (Nova dark, Paper light, Terminal, Dune) plus Auto, which follows the phone's light or dark setting.
+- Play small games based on some of the books, from the Games tab (last played first) or the book's page.
 - Works offline once opened. Sign in with Google to sync your progress across devices.
 
 ## How it works
@@ -30,7 +31,7 @@ A static site, with no build step and no framework.
 | `js/*.js` | Modules: `config`, `util`, `state`, `theme`, `sync` (Firebase), `data` (filtering and sorting), `cards`, `overlay`, `views`, `bookpage`, `enrich` (Open Library lookup), `addbook` (your own books), `actions` |
 | `data.json` | The award data, one book per line |
 | `firebase-config.js` | Firebase web config (public by design; access is limited by Firestore rules) |
-| `js/games.js` | Bridge to the book games: game icon on book cards, Game panel on the book page, beta switch, best scores (per difficulty), game settings, `#play` route |
+| `js/games.js` | Bridge to the book games: Games tab, game icon on book cards, Game panel on the book page, beta switch, best scores (per difficulty), last played, game settings, `#play` route |
 | `games/` | Book games (beta), kept apart from the app source: the engine, one self-contained package per game, and the generated catalog. See [`games/README.md`](games/README.md) |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Offline support and installability (PWA) |
 | `tools/` | Source data, the script that generates `data.json`, and the version bump script |
