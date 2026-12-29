@@ -1,7 +1,7 @@
 /* Icebreaker (Neuromancer): the glue between the three layers (README 10.2). The only file that knows the simulation (sim/), the
    scenes (scenes/), the input (input.js), the sounds and the engine. It runs the fixed-tick accumulator, lays out the grid for the
-   drawing and the hit test, turns touches into actions for step, hands the events to the scenes and sounds.js, and reports the
-   score and the end to the engine.
+   drawing and the hit test, turns touches into actions for step, hands the events to the scenes and sounds.js and tells the sounds
+   what goes on, and reports the score and the end to the engine.
    Tap a tile to turn it; join the entry point to the data core with one unbroken line and the grid is cracked. One run clock (the
    poison) that every cracked grid tops up. Locked, black and creeping ICE unlock as the run goes on; icebreakers (press and hold)
    dissolve locked tiles. Score: cores cracked.
@@ -51,7 +51,7 @@ export default function start(game, {Phaser, seed, settings, canvas, layer, fram
   let acc = 0, playing = false, pending = [];
   let burned = null, heard = false;   // the end by black ICE, and whether its strike has sounded
   let over = false;                   // whether the engine knows the run is over
-  const snd = sounds(audio), motion = createMotion(theme.turn, reducedMotion), studio = createStudio(theme);
+  const snd = sounds(audio, {theme: settings.theme, still: reducedMotion, arming: S.tuningOf(s).blackArm}), motion = createMotion(theme.turn, reducedMotion), studio = createStudio(theme);
   motion.start(s);
 
   /* The theme's pictures for grid number g, or null while they are being made: asking for them is what gets them made. */
@@ -98,7 +98,19 @@ export default function start(game, {Phaser, seed, settings, canvas, layer, fram
     if (end && !over) { over = true; onGameOver(end.cores, W.ENDED[end.by]); }
   }
 
+  /* What goes on now, for the sounds that last or grow (sounds.js). */
+  function goingOn() {
+    const T = S.tuningOf(s), left = S.seconds(s.clock), solving = s.mode === 'play' && !s.end, core = s.mode === 'live' ? motion.toCore : null;
+    return {
+      playing, landings: motion.landings, joined: motion.joined, whole: s.grid.path.length,
+      held: !!s.held, arming: solving && s.arming > 0,
+      toCrack: core === null ? null : Math.max(0, core + T.liveSeconds - S.seconds(s.modeTicks)),
+      low: solving && left <= T.beatFrom ? {left, from: T.beatFrom} : null,
+    };
+  }
+
   return {
+    sharedSounds: snd.shared,
     /* The engine's dt (already times the test speed) moves the drawing and fills the accumulator; the simulation moves only in fixed
        ticks. All of it waits while the theme's pictures are being made, and the finished line's time while its light still runs. */
     update(dt) {
@@ -112,6 +124,8 @@ export default function start(game, {Phaser, seed, settings, canvas, layer, fram
     },
     draw() {
       flush();
+      snd.frame(goingOn());
+      snd.work();
       const waiting = !pictures();
       if (!waiting && s.mode === 'card') picturesFor(s.grid.number + 1);   // the next grid's, behind the card
       if (!waiting && over) picturesFor(1);                                // Play again's, behind the game-over screen
@@ -128,6 +142,7 @@ export default function start(game, {Phaser, seed, settings, canvas, layer, fram
     state: () => ({...s, layout: layout(), look: {theme: settings.theme, ready: !!pictures(), arrived: motion.arrived, struck: motion.sinceStrike !== null}}),
     destroy() {
       input.destroy();
+      snd.destroy();
       card.destroy();
       loading.destroy();
       if (game.scene.getScene(KEY)) game.scene.remove(KEY);

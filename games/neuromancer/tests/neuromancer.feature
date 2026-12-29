@@ -37,7 +37,7 @@ Feature: Icebreaker (Neuromancer)
     Then that tile has not turned and is still locked
     When I press and hold that tile
     Then it is no longer locked and one icebreaker is spent
-    And the sound log includes "deny, break"
+    And the sound log includes "strain, deny, brk, vibrate:brk"
 
   @GM-38
   Scenario: A live line that touches black ICE ends the run
@@ -62,8 +62,8 @@ Feature: Icebreaker (Neuromancer)
     Given I am playing "Icebreaker" very fast with seed 7 from the Neuromancer book page
     When I solve the grid
     And I wait for the clock to run out
-    Then the sound log includes "turn, live, crack, beat, poison"
-    And the sound log includes "vibrate:crack, vibrate:beat, vibrate:poison"
+    Then the sound log includes "start, lock, join, run, crack, grid, bed, beat, dead"
+    And the sound log includes "vibrate:start, vibrate:crack, vibrate:beat, vibrate:dead"
 
   @GM-42 @mobile
   Scenario: Tapping the grid card starts the next grid
@@ -89,6 +89,7 @@ Feature: Icebreaker (Neuromancer)
     When I solve the grid
     Then the core does not crack before the light has reached it
     And the grid card shows
+    And the sound log includes "release, lock, join, run, crack, vibrate:lock, vibrate:join"
     And the browser console shows no errors or unhandled rejections
 
   @GM-43 @smoke
@@ -165,19 +166,20 @@ Feature: Icebreaker (Neuromancer)
     And I turn tiles so that the live line touches the black ICE
     Then the game over screen waits until the black ICE has struck
     And the run ends with the heading "Burned by black ICE" and a tip
+    And the sound log includes "<sounds>"
     And the browser console shows no errors or unhandled rejections
 
     Examples:
-      | theme   |
-      | foundry |
-      | neon    |
-      | glass   |
-      | biomech |
-      | synapse |
-      | coolant |
-      | plague  |
-      | hollow  |
-      | station |
+      | theme   | sounds                                                         |
+      | foundry | release, lock, join, arm, bed, burn, vibrate:arm, vibrate:burn |
+      | neon    | turn, live, crack, burn, vibrate:burn                          |
+      | glass   | turn, live, crack, burn, vibrate:burn                          |
+      | biomech | release, lock, join, arm, bed, burn, vibrate:arm, vibrate:burn |
+      | synapse | turn, live, crack, burn, vibrate:burn                          |
+      | coolant | turn, live, crack, burn, vibrate:burn                          |
+      | plague  | turn, live, crack, burn, vibrate:burn                          |
+      | hollow  | turn, live, crack, burn, vibrate:burn                          |
+      | station | turn, live, crack, burn, vibrate:burn                          |
 
   @GM-165
   Scenario: Opening the game fetches every theme's icon, so Settings shows them offline later

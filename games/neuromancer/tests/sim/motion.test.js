@@ -87,3 +87,20 @@ test('black ICE strikes only once the tiles have landed and the light has reache
   assert.ok([...t.m.light.values()].every(l => l.p >= 1));
   assert.deepEqual(t.m.takeMoments().map(e => e.type).filter(k => k === 'struck'), ['struck']);
 });
+
+/* What the sounds follow (sounds.js). */
+for (const still of [false, true]) test(`a tile joins the line as it lands, and the light's way to the core counts down to nothing (reduced motion: ${still})`, () => {
+  const t = table(S.newRun(SEEDS[0]), still), turns = solution(t.s);
+  for (const turn of turns.slice(0, -1)) t.act(turn);
+  t.settle();
+  const before = t.m.joined, landings = t.m.landings;
+  t.act(turns.at(-1));
+  assert.equal(t.s.mode, 'live');
+  assert.ok(t.m.joined <= before, 'still in the air');
+  assert.equal(t.m.toCore, null);
+  t.settle();
+  assert.equal(t.m.landings, landings + 1);
+  assert.equal(t.m.joined, t.s.live.length);
+  for (let left = t.m.toCore; !t.m.arrived; left = t.m.toCore) { t.frames(1); assert.ok(t.m.toCore < left, `${t.m.toCore} after ${left}`); }
+  assert.equal(t.m.toCore, 0);
+});
