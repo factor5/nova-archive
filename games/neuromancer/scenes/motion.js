@@ -3,7 +3,7 @@
    The rules turn a tile at once; the drawing owes it a lift, its quarter turns and a drop. Quick taps add to what is owed, and the
    tile stays up until it has paid them all. The glue (game.js) feeds it the simulation's events and the seconds that pass in play, so it
    stops on a pause, and asks it two things the drawing decides: whether the light has reached the core (`arrived`), and whether black
-   ICE's strike has been seen (`struckOut`). The sounds follow it too (`landings`, `joined`, `toCore`). It never changes the simulation's state.
+   ICE's strike has been seen (`struckOut`). The sounds follow it too (`landings`, `joined`, `takeFewest`, `toCore`). It never changes the simulation's state.
    With reduced motion (still) tiles, couplings and light are where they belong at once. */
 import {DIRS, rotN} from '../sim/grid.js';
 import {LOOK} from '../tuning.js';
@@ -17,7 +17,7 @@ const LONG_AGO = -99;
 
 /* turn: the theme's {up, turn, down}, the seconds to lift a tile, to turn it a quarter and to drop it. */
 export function createMotion(turn, still) {
-  let now = 0, moments = [];
+  let now = 0, moments = [], fewest = Infinity;
   const m = {
     /* tiles[cell]: kind (I, L, T, or null for black ICE); look (0..1, picks its picture); rot, quarter turns made; part, how far it is
        into the next one; lift, 0 at rest to 1 up; owed, turns still to make; busy, off its place; lit, how bright its own line makes it;
@@ -47,6 +47,8 @@ export function createMotion(turn, still) {
       for (const [i, o] of m.light) if (away(i) || cut.has(o.parent)) cut.add(i);   // the cells before come first
       return m.light.size - cut.size;
     },
+    /* The fewest it joined since the last call: with reduced motion a tile lands before anyone sees it in the air. */
+    takeFewest() { const n = Math.min(fewest, m.joined); fewest = Infinity; return n; },
     /* On a finished line, the seconds until the core is lit; null while a tile on the way there is in the air. */
     get toCore() {
       let left = 0;
@@ -64,7 +66,7 @@ export function createMotion(turn, still) {
   /* A grid starts: every part at rest, as the state has it. */
   function start(s) {
     const {cells, n, r0, r1, number} = s.grid;
-    startedAt = now; crackedAt = armedAt = struckAt = LONG_AGO; doomed = false; moments = []; m.core = 0;
+    startedAt = now; crackedAt = armedAt = struckAt = LONG_AGO; doomed = false; moments = []; fewest = Infinity; m.core = 0;
     m.tiles = cells.map((c, i) => {
       const kind = c.black ? null : kindOf(c.m);
       let rot = 0;
@@ -86,7 +88,7 @@ export function createMotion(turn, still) {
   function event(e, s) {
     const t = m.tiles[e.cell];
     if (e.type === 'gridStarted') start(s);
-    else if (e.type === 'turned') { t.owed++; relight(s); }
+    else if (e.type === 'turned') { t.owed++; relight(s); fewest = Math.min(fewest, m.joined); }
     else if (e.type === 'crept') { t.lockAt = now; moments.push(e); }
     else if (e.type === 'broke') { t.brokeAt = now; moments.push(e); }
     else if (e.type === 'armed') armedAt = now;

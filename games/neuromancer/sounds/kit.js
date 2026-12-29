@@ -9,8 +9,8 @@ const TAU = Math.PI * 2;
 /* The kit's own dice, set afresh for every sound, so a sound always comes out the same. */
 let dice = 1;
 const reseed = n => { dice = (n * 2654435761) >>> 0 || 1; };
-export const rnd = () => { dice = (dice + 0x6D2B79F5) >>> 0; let t = dice; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-export const between = (a, b) => a + (b - a) * rnd();
+const rnd = () => { dice = (dice + 0x6D2B79F5) >>> 0; let t = dice; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const between = (a, b) => a + (b - a) * rnd();
 
 export const buf = seconds => new Float32Array(Math.ceil(seconds * SR));
 const curve = v => typeof v === 'function' ? v : Array.isArray(v) ? u => v[0] * Math.pow(v[1] / v[0], u) : () => v;   // [from, to] glides
@@ -151,12 +151,15 @@ function level(b, want, abrupt) {
 /* The sounds that come in steps (join and beat grow, the others only differ a little) or in lengths (run); the rest are one sound. */
 export const stepsOf = name => name === 'run' ? SOUND.runs.length : SOUND.steps[name] || 1;
 
+/* How loud a sound is, u (0 to 1) of the way from its first step to its last. */
+export const loudAt = (name, u) => { const w = SOUND.loud[name]; return Array.isArray(w) ? w[0] + (w[1] - w[0]) * u : w; };
+
 /* One sound of a voice, step n of stepsOf(name). arming: how long black ICE takes to arm, for the growl that lasts as long. */
-export function make(voice, name, n = 0, arming = 1.5) {
+export function make(voice, name, n, arming) {
   reseed(name.length * 131 + name.charCodeAt(0) * 7 + n * 17 + voice.id.length * 1009 + voice.id.charCodeAt(0));
-  const want = SOUND.loud[name], grows = Array.isArray(want), u = grows ? n / (stepsOf(name) - 1) : 0;
+  const u = Array.isArray(SOUND.loud[name]) ? n / (stepsOf(name) - 1) : 0;
   const b = name === 'run' ? voice.make.run(SOUND.runs[n]) : name === 'arm' ? voice.make.arm(arming) : voice.make[name](u);
-  return level(b, grows ? want[0] + (want[1] - want[0]) * u : want, name === 'burn' || name === 'run');
+  return level(b, loudAt(name, u), name === 'burn' || name === 'run');
 }
 
 /* A voice's space, as the two ears hear its echo, at rate samples a second: the browser refuses an echo that is not at the device's own

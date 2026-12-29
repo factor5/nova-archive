@@ -14,7 +14,7 @@ for (const [id, voice] of Object.entries(VOICES)) {
     assert.equal(voice.id, id);
     assert.deepEqual(Object.keys(voice.make).sort(), Object.keys(SOUND.loud).sort());
     for (const name of Object.keys(voice.make)) for (let n = 0; n < stepsOf(name); n++) {
-      const top = make(voice, name, n).reduce((m, v) => Math.max(m, Math.abs(v)), 0);   // NaN if a single sample is
+      const top = make(voice, name, n, 1).reduce((m, v) => Math.max(m, Math.abs(v)), 0);   // NaN if a single sample is
       assert.ok(top > 0 && top <= 1, `${name} ${n}: ${top}`);
     }
   });

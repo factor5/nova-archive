@@ -28,7 +28,8 @@ export const SOUND={
   vary:.045,                                                     // a turn's pitch differs by up to this share each time
   breath:.07,                                                    // silence between the light's run and the crack
   beatEvery:[1.05,.45],                                          // seconds between heartbeats, at the start of the last seconds and at their end
-  bedFade:.4,bedLow:1.2,                                         // the low threat comes and goes over this long (s), and is this much louder in the last seconds
+  fade:{strain:.05,run:.03,arm:.2,bed:.4},                       // a sound that lasts goes silent over about this long (s); the low threat comes as slowly
+  bedLow:1.2,                                                    // the low threat is this much louder in the last seconds
   pauseCut:.3,                                                   // the pause sound is over before the engine stops the audio (350 ms)
   bestAfter:1.2,                                                 // passing the best score waits for the crack that did it (s)
   newBestAfter:{black:.3,time:4.8}                               // a new best waits until the end has sounded (s)

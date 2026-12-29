@@ -346,7 +346,7 @@ The first samples put about 14 small sounds and a long echo into one turn. The s
 1. These decisions.
 2. A throwaway sample page for the phone, with a button for every moment and vibration included, for Network, Foundry and Biomech; then the author's verdict. Never merged. Done: approved on 2026-12-29 after two rounds, on the branch `prototype/icebreaker-sound`, `games/neuromancer/tests/sound-prototype/` (`simple.js` holds the approved sounds, `NOTES.md` what was learned).
 3. The same page for the other seven themes, simple from the start and with only the click and the thunk for the turn; then the author's verdict. With it a small blind test over all ten: it plays a sound from a random theme and the author guesses which. Themes that are mixed up get a clearer voice. Done: the author heard them on 2026-12-29 ("i have doubts for some, but lets continue. I will see how it comes in practice"). Which ones are in doubt was not said, so the playtest after pull request 3 asks. Same branch and folder: `seven.js` holds the sounds, `NOTES.md` each theme's signature and what was learned.
-4. Pull request 1: the engine's hook. Built 2026-12-29: `sharedSounds`, `../engine/README.md`, "The shared sounds". Icebreaker does not use it yet, so it sounds as before.
+4. Pull request 1: the engine's hook. Built 2026-12-29: `sharedSounds`, `../engine/README.md`, "The shared sounds". Icebreaker uses it since pull request 2.
 5. Pull request 2: the shared sound base and Network, Foundry and Biomech. The others keep today's sounds meanwhile. Built 2026-12-29 (9.2); the author plays it next.
 6. Pull request 3: the other seven themes.
 
@@ -364,15 +364,16 @@ The first samples put about 14 small sounds and a long echo into one turn. The s
 
 - **The same sounds as the approved samples:** checked sample by sample against the prototype. Only the light's run and the arming growl come in other lengths, as they must fit the game.
 - **Made ahead:** one sound a frame from the start screen on, beside the pictures; one that is wanted sooner is made on the spot. They stay for the next run and the next time the game opens, one theme's at a time.
-- **The game drives the lengths.** The run of the light is as long as the light needs from the last tile's landing to the crack, less a short silence. The growl lasts as long as black ICE takes to arm on that difficulty, its vibration too.
+- **The game drives the lengths.** The run of the light is as long as the light needs from the last tile's landing to the crack, less a short silence. The growl lasts as long as black ICE takes to arm on that difficulty, its vibration too. After a pause, a wait for pictures or a time without sound, both go on from where the game is.
 - **A new theme's voice** is a file in `sounds/` and its line in `sounds/index.js`; the Node test then asks it for every sound and vibration.
 
 **The build's own choices, for the author to confirm in the playtest**
 - **Quick taps on one tile:** every tap has its click, and the thunk comes once, as the tile lands. Tiles that land at the same moment make one thunk.
-- **Joining the line** sounds when the tile lands, not at the tap, and grows with the share of the grid's path that is joined. Taking a tile out and putting it back sounds again.
+- **Joining the line** sounds when the tile lands, not at the tap, and grows with the number of tiles joined, side branches too, against the length of the grid's path. Taking a tile out and putting it back sounds again.
 - **The heartbeat** follows the clock's last 10 seconds, from about one a second to about two; it is no longer tied to whole seconds.
 - **Passing the best score** always comes with a cracked core, so its sound waits 1.2 s for the crack. **A new best** on the game-over screen waits until the end has sounded: 0.3 s after black ICE, 4.8 s after the poison, as the last beat comes that late. Play again before that leaves it out.
-- **A small vibration never breaks off a big one:** the ticks for landing and joining are left out while another one runs.
+- **A small vibration never breaks off a big one:** the ticks for landing and joining are left out while any other one runs, and a join's goes before a landing's.
+- **A join has a stronger tick than a landing,** as in the approved samples, though idea 137 had left that open ("not picked").
 
 ## 10. Architecture (the move to Phaser)
 **Status: decided in a Q&A with the author on 2026-12-26, and built: all three steps (10.8) are done.**
@@ -399,7 +400,7 @@ Icebreaker moves to Phaser 4 in the three layers of the other games ([ADR 0001](
 - **An interrupted hold cancels silently** (the author, 2026-12-26): when the phone takes the touch away (`pointercancel`, for example a system gesture), the glue sends `cancel`, not `release`. This is a small, deliberate change from the KAPLAY game, which plays the refusal sound there; no icebreaker is spent either way.
 - **State** is plain data: the difficulty, `mode` (`play`, `live`, `card`), the grid with its number and tiles, the live line, the clock, cores, icebreakers, the arming and creeping timers, the held tile, the card, the random stream, and after death `end: {by}`.
 - **Events** are one-off moments, in the past tense, carrying cells, keys and numbers, never words: a grid started, a tile turned, the line went live, a core cracked (time added, icebreaker gained, new ICE types, which line), black ICE armed, creeping ICE locked a tile, an icebreaker broke a lock, a hold was refused, a heartbeat, the run ended.
-- **Not in the simulation:** the turning tiles, the path of the light and every effect belong to the scenes. `scenes/motion.js` moves them with the seconds the engine gives the glue in play, so they stop on a pause; the glue hands it each event as it happens, so a pause loses none. The glue asks it two things: whether the light has reached the core, before the `live` mode's ticks go on, and whether black ICE's strike has been seen, before it tells the engine that the run is over (11.5).
+- **Not in the simulation:** the turning tiles, the path of the light and every effect belong to the scenes. `scenes/motion.js` moves them with the seconds the engine gives the glue in play, so they stop on a pause; the glue hands it each event as it happens, so a pause loses none. The glue asks it two things: whether the light has reached the core, before the `live` mode's ticks go on, and whether black ICE's strike has been seen, before it tells the engine that the run is over (11.5). The sounds follow it too: the tiles that land, those that have joined the line, and the light's way to the core (9.2).
 
 ### 10.5 Input
 The canvas's own pointer events with pointer capture, in CSS pixels; Phaser input is not used. `destroy()` removes every listener.

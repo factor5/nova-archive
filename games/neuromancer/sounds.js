@@ -8,7 +8,7 @@
    One idea per moment: what happens at once makes one sound, and a small vibration never breaks off a big one. */
 import {SOUND} from './tuning.js';
 import {VOICES} from './sounds/index.js';
-import {stepsOf} from './sounds/kit.js';
+import {loudAt, stepsOf} from './sounds/kit.js';
 import {createPlayer} from './sounds/player.js';
 import {todaysSounds} from './sounds/today.js';
 
@@ -26,6 +26,8 @@ function voicedSounds(audio, voice, still, arming) {
   const vary = () => 1 + (Math.random() * 2 - 1) * SOUND.vary;
   const lasting = {};                      // the sounds that last, while they do: strain, run, arm, bed
   let landings = 0, joined = null;         // as of the last frame; joined null: a new grid, whose first tiles joined on their own
+  let run = null;                          // the light's run: its step, its speed and its whole length (s)
+  let growling = false;                    // whether black ICE was arming
   let nextBeat = null;                     // the clock's seconds left at the next heartbeat
   let later = [];                          // what waits for a big moment to pass: {at, inPlay, fn}
   let buzzing = {rank: 0, until: 0};
@@ -41,10 +43,11 @@ function voicedSounds(audio, voice, still, arming) {
   const both = name => { play(name); buzz(name); };
   const wait = (seconds, inPlay, fn) => later.push({at: now() + seconds, inPlay, fn});
 
-  /* A sound that lasts as long as `on`. It starts when sound is switched on in the middle of it, too. */
-  function last(name, on, begin, fade) {
+  /* A sound that lasts as long as `on`. begin() starts it from where the game is by now, so it also comes back right after a pause, a wait
+     for pictures or a time without sound. */
+  function sustain(name, on, begin) {
     if (on && !lasting[name]) lasting[name] = begin();
-    else if (!on && lasting[name]) { lasting[name].stop(fade); lasting[name] = null; }
+    else if (!on && lasting[name]) { lasting[name].stop(SOUND.fade[name]); lasting[name] = null; }
   }
 
   const FOR = {
@@ -63,23 +66,28 @@ function voicedSounds(audio, voice, still, arming) {
   return {
     events(list) { for (const e of list) FOR[e.type]?.(e); },
 
-    frame({playing, landings: landed, joined: line, whole, held, arming: arms, toCrack, low}) {
+    frame({playing, moving, landings: landed, joined: line, fewest, whole, held, toArmed, toCrack, low}) {
+      if (!audio.sound) { player.hush(); for (const name in lasting) lasting[name] = null; }
+
       if (landed !== landings) { play('lock', {rate: vary()}); buzz('lock'); }
       landings = landed;
-      if (joined !== null && line > joined) {   // fuller and heavier with every tile: the nearest step, brought to its own loudness
+      if (joined !== null && line > Math.min(joined, fewest)) {   // fuller and heavier with every tile: the nearest step, brought to its own loudness
         const u = Math.min(1, line / whole), top = stepsOf('join') - 1, n = Math.round(u * top);
-        play('join', {n, gain: mix(SOUND.loud.join, u) / mix(SOUND.loud.join, n / top)}); buzz('join');
+        play('join', {n, gain: loudAt('join', u) / loudAt('join', n / top)}); buzz('join');
       }
       joined = line;
 
-      last('strain', held, () => play('strain'), .05);
-      last('run', toCrack !== null, () => {   // it builds up from here to just before the crack
+      sustain('strain', held, () => play('strain'));
+      if (toCrack === null) run = null;
+      else if (!run) {   // it builds up from here to just before the crack
         const d = Math.max(.1, toCrack - SOUND.breath), off = SOUND.runs.map(r => Math.abs(Math.log(r / d))), n = off.indexOf(Math.min(...off));
-        return play('run', {n, rate: SOUND.runs[n] / d});
-      }, .03);
-      if (arms && !lasting.arm) { const p = [voice.buzz.arm].flat(), k = arming * 1000 / p.reduce((a, b) => a + b, 0); buzz('arm', p.map(ms => ms * k)); }
-      last('arm', arms, () => play('arm') || {stop() {}}, .2);
-      last('bed', playing && (arms || !!low), () => play('bed', {loop: true, gain: low ? SOUND.bedLow : 1}), SOUND.bedFade);
+        run = {n, rate: SOUND.runs[n] / d, whole: toCrack};
+      }
+      sustain('run', moving && !!run, () => play('run', {n: run.n, rate: run.rate, from: (run.whole - toCrack) * run.rate}));
+      if (toArmed !== null && !growling) { const p = voice.buzz.arm, k = arming * 1000 / p.reduce((a, b) => a + b, 0); buzz('arm', p.map(ms => ms * k)); }
+      growling = toArmed !== null;
+      sustain('arm', moving && growling, () => play('arm', {from: Math.max(0, arming - toArmed)}));
+      sustain('bed', moving && (growling || !!low), () => play('bed', {loop: true, gain: low ? SOUND.bedLow : 1}));
 
       if (!low) nextBeat = null;
       else if (nextBeat === null || low.left <= nextBeat) {

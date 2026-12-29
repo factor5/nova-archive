@@ -94,6 +94,7 @@ for (const still of [false, true]) test(`a tile joins the line as it lands, and 
   for (const turn of turns.slice(0, -1)) t.act(turn);
   t.settle();
   const before = t.m.joined, landings = t.m.landings;
+  t.m.takeFewest();
   t.act(turns.at(-1));
   assert.equal(t.s.mode, 'live');
   assert.ok(t.m.joined <= before, 'still in the air');
@@ -101,6 +102,7 @@ for (const still of [false, true]) test(`a tile joins the line as it lands, and 
   t.settle();
   assert.equal(t.m.landings, landings + 1);
   assert.equal(t.m.joined, t.s.live.length);
+  assert.ok(t.m.takeFewest() < t.m.joined, 'it was seen in the air');
   for (let left = t.m.toCore; !t.m.arrived; left = t.m.toCore) { t.frames(1); assert.ok(t.m.toCore < left, `${t.m.toCore} after ${left}`); }
   assert.equal(t.m.toCore, 0);
 });
