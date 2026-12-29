@@ -88,9 +88,9 @@ A creature reacts only to what it can see, hear or smell, never to who caused it
 
 **Grazers and Hunters as built** (`sim/creatures.js`, 2026-12-29; what the table leaves open is the agent's choice, for the author to confirm or change after watching):
 
-- **A herd** goes to the nearest meadow that still has grass, wherever it is on the map, eats it empty, goes to the next, and leaves by the nearest way out when all are empty or its patience ends.
-- **A frightened herd** runs where the next stretch of path takes it farthest from the Hunters it sees, into a gate if that is the way. At a gate it stays until it is safer to come back. It never runs into a dead end. It fears every Hunter, also one that has eaten.
-- **A Hunter** follows the nearest herd it can see. When it loses sight of it, it first goes to where it last saw it, and only then on to the nearest gate. It turns back from the town, and from a gate, if it sees prey.
+- **A herd** smells meadows from some way off. It goes to the nearest one it has smelled that still has grass, eats it empty, and heads for the nearest way out when it knows of no more or its patience ends. On the way out a new meadow can still draw it. Meadows do not regrow yet; that comes with the waves (step 4).
+- **A frightened herd** runs where the next stretch of path takes it farthest from the Hunters it sees, into a gate if that is the way. At a gate it stays until it is safer to come back. It never runs into a dead end or back to a way in, and it stays put at a junction with a Hunter on every path. It fears every Hunter, also one that has eaten.
+- **A Hunter** follows the nearest herd it can see. When it loses sight of it, it first goes to where it last saw it, and only then on to the nearest gate. It turns back from the town, and from a gate, if it sees prey. A forest hides only prey that stands in it; trees in between hide nothing, and Grazers see Hunters in a forest.
 - **A catch** takes one Grazer out of the herd. The Hunter eats it on the spot and leaves by the nearest way out.
 - **At a gate** a Hunter attacks until its patience ends, then leaves. It does no damage yet: gates and people come with the waves (step 4).
 - **Until there are waves,** Start brings in a fixed group: two herds and three Hunters, one after another (`tuning.js`, `GROUP`). When they have all left, the map stays empty; Restart brings them again.

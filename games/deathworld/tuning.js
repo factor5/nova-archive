@@ -25,9 +25,9 @@ export const KEY_SPAN = 34;
 /* How the creatures behave (sim/creatures.js). Lengths in the map's units, times in seconds, speeds in units a second. */
 export const CREATURES = {
   keep: 1.2,   // something already seen stays in sight this many times farther
-  /* sight: how near a Hunter frightens the herd; calms: how long the fright lasts once no Hunter is seen; look: how far ahead it
+  /* smell: how near a meadow must be to draw a herd; sight: how near a Hunter frightens the herd; calms: how long the fright lasts once no Hunter is seen; look: how far ahead it
      compares the ways to run; eats: how long a full meadow feeds one herd; patience: then it goes for the way out. */
-  grazers: {walk: 20, run: 36, sight: 75, calms: 3, look: 60, eats: 9, patience: 60},
+  grazers: {walk: 20, run: 36, smell: 200, sight: 75, calms: 3, look: 60, eats: 9, patience: 60},
   /* reach: how near it must come to catch one; eats: how long it eats its catch. */
   hunter: {walk: 24, run: 44, sight: 120, calms: 2, reach: 9, eats: 4, patience: 45},
 };
@@ -37,5 +37,5 @@ export const GROUP = [
   {species: 'grazers', count: 5, from: 'west', at: 3},
   {species: 'hunter', from: 'east', at: 9},
   {species: 'hunter', from: 'west', at: 26},
-  {species: 'hunter', from: 'north', at: 30},
+  {species: 'hunter', from: 'east', at: 42},
 ];

@@ -18,6 +18,8 @@ export function waysOf(map) {
 
   const ends = ({path, s}) => [{node: paths[path].from, s: 0, d: s}, {node: paths[path].to, s: paths[path].length, d: paths[path].length - s}];
 
+  const nodeAt = place => ends(place).find(e => e.d === 0)?.node;
+
   function point({path, s}) {
     const {line, at} = paths[path];
     let i = 1;
@@ -55,12 +57,11 @@ export function waysOf(map) {
 
   return {
     paths, point, route, ofNode,
+    nodeAt,   // the node a place is at, if it is at one
     distance: (a, b) => shortest(a, b).length,
-    /* The node a place is at, if it is at one. */
-    nodeAt: place => ends(place).find(e => e.d === 0)?.node,
     /* The legs that leave a place, one for each way it can go: every path of a node, or both directions of a path. */
     waysOn(place) {
-      const node = ends(place).find(e => e.d === 0)?.node;
+      const node = nodeAt(place);
       if (!node) return ends(place).map(e => ({path: place.path, from: place.s, to: e.s, node: e.node}));
       return paths.flatMap((p, path) => p.from === node ? [{path, from: 0, to: p.length, node: p.to}] : p.to === node ? [{path, from: p.length, to: 0, node: p.from}] : []);
     },

@@ -16,10 +16,10 @@ export function creatures(map, group, tune) {
   const ways = waysOf(map);
   const places = kind => Object.keys(map.nodes).filter(id => map.nodes[id].kind === kind).map(ways.ofNode);
   const exits = places('exit'), gates = places('gate');
-  const meadows = map.meadow.map(m => ({place: ways.nearest(m), grass: 1}));   // grass: 1 is a full meadow, 0 an empty one
+  const meadows = map.meadow.map(m => ({x: m.x, y: m.y, place: ways.nearest(m), grass: 1}));   // grass: 1 is a full meadow, 0 an empty one
   const waiting = group.map((g, id) => ({...g, id})).sort((a, b) => a.at - b.at || a.id - b.id);
   const world = {t: 0, ways, meadows, creatures: [], log: []};
-  const herds = () => world.creatures.filter(c => c.species === 'grazers'), hunters = () => world.creatures.filter(c => c.species === 'hunter');
+  const herds = () => world.creatures.filter(c => c.species === 'grazers' && !c.gone), hunters = () => world.creatures.filter(c => c.species === 'hunter' && !c.gone);
   const closest = (c, list) => list.reduce((best, p) => !best || ways.distance(c, p) < ways.distance(c, best) ? p : best, null);
   const hidden = c => map.forest.some(f => inside(c, f));
   const happened = (c, what) => world.log.push({t: world.t, id: c.id, what});
@@ -28,7 +28,8 @@ export function creatures(map, group, tune) {
     const start = ways.ofNode(from), c = {
       id, species, count, ...start, ...ways.point(start), mood: 'calm', state: 'travelling', goal: null, legs: [],
       patience: tune[species].patience, upset: 0,   // seconds left of each
-      fear: [], turned: false,                      // a herd: the Hunters it runs from, as last seen; it has turned round on this path
+      // a herd: the meadows it has smelled, the Hunters it sees and those it runs from as last seen; it has turned round on this path
+      smelled: new Set(), seen: [], fear: [], turned: false,
       prey: null, trail: null, fed: false, busy: 0,   // a Hunter: its herd, where it last saw one, a catch made, seconds left to eat it
     };
     c.was = {x: c.x, y: c.y};
@@ -47,7 +48,8 @@ export function creatures(map, group, tune) {
   function choose(c) {
     if (c.species === 'grazers') {
       if (c.mood === 'alarmed') return flee(c);
-      const m = c.patience > 0 && closest(c, meadows.filter(m => m.grass > 0).map(m => m.place));
+      for (const m of meadows) if (dist(c, m) < tune.grazers.smell) c.smelled.add(m);   // once smelled, it knows the way there
+      const m = c.patience > 0 && closest(c, meadows.filter(m => m.grass > 0 && c.smelled.has(m)).map(m => m.place));
       if (!m) return leave(c);
       head(c, 'drawn', 'meadow', m);
       if (!c.legs.length) c.state = 'eating';
@@ -63,15 +65,17 @@ export function creatures(map, group, tune) {
   }
 
   /* Run where the next stretch of path takes the herd farthest from what it fears, a gate included; never into a dead end, nor
-     back to a way in unless it is still on that way in's own path. With no better place than here, it stays. */
+     back to a way in unless it is still on that way in's own path. At a gate it stays if that is better than going back, and at
+     any place where paths meet if there is a Hunter on every one of them. */
   function flee(c) {
     const node = ways.nodeAt(c), away = p => Math.min(...c.fear.map(f => dist(p, f)));
     let best = null, most = node && map.nodes[node].kind ? away(c) : -Infinity;
     for (const leg of ways.waysOn(c)) {
       const kind = map.nodes[leg.node].kind, forth = Math.sign(leg.to - leg.from);
       if (node && (kind === 'deadEnd' || kind === 'entry')) continue;
-      const ahead = ways.point({path: leg.path, s: leg.from + forth * Math.min(tune.grazers.look, Math.abs(leg.to - leg.from))});
       const blocked = c.fear.some(f => f.path === leg.path && (f.s - leg.from) * forth > 0);
+      if (node && blocked) continue;
+      const ahead = ways.point({path: leg.path, s: leg.from + forth * Math.min(tune.grazers.look, Math.abs(leg.to - leg.from))});
       const score = away(ahead) - (blocked ? 1e4 : 0);
       if (score > most) { most = score; best = leg; }
     }
@@ -98,7 +102,7 @@ export function creatures(map, group, tune) {
   function lookFor(c) {
     if (c.fed || c.patience <= 0) { c.prey = c.trail = null; return false; }
     const seen = herds().filter(h => !hidden(h) && dist(h, c) < tune.hunter.sight * (h === c.prey ? tune.keep : 1)), was = c.prey;
-    c.prey = seen.includes(was) ? was : seen.reduce((best, h) => !best || ways.distance(c, h) < ways.distance(c, best) ? h : best, null);
+    c.prey = seen.includes(was) ? was : closest(c, seen);
     if (c.prey) { c.trail = {path: c.prey.path, s: c.prey.s}; c.upset = tune.hunter.calms; }
     if (c.state === 'attacking') c.upset = tune.hunter.calms;
     if (c.prey !== was) return true;
@@ -140,15 +144,15 @@ export function creatures(map, group, tune) {
       c.patience = Math.max(0, c.patience - TICK);
       c.busy = Math.max(0, c.busy - TICK);
       if (c.species === 'grazers' && c.state === 'eating') {
-        const m = meadows.find(m => ways.distance(c, m.place) === 0);
+        const m = meadows.find(m => m.place === c.goal.place);
         m.grass = Math.max(0, m.grass - TICK / tune.grazers.eats);
-        if (!m.grass) news = true;
       }
+      if (c.goal?.kind === 'meadow' && !meadows.find(m => m.place === c.goal.place).grass) news = true;
       if (news || c.mood !== mood || (patience > 0 && !c.patience) || (busy > 0 && !c.busy) || (c.state === 'fleeing' && !c.legs.length)) choose(c);
       move(c);
     }
-    for (const h of hunters()) if (!h.gone && !h.fed && h.patience > 0) {
-      const herd = herds().find(g => !g.gone && dist(g, h) < tune.hunter.reach);
+    for (const h of hunters()) if (!h.fed && h.patience > 0) {
+      const herd = herds().find(g => dist(g, h) < tune.hunter.reach);
       if (!herd) continue;
       herd.count--;
       happened(h, 'catch');
