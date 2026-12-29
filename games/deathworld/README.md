@@ -286,3 +286,24 @@ Plot moments, approved by the author on 2026-12-25 for the first version, in our
 | 5 | He learns the truth: all life there unites against whatever kills without need, as it would against a natural disaster. |
 
 The words on the start screen (`game.json`) are drafts by the agent, for the author to correct. Each build step updates them; since step 4 they explain the lights, the siren and the waves.
+
+## 16. Clear rules: decisions of 2026-12-29
+
+From a Q&A with the author after the second playtest. The author: "it is also not clear to me when a creature that currently attacks a gate stops doing that and moves away", and of the siren near the town: "the hunter just stops". Decided, not built yet; where this differs from sections 2, 5 and 7, this holds. Every number is a first guess.
+
+**Part 1, the creatures**
+
+- **The siren near a gate:** a Hunter that hears the siren always runs, back the way it came and past the siren if that is the only way. It never stands still because of it, and still never runs to a gate.
+- **A Hunter that attacks a gate** lets go of it at once when it hears the siren, and runs in the same way.
+- **Several blasts** work equally well on the same Hunter. If the siren turns out too strong when the author plays, each further blast will work for a shorter time.
+- **A herd at a light** stays as long as today, until the light goes out, something frightens it or its patience ends. Now it can be seen: the herd stands round the lamp and grazes, and grows restless before it leaves. A shorter stay at each light was turned down for now, because it would make lights much weaker and change every wave.
+- **Patience** shows the whole time on every creature: the ring round it runs down like a clock. Its colour is still the mood.
+- **Why a creature changes its mind:** a small sign above it for about two seconds, when it is out of patience, saw prey or heard the siren. No text for it under the map.
+
+**Part 2, the interface**
+
+- **A speed button:** everything in a wave runs at double speed until the button is tapped again. It keeps its setting from wave to wave, and the wave plays out the same.
+- **How to play:** a button on the start and pause screens, as in Spice Run (`../engine/README.md`, How to play). It explains the animals, the tools, the gates, patience and the signs, with pictures. The start screen keeps two or three lines. **Key** stays as the quick look during play.
+- **No compass names:** a way in shows only the pictures and numbers of who comes. The report shows each creature's picture. A gate under attack flashes on the map and is not named. The hint for the wave after says what comes, not from where.
+
+Two pull requests, one for each part; the author plays each on the phone.
