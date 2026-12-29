@@ -235,6 +235,14 @@ Given(/^I tap Play on the card of the (beta|released) test game$/, async ({ env 
   await expect(env.page.locator(GAME)).toBeVisible();
 });
 
+Given(/^the files of the (beta|released) test game cannot be loaded$/, async ({ env }, st) => {
+  await env.ctx.route(new RegExp(`/games/${testGame(st).slug}/`), r => r.abort());
+});
+
+Given(/^I tap Play on the card of the (beta|released) test game, which cannot load$/, async ({ env }, st) => {
+  await tabCard(env, st).locator('[data-play]').click();
+});
+
 Given(/^I tap the book link on the card of the (beta|released) test game$/, async ({ env }, st) => {
   await tabCard(env, st).getByRole('link', { name: BOOK_OF[testGame(st).title] }).click();
 });

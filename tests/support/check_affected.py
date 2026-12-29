@@ -9,8 +9,8 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 from affected import normalize, scopes, playwright_runs, playwright_features, format_runs
 
-# A made-up FEATURES list, so the rules are pinned whatever the real config holds: three app files, the shell, two games.
-FEATURES = {'app': ['tests/features/01-library-browsing.feature', 'tests/features/05-book-page.feature', 'tests/features/08-themes.feature'], 'shell': ['tests/features/13-games.feature'],
+# A made-up FEATURES list, so the rules are pinned whatever the real config holds: four app files, the shell, two games.
+FEATURES = {'app': ['tests/features/01-library-browsing.feature', 'tests/features/05-book-page.feature', 'tests/features/08-themes.feature', 'tests/features/11-navigation-and-accessibility.feature'], 'shell': ['tests/features/13-games.feature'],
             'game-dune': ['games/dune/tests/dune.feature'], 'game-doomsday-book': ['games/doomsday-book/tests/doomsday-book.feature']}
 EVERY = 'app\ngame-doomsday-book\ngame-dune\nshell'
 GAMES = 'game-doomsday-book\ngame-dune\nshell'
@@ -18,13 +18,13 @@ CASES = [
     # (changed paths, files changed only by the version bump, expected runs: one line per project, "project [feature files]")
     (['README.md', 'games/dune/README.md', 'tools/parse.py', 'tests/support/check_repo.py', '.claude/hooks/x.sh', '.python-version'], (), 'NONE'),
     (['games/dune/game.js', 'games/dune/tests/steps.js'], (), 'game-dune'),
-    (['games/doomsday-book/game.js', 'games/catalog.js'], (), 'app tests/features/01-library-browsing.feature\ngame-doomsday-book'),
+    (['games/doomsday-book/game.js', 'games/catalog.js'], (), 'app tests/features/01-library-browsing.feature tests/features/11-navigation-and-accessibility.feature\ngame-doomsday-book'),
     (['games/dune/game.js', 'index.html', 'sw.js'], ('index.html', 'sw.js'), 'game-dune'),   # a game PR with its version bump
     (['games/dune/game.js', 'index.html'], (), EVERY),                                                 # index.html really changed
     (['games/neuromancer/game.js'], (), 'NONE'),                                                       # a game with no project here
-    (['games/catalog.js'], (), 'app tests/features/01-library-browsing.feature'),
+    (['games/catalog.js'], (), 'app tests/features/01-library-browsing.feature tests/features/11-navigation-and-accessibility.feature'),
     (['tests/fixtures/games/test-beta/game.js'], (), 'shell'), (['tests/fixtures/games/README.md'], (), 'NONE'),
-    (['games/engine/shell.js'], (), GAMES), (['js/games.js', 'games/dune/game.js'], (), GAMES), (['tests/steps/games.js'], (), GAMES),
+    (['games/engine/shell.js'], (), GAMES), (['js/games.js', 'games/dune/game.js'], (), 'app tests/features/11-navigation-and-accessibility.feature\n' + GAMES), (['tests/steps/games.js'], (), GAMES),
     (['tests/features/08-themes.feature'], (), 'app tests/features/08-themes.feature'),
     (['tests/features/13-games.feature'], (), 'shell'),
     (['tests/features/02-reading-status.feature'], (), 'NONE'),                                         # not in this made-up list

@@ -393,3 +393,24 @@ Feature: Book games: the shared game shell
     When I tap the game button "← Back"
     Then the game screen is closed
     And the address is the book address of the released test game
+
+  @GM-171
+  Scenario: A game started from the Games tab goes back to the tab after a reload too
+    When I open the "Games" tab
+    And I tap Play on the card of the released test game
+    Then the game shows its start screen with "Start" and "Back"
+    When I reload the page
+    Then the game shows its start screen with "Start" and "Back"
+    When I tap the game button "← Back"
+    Then the game screen is closed
+    And the "Games" tab is marked current
+
+  @GM-172
+  Scenario: A game that cannot load leaves the player on the Games tab and does not count as played
+    Given games (beta) are switched on
+    And the files of the released test game cannot be loaded
+    When I open the "Games" tab
+    And I tap Play on the card of the released test game, which cannot load
+    Then the toast "Could not load the game. Check your connection and try again." is shown
+    And the "Games" tab is marked current
+    And the Games tab lists the beta test game, then the released one
