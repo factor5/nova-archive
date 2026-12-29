@@ -84,7 +84,7 @@ export async function open(g,opts){
   const view=renderer.view(lib,canvas,stage,meta);
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const prefs=Object.assign({sound:true,vibrate:true},opts.prefs||{});
-  const audio=createAudio(prefs),ui=uiSounds(audio,()=>game&&game.sounds);
+  const audio=createAudio(prefs),ui=uiSounds(audio,()=>game&&game.sharedSounds);
   const defs=settingDefs(meta,!!opts.playtest);
   const held=heldPlaytest(meta,!!opts.playtest,opts.settings);   // kept at each save, never given to the game
   let cfg=cleanSettings(defs,opts.settings),runCfg=cfg;   // cfg: the chosen settings; runCfg: the ones the current run started with

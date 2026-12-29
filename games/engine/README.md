@@ -49,7 +49,7 @@ A game lives in `games/<slug>/` (the slug is the folder name).
 ### `game.js`
 ```js
 export default function start(game, {Phaser, fit, seed, canvas, layer, frame, reducedMotion, audio, settings, best, onScore, onGameOver, test}) {
-  return {update(dt) {}, draw() {}, destroy() {}, phase(p) {}, state() {}, sounds: {}};   // only destroy() is required
+  return {update(dt) {}, draw() {}, destroy() {}, phase(p) {}, state() {}, sharedSounds: {}};   // only destroy() is required
 }
 ```
 - `game`, `Phaser`, `fit`: what the renderer gives the game: the engine's `Phaser.Game`, the library and the 360-unit rule for a camera (see Phaser).
@@ -65,7 +65,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, frame, re
 - `phase(p)`: optional, called on every phase change (`start`, `play`, `paused`, `over`): start or fade the game's continuous sounds.
 - `destroy()`: remove anything you added, such as pointer listeners on `canvas`, and stop your sound layers.
 - `state()`: optional, for tests only.
-- `sounds`: optional, the game's own versions of the shared sounds (see The shared sounds).
+- `sharedSounds`: optional, the game's own versions of the shared sounds (see The shared sounds).
 - `export const rows = {<setting id>(el, {value, choices, choose}) {…}}`: optional named export, the game's custom rows (see Settings); one for each setting marked `"row": "custom"` and no others (repo check DI-23). The row's code may live in its own module that `game.js` imports.
 - `export const panel = (el, info) => cleanup`: optional named export, the game's own look for the panels (see The panels' look).
 - `test`: test-only options from the test hook (`window.__gameTest.game`, below); `{}` in normal use. A game may read its own keys from it, for example Spice Run's `tuning` (rule overrides for `sim/tuning.js`, such as one spice per level and a worm that stays still; an unknown key throws) and `level` (the level the run starts at), so a test reaches a later level without playing it out.
@@ -128,9 +128,9 @@ The engine handles the rest: starting audio on the first tap (browsers require o
 Phone speakers play little below about 150 Hz: give low sounds harmonics above that (a sawtooth through a low-pass filter, band-passed noise).
 
 ### The shared sounds
-The engine plays these for every game. A game whose mood they would break replaces them: `start()` returns `sounds`, an object with a function for each one it replaces. Decided 2026-12-28 in Icebreaker's sound Q&A (`../neuromancer/README.md` 9.1).
+The engine plays these for every game. A game whose mood they would break replaces them: `start()` returns `sharedSounds`, an object with a function for each one it replaces. Decided 2026-12-28 in Icebreaker's sound Q&A (`../neuromancer/README.md` 9.1).
 
-| `sounds` | When | The engine's own |
+| `sharedSounds` | When | The engine's own |
 |---|---|---|
 | `click()` | A button, a choice in Settings, sound switched on | A short click |
 | `start()` | Start, Restart and Play again | Three rising notes |
@@ -139,9 +139,9 @@ The engine plays these for every game. A game whose mood they would break replac
 | `newBest()` | The game-over screen of a new best | A flourish, and a vibration |
 
 - Each function makes the whole moment, its vibration included. Use `audio.play` and `audio.vibrate`, so the player's settings hold and the test log names it.
-- A sound the game leaves out, or whose function throws (with a console warning), stays the engine's. A game without `sounds` sounds as before.
+- A sound the game leaves out, or whose function throws (with a console warning), stays the engine's. An error inside the function given to `audio.play` is only silence: `audio.play` swallows it, as for every sound. A game without `sharedSounds` sounds as before.
 - They belong to the run, so they can follow its `settings`: a setting changed on the pause screen changes them from the next run. Restart and Play again already play the new run's `start()`.
-- The audio stops 350 ms after a pause and goes on at Resume, so what is left of a longer `pause()` sound is heard then. Closing the game stops the audio at once.
+- The audio stops 350 ms after a pause (at once when the page is hidden) and goes on at Resume or Restart, so what is left of a longer `pause()` sound is heard then. Closing the game stops the audio at once.
 - The short vibration when the player switches Vibration on stays the engine's.
 
 ### `frame.css`: decorative frame

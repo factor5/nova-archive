@@ -344,7 +344,7 @@ The first samples put about 14 small sounds and a long echo into one turn. The s
 1. These decisions.
 2. A throwaway sample page for the phone, with a button for every moment and vibration included, for Network, Foundry and Biomech; then the author's verdict. Never merged. Done: approved on 2026-12-29 after two rounds, on the branch `prototype/icebreaker-sound`, `games/neuromancer/tests/sound-prototype/` (`simple.js` holds the approved sounds, `NOTES.md` what was learned).
 3. The same page for the other seven themes, simple from the start and with only the click and the thunk for the turn; then the author's verdict. With it a small blind test over all ten: it plays a sound from a random theme and the author guesses which. Themes that are mixed up get a clearer voice. Done: the author heard them on 2026-12-29 ("i have doubts for some, but lets continue. I will see how it comes in practice"). Which ones are in doubt was not said, so the playtest after pull request 3 asks. Same branch and folder: `seven.js` holds the sounds, `NOTES.md` each theme's signature and what was learned.
-4. Pull request 1: the engine's hook. Built 2026-12-29: `sounds`, `../engine/README.md`, "The shared sounds". Icebreaker does not use it yet, so it sounds as before.
+4. Pull request 1: the engine's hook. Built 2026-12-29: `sharedSounds`, `../engine/README.md`, "The shared sounds". Icebreaker does not use it yet, so it sounds as before.
 5. Pull request 2: the shared sound base and Network, Foundry and Biomech. The others keep today's sounds meanwhile.
 6. Pull request 3: the other seven themes.
 

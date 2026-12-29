@@ -145,8 +145,8 @@ export function uiSounds(a,own){
     }
   };
   const play=name=>{
-    const game=own();
-    if(game&&typeof game[name]==='function')try{game[name]();return}catch(e){console.warn(`The game's own "${name}" sound failed:`,e)}
+    const mine=own();
+    if(mine&&typeof mine[name]==='function')try{mine[name]();return}catch(e){console.warn(`The game's own "${name}" sound failed:`,e)}
     shared[name]();
   };
   return Object.fromEntries(Object.keys(shared).map(name=>[name,()=>play(name)]));
