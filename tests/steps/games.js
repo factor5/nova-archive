@@ -343,6 +343,12 @@ Given(/^the sound log includes "([^"]+)"$/, async ({ env }, names) => {
     expect(want.split('|').some(alt => log.has(alt)), `${want} in ${JSON.stringify([...log].sort())}`).toBe(true);
 });
 
+/** Comma-separated names, none of them played so far. */
+Given(/^the sound log leaves out "([^"]+)"$/, async ({ env }, names) => {
+  const { log } = await audio(env);
+  for (const name of names.split(',').map(n => n.trim())) expect(log).not.toContain(name);
+});
+
 Given(/^I press the key "([^"]+)"$/, async ({ env }, key) => { await env.page.keyboard.press(key); });
 
 Given(/^the game audio is (stopped|running)$/, async ({ env }, v) => {

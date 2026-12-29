@@ -3,7 +3,8 @@
    Two custom rows for GM-117 and GM-118: "pick" draws a button per choice plus "Not listed", which reports a value the game does
    not list (the row itself does not filter it, so the engine must); "broken" throws while drawing, so the engine offers it as a text row.
    The frame's hook for GM-122: fills the strip, marks the game screen "playing" while in play and "ended" when X ends the run (it
-   never removes "ended": the engine clears the marks for the next run). */
+   never removes "ended": the engine clears the marks for the next run).
+   Shared sounds for GM-167: its own for Start, named after the run's "pick"; one for the pause that throws; none for the rest. */
 export const rows = {
   pick(el, {value, choices, choose}) {
     let cur = value;
@@ -55,6 +56,14 @@ export default function start(game,{Phaser,fit,canvas,frame,audio,settings,onSco
     update(dt){t+=dt},
     phase(p){playing=p==='play';frame.set('playing',playing)},
     state(){return {t,score,settings}},
+    sounds:{
+      start(){
+        const name='own-start-'+settings.pick;
+        audio.play(name,()=>audio.tone({f:220,dur:0.2,gain:0.1,type:'triangle'}));
+        audio.vibrate(name,30);
+      },
+      pause(){throw new Error('test sound that fails')},
+    },
     destroy(){
       canvas.removeEventListener('pointerdown',tap);canvas.removeEventListener('keydown',key);
       if(game.scene.getScene('test'))game.scene.remove('test');

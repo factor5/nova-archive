@@ -126,9 +126,10 @@ export function createAudio({sound=true,vibrate=true}={}){
   return api;
 }
 
-/* Sounds the engine plays for every game: buttons, pause, start, new best. */
-export function uiSounds(a){
-  return {
+/* The shared sounds, played for every game: buttons, pause, start, new best. own() gives the running game's replacements
+   (README.md, The shared sounds): one it has is played instead, with its vibration; one that is missing or throws leaves the engine's. */
+export function uiSounds(a,own){
+  const shared={
     click(){a.play('click',()=>a.tone({f:620,f1:540,dur:0.05,gain:0.08,type:'triangle'}))},
     pause(){a.play('pause',()=>{a.tone({f:520,dur:0.09,gain:0.12,type:'triangle'});a.tone({f:390,dur:0.14,gain:0.12,type:'triangle',at:0.09})})},
     resume(){a.play('resume',()=>{a.tone({f:390,dur:0.09,gain:0.12,type:'triangle'});a.tone({f:520,dur:0.14,gain:0.12,type:'triangle',at:0.09})})},
@@ -143,4 +144,10 @@ export function uiSounds(a){
       a.vibrate('newbest',[40,40,40,40,140]);
     }
   };
+  const play=name=>{
+    const game=own();
+    if(game&&typeof game[name]==='function')try{game[name]();return}catch(e){console.warn(`The game's own "${name}" sound failed:`,e)}
+    shared[name]();
+  };
+  return Object.fromEntries(Object.keys(shared).map(name=>[name,()=>play(name)]));
 }
