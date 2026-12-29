@@ -56,7 +56,7 @@ export default function start(game,{Phaser,fit,canvas,frame,audio,settings,onSco
     update(dt){t+=dt},
     phase(p){playing=p==='play';frame.set('playing',playing)},
     state(){return {t,score,settings}},
-    sounds:{
+    sharedSounds:{
       start(){
         const name='own-start-'+settings.pick;
         audio.play(name,()=>audio.tone({f:220,dur:0.2,gain:0.1,type:'triangle'}));
