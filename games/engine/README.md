@@ -6,7 +6,7 @@ The layer every book game runs in: the full-screen game screen, the loop, sound 
 |---|---|
 | `shell.js` | Opens and closes the game screen, runs the loop, shows the panels, handles pause and auto-pause |
 | `difficulty.js` | The three difficulty levels and their names, imported by the engine and by `js/games.js` (so it is precached; no imports of its own) |
-| `audio.js` | Sound and vibration service (Web Audio, no sound files), plus the sounds every game shares |
+| `audio.js` | Sound and vibration service (Web Audio, no sound files), plus the sounds every game shares unless it brings its own |
 | `shell.css` | Default look of the game screen (loaded by `shell.js` on first open) |
 | `vendor/phaser-4.3.0.mjs` | Phaser 4.3.0, MIT ([`vendor/phaser.LICENSE.md`](vendor/phaser.LICENSE.md)): the npm package's `dist/phaser.esm.min.js`, unchanged (sha256 `5d4b22d4…85bc98b3`). 4.3.0 is the first version that removes its window listeners on destroy. An upgrade is its own PR |
 
@@ -49,7 +49,7 @@ A game lives in `games/<slug>/` (the slug is the folder name).
 ### `game.js`
 ```js
 export default function start(game, {Phaser, fit, seed, canvas, layer, frame, reducedMotion, audio, settings, best, onScore, onGameOver, test}) {
-  return {update(dt) {}, draw() {}, destroy() {}, phase(p) {}, state() {}};   // only destroy() is required
+  return {update(dt) {}, draw() {}, destroy() {}, phase(p) {}, state() {}, sounds: {}};   // only destroy() is required
 }
 ```
 - `game`, `Phaser`, `fit`: what the renderer gives the game: the engine's `Phaser.Game`, the library and the 360-unit rule for a camera (see Phaser).
@@ -65,6 +65,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, frame, re
 - `phase(p)`: optional, called on every phase change (`start`, `play`, `paused`, `over`): start or fade the game's continuous sounds.
 - `destroy()`: remove anything you added, such as pointer listeners on `canvas`, and stop your sound layers.
 - `state()`: optional, for tests only.
+- `sounds`: optional, the game's own versions of the shared sounds (see The shared sounds).
 - `export const rows = {<setting id>(el, {value, choices, choose}) {…}}`: optional named export, the game's custom rows (see Settings); one for each setting marked `"row": "custom"` and no others (repo check DI-23). The row's code may live in its own module that `game.js` imports.
 - `export const panel = (el, info) => cleanup`: optional named export, the game's own look for the panels (see The panels' look).
 - `test`: test-only options from the test hook (`window.__gameTest.game`, below); `{}` in normal use. A game may read its own keys from it, for example Spice Run's `tuning` (rule overrides for `sim/tuning.js`, such as one spice per level and a worm that stays still; an unknown key throws) and `level` (the level the run starts at), so a test reaches a later level without playing it out.
@@ -122,9 +123,26 @@ Sound effects are made in code with the Web Audio API; there are no sound files.
 | `audio.vibrate(name, pattern)` | Vibrate (ms, or `[on, off, on, …]`) if the player has vibration on and the device can |
 | `audio.sound`, `audio.vibration`, `audio.canVibrate` | Current settings and device support |
 
-The engine handles the rest: starting audio on the first tap (browsers require one), the sound button in the top bar and the **M** key, sound and vibration in the Settings panel (vibration only where the device can vibrate), suspending audio while paused, in the background and when muted, a limiter on the output, and the shared sounds: button clicks, pause and resume, Start and Play again, a cue when the running score passes the best score (if there was one), and a flourish on the game-over screen for a new best.
+The engine handles the rest: starting audio on the first tap (browsers require one), the sound button in the top bar and the **M** key, sound and vibration in the Settings panel (vibration only where the device can vibrate), suspending audio while paused, in the background and when muted, a limiter on the output, and the shared sounds (below).
 
 Phone speakers play little below about 150 Hz: give low sounds harmonics above that (a sawtooth through a low-pass filter, band-passed noise).
+
+### The shared sounds
+The engine plays these for every game. A game whose mood they would break replaces them: `start()` returns `sounds`, an object with a function for each one it replaces. Decided 2026-12-28 in Icebreaker's sound Q&A (`../neuromancer/README.md` 9.1).
+
+| `sounds` | When | The engine's own |
+|---|---|---|
+| `click()` | A button, a choice in Settings, sound switched on | A short click |
+| `start()` | Start, Restart and Play again | Three rising notes |
+| `pause()`, `resume()` | The game pauses; it goes on | Two notes down; two notes up |
+| `best()` | The running score passes the best score, if there was one | Three quick notes, and a vibration |
+| `newBest()` | The game-over screen of a new best | A flourish, and a vibration |
+
+- Each function makes the whole moment, its vibration included. Use `audio.play` and `audio.vibrate`, so the player's settings hold and the test log names it.
+- A sound the game leaves out, or whose function throws (with a console warning), stays the engine's. A game without `sounds` sounds as before.
+- They belong to the run, so they can follow its `settings`: a setting changed on the pause screen changes them from the next run. Restart and Play again already play the new run's `start()`.
+- The audio stops 350 ms after a pause and goes on at Resume, so what is left of a longer `pause()` sound is heard then. Closing the game stops the audio at once.
+- The short vibration when the player switches Vibration on stays the engine's.
 
 ### `frame.css`: decorative frame
 Scope every rule with `.game-<slug>`. A game may also add its own painted canvases to `.gbar`, `.gframe` and `.gc` (`aria-hidden`, `pointer-events: none`), found from its `canvas` with `closest('.game')`; they go when the engine removes the screen (Spice Run's `frame.js`). Hooks:

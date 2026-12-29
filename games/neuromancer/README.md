@@ -285,7 +285,7 @@ Sound effects only, made in code on the engine's audio service. The click comes 
 | Out of time | Long falling tone | Long buzz |
 
 ### 9.1 A sound and a vibration for each theme (idea 145)
-**Status: decided in a Q&A with the author on 2026-12-28; not built yet. Until a theme has its own set, it plays the table above.** The author asked for "sound effects and vibration that are related with each theme and are clearly distinguishable, seriously sounding, compelling, dramatic, fearsome", and took the agent's recommendation on every question. The voices below are proposals in words: the author judges the real sounds on the phone. Network, Foundry and Biomech are approved as samples (2026-12-29). The other seven are built as sampled and judged in the game: the author has "doubts for some" (2026-12-29).
+**Status: decided in a Q&A with the author on 2026-12-28; only the engine's hook is built (step 4 below). Until a theme has its own set, it plays the table above.** The author asked for "sound effects and vibration that are related with each theme and are clearly distinguishable, seriously sounding, compelling, dramatic, fearsome", and took the agent's recommendation on every question. The voices below are proposals in words: the author judges the real sounds on the phone. Network, Foundry and Biomech are approved as samples (2026-12-29). The other seven are built as sampled and judged in the game: the author has "doubts for some" (2026-12-29).
 
 **How they are made:** in code, as in every game (`../README.md` 4.6), but with more weight than today: ringing metal, distortion and the echo of each theme's space. No sound files. If a theme still sounds artificial to the author, recordings with a free licence for what code cannot do are put to the author again.
 
@@ -344,7 +344,7 @@ The first samples put about 14 small sounds and a long echo into one turn. The s
 1. These decisions.
 2. A throwaway sample page for the phone, with a button for every moment and vibration included, for Network, Foundry and Biomech; then the author's verdict. Never merged. Done: approved on 2026-12-29 after two rounds, on the branch `prototype/icebreaker-sound`, `games/neuromancer/tests/sound-prototype/` (`simple.js` holds the approved sounds, `NOTES.md` what was learned).
 3. The same page for the other seven themes, simple from the start and with only the click and the thunk for the turn; then the author's verdict. With it a small blind test over all ten: it plays a sound from a random theme and the author guesses which. Themes that are mixed up get a clearer voice. Done: the author heard them on 2026-12-29 ("i have doubts for some, but lets continue. I will see how it comes in practice"). Which ones are in doubt was not said, so the playtest after pull request 3 asks. Same branch and folder: `seven.js` holds the sounds, `NOTES.md` each theme's signature and what was learned.
-4. Pull request 1: the engine's hook.
+4. Pull request 1: the engine's hook. Built 2026-12-29: `sounds`, `../engine/README.md`, "The shared sounds". Icebreaker does not use it yet, so it sounds as before.
 5. Pull request 2: the shared sound base and Network, Foundry and Biomech. The others keep today's sounds meanwhile.
 6. Pull request 3: the other seven themes.
 

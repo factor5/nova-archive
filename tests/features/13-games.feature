@@ -177,6 +177,22 @@ Feature: Book games: the shared game shell
     When the page becomes hidden
     Then the game audio is stopped
 
+  @GM-167
+  Scenario: A game's own shared sounds replace the engine's, each run with its own, and one that is missing or fails leaves the engine's
+    Given I am playing the beta test game from its book page
+    Then the sound log includes "own-start-a, vibrate:own-start-a"
+    And the sound log leaves out "start"
+    When I tap the game button "Pause"
+    And I tap the game button "Resume"
+    Then the sound log includes "pause, resume"
+    When I press the key "X"
+    And I tap the game button "Settings"
+    And I set "Test pick" to "Gamma"
+    And I tap the game button "Done"
+    And I tap the game button "Play again"
+    Then the sound log includes "own-start-c, vibrate:own-start-c"
+    And the sound log leaves out "start"
+
   @GM-21
   Scenario: Vibration can be switched off in Settings, and the choice is kept
     Given games (beta) are switched on
