@@ -1,5 +1,11 @@
 {
-const $ = q => document.querySelector(q), P = player, THEMES = [network, foundry, biomech];
+const $ = q => document.querySelector(q), real = player;
+/* What is being tried: the turn (a, b, c or first) and all the other sounds (simple or first). */
+const pick = {turn: 'c', rest: 'simple'}, TURN = {a: 'Click, whirr, thunk', b: 'Thunk only', c: 'Click, thunk', first: 'First version'}, REST = {simple: 'Simple', first: 'First version'};
+const isTurn = n => n === 'release' || n === 'spin' || n === 'lock', simple = n => pick[isTurn(n) ? 'turn' : 'rest'] !== 'first';
+const P = Object.create(real, {play: {value: (n, o = {}) => real.play(n, {...o, simple: simple(n)})}, theme: {get: () => real.theme}, state: {get: () => real.state}, refused: {get: () => real.refused}, buzzOn: {get: () => real.buzzOn, set: v => { real.buzzOn = v; }}});
+const bz = k => pick.rest === 'simple' && k in real.theme.simpleBuzz ? real.theme.simpleBuzz[k] : real.theme.buzz[k];
+const THEMES = [network, foundry, biomech];
 let token = 0, timers = [], notes = {};
 const later = (s, f) => timers.push(setTimeout(f, s * 1000));
 const stopAll = () => { token++; timers.forEach(clearTimeout); timers = []; P.hush(); $('#board').classList.remove('dead', 'danger'); };
@@ -11,7 +17,7 @@ const LINE = 1.5;   // seconds the light runs, here
 const M = [
   ['The turn', [
     ['turn', 'A tile turns', 'Release, turning, heavy lock', () => turnSound()],
-    ['join', 'Tiles join the line', 'Six joins, each fuller and heavier', () => { for (let i = 0; i < 6; i++) later(i * .75, () => { P.play('join', {n: i}); P.buzz(P.theme.buzz.join); }); }],
+    ['join', 'Tiles join the line', 'Six joins, each fuller and heavier', () => { for (let i = 0; i < 6; i++) later(i * .75, () => { P.play('join', {n: i}); P.buzz(bz('join')); }); }],
     ['deny', 'Refused', 'A short dead knock', () => P.play('deny')],
   ]],
   ['The core', [
@@ -20,8 +26,8 @@ const M = [
   ]],
   ['ICE', [
     ['hold', 'Hold to break locked ICE', 'Keep pressing for half a second', null],
-    ['creep', 'Creeping ICE locks a tile', '', () => { P.play('creep'); P.buzz(P.theme.buzz.creep); }],
-    ['arm', 'Black ICE arms', 'A rising growl over the low threat', () => { const b = P.play('bed', {loop: true}); P.play('arm'); P.buzz(P.theme.buzz.arm); later(1.5, () => b.stop(.5)); }],
+    ['creep', 'Creeping ICE locks a tile', '', () => { P.play('creep'); P.buzz(bz('creep')); }],
+    ['arm', 'Black ICE arms', 'A rising growl over the low threat', () => { const b = P.play('bed', {loop: true}); P.play('arm'); P.buzz(bz('arm')); later(1.5, () => b.stop(.5)); }],
   ]],
   ['The end', [
     ['ten', 'The last 10 seconds', 'Faster and heavier, then the poison wins', () => lastTen()],
@@ -29,22 +35,23 @@ const M = [
     ['burn', 'Burned by black ICE', 'Violent, then cut to silence', () => burn()],
   ]],
   ['Menus', [
-    ['start', 'Start', '', () => { P.play('start'); P.buzz(P.theme.buzz.start); }],
+    ['start', 'Start', '', () => { P.play('start'); P.buzz(bz('start')); }],
     ['pause', 'Pause and resume', '', () => { P.play('pause'); later(1.1, () => P.play('resume')); }],
     ['click', 'Button', '', () => P.play('click')],
-    ['best', 'You pass your best score', 'During the run', () => { P.play('best'); P.buzz(P.theme.buzz.best); }],
-    ['newbest', 'New best score', 'On the game-over screen', () => { P.play('newbest'); P.buzz(P.theme.buzz.best); }],
+    ['best', 'You pass your best score', 'During the run', () => { P.play('best'); P.buzz(bz('best')); }],
+    ['newbest', 'New best score', 'On the game-over screen', () => { P.play('newbest'); P.buzz(bz('best')); }],
   ]],
 ];
 function turnSound() {
   const [up, turn, down] = P.theme.turn, r = vary();
-  if (!still) { P.play('release', {rate: r}); P.play('spin', {at: up, rate: .3 / turn * r}); }
+  if (!still && pick.turn !== 'b') P.play('release', {rate: r});
+  if (!still && (pick.turn === 'a' || pick.turn === 'first')) P.play('spin', {at: up, rate: .3 / turn * r});
   P.play('lock', {at: still ? 0 : up + turn + down - .02, rate: r});
-  later(still ? 0 : .605, () => P.buzz(P.theme.buzz.lock));
+  later(still ? 0 : .605, () => P.buzz(bz('lock')));
 }
 function liveSound(d) {
-  P.play('run', {d}); P.buzz(P.theme.buzz.live.reduce((a, x) => (a.push(x), a), []));
-  later(d + .07, () => { P.play('crack'); P.buzz(P.theme.buzz.crack); });
+  P.play('run', {d}); P.buzz(bz('live'));
+  later(d + .07, () => { P.play('crack'); P.buzz(bz('crack')); });
 }
 function lastTen() {
   const bed = P.play('bed', {loop: true, g: 1.2}); let t = 0;
@@ -52,8 +59,8 @@ function lastTen() {
   $('#board').classList.add('danger');
   later(10, () => { bed.stop(.3); say('Out of time'); dead(); });
 }
-function dead() { $('#board').classList.remove('danger'); P.play('dead'); P.buzz(P.theme.buzz.dead); $('#board').classList.add('dead'); later(5.4, () => $('#board').classList.remove('dead')); }
-function burn() { P.play('burn'); P.buzz(P.theme.buzz.burn); later(1.36, () => { P.hush(); $('#board').classList.add('dead'); }); later(2.8, () => $('#board').classList.remove('dead')); }
+function dead() { $('#board').classList.remove('danger'); P.play('dead'); P.buzz(bz('dead')); $('#board').classList.add('dead'); later(5.4, () => $('#board').classList.remove('dead')); }
+function burn() { P.play('burn'); P.buzz(bz('burn')); later(1.36, () => { P.hush(); $('#board').classList.add('dead'); }); later(2.8, () => $('#board').classList.remove('dead')); }
 
 /* ---- a row of tiles to play ---- */
 const N = 5; let tiles = [], joined = 0, busy = false;
@@ -73,7 +80,7 @@ function light() {
 }
 function check() {
   const n = light();
-  for (let i = joined; i < n; i++) later((i - joined) * .11, () => { P.play('join', {n: Math.min(5, i + 1)}); P.buzz(P.theme.buzz.join); });
+  for (let i = pick.rest === 'simple' ? Math.max(joined, n - 1) : joined; i < n; i++) later(pick.rest === 'simple' ? 0 : (i - joined) * .11, () => { P.play('join', {n: Math.min(5, i + 1)}); P.buzz(bz('join')); });
   const gained = n - joined; joined = n;
   if (n === N && !busy) {
     busy = true; say('The line goes live');
@@ -102,20 +109,28 @@ $('#list').innerHTML = M.map(([h, xs]) => `<h2>${h}</h2><ul>${xs.map(([id, name,
 const all = Object.fromEntries(M.flatMap(([, xs]) => xs).map(x => [x[0], x]));
 $('#list').addEventListener('click', e => {
   const g = e.target.closest('.go'), m = e.target.closest('.mark');
-  if (m) { const k = P.theme.id + ':' + m.dataset.id; notes[k] = !notes[k]; marks(); }
+  if (m) { const k = keyOf(P.theme.id, m.dataset.id); notes[k] = !notes[k]; marks(); }
   if (g && all[g.dataset.id][3]) { P.wake(); stopAll(); say(all[g.dataset.id][1]); all[g.dataset.id][3](); vib(); }
 });
+/* A mark belongs to the theme, the sound and the version it was heard in. */
+function keyOf(theme, id) { return [theme, id, id === 'turn' ? pick.turn : pick.rest].join(':'); }
 function marks() {
-  document.querySelectorAll('.mark').forEach(m => m.setAttribute('aria-pressed', !!notes[P.theme.id + ':' + m.dataset.id]));
-  $('#verdict').value = THEMES.map(t => { const bad = Object.keys(all).filter(id => notes[t.id + ':' + id]).map(id => all[id][1].toLowerCase()); return `${t.name}: ${bad.length ? 'not right: ' + bad.join(', ') : 'nothing marked'}`; }).join('\n');
+  document.querySelectorAll('.mark').forEach(m => m.setAttribute('aria-pressed', !!notes[keyOf(P.theme.id, m.dataset.id)]));
+  const picked = `Turn: ${TURN[pick.turn]}. Other sounds: ${REST[pick.rest]}.`;
+  $('#verdict').value = picked + '\n' + THEMES.map(t => { const bad = Object.keys(all).filter(id => notes[keyOf(t.id, id)]).map(id => all[id][1].toLowerCase()); return `${t.name}: ${bad.length ? 'not right: ' + bad.join(', ') : 'nothing marked'}`; }).join('\n');
 }
 /* holding locked ICE */
 { const h = $('#go-hold'); let s = null, tm = 0;
   const end = () => { if (!s) return; clearTimeout(tm); s.stop(.06); s = null; P.play('deny'); say('Let go too early'); };
-  const down = () => { if (s) return; P.wake(); stopAll(); say('It strains'); s = P.play('strain'); tm = setTimeout(() => { s.stop(.03); s = null; P.play('brk'); P.buzz(P.theme.buzz.brk); say('The ICE breaks'); vib(); }, 500); };
+  const down = () => { if (s) return; P.wake(); stopAll(); say('It strains'); s = P.play('strain'); tm = setTimeout(() => { s.stop(.03); s = null; P.play('brk'); P.buzz(bz('brk')); say('The ICE breaks'); vib(); }, 500); };
   h.addEventListener('pointerdown', down); for (const x of ['pointerup', 'pointerleave', 'pointercancel']) h.addEventListener(x, end);
   h.addEventListener('keydown', e => { if (e.key === ' ' && !e.repeat) down(); }); h.addEventListener('keyup', end); h.addEventListener('contextmenu', e => e.preventDefault()); }
 
+for (const [k, names] of [['turn', TURN], ['rest', REST]]) {
+  const box = $('#pick-' + k), show = () => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === pick[k]));
+  box.innerHTML = Object.entries(names).map(([v, n]) => `<button data-v="${v}">${n}</button>`).join(''); show();
+  box.addEventListener('click', e => { const v = e.target.dataset.v; if (!v) return; P.wake(); stopAll(); pick[k] = v; show(); marks(); if (k === 'turn') turnSound(); else liveSound(LINE); });
+}
 /* ---- themes ---- */
 $('#themes').innerHTML = THEMES.map(t => `<button data-id="${t.id}">${t.name}</button>`).join('');
 function choose(t) {
@@ -123,10 +138,10 @@ function choose(t) {
   document.querySelectorAll('#themes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === t.id));
   $('#row').className = ''; newRow(false); marks(); say('Turn every tile level to join the line.');
 }
-$('#themes').addEventListener('click', e => { const t = THEMES.find(t => t.id === e.target.dataset.id); if (t) { choose(t); P.wake(); P.play('start'); P.buzz(t.buzz.start); vib(); warm(); } });
+$('#themes').addEventListener('click', e => { const t = THEMES.find(t => t.id === e.target.dataset.id); if (t) { choose(t); P.wake(); P.play('start'); P.buzz(bz('start')); vib(); warm(); } });
 /* Work the sounds out ahead, a few at a time, so none starts late. */
 function warm() {
-  const me = P.theme, jobs = [['run', 0, LINE]]; for (const n of Object.keys(me.make)) if (n !== 'run') for (let i = 0; i < (VARIANTS[n] || 1); i++) jobs.push([n, i]);
+  const me = P.theme, jobs = [['run', 0, LINE, true], ['run', 0, LINE]]; for (const s of [true, false]) for (const n of Object.keys(me.make)) if (n !== 'run') for (let i = 0; i < (VARIANTS[n] || 1); i++) jobs.push([n, i, undefined, s]);
   const next = () => { if (P.theme !== me || !jobs.length) return; P.get(...jobs.shift()); setTimeout(next, 0); }; next();
 }
 document.addEventListener('pointerdown', () => { P.wake(); warm(); }, {once: true, capture: true});
@@ -139,5 +154,5 @@ const trouble = s => { $('#trouble').textContent = s; };
 addEventListener('error', e => trouble('Sound error: ' + e.message));
 document.addEventListener('click', () => setTimeout(() => { if (!$('#trouble').textContent.startsWith('Sound error')) trouble(P.state === 'running' ? '' : `The browser has not started the sound yet (${P.state}). Tap once more.`); }, 700));
 choose(network); vib();
-window.__proto = {P, all, tiles: () => tiles, joined: () => joined};
+window.__proto = {P, pick, all, tiles: () => tiles, joined: () => joined};
 }

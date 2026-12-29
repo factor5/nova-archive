@@ -127,11 +127,11 @@ const LOUD = {release: .05, spin: .035, lock: .11, join: [.1, .2], run: .2, crac
 
 /* Every sound of a theme, by name; n tells variants or steps (lock 0..3, join 0..5, beat 0..9). run takes its seconds. */
 const VARIANTS = {release: 3, spin: 3, lock: 5, creep: 2, deny: 2, join: 6, beat: 10};
-function make(theme, name, n = 0, d) {
+function make(theme, name, n = 0, d, simple = false) {
   reseed(name.length * 131 + name.charCodeAt(0) * 7 + n * 17 + theme.id.length * 1009 + theme.id.charCodeAt(0));
   const N = VARIANTS[name] || 1, L = N > 1 && Array.isArray(LOUD[name]) ? n / (N - 1) : 0, want = LOUD[name];
-  const b = theme.make[name](L, d);
-  return level(b, Array.isArray(want) ? want[0] + (want[1] - want[0]) * L : want, name === 'burn' || name === 'run');
+  const b = (simple ? theme.simple : theme.make)[name](L, d);
+  return level(b, Array.isArray(want) ? want[0] + (want[1] - want[0]) * L * (simple && name === 'beat' ? .4 : 1) : want, name === 'burn' || name === 'run');
 }
 /* The poison's end, for every theme: the heart stumbles, everything dulls, one last beat. down(b): the theme's own fading voice. */
 function dying(beat, down) {
