@@ -1,0 +1,163 @@
+/* Deadly Zone: what the creatures want and do (README sections 4 and 6). A creature has a mood, a goal and patience. It chooses its
+   goal in a fixed order (flee, its need, the way out), and only at a junction or when something happens to it: danger or prey
+   comes into sight or is lost, food runs out, its mood or its patience ends. Nothing is random: the same map, group and tuning
+   always play out the same. No Phaser and no page (DI-19); every number comes in as `tune` (../tuning.js, CREATURES). */
+import {waysOf} from './ways.js';
+
+export const TICK = 1 / 60;   // seconds; the simulation always moves in steps of this size
+
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const inside = (p, o) => ((p.x - o.x) / o.rx) ** 2 + ((p.y - o.y) / o.ry) ** 2 < 1;
+
+/* group: [{species: 'grazers' | 'hunter', from: a way in, at: seconds, count: heads in a herd}].
+   A creature's state is one of: travelling, drawn, eating, fleeing, attacking, leaving; its goal's kind: meadow, exit, prey, trail
+   (where prey was last seen), gate, away. */
+export function creatures(map, group, tune) {
+  const ways = waysOf(map);
+  const places = kind => Object.keys(map.nodes).filter(id => map.nodes[id].kind === kind).map(ways.ofNode);
+  const exits = places('exit'), gates = places('gate');
+  const meadows = map.meadow.map(m => ({place: ways.nearest(m), grass: 1}));   // grass: 1 is a full meadow, 0 an empty one
+  const waiting = group.map((g, id) => ({...g, id})).sort((a, b) => a.at - b.at || a.id - b.id);
+  const world = {t: 0, ways, meadows, creatures: [], log: []};
+  const herds = () => world.creatures.filter(c => c.species === 'grazers'), hunters = () => world.creatures.filter(c => c.species === 'hunter');
+  const closest = (c, list) => list.reduce((best, p) => !best || ways.distance(c, p) < ways.distance(c, best) ? p : best, null);
+  const hidden = c => map.forest.some(f => inside(c, f));
+  const happened = (c, what) => world.log.push({t: world.t, id: c.id, what});
+
+  function arrive({species, from, count = 1, id}) {
+    const start = ways.ofNode(from), c = {
+      id, species, count, ...start, ...ways.point(start), mood: 'calm', state: 'travelling', goal: null, legs: [],
+      patience: tune[species].patience, upset: 0,   // seconds left of each
+      fear: [], turned: false,                      // a herd: the Hunters it runs from, as last seen; it has turned round on this path
+      prey: null, trail: null, fed: false, busy: 0,   // a Hunter: its herd, where it last saw one, a catch made, seconds left to eat it
+    };
+    c.was = {x: c.x, y: c.y};
+    world.creatures.push(c);
+    happened(c, 'in');
+    choose(c);
+  }
+
+  function head(c, state, kind, place) {
+    c.state = state;
+    c.goal = {kind, place};
+    c.legs = ways.route(c, place);
+  }
+  function leave(c) { head(c, 'leaving', 'exit', closest(c, exits)); }
+
+  function choose(c) {
+    if (c.species === 'grazers') {
+      if (c.mood === 'alarmed') return flee(c);
+      const m = c.patience > 0 && closest(c, meadows.filter(m => m.grass > 0).map(m => m.place));
+      if (!m) return leave(c);
+      head(c, 'drawn', 'meadow', m);
+      if (!c.legs.length) c.state = 'eating';
+    } else {
+      if (c.busy > 0) { c.state = 'eating'; c.goal = null; c.legs = []; return; }
+      if (c.fed || c.patience <= 0) return leave(c);
+      if (c.prey) return head(c, 'drawn', 'prey', {path: c.prey.path, s: c.prey.s});
+      if (c.trail && ways.distance(c, c.trail) > 0) return head(c, 'drawn', 'trail', c.trail);
+      c.trail = null;
+      head(c, 'travelling', 'gate', closest(c, gates));
+      if (!c.legs.length) c.state = 'attacking';
+    }
+  }
+
+  /* Run where the next stretch of path takes the herd farthest from what it fears, a gate included; never into a dead end, nor
+     back to a way in unless it is still on that way in's own path. With no better place than here, it stays. */
+  function flee(c) {
+    const node = ways.nodeAt(c), away = p => Math.min(...c.fear.map(f => dist(p, f)));
+    let best = null, most = node && map.nodes[node].kind ? away(c) : -Infinity;
+    for (const leg of ways.waysOn(c)) {
+      const kind = map.nodes[leg.node].kind, forth = Math.sign(leg.to - leg.from);
+      if (node && (kind === 'deadEnd' || kind === 'entry')) continue;
+      const ahead = ways.point({path: leg.path, s: leg.from + forth * Math.min(tune.grazers.look, Math.abs(leg.to - leg.from))});
+      const blocked = c.fear.some(f => f.path === leg.path && (f.s - leg.from) * forth > 0);
+      const score = away(ahead) - (blocked ? 1e4 : 0);
+      if (score > most) { most = score; best = leg; }
+    }
+    c.state = 'fleeing';
+    c.legs = best ? [best] : [];
+    c.goal = {kind: 'away', place: best ? {path: best.path, s: best.to} : {path: c.path, s: c.s}};
+  }
+
+  /* What a herd sees: Hunters nearby. One it already fears it keeps seeing a little farther off, so that nothing flickers. */
+  function lookOut(c) {
+    const known = new Set(c.seen), {sight} = tune.grazers;
+    const near = hunters().filter(h => dist(h, c) < sight * (known.has(h.id) ? tune.keep : 1));
+    c.seen = near.map(h => h.id);
+    if (near.length) { c.fear = near.map(({x, y, path, s}) => ({x, y, path, s})); c.upset = tune.grazers.calms; }
+    const met = near.some(h => {
+      const leg = c.legs[0];
+      return c.state === 'fleeing' && !c.turned && leg && h.path === c.path && (h.s - c.s) * (leg.to - c.s) > 0;
+    });
+    if (met) c.turned = true;
+    return met || c.seen.some(id => !known.has(id));
+  }
+
+  /* What a Hunter sees: herds nearby that no forest hides. It stays on the one it follows for as long as it sees it. */
+  function lookFor(c) {
+    if (c.fed || c.patience <= 0) { c.prey = c.trail = null; return false; }
+    const seen = herds().filter(h => !hidden(h) && dist(h, c) < tune.hunter.sight * (h === c.prey ? tune.keep : 1)), was = c.prey;
+    c.prey = seen.includes(was) ? was : seen.reduce((best, h) => !best || ways.distance(c, h) < ways.distance(c, best) ? h : best, null);
+    if (c.prey) { c.trail = {path: c.prey.path, s: c.prey.s}; c.upset = tune.hunter.calms; }
+    if (c.state === 'attacking') c.upset = tune.hunter.calms;
+    if (c.prey !== was) return true;
+    if (!c.prey) return false;
+    // the same herd, somewhere else: on the last path of the route only its end moves, else the Hunter looks for the way again
+    const last = c.legs.at(-1);
+    if (!last || last.path !== c.prey.path) return true;
+    last.to = c.goal.place.s = c.prey.s;
+    return false;
+  }
+
+  function move(c) {
+    const own = tune[c.species], run = c.state === 'fleeing' || c.goal?.kind === 'prey' || c.goal?.kind === 'trail';
+    let left = (run ? own.run : own.walk) * TICK;
+    while (left > 0 && c.legs.length) {
+      const leg = c.legs[0], d = leg.to - leg.from;
+      c.path = leg.path;
+      if (Math.abs(d) > left) { c.s = leg.from += Math.sign(d) * left; break; }
+      left -= Math.abs(d);
+      c.s = leg.to;
+      c.legs.shift();
+      c.turned = false;
+      const kind = map.nodes[ways.nodeAt(c)]?.kind;
+      if (kind === 'exit') { c.gone = true; happened(c, 'out'); break; }
+      choose(c);
+    }
+    Object.assign(c, ways.point(c));
+  }
+
+  function step() {
+    world.t += TICK;
+    while (waiting.length && waiting[0].at <= world.t) arrive(waiting.shift());
+    for (const c of world.creatures) {
+      c.was = {x: c.x, y: c.y};
+      let news = c.species === 'grazers' ? lookOut(c) : lookFor(c);
+      const {mood, patience, busy} = c;
+      c.mood = c.upset > 0 ? 'alarmed' : 'calm';
+      c.upset = Math.max(0, c.upset - TICK);
+      c.patience = Math.max(0, c.patience - TICK);
+      c.busy = Math.max(0, c.busy - TICK);
+      if (c.species === 'grazers' && c.state === 'eating') {
+        const m = meadows.find(m => ways.distance(c, m.place) === 0);
+        m.grass = Math.max(0, m.grass - TICK / tune.grazers.eats);
+        if (!m.grass) news = true;
+      }
+      if (news || c.mood !== mood || (patience > 0 && !c.patience) || (busy > 0 && !c.busy) || (c.state === 'fleeing' && !c.legs.length)) choose(c);
+      move(c);
+    }
+    for (const h of hunters()) if (!h.gone && !h.fed && h.patience > 0) {
+      const herd = herds().find(g => !g.gone && dist(g, h) < tune.hunter.reach);
+      if (!herd) continue;
+      herd.count--;
+      happened(h, 'catch');
+      if (!herd.count) herd.gone = true;
+      Object.assign(h, {fed: true, busy: tune.hunter.eats, prey: null, trail: null});
+      choose(h);
+    }
+    if (world.creatures.some(c => c.gone)) world.creatures = world.creatures.filter(c => !c.gone);
+  }
+
+  return Object.assign(world, {step, over: () => !waiting.length && !world.creatures.length});
+}

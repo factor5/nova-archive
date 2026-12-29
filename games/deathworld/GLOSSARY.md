@@ -35,6 +35,26 @@ _Avoid_: Bridge
 Ground that burrowers travel under.
 _Avoid_: Mud, sand
 
+**Grazers**, **herd**:
+Animals that want meadows. A herd moves as one and counts as one creature.
+_Avoid_: Prey (only for what a **Hunter** follows), cattle
+
+**Hunter**:
+An animal that wants Grazers and, with none to follow, the **town**.
+_Avoid_: Predator, enemy
+
+**Mood**:
+How upset a creature is: calm or alarmed.
+_Avoid_: Anger, state
+
+**Goal**:
+The one thing a creature is heading for now, shown by a thin line.
+_Avoid_: Target, destination
+
+**Patience**:
+How long a creature stays on the map before it goes for a **way out**.
+_Avoid_: Timer, lifetime
+
 **Key**:
 The list of pictures and names beside the map.
 _Avoid_: Legend, menu

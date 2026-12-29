@@ -3,8 +3,9 @@ Feature: Deadly Zone (Deathworld)
   I want to play Deadly Zone
   So that I can try to protect a town by steering wild creatures instead of shooting them
 
-  The game is built in steps (games/deathworld/README.md section 10); so far it is the map and its town. The map's own rules are
-  tested in Node (tests/sim/map.test.js); these scenarios check that the map reaches the screen.
+  The game is built in steps (games/deathworld/README.md section 10); so far it is the map with its town, and Grazers and
+  Hunters that follow their own wants. The map's and the creatures' rules are tested in Node (tests/sim/); these scenarios check
+  that they reach the screen.
 
   Background:
     Given a fresh browser profile
@@ -14,7 +15,7 @@ Feature: Deadly Zone (Deathworld)
   Scenario: The map and its key are on the screen, also after a restart
     Given I am playing "Deadly Zone" from the Deathworld book page
     Then the whole map is on the screen beside or above its key
-    And the key has a picture for "Way in, Way out, Town gate, Dead end, Ford, Meadow, Forest, Rock, Soft soil"
+    And the key has a picture for "Grazers, Hunter, Its goal, Calm, Alarmed, Way in, Way out, Town gate, Dead end, Ford, Meadow, Forest, Rock, Soft soil"
     When I tap the game button "Pause"
     And I tap the game button "Restart"
     Then the game is running
@@ -31,3 +32,13 @@ Feature: Deadly Zone (Deathworld)
     When I turn the phone upright
     Then the map stands upright
     And the whole map is on the screen beside or above its key
+
+  @GM-170 @mobile
+  Scenario: Grazers and Hunters come in after Start, and a frightened herd runs
+    Given I am watching the creatures of "Deadly Zone"
+    Then a herd of Grazers walks over the map
+    And a Hunter comes in and a herd runs from it, alarmed
+    When I turn the phone to landscape
+    Then the map lies on its side
+    And a creature shows where the game says it is
+    And the browser console shows no errors or unhandled rejections
