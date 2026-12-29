@@ -6,7 +6,7 @@ import {mapScene, SCENE} from './scenes/map.js';
 import {KEY} from './scenes/text.js';
 import {KEY_SPAN} from './tuning.js';
 
-const ICON = 34;   // CSS pixels: a picture in the key (frame.css)
+const ICON = 34;   // CSS pixels: a picture in the key
 
 export default function start(game, {Phaser, fit, canvas, layer}) {
   let t = 0, last = null;
@@ -26,10 +26,11 @@ export default function start(game, {Phaser, fit, canvas, layer}) {
     },
     /* The key's pictures are cut out of the painted map, turned as the map is, so they always match it. */
     painted(paint, turned) {
-      const px = paint.width / MAP.width, side = Math.round(ICON * Math.min(3, window.devicePixelRatio || 1));
+      const px = paint.width / MAP.width, side = Math.round(ICON * Math.min(2, window.devicePixelRatio || 1));
       for (const k of KEY) {
         const cv = root.querySelector(`[data-key=${k.id}]`), c = cv.getContext('2d'), s = KEY_SPAN * px;
         cv.width = cv.height = side;
+        cv.style.width = cv.style.height = ICON + 'px';
         c.translate(side / 2, side / 2);
         if (turned) c.rotate(-Math.PI / 2);
         c.drawImage(paint, k.x * px - s / 2, k.y * px - s / 2, s, s, -side / 2, -side / 2, side, side);

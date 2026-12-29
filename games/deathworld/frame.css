@@ -27,7 +27,7 @@
 .game-deathworld .dzmap{grid-area:map}
 .game-deathworld .dzkey{grid-area:key;list-style:none;margin:0;padding:8px 10px 10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px;font-size:14px;line-height:1.2}
 .game-deathworld .dzkey li{display:flex;align-items:center;gap:8px;min-width:0}
-.game-deathworld .dzkey canvas{flex:none;width:34px;height:34px;border-radius:8px}
+.game-deathworld .dzkey canvas{flex:none;border-radius:8px}
 @media (orientation:landscape){
   .game-deathworld .dz{grid-template:"map key" minmax(0,1fr)/minmax(0,1fr) auto}
   .game-deathworld .dzkey{align-self:center;grid-template-columns:repeat(2,auto);gap:8px 14px;padding:8px 14px}

@@ -2,7 +2,7 @@
    what stands on it. Plain canvas work in the map's own units, no Phaser; map.js (this folder) turns the canvas into a texture,
    and the key cuts its pictures out of the same canvas. */
 import {pathLine, smooth} from '../sim/map.js';
-import {C} from '../tuning.js';
+import {C, PATH_WIDE} from '../tuning.js';
 
 /* A small seeded generator for looks only: the same map always looks the same. */
 function looks(a) {
@@ -62,16 +62,16 @@ function town(c, map, r) {
     house(c, t.x + Math.cos(a) * t.rx * f, t.y + Math.sin(a) * t.ry * f, 11 + r() * 3, 8.5 + r() * 2, a + Math.PI / 2, mix(C.roof, C.roofLit, r()));
   }
   // the wall: a ring of posts, then the gates in it
-  for (let i = 0, n = 84; i < n; i++) { const a = i / n * TAU, x = t.x + Math.cos(a) * t.rx, y = t.y + Math.sin(a) * t.ry; dot(c, x + 0.6, y + 1, 2.9, '#1d1209'); dot(c, x, y, 2.5, css(C.wall)); dot(c, x - 0.5, y - 0.6, 1.2, css(C.wallLit)); }
+  for (let i = 0, n = 84; i < n; i++) { const a = i / n * TAU, x = t.x + Math.cos(a) * t.rx, y = t.y + Math.sin(a) * t.ry; dot(c, x + 0.6, y + 1, 2.9, css(C.outline)); dot(c, x, y, 2.5, css(C.wall)); dot(c, x - 0.5, y - 0.6, 1.2, css(C.wallLit)); }
   for (const g of Object.values(map.nodes)) if (g.kind === 'gate') {
     const turn = Math.atan2((g.y - t.y) / t.ry ** 2, (g.x - t.x) / t.rx ** 2) + Math.PI / 2;   // across the way in
     const glow = c.createRadialGradient(g.x, g.y, 4, g.x, g.y, 26); glow.addColorStop(0, css(C.gate, 0.6)); glow.addColorStop(1, css(C.gate, 0));
     dot(c, g.x, g.y, 26, glow);
     c.save(); c.translate(g.x, g.y); c.rotate(turn);
-    c.fillStyle = '#1d1209'; c.fillRect(-12, -5, 24, 10);
+    c.fillStyle = css(C.outline); c.fillRect(-12, -5, 24, 10);
     c.fillStyle = css(C.gate); c.fillRect(-10, -3.6, 9.5, 7.2); c.fillRect(0.5, -3.6, 9.5, 7.2);
     c.fillStyle = 'rgba(70,35,10,.6)'; for (const x of [-7, -4, 3, 6]) c.fillRect(x, -3.6, 0.8, 7.2);
-    for (const x of [-13, 13]) { c.fillStyle = '#1d1209'; c.fillRect(x - 5, -6.5, 10, 13); c.fillStyle = css(C.wallLit); c.fillRect(x - 3.8, -5.3, 7.6, 10.6); c.fillStyle = css(C.wall); c.fillRect(x - 2, -3.5, 4, 7); }
+    for (const x of [-13, 13]) { c.fillStyle = css(C.outline); c.fillRect(x - 5, -6.5, 10, 13); c.fillStyle = css(C.wallLit); c.fillRect(x - 3.8, -5.3, 7.6, 10.6); c.fillStyle = css(C.wall); c.fillRect(x - 2, -3.5, 4, 7); }
     c.restore();
   }
 }
@@ -119,17 +119,17 @@ export function paintMap(map, px) {
   // the paths: all edges first, so that junctions stay open; then signs of use
   const ends = Object.values(map.nodes);
   for (const [grow, colour] of [[4, css(C.pathEdge)], [0, css(C.path)]]) {
-    for (const {line} of lines) stroke(c, line, C.pathWide + grow, colour);
-    for (const n of ends) if (!n.kind || n.kind === 'deadEnd') dot(c, n.x, n.y, (n.kind ? C.pathWide * 1.15 : C.pathWide * 0.85) + grow / 2, colour);
+    for (const {line} of lines) stroke(c, line, PATH_WIDE + grow, colour);
+    for (const n of ends) if (!n.kind || n.kind === 'deadEnd') dot(c, n.x, n.y, (n.kind ? PATH_WIDE * 1.15 : PATH_WIDE * 0.85) + grow / 2, colour);
   }
-  for (const [x, y] of way) for (let i = 0; i < 2; i++) dot(c, x + (r() - 0.5) * C.pathWide * 0.8, y + (r() - 0.5) * C.pathWide * 0.8, 0.5 + r() * 0.5, css(r() < 0.5 ? C.pathEdge : C.pathLit, 0.6));
+  for (const [x, y] of way) for (let i = 0; i < 2; i++) dot(c, x + (r() - 0.5) * PATH_WIDE * 0.8, y + (r() - 0.5) * PATH_WIDE * 0.8, 0.5 + r() * 0.5, css(r() < 0.5 ? C.pathEdge : C.pathLit, 0.6));
 
   // fords: shallow water over the path, with stepping stones along it
   for (const f of map.fords) {
     const {line} = lines.reduce((a, b) => near(a.line, f.x, f.y) <= near(b.line, f.x, f.y) ? a : b);
     const i = line.findIndex(p => Math.hypot(p[0] - f.x, p[1] - f.y) === near(line, f.x, f.y)), p = line[Math.max(0, i - 1)], q = line[Math.min(line.length - 1, i + 1)];
     c.save(); c.translate(f.x, f.y); c.rotate(Math.atan2(q[1] - p[1], q[0] - p[0]));
-    c.fillStyle = css(C.shallow); c.fillRect(-map.river.width / 2, -C.pathWide / 2 - 3, map.river.width, C.pathWide + 6);
+    c.fillStyle = css(C.shallow); c.fillRect(-map.river.width / 2, -PATH_WIDE / 2 - 3, map.river.width, PATH_WIDE + 6);
     for (const x of [-9, -3, 3, 9]) for (const y of [-3.4, 3.4]) { dot(c, x + 0.4, y + 0.7, 2.5, css(C.water)); dot(c, x, y, 2.3, css(C.stone), 2); }
     c.restore();
   }
@@ -138,11 +138,11 @@ export function paintMap(map, px) {
   const things = [];
   for (const o of map.rock) spots(r, o, Math.round(o.rx * o.ry / 14) + 6, (x, y) => things.push({x, y, s: 5 + r() * 4, room: 3, draw: boulder}));
   for (const f of map.forest) spots(r, f, Math.round(f.rx * f.ry / 13), (x, y) => things.push({x, y, s: 5 + r() * 2.6, room: 1.5, draw: tree}));
-  for (const t of things.sort((a, b) => a.y - b.y)) if (near(way, t.x, t.y) > C.pathWide / 2 + t.s + t.room - 1 && near(river, t.x, t.y) > map.river.width / 2 + t.s) t.draw(c, r, t.x, t.y, t.s);
+  for (const t of things.sort((a, b) => a.y - b.y)) if (near(way, t.x, t.y) > PATH_WIDE / 2 + t.s + t.room - 1 && near(river, t.x, t.y) > map.river.width / 2 + t.s) t.draw(c, r, t.x, t.y, t.s);
   // a dead end is closed off by boulders on the far side of its clearing
   for (const {p, line} of lines) if (map.nodes[p.to].kind === 'deadEnd') {
     const n = map.nodes[p.to], from = line.at(-6), a = Math.atan2(n.y - from[1], n.x - from[0]);
-    for (const k of [-1.7, -1.15, -0.6, 0, 0.6, 1.15, 1.7]) boulder(c, r, n.x + Math.cos(a + k) * C.pathWide * 1.75, n.y + Math.sin(a + k) * C.pathWide * 1.75, 6);
+    for (const k of [-1.7, -1.15, -0.6, 0, 0.6, 1.15, 1.7]) boulder(c, r, n.x + Math.cos(a + k) * PATH_WIDE * 1.75, n.y + Math.sin(a + k) * PATH_WIDE * 1.75, 6);
   }
 
   town(c, map, r);

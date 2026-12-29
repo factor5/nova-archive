@@ -30,7 +30,7 @@ export const state = env => env.page.evaluate(() => window.__gameState && window
 /** The player's x in a game's state. */
 export const playerX = s => s.player.x;
 /** The test-hook speed of "fast": 3, or a game's own where a Phaser frame's cost needs fewer frames per run. */
-export const FAST = { 'Long Tour': 30, 'Deadly Zone': 30 };
+export const FAST = { 'Long Tour': 30 };
 // Test-only options each game gets under the test hook (passed as `test`, games/engine/README.md): Long Tour's hit-stop on a kill
 // is off, so the scenarios keep their timings (games/forever-war/README.md 4.14).
 export const GAME_OPTS = { 'Long Tour': { hitStop: false } };
@@ -312,6 +312,15 @@ Given(/^I turn the phone to landscape$/, async ({ env }) => {
   await expect.poll(async () => {
     if (env.clock) await tick(env, STEP);
     const c = await env.page.locator('#gCanvas').boundingBox(); return c && c.width > c.height;
+  }, { timeout: T }).toBe(true);
+  await frames(env);
+});
+
+Given(/^I turn the phone upright$/, async ({ env }) => {
+  await env.page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(async () => {
+    if (env.clock) await tick(env, STEP);
+    const c = await env.page.locator('#gCanvas').boundingBox(); return c && c.height > c.width;
   }, { timeout: T }).toBe(true);
   await frames(env);
 });
