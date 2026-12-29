@@ -41,7 +41,7 @@ export function creatures(map, group, tune) {
     const start = ways.ofNode(from), c = {
       id, species, count, ...start, ...ways.point(start), mood: 'calm', state: 'travelling', goal: null, legs: [],
       patience: tune[species].patience, upset: 0, startled: 0,   // seconds left of each; startled: by the siren
-      record: world.records[id], sign: null, fear: [],   // fear: what it runs from, as last seen or heard
+      record: world.records[id], sign: null, tired: false, fear: [],   // fear: what it runs from, as last seen or heard
       // a herd: the meadows it has smelled, the lights it has seen and the one it follows, the Hunters it sees; it has turned round on this path
       smelled: new Set(), lights: new Set(), lure: null, seen: [], turned: false,
       prey: null, trail: null, fed: false, busy: 0,   // a Hunter: its herd, where it last saw one, a catch made, seconds left to eat it
@@ -59,7 +59,7 @@ export function creatures(map, group, tune) {
   }
   const show = (c, why) => { c.sign = {why, t: world.t}; };
   function leave(c) {
-    if (c.patience <= 0 && !c.fed && c.state !== 'leaving') show(c, 'patience');
+    if (c.patience <= 0 && !c.fed && !c.tired && c.state !== 'leaving') { c.tired = true; show(c, 'patience'); }   // only once
     head(c, 'leaving', 'exit', closest(c, exits));
   }
 
