@@ -126,13 +126,13 @@ Given(/^the map shows "([^"]+)" at the way in "([^"]+)" and nothing at the other
 Given(/^I tap the speed button$/, async ({ env }) => { await layer(env, '.dzfast').click(); });
 /** How far a walking herd gets for each second played: the button must reach the simulation, not only the panel. */
 Given(/^the wave runs at (\d) times the speed$/, async ({ env }, n) => {
-  await expect(layer(env, '.dzfast')).toHaveAttribute('aria-pressed', String(n === 2));
+  await expect(layer(env, '.dzfast')).toHaveAttribute('aria-pressed', String(Number(n) === 2));
   const walks = () => { const s = window.__gameState(), [c] = s.creatures; return c && c.y > 5 ? { t: s.t, ran: s.ran } : false; };
   expect(await waitGame(env, walks), JSON.stringify(await state(env))).toBe(true);
   const a = await env.page.evaluate(walks);
   expect(await waitGame(env, t => window.__gameState().t > t + 1, a.t), 'a second is played').toBe(true);
   const b = await state(env);
-  expect((b.ran - a.ran) / (b.t - a.t), JSON.stringify([a, b])).toBeCloseTo(n, 1);
+  expect((b.ran - a.ran) / (b.t - a.t), JSON.stringify([a, b])).toBeCloseTo(Number(n), 1);
 });
 Given(/^every line of How to play after the first three has a picture$/, async ({ env }) => {
   const lines = await env.page.locator('#gPanel p').evaluateAll(ps => ps.map(p => {

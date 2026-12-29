@@ -260,8 +260,9 @@ test('between waves half of the damage to a gate is mended and the meadows regro
   r.start();
   until(r, ended);
   const gate = Object.values(r.world.gates).find(g => g.strength < 1), left = gate.strength, meadow = r.world.meadows.find(m => m.grass === 0);
-  assert.ok(left > 0);
+  assert.ok(left > 0 && gate.hit > 0);
   r.next();
+  assert.equal(gate.hit, -Infinity);   // time stands still between waves: the last blow must not look like a new one
   assert.ok(Math.abs(gate.strength - (left + 1) / 2) < 1e-9);
   assert.equal(meadow.grass, 0.25);
   assert.ok(r.world.meadows.every(m => m.grass <= 1));

@@ -237,7 +237,7 @@ export function creatures(map, group, tune) {
   /* Between two waves the meadows regrow a little and half of the damage to each gate is mended. */
   function rest() {
     for (const m of meadows) m.grass = Math.min(1, m.grass + tune.regrows);
-    for (const g of Object.values(world.gates)) g.strength += (1 - g.strength) / 2;
+    for (const g of Object.values(world.gates)) Object.assign(g, {strength: g.strength + (1 - g.strength) / 2, hit: -Infinity});
   }
 
   send(group);
