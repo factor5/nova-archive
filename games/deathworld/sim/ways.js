@@ -1,4 +1,4 @@
-/* Deadly Zone: how far and which way along the paths (README section 6). A place is {path, s}: a path's number and how far along
+/* Wildward: how far and which way along the paths (README section 6). A place is {path, s}: a path's number and how far along
    it, in map units. Paths are as map.js lists them; a route is a list of legs {path, from, to}. No Phaser and no page (DI-19). */
 import {pathLine} from './map.js';
 

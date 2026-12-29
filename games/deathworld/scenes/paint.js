@@ -1,4 +1,4 @@
-/* Deadly Zone: the map, painted in code once for each size of the screen (README section 7): the ground, then the paths, then
+/* Wildward: the map, painted in code once for each size of the screen (README section 7): the ground, then the paths, then
    what stands on it. Plain canvas work in the map's own units, no Phaser; map.js (this folder) turns the canvas into a texture,
    and the key cuts its pictures out of the same canvas. */
 import {pathLine, smooth} from '../sim/map.js';

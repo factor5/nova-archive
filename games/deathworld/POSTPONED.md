@@ -1,4 +1,4 @@
-# Deadly Zone: postponed ideas
+# Wildward: postponed ideas
 
 Ideas the author put off rather than dropped, each with its **return trigger** (`../README.md`, "Postponed ideas"). When a trigger comes, the author decides for each one: keep waiting, drop it, or start on it now. A dropped idea moves to **Dropped** with the date and reason; it is never deleted.
 

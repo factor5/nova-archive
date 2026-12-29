@@ -4,7 +4,7 @@ export default [
   "slug": "deathworld",
   "edition": 2,
   "bookId": "deathworld--harry-harrison",
-  "title": "Deadly Zone",
+  "title": "Wildward",
   "genre": "Reverse tower defence",
   "blurb": "Protect a town by steering wild creatures, not by shooting them. An early look at a new game: two lights, a siren and six waves.",
   "status": "beta",

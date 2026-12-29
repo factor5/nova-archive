@@ -1,4 +1,4 @@
-/* Deadly Zone: looks. Colours are [red, green, blue]; lengths are in the map's units (sim/map.js). First guesses until the
+/* Wildward: looks. Colours are [red, green, blue]; lengths are in the map's units (sim/map.js). First guesses until the
    author has seen the map on the phone. */
 export const C = {
   ground: [104, 104, 66], groundLit: [142, 138, 88], groundDark: [72, 78, 48],

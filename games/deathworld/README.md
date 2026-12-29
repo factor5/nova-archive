@@ -1,13 +1,13 @@
-# Deadly Zone (*Deathworld*)
+# Wildward (*Deathworld*)
 
 This folder is the game's self-contained package. General rules and the process are in [`../README.md`](../README.md); the engine contract is in [`../engine/README.md`](../engine/README.md). The words the game uses are in [`GLOSSARY.md`](GLOSSARY.md), ideas put off for later in [`POSTPONED.md`](POSTPONED.md).
 
 | | |
 |---|---|
 | Book | *Deathworld*, Harry Harrison (`deathworld--harry-harrison`; Hugo finalist 1961) |
-| Game | Deadly Zone (the author's title): reverse tower defence. You protect a town by steering wild creatures |
+| Game | Wildward (the author's title, 2026-12-29; until then Deadly Zone, which is now only the name of the first version): reverse tower defence. You protect a town by steering wild creatures |
 | Slug | `deathworld` |
-| Status | `beta`: build step 4 of 8, light, siren and simple waves (section 10); the author plays it next: the checkpoint, is steering the creatures fun? |
+| Status | `beta`: build step 4 of 8, light, siren and simple waves (section 10); played by the author, checkpoint passed |
 | Renderer | Phaser 4 (`"renderer": "phaser"`) |
 
 This design was agreed with the author in a Q&A on 2026-12-29, starting from the author's design file on reverse tower defence. The author: "This is a new approach and game design that might be different from the old one." It takes no rules from the first version, a wave defence game, which is kept as it was, with its spec and playtest log, on the branch `archive/deadly-zone-first-version`.
@@ -217,7 +217,7 @@ This is the order for the full game. Until Guardians and Burrowers are built, al
 1. Copy the old game to its own branch, kept as it is. Done 2026-12-29.
 2. The hand-made map and the town. Built 2026-12-29.
 3. Grazers and Hunters, with mood and goal visible. Built 2026-12-29.
-4. Light, siren and simple waves. Built 2026-12-29. **Checkpoint: is steering creatures fun?** If not, the rules change before anything is added.
+4. Light, siren and simple waves. Built 2026-12-29. **Checkpoint: is steering creatures fun?** Passed 2026-12-29.
 5. Barricade, trap and closing dead ends.
 6. Guardians, then Burrowers.
 7. The map generator and its checks.
@@ -225,7 +225,7 @@ This is the order for the full game. Until Guardians and Burrowers are built, al
 
 Each step is its own pull request, and the author plays it on the phone before the next one. The app shows one game per book, so from step 2 the new game replaces the old one there, still in `beta`.
 
-The name stays Deadly Zone until the new game has shown its character.
+The checkpoint after step 4 was passed on 2026-12-29 (section 14), and the new game got its own name, Wildward, the same day. The folder and the slug stay `deathworld`, after the book, so saved scores and settings are kept.
 
 ## 11. Postponed
 
@@ -268,8 +268,7 @@ There are no sounds of its own yet, the siren included (step 8).
 |---|---|---|---|
 | Step 2, the map and the town (2026-12-29) | "Okay, it looks good. Probably later I'll request some design changes, but for now it looks promising." | None asked for yet; on to step 3 | #302 |
 | Step 3, Grazers and Hunters (2026-12-29) | "It looks funny, and it's definitely obvious what each creature wants and why it turns. I like it." | None asked for; on to step 4 | #304 |
-
-**To check at step 4, on the phone (the checkpoint):** is steering the creatures fun? Do you know why people were lost, and what you would try next? Are the lights and the siren easy to place and to use in time? Are the waves too easy, too hard or too long?
+| Step 4, light, siren and waves: the checkpoint (2026-12-29) | "It is fun to be played. It will need some adjustments, but I like it. I'll need to get used to the controls and how to move the tools after the wave started. But yeah, I survived with few people lost in the town." | The game gets its own name; the adjustments are still to be named | #305 |
 
 ## 15. Book and text
 

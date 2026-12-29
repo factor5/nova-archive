@@ -1,4 +1,4 @@
-/* Deadly Zone: the hand-made map (README section 3): plain data, and the line a path follows. No Phaser and no page (DI-19).
+/* Wildward: the hand-made map (README section 3): plain data, and the line a path follows. No Phaser and no page (DI-19).
    Units are the world's: 360 wide and 560 tall, (0, 0) at the top left, the town at the bottom (south). A phone on its side
    shows the same map a quarter turn round; that is only the drawing's business. */
 

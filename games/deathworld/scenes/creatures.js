@@ -1,4 +1,4 @@
-/* Deadly Zone: the creatures on the map (README section 7): each a small picture painted in code with a ring in the colour of its
+/* Wildward: the creatures on the map (README section 7): each a small picture painted in code with a ring in the colour of its
    mood, a thin line along the paths to its goal, and the meadows going bare as they are eaten. It only reads the simulation. */
 import {pathLine} from '../sim/map.js';
 import {C, MOOD, PATH_WIDE, RING} from '../tuning.js';

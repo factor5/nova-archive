@@ -1,4 +1,4 @@
-// Steps for games/deathworld/tests/deathworld.feature (Deadly Zone), in the game-deathworld project only. Shared helpers and steps
+// Steps for games/deathworld/tests/deathworld.feature (Wildward), in the game-deathworld project only. Shared helpers and steps
 // (playing, turning the phone, the game buttons) come from tests/steps/games.js. window.__gameState() returns
 // {t, shown, phase, wave, people, tools, gates, creatures}: shown is the map's place on the page, {x, y, width, height, turned};
 // phase is prepare, wave, report or over; tools lists {id, at, on, blasts}; creatures lists {id, species, count, mood, state, goal,
@@ -81,7 +81,7 @@ Given(/^I am playing a "([^"]+)" wave of Hunters against a small town$/, async (
   $testInfo.slow();
   await startPlaying(env, game, 8, SEED, { people: 1, waves: [['west', 'west', 'west'].map((from, i) => ({ species: 'hunter', from, at: 0.5 + i }))] });
 });
-Given(/^the first version of Deadly Zone has left a best score of (\d+)$/, async ({ env }, n) => {
+Given(/^the first version, Deadly Zone, has left a best score of (\d+)$/, async ({ env }, n) => {
   await env.page.evaluate(n => localStorage.setItem('nova-games-best', JSON.stringify({ deathworld: n })), n);
 });
 

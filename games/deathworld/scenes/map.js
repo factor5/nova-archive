@@ -1,4 +1,4 @@
-/* Deadly Zone: the map, the tools and the creatures as one Phaser scene (README section 7). It only draws. Phaser is passed in by the
+/* Wildward: the map, the tools and the creatures as one Phaser scene (README section 7). It only draws. Phaser is passed in by the
    engine, never imported (DI-17). The map is one image, painted again when the screen's size changes; in a wide place it lies a quarter turn round
    (north to the left), so it fills a phone on its side too. */
 import {paintMap} from './paint.js';
