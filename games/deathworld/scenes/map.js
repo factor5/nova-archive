@@ -8,7 +8,7 @@ import {drawTools} from './tools.js';
 export const SCENE = 'dz-map';
 let runs = 0;   // each scene's texture gets its own name: Play again adds a new scene before the old one is gone
 
-/* view: map; run (sim/run.js); showing(id) -> is this tool being placed; place() -> the box to show the map in, in CSS pixels relative to the stage; fit (the engine's);
+/* view: map; run (sim/run.js); showing(tool) -> the junction it is being placed at, or null; place() -> the box to show the map in, in CSS pixels relative to the stage; fit (the engine's);
    between() -> how far the time is from the simulation's last step to its next, 0 to 1;
    painted(canvas, turned): the map has new paint or has turned; laid(box, k, turned): where the map lies now, in CSS pixels
    relative to the stage, k of them to a unit; shown: set to {x, y, width, height, turned}, page pixels. */

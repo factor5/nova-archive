@@ -90,3 +90,18 @@ Feature: Wildward (Deathworld)
     When I tap "Start wave 1" under the map
     Then the game is over with "The town is empty" and 0 people
     And the run's record "Waves survived: 0 of 1" shows 0 of 1 marks filled, between the best score and the detail line
+
+  @GM-180 @mobile
+  Scenario: A tool is moved by dragging it, once during a wave, and a drag that ends nowhere changes nothing
+    Given I am playing a "Wildward" wave of one herd from the north
+    When I drag "Light 1" from its button to the junction "a"
+    Then "Light 1" stands on the junction "a"
+    When I tap "Start wave 1" under the map
+    And I drag the tool on the junction "a" away from every junction
+    Then "Light 1" stands on the junction "a"
+    And the tool "Light 1" says "On"
+    When I drag the tool on the junction "a" to the junction "c"
+    Then "Light 1" stands on the junction "c"
+    And I can move no other tool
+    When I drag the tool on the junction "c" to the junction "b"
+    Then "Light 1" stands on the junction "c"

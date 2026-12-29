@@ -7,7 +7,8 @@ import {toolPicture} from './tools.js';
 import {portrait} from './creatures.js';
 import {KEY_SPAN} from '../tuning.js';
 
-const ICON = 34, SMALL = 22;   // CSS pixels: a picture in the key and on a tool's button; one in a label
+const ICON = 34, SMALL = 22, HELD = 54;   // CSS pixels: a picture in the key and on a tool's button; one in a label; the tool in the player's hand
+const SLIP = 10, NEAR = 48;   // CSS pixels: a tap that moves farther is a drag; a held tool goes to a junction this near
 const NAME = {light1: 'Light 1', light2: 'Light 2', siren: 'Siren'};
 const density = () => Math.min(2, window.devicePixelRatio || 1);
 /* Paints a small picture: `span` of the map's units across `size` CSS pixels. */
@@ -25,7 +26,7 @@ export function makePanel(layer, run, waves, done) {
   root.className = 'dz';
   root.innerHTML = `<div class="dzmap"></div>
     <div class="dzon">${run.junctions.map((id, i) => `<button type="button" class="dzspot" data-node="${id}" aria-label="Junction ${i + 1}"></button>`).join('')}
-      ${Object.keys(FROM).map(id => `<div class="dzfrom" data-from="${id}"></div>`).join('')}</div>
+      ${Object.keys(FROM).map(id => `<div class="dzfrom" data-from="${id}"></div>`).join('')}<canvas class="dzheld" aria-hidden="true" hidden></canvas></div>
     <div class="dzpanel">
       <div class="dzhud"><span>Wave <b data-is="wave"></b> of ${waves.length}</span><span>People <b data-is="people"></b></span><button type="button" class="dzbtn" data-do="key">Key</button></div>
       <p class="dzinfo" aria-live="polite"></p>
@@ -38,6 +39,7 @@ export function makePanel(layer, run, waves, done) {
   layer.appendChild(root);
   const $ = q => root.querySelector(q), all = q => [...root.querySelectorAll(q)];
   let chosen = 'light1', moving = false, key = false, said = '', seen = 0, last = '', placed = null;   // said: the latest news of the wave; placed: the tool that the last tap put down
+  let drag = null, dragged = false;   // drag: {id, x, y, held, node}: a tool under the finger, held once it has moved, and the free junction it would go to
   const pictures = {};   // what each tool's button shows now
   const tool = id => run.tools.find(t => t.id === id);
 
@@ -63,9 +65,52 @@ export function makePanel(layer, run, waves, done) {
     else if (run.phase === 'wave') { moving = !moving && run.moves > 0; chosen = null; }
     else if (run.phase === 'report') { run.next(); chosen = (run.tools.find(t => !t.at) || run.tools[0]).id; if (run.phase === 'over') done(); }
   }
+
+  /* Dragging: a tool, from the map or from its button, goes to the junction it is let go on; anywhere else nothing changes. During
+     a wave that is the one move, the same as with the large button. */
+  const picked = el => el.dataset.tool || run.tools.find(t => t.at && t.at === el.dataset.node)?.id;
+  function letGo() { drag = null; $('.dzheld').hidden = true; }
+  root.addEventListener('pointerdown', e => {
+    dragged = false;
+    const b = e.target.closest('button'), id = b && !b.disabled && picked(b);
+    if (!id || !e.isPrimary || !['prepare', 'wave'].includes(run.phase)) return;
+    drag = {id, x: e.clientX, y: e.clientY, held: false, node: null};
+    b.setPointerCapture(e.pointerId);
+  });
+  root.addEventListener('pointermove', e => {
+    if (!drag || !e.isPrimary) return;
+    if (!drag.held) {
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < SLIP) return;
+      dragged = true;
+      if (run.phase === 'wave' && !run.moves) { drag = null; said = 'You have already moved a tool in this wave.'; return refresh(); }
+      const t = tool(drag.id);
+      drag.held = true;
+      moving = false; chosen = null; placed = null;
+      picture($('.dzheld'), HELD, 32, c => toolPicture(c, t.kind === 'siren' ? 'siren' : t.on ? 'light' : 'dark'));
+    }
+    const on = $('.dzon').getBoundingClientRect(), x = e.clientX - on.left, y = e.clientY - on.top;
+    const far = s => Math.hypot(parseFloat(s.style.left) - x, parseFloat(s.style.top) - y);
+    const near = all('.dzspot').filter(s => !run.tools.some(t => t.at === s.dataset.node && t.id !== drag.id)).reduce((a, b) => far(b) < far(a) ? b : a);
+    const there = far(near) < NEAR && near.dataset.node !== tool(drag.id).at ? near : null, held = $('.dzheld');
+    drag.node = there?.dataset.node ?? null;
+    Object.assign(held.style, {left: there ? there.style.left : x + 'px', top: there ? there.style.top : y + 'px'});
+    held.hidden = false;
+    refresh();
+  });
+  root.addEventListener('pointerup', e => {
+    if (!drag || !e.isPrimary) return;
+    const {id, held, node} = drag;
+    letGo();
+    if (!held) return;   // a tap: the click does it
+    if (node && run.place(id, node)) placed = id;
+    if (run.phase === 'prepare') chosen = (run.tools.find(t => !t.at) || tool(id)).id;
+    refresh();
+  });
+  for (const lost of ['pointercancel', 'lostpointercapture']) root.addEventListener(lost, e => { if (e.isPrimary && drag) { letGo(); refresh(); } });
+
   root.addEventListener('click', e => {
     const b = e.target.closest('button');
-    if (!b) return;
+    if (!b || (dragged && e.detail)) { dragged = false; return; }   // the click that ends a drag is no tap; a key press (detail 0) is
     placed = null;
     if (b.dataset.tool) tapTool(b.dataset.tool);
     else if (b.dataset.node) tapSpot(b.dataset.node);
@@ -81,19 +126,20 @@ export function makePanel(layer, run, waves, done) {
     return `${t.blasts} ${t.blasts === 1 ? 'blast' : 'blasts'} left`;
   };
   function info() {
+    if (drag?.held) return 'Let go on a junction with a ring. Anywhere else, it stays where it was.';
     if (run.phase === 'prepare') return `${coming(waves[run.wave])}<br><i>${waves[run.wave + 1] ? `Then ${hint(waves[run.wave + 1])}.` : 'This is the last wave.'}</i>`;
     if (moving) return chosen ? 'Now tap the junction to move it to.' : 'Tap the light or the siren that you want to move.';
-    if (run.phase === 'wave') return said || 'Tap a light to switch it on or off. Tap the siren to sound it.';
+    if (run.phase === 'wave') return said || `Tap a light to switch it, or the siren to sound it.${run.moves ? ' Drag one of them to move it, once a wave.' : ''}`;
     return '';
   }
   const GO = {prepare: () => `Start wave ${run.wave + 1}`, wave: () => moving ? 'Do not move' : run.moves ? 'Move one tool' : 'Tool moved', report: () => run.wave + 1 < waves.length ? 'Prepare the next wave' : 'See the result', over: () => ''};
 
   /* Brings the HTML up to date with the run; cheap when nothing has changed. */
   function refresh() {
-    if (run.phase === 'report' || run.phase === 'over') { moving = false; chosen = null; }
+    if (run.phase === 'report' || run.phase === 'over') { moving = false; chosen = null; if (drag) letGo(); }
     const {log, records} = run.world;
     for (; seen < log.length; seen++) said = news(log[seen], records[log[seen].id]) || said;
-    const now = JSON.stringify([run.phase, run.wave, run.people, run.moves, chosen, moving, key, said, run.tools.map(t => [t.at, t.on, t.blasts])]);
+    const now = JSON.stringify([run.phase, run.wave, run.people, run.moves, chosen, moving, key, said, drag?.held, drag?.node, placed, run.tools.map(t => [t.at, t.on, t.blasts])]);
     if (now === last) return;
     last = now;
     root.dataset.phase = run.phase;
@@ -109,8 +155,9 @@ export function makePanel(layer, run, waves, done) {
       if (pictures[t.id] !== what) { pictures[t.id] = what; picture(b.querySelector('canvas'), ICON, 32, c => toolPicture(c, what)); }
     }
     for (const s of all('.dzspot')) {
-      const there = run.tools.find(t => t.at === s.dataset.node), free = !there && !!chosen && (run.phase === 'prepare' || moving);
+      const there = run.tools.find(t => t.at === s.dataset.node), free = !there && (drag?.held || (!!chosen && (run.phase === 'prepare' || moving)));
       s.toggleAttribute('data-free', free);
+      s.toggleAttribute('data-tool-here', !!there);
       s.disabled = key || run.phase === 'report' || !(free || there);
       s.setAttribute('aria-label', `Junction ${run.junctions.indexOf(s.dataset.node) + 1}${there ? `: ${NAME[there.id]}` : ''}`);
     }
@@ -144,7 +191,11 @@ export function makePanel(layer, run, waves, done) {
   return {
     root, refresh,
     area: $('.dzmap'),
-    showing: id => id === chosen || id === placed,
+    /* Whether the player is placing this tool, and where: at the junction it stands on or, in the player's hand, the one it would go to. */
+    showing(t) {
+      if (drag?.held) return t.id === drag.id ? drag.node : null;
+      return t.id === chosen || t.id === placed ? t.at : null;
+    },
     held: () => key,   // the key covers the map, so the wave waits
     /* Puts what stands on the map where the map lies now. */
     laid(box, k, turned) {

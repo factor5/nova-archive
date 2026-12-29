@@ -183,6 +183,7 @@ A Hunter differs in one step: with no prey to follow, its need becomes the town.
 - **The panel** (step 4; the agent's choice, like the points below) is below the map, or beside it on a wide screen: the wave and the people, one or two lines of text, the two lights and the siren, and one large button. It keeps its size, so the map never moves.
 - **Preview:** each way in shows who comes from there. The text says the same in words, then the hint for the wave after.
 - **Placing:** tap a tool, then a junction with a dashed ring. The chosen tool shows its circle, as does the one just put down, and the paths it really reaches are bright. A tap on the chosen light switches it.
+- **Dragging** (the author chose it on 2026-12-29, after playing step 4) moves a tool: hold it, on the map or on its button, and let it go on a junction with a dashed ring. While it is held the wave goes on and the tool keeps working where it stands; near a free junction it snaps there and shows its reach. Let go anywhere else, nothing changes. Before a wave this works as often as wanted, during a wave once, the same one move as the button "Move one tool", which stays for those who prefer tapping.
 - **During a wave** a tap on a tool, on its button or on the map, switches a light or sounds the siren at once. The paths a burning light reaches glow faintly, and a ring runs out from the siren. The text tells of a catch, a broken gate and people lost.
 - **A damaged gate** has a ring that shows what is left of it, red below half; a broken one has a red cross.
 - **The report** names each creature of the wave and what it did.
@@ -259,7 +260,7 @@ There are no sounds of its own yet, the siren included (step 8).
 - **The map** (Node, `tests/sim/map.test.js`): the rules of section 3, such as a route to the town and a route past it from every way in, no single closed path that keeps the town safe, crossings of the river only at fords, and no path through rock.
 - **The creatures** (Node, `tests/sim/creatures.test.js`, with numbers of its own, so tuning never breaks it): herds eat and leave, take fright and calm down; Hunters chase, catch one and leave, lose prey in a forest, and go for a gate without prey; everything leaves in the end; nothing jitters; the same group always plays out the same.
 - **The tools, the gates and the waves** (Node, `tests/sim/run.test.js`, also with numbers of its own): the phases of a run, herds come to lights and leave them, what blocks light and sound, the siren's blasts, one move a wave, gates break and are mended by half, people are lost, meadows regrow, every wave ends, and the same actions always play out the same.
-- **Browser** (`tests/deathworld.feature`): GM-168 (`@smoke`) the map, the panel and the key reach the screen, also after a restart; GM-176 (`@smoke`) a light placed by tapping draws the herd and lets it go; GM-177 the siren's blasts and the one move; GM-178 a won run ends with its people as a new best score, whatever the first version had; GM-179 a lost run; GM-169 the phone turned on its side and back; GM-175 the creatures come in, a frightened herd runs, and they are drawn where the simulation has them, also on the phone's side.
+- **Browser** (`tests/deathworld.feature`): GM-168 (`@smoke`) the map, the panel and the key reach the screen, also after a restart; GM-176 (`@smoke`) a light placed by tapping draws the herd and lets it go; GM-177 the siren's blasts and the one move; GM-180 moving a tool by dragging it; GM-178 a won run ends with its people as a new best score, whatever the first version had; GM-179 a lost run; GM-169 the phone turned on its side and back; GM-175 the creatures come in, a frightened herd runs, and they are drawn where the simulation has them, also on the phone's side.
 - Looks and colours have no tests. The author judges them.
 
 ## 14. Playtest log
@@ -268,7 +269,7 @@ There are no sounds of its own yet, the siren included (step 8).
 |---|---|---|---|
 | Step 2, the map and the town (2026-12-29) | "Okay, it looks good. Probably later I'll request some design changes, but for now it looks promising." | None asked for yet; on to step 3 | #302 |
 | Step 3, Grazers and Hunters (2026-12-29) | "It looks funny, and it's definitely obvious what each creature wants and why it turns. I like it." | None asked for; on to step 4 | #304 |
-| Step 4, light, siren and waves: the checkpoint (2026-12-29) | "It is fun to be played. It will need some adjustments, but I like it. I'll need to get used to the controls and how to move the tools after the wave started. But yeah, I survived with few people lost in the town." | The game gets its own name; the adjustments are still to be named | #305 |
+| Step 4, light, siren and waves: the checkpoint (2026-12-29) | "It is fun to be played. It will need some adjustments, but I like it. I'll need to get used to the controls and how to move the tools after the wave started. But yeah, I survived with few people lost in the town." | The game gets its own name (#306); a tool can be dragged to another junction. Other adjustments are still to be named | #305 |
 
 ## 15. Book and text
 

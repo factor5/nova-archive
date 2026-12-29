@@ -49,6 +49,8 @@
 .game-deathworld .dzspot{position:absolute;width:46px;height:46px;padding:0;border:0;border-radius:50%;background:none;pointer-events:auto;cursor:pointer;touch-action:manipulation}
 .game-deathworld .dzspot:disabled{pointer-events:none}
 .game-deathworld .dzspot[data-free]::after{content:"";position:absolute;inset:9px;border-radius:50%;border:3px dashed #fff;background:rgba(12,14,10,.45);box-shadow:0 0 0 2px rgba(12,14,10,.7)}
+.game-deathworld .dztool,.game-deathworld .dzspot[data-tool-here]{touch-action:none}   /* a tool can be dragged */
+.game-deathworld .dzheld{position:absolute;z-index:1;transform:translate(-50%,-50%);pointer-events:none;border-radius:50%}
 .game-deathworld .dzspot:focus-visible,.game-deathworld .dzbtn:focus-visible{outline:3px solid var(--z-ink);outline-offset:1px}
 .game-deathworld .dzfrom{position:absolute;display:flex;align-items:center;gap:5px;padding:2px 7px;border-radius:8px;background:rgba(12,14,10,.8);font-size:13px;white-space:nowrap;opacity:.75}
 .game-deathworld .dzfrom[data-coming]{opacity:1;box-shadow:0 0 0 2px rgb(255,138,58)}
