@@ -37,9 +37,17 @@ One game per winner book is out of scope: 296 of the 1,329 books have at least o
 
 ## 3. Player experience and navigation
 
-- **Entry point:** a **Play** button in a "Game" panel on the book page, shown only for books that have a game. A small game icon next to the title on the book's card opens the book page scrolled to that panel. In the Library, **"Books with a game"** in the Show filter lists every book with a game shown on this device (2026-11-29). No Games tab for now (section 11).
+- **Entry point:** a **Play** button in a "Game" panel on the book page, shown only for books that have a game. A small game icon next to the title on the book's card opens the book page scrolled to that panel. In the Library, **"Books with a game"** in the Show filter lists every book with a game shown on this device (2026-11-29).
+- **Games tab** (author's Q&A, 2026-12-29; it replaces "No Games tab for now"): getting to a game took a filter, the card's icon, then Play. A **Games** tab after My Lists makes it two taps.
+  - Tabs: Library, My Lists, Games, About ("About the data" is shortened so four fit on a phone).
+  - Each game is a card: title, genre, short description, best score, **Play**, and a smaller link to its book.
+  - **Last played first**, from the start; games not played yet follow in catalog order. A game counts as played when its game screen opens; kept on this device only, like best scores.
+  - The tab shows to **everyone**. Beta games are marked "beta" and show only with the beta switch on.
+  - The Library's "Books with a game" filter and the card's game icon **stay** as they are.
+  - **Leaving a game returns to where it was started**, the tab or the book page; a play address opened directly leaves to the book page. So the buttons say **Back**, not "Back to book".
+  - Not now: filters on the tab, home screen shortcuts (section 11).
 - **Beta switch:** until the author approves a game, it is hidden for everyone. **"Show games (beta)"** on the About page shows games on that device (local storage, not synced). The About page offers the switch **only while some game is in beta**, so it disappears when every game is released and comes back by itself with the next game's rough build (decided 2026-11-29).
-- **Shell around every game:** start screen (title, intro line, how to play), pause, restart, score and best score, game-over screen (reason, score, tip), and an always visible **Back to book**. The game never traps the user.
+- **Shell around every game:** start screen (title, intro line, how to play), pause, restart, score and best score, game-over screen (reason, score, tip), and an always visible **Back**. The game never traps the user.
 - **Decorative frame:** every game has its own frame around the play area, in the spirit of its book (4.6). Not bare borders.
 - **Settings:** a **Settings** button on the start, pause and game-over screens opens one panel with sound and vibration for all games, plus the game's difficulty (Easy / Normal / Hard) and its own options when it has them (4.8, decided 2026-11-29).
 - **Pause:** automatic when the tab is hidden or the app goes to the background; manual pause button.
@@ -241,7 +249,7 @@ Checklist for each playtest build:
 - Controls feel right.
 - The rules are understandable without explanation.
 - A run lasts 2 to 5 minutes.
-- Pause, background and resume work; Back to book always reachable.
+- Pause, background and resume work; Back always reachable.
 - Portrait and landscape both usable.
 - Works offline after the first play.
 - Sound clear and balanced on the phone speaker; vibration noticeable but not too much.
@@ -274,7 +282,9 @@ GitHub Pages serves only `main`, so pull requests cannot be tried on the phone b
 ## 11. Later candidates (not committed)
 - Other game ideas (one at a time, section 2): *The Martian* (resource puzzle: plan potato plots and water on a small base grid), *Hyperion* (quest with branching pilgrim stories).
 - Cheap extras: data-only quiz modes, daily random book, "guess the book from three clues".
-- Music, synced scores, a Games tab, if games multiply.
+- Music, synced scores, if games multiply.
+- Filters on the Games tab (genre, status, not played yet), at about 8 to 10 games; a genre filter first needs broader groups (Action, Puzzle, Strategy), as nearly every game has its own genre now.
+- Home screen shortcuts to games (long-press the app icon, Android): a fixed list in the manifest, so it cannot follow the beta switch.
 
 ## 12. Risks
 | Risk | Mitigation |
