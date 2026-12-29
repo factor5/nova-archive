@@ -178,7 +178,7 @@ A Hunter differs in one step: with no prey to follow, its need becomes the town.
 - **The key** names the creatures, the goal's line, the two moods, the terrain, the ways in and out, the gates and the dead ends, with pictures cut from the map itself. Since step 4 the button **Key** opens it over the map; a wave waits while it is open.
 - **Mood** is the colour of the ring round a herd or a Hunter: pale blue is calm, red is alarmed (step 3; the agent's choice, like the next two points).
 - **Patience** (section 16) is how much of that ring is left: it runs down like a clock from the top of the screen. A creature that is leaving has only a thin ring.
-- **Signs** (section 16) stand above a creature for two seconds when it changes its mind: a yawn, it is out of patience; an eye, it saw prey; an ear, it heard the siren. A Hunter that sees its herd again while it is still on its trail shows no new eye; one that had turned to the town again does.
+- **Signs** (section 16) are small cartoon marks beside a creature's head for two seconds when it changes its mind: puffs of breath, it is out of patience; a yellow !, it saw prey; red dashes, it heard the siren. A Hunter that sees its herd again while it is still on its trail shows no new mark; one that had turned to the town again does.
 - **A herd at a light** stands round the lamp with its heads towards it, and grows restless in the last seconds of its patience.
 - **The goal** is a thin line in the same colour. It follows the paths the creature will take and ends in a dot at the goal. For a herd that runs, that is the next place where it chooses again.
 - **A meadow** turns brown as it is eaten. A Hunter that eats has its catch in front of it.
@@ -292,7 +292,7 @@ The words on the start screen (`game.json`) are drafts by the agent, for the aut
 
 ## 16. Clear rules: decisions of 2026-12-29
 
-From a Q&A with the author after the second playtest. The author: "it is also not clear to me when a creature that currently attacks a gate stops doing that and moves away", and of the siren near the town: "the hunter just stops". Part 1 is built (the author approved its plan the same day, with the pictures of the signs and the thin ring), part 2 is not; where part 2 differs from sections 2, 5 and 7, this holds. Every number is a first guess.
+From a Q&A with the author after the second playtest. The author: "it is also not clear to me when a creature that currently attacks a gate stops doing that and moves away", and of the siren near the town: "the hunter just stops". Part 1 is built (the author approved its plan the same day, with the thin ring), part 2 is not; where part 2 differs from sections 2, 5 and 7, this holds. Every number is a first guess.
 
 **Part 1, the creatures**
 
@@ -301,7 +301,7 @@ From a Q&A with the author after the second playtest. The author: "it is also no
 - **Several blasts** work equally well on the same Hunter. If the siren turns out too strong when the author plays, each further blast will work for a shorter time.
 - **A herd at a light** stays as long as today, until the light goes out, something frightens it or its patience ends. Now it can be seen: the herd stands round the lamp and grazes, and grows restless before it leaves. A shorter stay at each light was turned down for now, because it would make lights much weaker and change every wave.
 - **Patience** shows the whole time on every creature: the ring round it runs down like a clock. Its colour is still the mood.
-- **Why a creature changes its mind:** a small sign above it for about two seconds, when it is out of patience, saw prey or heard the siren. No text for it under the map.
+- **Why a creature changes its mind:** a small sign by it for about two seconds, when it is out of patience, saw prey or heard the siren. No text for it under the map. The first signs, round icons of a yawn, an eye and an ear, were too big and not in the game's style ("i dont like these icons"); from three sketches the author chose small cartoon marks by the head ("actually i like the cartoon marks"). Turned down: showing it only with the body, or only with the ring and the line.
 
 **Part 2, the interface**
 
