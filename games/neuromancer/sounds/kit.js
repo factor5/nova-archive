@@ -4,16 +4,16 @@
 import {SOUND} from '../tuning.js';
 
 export const SR = 44100;
-const TAU = Math.PI * 2;
+export const TAU = Math.PI * 2;
 
 /* The kit's own dice, set afresh for every sound, so a sound always comes out the same. */
 let dice = 1;
 const reseed = n => { dice = (n * 2654435761) >>> 0 || 1; };
 const rnd = () => { dice = (dice + 0x6D2B79F5) >>> 0; let t = dice; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const between = (a, b) => a + (b - a) * rnd();
+export const between = (a, b) => a + (b - a) * rnd();
 
 export const buf = seconds => new Float32Array(Math.ceil(seconds * SR));
-const curve = v => typeof v === 'function' ? v : Array.isArray(v) ? u => v[0] * Math.pow(v[1] / v[0], u) : () => v;   // [from, to] glides
+export const curve = v => typeof v === 'function' ? v : Array.isArray(v) ? u => v[0] * Math.pow(v[1] / v[0], u) : () => v;   // [from, to] glides
 
 /* ---- envelopes ---- */
 export const flat = () => 1;
@@ -39,8 +39,10 @@ export const BONE = [[1, 1, .09], [2.35, .8, .06], [3.9, .6, .04], [6.1, .4, .02
 /* A body of one material, struck softly and never twice quite the same. */
 export const body = parts => (b, t, f, g = 1, len = 1, soft = .002) => hit(b, t, f * between(.98, 1.02), parts, {g, len, soft});
 
-/* A steady tone: a sine, a sawtooth (saw), or a sine bent by another (fm: {r: its ratio to f, i: how far it bends}). */
-export function osc(b, t, d, {f, g = 1, e = fall(5), saw = false, fm, shake = 0} = {}) {
+/* A sawtooth at q of its way round, dt further with every sample; its jump is rounded off, or it would whistle. */
+const ramp = (q, dt) => 2 * q - 1 - (q < dt ? (q /= dt, q + q - q * q - 1) : q > 1 - dt ? (q = (q - 1) / dt, q * q + q + q + 1) : 0);
+/* A steady tone: a sine, a sawtooth (saw), a square wave (square), or a sine bent by another (fm: {r: its ratio to f, i: how far it bends}). */
+export function osc(b, t, d, {f, g = 1, e = fall(5), saw = false, square = false, fm, shake = 0} = {}) {
   const F = curve(f), I = fm && curve(fm.i), from = Math.floor(t * SR), N = Math.floor(d * SR), n = Math.min(b.length - from, N);
   let ph = 0, mp = 0, now = 0, en = 0, ix = 0, jit = 0;
   for (let i = 0; i < n; i++) {
@@ -48,11 +50,11 @@ export function osc(b, t, d, {f, g = 1, e = fall(5), saw = false, fm, shake = 0}
     ph += now / SR;
     let x;
     if (fm) { mp += now * fm.r / SR; x = Math.sin(TAU * ph + ix * Math.sin(TAU * mp)); }
-    else if (!saw) x = Math.sin(TAU * ph);
-    else {   // its jump is rounded off, or it would whistle
-      const dt = now / SR;
-      let q = ph - Math.floor(ph);
-      x = 2 * q - 1 - (q < dt ? (q /= dt, q + q - q * q - 1) : q > 1 - dt ? (q = (q - 1) / dt, q * q + q + q + 1) : 0);
+    else if (!saw && !square) x = Math.sin(TAU * ph);
+    else {
+      const q = ph - Math.floor(ph), dt = now / SR;
+      x = ramp(q, dt);
+      if (square) x -= ramp((q + .5) % 1, dt);
     }
     b[from + i] += g * en * x;
   }
@@ -69,25 +71,38 @@ export function filt(b, type, f, q = .7) {
   }
   return b;
 }
-function put(b, x, t, g = 1, e) {
+/* Adds a part made on its own (x) to a buffer. */
+export function put(b, x, t, g = 1, e) {
   const from = Math.floor(t * SR), n = Math.min(x.length, b.length - from);
   let en = 1;
   for (let i = 0; i < n; i++) { if (e && i % 16 === 0) en = e(i / x.length); b[from + i] += x[i] * g * en; }
 }
-/* Filtered noise: air, steam, a rush. */
-export function noise(b, t, d, {type = 'bp', f = 1000, q = 1, g = 1, e = fall(5)} = {}) {
-  const x = buf(d);
-  for (let i = 0; i < x.length; i++) x[i] = rnd() * 2 - 1;
+/* Filtered noise: air, steam, a rush. rough: how far a flutter breaks it up (0 to 1), rate times a second. */
+export function noise(b, t, d, {type = 'bp', f = 1000, q = 1, g = 1, e = fall(5), rough = 0, rate = 40} = {}) {
+  const x = buf(d), every = Math.floor(SR / rate);
+  let now = 1, to = 1;
+  for (let i = 0; i < x.length; i++) {
+    if (rough && i % every === 0) to = 1 - rough * rnd();
+    now += (to - now) * .01; x[i] = (rnd() * 2 - 1) * now;
+  }
   filt(x, type, f, q); put(b, x, t, g, e);
 }
 /* Harder and rougher, never above 1. */
-function drive(b, k) {
+export function drive(b, k) {
   let top = 0;
   for (const v of b) top = Math.max(top, Math.abs(v));
   const n = Math.tanh(k); top = top || 1;
   for (let i = 0; i < b.length; i++) b[i] = Math.tanh(b[i] / top * k) / n;
   return b;
 }
+/* Beats a whole buffer in place, rate times a second: shape gives its loudness by how far each beat has come (0 to 1). */
+export function throb(b, rate, shape) {
+  const R = curve(rate);
+  let p = 0;
+  for (let i = 0; i < b.length; i++) { p += R(i / b.length) / SR; b[i] *= shape(p % 1); }
+  return b;
+}
+export const flutter = low => p => low + (1 - low) * Math.pow(.5 + .5 * Math.sin(TAU * p), 1.5);   // never quieter than low
 /* Something under strain slips and sticks, and rings its own tones each time. */
 export function creak(b, t, d, {rate, tones, len, e, wild}) {
   const R = curve(rate);
@@ -107,11 +122,10 @@ export function deep(b, t, f, d, g = 1, k = 3) {
 }
 /* A throat or a machine: a rough sawtooth, fluttering am times a second, through a moving opening (form). */
 export function growl(b, t, d, {f, am, form, g = 1, e = swell(1.4), k, shake, air}) {
-  const x = buf(d), A = curve(am), F = curve(f);
-  let ph = 0;
+  const x = buf(d), F = curve(f);
   osc(x, 0, d, {f, saw: true, e: flat, shake}); osc(x, 0, d, {f: u => F(u) * 1.007 / 2, saw: true, e: () => .8, shake});
   if (air) noise(x, 0, d, {type: 'lp', f: 5000, g: air * 3, e: flat});
-  for (let i = 0; i < x.length; i++) { ph += A(i / x.length) / SR; x[i] *= .45 + .55 * Math.pow(.5 + .5 * Math.sin(TAU * ph), 1.5); }
+  throb(x, am, flutter(.45));
   const out = filt(x.slice(), 'bp', form, 2.2);
   put(out, filt(x, 'lp', 220), 0, .5);
   put(b, drive(out, k), t, g, e);

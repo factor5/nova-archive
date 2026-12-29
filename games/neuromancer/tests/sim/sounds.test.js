@@ -8,9 +8,10 @@ import {make, stepsOf} from '../../sounds/kit.js';
 
 const BUZZ = ['lock', 'join', 'crack', 'brk', 'creep', 'arm', 'beat', 'burn', 'dead', 'start', 'best'];   // the moments that vibrate
 
+test('every theme has a voice, and every voice a theme', () => assert.deepEqual(Object.keys(VOICES).sort(), Object.keys(THEMES).sort()));
+
 for (const [id, voice] of Object.entries(VOICES)) {
   test(`${id} has a sound for every moment, in every step, that can be heard and played`, () => {
-    assert.ok(id in THEMES);
     assert.equal(voice.id, id);
     assert.deepEqual(Object.keys(voice.make).sort(), Object.keys(SOUND.loud).sort());
     for (const name of Object.keys(voice.make)) for (let n = 0; n < stepsOf(name); n++) {

@@ -240,6 +240,7 @@ The author asked for Easy, Normal and Hard "like for the Spice Run", so it is th
 | — | "all fine" (Station on the phone, 2026-12-28) | Nothing to change; the build's own choices in step 11 are confirmed (11.7). The theme icons (idea 148) come next, starting with a Q&A | this PR |
 | — | (theme icons Q&A, 2026-12-28) | An icon in place of the strip of colours on every theme's button, and bigger buttons under the "Theme" label (11.9); the author looks at them on the phone next | Icebreaker theme icons PR |
 | — | Network, Foundry and Biomech approved as sound samples: "much better now" (2026-12-29) | The themes' own sounds and vibration, pull request 2 (9.1): these three in the game, the other seven sound as before. The build's own choices to confirm are in 9.2; the author plays it next | Icebreaker first three sounds PR |
+| — | The other seven themes' samples: "i have doubts for some, but lets continue. I will see how it comes in practice" (2026-12-29) | The themes' own sounds and vibration, pull request 3 (9.1): Neon city, Black glass, Synapse, Coolant, Plague, Hollow and Station as sampled, so every theme has its own; the first three sound as before. The author plays it next and says which are in doubt | Icebreaker last seven sounds PR |
 
 ## 8. Game-specific tests
 In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, project `game-neuromancer`). The shared shell is covered by `tests/features/13-games.feature`, which drives this game as its beta example. No tests for tuning values.
@@ -255,7 +256,7 @@ In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, proj
 - GM-161: with the line finished, the core does not crack, and the rules' half second does not start, before the light has reached it. At this speed the small vibrations of landing and joining are checked too: sped up, they give way to Start's. It and GM-160 also check that the theme opens and plays without errors.
 - GM-162: Settings offers difficulty; one chosen while paused leaves the run alone and the next run plays on it.
 - GM-163: Network is the default theme; another one chosen while paused leaves the run alone, is kept on the device and is worn, picture and frame, by the next run. Settings stays on the screen and scrolls to Done.
-- GM-164: a theme other than the default plays through locked and black ICE to its strike without errors, with motion allowed, and plays its own sounds, or today's if it has none yet. A new theme adds a row to its examples; Network, the default, has GM-38, GM-160 and GM-161.
+- GM-164: a theme other than the default plays through locked and black ICE to its strike without errors, with motion allowed, and plays its own sounds. A new theme adds a row to its examples; Network, the default, has GM-38, GM-160 and GM-161.
 - GM-165: opening the game fetches every theme's icon, without opening Settings.
 - GM-166: themes whose icons cannot be downloaded show their names and can be chosen.
 - GM-41 (manual): the playtest checklist on the phone.
@@ -267,29 +268,18 @@ In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, proj
 - `text`: words for every flavour line, ICE type and way to end, and a tip for every game-over heading.
 - `input`: which finger holds a tile, and that lifting it releases while the phone taking it away cancels (10.4).
 - `motion`: after any quick taps every tile is drawn the way the rules have it; a new grid starts still; with reduced motion tiles stand right at once; the core waits for the light, and black ICE strikes once the tiles have landed and the light has reached it. What the sounds follow: a tile joins the line as it lands, and the light's way to the core counts down to nothing.
-- `sounds`: every theme with a voice of its own has a sound for every moment, in every step, that can be heard and played, and its vibrations. Nothing on loudness, pitch or length.
+- `sounds`: every theme has a voice, with a sound for every moment, in every step, that can be heard and played, and its vibrations. Nothing on loudness, pitch or length.
 - `studio`: preparing the next grid's pictures never drops those of the grid in play; the parts are made once.
 - `themes`: the Theme setting in `game.json` offers exactly the themes that exist, and each has its turn, its pictures and its icon file.
 - `invariants`: a scripted player over 20 seeds, on every difficulty; after every action the state is valid. Every event the simulation names happens.
 
 ## 9. Sound and vibration
-Sound effects only, made in code on the engine's audio service. Network, Foundry and Biomech have sounds of their own (9.1, 9.2). The other seven play the table below until theirs are built (9.1, pull request 3): the click comes at the tap, not when the tile lands (11.5); "burned by black ICE" sounds as it strikes (11.7). Levels are first guesses, balanced in the playtest.
-
-| Moment | Sound | Vibration |
-|---|---|---|
-| Tile turns | Click | |
-| Line goes live | Rising chord | |
-| Grid cracked | Data burst | Short pulse |
-| Icebreaker | Crunching sweep | |
-| Creeping ICE locks a tile | Low tick | |
-| Last 10 s of the clock | Heartbeat pulse | Soft pulse each second |
-| Burned by black ICE | Static crash | Long buzz |
-| Out of time | Long falling tone | Long buzz |
+Sound effects only, made in code on the engine's audio service. Every theme has sounds and vibration of its own: the decisions are in 9.1, what was built in 9.2. Levels are first guesses, balanced in the playtest.
 
 ### 9.1 A sound and a vibration for each theme (idea 145)
-**Status: decided in a Q&A with the author on 2026-12-28; the engine's hook and the first three themes are built (steps 4 and 5 below; as built: 9.2). Until a theme has its own set, it plays the table above.** The author asked for "sound effects and vibration that are related with each theme and are clearly distinguishable, seriously sounding, compelling, dramatic, fearsome", and took the agent's recommendation on every question. The voices below are proposals in words: the author judges the real sounds on the phone. Network, Foundry and Biomech are approved as samples (2026-12-29). The other seven are built as sampled and judged in the game: the author has "doubts for some" (2026-12-29).
+**Status: decided in a Q&A with the author on 2026-12-28; all ten themes are built (as built: 9.2), and the author judges the last seven in the game.** The author asked for "sound effects and vibration that are related with each theme and are clearly distinguishable, seriously sounding, compelling, dramatic, fearsome", and took the agent's recommendation on every question. The voices below are proposals in words: the author judges the real sounds on the phone. Network, Foundry and Biomech are approved as samples (2026-12-29). The other seven are built as sampled and judged in the game: the author has "doubts for some" (2026-12-29).
 
-**How they are made:** in code, as in every game (`../README.md` 4.6), but with more weight than today: ringing metal, distortion and the echo of each theme's space. No sound files. If a theme still sounds artificial to the author, recordings with a free licence for what code cannot do are put to the author again.
+**How they are made:** in code, as in every game (`../README.md` 4.6), but with more weight than before: ringing metal, distortion and the echo of each theme's space. No sound files. If a theme still sounds artificial to the author, recordings with a free licence for what code cannot do are put to the author again.
 
 **One idea per moment** (the author, 2026-12-29, after the first samples: "the effects became too cluttered"). It holds for all ten themes:
 - A sound is one body in the theme's material, with at most one deep push under it. No chatter, debris or repeated clicks.
@@ -347,25 +337,35 @@ The first samples put about 14 small sounds and a long echo into one turn. The s
 2. A throwaway sample page for the phone, with a button for every moment and vibration included, for Network, Foundry and Biomech; then the author's verdict. Never merged. Done: approved on 2026-12-29 after two rounds, on the branch `prototype/icebreaker-sound`, `games/neuromancer/tests/sound-prototype/` (`simple.js` holds the approved sounds, `NOTES.md` what was learned).
 3. The same page for the other seven themes, simple from the start and with only the click and the thunk for the turn; then the author's verdict. With it a small blind test over all ten: it plays a sound from a random theme and the author guesses which. Themes that are mixed up get a clearer voice. Done: the author heard them on 2026-12-29 ("i have doubts for some, but lets continue. I will see how it comes in practice"). Which ones are in doubt was not said, so the playtest after pull request 3 asks. Same branch and folder: `seven.js` holds the sounds, `NOTES.md` each theme's signature and what was learned.
 4. Pull request 1: the engine's hook. Built 2026-12-29: `sharedSounds`, `../engine/README.md`, "The shared sounds". Icebreaker uses it since pull request 2.
-5. Pull request 2: the shared sound base and Network, Foundry and Biomech. The others keep today's sounds meanwhile. Built 2026-12-29 (9.2); the author plays it next.
-6. Pull request 3: the other seven themes.
+5. Pull request 2: the shared sound base and Network, Foundry and Biomech. Built 2026-12-29 (9.2).
+6. Pull request 3: the other seven themes, as sampled; the sounds from before are gone. Built 2026-12-29 (9.2). The author plays it next and says which of the seven are in doubt.
 
 **Postponed** ([`IDEAS.md`](IDEAS.md)): a hum that grows with the line (132), and black ICE that growls louder when the line is one tile away (the second half of 135).
 
 ### 9.2 The sounds as built (2026-12-29)
 | File | What |
 |---|---|
-| `sounds.js` | Which sound and vibration belongs to which moment, for every theme with a voice of its own; the others go to `sounds/today.js` |
+| `sounds.js` | Which sound and vibration belongs to which moment, in every theme |
 | `sounds/kit.js` | How a sound is worked out as samples, its loudness, and the echo of a space. No Web Audio and no page, tested in Node |
 | `sounds/player.js` | Plays them on the engine's audio context, through the theme's echo and a limiter of its own, as the author approved them |
-| `sounds/network.js`, `foundry.js`, `biomech.js` | The voices: a theme's sounds, its space and its vibrations. What a voice is: `sounds/index.js` |
-| `sounds/today.js` | The sounds from before, for the seven themes still waiting. It goes, with `S` in `tuning.js`, once they have theirs |
+| `sounds/<theme>.js` | The ten voices, a file each: a theme's sounds, its space and its vibrations. What a voice is: `sounds/index.js` |
 | `tuning.js`, `SOUND` | Loudness, echo, steps and timings, the same for every theme |
 
-- **The same sounds as the approved samples:** checked sample by sample against the prototype. Only the light's run and the arming growl come in other lengths, as they must fit the game.
+- **The same sounds as the samples the author heard:** checked sample by sample against the prototype, all ten themes. Only the light's run and the arming growl come in other lengths, as they must fit the game.
 - **Made ahead:** one sound a frame from the start screen on, beside the pictures; one that is wanted sooner is made on the spot. They stay for the next run and the next time the game opens, one theme's at a time.
 - **The game drives the lengths.** The run of the light is as long as the light needs from the last tile's landing to the crack, less a short silence. The growl lasts as long as black ICE takes to arm on that difficulty, its vibration too. After a pause, a wait for pictures or a time without sound, both go on from where the game is.
-- **A new theme's voice** is a file in `sounds/` and its line in `sounds/index.js`; the Node test then asks it for every sound and vibration.
+- **A new theme's voice** is a file in `sounds/` and its line in `sounds/index.js`; the Node tests fail for a theme without one, and ask each for every sound and vibration.
+- **Each of the last seven has one signature** that no other theme uses:
+
+| Theme | Signature |
+|---|---|
+| Neon city | the steady buzz of high voltage, 120 times a second |
+| Black glass | pure tones, no noise at all |
+| Synapse | dull, and swells up to stop dead, the reverse of a struck sound; the ears ring after the hardest blows |
+| Coolant | hollow pipes that waver, and ice that cracks with a falling chirp |
+| Plague | insect whines that slide about, and a wet squelch |
+| Hollow | gritty grinding stone, and a drip in a deep cave |
+| Station | compressed air shut off at once, with almost no echo |
 
 **The build's own choices, for the author to confirm in the playtest**
 - **Quick taps on one tile:** every tap has its click, and the thunk comes once, as the tile lands. Tiles that land at the same moment make one thunk.
@@ -388,7 +388,7 @@ Icebreaker moves to Phaser 4 in the three layers of the other games ([ADR 0001](
 - **`sim/`:** pure and seeded, with no Phaser, page or engine (DI-19). `newRun(seed, {difficulty}) → state`, `step(state, action) → {state, events}`, `canDo(state, action)`. `grid.js` moves here as `sim/grid.js`. Rule numbers are in `sim/tuning.js`.
 - **`scenes/`:** Phaser presentation: the grid, the HUD and the HTML grid card (files: 11.7). Scenes draw the state and play events and never work out rules. Every player-facing word that is not in `game.json` is in `scenes/text.js`.
 - **`game.js`** (glue): the only file that knows all layers: the tick accumulator, the layout (shared by the drawing and the hit test), actions to `step`, events to the scenes and `sounds.js`, score and game over to the engine.
-- **`input.js`**, **`sounds.js`**, **`tuning.js`** (package root): the game's own input (nothing is shared with another game), sounds driven by events and by what goes on (`goingOn`), and look and sound values only (such as `LOOK` and `S`).
+- **`input.js`**, **`sounds.js`**, **`tuning.js`** (package root): the game's own input (nothing is shared with another game), sounds driven by events and by what goes on (`goingOn`), and look and sound values only (such as `LOOK` and `SOUND`).
 
 ### 10.3 Time and randomness
 - The simulation moves in fixed ticks of 1/60 s and never gets a `dt`; every timer in its state is a whole number of ticks (`seconds(ticks)` turns it into seconds). Pause and the test hook's `speed` change only how much time reaches the accumulator.
@@ -475,7 +475,7 @@ Two more, Network and Station, are described in 11.8.
 - **The core waits for the light:** it cracks only once the light has run the whole line to it, and the rules' 0.5 s starts then. The poison is stopped meanwhile. At the prototype's 9 tiles a second, a line of 12 tiles adds about 1.3 s.
 - **Burned by black ICE:** the rules end the run at the tap, but the game-over screen waits until the tile has landed and the black ICE has struck (roughly 1 to 2 s), so the theme's strike is seen.
 
-**Sound and vibration:** today's (section 9) for every theme, with the click at the tap ("simple now"). "Sound effects and vibration will be decided later for each theme" (idea 145): decided on 2026-12-28, built theme by theme (9.1, 9.2).
+**Sound and vibration:** at first the same in every theme, with the click at the tap ("simple now"). "Sound effects and vibration will be decided later for each theme" (idea 145): decided on 2026-12-28, built theme by theme (9.1, 9.2).
 
 **Frame, panels and grid card** follow the theme's colours and letters, so the whole screen belongs together.
 
