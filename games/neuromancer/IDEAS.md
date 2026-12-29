@@ -242,7 +242,7 @@ Sound effects only, no music.
 ### Q. Sound and vibration
 131. **PICKED** in another form (`README.md` 9.1): each join sounds fuller and heavier, not a note higher, as a scale sounds playful. **S** **Turns that climb.** Each tile that joins the live line sounds one step higher, so a good stretch builds up like a scale. The sound of getting it right.
 132. **POSTPONED** **S** **A line that hums.** A quiet tone under the game that grows fuller as the live line gets longer.
-133. **PICKED** (`README.md` 9.1: a turn in three parts, with small differences each time) **S** **A softer click** for the turn, with small differences each time, since it is heard hundreds of times in a run.
+133. **PICKED** (`README.md` 9.1: a soft click and a deep thunk, with small differences each time) **S** **A softer click** for the turn, with small differences each time, since it is heard hundreds of times in a run.
 134. **PICKED** (`README.md` 9.1, each theme in its own material) **S** **Ice that sounds like ice:** creaks while you hold, a real crack when it breaks, a faint crackle where frost grows.
 135. **PICKED** the growl as it arms (`README.md` 9.1); **POSTPONED** the louder growl when the line is near. **S** **Black ICE you can hear:** a low growl as it arms, louder when your line is one tile away.
 136. **M** **The core's crack in three parts,** matched to 83: the pulse runs, the core rings, the shards fall.
