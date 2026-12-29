@@ -102,8 +102,9 @@ export default function start(game, {Phaser, seed, settings, canvas, layer, fram
   function goingOn() {
     const T = S.tuningOf(s), left = S.seconds(s.clock), solving = s.mode === 'play' && !s.end, core = s.mode === 'live' ? motion.toCore : null;
     return {
-      playing, landings: motion.landings, joined: motion.joined, whole: s.grid.path.length,
-      held: !!s.held, arming: solving && s.arming > 0,
+      playing, moving: playing && !!pictures(),   // moving: the game's time runs; it also waits for pictures
+      landings: motion.landings, joined: motion.joined, fewest: motion.takeFewest(), whole: s.grid.path.length,
+      held: !!s.held, toArmed: solving && s.arming > 0 ? S.seconds(s.arming) : null,
       toCrack: core === null ? null : Math.max(0, core + T.liveSeconds - S.seconds(s.modeTicks)),
       low: solving && left <= T.beatFrom ? {left, from: T.beatFrom} : null,
     };

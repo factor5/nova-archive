@@ -44,15 +44,16 @@ export function createPlayer(audio, voice, arming) {
     space = null;
   }
 
-  function begin(name, {n, rate = 1, gain = 1, loop = false, cut = false}) {
+  function begin(name, {n, rate = 1, gain = 1, from = 0, loop = false, cut = false}) {
     if (!space) open();
     const src = ctx.createBufferSource(), vol = ctx.createGain(), send = ctx.createGain(), t = ctx.currentTime;
     src.buffer = sound(name, n ?? Math.floor(Math.random() * stepsOf(name))); src.playbackRate.value = rate; src.loop = loop;
-    vol.gain.setValueAtTime(loop ? 0 : gain, t);
-    if (loop) vol.gain.linearRampToValueAtTime(gain, t + SOUND.bedFade);
+    const rise = loop ? SOUND.fade[name] : from ? .02 : 0;   // from the middle it would click
+    vol.gain.setValueAtTime(rise ? 0 : gain, t);
+    if (rise) vol.gain.linearRampToValueAtTime(gain, t + rise);
     send.gain.value = SOUND.echo[name] ?? 1;
     src.connect(vol); vol.connect(space.all); vol.connect(send); send.connect(space.send);
-    src.start(t);
+    src.start(t, from);
     if (cut) shut(t + src.buffer.duration);
     return {
       /* Fade it out over about this many seconds, from `after` seconds on. */
@@ -65,7 +66,7 @@ export function createPlayer(audio, voice, arming) {
   }
 
   return {
-    /* Play one: n, its step (any, if left out); rate, its speed; gain; loop; cut: all goes silent as it ends. Returns {stop(fade, after)}, or
+    /* Play one: n, its step (any, if left out); rate, its speed; gain; from, the seconds of it to leave out; loop; cut: all goes silent as it ends. Returns {stop(fade, after)}, or
        null while sound is off. A fault is only silence, but it is said: audio.play would swallow it. */
     play(name, how = {}) {
       if (!audio.sound) return null;
@@ -73,11 +74,13 @@ export function createPlayer(audio, voice, arming) {
       audio.play(name, () => { try { playing = begin(name, how); } catch (e) { console.error(`The sound "${name}" failed:`, e); } });
       return playing;
     },
-    /* Make the next sound that is not made yet, if there is one. */
+    /* Make the next sound, if there is one left. */
     work() { if (ctx && audio.sound && jobs.length) jobs.shift()(); },
+    /* Forget all that sounds: the audio stands still while sound is off, and would go on with it later. */
+    hush() { if (ctx) shut(ctx.currentTime); },
     destroy() {
       if (!ctx) return;
-      shut(ctx.currentTime);
+      shut(ctx.currentTime + .1);   // the button that ended the run is still heard
       if (out) { const was = out; setTimeout(() => was.disconnect(), 500); }
     },
   };
