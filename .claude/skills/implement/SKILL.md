@@ -1,7 +1,6 @@
 ---
 name: implement
-description: "Build work the author has already decided (a game, level or feature spec, a finished wayfinder map, or playtest notes), test-first where a test belongs, then review and ship it."
-disable-model-invocation: true
+description: "Build work the author has already decided (a game, level or feature spec, a finished wayfinder map, or playtest notes), test-first where a test belongs, then review and ship it. Use when the author says \"implement\", \"build it\", \"start\", \"go ahead\" or \"yes\" to a proposed build, and the task includes changing app or game code. Not for docs-only changes, questions, or ideas still being decided."
 ---
 
 Implement the work the author points at: a README section or `levels-spec.md` written by `/grill-me`, the destination of a wayfinder map (a `wayfinder:map` issue, or an older `plans/<effort>/` folder), or a ticket in one.
