@@ -19,7 +19,7 @@ import json, os, re, subprocess, sys
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 ALL = 'ALL'
 GAMES = 'f13'                       # the shell and every game
-ALL_GAMES_PATHS = ('games/engine/', 'js/games.js', 'tests/steps/games.js')
+ALL_GAMES_PATHS = ('games/engine/', 'tests/steps/games.js')
 EVERYTHING = ('tests/steps/common.js', '.nvmrc', 'tools/affected.py', 'package.json', 'package-lock.json',
               'playwright.config.js', 'tests/fixtures.js', 'tests/support/serve.mjs')   # common.js: every project loads it
 NO_BROWSER = ('tools/', 'tests/support/check_', 'tests/support/gen_facts.py', '.claude/', '.github/', '.gitignore',
@@ -35,8 +35,9 @@ def scope(path):
     if path.endswith('.md'): return set()                                   # docs
     if path in EVERYTHING: return {ALL}
     if path.startswith(NO_BROWSER): return set()                            # covered by the fast checks
+    if path == 'js/games.js': return {GAMES, 'f11'}                         # it draws the Games tab, one of the app's tabs
     if path.startswith(ALL_GAMES_PATHS): return {GAMES}
-    if path == 'games/catalog.js': return {'f01'}                           # "Books with a game" counts it; a changed game.json adds its game
+    if path == 'games/catalog.js': return {'f01', 'f11'}                    # "Books with a game" counts it, the Games tab lists it; a changed game.json adds its game
     m = re.match(r'games/([^/]+)/', path)
     if m: return {marker(m.group(1))}                                       # the shell plays test games, not this one
     if path.startswith('tests/fixtures/games/'): return {'shell'}           # the shell's test games
