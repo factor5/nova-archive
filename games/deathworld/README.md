@@ -1,6 +1,6 @@
 # Wildward (*Deathworld*)
 
-This folder is the game's self-contained package. General rules and the process are in [`../README.md`](../README.md); the engine contract is in [`../engine/README.md`](../engine/README.md). The words the game uses are in [`GLOSSARY.md`](GLOSSARY.md), ideas put off for later in [`POSTPONED.md`](POSTPONED.md).
+This folder is the game's self-contained package. General rules and the process are in [`../README.md`](../README.md); the engine contract is in [`../engine/README.md`](../engine/README.md). The words the game uses are in [`GLOSSARY.md`](GLOSSARY.md), every idea, built or not, in [`IDEAS.md`](IDEAS.md).
 
 | | |
 |---|---|
@@ -228,9 +228,9 @@ Each step is its own pull request, and the author plays it on the phone before t
 
 The checkpoint after step 4 was passed on 2026-12-29 (section 14), and the new game got its own name, Wildward, the same day. The folder and the slug stay `deathworld`, after the book, so saved scores and settings are kept.
 
-## 11. Postponed
+## 11. Ideas
 
-Ideas put off for later are in [`POSTPONED.md`](POSTPONED.md), each with its return trigger.
+Every idea, numbered and in groups, is in [`IDEAS.md`](IDEAS.md): which are done, planned, open, postponed (with return triggers), not recommended or dropped.
 
 ## 12. How it is built
 
@@ -270,6 +270,7 @@ There are no sounds of its own yet, the siren included (step 8).
 | Step 2, the map and the town (2026-12-29) | "Okay, it looks good. Probably later I'll request some design changes, but for now it looks promising." | None asked for yet; on to step 3 | #302 |
 | Step 3, Grazers and Hunters (2026-12-29) | "It looks funny, and it's definitely obvious what each creature wants and why it turns. I like it." | None asked for; on to step 4 | #304 |
 | Step 4, light, siren and waves: the checkpoint (2026-12-29) | "It is fun to be played. It will need some adjustments, but I like it. I'll need to get used to the controls and how to move the tools after the wave started. But yeah, I survived with few people lost in the town." | The game gets its own name (#306); a tool can be dragged to another junction. Other adjustments are still to be named | #305 |
+| Step 4 again, with dragging (2026-12-29) | "I played the game again, and it feels pretty nice. It has a potential for improvements. I think when we introduce different maps, routes, animals, we will introduce a huge variety of options and replayability." | The author asked for a list of ideas: `IDEAS.md` | #307 |
 
 ## 15. Book and text
 
