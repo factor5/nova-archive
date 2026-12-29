@@ -271,6 +271,7 @@ There are no sounds of its own yet, the siren included (step 8).
 | Step 3, Grazers and Hunters (2026-12-29) | "It looks funny, and it's definitely obvious what each creature wants and why it turns. I like it." | None asked for; on to step 4 | #304 |
 | Step 4, light, siren and waves: the checkpoint (2026-12-29) | "It is fun to be played. It will need some adjustments, but I like it. I'll need to get used to the controls and how to move the tools after the wave started. But yeah, I survived with few people lost in the town." | The game gets its own name (#306); a tool can be dragged to another junction. Other adjustments are still to be named | #305 |
 | Step 4 again, with dragging (2026-12-29) | "I played the game again, and it feels pretty nice. It has a potential for improvements. I think when we introduce different maps, routes, animals, we will introduce a huge variety of options and replayability." | The author asked for a list of ideas: `IDEAS.md` | #307 |
+| Notes after the same playtest (2026-12-29) | The drawn look is good but needs "much more details and animations"; wants a help section, a difficulty setting, cannons or turrets at the gates, a speed button, no compass names; a Hunter "freezes" when the siren sounds near the town; not clear why Grazers sit on a light and leave, or why a creature stops attacking a gate | In `IDEAS.md`, "The author's wishes"; nothing built yet | #307 |
 
 ## 15. Book and text
 

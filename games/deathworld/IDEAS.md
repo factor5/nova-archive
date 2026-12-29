@@ -1,6 +1,6 @@
 # Wildward: ideas
 
-Every idea for Wildward, built or not, in one place: the ideas the agent drafted on 2026-12-29, after the author played the first six waves twice and asked for "as much as possible ideas for improvements", and the ideas put off earlier (until then in `POSTPONED.md`). Ideas sit in parent groups (gameplay, controls and interface, visual, sound, technical), then in lettered groups. The numbers stay fixed, so the author can pick ideas by number; a new idea takes the next free number.
+Every idea for Wildward, built or not, in one place: the ideas the agent drafted on 2026-12-29, after the author played the first six waves twice and asked for "as much as possible ideas for improvements", the author's own ideas from the same day (marked **the author**, refined by the agent), and the ideas put off earlier (until then in `POSTPONED.md`). Ideas sit in parent groups (gameplay, controls and interface, visual, sound, technical), then in lettered groups. The numbers stay fixed, so the author can pick ideas by number; a new idea takes the next free number.
 
 ## How this list works
 - **DONE:** built. `README.md` says how it works now.
@@ -8,10 +8,12 @@ Every idea for Wildward, built or not, in one place: the ideas the agent drafted
 - **PICKED:** the author has decided to build it; its section of `README.md` says how, and it is built in its own PR.
 - **POSTPONED:** the author put it off rather than dropped it. It waits in the **Postponed** table below with where it came from, why it waits and its **return trigger**: *Next playtest* (looked at after any playtest), *After playtest 2* (the scope rule, `../README.md` 9.3) or *When <decision> is made*. When a trigger comes, the agent lists the ideas waiting on it and the author decides for each: keep waiting, drop it, or start on it now. Nothing leaves the table without the author's answer, and nothing on it is built without one (`../README.md`, "Postponed ideas"). Any option turned down "for later" in a Q&A or a wayfinder ticket is added here in the same commit.
 - **NOT RECOMMENDED:** the agent advises against it; kept so it is not proposed again.
+- **The author:** the author's own idea. Wanted, but how it works is still open: what stands after "To decide" is for its Q&A.
+- **FIX:** something in the game today that the author found wrong or unclear.
 - **Unmarked:** not picked yet.
 - **Dropped:** moves to the **Dropped** table with the date and the author's reason; never deleted.
 - Every idea the author picks goes through a spec Q&A first, then its own build PR with a phone playtest and a row in the playtest log (`../README.md`, "No code before decisions"). A visual group gets a prototype of a few styles to pick from first.
-- The rules of the design still hold: a creature reacts only to what it can see, hear or smell; the player never kills directly; nothing is random once a wave starts; about 10 moving units at most; a game stays close to 5 minutes; sound effects only (`README.md` sections 1 to 7).
+- The rules of the design still hold: a creature reacts only to what it can see, hear or smell; the player never kills directly (152 may change this); nothing is random once a wave starts; about 10 moving units at most; a game stays close to 5 minutes; sound effects only (`README.md` sections 1 to 7).
 - Size is the agent's rough guess: **S** small, **M** medium, **L** large. Reduced motion applies to everything that moves: it stays still, or shows its end state.
 
 ## What the game is like today
@@ -25,32 +27,48 @@ Read from the code, and from playing each wave by script on its own with a fresh
 - **Two parts of the map do nothing yet.** Soft soil waits for the Burrowers, and creatures never enter a dead end unless a light draws them in.
 - **The game is silent,** apart from the sounds every game shares. A siren blast is only a ring.
 
-## Where the agent would start
-A proposal only; the author picks. The card in the thread about the next build step stands beside it.
+## The author's wishes
+From the author's notes of 2026-12-29, after the second playtest, with the place of each in this list.
 
-1. **Make every wave ask something** (1, 2, 3): new numbers for waves 1, 2 and 4, and a price for lost Grazers. Small changes, and steps 5 to 7 gain from them.
-2. **The sound of the siren and the animals** (133 to 137): the largest gap between what happens and what you notice.
-3. **Show why** (68, 69, 71): small signs above a creature and at the gates, so that a loss is always understood.
-4. **Variety** (13, 24, 25, 34): the barricade, the trap, the animals and the maps, in the order of the build plan, then twists on them.
+| Wish | Ideas |
+|---|---|
+| The drawn, cartoon look stays, but with much more detail and movement: "My idea is the game to fill more live" | 155, with 96 to 102, 107 to 112, 117 to 120, 122 to 124 |
+| A help section, "like the one in the spice run" | 156 |
+| A setting for how hard the game is | 7 |
+| The town defends its gates itself, and what happens at a gate can be seen | 152, 157, with 69, 117 and 136 |
+| A button that makes everything move faster | 80 |
+| North, west and east "don't bring any value to the game" | 158 |
+| A Hunter near the town freezes when the siren sounds | 153 |
+| Grazers sit on a light and then leave for no visible reason | 154, with 71 |
+| Not clear when a creature stops attacking a gate | 159, with 71 |
+
+## Where the agent would start
+A proposal only; the author picks.
+
+1. **Make the rules clear** (153, 154, 159, 158, 80, 156): the siren near a gate, patience you can see, no compass names, the speed button and the help. All small, and every later playtest gains from them.
+2. **The town defends itself** (152, 157) together with **waves that ask something** (1, 2) and **the difficulty** (7): cannons change how hard every wave is, so the numbers are set once, for all of them.
+3. **Life in the picture** (155), one group at a time: first the creatures, then water and trees, then the town.
+4. **The sound of the siren and the animals** (133 to 137).
+5. **Variety** (13, 24, 25, 34): the barricade, the trap, the animals and the maps, in the order of the build plan, then twists on them.
 
 ## Status
 
 | Group | Status |
 |---|---|
 | **Gameplay** | |
-| A (1 to 11), waves and balance | Not picked yet |
-| B (12 to 23), tools | 13 planned (step 5); the rest not picked yet |
+| A (1 to 11), waves and balance | 7 wanted by the author; the rest not picked yet |
+| B (12 to 23, 152 to 154), tools and the town's defence | 152 wanted by the author, 153 and 154 to fix; 13 planned (step 5); the rest not picked yet |
 | C (24 to 33), animals | 24 and 25 planned (step 6); 26 and 27 postponed; the rest not picked yet |
 | D (34 to 45), maps and routes | 34 planned (step 7); the rest not picked yet |
 | E (46 to 53), weather, day and night | 46 postponed; the rest not picked yet |
 | F (54 to 67), score, goals and replay | 60 to 66 postponed; 67 not recommended; the rest not picked yet |
 | **Controls and interface** | |
-| G (68 to 76), reading the creatures | Not picked yet |
-| H (77 to 85), placing and using tools | 77 built; 85 not recommended; the rest not picked yet |
-| I (86 to 95), preview, report and learning | Not picked yet |
+| G (68 to 76, 157, 159), reading the creatures | 157 wanted by the author, 159 to fix; the rest not picked yet |
+| H (77 to 85), placing and using tools | 77 built; 80 wanted by the author; 85 not recommended; the rest not picked yet |
+| I (86 to 95, 156, 158), preview, report and learning | 156 and 158 wanted by the author; the rest not picked yet |
 | **Visual** | |
-| J (96 to 105), the creatures | Not picked yet |
-| K (106 to 114), the map and the land | Not picked yet |
+| J (96 to 105, 155), the creatures and life in the picture | 155 and 96 wanted by the author; the rest not picked yet |
+| K (106 to 114), the map and the land | 107 and 108 wanted by the author as part of 155; 106 dropped; the rest not picked yet |
 | L (115 to 121), the town and its gates | Not picked yet |
 | M (122 to 126), light and siren | Not picked yet |
 | N (127 to 132), frame, panel and menus | Not picked yet |
@@ -67,14 +85,14 @@ A proposal only; the author picks. The card in the thread about the next build s
 3. **S** **One wave, one question.** Each wave teaches one trick you need again later: bait a Hunter, hold a herd, switch between two lights, turn a Hunter back, save a gate.
 4. **M** **Waves put together from parts.** Each run picks its waves from a larger list with rising difficulty, chosen before the wave starts, so the preview stays honest and nothing is random during play.
 5. **M** **Overlapping waves.** Late in the game the next group arrives before the last one has left, if you ask for it. More danger, more score.
-6. **S** **Call the wave early.** During a quiet end of a wave a button sends the rest of the way out at double speed.
-7. **S** **Difficulty: Easy, Normal and Hard,** through the shared setting. Easy has a fourth blast and stronger gates; Hard has earlier Hunters and hides the hint for the wave after.
+6. **S** **Skip the quiet end.** Once every creature left on the map is on its way out and none can do harm, a button ends the wave at once. Goes with the speed button (80).
+7. **S** **Difficulty: Easy, Normal and Hard** **(the author, 2026-12-29)** in Settings, where the shared setting for it is ready; the best score is kept for each. Normal is the game as the author has approved it. Easy: stronger gates, a fourth blast, Hunters give up sooner. Hard: Hunters arrive earlier, gates are weaker, the hint for the wave after is hidden. *To decide:* what Easy and Hard change, once Normal is settled (`../README.md` 4.8).
 8. **S** **A seventh wave by choice.** After wave six you may stop with your score or risk one more, harder wave.
 9. **M** **Endless mode:** waves go on, a little harder each time, until the town is empty. The score is the number of waves.
 10. **S** **Mending is a choice.** Between waves you mend one gate fully instead of both by half.
 11. **M** **Nature remembers.** An entry that was used a lot is quiet in the next wave, and creatures that were scared by the siren somewhere avoid that place for one wave. You see it in the preview.
 
-### B. Tools
+### B. Tools and the town's defence
 12. **S** **A light draws moths, a dark night draws Hunters.** With both lights off, Hunters see less far; with a light on, they notice the herd that stands in it from farther away. A light then has a price.
 13. **PLANNED** (step 5) **The barricade and the trap,** as in `README.md` section 5.
 14. **S** **Coloured or dimmed light.** A second tap makes a light weak: it reaches half as far, for work close to a gate.
@@ -86,6 +104,9 @@ A proposal only; the author picks. The card in the thread about the next build s
 20. **S** **One tool from three.** Before each wave you choose one extra tool from three offered, and it is yours for that wave only.
 21. **M** **Tools you improve.** After waves two and four you choose a small gain: a light that reaches farther, a fourth blast, a second move.
 22. **S** **Lights that run down.** A lamp burns for a set time in each wave, so you switch it off when nobody looks at it.
+152. **M** **The town defends its gates** **(the author, 2026-12-29)**: "like cannons or turrets. Those should not be too powerful so that to be able to kill everything that comes". One small cannon on the wall beside each gate turns to what attacks the gate and fires slowly, with smoke and a flash. It buys time and never wins a wave alone; steering stays the game. *To decide:* what a hit does. (a) It drives off: after two or three hits a Hunter gives up and leaves, and nothing dies; this fits the rule that the player never kills. (b) It kills after several hits; more natural, but then the rule changes and the last Hunters may solve themselves. The agent suggests (a). Also to decide: a limited number of shots in each wave, whether a panicked herd is fired at, and the start screen's line "The town has no guns", which must change.
+153. **FIX** **S** **The siren near a gate** **(the author, 2026-12-29)**: "the hunter just stops ... just freezes for a while. Then directs towards the gate again". Checked in the code on 2026-12-29: it works as it was built, but the rule is poor. A Hunter never runs from the siren to a gate, and when the siren stands on its only other way it has nowhere to go, so it stands for five seconds. New rule: a Hunter that hears the siren always runs, back the way it came and past the siren if it must, far enough that you win real time; one that is attacking a gate lets go of it at once. *To decide:* whether each further blast works less well on the same Hunter, so that three blasts cannot hold it for a whole wave.
+154. **FIX** **S** **What a light does is easy to see** **(the author, 2026-12-29)**: "they just stop on top of the light and sit there ... At some point they start moving again, but this feels like unusual behavior". It was meant this way: a herd stays at a light until the light goes out or its patience ends, 40 seconds after it came in, and then it leaves whether the light is on or not. Nothing shows that. Now: the herd gathers in a circle round the lamp, grazes and looks up at it; its patience shows (71); shortly before it leaves it grows restless, and then a sign says that the light no longer interests it. *To decide:* whether a herd should stay for a shorter time, such as 10 seconds at each light, so that a light leads it on instead of parking it.
 23. **S** **Bells on the paths.** Cheap markers that ring when something passes, useful once fog or night hides part of the map (47, 48).
 
 ### C. Animals
@@ -138,7 +159,7 @@ A proposal only; the author picks. The card in the thread about the next build s
 64. **POSTPONED** **The outsiders** as a different way to play.
 65. **POSTPONED** **A lasting settlement** between missions.
 66. **POSTPONED** **Gates that open and close to let creatures pass,** and **passive defences** such as an extra wall or a water channel.
-67. **NOT RECOMMENDED** **Weapons of any kind.** They would turn it into the usual tower defence; steering is what makes this game its own.
+67. **NOT RECOMMENDED** **Weapons in the player's hand,** such as aiming or buying guns. They would turn it into the usual tower defence; steering is what makes this game its own. Cannons that the town fires by itself are another matter: 152.
 
 ## Controls and interface
 
@@ -146,18 +167,20 @@ A proposal only; the author picks. The card in the thread about the next build s
 68. **S** **A sign above a creature** for a moment when it changes its mind: an eye when it sees prey, an ear when it hears the siren, a leaf for a meadow, a lamp for a light.
 69. **S** **A gate calls for help.** When something heads for a gate, the gate pulses before it is reached, and an arrow points to it.
 70. **S** **Tap a creature** to read one line: what it wants, how much patience it has, what it fears now.
-71. **S** **Patience you can see.** The ring round a creature runs down like a clock, so you know when a Hunter will give up.
+71. **S** **Patience you can see.** The ring round a creature runs down like a clock, so you know when a Hunter will give up a gate and when a herd will leave a light. It answers two of the author's questions (154, 159).
 72. **S** **Hungry and fed Hunters look different** at a glance, since only the hungry ones matter.
 73. **M** **What if.** While you hold a tool over a junction, the herds that would come to it show their new line faintly.
 74. **S** **Signs besides colour.** Calm and alarmed also differ in shape, a smooth and a jagged ring, for eyes that mix up colours.
 75. **S** **Lines for fewer creatures.** A setting shows the goal lines of all, only of Hunters, or only of the creature you tapped.
 76. **S** **Sight shown on demand.** Holding a finger on a Hunter shows how far it sees.
+157. **M** **A fight at the gate that you can see** **(the author, 2026-12-29)**: "the creatures come at the gates and something happens and people dies, but this is not represented in any way". The Hunter leaps at the gate and claws it, splinters fly and the gate shakes with each hit; when it breaks, the Hunter runs inside, people run, and the number of people falls one by one beside the gate ("-1") instead of all at once in the panel. Goes with 117 (gates that break in steps), 115 (people in the streets) and 136 (the sound of the hits).
+159. **FIX** **S** **Why a creature leaves a gate** **(the author, 2026-12-29)**: "not clear to me when a creature that currently attacks a gate stops doing that and moves away". Today there are three reasons: its patience ends, 45 seconds after it came onto the map; it sees prey; or it hears the siren. Each gets its own sign above the creature for a moment (68): a yawn, an eye, an ear. The ring that runs down (71) shows the first one in advance.
 
 ### H. Placing and using tools
 77. **DONE** **Drag a tool to move it** (2026-12-29, `README.md` section 7).
 78. **S** **The held tool floats above the finger,** if the finger hides the junction; or a small round window shows what is under it.
 79. **M** **Slow time.** While you hold a tool, the wave runs at a third of its speed. Or: holding the empty map slows time for a few seconds in each wave.
-80. **S** **Fast forward.** Double speed while nothing threatens the town; it ends by itself when a Hunter turns towards a gate.
+80. **S** **A speed button** **(the author, 2026-12-29)**: "This can be like a button which, once pressed, the creatures start moving faster". Everything in the wave runs at double speed until you tap it again: creatures, patience, blasts and gates alike, so a wave plays out exactly the same, only sooner. It is off when a run starts and then keeps its setting from wave to wave. *To decide:* only double, or triple too; and whether it drops back to normal by itself when a gate is attacked.
 81. **S** **Take back** the last placement before a wave, and "same as last wave" is shown as the starting point.
 82. **S** **Bigger targets.** Tools on the map react to a tap a little farther away when no other junction is near.
 83. **S** **Left hand.** On a phone on its side the panel can stand on the left.
@@ -174,12 +197,15 @@ A proposal only; the author picks. The card in the thread about the next build s
 92. **S** **Praise in the report:** "Your light held 5 Grazers for 12 seconds", "The siren saved the north gate".
 93. **S** **Compare with last time.** The last screen shows this run beside your best, wave by wave.
 94. **S** **One tip for each way of losing** instead of one for all.
+156. **S** **How to play** **(the author, 2026-12-29)**: "a dedicated help section in the settings, like the one in the spice run". In Spice Run it is a button on the start and pause screens that opens a panel of its own; the shared shell has it ready. The start screen then keeps two or three lines, and the panel holds the rest in short parts with pictures from the game: the animals and what they want, the light, the siren, moving a tool, the gates, the signs and colours (today's **Key**). *To decide:* the button beside Settings as in Spice Run, or a row inside Settings.
+158. **S** **No compass names** **(the author, 2026-12-29)**: "the directions north, east, west, south don't bring any value to the game". The labels at the ways in keep only the pictures and numbers of who comes; the line under the map no longer repeats them and only tells about the wave after; the report shows each creature's picture instead of "from the north". The gates become "upper gate" and "side gate", or are only pointed at.
 95. **M** **Share a result** as a small picture: the map, the score and the marks of the six waves.
 
 ## Visual
 
-### J. The creatures
-96. **M** **Walking animals.** Legs that step, a tail that swings, heads that go down to eat, in place of a picture that sways.
+### J. The creatures and life in the picture
+155. **L** **The picture comes alive** **(the author, 2026-12-29)**: "It looks like a cartoon, and it looks good, but I need much more details and animations ... The trees are just drawn and don't move. The water in the river is also static". The style stays. What is drawn once today gets layers that move: creatures with legs, trees whose crowns sway one by one, a river that flows with foam at the fords, grass in the wind, smoke from chimneys. Built one group at a time, each from a short prototype: creatures (96 to 100), water and land (107 to 112), town and gates (115 to 120, 157), light and siren (122 to 124). A phone must keep its 60 frames a second, so it is measured with each group.
+96. **M** **Walking animals** (part of 155; the author: "Now they look like a static icon that just moves around"). Each animal is drawn from parts with a movement for each thing it does. Grazers: walk, run, eat with the head down, look up, stand frightened. Hunters: prowl, run, leap, eat, claw at a gate, shake the head after a blast. The steps match the speed, so that no foot slides, and they turn with a bend of the body.
 97. **S** **Herds of individuals:** sizes, colours and one odd animal in each herd that you recognise again.
 98. **S** **Panic you can see.** Ears back, dust, wide eyes, and the herd draws apart; calm brings it together again.
 99. **S** **A Hunter that stalks.** It goes low and slow while it follows, and leaps for the catch.
@@ -191,7 +217,6 @@ A proposal only; the author picks. The card in the thread about the next build s
 105. **S** **The catch, kept friendly:** a tumble in a cloud of dust, then the Hunter with its meal, no blood.
 
 ### K. The map and the land
-106. **L** **A new look, picked from a prototype.** Three styles on the real map: a painted field map on old paper, a warm model landscape with soft shadows, a dark planet with plants that glow.
 107. **S** **Moving water** with ripples round the stones of the fords, and a splash when somebody crosses.
 108. **S** **Wind in grass and trees** that runs over the map as a slow wave.
 109. **S** **Birds that fly up** from a forest when something enters it. Pretty, and useful to know.
@@ -279,3 +304,4 @@ These were put off for the first version (branch `archive/deadly-zone-first-vers
 
 | Idea | From | Dropped | Reason |
 |---|---|---|---|
+| 106. A new look, picked from a prototype of three styles: a painted field map, a model landscape, a dark planet that glows | Ideas list, 2026-12-29 | 2026-12-29 | The author: "I somehow liked the appearance of the game as it is drawn now. It looks like a cartoon, and it looks good"; more detail and movement instead (155) |
