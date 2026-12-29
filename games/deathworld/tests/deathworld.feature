@@ -33,7 +33,7 @@ Feature: Deadly Zone (Deathworld)
     Then the map stands upright
     And the whole map is on the screen beside or above its key
 
-  @GM-170 @mobile
+  @GM-175 @mobile
   Scenario: Grazers and Hunters come in after Start, and a frightened herd runs
     Given I am watching the creatures of "Deadly Zone"
     Then a herd of Grazers walks over the map
