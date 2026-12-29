@@ -10,7 +10,7 @@ This spec was agreed with the author in a Q&A on 2026-12-25, starting from the a
 | Book | *Deathworld*, Harry Harrison (`deathworld--harry-harrison`; Hugo finalist 1961) |
 | Game | Deadly Zone (the author's title): wave defence of the last city on a planet that answers violence with violence |
 | Slug | `deathworld` |
-| Status | `beta`: playtest round 2 built (section 8), the author plays it next |
+| Status | `beta`; being replaced by a new design, agreed 2026-12-29 ([`NEW-DESIGN.md`](NEW-DESIGN.md)). This file describes the game as it is until then |
 | Renderer | Phaser 4 (`"renderer": "phaser"`) |
 | Layers | `sim/` (rules and their numbers, no Phaser), `scenes/` (drawing, HTML controls and words), `game.js` (glue), `tuning.js` (looks and sound levels), `sounds.js`, `frame.css` |
 
