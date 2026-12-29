@@ -355,7 +355,7 @@ Feature: Book games: the shared game shell
     When I open the book page of the released test game
     Then the book page shows the released test game with a Play button
 
-  @GM-168 @smoke
+  @GM-170 @smoke
   Scenario: The Games tab lists the games shown on this device, each with its book
     When I open the "Games" tab
     Then the Games tab lists only the released test game
@@ -368,7 +368,7 @@ Feature: Book games: the shared game shell
     When I tap the book link on the card of the released test game
     Then the address is the book address of the released test game
 
-  @GM-169 @smoke
+  @GM-171 @smoke
   Scenario: A game played from the Games tab goes back to the tab, where it now comes first
     Given games (beta) are switched on
     When I open the "Games" tab
@@ -386,7 +386,7 @@ Feature: Book games: the shared game shell
     When I reload the page
     Then the Games tab lists the beta test game, then the released one
 
-  @GM-170
+  @GM-172
   Scenario: A play address opened directly goes back to the book page
     When I open the play address of the released test game
     Then the game shows its start screen with "Start" and "Back"
@@ -394,7 +394,7 @@ Feature: Book games: the shared game shell
     Then the game screen is closed
     And the address is the book address of the released test game
 
-  @GM-171
+  @GM-173
   Scenario: A game started from the Games tab goes back to the tab after a reload too
     When I open the "Games" tab
     And I tap Play on the card of the released test game
@@ -405,7 +405,7 @@ Feature: Book games: the shared game shell
     Then the game screen is closed
     And the "Games" tab is marked current
 
-  @GM-172
+  @GM-174
   Scenario: A game that cannot load leaves the player on the Games tab and does not count as played
     Given games (beta) are switched on
     And the files of the released test game cannot be loaded
