@@ -24,7 +24,7 @@ export const PATH_WIDE = 10;
 export const RING = {grazers: 15, hunter: 13};
 /* What a creature shows of its patience and its reasons: how long a sign stands above it, and how long before its patience ends a
    herd at a light grows restless, in seconds; a sign's width; how far from the lamp a herd stands. */
-export const SHOWN = {sign: 2, restless: 5, wide: 26, round: 17};
+export const SHOWN = {sign: 2, restless: 5, wide: 16, round: 17};
 /* The key: how many of the map's units each picture shows. */
 export const KEY_SPAN = 34;
 /* The tools on the map: half the width of a light or the siren. */

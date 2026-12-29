@@ -167,7 +167,7 @@ test('a creature shows why it changed its mind: it heard the siren, saw prey or 
   until(alone, r => one(r).state === 'leaving');
   assert.equal(one(alone).sign.why, 'patience');
 
-  const herds = start([[herd('north')]], {map: noMeadow, tune: tuned({grazers: {patience: 8}})});   // it yawns once, also when the siren stops it on its way out
+  const herds = start([[herd('north')]], {map: noMeadow, tune: tuned({grazers: {patience: 8}})});   // it shows that once, also when the siren stops it on its way out
   herds.place('light1', 'a');
   herds.place('siren', 'e');
   herds.start();
