@@ -30,7 +30,7 @@ Feature: Deadly Zone (Deathworld)
     When I start waves until the run ends
     And I continue from the final report
     Then the game over screen says "The city stands" with 41 people
-    When I tap the game button "Back to book"
+    When I tap the game button "Back"
     Then the book page's best for Deadly Zone is 41
 
   @GM-147

@@ -48,7 +48,7 @@ Modelled on Icebreaker's grid card (`../neuromancer/README.md` section 3).
 - It shows "Level N cleared", the spice count, one vision line (section 3), the name of what comes next, a thin bar for how long it stays, and "Tap to continue".
 - It stays 8 s, plus 3 s if it names something new; a tap (or a key) goes on after 0.6 s.
 - Then the next level starts: the storm back at its start, the worm resurfacing at an edge away from you (the `wormStart()` rule), new spice, noise at zero; the player stays where they are.
-- Pause, going to the background and Back to book work during the card as at any other time.
+- Pause, going to the background and Back work during the card as at any other time.
 
 ### 2.3 Night (level 2, and from level 4 on)
 - The sand palette darkens (not the whole screen), so the player, the spice and the noise meter stay easy to read.

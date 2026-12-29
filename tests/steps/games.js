@@ -179,13 +179,13 @@ Given(/^the game screen shows "([^"]+)" with a play area$/, async ({ env }, titl
   expect(box && box.width > 100 && box.height > 100, JSON.stringify(box)).toBe(true);
 });
 
-Given(/^the game shows its start screen with "Start" and "Back to book"$/, async ({ env }) => {
+Given(/^the game shows its start screen with "Start" and "Back"$/, async ({ env }) => {
   await phase(env, 'start');
-  for (const label of ['Start', 'Back to book']) await expect(env.page.locator('#gPanel button', { hasText: label })).toBeVisible();
+  for (const label of ['Start', 'Back']) await expect(env.page.locator('#gPanel button', { hasText: label })).toBeVisible();
 });
 
 Given(/^I tap the game button "([^"]+)"$/, async ({ env }, b) => {
-  const sel = { 'Pause': `${GAME} [data-g=pause]`, 'Sound': `${GAME} [data-g=sound]`, '← Book': `${GAME} .gbar [data-g=back]` }[b];
+  const sel = { 'Pause': `${GAME} [data-g=pause]`, 'Sound': `${GAME} [data-g=sound]`, '← Back': `${GAME} .gbar [data-g=back]` }[b];
   await env.page.click(sel ?? `#gPanel button:text-is("${b}")`);
   if (env.clock) await tick(env, STEP); // let the game see the tap
 });
@@ -212,6 +212,49 @@ Given(/^the game screen is closed$/, async ({ env }) => { await expect(env.page.
 Given(/^I go back in the browser$/, async ({ env }) => {
   await env.page.goBack();
   await env.page.locator('.bpage').waitFor({ timeout: T });
+});
+
+// ---------------------------------------------------------------- Games tab
+const tabCard = (env, st) => env.page.locator(`#gameList .gamecard[data-game="${testGame(st).slug}"]`);
+Given(/^the Games tab lists only the (beta|released) test game$/, async ({ env }, st) => {
+  await expect(env.page.locator('#gameList .gamecard')).toHaveCount(1);
+  await expect(tabCard(env, st)).toContainText(testGame(st).title);
+});
+
+Given(/^the Games tab lists the (beta|released) test game, then the (beta|released) one$/, async ({ env }, a, b) => {
+  await expect(env.page.locator('#gameList .gamecard h3')).toHaveText([a, b].map(st => testGame(st).title));
+});
+
+Given(/^only the beta test game's card is marked "beta"$/, async ({ env }) => {
+  await expect(env.page.locator('#gameList .gbeta')).toHaveCount(1);
+  await expect(tabCard(env, 'beta').locator('.gbeta')).toHaveText('beta');
+});
+
+Given(/^I tap Play on the card of the (beta|released) test game$/, async ({ env }, st) => {
+  await tabCard(env, st).locator('[data-play]').click();
+  await expect(env.page.locator(GAME)).toBeVisible();
+});
+
+Given(/^I tap the book link on the card of the (beta|released) test game$/, async ({ env }, st) => {
+  await tabCard(env, st).getByRole('link', { name: BOOK_OF[testGame(st).title] }).click();
+});
+
+Given(/^Play on the card of the (beta|released) test game has focus$/, async ({ env }, st) => {
+  await expect(tabCard(env, st).locator('[data-play]')).toBeFocused();
+});
+
+Given(/^the (beta|released) test game has the best score (\d+)$/, async ({ env }, st, n) => {
+  await env.page.evaluate(([slug, v]) => localStorage.setItem('nova-games-best', JSON.stringify({ [slug]: v })), [testGame(st).slug, Number(n)]);
+});
+
+Given(/^only the card of the (beta|released) test game shows a best score, "([^"]+)"$/, async ({ env }, st, text) => {
+  await expect(env.page.locator('#gameList .gbest')).toHaveText([text]);
+  await expect(tabCard(env, st).locator('.gbest')).toHaveText(text);
+});
+
+Given(/^I go back in the browser to the Games tab$/, async ({ env }) => {
+  await env.page.goBack();
+  await env.page.locator('#gameList').waitFor({ timeout: T });
 });
 
 Given(/^I am playing "([^"]+)"( fast)? from (?:its|the (.+)) book page$/, async ({ env }, game, fast, book) => {

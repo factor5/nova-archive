@@ -66,7 +66,7 @@ export async function open(g,opts){
   root.id='gameRoot';root.className='game game-'+g.slug;
   root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label',g.title);
   root.innerHTML=`<div class="gbar">
-      <button type="button" class="gbtn" data-g="back" aria-label="Back to book">←<span class="gbl"> Book</span></button>
+      <button type="button" class="gbtn" data-g="back" aria-label="Back">←<span class="gbl"> Back</span></button>
       <div class="gtitle">${esc(g.title)}</div>
       <div class="gscore" aria-live="off"><span>${label} <b id="gScore">0</b></span><span>Best <b id="gBest">0</b></span></div>
       <button type="button" class="gbtn gicon" data-g="sound"></button>
@@ -152,7 +152,7 @@ export async function open(g,opts){
     try{const undo=mod.panel(panel,{kind,first,reducedMotion,...more});if(typeof undo==='function')undoLook=undo}
     catch(e){console.warn(`The game's panel look failed on "${kind}":`,e)}
   }
-  const backBtn='<button type="button" class="gbtn ghost" data-g="back">Back to book</button>';
+  const backBtn='<button type="button" class="gbtn ghost" data-g="back">Back</button>';
   const setBtn='<button type="button" class="gbtn ghost" data-g="settings">Settings</button>';
   /* How to play (README.md): only for a game with later notes ("helpMore"), so the others keep their start and pause screens. */
   const lines=l=>(l||[]).map(t=>`<p>${esc(t)}</p>`).join('');

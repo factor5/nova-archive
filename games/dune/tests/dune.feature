@@ -30,7 +30,7 @@ Feature: Spice Run (Dune)
     Given I am playing "Spice Run" fast from the Dune book page
     When I wait for the run to end
     Then the game over screen shows the score and "Play again"
-    When I tap the game button "Back to book"
+    When I tap the game button "Back"
     Then the game panel shows the best score
 
   @GM-16 @mobile
@@ -114,7 +114,7 @@ Feature: Spice Run (Dune)
     And I tap the game button "Restart"
     Then the game runs on "hard"
     When I wait for the run to end
-    And I tap the game button "← Book"
+    And I tap the game button "← Back"
     Then the game panel shows the best score on "Hard"
     When I tap Play
     Then the start screen says "Difficulty: Hard"
@@ -480,7 +480,7 @@ Feature: Spice Run (Dune)
     Then the run is under way in level 4
     When I wait for the run to end
     Then the game over screen says the best score is not saved
-    When I tap the game button "← Book"
+    When I tap the game button "← Back"
     Then the game panel shows no best score
 
   @GM-66
@@ -746,7 +746,7 @@ Feature: Spice Run (Dune)
     And a near miss is noticeable by sound, buzz and the spray of sand, without being annoying, and it comes only when the worm really nearly had me
     And the game-over line (level, time, near misses) is easy to read
     And pause, going to the background and coming back work
-    And "Back to book" is always reachable
+    And "Back" is always reachable
     And it works offline after the first play
     And the sounds are clear on the phone speaker, balanced, and not annoying after a few runs
     And I can tell how close the worm is, and when it hears me, by sound alone

@@ -8,7 +8,7 @@ import {touch} from './sync.js';
 import {BOOKS,BYID,groups,visible,baseCount} from './data.js';
 import {badge,card,linkRow,stars,stateBtns} from './cards.js';
 import {refreshBookOv} from './overlay.js';
-import {anyBeta,betaOn,playtestOn,revealGame,setBeta,setPlaytest,syncGame} from './games.js';
+import {anyBeta,betaOn,gamesPage,playtestOn,revealGame,setBeta,setPlaytest,syncGame} from './games.js';
 export function decades(){const s=new Set();BOOKS.forEach(b=>b.entries.forEach(e=>s.add(Math.floor(e.year/10)*10)));return [...s].sort((a,b)=>b-a)}
 export function shellLibrary(){
   const app=$('#app');
@@ -114,7 +114,7 @@ export function renderAbout(){
     <p>Book pages can look up a cover, description and subjects on <a class="lk" href="https://openlibrary.org" target="_blank" rel="noopener noreferrer">Open Library</a>. This happens only when you open a book page, and sends just the title and author to Open Library. Results are cached in this browser.</p>
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="olToggle"${enrichOn()?' checked':''}> Look up covers and descriptions</label>
     ${anyBeta()?`<h2>Games (beta)</h2>
-    <p>A game still being tested. When switched on, its book shows a Play button on its page. This setting applies to this device only.</p>
+    <p>A game still being tested. When switched on, it shows on the Games tab and on its book's page. This setting applies to this device only.</p>
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="gamesToggle"${betaOn()?' checked':''}> Show games (beta)</label>`:''}
     <h2>Playtest tools</h2>
     <p>Extra settings in the games for testing them, such as starting Spice Run at a later level. They show in a game's Settings; runs that use them do not save a best score. This setting applies to this device only.</p>
@@ -141,6 +141,7 @@ export function renderAll(){
   document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.tab===ui.tab));
   if(ui.tab==='library'){if(!$('#results'))shellLibrary();renderResults()}
   else if(ui.tab==='lists')renderLists();
+  else if(ui.tab==='games')$('#app').innerHTML=gamesPage(id=>BYID.get(id));
   else if(ui.tab==='book')renderBookPage();
   else renderAbout();
 }
@@ -148,7 +149,7 @@ export function route(){
   const h=(location.hash||'#library').slice(1);
   const pm=h.match(/^play\/(.+)$/);
   const bm=h.match(/^book\/(.+)$/)||pm;
-  const t=bm?'book':(['library','lists','about'].includes(h)?h:'library');
+  const t=bm?'book':(['library','lists','games','about'].includes(h)?h:'library');
   const page=bm?decodeURIComponent(bm[1]):null;
   if(t!==ui.tab||page!==ui.page||!$('#app').children.length){ui.tab=t;ui.page=page;$('#app').innerHTML='';if(t==='book')window.scrollTo(0,0)}
   renderAll();
