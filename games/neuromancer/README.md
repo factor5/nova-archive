@@ -285,9 +285,17 @@ Sound effects only, made in code on the engine's audio service. The click comes 
 | Out of time | Long falling tone | Long buzz |
 
 ### 9.1 A sound and a vibration for each theme (idea 145)
-**Status: decided in a Q&A with the author on 2026-12-28; not built yet. Until a theme has its own set, it plays the table above.** The author asked for "sound effects and vibration that are related with each theme and are clearly distinguishable, seriously sounding, compelling, dramatic, fearsome", and took the agent's recommendation on every question. The voices below are proposals in words: the author judges the real sounds on the phone.
+**Status: decided in a Q&A with the author on 2026-12-28; not built yet. Until a theme has its own set, it plays the table above.** The author asked for "sound effects and vibration that are related with each theme and are clearly distinguishable, seriously sounding, compelling, dramatic, fearsome", and took the agent's recommendation on every question. The voices below are proposals in words: the author judges the real sounds on the phone. Network, Foundry and Biomech are approved as samples (2026-12-29).
 
-**How they are made:** in code, as in every game (`../README.md` 4.6), but much deeper than today: layered sounds with weight, ringing metal, distortion and the echo of each theme's space. No sound files. If a theme still sounds artificial to the author, recordings with a free licence for what code cannot do are put to the author again.
+**How they are made:** in code, as in every game (`../README.md` 4.6), but with more weight than today: ringing metal, distortion and the echo of each theme's space. No sound files. If a theme still sounds artificial to the author, recordings with a free licence for what code cannot do are put to the author again.
+
+**One idea per moment** (the author, 2026-12-29, after the first samples: "the effects became too cluttered"). It holds for all ten themes:
+- A sound is one body in the theme's material, with at most one deep push under it. No chatter, debris or repeated clicks.
+- Frequent sounds are nearly dry. Only the big moments get the room's echo, and that is smooth and short.
+- Several tiles that join at once make one sound, the fullest of them.
+- Vibration is as simple: nothing while the light runs, and a few clear beats elsewhere.
+
+The first samples put about 14 small sounds and a long echo into one turn. The simpler ones were "much better", for all three themes.
 
 **The voice of each theme:** one material and one space, so the theme can be named with closed eyes.
 
@@ -308,7 +316,7 @@ Sound effects only, made in code on the engine's audio service. The click comes 
 
 | Moment | Sound |
 |---|---|
-| Tile turns | Follows the movement (11.3): release, turning, then a heavy lock as it lands. This replaces the click at the tap. Small differences each time, and shorter and quieter than the big moments, as it is heard hundreds of times in a run |
+| Tile turns | A soft click as it is released, silence while it turns, then a deep thunk as it lands (chosen on 2026-12-29 over a whirr between the two, and over the thunk alone). This replaces the click at the tap. Small differences each time, and shorter and quieter than the big moments, as it is heard hundreds of times in a run |
 | Tile joins the line (new) | Fuller and heavier with every tile joined, like something powering up; not a scale, which sounds playful |
 | Line goes live, the light runs to the core (new: the run) | Builds up to the crack |
 | Grid cracked | The release of that build-up |
@@ -324,7 +332,7 @@ Sound effects only, made in code on the engine's audio service. The click comes 
 - **Dangers keep the same gesture in every theme,** in the theme's own material: arming is always a rising growl, the heartbeat always a double beat, a refusal always a short dead knock. The player learns the warnings once.
 - **Background sound only in danger:** a low, threatening sound while black ICE is arming and in the last 10 seconds. Otherwise silence between the moments, which makes them hit harder.
 - **For the phone's own speaker first,** with extra depth on headphones. No volume setting.
-- **Reduced motion:** a turn has only its heavy lock sound, as the tile turns at once. All other sounds and vibrations stay.
+- **Reduced motion:** a turn has only its thunk, as the tile turns at once. All other sounds and vibrations stay.
 
 **Vibration.** A web page can only switch the motor on and off, not set its strength, and iPhones do nothing, so themes differ by rhythm: Foundry one solid thud, Plague a nervous flutter, Biomech a slow double throb. Each theme has its own rhythms on the big moments, plus a tiny tick when a tile locks in, which goes if it tires the author's hand. The heartbeat's vibration gets faster and heavier with its sound.
 
@@ -334,7 +342,7 @@ Sound effects only, made in code on the engine's audio service. The click comes 
 
 **Order of the work**
 1. These decisions.
-2. A throwaway sample page for the phone, with a button for every moment and vibration included, for Network, Foundry and Biomech; then the author's verdict. Never merged.
+2. A throwaway sample page for the phone, with a button for every moment and vibration included, for Network, Foundry and Biomech; then the author's verdict. Never merged. Done: approved on 2026-12-29 after two rounds, on the branch `prototype/icebreaker-sound`, `games/neuromancer/tests/sound-prototype/` (`simple.js` holds the approved sounds, `NOTES.md` what was learned).
 3. The same for the other seven themes; then the author's verdict.
 4. Pull request 1: the engine's hook.
 5. Pull request 2: the shared sound base and Network, Foundry and Biomech. The others keep today's sounds meanwhile.
