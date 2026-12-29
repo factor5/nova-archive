@@ -217,7 +217,7 @@ Each game is a folder `games/<slug>/`:
 | Long Tour | *The Forever War* | released | [`forever-war/`](forever-war/README.md) |
 | Icebreaker | *Neuromancer* | released | [`neuromancer/`](neuromancer/README.md) |
 | The Weight of the Living | *Doomsday Book* | beta (playtest round 1 built; the author plays it next) | [`doomsday-book/`](doomsday-book/README.md) |
-| Deadly Zone | *Deathworld* | beta (a new design, built in steps; step 2, the map and the town, is built and the author looks at it next) | [`deathworld/`](deathworld/README.md) |
+| Deadly Zone | *Deathworld* | beta (a new design, built in steps; step 3, Grazers and Hunters, is built and the author watches them next) | [`deathworld/`](deathworld/README.md) |
 
 ## 7. Data and sync
 - **Best score per game and difficulty, and each game's settings, in local storage only** (4.8). Nothing written to `users/<uid>`; the Firestore document and the data-integrity checks are unchanged.

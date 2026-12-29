@@ -7,7 +7,7 @@ This folder is the game's self-contained package. General rules and the process 
 | Book | *Deathworld*, Harry Harrison (`deathworld--harry-harrison`; Hugo finalist 1961) |
 | Game | Deadly Zone (the author's title): reverse tower defence. You protect a town by steering wild creatures |
 | Slug | `deathworld` |
-| Status | `beta`: build step 2 of 8, the map and the town (section 10); the author looks at it next |
+| Status | `beta`: build step 3 of 8, Grazers and Hunters on the map (section 10); the author watches them next |
 | Renderer | Phaser 4 (`"renderer": "phaser"`) |
 
 This design was agreed with the author in a Q&A on 2026-12-29, starting from the author's design file on reverse tower defence. The author: "This is a new approach and game design that might be different from the old one." It takes no rules from the first version, a wave defence game, which is kept as it was, with its spec and playtest log, on the branch `archive/deadly-zone-first-version`.
@@ -86,6 +86,15 @@ A creature reacts only to what it can see, hear or smell, never to who caused it
 - **Guardian against Hunter:** a Guardian beats one Hunter but is hurt, and a hurt Guardian loses the next fight. It needs one quiet wave to recover.
 - **Creepers,** the spreading plants in the first design, wait until the four animals work.
 
+**Grazers and Hunters as built** (`sim/creatures.js`, 2026-12-29; what the table leaves open is the agent's choice, for the author to confirm or change after watching):
+
+- **A herd** goes to the nearest meadow that still has grass, wherever it is on the map, eats it empty, goes to the next, and leaves by the nearest way out when all are empty or its patience ends.
+- **A frightened herd** runs where the next stretch of path takes it farthest from the Hunters it sees, into a gate if that is the way. At a gate it stays until it is safer to come back. It never runs into a dead end. It fears every Hunter, also one that has eaten.
+- **A Hunter** follows the nearest herd it can see. When it loses sight of it, it first goes to where it last saw it, and only then on to the nearest gate. It turns back from the town, and from a gate, if it sees prey.
+- **A catch** takes one Grazer out of the herd. The Hunter eats it on the spot and leaves by the nearest way out.
+- **At a gate** a Hunter attacks until its patience ends, then leaves. It does no damage yet: gates and people come with the waves (step 4).
+- **Until there are waves,** Start brings in a fixed group: two herds and three Hunters, one after another (`tuning.js`, `GROUP`). When they have all left, the map stays empty; Restart brings them again.
+
 ## 5. Tools
 
 | Tool | What you have | How it works |
@@ -130,7 +139,8 @@ It chooses its goal in a fixed order:
 
 A Hunter differs in one step: with no prey to follow, its need becomes the town.
 
-- **All species share the same states:** travelling, drawn to something, fleeing, fighting, attacking the town, leaving.
+- **All species share the same states:** travelling, drawn to something, eating, fleeing, fighting, attacking the town, leaving. (Eating was added by the agent in step 3.)
+- **Moods so far:** calm and alarmed. A Hunter alarms Grazers. Prey in sight, and a gate it attacks, alarm a Hunter (the agent's choice, step 3). Enraged comes with the Guardians.
 - **A creature chooses again** only at a junction or when something important happens, so it does not jitter between two lures.
 - **The same map, waves and actions always give the same result.** Nothing is random once a wave starts.
 
@@ -146,7 +156,10 @@ A Hunter differs in one step: with no prey to follow, its need becomes the town.
 
 - The whole map is always on the screen, with nothing to scroll.
 - Paths are the brightest lines on the map and stay clear of trees and rocks. Orange arrows mark the ways in, pale blue arrows the ways out, and both gates glow. A dead end stops in a round clearing closed off by rocks.
-- **The key** names the terrain, the ways in and out, the gates and the dead ends, with pictures cut from the map itself. It is below the map, or beside it on a wide screen. It uses the room that the tools will need from step 4 on.
+- **The key** names the creatures, the goal's line, the two moods, the terrain, the ways in and out, the gates and the dead ends, with pictures cut from the map itself. It is below the map, or beside it on a wide screen. It uses the room that the tools will need from step 4 on.
+- **Mood** is the colour of the ring round a herd or a Hunter: pale blue is calm, red is alarmed (step 3; the agent's choice, like the next two points).
+- **The goal** is a thin line in the same colour. It follows the paths the creature will take and ends in a dot at the goal. For a herd that runs, that is the next place where it chooses again.
+- **A meadow** turns brown as it is eaten. A Hunter that eats has its catch in front of it.
 - **On a phone on its side** the map lies a quarter turn round, with north to the left, so it stays large. When the preview names directions (step 4), its words must fit both ways of holding the phone.
 - The frame's dark leaves come from the first version and stay until the final looks (step 8).
 
@@ -178,7 +191,7 @@ This is the order for the full game. Until Guardians and Burrowers are built, al
 
 1. Copy the old game to its own branch, kept as it is. Done 2026-12-29.
 2. The hand-made map and the town. Built 2026-12-29.
-3. Grazers and Hunters, with mood and goal visible.
+3. Grazers and Hunters, with mood and goal visible. Built 2026-12-29.
 4. Light, siren and simple waves. **Checkpoint: is steering creatures fun?** If not, the rules change before anything is added.
 5. Barricade, trap and closing dead ends.
 6. Guardians, then Burrowers.
@@ -198,11 +211,14 @@ Ideas put off for later are in [`POSTPONED.md`](POSTPONED.md), each with its ret
 | Part | What |
 |---|---|
 | `sim/map.js` | The map as plain data, and the line each path follows. No drawing (`../README.md` 4.0) |
+| `sim/ways.js` | Places, distances and shortest routes along the paths |
+| `sim/creatures.js` | What the creatures want and do, in fixed steps of 1/60 second |
 | `scenes/paint.js` | Paints the map into a canvas, once for each size of the screen |
-| `scenes/map.js` | The Phaser scene: places that picture, upright or a quarter turn round |
+| `scenes/map.js` | The Phaser scene: places that picture and the creatures on it, upright or a quarter turn round |
+| `scenes/creatures.js` | Paints and moves the creatures, their rings and lines, and the eaten meadows |
 | `scenes/text.js` | The key's words, and where on the map each picture is cut |
-| `game.js` | The glue: the scene, the HTML layer with the key, the engine contract |
-| `tuning.js` | Colours and the paths' width |
+| `game.js` | The glue: the creatures' time, the scene, the HTML layer with the key, the engine contract |
+| `tuning.js` | Colours, sizes, how the creatures behave and the group that comes in |
 | `frame.css` | Frame, panels and the key's layout |
 
 There are no sounds of its own yet, and no score: a run has no end until there are waves (step 4). A best score saved by the first version on a device still shows on the book page; step 4 decides what happens to it, when the new score arrives.
@@ -210,15 +226,17 @@ There are no sounds of its own yet, and no score: a run has no end until there a
 ## 13. Tests
 
 - **The map** (Node, `tests/sim/map.test.js`): the rules of section 3, such as a route to the town and a route past it from every way in, no single closed path that keeps the town safe, crossings of the river only at fords, and no path through rock.
-- **Browser** (`tests/deathworld.feature`): GM-168 (`@smoke`) the map and its key reach the screen, also after a restart (a run cannot end yet, so no scenario ends one until step 4); GM-169 the phone turned on its side and back.
+- **The creatures** (Node, `tests/sim/creatures.test.js`, with numbers of its own, so tuning never breaks it): herds eat and leave, take fright and calm down; Hunters chase, catch one and leave, lose prey in a forest, and go for a gate without prey; everything leaves in the end; nothing jitters; the same group always plays out the same.
+- **Browser** (`tests/deathworld.feature`): GM-168 (`@smoke`) the map and its key reach the screen, also after a restart (a run cannot end yet, so no scenario ends one until step 4); GM-169 the phone turned on its side and back; GM-170 the creatures come in, a frightened herd runs, and they are drawn where the simulation has them, also on the phone's side.
 - Looks and colours have no tests. The author judges them.
 
 ## 14. Playtest log
 
 | Round | Feedback | Change | PR |
 |---|---|---|---|
+| Step 2, the map and the town (2026-12-29) | "Okay, it looks good. Probably later I'll request some design changes, but for now it looks promising." | None asked for yet; on to step 3 | #302 |
 
-**To check at step 2, on the phone:** is the map readable? Are the paths, the ways in and out and the two gates clear? Are the dead ends recognisable? Does the map on its side work?
+**To check at step 3, on the phone:** can you tell what each creature wants, and why it turns? Are calm and alarmed easy to tell apart? Do the lines help, or are they too many? Is anything too fast to follow?
 
 ## 15. Book and text
 
@@ -232,4 +250,4 @@ Plot moments, approved by the author on 2026-12-25 for the first version, in our
 | 4 | The city destroys what it believes commands the attacks, and they get worse. |
 | 5 | He learns the truth: all life there unites against whatever kills without need, as it would against a natural disaster. |
 
-The words on the start screen (`game.json`) are drafts by the agent, for the author to correct. They say that this is only the map; each build step updates them.
+The words on the start screen (`game.json`) are drafts by the agent, for the author to correct. They say that so far you only watch; each build step updates them.

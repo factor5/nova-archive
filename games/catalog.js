@@ -5,7 +5,7 @@ export default [
   "bookId": "deathworld--harry-harrison",
   "title": "Deadly Zone",
   "genre": "Reverse tower defence",
-  "blurb": "Protect a town by steering wild creatures, not by shooting them. An early look at a new game: so far, the map and its town.",
+  "blurb": "Protect a town by steering wild creatures, not by shooting them. An early look at a new game: so far you watch the Grazers and the Hunters.",
   "status": "beta",
   "renderer": "phaser",
   "scoreLabel": "People",
@@ -13,9 +13,10 @@ export default [
   "frame": true,
   "intro": "The town has no guns. Out there every creature wants something, and none of them knows what a wall is for.",
   "help": [
-   "This is the first piece of a new game: the map. Nothing moves on it yet.",
-   "Creatures will come in at the orange arrows and follow the paths. Some routes lead to the town's two gates, others run past it to the pale arrows.",
-   "They cross the river only at the fords, and a dead end leads nowhere."
+   "This is an early piece of a new game. You can only watch for now; steering comes next.",
+   "Grazers want meadows and run from Hunters. Hunters want Grazers and, with none in sight, go for the town.",
+   "The ring shows a creature's mood: pale blue is calm, red is alarmed. The thin line shows where it is heading.",
+   "When they have all left, Restart brings them in again."
   ]
  },
  {
