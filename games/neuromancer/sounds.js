@@ -1,62 +1,107 @@
-/* Icebreaker sounds and vibration, made in code with the engine's audio service (games/engine/audio.js), driven by the
-   simulation's events (sim/index.js).
-   One-shots: tile turn, a refused tap or hold, the line going live, a cracked grid, the icebreaker, creeping ICE locking a tile,
-   the heartbeat in the last seconds, burned by black ICE, out of time. No continuous layers. Levels: S in tuning.js.
-   Phone speakers play little below about 150 Hz, so the low sounds carry their weight in the harmonics above that. */
-import {S} from './tuning.js';
+/* Icebreaker: which sound and vibration belongs to which moment (README 9). A theme with a voice of its own (sounds/index.js) plays it
+   through sounds/player.js; the others keep today's sounds (sounds/today.js). sounds() returns
+     events(list)   a frame's events from the simulation (sim/index.js), in order
+     frame(now)     what goes on, every frame, also while paused (game.js, goingOn), for the sounds that last or grow
+     work()         makes the sounds ahead of time, a little every frame
+     shared         the engine's shared sounds in this voice (games/engine/README.md), if it has one
+     destroy()
+   One idea per moment: what happens at once makes one sound, and a small vibration never breaks off a big one. */
+import {SOUND} from './tuning.js';
+import {VOICES} from './sounds/index.js';
+import {stepsOf} from './sounds/kit.js';
+import {createPlayer} from './sounds/player.js';
+import {todaysSounds} from './sounds/today.js';
 
-/* The sound each event makes; the end's depends on what ended the run. The other events are silent. */
-const FOR={turned:'turn',refused:'deny',wentLive:'live',cracked:'crack',broke:'brk',crept:'creep',heartbeat:'beat'};
-const END={black:'burn',time:'poison'};
+/* theme: its value in game.json's setting; still: reduced motion; arming: how long black ICE takes to arm (s). */
+export function sounds(audio, {theme, still, arming}) {
+  if (VOICES[theme]) return voicedSounds(audio, VOICES[theme], still, arming);
+  return {...todaysSounds(audio), frame() {}, work() {}, shared: undefined, destroy() {}};
+}
 
-export function sounds(a){
-  if(!a)return {events(){}};
-  const one={
-    turn(){a.play('turn',()=>{a.tone({type:'square',f:1800,f1:1200,dur:0.03,gain:S.turn,lp:4000})})},
-    deny(){a.play('deny',()=>{a.tone({type:'square',f:220,dur:0.08,gain:S.deny,lp:1500})})},
-    live(){   // rising chord
-      a.play('live',()=>{[523,659,784,1047].forEach((f,i)=>a.tone({type:'triangle',f,dur:0.35-i*0.04,gain:S.live,at:i*0.05}))});
+const SMALL = {lock: 1, join: 2};   // the small vibrations, and which goes first; every other one goes before them
+const mix = ([a, b], u) => a + (b - a) * u;
+
+function voicedSounds(audio, voice, still, arming) {
+  const player = createPlayer(audio, voice, arming), play = player.play;
+  const vary = () => 1 + (Math.random() * 2 - 1) * SOUND.vary;
+  const lasting = {};                      // the sounds that last, while they do: strain, run, arm, bed
+  let landings = 0, joined = null;         // as of the last frame; joined null: a new grid, whose first tiles joined on their own
+  let nextBeat = null;                     // the clock's seconds left at the next heartbeat
+  let later = [];                          // what waits for a big moment to pass: {at, inPlay, fn}
+  let buzzing = {rank: 0, until: 0};
+  let ended = null;                        // what ended the run
+
+  const now = () => performance.now() / 1000;
+  function buzz(name, pattern = voice.buzz[name], as = name) {
+    const list = [pattern].flat().map(Math.round), rank = SMALL[name] || 3;
+    if (rank < buzzing.rank && now() < buzzing.until) return;
+    buzzing = {rank, until: now() + list.reduce((a, b) => a + b, 0) / 1000};
+    audio.vibrate(as, list);
+  }
+  const both = name => { play(name); buzz(name); };
+  const wait = (seconds, inPlay, fn) => later.push({at: now() + seconds, inPlay, fn});
+
+  /* A sound that lasts as long as `on`. It starts when sound is switched on in the middle of it, too. */
+  function last(name, on, begin, fade) {
+    if (on && !lasting[name]) lasting[name] = begin();
+    else if (!on && lasting[name]) { lasting[name].stop(fade); lasting[name] = null; }
+  }
+
+  const FOR = {
+    turned() { if (!still) play('release', {rate: vary()}); },   // with reduced motion a turn has only its thunk
+    refused() { play('deny'); },
+    broke() { both('brk'); },
+    crept() { both('creep'); },
+    cracked() { both('crack'); },
+    gridStarted() { joined = null; play('grid'); },
+    ended(e) {
+      ended = e.by; later = [];
+      if (e.by === 'black') { play('burn', {cut: true}); buzz('burn'); } else both('dead');
     },
-    crack(){   // data burst: a quick run of bright blips over a noise sweep
-      a.play('crack',()=>{
-        a.noise({filter:'bandpass',f:1500,f1:6000,q:1.5,dur:0.3,gain:S.crack*0.6});
-        for(let i=0;i<6;i++)a.tone({type:'square',f:900+i*260,dur:0.04,gain:S.crack*0.5,at:i*0.04,lp:5000});
-      });
-      a.vibrate('crack',40);
-    },
-    brk(){   // crunching sweep
-      a.play('break',()=>{
-        a.noise({filter:'bandpass',f:400,f1:3200,q:2,dur:0.35,gain:S.brk});
-        a.tone({type:'sawtooth',f:300,f1:1200,dur:0.3,gain:S.brk*0.4,lp:2000});
-      });
-    },
-    creep(){a.play('creep',()=>{a.tone({type:'sawtooth',f:180,f1:150,dur:0.12,gain:S.creep,lp:900})})},
-    beat(){   // heartbeat: two soft thumps
-      a.play('beat',()=>{
-        a.tone({type:'sawtooth',f:110,f1:70,dur:0.12,gain:S.beat,lp:500});
-        a.tone({type:'sawtooth',f:100,f1:65,dur:0.12,gain:S.beat*0.7,lp:450,at:0.18});
-      });
-      a.vibrate('beat',25);
-    },
-    burn(){   // static crash
-      a.play('burn',()=>{
-        a.noise({filter:'highpass',f:800,dur:0.9,gain:S.burn});
-        a.tone({type:'sawtooth',f:160,f1:40,dur:0.9,gain:S.burn*0.6,lp:1600,lp1:200});
-      });
-      a.vibrate('burn',[300,80,300]);
-    },
-    poison(){   // long falling tone
-      a.play('poison',()=>{
-        a.tone({type:'sine',f:660,f1:110,dur:1.8,gain:S.poison});
-        a.tone({type:'triangle',f:330,f1:55,dur:1.8,gain:S.poison*0.4,lp:900});
-      });
-      a.vibrate('poison',[500]);
-    }
   };
+
   return {
-    /* a frame's events, in order */
-    events(list){
-      for(const e of list){const name=e.type==='ended'?END[e.by]:FOR[e.type];if(name)one[name]()}
-    }
+    events(list) { for (const e of list) FOR[e.type]?.(e); },
+
+    frame({playing, landings: landed, joined: line, whole, held, arming: arms, toCrack, low}) {
+      if (landed !== landings) { play('lock', {rate: vary()}); buzz('lock'); }
+      landings = landed;
+      if (joined !== null && line > joined) {   // fuller and heavier with every tile: the nearest step, brought to its own loudness
+        const u = Math.min(1, line / whole), top = stepsOf('join') - 1, n = Math.round(u * top);
+        play('join', {n, gain: mix(SOUND.loud.join, u) / mix(SOUND.loud.join, n / top)}); buzz('join');
+      }
+      joined = line;
+
+      last('strain', held, () => play('strain'), .05);
+      last('run', toCrack !== null, () => {   // it builds up from here to just before the crack
+        const d = Math.max(.1, toCrack - SOUND.breath), off = SOUND.runs.map(r => Math.abs(Math.log(r / d))), n = off.indexOf(Math.min(...off));
+        return play('run', {n, rate: SOUND.runs[n] / d});
+      }, .03);
+      if (arms && !lasting.arm) { const p = [voice.buzz.arm].flat(), k = arming * 1000 / p.reduce((a, b) => a + b, 0); buzz('arm', p.map(ms => ms * k)); }
+      last('arm', arms, () => play('arm') || {stop() {}}, .2);
+      last('bed', playing && (arms || !!low), () => play('bed', {loop: true, gain: low ? SOUND.bedLow : 1}), SOUND.bedFade);
+
+      if (!low) nextBeat = null;
+      else if (nextBeat === null || low.left <= nextBeat) {
+        const u = 1 - low.left / low.from;
+        nextBeat = low.left - mix(SOUND.beatEvery, u);
+        play('beat', {n: Math.round(u * (stepsOf('beat') - 1))}); buzz('beat', voice.buzz.beat(u));
+      }
+
+      const due = later.filter(l => now() >= l.at && (playing || !l.inPlay));
+      later = later.filter(l => !due.includes(l));
+      for (const l of due) l.fn();
+    },
+
+    work: player.work,
+    shared: {
+      click() { play('click'); },
+      start() { both('start'); },
+      pause() { play('pause')?.stop(.05, SOUND.pauseCut); },
+      resume() { play('resume'); },
+      best() { wait(SOUND.bestAfter, true, () => both('best')); },   // it comes with the crack, which has to sound first
+      newBest() { wait(SOUND.newBestAfter[ended], false, () => { play('newbest'); buzz('best', voice.buzz.best, 'newbest'); }); },
+    },
+    destroy() { later = []; player.destroy(); },
   };
 }

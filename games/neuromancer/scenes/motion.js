@@ -3,7 +3,7 @@
    The rules turn a tile at once; the drawing owes it a lift, its quarter turns and a drop. Quick taps add to what is owed, and the
    tile stays up until it has paid them all. The glue (game.js) feeds it the simulation's events and the seconds that pass in play, so it
    stops on a pause, and asks it two things the drawing decides: whether the light has reached the core (`arrived`), and whether black
-   ICE's strike has been seen (`struckOut`). It never changes the simulation's state.
+   ICE's strike has been seen (`struckOut`). The sounds follow it too (`landings`, `joined`, `toCore`). It never changes the simulation's state.
    With reduced motion (still) tiles, couplings and light are where they belong at once. */
 import {DIRS, rotN} from '../sim/grid.js';
 import {LOOK} from '../tuning.js';
@@ -30,6 +30,7 @@ export function createMotion(turn, still) {
     light: new Map(),
     core: 0,       // how far the core has lit up, 0..1
     stirred: 0,    // goes up whenever a part leaves or takes its place, so what rests is drawn again only then
+    landings: 0,   // goes up whenever a tile comes to rest after its turns
     get now() { return now; },
     get settled() { return m.tiles.every(t => !t.busy && !t.owed); },
     get arrived() { return m.core >= 1; },
@@ -40,7 +41,22 @@ export function createMotion(turn, still) {
     get sinceStrike() { return struckAt > LONG_AGO ? now - struckAt : null; },   // null until black ICE strikes
     pointing: cell => rotN(CANON[m.tiles[cell].kind], m.tiles[cell].rot),        // the sides the drawn tile opens to
     start, event, advance,
-    /* The moments since the last call, for sparks and sounds: {type: landed | joined | crept | broke | cracked | struck, cell or link}. */
+    /* How many tiles the live line joins by now: a tile in the air, and all that hangs on it, has not joined yet. */
+    get joined() {
+      const cut = new Set();
+      for (const [i, o] of m.light) if (away(i) || cut.has(o.parent)) cut.add(i);   // the cells before come first
+      return m.light.size - cut.size;
+    },
+    /* On a finished line, the seconds until the core is lit; null while a tile on the way there is in the air. */
+    get toCore() {
+      let left = 0;
+      for (let i = m.links.at(-1).a; i >= 0; i = m.light.get(i).parent) {
+        if (!m.light.has(i) || away(i)) return null;
+        left += 1 - m.light.get(i).p;
+      }
+      return left / LOOK.lightSpeed + (1 - m.core) * LOOK.coreSeconds;
+    },
+    /* The moments since the last call, for the sparks: {type: landed | joined | crept | broke | cracked | struck, cell or link}. */
     takeMoments() { const out = moments; moments = []; return out; },
   };
   let startedAt = 0, crackedAt = LONG_AGO, armedAt = LONG_AGO, struckAt = LONG_AGO, doomed = false;
@@ -88,7 +104,7 @@ export function createMotion(turn, still) {
   }
 
   function turnTile(t, cell, dt) {
-    if (still) { t.rot += t.owed; t.owed = 0; m.stirred++; return; }
+    if (still) { t.rot += t.owed; t.owed = 0; m.stirred++; m.landings++; return; }
     if (!t.busy) { t.busy = true; m.stirred++; }
     for (let left = dt; left > 1e-6 && t.busy;) {
       if (t.owed && t.lift < 1) { const u = Math.min(left, (1 - t.lift) * turn.up); t.lift = Math.min(1, t.lift + u / turn.up + 1e-6); left -= u; }
@@ -97,7 +113,7 @@ export function createMotion(turn, still) {
         if (t.part > .9999) { t.part = 0; t.rot++; t.owed--; }
       } else {
         const u = Math.min(left, t.lift * turn.down); t.lift -= u / turn.down; left -= u;
-        if (t.lift < 1e-4) { t.lift = 0; t.busy = false; m.stirred++; moments.push({type: 'landed', cell}); }
+        if (t.lift < 1e-4) { t.lift = 0; t.busy = false; m.stirred++; m.landings++; moments.push({type: 'landed', cell}); }
       }
     }
   }

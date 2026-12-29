@@ -16,7 +16,25 @@ export const LOOK={
 /* Preparing a theme's pictures (scenes/studio.js): milliseconds of work a frame. */
 export const PREPARE={start:22,waiting:40,card:8};
 
-/* Sound levels (gain 0..1, before the engine's limiter). First guesses, to be balanced in the author's playtest. */
+/* The themes' own sounds (README 9.2). First guesses beyond what the author approved as samples. */
+export const SOUND={
+  // how loud each sound is on a phone's speaker, the same in every theme: the turn stays small, the big moments hit; [first step, last]
+  loud:{release:.05,lock:.11,join:[.1,.2],run:.2,crack:.36,grid:.17,strain:.13,brk:.3,creep:.1,arm:.22,deny:.09,beat:[.13,.198],bed:.035,
+    burn:.42,dead:.26,click:.06,start:.24,pause:.1,resume:.1,best:.2,newbest:.28},
+  // how much of it the theme's space sends back, 0 to 1 (1 where nothing is said): only the big moments
+  echo:{release:0,lock:.12,join:.3,deny:0,creep:.25,strain:.1,click:0,pause:.3,resume:.3,beat:.15,bed:0,run:.3},
+  steps:{release:3,lock:5,creep:2,deny:2,join:6,beat:10},        // how many of each are made: small differences, or steps that grow
+  runs:[.5,.62,.78,.97,1.2,1.5,1.9,2.4,3],                       // the light's run is made in these lengths (s); the nearest is stretched to fit
+  vary:.045,                                                     // a turn's pitch differs by up to this share each time
+  breath:.07,                                                    // silence between the light's run and the crack
+  beatEvery:[1.05,.45],                                          // seconds between heartbeats, at the start of the last seconds and at their end
+  bedFade:.4,bedLow:1.2,                                         // the low threat comes and goes over this long (s), and is this much louder in the last seconds
+  pauseCut:.3,                                                   // the pause sound is over before the engine stops the audio (350 ms)
+  bestAfter:1.2,                                                 // passing the best score waits for the crack that did it (s)
+  newBestAfter:{black:.3,time:4.8}                               // a new best waits until the end has sounded (s)
+};
+
+/* Today's sounds, for the themes without their own yet (sounds/today.js): gain 0..1, before the engine's limiter. */
 export const S={
   turn:0.08, deny:0.06, live:0.13, crack:0.18, brk:0.20, creep:0.10, beat:0.28, burn:0.40, poison:0.34
 };

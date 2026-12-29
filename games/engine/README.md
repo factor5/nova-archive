@@ -122,6 +122,7 @@ Sound effects are made in code with the Web Audio API; there are no sound files.
 | `audio.layer({source, filter, freq, q, pitch, rate, depth})` | A continuous sound (`source`: `noise` or an oscillator type), silent at first. Returns `{set({gain, freq, q, pitch, pan, rate, depth}), stop()}`; `set()` glides, so call it every update. `rate`/`depth` pulse the volume |
 | `audio.vibrate(name, pattern)` | Vibrate (ms, or `[on, off, on, …]`) if the player has vibration on and the device can |
 | `audio.sound`, `audio.vibration`, `audio.canVibrate` | Current settings and device support |
+| `audio.ctx` | The `AudioContext`, or `null` where there is none, for a game that works out its own samples (Icebreaker, `../neuromancer/README.md` 9.2). Start its sounds inside `audio.play(name, fn)`, so mute and the test log hold; connected to `ctx.destination` they bypass the engine's limiter, so bring one |
 
 The engine handles the rest: starting audio on the first tap (browsers require one), the sound button in the top bar and the **M** key, sound and vibration in the Settings panel (vibration only where the device can vibrate), suspending audio while paused, in the background and when muted, a limiter on the output, and the shared sounds (below).
 
