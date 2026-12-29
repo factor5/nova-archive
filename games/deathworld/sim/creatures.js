@@ -15,7 +15,8 @@ const inside = (p, o) => ((p.x - o.x) / o.rx) ** 2 + ((p.y - o.y) / o.ry) ** 2 <
    Every creature has a record of what it did: {id, species, count, from, caught, hurt: {gate: damage}, broke: [gates], took, end}.
    group: [{species: 'grazers' | 'hunter', from: a way in, at: seconds, count: heads in a herd}].
    A creature's state is one of: travelling, drawn, eating, fleeing, attacking, leaving; its goal's kind: meadow, light, exit,
-   prey, trail (where prey was last seen), gate, away. */
+   prey, trail (where prey was last seen), gate, away. `sign` is why it last changed its mind and when, {why: 'patience' | 'prey' |
+   'siren', t}, or null. */
 export function creatures(map, group, tune) {
   const ways = waysOf(map);
   const places = kind => Object.keys(map.nodes).filter(id => map.nodes[id].kind === kind).map(ways.ofNode);
@@ -40,7 +41,7 @@ export function creatures(map, group, tune) {
     const start = ways.ofNode(from), c = {
       id, species, count, ...start, ...ways.point(start), mood: 'calm', state: 'travelling', goal: null, legs: [],
       patience: tune[species].patience, upset: 0, startled: 0,   // seconds left of each; startled: by the siren
-      record: world.records[id], fear: [],   // fear: what it runs from, as last seen or heard
+      record: world.records[id], sign: null, fear: [],   // fear: what it runs from, as last seen or heard
       // a herd: the meadows it has smelled, the lights it has seen and the one it follows, the Hunters it sees; it has turned round on this path
       smelled: new Set(), lights: new Set(), lure: null, seen: [], turned: false,
       prey: null, trail: null, fed: false, busy: 0,   // a Hunter: its herd, where it last saw one, a catch made, seconds left to eat it
@@ -56,7 +57,11 @@ export function creatures(map, group, tune) {
     c.goal = {kind, place};
     c.legs = ways.route(c, place);
   }
-  function leave(c) { head(c, 'leaving', 'exit', closest(c, exits)); }
+  const show = (c, why) => { c.sign = {why, t: world.t}; };
+  function leave(c) {
+    if (c.patience <= 0 && !c.fed && c.state !== 'leaving') show(c, 'patience');
+    head(c, 'leaving', 'exit', closest(c, exits));
+  }
 
   function choose(c) {
     if (c.species === 'grazers') {
@@ -82,16 +87,16 @@ export function creatures(map, group, tune) {
   /* Run where the next stretch of path takes it farthest from what it fears, for a herd a gate included; never into a dead end, nor
      back to a way in unless it is still on that way in's own path. At a gate it stays if that is better than going back, and at
      any place where paths meet if there is a Hunter on every one of them. A Hunter that backs off from the siren never runs to a
-     gate, and stands still where every other way would take it nearer to the siren. */
+     gate; anywhere else it always runs, past the siren if every other way leads there. */
   function flee(c) {
     const node = ways.nodeAt(c), away = p => Math.min(...c.fear.map(f => dist(p, f)));
-    let best = null, most = c.species === 'hunter' || (node && map.nodes[node].kind) ? away(c) : -Infinity;
+    let best = null, most = c.species === 'grazers' && node && map.nodes[node].kind ? away(c) : -Infinity;
     for (const leg of ways.waysOn(c)) {
       const kind = map.nodes[leg.node].kind, forth = Math.sign(leg.to - leg.from);
       if (node && (kind === 'deadEnd' || kind === 'entry')) continue;
       if (kind === 'gate' && c.species === 'hunter') continue;
       const blocked = c.fear.some(f => f.path === leg.path && (f.s - leg.from) * forth > 0);
-      if (node && blocked) continue;
+      if (node && blocked && c.species === 'grazers') continue;
       const ahead = ways.point({path: leg.path, s: leg.from + forth * Math.min(tune.grazers.look, Math.abs(leg.to - leg.from))});
       const score = away(ahead) - (blocked ? 1e4 : 0);
       if (score > most) { most = score; best = leg; }
@@ -135,6 +140,7 @@ export function creatures(map, group, tune) {
       c.fear = [from, ...hunters().filter(h => c.seen.includes(h.id)).map(({x, y, path, s}) => ({x, y, path, s}))];   // the Hunters a herd sees still count
       c.mood = 'alarmed';
       c.prey = c.trail = null;
+      show(c, 'siren');
       choose(c);
     }
   }
@@ -160,8 +166,9 @@ export function creatures(map, group, tune) {
   /* What a Hunter sees: herds nearby that no forest hides. It stays on the one it follows for as long as it sees it. */
   function lookFor(c) {
     if (c.fed || c.patience <= 0 || c.startled > 0) { c.prey = c.trail = null; return false; }
-    const seen = herds().filter(h => !hidden(h) && dist(h, c) < tune.hunter.sight * (h === c.prey ? tune.keep : 1)), was = c.prey;
+    const seen = herds().filter(h => !hidden(h) && dist(h, c) < tune.hunter.sight * (h === c.prey ? tune.keep : 1)), was = c.prey, follows = was || c.trail;
     c.prey = seen.includes(was) ? was : closest(c, seen);
+    if (c.prey && !follows) show(c, 'prey');
     if (c.prey) { c.trail = {path: c.prey.path, s: c.prey.s}; c.upset = tune.hunter.calms; }
     if (c.state === 'attacking') c.upset = tune.hunter.calms;
     if (c.prey !== was) return true;

@@ -12,6 +12,7 @@ export const C = {
   in: [255, 138, 58], out: [186, 224, 255],
   bare: [150, 128, 78],
   lamp: [255, 224, 112], lampOff: [96, 92, 78], metal: [196, 192, 180], siren: [255, 104, 72],
+  sign: [255, 248, 226],
   hide: [226, 206, 170], hideDark: [128, 92, 62], horn: [70, 50, 38],
   pelt: [74, 58, 92], peltDark: [28, 20, 38], peltLit: [150, 128, 172],
 };
@@ -21,6 +22,9 @@ export const MOOD = {calm: [150, 246, 255], alarmed: [255, 62, 74]};
 export const PATH_WIDE = 10;
 /* The creatures' size: the ring round a herd or a Hunter, half its width. */
 export const RING = {grazers: 15, hunter: 13};
+/* What a creature shows of its patience and its reasons: how long a sign stands above it, and how long before its patience ends a
+   herd at a light grows restless, in seconds; a sign's width; how far from the lamp a herd stands. */
+export const SHOWN = {sign: 2, restless: 5, wide: 26, round: 17};
 /* The key: how many of the map's units each picture shows. */
 export const KEY_SPAN = 34;
 /* The tools on the map: half the width of a light or the siren. */

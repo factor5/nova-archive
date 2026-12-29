@@ -137,9 +137,9 @@ A creature with no other way waits, then turns back.
 - **A light** draws every calm herd that has seen it, before any meadow, and the nearest one wins. The herd stays there until the light goes out, something frightens it or its patience ends.
 - **Seen once is enough:** a herd on its way to a light keeps going when trees come between. It forgets a light that goes out or is moved.
 - **Reach** is a circle. A forest blocks light, also for a herd that stands in it; a rock blocks sound. The other way round nothing is blocked.
-- **The siren** works on everything it reaches at that moment. Grazers run from it for a few seconds, as from a Hunter. A Hunter forgets its prey and runs from it, then goes on; it never runs to a gate, and stands still if every other way leads nearer to the siren. One that has eaten, or is leaving, does not care.
+- **The siren** works on everything it reaches at that moment. Grazers run from it for a few seconds, as from a Hunter. A Hunter forgets its prey and runs from it, then goes on; it never runs to a gate, and runs past the siren if that is the only way (section 16). One that has eaten, or is leaving, does not care.
 - **Off the map:** a herd or a Hunter that runs from the siren out through a way out is gone.
-- **Near a gate the siren can do harm:** a herd runs into the gate if that is the way away from it, and a Hunter at the gate only stops attacking for a moment.
+- **Near a gate the siren can do harm:** a herd runs into the gate if that is the way away from it, and a Hunter at the gate comes back once it has calmed down.
 
 ## 6. State and behaviour
 
@@ -177,6 +177,9 @@ A Hunter differs in one step: with no prey to follow, its need becomes the town.
 - Paths are the brightest lines on the map and stay clear of trees and rocks. Orange arrows mark the ways in, pale blue arrows the ways out, and both gates glow. A dead end stops in a round clearing closed off by rocks.
 - **The key** names the creatures, the goal's line, the two moods, the terrain, the ways in and out, the gates and the dead ends, with pictures cut from the map itself. Since step 4 the button **Key** opens it over the map; a wave waits while it is open.
 - **Mood** is the colour of the ring round a herd or a Hunter: pale blue is calm, red is alarmed (step 3; the agent's choice, like the next two points).
+- **Patience** (section 16) is how much of that ring is left: it runs down like a clock from the top of the screen. A creature that is leaving has only a thin ring.
+- **Signs** (section 16) stand above a creature for two seconds when it changes its mind: a yawn, it is out of patience; an eye, it saw prey; an ear, it heard the siren. A Hunter that finds the same herd again shows no new eye.
+- **A herd at a light** stands round the lamp with its heads towards it, and grows restless in the last seconds of its patience.
 - **The goal** is a thin line in the same colour. It follows the paths the creature will take and ends in a dot at the goal. For a herd that runs, that is the next place where it chooses again.
 - **A meadow** turns brown as it is eaten. A Hunter that eats has its catch in front of it.
 - **On a phone on its side** the map lies a quarter turn round, with north to the left, so it stays large. The preview's words, North, West and East, stand at the ways in on the map, so they fit both ways of holding the phone.
@@ -259,7 +262,7 @@ There are no sounds of its own yet, the siren included (step 8).
 
 - **The map** (Node, `tests/sim/map.test.js`): the rules of section 3, such as a route to the town and a route past it from every way in, no single closed path that keeps the town safe, crossings of the river only at fords, and no path through rock.
 - **The creatures** (Node, `tests/sim/creatures.test.js`, with numbers of its own, so tuning never breaks it): herds eat and leave, take fright and calm down; Hunters chase, catch one and leave, lose prey in a forest, and go for a gate without prey; everything leaves in the end; nothing jitters; the same group always plays out the same.
-- **The tools, the gates and the waves** (Node, `tests/sim/run.test.js`, also with numbers of its own): the phases of a run, herds come to lights and leave them, what blocks light and sound, the siren's blasts, one move a wave, gates break and are mended by half, people are lost, meadows regrow, every wave ends, and the same actions always play out the same.
+- **The tools, the gates and the waves** (Node, `tests/sim/run.test.js`, also with numbers of its own): the phases of a run, herds come to lights and leave them, what blocks light and sound, the siren's blasts, a Hunter that lets go of a gate and runs past the siren, the reasons a creature shows, one move a wave, gates break and are mended by half, people are lost, meadows regrow, every wave ends, and the same actions always play out the same.
 - **Browser** (`tests/deathworld.feature`): GM-168 (`@smoke`) the map, the panel and the key reach the screen, also after a restart; GM-176 (`@smoke`) a light placed by tapping draws the herd and lets it go; GM-177 the siren's blasts and the one move; GM-180 moving a tool by dragging it; GM-178 a won run ends with its people as a new best score, whatever the first version had; GM-179 a lost run; GM-169 the phone turned on its side and back; GM-175 the creatures come in, a frightened herd runs, and they are drawn where the simulation has them, also on the phone's side.
 - Looks and colours have no tests. The author judges them.
 
@@ -289,7 +292,7 @@ The words on the start screen (`game.json`) are drafts by the agent, for the aut
 
 ## 16. Clear rules: decisions of 2026-12-29
 
-From a Q&A with the author after the second playtest. The author: "it is also not clear to me when a creature that currently attacks a gate stops doing that and moves away", and of the siren near the town: "the hunter just stops". Decided, not built yet; where this differs from sections 2, 5 and 7, this holds. Every number is a first guess.
+From a Q&A with the author after the second playtest. The author: "it is also not clear to me when a creature that currently attacks a gate stops doing that and moves away", and of the siren near the town: "the hunter just stops". Part 1 is built (the author approved its plan the same day, with the pictures of the signs and the thin ring), part 2 is not; where part 2 differs from sections 2, 5 and 7, this holds. Every number is a first guess.
 
 **Part 1, the creatures**
 

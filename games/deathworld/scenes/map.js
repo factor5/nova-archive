@@ -20,7 +20,7 @@ export function mapScene(Phaser, view) {
       this.texture = `dz${runs++}`;
       this.land = this.add.container(0, 0);   // the map and all on it, in the map's units; it lies on its side as one
       this.tools = drawTools(this, view.run, view.map, this.land, this.texture, view.showing);
-      this.creatures = drawCreatures(this, view.run.world, this.land, this.texture);
+      this.creatures = drawCreatures(this, view.run.world, view.map, this.land, this.texture);
       const layout = () => this.layout();
       this.scale.on('resize', layout);
       const wipe = () => { this.scale.off('resize', layout); this.creatures.destroy(); this.tools.destroy(); if (this.textures.exists(this.texture)) this.textures.remove(this.texture); };
