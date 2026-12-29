@@ -4,23 +4,19 @@ export default [
   "slug": "deathworld",
   "bookId": "deathworld--harry-harrison",
   "title": "Deadly Zone",
-  "genre": "Wave defence",
-  "blurb": "One city left on the deadliest planet ever settled. Four gates, never enough power, and wildlife that learns from everything you do to it.",
+  "genre": "Reverse tower defence",
+  "blurb": "Protect a town by steering wild creatures, not by shooting them. An early look at a new game: so far, the map and its town.",
   "status": "beta",
   "renderer": "phaser",
   "scoreLabel": "People",
   "background": "#060c0a",
   "frame": true,
-  "intro": "Your people have fought this planet for generations, and every year there are fewer of them. Tonight the walls are yours.",
+  "intro": "The town has no guns. Out there every creature wants something, and none of them knows what a wall is for.",
   "help": [
-   "Tap a gate, then give it an order. Kill shoots what comes to it. Guard never shoots, but its wall holds far better. Burn sets fire to everything close to the wall. Siren scares animals away.",
-   "A lit gate's guns shoot as far as its light falls, but light also draws swarms in. Lights need no power; Burn and Siren do.",
-   "Lit gates and your drone show moods: a red, beating glow has come to attack, a pale one has not. Tap the jungle to send the drone there.",
-   "If a wall breaks, your people fight in the streets. After a wave every wall is half mended, and you repair one fully."
-  ],
-  "tips": {
-   "The city has fallen": "Tip: not everything that comes near the wall has come to attack it."
-  }
+   "This is the first piece of a new game: the map. Nothing moves on it yet.",
+   "Creatures will come in at the orange arrows and follow the paths. Some routes lead to the town's two gates, others run past it to the pale arrows.",
+   "They cross the river only at the fords, and a dead end leads nowhere."
+  ]
  },
  {
   "slug": "doomsday-book",

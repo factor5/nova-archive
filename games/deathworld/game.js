@@ -1,98 +1,54 @@
-/* Deadly Zone (Deathworld): the glue between the layers (README section 1). The only file that changes the simulation's state
-   (sim/) and knows the scene (scenes/field.js), the HTML controls (scenes/controls.js), the sounds and the engine. It runs the fixed ticks, sends
-   actions to step, hands each frame's events to the scene and the sounds, and reports the score and the end to the engine.
+/* Deadly Zone (Deathworld): the glue between the layers (README section 12). It puts the map (sim/map.js) into the scene
+   (scenes/map.js) and lays out the game's HTML: the place for the map and the key below it, or beside it on a wide screen.
    Implements the engine contract for a Phaser game (games/engine/README.md); imports nothing outside this package. */
-import * as S from './sim/index.js';
-import * as W from './scenes/text.js';
-import {sounds} from './sounds.js';
-import {fieldScene} from './scenes/field.js';
-import {createControls} from './scenes/controls.js';
+import {MAP} from './sim/map.js';
+import {mapScene, SCENE} from './scenes/map.js';
+import {KEY} from './scenes/text.js';
+import {KEY_SPAN} from './tuning.js';
 
-const KEY = 'dz-field';
-const ARROWS = {ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3};
+const ICON = 34;   // CSS pixels: a picture in the key (frame.css)
 
-export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMotion, audio, onGameOver, test = {}}) {
-  let s = test.state ? structuredClone(test.state) : S.newRun(seed);
-  let sel = 0, acc = 0, playing = false, over = false, pending = [];
-  const snd = sounds(audio);
-
+export default function start(game, {Phaser, fit, canvas, layer}) {
+  let t = 0, last = null;
   const root = document.createElement('div');
   root.className = 'dz';
+  root.innerHTML = `<div class="dzmap"></div><ul class="dzkey" aria-label="What the map shows">${KEY.map(k => `<li><canvas data-key="${k.id}" aria-hidden="true"></canvas>${k.label}</li>`).join('')}</ul>`;
   layer.appendChild(root);
-  const controls = createControls(root, {on: command});
+  const area = root.querySelector('.dzmap');
 
   const view = {
-    seed, reducedMotion,
-    get: () => s, sel: () => sel, events: [],     // events: what happened since the scene last drew; it empties the list
-    box: null, cardH: 0,                          // the field's box and how much of it the report covers, in CSS pixels
-    fit: cam => fit(cam, view.box),
-    onGate: g => { if (playing && !s.end) { sel = g; controls.render(s, sel); } },
-    onJungle: (x, y) => { if (playing) send({type: 'drone', x, y}); },
+    map: MAP, fit, shown: null,
+    /* The layer is hidden outside play: then the map keeps its place, or takes the whole stage if that has changed. */
+    place() {
+      const stage = canvas.getBoundingClientRect(), a = area.getBoundingClientRect();
+      if (a.width > 1 && a.height > 1) last = {x: a.left - stage.left, y: a.top - stage.top, width: a.width, height: a.height, stage: [stage.width, stage.height].join()};
+      return last && last.stage === [stage.width, stage.height].join() ? last : {x: 0, y: 0, width: stage.width, height: stage.height};
+    },
+    /* The key's pictures are cut out of the painted map, turned as the map is, so they always match it. */
+    painted(paint, turned) {
+      const px = paint.width / MAP.width, side = Math.round(ICON * Math.min(3, window.devicePixelRatio || 1));
+      for (const k of KEY) {
+        const cv = root.querySelector(`[data-key=${k.id}]`), c = cv.getContext('2d'), s = KEY_SPAN * px;
+        cv.width = cv.height = side;
+        c.translate(side / 2, side / 2);
+        if (turned) c.rotate(-Math.PI / 2);
+        c.drawImage(paint, k.x * px - s / 2, k.y * px - s / 2, s, s, -side / 2, -side / 2, side, side);
+      }
+    },
   };
-  const measure = () => {
-    if (layer.hidden) return;
-    const r = controls.map.getBoundingClientRect(), l = layer.getBoundingClientRect(), c = controls.card.getBoundingClientRect();
-    if (r.width < 2 || r.height < 2) return;
-    view.box = {x: r.left - l.left, y: r.top - l.top, width: r.width, height: r.height};
-    view.cardH = !controls.card.hidden && c.left < r.right - 2 ? c.height : 0;
-  };
-  const ro = new ResizeObserver(measure);
-  ro.observe(controls.map); ro.observe(controls.card); ro.observe(layer);
-  game.scene.add(KEY, fieldScene(Phaser, view), true);
-
-  function send(a) {
-    if (!S.canDo(s, a)) return;
-    const r = S.step(s, a);
-    s = r.state;
-    pending.push(...r.events);
-  }
-
-  /* What a button or key asks, for the chosen gate. */
-  function command(c) {
-    if (!playing || over) return;
-    if (c.type === 'next') { if (s.end) finish(); return; }
-    if (c.type === 'order') send({type: 'order', gate: sel, order: c.order});
-    else if (c.type === 'light') send({type: 'light', gate: sel, on: !s.gates[sel].lit});
-    else if (c.type === 'repair') send({type: 'repair', gate: sel});
-    else if (c.type === 'start') send({type: 'start'});
-    controls.render(s, sel);
-    measure();
-  }
-  function finish() { over = true; onGameOver(s.end.people, s.end.won ? W.REASON.won : W.REASON.lost); }
-
-  /* Desktop keys: arrows choose a gate, 1 to 4 give an order, L the light, R a repair, D sends the drone to that gate, Enter goes on. */
-  const onKey = e => {
-    if (!playing || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key in ARROWS) view.onGate(ARROWS[e.key]);
-    else if (S.ORDERS[e.key - 1]) command({type: 'order', order: S.ORDERS[e.key - 1]});
-    else if (e.key === 'l' || e.key === 'L') command({type: 'light'});
-    else if (e.key === 'd' || e.key === 'D') { const p = S.outside(sel, S.tuning.hover, 0); view.onJungle(p.x, p.y); }
-    else if (e.key === 'r' || e.key === 'R') command({type: 'repair'});
-    else if (e.key === 'Enter' && !(e.target.closest && e.target.closest('button'))) command({type: s.end ? 'next' : 'start'});
-    else return;
-    e.preventDefault();
-  };
-  document.addEventListener('keydown', onKey);
+  game.scene.add(SCENE, mapScene(Phaser, view), true);
+  const layout = () => { const s = game.scene.getScene(SCENE); if (s && s.image) s.layout(); };
+  const ro = new ResizeObserver(layout);
+  ro.observe(area);
 
   return {
-    update(dt) {
-      if (s.end) return;
-      acc += dt;
-      while (acc >= S.TICK - 1e-9 && !s.end) { acc -= S.TICK; send({type: 'tick'}); }
-    },
-    draw() {
-      if (pending.length) { snd.events(pending); view.events.push(...pending); pending = []; }
-      snd.jungle(s.end ? 0 : s.anger);
-      if (playing) { controls.render(s, sel); if (!view.box) measure(); }
-    },
-    phase(p) { playing = p === 'play'; snd.phase(p); if (playing) { controls.render(s, sel); measure(); } },
-    state: () => ({...s, sel, points: view.points || null}),   // for the tests: points are the gates' screen points
+    update(dt) { t += dt; },   // nothing moves yet; the time shows that the game runs
+    phase(p) { if (p === 'play') layout(); },
+    state: () => ({t, shown: view.shown}),   // for the tests
     destroy() {
-      document.removeEventListener('keydown', onKey);
       ro.disconnect();
-      controls.destroy();
-      snd.stop();
-      if (game.scene.getScene(KEY)) game.scene.remove(KEY);
+      root.remove();
+      if (game.scene.getScene(SCENE)) game.scene.remove(SCENE);
     },
   };
 }
