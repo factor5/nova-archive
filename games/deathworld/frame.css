@@ -6,7 +6,7 @@
   background:radial-gradient(120% 80% at 50% 45%,#13231a,#060c0a 75%);color:var(--z-ink);font-family:"Segoe UI",Roboto,system-ui,sans-serif}
 .game-deathworld .gbar{background:linear-gradient(180deg,#0a130e,#14241b)}
 .game-deathworld .gtitle{letter-spacing:.06em;color:var(--z-warm)}
-.game-deathworld .gscore{display:none}   /* nothing is scored yet (build step 4) */
+.game-deathworld .gscore{display:none}   /* the panel under the map shows the people */
 .game-deathworld .gbtn{border-color:transparent;background:linear-gradient(180deg,var(--z-warm),var(--z-warm2));color:#241505;box-shadow:0 2px 10px rgba(0,0,0,.4)}
 .game-deathworld .gbar .gbtn,.game-deathworld .gbtn.ghost{background:linear-gradient(180deg,#24382d,#1a2920);color:var(--z-ink)}
 .game-deathworld .gframe{margin:0 5px 5px;padding:5px;border-radius:16px;background:linear-gradient(160deg,#1f3a2b,#0e1c15 45%,#24402f)}
@@ -22,13 +22,50 @@
 .game-deathworld .gpanel .gtip{color:var(--z-dim)}
 .game-deathworld .gbtn:focus-visible{outline:3px solid var(--z-ink);outline-offset:1px}
 
-/* the game's own layer: the map's place, and the key below it, or right of it on a wide screen */
-.game-deathworld .dz{position:absolute;inset:0;display:grid;grid-template:"map" minmax(0,1fr) "key" auto/minmax(0,1fr)}
+/* the game's own layer: the map's place, and the panel below it, or right of it on a wide screen. The panel keeps its size from
+   phase to phase, so the map never moves. */
+.game-deathworld .dz{position:absolute;inset:0;display:grid;grid-template:"map" minmax(0,1fr) "panel" auto/minmax(0,1fr);font-size:14px;line-height:1.3;color:var(--z-ink)}
+.game-deathworld .dz [hidden]{display:none}
 .game-deathworld .dzmap{grid-area:map}
-.game-deathworld .dzkey{grid-area:key;list-style:none;margin:0;padding:8px 10px 10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px;font-size:14px;line-height:1.2}
+.game-deathworld .dzpanel{grid-area:panel;display:grid;gap:6px;padding:6px 8px 8px;pointer-events:auto}
+.game-deathworld .dzhud{display:flex;align-items:center;gap:16px}
+.game-deathworld .dzhud b{color:var(--z-warm);font-size:17px}
+.game-deathworld .dzhud button{margin-left:auto;padding:0 16px;height:36px}
+.game-deathworld .dzinfo{margin:0;height:3.9em;overflow:auto}
+.game-deathworld .dzinfo i{color:var(--z-dim)}
+.game-deathworld .dzbtn{font:inherit;color:var(--z-ink);border:2px solid #35523f;border-radius:10px;background:linear-gradient(180deg,#24382d,#1a2920);cursor:pointer;touch-action:manipulation}
+.game-deathworld .dzbtn:disabled{opacity:.45;cursor:default}
+.game-deathworld .dzbtn[data-chosen]{border-color:var(--z-warm);background:linear-gradient(180deg,#4a4429,#2c2a1a)}
+.game-deathworld .dztools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.game-deathworld .dztool{display:grid;grid-template:"i n" auto "i s" auto/auto minmax(0,1fr);align-items:center;column-gap:4px;min-height:52px;padding:4px;text-align:left;line-height:1.15}
+.game-deathworld .dztool canvas{grid-area:i}
+.game-deathworld .dztool b{grid-area:n;align-self:end}
+.game-deathworld .dztool span{grid-area:s;align-self:start;font-size:12px}
+.game-deathworld .dzgo{min-height:44px;width:100%}
+.game-deathworld .dzgo:disabled{opacity:.45}
+
+/* on the map: the junctions to tap, and the names of the ways in */
+.game-deathworld .dzon{position:absolute}
+.game-deathworld .dzspot{position:absolute;width:46px;height:46px;padding:0;border:0;border-radius:50%;background:none;pointer-events:auto;cursor:pointer;touch-action:manipulation}
+.game-deathworld .dzspot:disabled{pointer-events:none}
+.game-deathworld .dzspot[data-free]::after{content:"";position:absolute;inset:9px;border-radius:50%;border:3px dashed #fff;background:rgba(12,14,10,.45);box-shadow:0 0 0 2px rgba(12,14,10,.7)}
+.game-deathworld .dzspot:focus-visible,.game-deathworld .dzbtn:focus-visible{outline:3px solid var(--z-ink);outline-offset:1px}
+.game-deathworld .dzfrom{position:absolute;display:flex;align-items:center;gap:5px;padding:2px 7px;border-radius:8px;background:rgba(12,14,10,.8);font-size:13px;white-space:nowrap;opacity:.75}
+.game-deathworld .dzfrom[data-coming]{opacity:1;box-shadow:0 0 0 2px rgb(255,138,58)}
+.game-deathworld .dzfrom span{display:inline-flex;align-items:center;font-weight:700}
+
+/* over the map: the report of a wave, and the key */
+.game-deathworld .dzcard{grid-area:map;align-self:center;justify-self:center;z-index:2;box-sizing:border-box;width:min(94%,400px);max-height:96%;overflow:auto;padding:12px 14px;border-radius:14px;background:rgba(14,24,18,.95);box-shadow:0 8px 30px rgba(0,0,0,.6);pointer-events:auto}
+.game-deathworld .dzreport h3{margin:0 0 8px;color:var(--z-warm);font-size:18px}
+.game-deathworld .dzreport ul{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.game-deathworld .dzkeys .gbtn{width:100%;margin-top:12px;min-height:44px}
+.game-deathworld .dzkey{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;line-height:1.2}
 .game-deathworld .dzkey li{display:flex;align-items:center;gap:8px;min-width:0}
 .game-deathworld .dzkey canvas{flex:none;border-radius:8px}
 @media (orientation:landscape){
-  .game-deathworld .dz{grid-template:"map key" minmax(0,1fr)/minmax(0,1fr) auto}
-  .game-deathworld .dzkey{align-self:center;grid-template-columns:repeat(2,auto);gap:8px 14px;padding:8px 14px}
+  .game-deathworld .dz{grid-template:"map panel" minmax(0,1fr)/minmax(0,1fr) 270px}
+  .game-deathworld .dzpanel{align-content:center;overflow:auto}
+  .game-deathworld .dzinfo{height:6.5em}
+  .game-deathworld .dztools{gap:4px}
+  .game-deathworld .dztool{grid-template:"i" auto "n" auto "s" auto/minmax(0,1fr);justify-items:center;text-align:center;font-size:13px}
 }

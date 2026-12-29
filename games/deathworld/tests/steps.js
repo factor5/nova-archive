@@ -1,27 +1,29 @@
 // Steps for games/deathworld/tests/deathworld.feature (Deadly Zone), in the game-deathworld project only. Shared helpers and steps
 // (playing, turning the phone, the game buttons) come from tests/steps/games.js. window.__gameState() returns
-// {t, shown, creatures}: shown is the map's place on the page, {x, y, width, height, turned}; creatures lists {id, species, count,
-// mood, state, goal, x, y}, x and y in the map's units (sim/map.js). The key is HTML (.dzkey) with a canvas for
-// each picture.
+// {t, shown, phase, wave, people, tools, gates, creatures}: shown is the map's place on the page, {x, y, width, height, turned};
+// phase is prepare, wave, report or over; tools lists {id, at, on, blasts}; creatures lists {id, species, count, mood, state, goal,
+// x, y}, x and y in the map's units (sim/map.js). The panel, the key and the places to tap are HTML (scenes/panel.js). The test
+// options `waves` and `people` give a short run.
 import { expect } from '@playwright/test';
 import { Given } from '../../../tests/fixtures.js';
-import { startPlaying, state, tick, waitGame } from '../../../tests/steps/games.js';
+import { SEED, phase, startPlaying, state, tick, waitGame } from '../../../tests/steps/games.js';
 import { MAP } from '../sim/map.js';
 
-const key = env => env.page.locator('#gLayer .dzkey');
+const layer = (env, q) => env.page.locator('#gLayer ' + q), key = env => layer(env, '.dzkey');
 
-Given(/^the whole map is on the screen beside or above its key$/, async ({ env }) => {
+Given(/^the whole map is on the screen beside or above the panel$/, async ({ env }) => {
   expect(await waitGame(env, () => !!window.__gameState().shown), 'the map is drawn').toBe(true);
-  const { shown: m } = await state(env), stage = await env.page.locator('#gCanvas').boundingBox(), k = await key(env).boundingBox();
+  const { shown: m } = await state(env), stage = await env.page.locator('#gCanvas').boundingBox(), k = await layer(env, '.dzpanel').boundingBox();
   const info = JSON.stringify({ m, stage, k });
   expect(m.x >= stage.x - 1 && m.y >= stage.y - 1 && m.x + m.width <= stage.x + stage.width + 1 && m.y + m.height <= stage.y + stage.height + 1, info).toBe(true);
   expect(m.y + m.height <= k.y + 1 || m.x + m.width <= k.x + 1, info).toBe(true);
-  for (const li of await key(env).locator('li').all()) await expect(li).toBeInViewport({ ratio: 0.99 });
+  for (const b of await layer(env, '.dzpanel button').all()) await expect(b).toBeInViewport({ ratio: 0.99 });
 });
 
 /** The pictures are cut out of the painted map: one of a single colour means that nothing was painted there. */
 Given(/^the key has a picture for "([^"]+)"$/, async ({ env }, names) => {
   await expect(key(env).locator('li')).toHaveText(names.split(', '));
+  for (const li of await key(env).locator('li').all()) await expect(li).toBeInViewport({ ratio: 0.99 });
   const colours = await key(env).locator('canvas').evaluateAll(all => all.map(cv =>
     new Set(new Uint32Array(cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data.buffer)).size));
   for (const n of colours) expect(n, JSON.stringify(colours)).toBeGreaterThan(20);
@@ -34,8 +36,16 @@ Given(/^the map (stands upright|lies on its side)$/, async ({ env }, how) => {
   expect(m.width > m.height, JSON.stringify(m)).toBe(turned);
 });
 
+/** Herds and Hunters that are sure to meet, and one more herd to see on the map when the phone has turned. */
+const MEETING = [[
+  { species: 'grazers', count: 6, from: 'north', at: 0.5 }, { species: 'grazers', count: 5, from: 'west', at: 3 },
+  { species: 'hunter', from: 'east', at: 9 }, { species: 'hunter', from: 'west', at: 26 }, { species: 'hunter', from: 'east', at: 42 },
+]];
 /** Faster than usual: every drawn frame costs real time in the test browser, and the creatures need a while to meet. */
-Given(/^I am watching the creatures of "([^"]+)"$/, async ({ env }, game) => { await startPlaying(env, game, 6); });
+Given(/^I am watching the creatures of "([^"]+)"$/, async ({ env }, game) => {
+  await startPlaying(env, game, 6, SEED, { waves: MEETING });
+  await layer(env, '.dzgo').click();
+});
 
 /** A small picture of the page round a point of the map. */
 async function pictureAt(env, { x, y }) {
@@ -62,3 +72,64 @@ Given(/^a Hunter comes in and a herd runs from it, alarmed$/, async ({ env }) =>
   const runs = () => { const all = window.__gameState().creatures; return all.some(c => c.species === 'hunter') && all.some(c => c.species === 'grazers' && c.state === 'fleeing' && c.mood === 'alarmed'); };
   expect(await waitGame(env, runs), JSON.stringify(await state(env))).toBe(true);
 });
+
+// ---------------------------------------------------------------- the panel, the tools and the end of a run
+Given(/^I am playing a "([^"]+)" wave of one herd from the north$/, async ({ env }, game) => {
+  await startPlaying(env, game, 4, SEED, { people: 20, waves: [[{ species: 'grazers', count: 5, from: 'north', at: 0.5 }]] });
+});
+Given(/^I am playing a "([^"]+)" wave of Hunters against a small town$/, async ({ env, $testInfo }, game) => {
+  $testInfo.slow();
+  await startPlaying(env, game, 8, SEED, { people: 1, waves: [['west', 'west', 'west'].map((from, i) => ({ species: 'hunter', from, at: 0.5 + i }))] });
+});
+Given(/^the first version of Deadly Zone has left a best score of (\d+)$/, async ({ env }, n) => {
+  await env.page.evaluate(n => localStorage.setItem('nova-games-best', JSON.stringify({ deathworld: n })), n);
+});
+
+/** The panel follows the run on the game's next frame. */
+const button = (env, name) => layer(env, `button:text-is("${name}")`);
+const toolButton = (env, name) => layer(env, '.dztool').filter({ has: env.page.locator(`b:text-is("${name}")`) });
+const toolId = name => name.toLowerCase().replace(' ', '');
+const spot = (env, node) => layer(env, `[data-node="${node}"]`);
+Given(/^I tap "([^"]+)" under the map$/, async ({ env }, name) => { await button(env, name).click(); });
+Given(/^I tap the tool "([^"]+)"$/, async ({ env }, name) => { await toolButton(env, name).click(); });
+Given(/^I tap the junction "([^"]+)"$/, async ({ env }, node) => { await spot(env, node).click(); });
+Given(/^the key is closed$/, async ({ env }) => { await expect(key(env)).toBeHidden(); });
+Given(/^I place "([^"]+)" on the junction "([^"]+)"$/, async ({ env }, name, node) => {
+  if (await toolButton(env, name).getAttribute('data-chosen') === null) await toolButton(env, name).click();
+  await spot(env, node).click();
+});
+Given(/^the tool "([^"]+)" says "([^"]+)"$/, async ({ env }, name, text) => { await expect(toolButton(env, name).locator('span')).toHaveText(text); });
+Given(/^"([^"]+)" stands on the junction "([^"]+)"$/, async ({ env }, name, node) => {
+  expect((await state(env)).tools.find(t => t.id === toolId(name)).at).toBe(node);
+});
+Given(/^I can move no other tool$/, async ({ env }) => { await expect(button(env, 'Tool moved')).toBeDisabled(); });
+Given(/^the labels on the map say "([^"]+)"$/, async ({ env }, labels) => {
+  const all = await layer(env, '.dzfrom').evaluateAll(els => els.map(el => [...el.children].map(c => c.textContent).join(' ')));
+  expect(all.join(', ')).toBe(labels);
+});
+
+const herdAt = ({ x, y }) => window.__gameState().creatures.some(c => c.species === 'grazers' && Math.hypot(c.x - x, c.y - y) < 1);
+Given(/^the herd (stands at|leaves) the junction "([^"]+)"$/, async ({ env }, how, node) => {
+  const { x, y } = MAP.nodes[node], stands = how === 'stands at';
+  expect(await waitGame(env, stands ? herdAt : ({ x, y }) => window.__gameState().creatures.some(c => Math.hypot(c.x - x, c.y - y) > 20), { x, y }), JSON.stringify(await state(env))).toBe(true);
+  if (!stands) return;
+  await tick(env, 500);
+  expect(await env.page.evaluate(herdAt, { x, y }), 'it stays there').toBe(true);
+});
+Given(/^the herd runs, alarmed$/, async ({ env }) => {
+  const [herd] = (await state(env)).creatures;
+  expect([herd.state, herd.mood]).toEqual(['fleeing', 'alarmed']);
+});
+
+Given(/^the report says "([^"]+)" and lists (\d+) creatures?$/, async ({ env, $testInfo }, text, n) => {
+  $testInfo.slow();
+  expect(await waitGame(env, () => window.__gameState().phase === 'report', null, 30000), JSON.stringify(await state(env))).toBe(true);
+  await expect(layer(env, '.dzreport h3')).toContainText(text);
+  await expect(layer(env, '.dzreport li')).toHaveCount(n);
+});
+Given(/^the game is over with "([^"]+)" and (\d+) people$/, async ({ env }, reason, people) => {
+  await phase(env, 'over');
+  await expect(env.page.locator('#gPanel h2')).toHaveText(reason);
+  await expect(env.page.locator('#gFinal')).toHaveText(String(people));
+});
+Given(/^the best score is new$/, async ({ env }) => { await expect(env.page.locator('#gPanel .gbest')).toHaveText('New best score!'); });

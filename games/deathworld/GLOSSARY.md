@@ -55,6 +55,26 @@ _Avoid_: Target, destination
 How long a creature stays on the map before it goes for a **way out**.
 _Avoid_: Timer, lifetime
 
+**Light**:
+A tool that stands at a **junction**. Grazers that see it come to it while it is on.
+_Avoid_: Lamp, beacon
+
+**Siren**:
+A tool that stands at a **junction**. Each blast (one sounding, three a wave) makes Grazers panic and run and Hunters back off for a moment.
+_Avoid_: Horn, alarm
+
+**Reach**:
+How far a **light** is seen or the **siren** is heard.
+_Avoid_: Range, radius
+
+**Wave**:
+One group of creatures that comes in, from the preview (what is coming) to the report (what happened). A run has six.
+_Avoid_: Level, round
+
+**People**:
+Who lives in the **town**. Those left at the end are the score.
+_Avoid_: Lives, health
+
 **Key**:
-The list of pictures and names beside the map.
+The list of pictures and names that opens over the map.
 _Avoid_: Legend, menu

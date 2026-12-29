@@ -1,35 +1,48 @@
 /* Deadly Zone: what the creatures want and do (README sections 4 and 6). A creature has a mood, a goal and patience. It chooses its
-   goal in a fixed order (flee, its need, the way out), and only at a junction or when something happens to it: danger or prey
-   comes into sight or is lost, food runs out, its mood or its patience ends. Nothing is random: the same map, group and tuning
+   goal in a fixed order (flee, its need, the way out), and only at a junction or when something happens to it: danger, prey or a
+   light comes into sight or is lost, a siren sounds, food runs out, a gate breaks, its mood or its patience ends. Nothing is random: the same map, group and tuning
    always play out the same. No Phaser and no page (DI-19); every number comes in as `tune` (../tuning.js, CREATURES). */
 import {waysOf} from './ways.js';
+import {reaches} from './tools.js';
 
 export const TICK = 1 / 60;   // seconds; the simulation always moves in steps of this size
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const inside = (p, o) => ((p.x - o.x) / o.rx) ** 2 + ((p.y - o.y) / o.ry) ** 2 < 1;
 
-/* group: [{species: 'grazers' | 'hunter', from: a way in, at: seconds, count: heads in a herd}].
-   A creature's state is one of: travelling, drawn, eating, fleeing, attacking, leaving; its goal's kind: meadow, exit, prey, trail
-   (where prey was last seen), gate, away. */
+/* The world of one run; it goes on from wave to wave. `send(group)` lets a group in; `lights` holds the lights that stand on the
+   map, [{node, on}], a new object for each new place; `blast(node)` sounds the siren there; `rest()` is the time between waves.
+   Every creature has a record of what it did: {id, species, count, from, caught, hurt: {gate: damage}, broke: [gates], took, end}.
+   group: [{species: 'grazers' | 'hunter', from: a way in, at: seconds, count: heads in a herd}].
+   A creature's state is one of: travelling, drawn, eating, fleeing, attacking, leaving; its goal's kind: meadow, light, exit,
+   prey, trail (where prey was last seen), gate, away. */
 export function creatures(map, group, tune) {
   const ways = waysOf(map);
   const places = kind => Object.keys(map.nodes).filter(id => map.nodes[id].kind === kind).map(ways.ofNode);
   const exits = places('exit'), gates = places('gate');
   const meadows = map.meadow.map(m => ({x: m.x, y: m.y, place: ways.nearest(m), grass: 1}));   // grass: 1 is a full meadow, 0 an empty one
-  const waiting = group.map((g, id) => ({...g, id})).sort((a, b) => a.at - b.at || a.id - b.id);
-  const world = {t: 0, ways, meadows, creatures: [], log: []};
+  const waiting = [];
+  const world = {t: 0, ways, meadows, creatures: [], log: [], records: [], lights: [], gates: Object.fromEntries(gates.map(g => [ways.nodeAt(g), {strength: 1}]))};   // strength: 1 is whole, 0 broken
+  function send(group) {
+    const first = world.records.length;
+    group.forEach(({species, from, count = 1, at}, i) => {
+      world.records.push({id: first + i, species, count, from, caught: 0, hurt: {}, broke: [], took: 0, end: null});
+      waiting.push({species, from, count, id: first + i, at: world.t + at});
+    });
+    waiting.sort((a, b) => a.at - b.at || a.id - b.id);
+  }
   const herds = () => world.creatures.filter(c => c.species === 'grazers' && !c.gone), hunters = () => world.creatures.filter(c => c.species === 'hunter' && !c.gone);
   const closest = (c, list) => list.reduce((best, p) => !best || ways.distance(c, p) < ways.distance(c, best) ? p : best, null);
   const hidden = c => map.forest.some(f => inside(c, f));
-  const happened = (c, what) => world.log.push({t: world.t, id: c.id, what});
+  const happened = (c, what, more) => world.log.push({t: world.t, id: c.id, what, ...more});
 
-  function arrive({species, from, count = 1, id}) {
+  function arrive({species, from, count, id}) {
     const start = ways.ofNode(from), c = {
       id, species, count, ...start, ...ways.point(start), mood: 'calm', state: 'travelling', goal: null, legs: [],
-      patience: tune[species].patience, upset: 0,   // seconds left of each
-      // a herd: the meadows it has smelled, the Hunters it sees and those it runs from as last seen; it has turned round on this path
-      smelled: new Set(), seen: [], fear: [], turned: false,
+      patience: tune[species].patience, upset: 0, startled: 0,   // seconds left of each; startled: by the siren
+      record: world.records[id], fear: [],   // fear: what it runs from, as last seen or heard
+      // a herd: the meadows it has smelled, the lights it has seen and the one it follows, the Hunters it sees; it has turned round on this path
+      smelled: new Set(), lights: new Set(), lure: null, seen: [], turned: false,
       prey: null, trail: null, fed: false, busy: 0,   // a Hunter: its herd, where it last saw one, a catch made, seconds left to eat it
     };
     c.was = {x: c.x, y: c.y};
@@ -49,6 +62,7 @@ export function creatures(map, group, tune) {
     if (c.species === 'grazers') {
       if (c.mood === 'alarmed') return flee(c);
       for (const m of meadows) if (dist(c, m) < tune.grazers.smell) c.smelled.add(m);   // once smelled, it knows the way there
+      if (c.lure) return head(c, 'drawn', 'light', ways.ofNode(c.lure.node));   // there it stays for as long as the light is on
       const m = c.patience > 0 && closest(c, meadows.filter(m => m.grass > 0 && c.smelled.has(m)).map(m => m.place));
       if (!m) return leave(c);
       head(c, 'drawn', 'meadow', m);
@@ -56,6 +70,7 @@ export function creatures(map, group, tune) {
     } else {
       if (c.busy > 0) { c.state = 'eating'; c.goal = null; c.legs = []; return; }
       if (c.fed || c.patience <= 0) return leave(c);
+      if (c.startled > 0) return flee(c);
       if (c.prey) return head(c, 'drawn', 'prey', {path: c.prey.path, s: c.prey.s});
       if (c.trail && ways.distance(c, c.trail) > 0) return head(c, 'drawn', 'trail', c.trail);
       c.trail = null;
@@ -64,15 +79,17 @@ export function creatures(map, group, tune) {
     }
   }
 
-  /* Run where the next stretch of path takes the herd farthest from what it fears, a gate included; never into a dead end, nor
+  /* Run where the next stretch of path takes it farthest from what it fears, for a herd a gate included; never into a dead end, nor
      back to a way in unless it is still on that way in's own path. At a gate it stays if that is better than going back, and at
-     any place where paths meet if there is a Hunter on every one of them. */
+     any place where paths meet if there is a Hunter on every one of them. A Hunter that backs off from the siren never runs to a
+     gate, and stands still where every other way would take it nearer to the siren. */
   function flee(c) {
     const node = ways.nodeAt(c), away = p => Math.min(...c.fear.map(f => dist(p, f)));
-    let best = null, most = node && map.nodes[node].kind ? away(c) : -Infinity;
+    let best = null, most = c.species === 'hunter' || (node && map.nodes[node].kind) ? away(c) : -Infinity;
     for (const leg of ways.waysOn(c)) {
       const kind = map.nodes[leg.node].kind, forth = Math.sign(leg.to - leg.from);
       if (node && (kind === 'deadEnd' || kind === 'entry')) continue;
+      if (kind === 'gate' && c.species === 'hunter') continue;
       const blocked = c.fear.some(f => f.path === leg.path && (f.s - leg.from) * forth > 0);
       if (node && blocked) continue;
       const ahead = ways.point({path: leg.path, s: leg.from + forth * Math.min(tune.grazers.look, Math.abs(leg.to - leg.from))});
@@ -89,7 +106,7 @@ export function creatures(map, group, tune) {
     const known = new Set(c.seen), {sight} = tune.grazers;
     const near = hunters().filter(h => dist(h, c) < sight * (known.has(h.id) ? tune.keep : 1));
     c.seen = near.map(h => h.id);
-    if (near.length) { c.fear = near.map(({x, y, path, s}) => ({x, y, path, s})); c.upset = tune.grazers.calms; }
+    if (near.length) { c.fear = [...near.map(({x, y, path, s}) => ({x, y, path, s})), ...c.startled > 0 ? [c.heard] : []]; c.upset = Math.max(c.startled, tune.grazers.calms); }
     const met = near.some(h => {
       const leg = c.legs[0];
       return c.state === 'fleeing' && !c.turned && leg && h.path === c.path && (h.s - c.s) * (leg.to - c.s) > 0;
@@ -98,9 +115,51 @@ export function creatures(map, group, tune) {
     return met || c.seen.some(id => !known.has(id));
   }
 
+  /* The light a herd follows: the nearest of those that are on and that it has seen. True if that has changed. */
+  function lookAtLights(c) {
+    const was = c.lure;
+    for (const l of world.lights) if (l.on && reaches(map, 'light', map.nodes[l.node], c, tune.light.reach)) c.lights.add(l);
+    for (const l of c.lights) if (!l.on || !world.lights.includes(l)) c.lights.delete(l);
+    const far = l => ways.distance(c, ways.ofNode(l.node));
+    c.lure = c.patience > 0 ? [...c.lights].reduce((best, l) => !best || far(l) < far(best) ? l : best, null) : null;
+    return c.lure !== was;
+  }
+
+  /* The siren sounds at a junction: herds that hear it panic and run from it; Hunters back off, unless they have eaten or leave. */
+  function blast(node) {
+    const from = {...map.nodes[node], ...ways.ofNode(node)};
+    for (const c of world.creatures) {
+      if (!reaches(map, 'siren', from, c, tune.siren.reach) || (c.species === 'hunter' && (c.fed || c.patience <= 0))) continue;
+      c.startled = c.upset = c.species === 'grazers' ? tune.siren.panics : tune.siren.backsOff;
+      c.heard = from;
+      c.fear = [from, ...hunters().filter(h => c.seen.includes(h.id)).map(({x, y, path, s}) => ({x, y, path, s}))];   // the Hunters a herd sees still count
+      c.mood = 'alarmed';
+      c.prey = c.trail = null;
+      choose(c);
+    }
+  }
+
+  /* At a gate: a Hunter attacks it and a panicked herd pushes against it. Once it is broken they get in, which costs people. */
+  function atGate(c) {
+    const id = ways.nodeAt(c), gate = world.gates[id], herd = c.species === 'grazers';
+    if (!gate || c.legs.length || c.state !== (herd ? 'fleeing' : 'attacking')) return;
+    if (gate.strength > 0) {
+      const harm = Math.min(gate.strength, TICK * (herd ? tune.grazers.pushes * c.count : tune.hunter.hits));
+      gate.strength -= harm;
+      c.record.hurt[id] = (c.record.hurt[id] || 0) + harm;
+      if (gate.strength > 0) return;
+      c.record.broke.push(id);
+      happened(c, 'broke', {gate: id});
+    }
+    c.gone = true;
+    c.record.took = herd ? Math.ceil(tune.grazers.takes * c.count) : tune.hunter.takes;
+    c.record.end = 'town';
+    happened(c, 'town', {gate: id, took: c.record.took});
+  }
+
   /* What a Hunter sees: herds nearby that no forest hides. It stays on the one it follows for as long as it sees it. */
   function lookFor(c) {
-    if (c.fed || c.patience <= 0) { c.prey = c.trail = null; return false; }
+    if (c.fed || c.patience <= 0 || c.startled > 0) { c.prey = c.trail = null; return false; }
     const seen = herds().filter(h => !hidden(h) && dist(h, c) < tune.hunter.sight * (h === c.prey ? tune.keep : 1)), was = c.prey;
     c.prey = seen.includes(was) ? was : closest(c, seen);
     if (c.prey) { c.trail = {path: c.prey.path, s: c.prey.s}; c.upset = tune.hunter.calms; }
@@ -126,7 +185,7 @@ export function creatures(map, group, tune) {
       c.legs.shift();
       c.turned = false;
       const kind = map.nodes[ways.nodeAt(c)]?.kind;
-      if (kind === 'exit') { c.gone = true; happened(c, 'out'); break; }
+      if (kind === 'exit') { c.gone = true; c.record.end = 'out'; happened(c, 'out'); break; }
       choose(c);
     }
     Object.assign(c, ways.point(c));
@@ -137,31 +196,42 @@ export function creatures(map, group, tune) {
     while (waiting.length && waiting[0].at <= world.t) arrive(waiting.shift());
     for (const c of world.creatures) {
       c.was = {x: c.x, y: c.y};
-      let news = c.species === 'grazers' ? lookOut(c) : lookFor(c);
-      const {mood, patience, busy} = c;
+      let news = c.species === 'grazers' ? [lookOut(c), lookAtLights(c) && c.mood === 'calm'].some(Boolean) : lookFor(c);
+      const {mood, patience, busy, startled} = c;
       c.mood = c.upset > 0 ? 'alarmed' : 'calm';
       c.upset = Math.max(0, c.upset - TICK);
       c.patience = Math.max(0, c.patience - TICK);
       c.busy = Math.max(0, c.busy - TICK);
+      c.startled = Math.max(0, c.startled - TICK);
       if (c.species === 'grazers' && c.state === 'eating') {
         const m = meadows.find(m => m.place === c.goal.place);
         m.grass = Math.max(0, m.grass - TICK / tune.grazers.eats);
       }
       if (c.goal?.kind === 'meadow' && !meadows.find(m => m.place === c.goal.place).grass) news = true;
-      if (news || c.mood !== mood || (patience > 0 && !c.patience) || (busy > 0 && !c.busy) || (c.state === 'fleeing' && !c.legs.length)) choose(c);
+      if (news || c.mood !== mood || (patience > 0 && !c.patience) || (busy > 0 && !c.busy) || (startled > 0 && !c.startled && c.species === 'hunter') || (c.state === 'fleeing' && !c.legs.length)) choose(c);
       move(c);
+      if (!c.gone) atGate(c);
     }
-    for (const h of hunters()) if (!h.fed && h.patience > 0) {
+    for (const h of hunters()) if (!h.fed && h.patience > 0 && !h.startled) {
       const herd = herds().find(g => dist(g, h) < tune.hunter.reach);
       if (!herd) continue;
       herd.count--;
+      herd.record.caught++;
+      h.record.caught++;
       happened(h, 'catch');
-      if (!herd.count) herd.gone = true;
+      if (!herd.count) { herd.gone = true; herd.record.end = 'caught'; }
       Object.assign(h, {fed: true, busy: tune.hunter.eats, prey: null, trail: null});
       choose(h);
     }
     if (world.creatures.some(c => c.gone)) world.creatures = world.creatures.filter(c => !c.gone);
   }
 
-  return Object.assign(world, {step, over: () => !waiting.length && !world.creatures.length});
+  /* Between two waves the meadows regrow a little and half of the damage to each gate is mended. */
+  function rest() {
+    for (const m of meadows) m.grass = Math.min(1, m.grass + tune.regrows);
+    for (const g of Object.values(world.gates)) g.strength += (1 - g.strength) / 2;
+  }
+
+  send(group);
+  return Object.assign(world, {step, send, blast, rest, over: () => !waiting.length && !world.creatures.length});
 }

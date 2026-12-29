@@ -2,10 +2,11 @@
 export default [
  {
   "slug": "deathworld",
+  "edition": 2,
   "bookId": "deathworld--harry-harrison",
   "title": "Deadly Zone",
   "genre": "Reverse tower defence",
-  "blurb": "Protect a town by steering wild creatures, not by shooting them. An early look at a new game: so far you watch the Grazers and the Hunters.",
+  "blurb": "Protect a town by steering wild creatures, not by shooting them. An early look at a new game: two lights, a siren and six waves.",
   "status": "beta",
   "renderer": "phaser",
   "scoreLabel": "People",
@@ -13,11 +14,15 @@ export default [
   "frame": true,
   "intro": "The town has no guns. Out there every creature wants something, and none of them knows what a wall is for.",
   "help": [
-   "This is an early piece of a new game. You can only watch for now; steering comes next.",
-   "Grazers want meadows and run from Hunters. Hunters want Grazers and, with none in sight, go for the town.",
-   "The ring shows a creature's mood: pale blue is calm, red is alarmed. The thin line shows where it is heading.",
-   "When they have all left, Restart brings them in again."
-  ]
+   "Before each wave you see who comes and from where. Tap a tool, then a junction, to place it. There is no hurry.",
+   "Grazers come to a light. The siren makes them panic and run, and makes Hunters back off for a moment.",
+   "Hunters want Grazers. One that has eaten leaves; one that sees no prey goes for the town.",
+   "During a wave, tap a light to switch it and the siren to sound it: three blasts a wave. You may move one tool.",
+   "Survive six waves. Your score is the number of people left."
+  ],
+  "tips": {
+   "The town is empty": "A Hunter follows the prey it sees. Light a herd's way across its path, and it may never reach the town."
+  }
  },
  {
   "slug": "doomsday-book",
