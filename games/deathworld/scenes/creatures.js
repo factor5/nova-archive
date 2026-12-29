@@ -117,19 +117,19 @@ export function drawCreatures(scene, world, size, land, name) {
       lines.clear(); rings.clear();
       for (const [id, s] of shown) if (!world.creatures.some(c => c.id === id)) { drop(s); shown.delete(id); }
       for (const c of world.creatures) {
-        const at = {x: c.was.x + (c.x - c.was.x) * between, y: c.was.y + (c.y - c.was.y) * between}, mood = number(MOOD[c.mood]), moving = c.legs.length > 0;
+        const lit = c.goal?.kind === 'light' && !c.legs.length, at = {x: c.was.x + (c.x - c.was.x) * between, y: c.was.y + (c.y - c.was.y) * between}, mood = number(MOOD[c.mood]), moving = c.legs.length > 0;
         const way = moving ? [at, ...ways.trace(c.legs).slice(1)] : [], end = way.at(-1);
         for (const [w, colour, alpha] of [[3.4, number(DARK), 0.55], [1.7, mood, 0.95]]) if (end) {
           lines.lineStyle(w, colour, alpha); lines.beginPath(); way.forEach((p, i) => i ? lines.lineTo(p.x, p.y) : lines.moveTo(p.x, p.y)); lines.strokePath();
           lines.fillStyle(colour, 1); lines.fillCircle(end.x, end.y, w + 1.8);
         }
         let s = shown.get(c.id);
-        if (!s) shown.set(c.id, s = {bodies: [], meal: null, sign: null, turn: null, round: 0, t});
-        const lit = c.goal?.kind === 'light' && !moving, step = (t - s.t) * 2;
+        if (!s) shown.set(c.id, s = {bodies: [], meal: null, sign: null, turn: null, round: lit ? 1 : 0, t});
+        const step = (t - s.t) * 2;
         s.round = Math.max(0, Math.min(1, s.round + (lit ? step : -step)));   // 0: a herd on its way; 1: it stands round the lamp
 
         // what is left of its patience is what is left of the ring; one that leaves has only a thin ring
-        const r = RING[c.species] + (SHOWN.round - 6) * s.round, leaving = c.fed || c.state === 'leaving', left = c.patience / CREATURES[c.species].patience;
+        const r = RING[c.species] + (SHOWN.round - 6) * s.round, leaving = c.fed || c.patience <= 0 || c.state === 'leaving', left = c.patience / CREATURES[c.species].patience;
         if (!leaving) { rings.fillStyle(mood, RIM.fill); rings.fillCircle(at.x, at.y, r); }
         rings.lineStyle(leaving ? 2 : RIM.dark[0], number(DARK), RIM.dark[1]); rings.strokeCircle(at.x, at.y, r);
         rings.lineStyle(...(leaving ? [RIM.leaving[0], mood, RIM.leaving[1]] : [RIM.mood[0], mood, RIM.mood[1]]));

@@ -178,7 +178,7 @@ A Hunter differs in one step: with no prey to follow, its need becomes the town.
 - **The key** names the creatures, the goal's line, the two moods, the terrain, the ways in and out, the gates and the dead ends, with pictures cut from the map itself. Since step 4 the button **Key** opens it over the map; a wave waits while it is open.
 - **Mood** is the colour of the ring round a herd or a Hunter: pale blue is calm, red is alarmed (step 3; the agent's choice, like the next two points).
 - **Patience** (section 16) is how much of that ring is left: it runs down like a clock from the top of the screen. A creature that is leaving has only a thin ring.
-- **Signs** (section 16) stand above a creature for two seconds when it changes its mind: a yawn, it is out of patience; an eye, it saw prey; an ear, it heard the siren. A Hunter that finds the same herd again shows no new eye.
+- **Signs** (section 16) stand above a creature for two seconds when it changes its mind: a yawn, it is out of patience; an eye, it saw prey; an ear, it heard the siren. A Hunter that sees its herd again while it is still on its trail shows no new eye; one that had turned to the town again does.
 - **A herd at a light** stands round the lamp with its heads towards it, and grows restless in the last seconds of its patience.
 - **The goal** is a thin line in the same colour. It follows the paths the creature will take and ends in a dot at the goal. For a herd that runs, that is the next place where it chooses again.
 - **A meadow** turns brown as it is eaten. A Hunter that eats has its catch in front of it.
