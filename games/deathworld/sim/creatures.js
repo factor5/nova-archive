@@ -23,7 +23,7 @@ export function creatures(map, group, tune) {
   const exits = places('exit'), gates = places('gate');
   const meadows = map.meadow.map(m => ({x: m.x, y: m.y, place: ways.nearest(m), grass: 1}));   // grass: 1 is a full meadow, 0 an empty one
   const waiting = [];
-  const world = {t: 0, ways, meadows, creatures: [], log: [], records: [], lights: [], gates: Object.fromEntries(gates.map(g => [ways.nodeAt(g), {strength: 1}]))};   // strength: 1 is whole, 0 broken
+  const world = {t: 0, ways, meadows, creatures: [], log: [], records: [], lights: [], gates: Object.fromEntries(gates.map(g => [ways.nodeAt(g), {strength: 1, hit: -Infinity}]))};   // strength: 1 is whole, 0 broken; hit: when it was last damaged
   function send(group) {
     const first = world.records.length;
     group.forEach(({species, from, count = 1, at}, i) => {
@@ -152,6 +152,7 @@ export function creatures(map, group, tune) {
     if (gate.strength > 0) {
       const harm = Math.min(gate.strength, TICK * (herd ? tune.grazers.pushes * c.count : tune.hunter.hits));
       gate.strength -= harm;
+      gate.hit = world.t;
       c.record.hurt[id] = (c.record.hurt[id] || 0) + harm;
       if (gate.strength > 0) return;
       c.record.broke.push(id);

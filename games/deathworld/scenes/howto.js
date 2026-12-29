@@ -1,0 +1,51 @@
+/* Wildward: the pictures in the How to play panel (README sections 7 and 16): one beside each line of `helpMore` (game.json), in the
+   same order, painted with the game's own drawing. The engine writes the words and calls panel() (../game.js) once they stand. */
+import {MAP} from '../sim/map.js';
+import {C, KEY_SPAN, MOOD, RING} from '../tuning.js';
+import {mark, portrait} from './creatures.js';
+import {toolPicture} from './tools.js';
+import {paintMap} from './paint.js';
+import {KEY} from './text.js';
+
+const SIZE = 44, SPAN = 34, css = ([r, g, b]) => `rgb(${r},${g},${b})`;   // SIZE: CSS pixels; SPAN: the map's units across it
+let map = null;   // painted once, when the panel first opens
+
+/* Each paints a square of SPAN units, its middle at (0, 0). */
+const PAINT = {
+  grazers: c => portrait(c, 'grazers'),
+  hunter: c => portrait(c, 'hunter'),
+  light: c => toolPicture(c, 'light'),
+  siren: c => toolPicture(c, 'siren'),
+  move(c) {   // a light on its way to another junction
+    c.save(); c.translate(-7, 7); c.scale(0.7, 0.7); toolPicture(c, 'light'); c.restore();
+    c.strokeStyle = '#fff'; c.lineWidth = 2; c.setLineDash([3, 3]); c.beginPath(); c.arc(10, -10, 5, 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
+    c.beginPath(); c.moveTo(-1, 1); c.lineTo(5, -5); c.stroke();
+  },
+  ring(c) {   // some of its patience is gone
+    portrait(c, 'hunter');
+    c.lineWidth = 3.4; c.strokeStyle = 'rgba(12,14,10,.8)'; c.beginPath(); c.arc(0, 0, RING.hunter + 1.5, 0, Math.PI * 2); c.stroke();
+    c.lineWidth = 1.8; c.strokeStyle = css(MOOD.calm); c.beginPath(); c.arc(0, 0, RING.hunter + 1.5, Math.PI * 0.2, Math.PI * 1.5); c.stroke();
+  },
+  marks(c) { ['patience', 'prey', 'siren'].forEach((why, i) => { c.save(); c.translate([-9, 9, 0][i], [-7, -7, 9][i]); mark(c, why); c.restore(); }); },
+  gate(c) {
+    const px = 2, {x, y} = KEY.find(k => k.id === 'gate'), s = KEY_SPAN * px;
+    map ||= paintMap(MAP, px);
+    c.drawImage(map, x * px - s / 2, y * px - s / 2, s, s, -SPAN / 2, -SPAN / 2, SPAN, SPAN);
+  },
+  speed(c) { c.fillStyle = css(C.lamp); c.strokeStyle = css(C.outline); c.lineWidth = 3; c.lineJoin = 'round'; for (const x of [-10, 1]) { c.beginPath(); c.moveTo(x, -8); c.lineTo(x + 10, 0); c.lineTo(x, 8); c.closePath(); c.stroke(); c.fill(); } },
+};
+/* The picture of each line of `helpMore`. */
+export const PICTURES = ['grazers', 'hunter', 'light', 'siren', 'move', 'ring', 'marks', 'gate', 'speed'];
+
+export function dressHowTo(el) {
+  const lines = [...el.querySelectorAll('p')].slice(-PICTURES.length), density = Math.min(2, window.devicePixelRatio || 1);
+  lines.forEach((p, i) => {
+    const cv = document.createElement('canvas'), c = cv.getContext('2d');
+    cv.width = cv.height = SIZE * density;
+    cv.setAttribute('aria-hidden', 'true');
+    c.translate(cv.width / 2, cv.height / 2); c.scale(cv.width / SPAN, cv.height / SPAN);
+    PAINT[PICTURES[i]](c);
+    p.classList.add('dzhow');
+    p.prepend(cv);
+  });
+}

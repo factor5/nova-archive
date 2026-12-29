@@ -6,7 +6,11 @@ import {TICK} from './sim/creatures.js';
 import {startRun} from './sim/run.js';
 import {mapScene, SCENE} from './scenes/map.js';
 import {makePanel} from './scenes/panel.js';
+import {dressHowTo} from './scenes/howto.js';
 import {CREATURES, WAVES} from './tuning.js';
+
+/* The How to play panel gets its pictures. */
+export function panel(el, {kind}) { if (kind === 'howto') dressHowTo(el); }
 
 /* test.waves and test.people: a shorter run, for the tests only. */
 export default function start(game, {Phaser, fit, canvas, layer, onGameOver, test = {}}) {
@@ -22,13 +26,13 @@ export default function start(game, {Phaser, fit, canvas, layer, onGameOver, tes
       steps: {done: waves.map((_, i) => i < held), label: `Waves survived: ${held} of ${waves.length}`},
     });
   }
-  const panel = makePanel(layer, run, waves, end);
+  const ui = makePanel(layer, run, waves, end);
 
   const view = {
-    map: MAP, fit, shown: null, run, between: () => owed / TICK, showing: panel.showing, painted: panel.painted, laid: panel.laid,
+    map: MAP, fit, shown: null, run, between: () => owed / TICK, showing: ui.showing, painted: ui.painted, laid: ui.laid,
     /* The layer is hidden outside play: then the map keeps its place, or takes the whole stage if that has changed. */
     place() {
-      const stage = canvas.getBoundingClientRect(), a = panel.area.getBoundingClientRect();
+      const stage = canvas.getBoundingClientRect(), a = ui.area.getBoundingClientRect();
       if (a.width > 1 && a.height > 1) last = {x: a.left - stage.left, y: a.top - stage.top, width: a.width, height: a.height, stage: [stage.width, stage.height].join()};
       return last && last.stage === [stage.width, stage.height].join() ? last : {x: 0, y: 0, width: stage.width, height: stage.height};
     },
@@ -36,27 +40,27 @@ export default function start(game, {Phaser, fit, canvas, layer, onGameOver, tes
   game.scene.add(SCENE, mapScene(Phaser, view), true);
   const layout = () => { const s = game.scene.getScene(SCENE); if (s && s.image) s.layout(); };
   const ro = new ResizeObserver(layout);
-  ro.observe(panel.area);
-  panel.refresh();
+  ro.observe(ui.area);
+  ui.refresh();
 
   return {
     update(dt) {
       played += dt;
-      if (run.phase === 'wave' && !panel.held()) for (owed += dt; owed >= TICK; owed -= TICK) run.step();
+      if (run.phase === 'wave' && !ui.held()) for (owed += dt * ui.speed(); owed >= TICK; owed -= TICK) run.step();
       if (run.phase !== 'wave') owed = 0;
-      panel.refresh();
+      ui.refresh();
       if (run.phase === 'over') end();
     },
     phase(p) { if (p === 'play') layout(); },
     state: () => ({   // for the tests
-      t: played, shown: view.shown, phase: run.phase, wave: run.wave + 1, people: run.people,
+      t: played, ran: run.world.t, shown: view.shown, phase: run.phase, wave: run.wave + 1, people: run.people,
       tools: run.tools.map(({id, at, on, blasts}) => ({id, at, on, blasts})),
       gates: Object.fromEntries(Object.entries(run.world.gates).map(([id, g]) => [id, g.strength])),
       creatures: run.world.creatures.map(c => ({id: c.id, species: c.species, count: c.count, mood: c.mood, state: c.state, goal: c.goal?.kind ?? null, x: c.x, y: c.y})),
     }),
     destroy() {
       ro.disconnect();
-      panel.root.remove();
+      ui.root.remove();
       if (game.scene.getScene(SCENE)) game.scene.remove(SCENE);
     },
   };

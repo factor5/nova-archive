@@ -12,11 +12,20 @@
   "frame": true,
   "intro": "The town has no guns. Out there every creature wants something, and none of them knows what a wall is for.",
   "help": [
-    "Before each wave you see who comes and from where. Tap a tool, then a junction, to place it. There is no hurry.",
-    "Grazers come to a light. The siren makes them panic and run, and makes Hunters back off for a moment.",
-    "Hunters want Grazers. One that has eaten leaves; one that sees no prey goes for the town.",
-    "During a wave, tap a light to switch it and the siren to sound it: three blasts a wave. Drag a tool to move it, once in each wave.",
+    "Every creature wants something. Steer them past the town with two lights and a siren.",
+    "Before each wave, place your tools on the junctions. During it, tap a light to switch it, or the siren to sound it.",
     "Survive six waves. Your score is the number of people left."
+  ],
+  "helpMore": [
+    "Grazers want meadows and come to a light. They flee from Hunters, sometimes straight into a gate.",
+    "Hunters follow the Grazers they see. One that has eaten leaves. One that sees no prey goes for the town.",
+    "A light draws every calm herd that sees it. Forest blocks it.",
+    "The siren has three blasts a wave. Grazers panic. Hunters run away and let go of a gate. Rock blocks the sound.",
+    "To move a tool, drag it: freely before a wave, once during it.",
+    "The ring round a creature is its patience. When it has run down, the creature leaves. Blue is calm, red is alarmed. The line shows where it is going.",
+    "The marks: puffs, out of patience. A yellow !, it saw prey. Red dashes, it heard the siren.",
+    "A gate flashes while it is attacked, and its ring shows what is left. Half of the damage is mended between waves.",
+    "The speed button makes everything run twice as fast. Nothing else changes."
   ],
   "tips": {
     "The town is empty": "A Hunter follows the prey it sees. Light a herd's way across its path, and it may never reach the town."

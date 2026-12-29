@@ -24,9 +24,6 @@ export const KEY = [
 ];
 
 /* ---------------------------------------------------------------- waves */
-/* The names of the ways in stand on the map before each wave, so they hold however the phone is held. */
-export const FROM = {north: 'North', west: 'West', east: 'East'};
-export const GATE = {northGate: 'north gate', westGate: 'west gate'};
 /* Where each way in's label stands on the map, upright and on its side: the point of the map at the corner of the label that is
    nearest to the way in, and how much of its width and height the label lies to the left of and above that point. */
 export const LABEL = {
@@ -39,35 +36,35 @@ const herd = n => `herd of ${n}`, many = (n, one, more) => n === 1 ? one : `${n}
 const upper = s => s[0].toUpperCase() + s.slice(1);
 
 /* The next wave in full, by way in: [{from, herds: [heads, …], hunters}]. */
-export const comingBy = wave => Object.keys(FROM).map(from => {
+export const comingBy = wave => Object.keys(LABEL).map(from => {
   const here = wave.filter(c => c.from === from);
   return {from, herds: here.filter(c => c.species === 'grazers').map(c => c.count), hunters: here.filter(c => c.species === 'hunter').length};
 }).filter(w => w.herds.length || w.hunters);
-export const coming = wave => comingBy(wave).map(({from, herds, hunters}) => `<b>${FROM[from]}:</b> ${listed([...herds.map(herd), ...hunters ? [many(hunters, 'a Hunter', 'Hunters')] : []])}.`).join(' ');
-/* Of the wave after it only what there is most of, and where most of those come from. */
+/* One way in's label in words, for a screen reader. */
+export const coming = ({herds, hunters}) => upper(listed([...herds.map(herd), ...hunters ? [many(hunters, 'a Hunter', 'Hunters')] : []]));
+/* Of the wave after it only what there is most of. */
 export function hint(wave) {
-  const hunters = wave.filter(c => c.species === 'hunter'), herds = wave.filter(c => c.species === 'grazers'), most = hunters.length >= herds.length ? hunters : herds;
-  const count = from => most.filter(c => c.from === from).length, top = Math.max(...Object.keys(FROM).map(count)), from = Object.keys(FROM).filter(f => count(f) === top);
-  const kind = most === hunters ? ['a Hunter', 'Hunters'] : ['a herd', 'herds'];
-  return `${most.length === 1 ? kind[0] : `${most.length > 2 ? 'many' : 'a few'} ${kind[1]}`}, ${most.length === top * from.length ? '' : 'mostly '}from the ${listed(from)}`;
+  const hunters = wave.filter(c => c.species === 'hunter').length, herds = wave.length - hunters, most = Math.max(hunters, herds);
+  const [one, more] = hunters >= herds ? ['a Hunter', 'Hunters'] : ['a herd', 'herds'];
+  return most === 1 ? one : `${most > 2 ? 'many' : 'a few'} ${more}`;
 }
 const people = n => many(n, 'one person', 'people');
 /* What happened just now, for the line under the map; null for what needs no words. */
-export function news({what, gate, took}, record) {
+export function news({what, took}, record) {
   const who = record.species === 'hunter' ? 'A Hunter' : 'A panicked herd';
   if (what === 'catch') return 'A Hunter caught a Grazer.';
-  if (what === 'broke') return `${who} broke the ${GATE[gate]}!`;
+  if (what === 'broke') return `${who} broke a gate!`;
   if (what === 'town') return `${who} got into the town: ${people(took)} lost.`;
   return null;
 }
-/* One line of the report for each creature: [who, what it did]. */
+/* One line of the report for each creature: {species, who, heads, did}; heads is null for a Hunter. */
 export function deeds(r) {
-  const did = [], gates = Object.keys(r.hurt).filter(g => !r.broke.includes(g));
-  if (r.species === 'hunter' && r.caught) did.push('caught a Grazer');
-  if (r.species === 'grazers' && r.caught) did.push(r.end === 'caught' ? 'all caught' : `lost ${r.caught} to Hunters`);
-  if (gates.length) did.push(`${r.species === 'hunter' ? 'attacked' : 'pushed against'} the ${listed(gates.map(g => GATE[g]))}`);
-  if (r.broke.length) did.push(`broke the ${listed(r.broke.map(g => GATE[g]))}`);
+  const did = [], hunter = r.species === 'hunter', gates = Object.keys(r.hurt).filter(g => !r.broke.includes(g)), some = n => n === 1 ? 'a gate' : 'both gates';
+  if (hunter && r.caught) did.push('caught a Grazer');
+  if (!hunter && r.caught) did.push(r.end === 'caught' ? 'all caught' : `lost ${r.caught} to Hunters`);
+  if (gates.length) did.push(`${hunter ? 'attacked' : 'pushed against'} ${some(gates.length)}`);
+  if (r.broke.length) did.push(`broke ${some(r.broke.length)}`);
   if (r.end === 'town') did.push(`got in, ${people(r.took)} lost`);
-  if (r.end === 'out') did.push(did.length ? 'left' : r.species === 'hunter' ? 'left hungry' : 'left unharmed');
-  return [`${r.species === 'hunter' ? 'Hunter' : upper(herd(r.count))} from the ${r.from}`, listed(did)];
+  if (r.end === 'out') did.push(did.length ? 'left' : hunter ? 'left hungry' : 'left unharmed');
+  return {species: r.species, who: hunter ? 'Hunter' : upper(herd(r.count)), heads: hunter ? null : r.count, did: upper(listed(did))};
 }

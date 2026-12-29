@@ -27,7 +27,7 @@ Points marked **(decided)** came from the author or were answered one by one. Th
 
 ## 2. A wave
 
-1. **Preview.** You see the next wave in full: which creatures, how many and from where. For the wave after it you get only a hint, such as "many Hunters, from the north".
+1. **Preview.** You see the next wave in full: which creatures, how many and from where. For the wave after it you get only a hint, such as "many Hunters".
 2. **Prepare.** You place your tools. There is no timer.
 3. **Play.** Creatures move and react. You can switch lights on and off, use siren blasts, close the barricade and move one tool.
 4. **Report.** You see people lost, what each creature did and what is recharging.
@@ -182,14 +182,16 @@ A Hunter differs in one step: with no prey to follow, its need becomes the town.
 - **A herd at a light** stands round the lamp with its heads towards it, and grows restless in the last seconds of its patience.
 - **The goal** is a thin line in the same colour. It follows the paths the creature will take and ends in a dot at the goal. For a herd that runs, that is the next place where it chooses again.
 - **A meadow** turns brown as it is eaten. A Hunter that eats has its catch in front of it.
-- **On a phone on its side** the map lies a quarter turn round, with north to the left, so it stays large. The preview's words, North, West and East, stand at the ways in on the map, so they fit both ways of holding the phone.
-- **The panel** (step 4; the agent's choice, like the points below) is below the map, or beside it on a wide screen: the wave and the people, one or two lines of text, the two lights and the siren, and one large button. It keeps its size, so the map never moves.
-- **Preview:** each way in shows who comes from there. The text says the same in words, then the hint for the wave after.
+- **On a phone on its side** the map lies a quarter turn round, with north to the left, so it stays large. The preview stands at the ways in on the map, so it fits both ways of holding the phone.
+- **The panel** (step 4; the agent's choice, like the points below) is below the map, or beside it on a wide screen: the wave, the people, the speed button and **Key**, one or two lines of text, the two lights and the siren, and one large button. It keeps its size, so the map never moves.
+- **Preview** (section 16): each way in that is used shows pictures and numbers of who comes from there. The text gives only the hint for the wave after.
+- **The speed button** (section 16; its place beside **Key** is the agent's choice) lights up while everything runs at double speed. A new game starts at normal speed.
+- **How to play** (section 16) has a picture beside each line, painted with the game's own drawing (`scenes/howto.js`).
 - **Placing:** tap a tool, then a junction with a dashed ring. The chosen tool shows its circle, as does the one just put down, and the paths it really reaches are bright. A tap on the chosen light switches it.
 - **Dragging** (the author chose it on 2026-12-29, after playing step 4) moves a tool: hold it, on the map or on its button, and let it go on a junction with a dashed ring. While it is held the wave goes on and the tool keeps working where it stands; near a free junction it snaps there and shows its reach. Let go anywhere else, nothing changes. Before a wave this works as often as wanted, during a wave once, the same one move as the button "Move one tool", which stays for those who prefer tapping.
 - **During a wave** a tap on a tool, on its button or on the map, switches a light or sounds the siren at once. The paths a burning light reaches glow faintly, and a ring runs out from the siren. The text tells of a catch, a broken gate and people lost.
-- **A damaged gate** has a ring that shows what is left of it, red below half; a broken one has a red cross.
-- **The report** names each creature of the wave and what it did.
+- **A damaged gate** has a ring that shows what is left of it, red below half; a broken one has a red cross. While it is attacked, it flashes.
+- **The report** shows a picture of each creature of the wave and says what it did.
 - The frame's dark leaves come from the first version and stay until the final looks (step 8).
 
 ## 8. The six waves
@@ -249,6 +251,7 @@ Every idea, numbered and in groups, is in [`IDEAS.md`](IDEAS.md): which are done
 | `scenes/creatures.js` | Paints and moves the creatures, their rings and lines, and the eaten meadows |
 | `scenes/tools.js` | Paints and draws the lights, the siren, what they reach, and damaged gates |
 | `scenes/panel.js` | The HTML: the panel, the places to tap on the map, the preview's labels, the report and the key |
+| `scenes/howto.js` | The pictures in How to play |
 | `scenes/text.js` | The words of the preview, the news, the report and the key, and where on the map each of the key's pictures is cut |
 | `game.js` | The glue: the run's time, the scene, the HTML, the engine contract |
 | `tuning.js` | Colours, sizes, how the creatures and tools behave, and the six waves |
@@ -263,7 +266,8 @@ There are no sounds of its own yet, the siren included (step 8).
 - **The map** (Node, `tests/sim/map.test.js`): the rules of section 3, such as a route to the town and a route past it from every way in, no single closed path that keeps the town safe, crossings of the river only at fords, and no path through rock.
 - **The creatures** (Node, `tests/sim/creatures.test.js`, with numbers of its own, so tuning never breaks it): herds eat and leave, take fright and calm down; Hunters chase, catch one and leave, lose prey in a forest, and go for a gate without prey; everything leaves in the end; nothing jitters; the same group always plays out the same.
 - **The tools, the gates and the waves** (Node, `tests/sim/run.test.js`, also with numbers of its own): the phases of a run, herds come to lights and leave them, what blocks light and sound, the siren's blasts, a Hunter that lets go of a gate and runs past the siren, the reasons a creature shows, one move a wave, gates break and are mended by half, people are lost, meadows regrow, every wave ends, and the same actions always play out the same.
-- **Browser** (`tests/deathworld.feature`): GM-168 (`@smoke`) the map, the panel and the key reach the screen, also after a restart; GM-176 (`@smoke`) a light placed by tapping draws the herd and lets it go; GM-177 the siren's blasts and the one move; GM-180 moving a tool by dragging it; GM-178 a won run ends with its people as a new best score, whatever the first version had; GM-179 a lost run; GM-169 the phone turned on its side and back; GM-175 the creatures come in, a frightened herd runs, and they are drawn where the simulation has them, also on the phone's side.
+- **The words** (Node, `tests/sim/text.test.js`): the preview, the hint, the news and the report without compass names, and a picture for every line of How to play.
+- **Browser** (`tests/deathworld.feature`): GM-168 (`@smoke`) the map, the panel and the key reach the screen, also after a restart; GM-176 (`@smoke`) a light placed by tapping draws the herd and lets it go; GM-177 the siren's blasts and the one move; GM-180 moving a tool by dragging it; GM-181 the speed button, also in the next wave; GM-182 the pictures in How to play; GM-178 a won run ends with its people as a new best score, whatever the first version had; GM-179 a lost run; GM-169 the phone turned on its side and back; GM-175 the creatures come in, a frightened herd runs, and they are drawn where the simulation has them, also on the phone's side.
 - Looks and colours have no tests. The author judges them.
 
 ## 14. Playtest log
@@ -274,7 +278,8 @@ There are no sounds of its own yet, the siren included (step 8).
 | Step 3, Grazers and Hunters (2026-12-29) | "It looks funny, and it's definitely obvious what each creature wants and why it turns. I like it." | None asked for; on to step 4 | #304 |
 | Step 4, light, siren and waves: the checkpoint (2026-12-29) | "It is fun to be played. It will need some adjustments, but I like it. I'll need to get used to the controls and how to move the tools after the wave started. But yeah, I survived with few people lost in the town." | The game gets its own name (#306); a tool can be dragged to another junction. Other adjustments are still to be named | #305 |
 | Step 4 again, with dragging (2026-12-29) | "I played the game again, and it feels pretty nice. It has a potential for improvements. I think when we introduce different maps, routes, animals, we will introduce a huge variety of options and replayability." | The author asked for a list of ideas: `IDEAS.md` | #307 |
-| Notes after the same playtest (2026-12-29) | The drawn look is good but needs "much more details and animations"; wants a help section, a difficulty setting, cannons or turrets at the gates, a speed button, no compass names; a Hunter "freezes" when the siren sounds near the town; not clear why Grazers sit on a light and leave, or why a creature stops attacking a gate | In `IDEAS.md`, "The author's wishes"; nothing built yet | #307 |
+| Notes after the same playtest (2026-12-29) | The drawn look is good but needs "much more details and animations"; wants a help section, a difficulty setting, cannons or turrets at the gates, a speed button, no compass names; a Hunter "freezes" when the siren sounds near the town; not clear why Grazers sit on a light and leave, or why a creature stops attacking a gate | In `IDEAS.md`, "The author's wishes"; the first of them became section 16 (rows below) | #307 |
+| Clear rules, part 1: siren, patience, marks (2026-12-29) | Of the round icons, before the merge: "i dont like these icons". After playing with the marks: "looks good" | Small cartoon marks in place of the icons; on to part 2 | #309 |
 
 ## 15. Book and text
 
@@ -292,7 +297,7 @@ The words on the start screen (`game.json`) are drafts by the agent, for the aut
 
 ## 16. Clear rules: decisions of 2026-12-29
 
-From a Q&A with the author after the second playtest. The author: "it is also not clear to me when a creature that currently attacks a gate stops doing that and moves away", and of the siren near the town: "the hunter just stops". Part 1 is built (the author approved its plan the same day, with the thin ring), part 2 is not; where part 2 differs from sections 2, 5 and 7, this holds. Every number is a first guess.
+From a Q&A with the author after the second playtest. The author: "it is also not clear to me when a creature that currently attacks a gate stops doing that and moves away", and of the siren near the town: "the hunter just stops". Both parts are built (the author approved the plan of part 1 the same day, with the thin ring, and saw the words of How to play while part 2 was built). Every number is a first guess.
 
 **Part 1, the creatures**
 
