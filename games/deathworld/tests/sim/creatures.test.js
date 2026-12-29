@@ -7,7 +7,7 @@ import {creatures} from '../../sim/creatures.js';
 
 const TUNE = {
   keep: 1.2,
-  grazers: {walk: 20, run: 34, sight: 70, calms: 3, look: 60, eats: 6, patience: 60},
+  grazers: {walk: 20, run: 34, smell: 200, sight: 70, calms: 3, look: 60, eats: 6, patience: 60},
   hunter: {walk: 24, run: 46, sight: 120, calms: 2, reach: 9, eats: 3, patience: 50},
 };
 const herd = (from, at = 0, count = 5) => ({species: 'grazers', from, at, count}), hunter = (from, at = 0) => ({species: 'hunter', from, at});
@@ -54,6 +54,35 @@ test('a Hunter on its way to the town turns to prey that it sees', () => {
   until(w, () => one(w, 1)?.goal?.kind === 'gate');
   until(w, () => one(w, 1)?.goal?.kind === 'prey');
   assert.equal(one(w, 1).mood, 'alarmed');
+});
+
+test('a Hunter whose prey escapes from the map goes for the town', () => {
+  const w = run([herd('north'), hunter('north', 14)]);
+  until(w, () => one(w, 1)?.goal?.kind === 'prey');
+  until(w, w => whats(w).includes('out'));
+  assert.ok(!whats(w, 1).includes('catch'));
+  until(w, () => { assert.ok(one(w, 1), 'it left with its prey'); return one(w, 1).goal.kind === 'gate'; });
+});
+
+test('a herd is drawn only by meadows it can smell', () => {
+  const w = run([herd('north')], {tune: {...TUNE, grazers: {...TUNE.grazers, smell: 0}}});
+  until(w, w => w.over(), w => { if (one(w)) assert.equal(one(w).goal.kind, 'exit'); });
+});
+
+test('a herd between Hunters does not tremble: one that runs gets somewhere, one that cannot stands still', () => {
+  // the first one ends at a junction with a Hunter on two of its paths
+  const caught = [herd('west'), herd('north', 3), hunter('east', 2), hunter('west', 11)];
+  const between = {keep: 1.2, grazers: {...TUNE.grazers, run: 36, sight: 75, eats: 9}, hunter: {...TUNE.hunter, run: 44, eats: 4, patience: 45}};
+  for (const [group, tune] of [[caught, between], ...mixes.map(m => [m, TUNE])]) {
+    const w = run(group, {tune}), from = {};
+    until(w, w => w.over(), w => {
+      for (const {id, x, y, state, legs} of w.creatures) {
+        if (state !== 'fleeing' || !legs.length) delete from[id];
+        else if (!from[id] || Math.hypot(x - from[id].x, y - from[id].y) > 3) from[id] = {x, y, t: w.t};
+        else assert.ok(w.t - from[id].t < 0.5, `${id} at ${w.t}: ${JSON.stringify(group)}`);
+      }
+    });
+  }
 });
 
 test('a Hunter catches one Grazer, eats it and leaves', () => {

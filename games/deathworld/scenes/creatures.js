@@ -29,15 +29,17 @@ const BODY = {
 /* Where the animals of a herd stand, from its middle; the first is the last to be caught. */
 const HERD = [[0, 0], [8, 3], [-7, 4.5], [1, -7.5], [-8, -4], [1, 8.5]];
 
+/* A ring and a line are drawn twice, dark and then in the mood's colour, so that they show on any ground: [width, alpha]. */
+const DARK = [12, 14, 10], RIM = {dark: [3.4, 0.8], mood: [1.8, 1], fill: 0.3};
 function ring(c, r, mood) {
-  oval(c, 0, 0, r, r, css(MOOD[mood], 0.3));
-  for (const [w, colour] of [[3.4, 'rgba(12,14,10,.8)'], [1.8, css(MOOD[mood])]]) { c.strokeStyle = colour; c.lineWidth = w; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke(); }
+  oval(c, 0, 0, r, r, css(MOOD[mood], RIM.fill));
+  for (const [w, colour] of [[RIM.dark[0], css(DARK, RIM.dark[1])], [RIM.mood[0], css(MOOD[mood], RIM.mood[1])]]) { c.strokeStyle = colour; c.lineWidth = w; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke(); }
 }
 /* The key's pictures, in the middle of a canvas in the map's units: a creature, a mood or the line to a goal. */
 export function portrait(c, what) {
   if (what === 'goal') {
-    for (const [w, colour] of [[4, 'rgba(12,14,10,.8)'], [2, css(MOOD.calm)]]) curve(c, colour, w, [-12, 8], [-2, -6], [8, -6]);
-    oval(c, 9, -6, 5, 5, 'rgba(12,14,10,.8)'); oval(c, 9, -6, 3.6, 3.6, css(MOOD.calm));
+    for (const [w, colour] of [[4, css(DARK, 0.8)], [2, css(MOOD.calm)]]) curve(c, colour, w, [-12, 8], [-2, -6], [8, -6]);
+    oval(c, 9, -6, 5, 5, css(DARK, 0.8)); oval(c, 9, -6, 3.6, 3.6, css(MOOD.calm));
   } else if (MOOD[what]) ring(c, 12, what);
   else if (what === 'hunter') BODY.hunter.paint(c);
   else for (const [x, y] of HERD.slice(0, 5)) { c.save(); c.translate(x, y); BODY.grazers.paint(c); c.restore(); }
@@ -90,13 +92,13 @@ export function drawCreatures(scene, world, land, name) {
       for (const c of world.creatures) {
         const at = {x: c.was.x + (c.x - c.was.x) * between, y: c.was.y + (c.y - c.was.y) * between}, mood = number(MOOD[c.mood]), moving = c.legs.length > 0;
         const way = moving ? [at, ...ways.trace(c.legs).slice(1)] : [], end = way.at(-1);
-        for (const [w, colour, alpha] of [[3.4, 0x0c0e0a, 0.55], [1.7, mood, 0.95]]) if (end) {
+        for (const [w, colour, alpha] of [[3.4, number(DARK), 0.55], [1.7, mood, 0.95]]) if (end) {
           lines.lineStyle(w, colour, alpha); lines.beginPath(); way.forEach((p, i) => i ? lines.lineTo(p.x, p.y) : lines.moveTo(p.x, p.y)); lines.strokePath();
           lines.fillStyle(colour, 1); lines.fillCircle(end.x, end.y, w + 1.8);
         }
         const r = RING[c.species];
-        rings.fillStyle(mood, 0.3); rings.fillCircle(at.x, at.y, r);
-        rings.lineStyle(3.4, 0x0c0e0a, 0.8); rings.strokeCircle(at.x, at.y, r); rings.lineStyle(1.8, mood, 1); rings.strokeCircle(at.x, at.y, r);
+        rings.fillStyle(mood, RIM.fill); rings.fillCircle(at.x, at.y, r);
+        for (const [[w, alpha], colour] of [[RIM.dark, number(DARK)], [RIM.mood, mood]]) { rings.lineStyle(w, colour, alpha); rings.strokeCircle(at.x, at.y, r); }
 
         let s = shown.get(c.id);
         if (!s) shown.set(c.id, s = {bodies: [], meal: null, turn: null, t});
