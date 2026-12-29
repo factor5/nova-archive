@@ -146,7 +146,7 @@ A Hunter differs in one step: with no prey to follow, its need becomes the town.
 
 - The whole map is always on the screen, with nothing to scroll.
 - Paths are the brightest lines on the map and stay clear of trees and rocks. Orange arrows mark the ways in, pale blue arrows the ways out, and both gates glow. A dead end stops in a round clearing closed off by rocks.
-- **The key** names everything on the map with pictures cut from the map itself. It is below the map, or beside it on a wide screen. It uses the room that the tools will need from step 4 on.
+- **The key** names the terrain, the ways in and out, the gates and the dead ends, with pictures cut from the map itself. It is below the map, or beside it on a wide screen. It uses the room that the tools will need from step 4 on.
 - **On a phone on its side** the map lies a quarter turn round, with north to the left, so it stays large. When the preview names directions (step 4), its words must fit both ways of holding the phone.
 - The frame's dark leaves come from the first version and stay until the final looks (step 8).
 
@@ -210,7 +210,7 @@ There are no sounds of its own yet, and no score: a run has no end until there a
 ## 13. Tests
 
 - **The map** (Node, `tests/sim/map.test.js`): the rules of section 3, such as a route to the town and a route past it from every way in, no single closed path that keeps the town safe, crossings of the river only at fords, and no path through rock.
-- **Browser** (`tests/deathworld.feature`): GM-168 (`@smoke`) the map and its key reach the screen, also after a restart; GM-169 the phone turned on its side and back.
+- **Browser** (`tests/deathworld.feature`): GM-168 (`@smoke`) the map and its key reach the screen, also after a restart (a run cannot end yet, so no scenario ends one until step 4); GM-169 the phone turned on its side and back.
 - Looks and colours have no tests. The author judges them.
 
 ## 14. Playtest log

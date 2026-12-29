@@ -1,5 +1,5 @@
 // Steps for games/deathworld/tests/deathworld.feature (Deadly Zone), in the game-deathworld project only. Shared helpers and steps
-// (playing, turning the phone to landscape, the game buttons) come from tests/steps/games.js. window.__gameState() returns
+// (playing, turning the phone, the game buttons) come from tests/steps/games.js. window.__gameState() returns
 // {t, shown}: shown is the map's place on the page, {x, y, width, height, turned}. The key is HTML (.dzkey) with a canvas for
 // each picture.
 import { expect } from '@playwright/test';
@@ -31,5 +31,3 @@ Given(/^the map (stands upright|lies on its side)$/, async ({ env }, how) => {
   const { shown: m } = await state(env);
   expect(m.width > m.height, JSON.stringify(m)).toBe(turned);
 });
-
-Given(/^I turn the phone upright$/, async ({ env }) => { await env.page.setViewportSize({ width: 390, height: 844 }); });

@@ -7,9 +7,11 @@ export const C = {
   under: [30, 52, 30], leaf: [36, 84, 44], leafLit: [70, 122, 58],
   rockDark: [62, 64, 72], rockLit: [186, 188, 194],
   bank: [70, 82, 62], water: [38, 96, 138], waterLit: [96, 168, 204], foam: [214, 238, 246], shallow: [128, 188, 204], stone: [206, 200, 184],
-  path: [222, 194, 142], pathLit: [246, 226, 184], pathEdge: [92, 68, 42], pathWide: 10,
-  square: [138, 112, 82], roof: [148, 62, 44], roofLit: [192, 96, 62], wall: [112, 76, 44], wallLit: [176, 130, 82], gate: [255, 190, 84],
+  path: [222, 194, 142], pathLit: [246, 226, 184], pathEdge: [92, 68, 42],
+  square: [138, 112, 82], roof: [148, 62, 44], roofLit: [192, 96, 62], wall: [112, 76, 44], wallLit: [176, 130, 82], gate: [255, 190, 84], outline: [29, 18, 9],
   in: [255, 138, 58], out: [186, 224, 255],
 };
+/* How wide a path is drawn. */
+export const PATH_WIDE = 10;
 /* The key: how many of the map's units each picture shows. */
 export const KEY_SPAN = 34;
