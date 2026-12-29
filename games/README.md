@@ -209,7 +209,7 @@ Each game is a folder `games/<slug>/`:
 | Long Tour | *The Forever War* | released | [`forever-war/`](forever-war/README.md) |
 | Icebreaker | *Neuromancer* | released | [`neuromancer/`](neuromancer/README.md) |
 | The Weight of the Living | *Doomsday Book* | beta (playtest round 1 built; the author plays it next) | [`doomsday-book/`](doomsday-book/README.md) |
-| Deadly Zone | *Deathworld* | beta (being replaced by a new design, [`NEW-DESIGN.md`](deathworld/NEW-DESIGN.md), 2026-12-29) | [`deathworld/`](deathworld/README.md) |
+| Deadly Zone | *Deathworld* | beta (a new design, built in steps; step 2, the map and the town, is built and the author looks at it next) | [`deathworld/`](deathworld/README.md) |
 
 ## 7. Data and sync
 - **Best score per game and difficulty, and each game's settings, in local storage only** (4.8). Nothing written to `users/<uid>`; the Firestore document and the data-integrity checks are unchanged.
@@ -231,7 +231,7 @@ Each game is a folder `games/<slug>/`:
 - Per game: a smoke check with a **fixed random seed** (loads, responds to input, a run can end) and tests for game logic that could break silently. The `@smoke` scenario is the proof that the real game still launches, since the shell plays only test games; repo check DI-20 fails when a game has none.
 - **No fixed waits:** steps wait for a game state (`window.__gameState()`) and set speed and seed with `window.__gameTest`, so a test is not a race against the worm on a slow machine (repo check `check_waits.py`).
 - **What gets an automated test:** the shell and wiring, and logic that could break silently. **Tuning values** (speeds, ranges, curves) get no tests: they change on purpose after playtests, and the author's playtests check them.
-- Scenario ids are unique across all feature files (repo check DI-16). Retired, never reused: GM-15, GM-17, GM-36 and GM-37 (*Icebreaker*, now Node tests), GM-85 to GM-91 (*Slippage*), GM-92 (a KAPLAY fault), GM-93 to GM-100 (*Hold the Bleed*).
+- Scenario ids are unique across all feature files (repo check DI-16). Retired, never reused: GM-15, GM-17, GM-36 and GM-37 (*Icebreaker*, now Node tests), GM-85 to GM-91 (*Slippage*), GM-92 (a KAPLAY fault), GM-93 to GM-100 (*Hold the Bleed*), GM-145 to GM-148 and GM-153 (*Deadly Zone*'s first version).
 - CI runs one job per game (`tests / game-<slug>`), beside `tests / app` and `tests / shell`, behind one required check, `tests / gate`, so every scenario that runs gates merges.
 - Decided 2026-12-13: games stop sharing test state. Built: each game's own project and steps, CI per game, and the shell scenarios on test-only games (`tests/README.md`, "Separation between games").
 
@@ -267,7 +267,7 @@ Nothing beyond a game's core loop until the author has played it twice: no menus
 7. Settings panel for all games, with difficulty and two options for *Spice Run* (2026-11-29, 4.8).
 8. **Next:** *Spice Run* levels (`dune/README.md` section 10), then more games, one at a time, each with a spec Q&A, a rough playable build in beta, and playtests; same success test and stop rule as section 2. Once a game is approved, its status becomes `released`.
 9. Game 4, *Doomsday Book*: first spec *Slippage* (2026-12-03, #54) and its nursing phase in `beta`, rejected after play; redesigned as *Hold the Bleed* (2026-12-05, #59), rejected after play; respecified as *The Weight of the Living* (2026-12-13), core build in `beta` (`doomsday-book/README.md` section 11).
-10. Game 5, *Deadly Zone* (*Deathworld*): spec decided 2026-12-25; core build in `beta`, playtest round 2 built (`deathworld/README.md` section 9); a new design replaces it, spec agreed 2026-12-29 (`deathworld/NEW-DESIGN.md`).
+10. Game 5, *Deadly Zone* (*Deathworld*): first version decided and built 2026-12-25, played twice, then set aside (branch `archive/deadly-zone-first-version`); a new design, agreed 2026-12-29, takes its place and is built in steps (`deathworld/README.md` section 10).
 
 GitHub Pages serves only `main`, so pull requests cannot be tried on the phone before merging; the beta switch is how unapproved games ship safely.
 

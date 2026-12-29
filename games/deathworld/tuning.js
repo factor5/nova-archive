@@ -1,18 +1,15 @@
-/* Deadly Zone: looks and sound levels. The numbers the rules use are in sim/tuning.js. */
-
+/* Deadly Zone: looks. Colours are [red, green, blue]; lengths are in the map's units (sim/map.js). First guesses until the
+   author has seen the map on the phone. */
 export const C = {
-  attacker: 0xff4630, passer: 0x7fdcff,          // the mood glows: red beats, pale is steady (README 4.5)
-  beat: 5.5, beatDepth: 0.3, glow: 0.95, pale: 0.7, mood: {wide: 3, flat: 0.46, below: 1.45},   // the red glow's pace (radians a second) and depth; the glow's strength and the passer-by's share of it; mood: the ellipse's width in body radii, its height as a share of that, and how far below the body's middle it lies
-  lamp: 0xffcf8a, drone: 0xcfe6ff, flame: 0xff9a3c, siren: 0x9fd0ff, shot: 0xffe2a8,
-  lampA: 0.34, droneA: 0.6,
-  meter: [0xff4a30, 0xffb43c, 0x9fdc7c],         // a wall meter's colour: nearly gone, half, whole
-  size: 0.62, droneSize: 0.68,                   // the creatures' and the drone's drawn size
-  picked: 0.95, others: 0.75,                     // the chosen gate's light and the other gates' signs
-  canopyFrom: 158,                               // the leaves that hide what comes begin this far from the centre
-  sway: 0.006,                                   // how much the canopy breathes
+  ground: [104, 104, 66], groundLit: [142, 138, 88], groundDark: [72, 78, 48],
+  soil: [96, 58, 44], soilLit: [142, 92, 68], soilDark: [58, 34, 28],
+  meadow: [112, 158, 58], meadowLit: [172, 206, 92], flowers: [[255, 236, 130], [255, 255, 245], [244, 160, 196]],
+  under: [30, 52, 30], leaf: [36, 84, 44], leafLit: [70, 122, 58],
+  rockDark: [62, 64, 72], rockLit: [186, 188, 194],
+  bank: [70, 82, 62], water: [38, 96, 138], waterLit: [96, 168, 204], foam: [214, 238, 246], shallow: [128, 188, 204], stone: [206, 200, 184],
+  path: [222, 194, 142], pathLit: [246, 226, 184], pathEdge: [92, 68, 42], pathWide: 10,
+  square: [138, 112, 82], roof: [148, 62, 44], roofLit: [192, 96, 62], wall: [112, 76, 44], wallLit: [176, 130, 82], gate: [255, 190, 84],
+  in: [255, 138, 58], out: [186, 224, 255],
 };
-
-export const SND = {
-  jungle: [0.018, 0.06], jungleFreq: [420, 1100], jungleDepth: [0.1, 0.45], jungleRate: [0.3, 2.6],   // from calm to the angriest
-  gun: 0.1, flame: 0.09, siren: 0.07, crack: 0.28, broke: 0.4, lost: 0.08, wave: 0.12, done: 0.1, powerOut: 0.14, order: 0.06,
-};
+/* The key: how many of the map's units each picture shows. */
+export const KEY_SPAN = 34;
