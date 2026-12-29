@@ -1,4 +1,4 @@
-/* Deadly Zone (Deathworld): the glue between the layers (README section 12). It runs the waves (sim/run.js) on the map
+/* Wildward (Deathworld): the glue between the layers (README section 12). It runs the waves (sim/run.js) on the map
    (sim/map.js), gives both to the scene (scenes/map.js) and to the game's HTML (scenes/panel.js), and tells the engine how the
    run ends. Implements the engine contract for a Phaser game (games/engine/README.md); imports nothing outside this package. */
 import {MAP} from './sim/map.js';

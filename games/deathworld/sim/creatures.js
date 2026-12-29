@@ -1,4 +1,4 @@
-/* Deadly Zone: what the creatures want and do (README sections 4 and 6). A creature has a mood, a goal and patience. It chooses its
+/* Wildward: what the creatures want and do (README sections 4 and 6). A creature has a mood, a goal and patience. It chooses its
    goal in a fixed order (flee, its need, the way out), and only at a junction or when something happens to it: danger, prey or a
    light comes into sight or is lost, a siren sounds, food runs out, a gate breaks, its mood or its patience ends. Nothing is random: the same map, group and tuning
    always play out the same. No Phaser and no page (DI-19); every number comes in as `tune` (../tuning.js, CREATURES). */

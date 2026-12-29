@@ -1,4 +1,4 @@
-/* Deadly Zone (Deathworld): frame, panels and the key (README section 7). Loaded by the engine only when this game opens. The
+/* Wildward (Deathworld): frame, panels and the key (README section 7). Loaded by the engine only when this game opens. The
    dark leaves come from the first version and stay until the final looks (build step 8). CSS and inline SVG only. */
 .game-deathworld{
   --z-ink:#e9e2d0; --z-dim:#a3ad9d; --z-warm:#ffcf8a; --z-warm2:#e09a4c;

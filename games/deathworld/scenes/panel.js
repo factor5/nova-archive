@@ -1,4 +1,4 @@
-/* Deadly Zone: the game's HTML (README section 7): the panel below the map, or beside it on a wide screen, with the wave, the
+/* Wildward: the game's HTML (README section 7): the panel below the map, or beside it on a wide screen, with the wave, the
    people, the tools and one large button; and on the map the places to tap, the labels of the ways in, the report and the key.
    It shows the run and turns taps into the run's own calls (sim/run.js); no rule is decided here. */
 import {MAP} from '../sim/map.js';

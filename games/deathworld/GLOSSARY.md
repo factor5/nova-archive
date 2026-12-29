@@ -1,4 +1,4 @@
-# Deadly Zone
+# Wildward
 
 The language of the Deathworld game: a town protected by steering wild creatures. Words for what is not built yet are in the spec (`README.md`) and come here with their build step.
 

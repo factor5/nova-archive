@@ -1,4 +1,4 @@
-/* Deadly Zone: how far a light and the siren reach (README sections 3 and 5): a circle, less what lies behind something that
+/* Wildward: how far a light and the siren reach (README sections 3 and 5): a circle, less what lies behind something that
    blocks them. No Phaser and no page (DI-19). */
 
 /* Does the straight line from a to b touch the oval? */

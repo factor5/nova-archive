@@ -1,4 +1,4 @@
-/* Deadly Zone: the player's tools and the gates on the map (README section 7): the lights and the siren where they stand, the
+/* Wildward: the player's tools and the gates on the map (README section 7): the lights and the siren where they stand, the
    stretches of path they reach, a ring that runs out from the siren at a blast, and what is left of a damaged gate. It only reads
    the run (sim/run.js). Everything is round, so it looks the same when the map lies on its side. */
 import {reaches} from '../sim/tools.js';

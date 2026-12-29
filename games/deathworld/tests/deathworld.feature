@@ -1,6 +1,6 @@
-Feature: Deadly Zone (Deathworld)
+Feature: Wildward (Deathworld)
   As a reader of Deathworld
-  I want to play Deadly Zone
+  I want to play Wildward
   So that I can try to protect a town by steering wild creatures instead of shooting them
 
   The game is built in steps (games/deathworld/README.md section 10); so far two lights and a siren steer Grazers and Hunters
@@ -13,7 +13,7 @@ Feature: Deadly Zone (Deathworld)
 
   @GM-168 @smoke
   Scenario: The map, the panel and the key are on the screen, also after a restart
-    Given I am playing "Deadly Zone" from the Deathworld book page
+    Given I am playing "Wildward" from the Deathworld book page
     Then the whole map is on the screen beside or above the panel
     When I tap "Key" under the map
     Then the key has a picture for "Grazers, Hunter, Its goal, Calm, Alarmed, Way in, Way out, Town gate, Dead end, Ford, Meadow, Forest, Rock, Soft soil"
@@ -26,7 +26,7 @@ Feature: Deadly Zone (Deathworld)
 
   @GM-169 @mobile
   Scenario: On a phone on its side the map lies a quarter turn round, and back upright it stands again
-    Given I am playing "Deadly Zone" from the Deathworld book page
+    Given I am playing "Wildward" from the Deathworld book page
     Then the map stands upright
     When I turn the phone to landscape
     Then the map lies on its side
@@ -38,7 +38,7 @@ Feature: Deadly Zone (Deathworld)
 
   @GM-175 @mobile
   Scenario: Grazers and Hunters come in with a wave, and a frightened herd runs
-    Given I am watching the creatures of "Deadly Zone"
+    Given I am watching the creatures of "Wildward"
     Then a herd of Grazers walks over the map
     And a Hunter comes in and a herd runs from it, alarmed
     When I turn the phone to landscape
@@ -48,7 +48,7 @@ Feature: Deadly Zone (Deathworld)
 
   @GM-176 @smoke @mobile
   Scenario: A light placed before the wave draws the herd, and switched off it lets it go
-    Given I am playing a "Deadly Zone" wave of one herd from the north
+    Given I am playing a "Wildward" wave of one herd from the north
     Then the labels on the map say "North 5, West, East"
     When I place "Light 1" on the junction "c"
     And I tap "Start wave 1" under the map
@@ -59,7 +59,7 @@ Feature: Deadly Zone (Deathworld)
 
   @GM-177 @mobile
   Scenario: The siren has three blasts, and one tool may be moved during a wave
-    Given I am playing a "Deadly Zone" wave of one herd from the north
+    Given I am playing a "Wildward" wave of one herd from the north
     When I place "Light 1" on the junction "a"
     And I place "Siren" on the junction "b"
     And I tap "Start wave 1" under the map
@@ -75,8 +75,8 @@ Feature: Deadly Zone (Deathworld)
 
   @GM-178 @mobile
   Scenario: Surviving the last wave ends the run, and the people left are a new best score, whatever the first version had
-    Given the first version of Deadly Zone has left a best score of 999
-    And I am playing a "Deadly Zone" wave of one herd from the north
+    Given the first version, Deadly Zone, has left a best score of 999
+    And I am playing a "Wildward" wave of one herd from the north
     When I tap "Start wave 1" under the map
     Then the report says "nobody lost" and lists 1 creature
     When I tap "See the result" under the map
@@ -86,7 +86,7 @@ Feature: Deadly Zone (Deathworld)
 
   @GM-179 @mobile
   Scenario: Hunters that get into the town end the run when nobody is left
-    Given I am playing a "Deadly Zone" wave of Hunters against a small town
+    Given I am playing a "Wildward" wave of Hunters against a small town
     When I tap "Start wave 1" under the map
     Then the game is over with "The town is empty" and 0 people
     And the run's record "Waves survived: 0 of 1" shows 0 of 1 marks filled, between the best score and the detail line

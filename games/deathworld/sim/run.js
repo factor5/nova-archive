@@ -1,4 +1,4 @@
-/* Deadly Zone: one run (README sections 1 and 2): the waves one after another, the people of the town and the player's tools. Each
+/* Wildward: one run (README sections 1 and 2): the waves one after another, the people of the town and the player's tools. Each
    wave goes through prepare, wave and report; after the last report, or at once when nobody is left, the run is over. Only the
    player's calls and the steps change anything, so the same calls at the same steps always give the same run. No Phaser and no
    page (DI-19); every number comes in: waves (../tuning.js, WAVES) and tune (CREATURES). */

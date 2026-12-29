@@ -1,4 +1,4 @@
-/* Deadly Zone: the words in the game itself (the start screen's are in game.json), and for each the spot on the map its picture
+/* Wildward: the words in the game itself (the start screen's are in game.json), and for each the spot on the map its picture
    in the key is cut from. The spots follow the map's own data, so the key stays right when the map changes. One with `show` has
    its picture painted over that spot (creatures.js, portrait). */
 import {MAP} from '../sim/map.js';

@@ -17,7 +17,7 @@ import { T, goTab, goBook, openHash, card, books } from './common.js';
 
 export const SEED = 7;
 export const GAME = '#gameRoot';
-export const BOOK_OF = { 'Spice Run': 'Dune', 'Long Tour': 'The Forever War', 'Icebreaker': 'Neuromancer', 'The Weight of the Living': 'Doomsday Book', 'Deadly Zone': 'Deathworld' };
+export const BOOK_OF = { 'Spice Run': 'Dune', 'Long Tour': 'The Forever War', 'Icebreaker': 'Neuromancer', 'The Weight of the Living': 'Doomsday Book', 'Wildward': 'Deathworld' };
 
 /** Set the test hook for this page and every later load. game: test-only options passed to the game as `test`. */
 export async function hook(env, speed = 1, seed = SEED, game = {}) {
@@ -44,7 +44,7 @@ export const audio = env => env.page.evaluate(() => window.__gameAudio && window
 // page time before Play, so the game always starts at the same page time (which fake frames a
 // game capped at 60 fps updates on can depend on the page time it starts at). From then on only tick moves it.
 // Each clocked game with the condition for "the run is under way" after Start: on the clock, the first read must see the
-// same frame every run. Spice Run, Long Tour and Deadly Zone (Phaser): the simulation's run time has counted its first tick. The Weight of
+// same frame every run. Spice Run, Long Tour and Wildward (Phaser): the simulation's run time has counted its first tick. The Weight of
 // the Living (Phaser): its state exists; its steps then wait for the view they need (games/doomsday-book/tests/steps.js,
 // view). Icebreaker (Phaser): the simulation has counted its first tick.
 const CLOCKED = new Map([
@@ -52,7 +52,7 @@ const CLOCKED = new Map([
   ['Long Tour', () => window.__gameState().t > 0],
   ['Icebreaker', () => window.__gameState().tick > 0],
   ['The Weight of the Living', () => !!window.__gameState()],
-  ['Deadly Zone', () => window.__gameState().t > 0],
+  ['Wildward', () => window.__gameState().t > 0],
 ]);
 const CLOCK_START = Date.UTC(2026, 0, 1), PLAY_AT = CLOCK_START + 60_000;
 export const FRAME = 16; // ms: one fake animation frame
