@@ -131,15 +131,53 @@ test('a herd that hears the siren still runs from a Hunter it sees', () => {
   assert.ok(!c.legs.length || (h.s - c.s) * (c.legs[0].to - c.s) < 0 || h.path !== c.path);
 });
 
-test('a Hunter near a gate does not run into it from the siren', () => {
-  const r = start([[hunter('north')]]);
-  r.place('siren', 'l');
+test('a Hunter near or at a gate runs back from the siren, past it if that is the only way, and comes again', () => {
+  const far = c => Math.hypot(c.x - MAP.nodes.northGate.x, c.y - MAP.nodes.northGate.y), past = Math.hypot(MAP.nodes.l.x - MAP.nodes.northGate.x, MAP.nodes.l.y - MAP.nodes.northGate.y);
+  for (const there of [c => far(c) < 45 && c.state !== 'attacking', c => c.state === 'attacking']) {
+    const r = start([[hunter('north')]], {tune: tuned({hunter: {hits: 0.01}})});
+    r.place('siren', 'l');
+    r.start();
+    until(r, r => one(r) && there(one(r)));
+    r.blast();
+    let most = 0;
+    until(r, r => one(r).state !== 'fleeing', r => {
+      most = Math.max(most, far(one(r)));
+      assert.ok(one(r).legs.length || one(r).state !== 'fleeing', 'it never stands still');
+    });
+    assert.ok(most > past + 10);
+    until(r, r => one(r).state === 'attacking');
+  }
+});
+
+test('a creature shows why it changed its mind: it heard the siren, saw prey or ran out of patience', () => {
+  const r = start([[hunter('north'), herd('west', 12)]], {tune: tuned({hunter: {hits: 0.001, sight: 900}}), map: {...MAP, forest: []}});
+  r.place('siren', 'c');
   r.start();
-  until(r, r => one(r) && Math.hypot(one(r).x - MAP.nodes.northGate.x, one(r).y - MAP.nodes.northGate.y) < 45);
-  const before = one(r).y;
+  until(r, r => one(r)?.y > 40);
+  assert.equal(one(r).sign, null);
   r.blast();
-  for (let i = 0; i < 60; i++) r.step();
-  assert.ok(one(r).y <= before + 1);
+  assert.deepEqual(one(r).sign, {why: 'siren', t: r.world.t});
+  until(r, r => one(r).goal?.kind === 'prey');
+  assert.equal(one(r).sign.why, 'prey');
+
+  const alone = start([[hunter('west')]], {tune: tuned({hunter: {hits: 0.001}})});
+  alone.start();
+  until(alone, r => one(r)?.state === 'attacking');
+  assert.equal(one(alone).sign, null);
+  until(alone, r => one(r).state === 'leaving');
+  assert.equal(one(alone).sign.why, 'patience');
+});
+
+test('a Hunter that has eaten, and a herd that leaves an empty meadow, show no lost patience', () => {
+  const r = start([[herd('north'), hunter('north', 3)], [herd('north')]]);
+  r.start();
+  until(r, r => one(r, 1)?.state === 'leaving');
+  assert.notEqual(one(r, 1).sign?.why, 'patience');
+  until(r, ended);
+  const w = start([[herd('north')]], {tune: tuned({grazers: {patience: 90}})});
+  w.start();
+  until(w, r => one(r)?.state === 'leaving');
+  assert.equal(one(w).sign, null);
 });
 
 test('the siren has its blasts for one wave, and gets them back for the next', () => {
