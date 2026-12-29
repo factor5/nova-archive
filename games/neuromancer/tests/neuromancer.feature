@@ -166,20 +166,20 @@ Feature: Icebreaker (Neuromancer)
     And I turn tiles so that the live line touches the black ICE
     Then the game over screen waits until the black ICE has struck
     And the run ends with the heading "Burned by black ICE" and a tip
-    And the sound log includes "<sounds>"
+    And the sound log includes "release, lock, join, arm, bed, burn, vibrate:arm, vibrate:burn"
     And the browser console shows no errors or unhandled rejections
 
     Examples:
-      | theme   | sounds                                                         |
-      | foundry | release, lock, join, arm, bed, burn, vibrate:arm, vibrate:burn |
-      | neon    | turn, live, crack, burn, vibrate:burn                          |
-      | glass   | turn, live, crack, burn, vibrate:burn                          |
-      | biomech | release, lock, join, arm, bed, burn, vibrate:arm, vibrate:burn |
-      | synapse | turn, live, crack, burn, vibrate:burn                          |
-      | coolant | turn, live, crack, burn, vibrate:burn                          |
-      | plague  | turn, live, crack, burn, vibrate:burn                          |
-      | hollow  | turn, live, crack, burn, vibrate:burn                          |
-      | station | turn, live, crack, burn, vibrate:burn                          |
+      | theme   |
+      | foundry |
+      | neon    |
+      | glass   |
+      | biomech |
+      | synapse |
+      | coolant |
+      | plague  |
+      | hollow  |
+      | station |
 
   @GM-165
   Scenario: Opening the game fetches every theme's icon, so Settings shows them offline later

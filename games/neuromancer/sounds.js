@@ -1,28 +1,22 @@
-/* Icebreaker: which sound and vibration belongs to which moment (README 9). A theme with a voice of its own (sounds/index.js) plays it
-   through sounds/player.js; the others keep today's sounds (sounds/today.js). sounds() returns
+/* Icebreaker: which sound and vibration belongs to which moment (README 9), in the theme's own voice (sounds/index.js), played through
+   sounds/player.js. sounds() returns
      events(list)   a frame's events from the simulation (sim/index.js), in order
      frame(now)     what goes on, every frame, also while paused (game.js, goingOn), for the sounds that last or grow
      work()         makes the sounds ahead of time, a little every frame
-     shared         the engine's shared sounds in this voice (games/engine/README.md), if it has one
+     shared         the engine's shared sounds in this voice (games/engine/README.md)
      destroy()
    One idea per moment: what happens at once makes one sound, and a small vibration never breaks off a big one. */
 import {SOUND} from './tuning.js';
 import {VOICES} from './sounds/index.js';
 import {loudAt, stepsOf} from './sounds/kit.js';
 import {createPlayer} from './sounds/player.js';
-import {todaysSounds} from './sounds/today.js';
-
-/* theme: its value in game.json's setting; still: reduced motion; arming: how long black ICE takes to arm (s). */
-export function sounds(audio, {theme, still, arming}) {
-  if (VOICES[theme]) return voicedSounds(audio, VOICES[theme], still, arming);
-  return {...todaysSounds(audio), frame() {}, work() {}, shared: undefined, destroy() {}};
-}
 
 const SMALL = {lock: 1, join: 2};   // the small vibrations, and which goes first; every other one goes before them
 const mix = ([a, b], u) => a + (b - a) * u;
 
-function voicedSounds(audio, voice, still, arming) {
-  const player = createPlayer(audio, voice, arming), play = player.play;
+/* theme: its value in game.json's setting; still: reduced motion; arming: how long black ICE takes to arm (s). */
+export function sounds(audio, {theme, still, arming}) {
+  const voice = VOICES[theme], player = createPlayer(audio, voice, arming), play = player.play;
   const vary = () => 1 + (Math.random() * 2 - 1) * SOUND.vary;
   const lasting = {};                      // the sounds that last, while they do: strain, run, arm, bed
   let landings = 0, joined = null;         // as of the last frame; joined null: a new grid, whose first tiles joined on their own

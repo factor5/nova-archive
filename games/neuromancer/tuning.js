@@ -34,8 +34,3 @@ export const SOUND={
   bestAfter:1.2,                                                 // passing the best score waits for the crack that did it (s)
   newBestAfter:{black:.3,time:4.8}                               // a new best waits until the end has sounded (s)
 };
-
-/* Today's sounds, for the themes without their own yet (sounds/today.js): gain 0..1, before the engine's limiter. */
-export const S={
-  turn:0.08, deny:0.06, live:0.13, crack:0.18, brk:0.20, creep:0.10, beat:0.28, burn:0.40, poison:0.34
-};
