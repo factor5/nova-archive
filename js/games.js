@@ -1,4 +1,4 @@
-/* Bridge between the app and the book games (games/): the Game panel on the book page, the beta switch, best scores, settings,
+/* Bridge between the app and the book games (games/): the Games tab, the Game panel on the book page, the beta switch, best scores, settings,
    and opening or closing the game screen for #play/<book id>. The only app file that imports from games/.
    Kept small because it is precached; the engine and the games load from games/ on Play (except the tiny
    games/engine/difficulty.js, which this file imports and which is precached too). */
@@ -10,14 +10,15 @@ import {LEVELS} from '../games/engine/difficulty.js';   // the difficulty levels
    The About page offers the switch only while some game is in beta. */
 export const GAMES=CATALOG;
 export const anyBeta=()=>GAMES.some(g=>g.status==='beta');
-const BETA='nova-games-beta',BEST='nova-games-best',PREFS='nova-games-prefs',SETS='nova-games-settings',PLAYTEST='nova-games-playtest';
+const BETA='nova-games-beta',BEST='nova-games-best',PREFS='nova-games-prefs',SETS='nova-games-settings',PLAYTEST='nova-games-playtest',PLAYED='nova-games-played';
 export function betaOn(){try{return localStorage.getItem(BETA)==='1'}catch(e){return false}}
 export function setBeta(on){try{on?localStorage.setItem(BETA,'1'):localStorage.removeItem(BETA)}catch(e){}}
 /* "Playtest tools" (About page): the games' extra settings for testing, such as Spice Run's start level; on this device only.
    Runs that use them save no best score (games/engine/README.md, Settings). */
 export function playtestOn(){try{return localStorage.getItem(PLAYTEST)==='1'}catch(e){return false}}
 export function setPlaytest(on){try{on?localStorage.setItem(PLAYTEST,'1'):localStorage.removeItem(PLAYTEST)}catch(e){}}
-export const gameFor=id=>GAMES.find(g=>g.bookId===id&&(g.status==='released'||betaOn()))||null;
+const shown=g=>g.status==='released'||betaOn();
+export const gameFor=id=>GAMES.find(g=>g.bookId===id&&shown(g))||null;
 /* Best scores per game and difficulty: '<slug>' for Normal (as before difficulty existed), '<slug>@easy' and '<slug>@hard'. */
 function bests(){try{const o=JSON.parse(localStorage.getItem(BEST)||'{}');return o&&typeof o==='object'?o:{}}catch(e){return {}}}
 const bestKey=(slug,d)=>!d||d==='normal'?slug:slug+'@'+d;
@@ -33,6 +34,10 @@ function bestLine(slug){
 function allSettings(){try{const o=JSON.parse(localStorage.getItem(SETS)||'{}');return o&&typeof o==='object'?o:{}}catch(e){return {}}}
 const settings=slug=>allSettings()[slug]||{};
 function saveSettings(slug,s){const o=allSettings();o[slug]=s;try{localStorage.setItem(SETS,JSON.stringify(o))}catch(e){}}
+
+/* When each game was last opened (ms, by slug), on this device: the Games tab puts the last played first. */
+function played(){try{const o=JSON.parse(localStorage.getItem(PLAYED)||'{}');return o&&typeof o==='object'?o:{}}catch(e){return {}}}
+function markPlayed(slug){const o=played();o[slug]=Date.now();try{localStorage.setItem(PLAYED,JSON.stringify(o))}catch(e){}}
 
 /* Sound and vibration settings, one for all games, on this device (default: both on). */
 function prefs(){try{const o=JSON.parse(localStorage.getItem(PREFS)||'{}');return {sound:o.sound!==false,vibrate:o.vibrate!==false}}catch(e){return {sound:true,vibrate:true}}}
@@ -62,12 +67,27 @@ export function gamePanel(id){
   return `<section class="panel bgame" id="bookGame"><h3>Game</h3>
     <div class="gname"><b>${esc(g.title)}</b> <span class="by">${esc(g.genre)}${g.status==='beta'?' · beta':''}</span></div>
     <p>${esc(g.blurb)}</p>
-    <div class="acts"><a class="btn sm" id="playBtn" href="${esc(playHref(id))}">Play</a>${b?`<span class="by" id="bookBest">${esc(b)}</span>`:''}</div></section>`;
+    <div class="acts"><a class="btn sm" id="playBtn" data-play href="${esc(playHref(id))}">Play</a>${b?`<span class="by" id="bookBest">${esc(b)}</span>`:''}</div></section>`;
+}
+
+/* The Games tab: every game shown on this device, last played first, then the rest in catalog order. bookOf(id) gives the app's book. */
+export function gamesPage(bookOf){
+  const at=played(),list=GAMES.filter(shown).sort((a,b)=>(+at[b.slug]||0)-(+at[a.slug]||0));
+  if(!list.length)return '<div class="panel empty" id="gameList"><h3>No games yet</h3></div>';
+  return `<div class="grid" id="gameList">${list.map(g=>{
+    const b=bestLine(g.slug),book=bookOf(g.bookId);
+    return `<article class="card gamecard" data-game="${esc(g.slug)}"><h3>${esc(g.title)}</h3>
+      <div class="by">${esc(g.genre)}${g.status==='beta'?' · <span class="gbeta">beta</span>':''}</div>
+      <p>${esc(g.blurb)}</p>
+      ${b?`<div class="by gbest">${esc(b)}</div>`:''}
+      <div class="acts"><a class="btn gplay" data-play href="${esc(playHref(g.bookId))}" aria-label="Play ${esc(g.title)}">Play</a>${book?`<a class="lk" href="${esc(bookHref(g.bookId))}">Book: ${esc(book.title)}</a>`:''}</div></article>`}).join('')}</div>`;
 }
 
 /* The router calls syncGame(bookId) for #play/<id> and syncGame(null) for every other page. */
-let cur=null,fromBook=false;
-document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#playBtn'))fromBook=true},true);
+/* fromApp: the game was started with a Play button (book page or Games tab), so leaving it goes back in the history to that page;
+   a play address opened directly leaves to the book page. */
+let cur=null,fromApp=false;
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-play]'))fromApp=true},true);
 export function syncGame(id){
   const g=id?gameFor(id):null;
   if(!g){if(cur)closeNow();return}
@@ -76,7 +96,7 @@ export function syncGame(id){
   openNow(g,id);
 }
 async function openNow(g,id){
-  const me={g,id,h:null};cur=me;
+  const me={g,id,h:null};cur=me;markPlayed(g.slug);
   try{
     const shell=await import('../games/engine/shell.js');
     if(cur!==me)return;
@@ -86,13 +106,13 @@ async function openNow(g,id){
     me.h=h;
   }catch(err){
     if(cur!==me)return;
-    cur=null;fromBook=false;
+    cur=null;
     toast('Could not load the game. Check your connection and try again.');
-    location.replace(bookHref(id));
+    back(id);
   }
 }
 function closeNow(){
-  const c=cur;cur=null;fromBook=false;
-  if(c&&c.h){c.h.close();const p=document.getElementById('playBtn');if(p)p.focus({preventScroll:true})}
+  const c=cur;cur=null;fromApp=false;
+  if(c&&c.h){c.h.close();const p=[...document.querySelectorAll('[data-play]')].find(a=>a.getAttribute('href')===playHref(c.id));if(p)p.focus({preventScroll:true})}
 }
-function back(id){if(fromBook){fromBook=false;history.back()}else location.replace(bookHref(id))}
+function back(id){if(fromApp){fromApp=false;history.back()}else location.replace(bookHref(id))}

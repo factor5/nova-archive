@@ -93,7 +93,7 @@ h1{margin:0;font-family:var(--display);font-weight:900;letter-spacing:.14em;font
 nav.tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin:8px 0 18px;flex-wrap:wrap}
 nav.tabs a{font-family:var(--display);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);text-decoration:none;padding:11px 18px;border:1px solid transparent;border-bottom:none;border-radius:8px 8px 0 0}
 nav.tabs a:hover{color:var(--text)}
-@media (max-width:699px){nav.tabs{gap:2px;flex-wrap:nowrap;overflow-x:auto}nav.tabs a{padding:10px 10px;font-size:12px;letter-spacing:.06em;white-space:nowrap}}
+@media (max-width:699px){nav.tabs{gap:2px;flex-wrap:nowrap;overflow-x:auto}nav.tabs a{padding:10px 7px;font-size:12px;letter-spacing:.02em;white-space:nowrap}}
 nav.tabs a.on{color:var(--cyan);background:var(--panel);border-color:var(--line);box-shadow:0 -2px 14px rgba(var(--acc),.18) inset}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(6px);position:relative}
 .filters{padding:16px;display:grid;gap:14px}
@@ -230,3 +230,4 @@ table.aw td.wn,table.aw td.fn{white-space:nowrap}
 .gico:hover{background:rgba(var(--acc),.14)}.gico:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
 .bgame.flash{animation:flash 1.6s}
 .bgame h3{margin:0 0 6px}.bgame p{margin:6px 0 8px}.bgame .gname b{font-size:16px}.bgame .acts{align-items:center}
+.gamecard p{margin:0;font-size:14px;line-height:1.45}.gamecard .acts{align-items:center;gap:16px}.gamecard .lk{font-size:13px}.gplay{padding:10px 26px;text-decoration:none}

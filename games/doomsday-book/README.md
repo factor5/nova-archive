@@ -258,7 +258,7 @@ Nothing else needs a card: cancelling Mass is an action, a sick gravedigger emer
 Always 8 hours a day: long days and the deaths she sees cost her nothing in the first build. She is outside the village's economy (no rations, no hunger, no household), immune, carries nothing, and cannot leave early. Her only limits are her hours, the roads she walks and the supplies she spends.
 
 ### 4.12 Left out on purpose
-Until the author has played the core loop twice (`../README.md` 9.3): no ending shapes, no three-act campaign, no journal or Book of the Dead, no saving. A run does not survive closing the game; Back to book and Restart end it at once, as in the other games. Every idea put off is in [`POSTPONED.md`](POSTPONED.md) with its return trigger.
+Until the author has played the core loop twice (`../README.md` 9.3): no ending shapes, no three-act campaign, no journal or Book of the Dead, no saving. A run does not survive closing the game; Back and Restart end it at once, as in the other games. Every idea put off is in [`POSTPONED.md`](POSTPONED.md) with its return trigger.
 
 ## 5. Screen, look and frame
 
