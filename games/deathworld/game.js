@@ -60,7 +60,7 @@ export default function start(game, {Phaser, fit, canvas, layer, onGameOver, tes
     }),
     destroy() {
       ro.disconnect();
-      ui.root.remove();
+      ui.destroy();
       if (game.scene.getScene(SCENE)) game.scene.remove(SCENE);
     },
   };

@@ -185,7 +185,7 @@ A Hunter differs in one step: with no prey to follow, its need becomes the town.
 - **On a phone on its side** the map lies a quarter turn round, with north to the left, so it stays large. The preview stands at the ways in on the map, so it fits both ways of holding the phone.
 - **The panel** (step 4; the agent's choice, like the points below) is below the map, or beside it on a wide screen: the wave, the people, the speed button and **Key**, one or two lines of text, the two lights and the siren, and one large button. It keeps its size, so the map never moves.
 - **Preview** (section 16): each way in that is used shows pictures and numbers of who comes from there. The text gives only the hint for the wave after.
-- **The speed button** (section 16; its place beside **Key** is the agent's choice) lights up while everything runs at double speed. A new game starts at normal speed.
+- **The speed button** (section 16; its place beside **Key** is the agent's choice) lights up while it is held and everything runs at double speed; on a keyboard, Space or Enter holds it.
 - **How to play** (section 16) has a picture beside each line, painted with the game's own drawing (`scenes/howto.js`).
 - **Placing:** tap a tool, then a junction with a dashed ring. The chosen tool shows its circle, as does the one just put down, and the paths it really reaches are bright. A tap on the chosen light switches it.
 - **Dragging** (the author chose it on 2026-12-29, after playing step 4) moves a tool: hold it, on the map or on its button, and let it go on a junction with a dashed ring. While it is held the wave goes on and the tool keeps working where it stands; near a free junction it snaps there and shows its reach. Let go anywhere else, nothing changes. Before a wave this works as often as wanted, during a wave once, the same one move as the button "Move one tool", which stays for those who prefer tapping.
@@ -267,7 +267,7 @@ There are no sounds of its own yet, the siren included (step 8).
 - **The creatures** (Node, `tests/sim/creatures.test.js`, with numbers of its own, so tuning never breaks it): herds eat and leave, take fright and calm down; Hunters chase, catch one and leave, lose prey in a forest, and go for a gate without prey; everything leaves in the end; nothing jitters; the same group always plays out the same.
 - **The tools, the gates and the waves** (Node, `tests/sim/run.test.js`, also with numbers of its own): the phases of a run, herds come to lights and leave them, what blocks light and sound, the siren's blasts, a Hunter that lets go of a gate and runs past the siren, the reasons a creature shows, one move a wave, gates break and are mended by half, people are lost, meadows regrow, every wave ends, and the same actions always play out the same.
 - **The words** (Node, `tests/sim/text.test.js`): the preview, the hint, the news and the report without compass names, and a picture for every line of How to play.
-- **Browser** (`tests/deathworld.feature`): GM-168 (`@smoke`) the map, the panel and the key reach the screen, also after a restart; GM-176 (`@smoke`) a light placed by tapping draws the herd and lets it go; GM-177 the siren's blasts and the one move; GM-180 moving a tool by dragging it; GM-181 the speed button, also in the next wave; GM-182 the pictures in How to play; GM-178 a won run ends with its people as a new best score, whatever the first version had; GM-179 a lost run; GM-169 the phone turned on its side and back; GM-175 the creatures come in, a frightened herd runs, and they are drawn where the simulation has them, also on the phone's side.
+- **Browser** (`tests/deathworld.feature`): GM-168 (`@smoke`) the map, the panel and the key reach the screen, also after a restart; GM-176 (`@smoke`) a light placed by tapping draws the herd and lets it go; GM-177 the siren's blasts and the one move; GM-180 moving a tool by dragging it; GM-181 the speed button, only while it is held; GM-182 the pictures in How to play; GM-178 a won run ends with its people as a new best score, whatever the first version had; GM-179 a lost run; GM-169 the phone turned on its side and back; GM-175 the creatures come in, a frightened herd runs, and they are drawn where the simulation has them, also on the phone's side.
 - Looks and colours have no tests. The author judges them.
 
 ## 14. Playtest log
@@ -280,6 +280,7 @@ There are no sounds of its own yet, the siren included (step 8).
 | Step 4 again, with dragging (2026-12-29) | "I played the game again, and it feels pretty nice. It has a potential for improvements. I think when we introduce different maps, routes, animals, we will introduce a huge variety of options and replayability." | The author asked for a list of ideas: `IDEAS.md` | #307 |
 | Notes after the same playtest (2026-12-29) | The drawn look is good but needs "much more details and animations"; wants a help section, a difficulty setting, cannons or turrets at the gates, a speed button, no compass names; a Hunter "freezes" when the siren sounds near the town; not clear why Grazers sit on a light and leave, or why a creature stops attacking a gate | In `IDEAS.md`, "The author's wishes"; the first of them became section 16 (rows below) | #307 |
 | Clear rules, part 1: siren, patience, marks (2026-12-29) | Of the round icons, before the merge: "i dont like these icons". After playing with the marks: "looks good" | Small cartoon marks in place of the icons; on to part 2 | #309 |
+| Clear rules, part 2: speed, help, no names (2026-12-30) | "I think that the speed key should be working only while I am pressing it." | The button works only while it is held | #310 |
 
 ## 15. Book and text
 
@@ -310,7 +311,7 @@ From a Q&A with the author after the second playtest. The author: "it is also no
 
 **Part 2, the interface**
 
-- **A speed button:** everything in a wave runs at double speed until the button is tapped again. It keeps its setting from wave to wave, and the wave plays out the same.
+- **A speed button:** everything in a wave runs at double speed for as long as the button is held, and the wave plays out the same. First built to stay on until tapped again; changed after playing (the author, 2026-12-30: "the speed key should be working only while I am pressing it").
 - **How to play:** a button on the start and pause screens, as in Spice Run (`../engine/README.md`, How to play). It explains the animals, the tools, the gates, patience and the signs, with pictures. The start screen keeps two or three lines. **Key** stays as the quick look during play.
 - **No compass names:** a way in shows only the pictures and numbers of who comes. The report shows each creature's picture. A gate under attack flashes on the map and is not named. The hint for the wave after says what comes, not from where.
 

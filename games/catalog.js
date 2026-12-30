@@ -27,7 +27,7 @@ export default [
    "The ring round a creature is its patience. When it has run down, the creature leaves. Blue is calm, red is alarmed. The line shows where it is going.",
    "The marks: puffs, out of patience. A yellow !, it saw prey. Red dashes, it heard the siren.",
    "A gate flashes while it is attacked, and its ring shows what is left. Half of the damage is mended between waves.",
-   "The speed button makes everything run twice as fast. Nothing else changes."
+   "Hold the speed button and everything runs twice as fast. Nothing else changes."
   ],
   "tips": {
    "The town is empty": "A Hunter follows the prey it sees. Light a herd's way across its path, and it may never reach the town."

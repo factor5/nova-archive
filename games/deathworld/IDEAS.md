@@ -180,7 +180,7 @@ A proposal only; the author picks.
 77. **DONE** **Drag a tool to move it** (2026-12-29, `README.md` section 7).
 78. **S** **The held tool floats above the finger,** if the finger hides the junction; or a small round window shows what is under it.
 79. **M** **Slow time.** While you hold a tool, the wave runs at a third of its speed. Or: holding the empty map slows time for a few seconds in each wave.
-80. **DONE** (`README.md` 16, part 2) **S** **A speed button** **(the author, 2026-12-29)**: "This can be like a button which, once pressed, the creatures start moving faster". Everything in the wave runs at double speed until you tap it again: creatures, patience, blasts and gates alike, so a wave plays out exactly the same, only sooner. It is off when a run starts and then keeps its setting from wave to wave. *To decide:* only double, or triple too; and whether it drops back to normal by itself when a gate is attacked.
+80. **DONE** (`README.md` 16, part 2) **S** **A speed button** **(the author, 2026-12-29)**: "This can be like a button which, once pressed, the creatures start moving faster". Everything in the wave runs at double speed while the button is held: creatures, patience, blasts and gates alike, so a wave plays out exactly the same, only sooner. (Changed on 2026-12-30 from a switch, after playing.)
 81. **S** **Take back** the last placement before a wave, and "same as last wave" is shown as the starting point.
 82. **S** **Bigger targets.** Tools on the map react to a tap a little farther away when no other junction is near.
 83. **S** **Left hand.** On a phone on its side the panel can stand on the left.

@@ -77,10 +77,6 @@ Given(/^a Hunter comes in and a herd runs from it, alarmed$/, async ({ env }) =>
 Given(/^I am playing a "([^"]+)" wave of one herd from the north$/, async ({ env }, game) => {
   await startPlaying(env, game, 4, SEED, { people: 20, waves: [[{ species: 'grazers', count: 5, from: 'north', at: 0.5 }]] });
 });
-Given(/^I am playing two "([^"]+)" waves of one herd from the north$/, async ({ env }, game) => {
-  const wave = [{ species: 'grazers', count: 5, from: 'north', at: 0.5 }];
-  await startPlaying(env, game, 4, SEED, { people: 20, waves: [wave, wave] });
-});
 Given(/^I am playing a "([^"]+)" wave of Hunters against a small town$/, async ({ env, $testInfo }, game) => {
   $testInfo.slow();
   await startPlaying(env, game, 8, SEED, { people: 1, waves: [['west', 'west', 'west'].map((from, i) => ({ species: 'hunter', from, at: 0.5 + i }))] });
@@ -123,7 +119,17 @@ Given(/^the map shows "([^"]+)" at the way in "([^"]+)" and nothing at the other
   await expect(layer(env, '.dzfrom:visible')).toHaveCount(1);
   await expect(layer(env, `.dzfrom[data-from=${from}]`)).toHaveText(text);
 });
-Given(/^I tap the speed button$/, async ({ env }) => { await layer(env, '.dzfast').click(); });
+Given(/^I hold the speed button$/, async ({ env }) => {
+  const { x, y } = await middle(layer(env, '.dzfast'));
+  await env.page.mouse.move(x, y);
+  await env.page.mouse.down();
+});
+/** The finger has slipped off the button before it lets go. */
+Given(/^I let go of the speed button beside it$/, async ({ env }) => {
+  const { x, y } = await middle(layer(env, '.dzinfo'));
+  await env.page.mouse.move(x, y);
+  await env.page.mouse.up();
+});
 /** How far a walking herd gets for each second played: the button must reach the simulation, not only the panel. */
 Given(/^the wave runs at (\d) times the speed$/, async ({ env }, n) => {
   await expect(layer(env, '.dzfast')).toHaveAttribute('aria-pressed', String(Number(n) === 2));

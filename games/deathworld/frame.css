@@ -32,7 +32,7 @@
 .game-deathworld .dzhud span{white-space:nowrap}
 .game-deathworld .dzhud b{color:var(--z-warm);font-size:17px}
 .game-deathworld .dzhud button{padding:0 16px;height:36px}
-.game-deathworld .dzhud .dzfast{display:grid;place-items:center;margin-left:auto;padding:0 12px}
+.game-deathworld .dzhud .dzfast{display:grid;place-items:center;margin-left:auto;padding:0 12px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .game-deathworld .dzfast[aria-pressed=true]{color:#241505;border-color:var(--z-warm);background:linear-gradient(180deg,var(--z-warm),var(--z-warm2))}
 .game-deathworld .dzinfo{margin:0;height:3.9em;overflow:auto}
 .game-deathworld .dzbtn{font:inherit;color:var(--z-ink);border:2px solid #35523f;border-radius:10px;background:linear-gradient(180deg,#24382d,#1a2920);cursor:pointer;touch-action:manipulation}

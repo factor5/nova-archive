@@ -74,16 +74,13 @@ Feature: Wildward (Deathworld)
     And I can move no other tool
 
   @GM-181 @mobile
-  Scenario: The speed button makes the wave run twice as fast until it is tapped again, also in the next wave
-    Given I am playing two "Wildward" waves of one herd from the north
+  Scenario: The wave runs twice as fast only while the speed button is held
+    Given I am playing a "Wildward" wave of one herd from the north
     When I tap "Start wave 1" under the map
-    And I tap the speed button
+    Then the wave runs at 1 times the speed
+    When I hold the speed button
     Then the wave runs at 2 times the speed
-    And the report says "nobody lost" and lists 1 creature
-    When I tap "Prepare the next wave" under the map
-    And I tap "Start wave 2" under the map
-    Then the wave runs at 2 times the speed
-    When I tap the speed button
+    When I let go of the speed button beside it
     Then the wave runs at 1 times the speed
 
   @GM-182
