@@ -28,7 +28,7 @@ export function makePanel(layer, run, waves, done) {
     <div class="dzon">${run.junctions.map((id, i) => `<button type="button" class="dzspot" data-node="${id}" aria-label="Junction ${i + 1}"></button>`).join('')}
       ${Object.keys(LABEL).map(id => `<div class="dzfrom" role="img" data-from="${id}"></div>`).join('')}<canvas class="dzheld" aria-hidden="true" hidden></canvas></div>
     <div class="dzpanel">
-      <div class="dzhud"><span>Wave <b data-is="wave"></b> of ${waves.length}</span><span>People <b data-is="people"></b></span><button type="button" class="dzbtn dzfast" data-do="fast" aria-label="Double speed" aria-pressed="false"><svg viewBox="0 0 22 16" width="22" height="16" aria-hidden="true"><path d="M1 1l9 7-9 7zM12 1l9 7-9 7z" fill="currentColor"/></svg></button><button type="button" class="dzbtn" data-do="key">Key</button></div>
+      <div class="dzhud"><span>Wave <b data-is="wave"></b> of ${waves.length}</span><span>People <b data-is="people"></b></span><button type="button" class="dzbtn dzfast" data-do="fast" aria-label="Double speed while held" aria-pressed="false"><svg viewBox="0 0 22 16" width="22" height="16" aria-hidden="true"><path d="M1 1l9 7-9 7zM12 1l9 7-9 7z" fill="currentColor"/></svg></button><button type="button" class="dzbtn" data-do="key">Key</button></div>
       <p class="dzinfo" aria-live="polite"></p>
       <div class="dztools">${run.tools.map(t => `<button type="button" class="dzbtn dztool" data-tool="${t.id}"><canvas aria-hidden="true"></canvas><b>${NAME[t.id]}</b><span></span></button>`).join('')}</div>
       <button type="button" class="gbtn dzgo" data-do="go"></button>
@@ -108,6 +108,19 @@ export function makePanel(layer, run, waves, done) {
   });
   for (const lost of ['pointercancel', 'lostpointercapture']) root.addEventListener(lost, e => { if (e.isPrimary && drag) { letGo(); refresh(); } });
 
+  /* The speed button works only while it is held, by a finger or by Space or Enter. The end is heard on the window, so that it also
+     counts when the finger has left the button or the game has been paused meanwhile. */
+  const quick = $('.dzfast'), ends = new AbortController(), held = on => { if (fast !== on) { fast = on; refresh(); } };
+  let finger = null;
+  quick.addEventListener('pointerdown', e => { if (e.button === 0) { finger = e.pointerId; held(true); } });
+  quick.addEventListener('contextmenu', e => e.preventDefault());   // a long press opens no menu
+  quick.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') held(true); });
+  quick.addEventListener('blur', () => { if (finger === null) held(false); });
+  const release = e => { if (e.pointerId === finger) { finger = null; held(false); } };
+  for (const end of ['pointerup', 'pointercancel']) window.addEventListener(end, release, {signal: ends.signal});
+  window.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') { if (finger === null) held(false); } }, {signal: ends.signal});
+  window.addEventListener('blur', () => { finger = null; held(false); }, {signal: ends.signal});
+
   root.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b || (dragged && e.detail)) { dragged = false; return; }   // the click that ends a drag is no tap; a key press (detail 0) is
@@ -115,7 +128,6 @@ export function makePanel(layer, run, waves, done) {
     if (b.dataset.tool) tapTool(b.dataset.tool);
     else if (b.dataset.node) tapSpot(b.dataset.node);
     else if (b.dataset.do === 'key') key = !key;
-    else if (b.dataset.do === 'fast') fast = !fast;
     else if (b.dataset.do === 'go') go();
     refresh();
   });
@@ -194,6 +206,7 @@ export function makePanel(layer, run, waves, done) {
 
   return {
     root, refresh,
+    destroy() { ends.abort(); root.remove(); },
     area: $('.dzmap'),
     /* Whether the player is placing this tool, and where: at the junction it stands on or, in the player's hand, the one it would go to. */
     showing(t) {
