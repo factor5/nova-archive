@@ -47,6 +47,9 @@ _Avoid_: Predator, enemy
 How upset a creature is: calm or alarmed.
 _Avoid_: Anger, state
 
+**Mood of the planet**:
+How the frame's plant and animal look: peaceful, wary or furious. It follows the waves, not any one creature.
+
 **Goal**:
 The one thing a creature is heading for now, shown by a thin line.
 _Avoid_: Target, destination

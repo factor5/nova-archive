@@ -84,10 +84,15 @@
   .game-deathworld .dz{grid-template:"map panel" minmax(0,1fr)/minmax(0,1fr) 270px}
   .game-deathworld .dzpanel{align-content:center;overflow:auto}
   .game-deathworld .dzinfo{height:6.5em}
-  .game-deathworld .gc.tr{width:66px;height:66px}   /* beside the panel's first row, which leaves it its place */
-  .game-deathworld .dzhud{display:grid;grid:auto auto/auto-flow auto;justify-content:start;gap:0 8px;padding-right:60px;font-size:13px}
-  .game-deathworld .dzhud button{grid-row:1/3;align-self:center}
+  .game-deathworld .dzhud{gap:7px;font-size:13px}
   .game-deathworld .dzhud button,.game-deathworld .dzhud .dzfast{padding:0 8px}
   .game-deathworld .dztools{gap:4px}
   .game-deathworld .dztool{grid-template:"i" auto "n" auto "s" auto/minmax(0,1fr);justify-items:center;text-align:center;font-size:13px}
+}
+@media (orientation:landscape) and (max-height:520px){   /* a phone on its side */
+  .game-deathworld .gc.tl{width:70px;height:70px}
+  .game-deathworld .dzinfo{height:4.8em}
+  .game-deathworld .gc.tr{width:66px;height:66px}   /* beside the panel's first row, which leaves it its place */
+  .game-deathworld .dzhud{display:grid;grid:auto auto/auto-flow auto;justify-content:start;gap:0 8px;padding-right:60px;font-size:13px}
+  .game-deathworld .dzhud button{grid-row:1/3;align-self:center}
 }

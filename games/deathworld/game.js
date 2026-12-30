@@ -11,11 +11,8 @@ import {dressHowTo} from './scenes/howto.js';
 import {CREATURES, LOOKS, WAVES} from './tuning.js';
 
 let look = () => 0;   // the row of LOOKS that the latest run shows; the first before any run
-/* The frame has its look before the first run too. The How to play panel gets its pictures, with the town and the tools as they look now. */
-export function panel(el, {kind}) {
-  dressFrame(el.closest('.game'), look());
-  if (kind === 'howto') dressHowTo(el, look());
-}
+/* The How to play panel gets its pictures, with the town and the tools as they look now. */
+export function panel(el, {kind}) { if (kind === 'howto') dressHowTo(el, look()); }
 
 /* test.waves and test.people: a shorter run, for the tests only. */
 export default function start(game, {Phaser, fit, canvas, layer, settings, onGameOver, test = {}}) {
