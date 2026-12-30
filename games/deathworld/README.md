@@ -58,14 +58,14 @@ Creatures follow paths that meet at junctions **(decided)**. The first version u
 | Open ground | None | Light and sound carry far |
 | Forest | Hunters lose sight of prey | Blocks light |
 | Meadow | Grazers stop to eat until it runs out; it regrows slowly between waves | A natural lure |
-| Water | Crossed only at fords | A ford is a good place for the barricade |
+| Water | Crossed only at bridges | A bridge is a good place for the barricade |
 | Rock | Impassable | Blocks sound |
 | Soft soil | Burrowers travel under it | The barricade does not stop them |
 
 **The hand-made map** (`sim/map.js`, built 2026-12-29; the layout is the agent's, for the author to judge on the phone):
 
 - Ways in from the north, west and east; ways out to the southwest and southeast. Twelve junctions. The town stands near the south edge, with a north gate and a west gate.
-- A river crosses the whole map between the ways in and the town, with three fords, so every route to the town uses one of them.
+- A river crosses the whole map between the ways in and the town, with three bridges, so every route to the town uses one of them.
 - Two dead ends, both north of the river: a hollow in the northwest and a gorge in the east.
 - The soft soil runs from the east edge to the south edge, under the north gate and the town.
 - With any one path closed, every way in still has a route to the town. The one exception is a way in's own first path: closing it shuts that way in. Whether a barricade may stand there is for the author to decide at step 5.
@@ -174,6 +174,7 @@ A Hunter differs in one step: with no prey to follow, its need becomes the town.
 **The map screen** (built 2026-12-29; the agent's choices, for the author to confirm or change):
 
 - The whole map is always on the screen, with nothing to scroll.
+- **The look** (section 17) changes from wave to wave: the land darkens, and the town, its bridges and its tools grow.
 - Paths are the brightest lines on the map and stay clear of trees and rocks. Orange arrows mark the ways in, pale blue arrows the ways out, and both gates glow. A dead end stops in a round clearing closed off by rocks.
 - **The key** names the creatures, the goal's line, the two moods, the terrain, the ways in and out, the gates and the dead ends, with pictures cut from the map itself. Since step 4 the button **Key** opens it over the map; a wave waits while it is open.
 - **Mood** is the colour of the ring round a herd or a Hunter: pale blue is calm, red is alarmed (step 3; the agent's choice, like the next two points).
@@ -246,15 +247,16 @@ Every idea, numbered and in groups, is in [`IDEAS.md`](IDEAS.md): which are done
 | `sim/creatures.js` | What the creatures want and do, and what they do to the gates, in fixed steps of 1/60 second |
 | `sim/tools.js` | How far a light and the siren reach, and what blocks them |
 | `sim/run.js` | One run: the waves, the people, and the player's tools |
-| `scenes/paint.js` | Paints the map into a canvas, once for each size of the screen |
+| `scenes/paint.js` | Paints the land into a canvas, for each size of the screen and each look |
+| `scenes/built.js` | Paints what people have built: the town, the bridges and the tools, in three ages |
 | `scenes/map.js` | The Phaser scene: places that picture, the tools and the creatures on it, upright or a quarter turn round |
 | `scenes/creatures.js` | Paints and moves the creatures, their rings and lines, and the eaten meadows |
-| `scenes/tools.js` | Paints and draws the lights, the siren, what they reach, and damaged gates |
+| `scenes/tools.js` | Draws the lights, the siren, what they reach, and damaged gates |
 | `scenes/panel.js` | The HTML: the panel, the places to tap on the map, the preview's labels, the report and the key |
 | `scenes/howto.js` | The pictures in How to play |
 | `scenes/text.js` | The words of the preview, the news, the report and the key, and where on the map each of the key's pictures is cut |
 | `game.js` | The glue: the run's time, the scene, the HTML, the engine contract |
-| `tuning.js` | Colours, sizes, how the creatures and tools behave, and the six waves |
+| `tuning.js` | Colours, sizes, the look of each wave (`LOOKS`), how the creatures and tools behave, and the six waves |
 | `frame.css` | Frame, panels and the layout of the HTML |
 
 There are no sounds of its own yet, the siren included (step 8).
@@ -263,12 +265,12 @@ There are no sounds of its own yet, the siren included (step 8).
 
 ## 13. Tests
 
-- **The map** (Node, `tests/sim/map.test.js`): the rules of section 3, such as a route to the town and a route past it from every way in, no single closed path that keeps the town safe, crossings of the river only at fords, and no path through rock.
+- **The map** (Node, `tests/sim/map.test.js`): the rules of section 3, such as a route to the town and a route past it from every way in, no single closed path that keeps the town safe, crossings of the river only at bridges, and no path through rock.
 - **The creatures** (Node, `tests/sim/creatures.test.js`, with numbers of its own, so tuning never breaks it): herds eat and leave, take fright and calm down; Hunters chase, catch one and leave, lose prey in a forest, and go for a gate without prey; everything leaves in the end; nothing jitters; the same group always plays out the same.
 - **The tools, the gates and the waves** (Node, `tests/sim/run.test.js`, also with numbers of its own): the phases of a run, herds come to lights and leave them, what blocks light and sound, the siren's blasts, a Hunter that lets go of a gate and runs past the siren, the reasons a creature shows, one move a wave, gates break and are mended by half, people are lost, meadows regrow, every wave ends, and the same actions always play out the same.
 - **The words** (Node, `tests/sim/text.test.js`): the preview, the hint, the news and the report without compass names, and a picture for every line of How to play.
-- **Browser** (`tests/deathworld.feature`): GM-168 (`@smoke`) the map, the panel and the key reach the screen, also after a restart; GM-176 (`@smoke`) a light placed by tapping draws the herd and lets it go; GM-177 the siren's blasts and the one move; GM-180 moving a tool by dragging it; GM-181 the speed button, only while it is held; GM-182 the pictures in How to play; GM-178 a won run ends with its people as a new best score, whatever the first version had; GM-179 a lost run; GM-169 the phone turned on its side and back; GM-175 the creatures come in, a frightened herd runs, and they are drawn where the simulation has them, also on the phone's side.
-- Looks and colours have no tests. The author judges them.
+- **Browser** (`tests/deathworld.feature`): GM-168 (`@smoke`) the map, the panel and the key reach the screen, also after a restart; GM-176 (`@smoke`) a light placed by tapping draws the herd and lets it go; GM-177 the siren's blasts and the one move; GM-180 moving a tool by dragging it; GM-181 the speed button, only while it is held; GM-182 the pictures in How to play; GM-183 the town, the land and the tools change their look after a wave, and a new run starts with the first; GM-178 a won run ends with its people as a new best score, whatever the first version had; GM-179 a lost run; GM-169 the phone turned on its side and back; GM-175 the creatures come in, a frightened herd runs, and they are drawn where the simulation has them, also on the phone's side.
+- What the looks and colours are has no tests, only that they change. The author judges them.
 
 ## 14. Playtest log
 
@@ -316,3 +318,25 @@ From a Q&A with the author after the second playtest. The author: "it is also no
 - **No compass names:** a way in shows only the pictures and numbers of who comes. The report shows each creature's picture. A gate under attack flashes on the map and is not named. The hint for the wave after says what comes, not from where.
 
 Two pull requests, one for each part; the author plays each on the phone.
+
+## 17. The look: decisions of 2026-12-30
+
+From a Q&A with the author. The author: "the town looks like some medieval fortress. While the genre of the book is science fiction"; "I have always imagined the planet and the town more darker and fearsome"; and the story: "in the beginning the planet is bright and peaceful", then "everything becomes darker with time" as the town grows. This step changes only what the six waves look like, no rule. The author chose the steel stronghold from three sketches and approved the plan with "looks good. Dont forget the bridges and everything human made on the map should look follow the town progression too. This includes the tools like lights, the siren, etc. They can look like a real thing and not just a mark on a crossroad."
+
+- **The land** is bright in wave 1 and darker in every wave, to purple forests, teal meadows and blood-red soil in wave 6. Paths and creatures must stay easy to see, so Hunters are painted paler as the land darkens.
+- **The town** starts as a landed ship with two modules inside a ring of posts, and is a steel stronghold with a full wall, towers and a landing pad in wave 6.
+- **What people have built** comes in three ages, two waves each:
+
+| Age | Waves | Light | Siren | Bridges | Gates |
+|---|---|---|---|---|---|
+| What came with the ship | 1, 2 | Field lamp on three legs | One horn on three legs | Floating panels | Two beams |
+| Steel | 3, 4 | Lamp post | Post with two horns | Steel deck | Bars |
+| Stronghold | 5, 6 | Searchlight tower | Tower with two horns and a red beacon | Armoured deck with lights | Heavy bars |
+
+- **The change** comes when a wave is over: the old picture fades into the new one while the report is read. The tools and the pictures on their buttons change at once.
+- **A tool stands upright** on the screen, however the map lies, and is a little larger than the round marks were.
+- **How to play** and the key show the town, the tools and the Hunter as they look at that moment.
+- The river is crossed by bridges, the author's word; until now they were fords with stepping stones. The code still says ford.
+- **Left out on purpose:** burnt forests and turrets, because a forest hides herds and blocks light, and a turret that never shoots would mislead; they come when they do something. The bright ending waits for the last chapter, so the land stays dark after wave 6.
+
+The colours, what stands where, and the length of the fade are first guesses.
