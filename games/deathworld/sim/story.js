@@ -12,8 +12,8 @@ export function makeStory(chapters, saved, {people, arrive, least}) {
     of: wave => first.findLastIndex(n => n <= wave),
     ends: wave => first.includes(wave + 1),   // the wave closes a chapter that another one follows
     finished: () => starts.length > chapters.length,
-    /* Finishing chapter c again would replace the start of the one after it. */
-    replaces: c => c + 1 < Math.min(starts.length, chapters.length),
+    /* Finishing chapter c again would replace what is saved after it. */
+    replaces: c => c + 1 < starts.length,
     /* Chapter c is won with so many people left; gives what is to be saved. */
     won(c, left) {
       starts.splice(c + 1, starts.length, Math.max(least, left + arrive));

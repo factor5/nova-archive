@@ -264,7 +264,7 @@ Every idea, numbered and in groups, is in [`IDEAS.md`](IDEAS.md): which are done
 
 There are no sounds of its own yet, the siren included (step 8).
 
-**The best score starts fresh (decided 2026-12-29):** one saved by the first version on a device is ignored. `"edition": 2` in `game.json` gives the new game its own place for it (`js/games.js`); the old number stays on the device, unused.
+**The best score starts fresh (decided 2026-12-29):** one saved by the first version on a device is ignored. `"edition"` in `game.json` (2, and since the chapters 3) gives the new game its own place for it (`js/games.js`); the old number stays on the device, unused.
 
 ## 13. Tests
 
@@ -394,7 +394,7 @@ From the wayfinder map [Wildward in five chapters](https://github.com/factor5/no
 **As built** (the agent's choices, for the author to confirm or change):
 
 - A new chapter starts with whole gates, full meadows and all tools back in the player's hands, whether the player goes straight on or comes back another day.
-- A chapter is saved as soon as its last wave is over, so closing the game during the report loses nothing. Closing it in the middle of a chapter means playing that chapter from its start.
+- A chapter is saved as soon as its last wave is over, so closing the game during the report loses nothing. Only the last chapter is saved together with its score, by **See the result**. Closing it in the middle of a chapter means playing that chapter from its start.
 - After a lost chapter, **Play again** goes straight into it. **Restart** on the pause screen asks which chapter to play, once there is more than one.
 - The start of a chapter that does not exist yet is saved too, so when the third one comes, whoever has finished the second goes on from there.
 - Every card's main answer is the large button under the map; other answers are on the card.

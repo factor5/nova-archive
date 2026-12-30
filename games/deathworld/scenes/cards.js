@@ -17,7 +17,7 @@ export function makeCards(el, run, story, {told, look, saves, leave}) {
   function now() {
     if (wanted !== null) return {
       title: `Play ${title(wanted)}?`,
-      lines: [`It starts with ${people(story.starts[wanted])}. When you finish it, what is saved after it is replaced.`],
+      lines: [`It starts with ${people(story.starts[wanted])}. When you finish it, the new result replaces the old one and all that came after it.`],
       main: [`Yes, play chapter ${wanted + 1}`, () => enter(wanted)],
       others: [['No, go back', () => { wanted = null; }]],
     };

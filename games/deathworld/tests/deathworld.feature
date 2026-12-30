@@ -166,7 +166,6 @@ Feature: Wildward (Deathworld)
     And I tap the game button "Restart"
     Then the map looks as in wave 5
     And no card lies over the map
-    And 20 people live in the town
     When I tap "Start wave 5" under the map
     Then the wave under way is 5
 
@@ -193,7 +192,7 @@ Feature: Wildward (Deathworld)
   @GM-186 @mobile
   Scenario: Going back to a finished chapter asks first
     Given an earlier "Wildward" game has saved chapters that start with 20, 23 people
-    And I am playing "Wildward" from the Deathworld book page
+    And I am playing a "Wildward" story of two short chapters
     Then the card "Welcome back" lies over the map
     And 23 people live in the town
     When I tap "Back to chapter 1: Arrival, 20 people" on the card

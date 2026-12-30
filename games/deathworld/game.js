@@ -12,7 +12,7 @@ import {dressHowTo} from './scenes/howto.js';
 import {CHAPTERS, CREATURES, LOOKS, TOOLS} from './tuning.js';
 
 let look = () => 0;   // the row of LOOKS that the latest run shows; the first before any run
-let offer = () => {}, again = null;   // offer(): the latest run asks which chapter to play; again: the chapter just lost, which the next run plays again
+let offer = () => {}, again = null;   // offer(): the latest run asks which chapter to play; again: {chapter, starts} of a chapter just lost, which the next run plays again, also when nothing can be saved
 /* The How to play panel gets its pictures, with the town and the tools as they look now. From the start screen the player always
    gets to choose a chapter, also when the game was closed after a lost one. */
 export function panel(el, {kind}) {
@@ -23,9 +23,9 @@ export function panel(el, {kind}) {
 /* For the tests only: test.chapters, a shorter story, or test.waves, a single chapter with every tool and no cards; test.people. */
 export default function start(game, {Phaser, fit, canvas, layer, settings, progress, saveProgress, leave, onGameOver, test = {}}) {
   const tune = {...CREATURES, people: test.people ?? CREATURES.people}, plain = !!test.waves;
-  const story = makeStory(plain ? [{name: 'Test', waves: test.waves}] : test.chapters || CHAPTERS, progress, tune), {waves} = story;
   const skipped = (settings.wave ?? 1) > 1;   // the playtest setting Start at wave: no chapter is offered, lost again or saved
-  const chapter = skipped ? 0 : Math.min(again ?? (story.finished() ? 0 : story.starts.length - 1), story.chapters.length - 1);
+  const story = makeStory(plain ? [{name: 'Test', waves: test.waves}] : test.chapters || CHAPTERS, skipped ? null : again ?? progress, tune), {waves} = story;
+  const chapter = skipped ? 0 : Math.min(again?.chapter ?? (story.finished() ? 0 : story.starts.length - 1), story.chapters.length - 1);
   const run = startRun(MAP, waves, {...tune, people: story.starts[chapter]}, {
     from: skipped ? Math.min(settings.wave, waves.length) - 1 : story.first[chapter],
     tools: plain ? TOOLS.map(t => ({...t, from: 0})) : TOOLS, ends: story.ends,
@@ -34,18 +34,20 @@ export default function start(game, {Phaser, fit, canvas, layer, settings, progr
   again = null;
   let owed = 0, played = 0, last = null, ended = false, kept = -1, saved = false;   // owed: seconds played that the simulation has not stepped through yet; kept: the last chapter whose end is counted; saved: and stored
 
-  /* A chapter counts as soon as its last wave is over, so closing the game during the report loses nothing. */
+  /* A chapter counts as soon as its last wave is over, so closing the game during the report loses nothing. Only the last one waits
+     for the result, so that it is never saved without its score. */
   function keep() {
     const c = story.of(run.wave);
-    if (run.phase !== 'report' || kept === c || !(story.ends(run.wave) || run.wave === waves.length - 1)) return;
+    if (kept === c || !(run.won || (run.phase === 'report' && story.ends(run.wave)))) return;
     kept = c;
     saved = saveProgress(story.won(c, run.people));
   }
   function end() {
     if (ended) return;
     ended = true;
+    keep();
     const held = run.won ? waves.length : run.wave, c = story.of(run.wave);
-    if (!run.won && !skipped) again = c;
+    if (!run.won && !skipped) again = {chapter: c, starts: story.starts};
     onGameOver(run.people, run.won ? 'The town still stands' : 'The town is empty', {
       detail: run.won ? `All ${waves.length} waves survived` : `Lost in wave ${run.wave + 1} of ${waves.length}.${skipped ? '' : ` Chapter ${c + 1} starts again, with ${story.starts[c]} people.`}`,
       steps: {done: waves.map((_, i) => i < held), label: `Waves survived: ${held} of ${waves.length}`},

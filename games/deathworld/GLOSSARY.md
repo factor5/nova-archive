@@ -71,7 +71,7 @@ How far a **light** is seen or the **siren** is heard.
 _Avoid_: Range, radius
 
 **Wave**:
-One group of creatures that comes in, from the preview (what is coming) to the report (what happened). A run has six.
+One group of creatures that comes in, from the preview (what is coming) to the report (what happened). Three make a **chapter**.
 _Avoid_: Level, round
 
 **People**:
