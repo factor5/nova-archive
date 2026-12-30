@@ -50,7 +50,7 @@ function cleanSettings(defs,saved){
 }
 
 /* g: the game's manifest (game.json).
-   opts: {best(difficulty) -> n, saveBest(n, difficulty) -> isNewBest, back(), prefs: {sound, vibrate}, savePrefs(prefs),
+   opts: {best(difficulty) -> n, saveBest(n, difficulty) -> isNewBest, back(), prefs: {sound, vibrate}, savePrefs(prefs), progress() -> object|null, saveProgress(progress) -> stored,
           settings, saveSettings(settings), playtest}. Returns {close()}.
    playtest: the host's playtest tools are on, so settings marked "playtest" are offered. A run that starts with any of them away
    from its default is a test run: it saves no best score and says so on the start and game-over screens.

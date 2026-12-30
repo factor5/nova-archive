@@ -2,7 +2,7 @@
 // (playing, turning the phone, the game buttons) come from tests/steps/games.js. window.__gameState() returns
 // {t, ran, shown, look, phase, wave, people, tools, gates, creatures}: shown is the map's place on the page, {x, y, width, height, turned};
 // look counts the looks of the town and the land from 0 (LOOKS in tuning.js);
-// phase is prepare, wave, report or over; tools lists {id, at, on, blasts}; creatures lists {id, species, count, mood, state, goal,
+// phase is prepare, wave, report, chapter or over; tools lists {id, at, on, blasts}; creatures lists {id, species, count, mood, state, goal,
 // x, y}, x and y in the map's units (sim/map.js). The panel, the key and the places to tap are HTML (scenes/panel.js). The test
 // options `waves` and `people` give a short run with every tool and no cards, `chapters` a short story.
 import { readFileSync } from 'node:fs';
@@ -208,7 +208,7 @@ Given(/^the best score is new$/, async ({ env }) => { await expect(env.page.loca
 
 // ---------------------------------------------------------------- the story: cards, chapters and what is saved
 const oneHerd = [{ species: 'grazers', count: 5, from: 'north', at: 0.5 }];
-const story = second => ({ chapters: [{ name: 'Arrival', waves: [oneHerd] }, { name: 'Steel', waves: [second] }] });
+const story = second => ({ people: 20, chapters: [{ name: 'Arrival', waves: [oneHerd] }, { name: 'Steel', waves: [second] }] });
 const card = env => layer(env, '.dzstory');
 Given(/^I am playing a "([^"]+)" story of two short chapters$/, async ({ env }, game) => { await startPlaying(env, game, 6, SEED, story(oneHerd)); });
 Given(/^I am playing a "([^"]+)" story whose second chapter is lost$/, async ({ env, $testInfo }, game) => {

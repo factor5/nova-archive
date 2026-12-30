@@ -91,7 +91,7 @@ games/<slug>/            one package per game: code, text, tuning, frame, docs, 
 ### 4.3 Game package contract
 In short (details in [`engine/README.md`](engine/README.md)):
 - `game.json`: identity and text: `slug`, `bookId`, `title`, `genre`, `blurb`, `status`, `scoreLabel`, `background`, `frame`, `intro`, `help`, `tips`, `renderer` (`"phaser"`, required, 4.1); optional `difficulty` and `settings` (4.8).
-- `game.js`: `export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMotion, audio, settings, best, onScore, onGameOver}) -> {destroy(), update?(dt), draw?(), phase?(p), state?(), sharedSounds?}`. `game` is the engine's `Phaser.Game`; `fit` is the 360-unit rule for a camera.
+- `game.js`: `export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMotion, audio, settings, best, progress, saveProgress, leave, onScore, onGameOver}) -> {destroy(), update?(dt), draw?(), phase?(p), state?(), sharedSounds?}`. `game` is the engine's `Phaser.Game`; `fit` is the 360-unit rule for a camera.
 - Optional: `onGameOver`'s `steps` (the run's record) and the named exports `rows` (custom Settings rows) and `panel` (the game's own look for the panels).
 - `layer`: an empty element over the canvas for the game's own HTML, shown only while playing ([`engine/README.md`](engine/README.md), The HTML layer).
 - The **engine owns the loop**: `update(dt)` only while playing (steps of at most 1/30 s), `draw()` every frame. Pause needs nothing from the game.
