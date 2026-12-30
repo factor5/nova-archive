@@ -1,8 +1,11 @@
-/* Wildward: the map, painted in code once for each size of the screen (README section 7): the ground, then the paths, then
+/* Wildward: the map, painted in code for each size of the screen and each look (README sections 7 and 17): the ground, then the paths, then
    what stands on it. Plain canvas work in the map's own units, no Phaser; map.js (this folder) turns the canvas into a texture,
    and the key cuts its pictures out of the same canvas. */
 import {pathLine, smooth} from '../sim/map.js';
-import {C, PATH_WIDE} from '../tuning.js';
+import {LOOKS, PATH_WIDE, landAt} from '../tuning.js';
+import {bridge, town} from './built.js';
+
+let C = landAt(0);   // the colours of the land being painted
 
 /* A small seeded generator for looks only: the same map always looks the same. */
 function looks(a) {
@@ -44,38 +47,6 @@ function boulder(c, r, x, y, s) {
     c.beginPath(); c.moveTo(...top); c.lineTo(...p); c.lineTo(...q); c.closePath(); c.fill(); c.stroke();
   });
 }
-function house(c, x, y, w, h, turn, roof) {
-  c.save(); c.translate(x, y); c.rotate(turn);
-  c.fillStyle = 'rgba(15,8,4,.5)'; c.fillRect(-w / 2 + 1.5, -h / 2 + 2, w, h);
-  c.fillStyle = css(roof); c.fillRect(-w / 2, -h / 2, w, h / 2);
-  c.fillStyle = css(mix(roof, [0, 0, 0], 0.35)); c.fillRect(-w / 2, 0, w, h / 2);
-  c.fillStyle = css(mix(roof, [255, 240, 210], 0.5)); c.fillRect(-w / 2, -0.5, w, 1);
-  c.restore();
-}
-
-function town(c, map, r) {
-  const t = map.town;
-  dot(c, t.x + 3, t.y + 5, t.rx + 5, 'rgba(10,8,4,.5)', t.ry + 5);
-  dot(c, t.x, t.y, t.rx, css(C.square), t.ry);
-  for (const [n, f] of [[14, 0.75], [8, 0.42]]) for (let i = 0; i < n; i++) {
-    const a = (i + 0.5) / n * TAU;
-    house(c, t.x + Math.cos(a) * t.rx * f, t.y + Math.sin(a) * t.ry * f, 11 + r() * 3, 8.5 + r() * 2, a + Math.PI / 2, mix(C.roof, C.roofLit, r()));
-  }
-  // the wall: a ring of posts, then the gates in it
-  for (let i = 0, n = 84; i < n; i++) { const a = i / n * TAU, x = t.x + Math.cos(a) * t.rx, y = t.y + Math.sin(a) * t.ry; dot(c, x + 0.6, y + 1, 2.9, css(C.outline)); dot(c, x, y, 2.5, css(C.wall)); dot(c, x - 0.5, y - 0.6, 1.2, css(C.wallLit)); }
-  for (const g of Object.values(map.nodes)) if (g.kind === 'gate') {
-    const turn = Math.atan2((g.y - t.y) / t.ry ** 2, (g.x - t.x) / t.rx ** 2) + Math.PI / 2;   // across the way in
-    const glow = c.createRadialGradient(g.x, g.y, 4, g.x, g.y, 26); glow.addColorStop(0, css(C.gate, 0.6)); glow.addColorStop(1, css(C.gate, 0));
-    dot(c, g.x, g.y, 26, glow);
-    c.save(); c.translate(g.x, g.y); c.rotate(turn);
-    c.fillStyle = css(C.outline); c.fillRect(-12, -5, 24, 10);
-    c.fillStyle = css(C.gate); c.fillRect(-10, -3.6, 9.5, 7.2); c.fillRect(0.5, -3.6, 9.5, 7.2);
-    c.fillStyle = 'rgba(70,35,10,.6)'; for (const x of [-7, -4, 3, 6]) c.fillRect(x, -3.6, 0.8, 7.2);
-    for (const x of [-13, 13]) { c.fillStyle = css(C.outline); c.fillRect(x - 5, -6.5, 10, 13); c.fillStyle = css(C.wallLit); c.fillRect(x - 3.8, -5.3, 7.6, 10.6); c.fillStyle = css(C.wall); c.fillRect(x - 2, -3.5, 4, 7); }
-    c.restore();
-  }
-}
-
 /* A sign at the map's edge: an arrow along the path, into the map or out of it. */
 function sign(c, line, out) {
   const [p, q] = out ? [line.at(-6), line.at(-1)] : [line[0], line[5]], a = Math.atan2(q[1] - p[1], q[0] - p[0]);
@@ -86,8 +57,11 @@ function sign(c, line, out) {
   c.restore();
 }
 
-/* The whole map on a new canvas, `px` canvas pixels to a unit. */
-export function paintMap(map, px) {
+/* The whole map on a new canvas, `px` canvas pixels to a unit, as it looks in the wave `wave` (from 0). Nothing but the colours
+   and what people have built changes from wave to wave: every tree and rock stays where it was. */
+export function paintMap(map, px, wave = 0) {
+  const look = LOOKS[wave];
+  C = landAt(look.land);
   const canvas = document.createElement('canvas'), c = canvas.getContext('2d'), r = looks(map.width * 7 + map.height);
   canvas.width = Math.round(map.width * px); canvas.height = Math.round(map.height * px);
   c.scale(canvas.width / map.width, canvas.height / map.height);
@@ -124,13 +98,12 @@ export function paintMap(map, px) {
   }
   for (const [x, y] of way) for (let i = 0; i < 2; i++) dot(c, x + (r() - 0.5) * PATH_WIDE * 0.8, y + (r() - 0.5) * PATH_WIDE * 0.8, 0.5 + r() * 0.5, css(r() < 0.5 ? C.pathEdge : C.pathLit, 0.6));
 
-  // fords: shallow water over the path, with stepping stones along it
+  // the bridges, each along its path
   for (const f of map.fords) {
     const {line} = lines.reduce((a, b) => near(a.line, f.x, f.y) <= near(b.line, f.x, f.y) ? a : b);
     const i = line.findIndex(p => Math.hypot(p[0] - f.x, p[1] - f.y) === near(line, f.x, f.y)), p = line[Math.max(0, i - 1)], q = line[Math.min(line.length - 1, i + 1)];
     c.save(); c.translate(f.x, f.y); c.rotate(Math.atan2(q[1] - p[1], q[0] - p[0]));
-    c.fillStyle = css(C.shallow); c.fillRect(-map.river.width / 2, -PATH_WIDE / 2 - 3, map.river.width, PATH_WIDE + 6);
-    for (const x of [-9, -3, 3, 9]) for (const y of [-3.4, 3.4]) { dot(c, x + 0.4, y + 0.7, 2.5, css(C.water)); dot(c, x, y, 2.3, css(C.stone), 2); }
+    bridge(c, map.river.width, look.age);
     c.restore();
   }
 
@@ -145,7 +118,7 @@ export function paintMap(map, px) {
     for (const k of [-1.7, -1.15, -0.6, 0, 0.6, 1.15, 1.7]) boulder(c, r, n.x + Math.cos(a + k) * PATH_WIDE * 1.75, n.y + Math.sin(a + k) * PATH_WIDE * 1.75, 6);
   }
 
-  town(c, map, r);
+  town(c, map, look);
   for (const {p, line} of lines) { if (map.nodes[p.from].kind === 'entry') sign(c, line, false); if (map.nodes[p.to].kind === 'exit') sign(c, line, true); }
   return canvas;
 }

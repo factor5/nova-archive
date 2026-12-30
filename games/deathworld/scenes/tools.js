@@ -1,33 +1,14 @@
 /* Wildward: the player's tools and the gates on the map (README section 7): the lights and the siren where they stand, the
    stretches of path they reach, a ring that runs out from the siren at a blast, and what is left of a damaged gate. It only reads
-   the run (sim/run.js). Everything is round, so it looks the same when the map lies on its side. */
+   the run (sim/run.js). */
 import {reaches} from '../sim/tools.js';
 import {C, CREATURES, TOOL} from '../tuning.js';
+import {toolPicture} from './built.js';
 
 const TAU = Math.PI * 2;
-const css = ([r, g, b], a = 1) => `rgba(${r},${g},${b},${a})`, number = ([r, g, b]) => r << 16 | g << 8 | b;
-const disc = (c, r, colour) => { c.fillStyle = colour; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); };
+const number = ([r, g, b]) => r << 16 | g << 8 | b;
 
-/* A tool's picture, its middle at (0, 0), in the map's units: 'light', 'dark' (a light that is off) or 'siren'. */
-export function toolPicture(c, what) {
-  if (what === 'light') {
-    const glow = c.createRadialGradient(0, 0, 3, 0, 0, TOOL * 1.6);
-    glow.addColorStop(0, css(C.lamp, 0.9)); glow.addColorStop(1, css(C.lamp, 0));
-    disc(c, TOOL * 1.6, glow);
-  }
-  disc(c, 9.5, css(C.outline)); disc(c, 8, css(C.metal)); disc(c, 6.2, css(C.outline));
-  if (what === 'siren') {
-    disc(c, 5, css(C.siren));
-    c.strokeStyle = css(C.siren); c.lineWidth = 2; c.lineCap = 'round';
-    for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(0, 0, 12.2, i * TAU / 4 - 0.45, i * TAU / 4 + 0.45); c.stroke(); }
-  } else {
-    disc(c, 5.2, css(what === 'light' ? C.lamp : C.lampOff));
-    c.strokeStyle = css(C.metal); c.lineWidth = 1.2;
-    for (const [x, y] of [[8, 0], [0, 8]]) { c.beginPath(); c.moveTo(-x, -y); c.lineTo(x, y); c.stroke(); }
-    disc(c, 2.6, css(what === 'light' ? [255, 255, 240] : C.lampOff));
-  }
-}
-const SIDE = TOOL * 3.4;   // how many units a picture's canvas shows
+const SIDE = TOOL * 3.4, LARGE = 1.25;   // how many units a picture's canvas shows, and how much larger it stands on the map
 
 /* Draws the run's tools and gates into the container `land`, under what is added to it later; `name` begins the textures' names.
    showing(tool) -> the junction at which the player is placing this tool, so that its whole reach shows there, or null. */
@@ -55,18 +36,19 @@ export function drawTools(scene, run, map, land, name, showing) {
   }
 
   return {
-    paint(px) {
+    /* New pictures, `px` canvas pixels to a unit, as people build them at this age (built.js). */
+    paint(px, age) {
       images.splice(0).forEach(i => i?.destroy());
       for (const what of ['light', 'dark', 'siren']) {
         const canvas = document.createElement('canvas'), c = canvas.getContext('2d'), key = `${name}-${what}`;
-        canvas.width = canvas.height = Math.ceil(SIDE * px);
-        c.scale(px, px); c.translate(SIDE / 2, SIDE / 2);
-        toolPicture(c, what);
+        canvas.width = canvas.height = Math.ceil(SIDE * LARGE * px);
+        c.scale(px * LARGE, px * LARGE); c.translate(SIDE / 2, SIDE / 2);
+        toolPicture(c, what, age);
         if (scene.textures.exists(key)) scene.textures.remove(key);
         scene.textures.addCanvas(key, canvas);
         made.add(key);
       }
-      for (const _ of run.tools) { const image = scene.add.image(0, 0, `${name}-dark`).setDisplaySize(SIDE, SIDE).setVisible(false); land.addAt(image, land.getIndex(marks) + 1); images.push(image); }
+      for (const _ of run.tools) { const image = scene.add.image(0, 0, `${name}-dark`).setDisplaySize(SIDE * LARGE, SIDE * LARGE).setVisible(false); land.addAt(image, land.getIndex(marks) + 1); images.push(image); }
     },
 
     draw() {
@@ -76,7 +58,7 @@ export function drawTools(scene, run, map, land, name, showing) {
         image.setVisible(!!at);
         if (placing) { const {x, y} = map.nodes[placing], {reach} = CREATURES[t.kind]; marks.fillStyle(colour, 0.1).fillCircle(x, y, reach).lineStyle(1.6, colour, 0.7).strokeCircle(x, y, reach); glow(t.kind, placing, colour, 6, 0.75); }
         if (!at) return;
-        image.setPosition(at.x, at.y).setTexture(`${name}-${t.kind === 'siren' ? 'siren' : lit ? 'light' : 'dark'}`).setDisplaySize(SIDE, SIDE);
+        image.setPosition(at.x, at.y).setTexture(`${name}-${t.kind === 'siren' ? 'siren' : lit ? 'light' : 'dark'}`).setDisplaySize(SIDE * LARGE, SIDE * LARGE).setRotation(-land.rotation);   // it stands upright, however the map lies
         if (lit && placing !== t.at) glow(t.kind, t.at, colour, 5, 0.4);
         if (t.kind !== 'siren') return;
         if (t.blasts < blasts[i]) rings.push({...at, from: world.t});

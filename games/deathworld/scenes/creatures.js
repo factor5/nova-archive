@@ -8,15 +8,15 @@ const css = ([r, g, b], a = 1) => `rgba(${r},${g},${b},${a})`, number = ([r, g, 
 const oval = (c, x, y, rx, ry, colour) => { c.fillStyle = colour; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill(); };
 function curve(c, colour, width, from, by, to) { c.strokeStyle = colour; c.lineWidth = width; c.lineCap = 'round'; c.beginPath(); c.moveTo(...from); c.quadraticCurveTo(...by, ...to); c.stroke(); }
 
-/* One animal seen from above, its middle at (0, 0), facing right, in the map's units. */
+/* One animal seen from above, its middle at (0, 0), facing right, in the map's units; C: the colours. */
 const BODY = {
-  grazers: {size: 14, paint(c) {
+  grazers: {size: 14, paint(c, C) {
     oval(c, 0.4, 1, 5.4, 3.6, 'rgba(10,8,4,.45)');
     oval(c, 0, 0, 5.2, 3.3, css(C.horn)); oval(c, 0, 0, 4.6, 2.8, css(C.hide)); oval(c, -1.4, 0, 2.6, 1.5, css(C.hideDark, 0.55));
     oval(c, 4.6, 0, 2, 1.6, css(C.horn)); oval(c, 4.5, 0, 1.5, 1.1, css(C.hideDark));
     for (const k of [-1, 1]) curve(c, css(C.horn), 0.9, [4.2, k], [4.6, 3.4 * k], [6.4, 2.6 * k]);
   }},
-  hunter: {size: 28, paint(c) {
+  hunter: {size: 28, paint(c, C) {
     oval(c, 0.6, 1.4, 8.6, 3.8, 'rgba(10,8,4,.45)');
     curve(c, css(C.peltDark), 2.4, [-6, 0], [-10, 3], [-12.6, -1]);
     for (const [x, k] of [[-4.6, -1], [-4.6, 1], [3.6, -1], [3.6, 1]]) curve(c, css(C.peltDark), 2, [x, 2 * k], [x + 0.6, 4.6 * k], [x + 3, 5.4 * k]);
@@ -47,13 +47,13 @@ function ring(c, r, mood) {
 /* One of the small marks, as it stands by a creature's head. */
 export const mark = (c, why) => SIGN[why](c);
 /* The key's pictures, in the middle of a canvas in the map's units: a creature, a mood or the line to a goal. */
-export function portrait(c, what) {
+export function portrait(c, what, colours = C) {
   if (what === 'goal') {
     for (const [w, colour] of [[4, css(DARK, 0.8)], [2, css(MOOD.calm)]]) curve(c, colour, w, [-12, 8], [-2, -6], [8, -6]);
     oval(c, 9, -6, 5, 5, css(DARK, 0.8)); oval(c, 9, -6, 3.6, 3.6, css(MOOD.calm));
   } else if (MOOD[what]) ring(c, 12, what);
-  else if (what === 'hunter') BODY.hunter.paint(c);
-  else for (const [x, y] of HERD.slice(0, 5)) { c.save(); c.translate(x, y); BODY.grazers.paint(c); c.restore(); }
+  else if (what === 'hunter') BODY.hunter.paint(c, colours);
+  else for (const [x, y] of HERD.slice(0, 5)) { c.save(); c.translate(x, y); BODY.grazers.paint(c, colours); c.restore(); }
 }
 
 /* Draws the simulation's `world` into the container `land`, on a map of `size`; `name` begins the names of the textures. */
@@ -75,15 +75,15 @@ export function drawCreatures(scene, world, size, land, name) {
   function forget() { for (const s of shown.values()) drop(s); shown.clear(); bare.splice(0).forEach(b => b.destroy()); }
 
   return {
-    /* New pictures, `px` canvas pixels to a unit. */
-    paint(map, px) {
+    /* New pictures, `px` canvas pixels to a unit, in the colours of the land (landAt in ../tuning.js). */
+    paint(map, px, colours) {
       forget();
-      for (const [id, b] of Object.entries(BODY)) texture(id, b.size, b.size, px, b.paint);
+      for (const [id, b] of Object.entries(BODY)) texture(id, b.size, b.size, px, c => b.paint(c, colours));
       for (const why of Object.keys(SIGN)) texture(`sign-${why}`, SHOWN.wide, SHOWN.wide, px, SIGN[why]);
       map.meadow.forEach((m, i) => {
         const w = m.rx * 2, h = m.ry * 2, key = texture(`bare${i}`, w, h, px, c => {
           const fade = c.createRadialGradient(0, 0, 0.75, 0, 0, 1);
-          fade.addColorStop(0, css(C.bare, 0.85)); fade.addColorStop(1, css(C.bare, 0));
+          fade.addColorStop(0, css(colours.bare, 0.85)); fade.addColorStop(1, css(colours.bare, 0));
           c.save(); c.scale(m.rx, m.ry); c.fillStyle = fade; c.fillRect(-1, -1, 2, 2); c.restore();
           c.globalCompositeOperation = 'destination-out';   // the paths stay as they are
           c.lineWidth = PATH_WIDE + 4; c.lineCap = c.lineJoin = 'round';
