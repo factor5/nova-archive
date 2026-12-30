@@ -68,7 +68,7 @@ A proposal only; the author picks.
 | C (24 to 33), animals | 24 and 25 planned (step 6); 26 and 27 postponed; 33 picked for wave 12; the rest not picked yet |
 | D (34 to 45), maps and routes | 34 planned (step 7); the rest not picked yet |
 | E (46 to 53), weather, day and night | 46 postponed; the rest not picked yet |
-| F (54 to 67), score, goals and replay | 60 to 66 postponed; 67 not recommended; the rest not picked yet |
+| F (54 to 67), score, goals and replay | 60 to 62 and 64 to 66 postponed; 63 picked; 67 not recommended; the rest not picked yet |
 | Q (160 to 169), progression, story and races | 160 to 162 and 164 to 169 wanted by the author; 163 is the agent's, in the form the author chose; the look (164) is picked, and the rest is being decided on the wayfinder map [Wildward in five chapters](https://github.com/factor5/nova-archive/issues/313) |
 | **Controls and interface** | |
 | G (68 to 76, 157, 159), reading the creatures | 68, 71 and 159 built; 157 wanted by the author; the rest not picked yet |
@@ -127,7 +127,7 @@ A proposal only; the author picks.
 30. **S** **A mother and her young.** A small slow herd. A Hunter prefers it, and a panicked mother turns against the Hunter.
 31. **S** **A lead animal.** One herd has a bold leader: it ignores the first Hunter it sees, and without the leader the herd panics at everything.
 32. **M** **Scavengers.** They come for what a Hunter leaves behind, quarrel with it, and so hold it on the spot for longer.
-33. **PICKED** (wave 12, see 162) **L** **A giant.** Once in a run something huge crosses the whole map. Nothing stops it, everything flees it, and you have one wave of warning to clear its way past the town.
+33. **PICKED** (waves 12 and 15, see 166) **L** **A giant.** Once in a run something huge crosses the whole map. Nothing stops it, everything flees it, and you have one wave of warning to clear its way past the town.
 
 ### D. Maps and routes
 34. **PLANNED** (step 7) **A new map for every game,** from the generator, with the checks in `README.md` section 3.
@@ -163,7 +163,7 @@ A proposal only; the author picks.
 60. **POSTPONED** **A campaign** in which the town disturbs nature less and less.
 61. **POSTPONED** **Stages** in place of one run of six waves, each with a mechanic and a plot moment.
 62. **POSTPONED** **Winning early** by calming the planet.
-63. **POSTPONED** **Psychic abilities** that give information and influence rather than power to kill.
+63. **PICKED** (chapters 3 to 5, see 166) **Psychic abilities** that give information and influence rather than power to kill.
 64. **POSTPONED** **The outsiders** as a different way to play.
 65. **POSTPONED** **A lasting settlement** between missions.
 66. **POSTPONED** **Gates that open and close to let creatures pass,** and **passive defences** such as an extra wall or a water channel.
@@ -185,7 +185,7 @@ The author: "we need to give something new periodically so that we keep the inte
     | 1, arrival | 1, 2, 3 | One light, herds and a Hunter; the siren; the second light |
     | 2, steel | 4, 5, 6 | A second group in a wave; the barricade; Guardians |
     | 3, fire | 7, 8, 9 | The trap; the second siren; Burrowers |
-    | 4, anger | 10, 11, 12 | Three groups; all animals together; the giant (33) |
+    | 4, anger | 10, 11, 12 | Three groups; all animals together; the giant (33) and the turn (166) |
 
     Before the wave a small card shows the new thing, with a picture and one or two sentences; it stays in How to play.
 163. **M** **A longer game in chapters** (the agent; what 160 to 162 need). Six waves in five minutes are too few for five or six upgrades, four or five tools and two new animals. Three ways: (a) about ten to twelve waves in one game, ten minutes or more; (b) chapters of three or four waves (61), each ending with a bigger town, saved so that you can go on later; (c) six waves as today, with what you have reached kept for the next game. **The author chose (b)** (2026-12-30): "I like the idea for 5 chapters by 3 waves", 15 waves in all, saved after each chapter. The rule for the balance: every wave must be winnable with what you have at that moment, and a script can check it for each step.
@@ -198,7 +198,13 @@ The author: "we need to give something new periodically so that we keep the inte
     4. **Anger:** the full stronghold with turrets on an almost black land; every animal at once.
     5. **Understanding:** weapons down, gates open, life returns.
     **Decided by the author** (2026-12-30): the player makes the aggressive choices, such as burning a forest or adding a turret, which help now and make the planet angrier; it always gets darker, but the player's choices decide how dark, and whether the bright ending is reached; the last chapter is a real one with the weapons off, in which animals are guided past open gates; the look comes first, as its own step. That step leaves out burnt forests and turrets, which come when they do something (a forest hides herds and blocks light), and the bright ending, which comes with the last chapter.
-    **How it ends, decided by the author** (2026-12-30): after wave 12 the last offer is "Put the weapons down" or "Keep fighting". Who keeps fighting sees a short dark ending, in which the people leave in their ship and the land stays black, and may then go back to that choice. The bright ending is never closed: a player who was aggressive before gets a harder chapter 5, with more animals that trust the people less. The land brightens after each of waves 13, 14 and 15, and the gentler the whole game was, the more flowers, animals and light the last picture has.
+    **The turn and the ending, decided by the author** (2026-12-30). The trigger comes from the author: "In the book, this is the psy abilities of the main character, who learned that the human behavior is the reason for the throubles". It is our own character with a new name, not Jason dinAlt.
+    - **Hints:** the newcomer arrives in chapter 3 and says after a wave what the animals feel. In chapter 4 the player sees red waves go out from the town's own turrets and siren, and the animals they reach grow angry.
+    - **Wave 12** is overwhelming by design and can't be won; the giant (33) comes behind the others. When the gates begin to fall, one button appears: "Put the weapons down". Pressed, everything goes silent, a calm wave spreads from the town, and the animals leave. Not pressed, the town falls: a short dark ending, in which the people leave in their ship and the land stays black, and then back to that moment.
+    - **Waves 13 and 14:** the siren, the barricade, the trap and the turrets are gone; the two lights stay. The newcomer is the tool: tap a junction and they walk there, calm animals near them follow, and the player leads them to an exit. Fright makes the animals stop following. The newcomer can't be hurt; an angry animal only sends them back to the town. With each group led out more houses begin to believe.
+    - **Wave 15** is as big as wave 12, but now "the whole town already knows and emits peasfull thoughts". The player leads the newcomer to the middle of the town, the calm grows from house to house, and all animals turn and leave. The giant goes last, through the open town, and the land blooms behind it.
+    - The bright ending is never closed: after an aggressive game chapter 5 is harder, with more animals that trust the people less. The land brightens after each of waves 13, 14 and 15, and the gentler the whole game was, the more flowers, animals and light the last picture has.
+    - A small, rough version of wave 13 is made for the author to play before all the chapters are built.
     *To decide:* what exactly angers and calms the planet, and how this fits the rule that a creature reacts only to what it can see, hear or smell (`README.md` 4). It brings back, in a new form, the anger of the planet from the first version, and belongs with 27 and 60 to 62.
 167. **L** **An offer after every wave** **(the author, 2026-12-30)**: between two waves the town offers two things and you pick one, a strong one that angers the planet or a weaker, gentle one. With about a dozen waves before the last chapter it needs many offers: "i should come up with a lot of ideas for the 15 waves". The first eight, agreed with the author, come first; the rest are the agent's, to pick from.
 
@@ -357,7 +363,6 @@ These were put off for the first version (branch `archive/deadly-zone-first-vers
 | 46. Earthquakes: before a quake every creature flees together towards the wall without attacking, and shooting them is a terrible mistake; a possible climax for a stage | Spec Q&A, 2026-12-25 | The basics must work first | When the balance is settled (due after playtest 2, 2026-12-25; kept waiting) |
 | 66. Opening and closing gates to let creatures pass | The author's concept notes, 2026-12-25 | Lights already redirect creatures with one tap | When the balance is settled (due after playtest 2, 2026-12-25; kept waiting) |
 | 62. Winning early by calming the planet | Spec Q&A, 2026-12-25 | A fixed number of waves is the simplest test of the idea | When the balance is settled (due after playtest 2, 2026-12-25; kept waiting) |
-| 63. Psychic abilities after the discovery, giving information and influence rather than killing power | The author's concept notes, 2026-12-25 | Needs the stages and the gradual reveal | When the balance is settled (due after playtest 2, 2026-12-25; kept waiting) |
 | 64. The outsiders as a different way to play | The author's concept notes, 2026-12-25 | Needs the stages | When the balance is settled (due after playtest 2, 2026-12-25; kept waiting) |
 | 65. A lasting settlement between missions (infrastructure, specialists, research) | The author's concept notes, 2026-12-25 | Close to a second game; adaptation and anger already carry decisions forward | When the balance is settled (due after playtest 2, 2026-12-25; kept waiting) |
 | 66. Passive defences beside the active orders: an extra wall, a water channel, psychic defence later | The author, build Q&A, 2026-12-25 | The first playtests should test only whether holding back is fun | When the balance is settled (due after playtest 2, 2026-12-25; kept waiting) |
