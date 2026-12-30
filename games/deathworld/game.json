@@ -33,11 +33,11 @@
     "Survive six waves. Your score is the number of people left."
   ],
   "helpMore": [
-    "Grazers want meadows and come to a light. They flee from Hunters, sometimes straight into a gate.",
+    "Grazers want meadows and come to a light. They flee from Hunters, and a herd driven to a gate pushes against it.",
     "Hunters follow the Grazers they see. One that has eaten leaves. One that sees no prey goes for the town.",
     "A light draws every calm herd that sees it. Forest blocks it.",
     "The siren has three blasts a wave. Grazers panic. Hunters run away and let go of a gate. Rock blocks the sound.",
-    "To move a tool, drag it: freely before a wave, once during it.",
+    "To move a tool, drag it: freely before a wave, twice during it.",
     "The ring round a creature is its patience. When it has run down, the creature leaves. Blue is calm, red is alarmed. The line shows where it is going.",
     "The marks: puffs, out of patience. A yellow !, it saw prey. Red dashes, it heard the siren.",
     "A gate flashes while it is attacked, and its ring shows what is left. Half of the damage is mended between waves.",

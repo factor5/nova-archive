@@ -255,6 +255,18 @@ test('a panicked herd pushes against the gate it is driven to, and gets in once 
   assert.deepEqual([c.broke, c.end, c.took, r.people], [['northGate'], 'town', 3, 17]);
 });
 
+test('a herd pushes against a gate only while a Hunter follows it, and else turns back', () => {
+  for (const sight of [120, 0]) {   // a Hunter that sees nothing follows nobody, but the herd fears it all the same
+    const r = start([[herd('north'), hunter('north', 14)]], {map: {...noMeadow, forest: []}, tune: tuned({grazers: {pushes: 0.001}, hunter: {sight, hits: 0, reach: 0}, light: {reach: 900}})});
+    let came = false;
+    r.place('light1', 'l');
+    r.start();
+    until(r, ended, r => { came ||= !!one(r) && at(one(r), 'northGate'); });
+    const [c] = r.report.creatures;
+    assert.deepEqual([came, Object.keys(c.hurt).length, c.end], [true, sight ? 1 : 0, 'out'], `sight ${sight}`);
+  }
+});
+
 test('between waves half of the damage to a gate is mended and the meadows regrow a little', () => {
   const r = start([[herd('north'), hunter('west')], [herd('north')]], {tune: tuned({hunter: {hits: 0.02, sight: 0}})});
   r.start();

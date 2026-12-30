@@ -58,7 +58,7 @@ Feature: Wildward (Deathworld)
     And the herd leaves the junction "c"
 
   @GM-177 @mobile
-  Scenario: The siren has three blasts, and one tool may be moved during a wave
+  Scenario: The siren has three blasts, and two moves are allowed during a wave
     Given I am playing a "Wildward" wave of one herd from the north
     When I place "Light 1" on the junction "a"
     And I place "Siren" on the junction "b"
@@ -67,10 +67,14 @@ Feature: Wildward (Deathworld)
     When I tap the tool "Siren"
     Then the tool "Siren" says "2 blasts left"
     And the herd runs, alarmed
-    When I tap "Move one tool" under the map
+    When I tap "Move a tool (2 left)" under the map
     And I tap the tool "Light 1"
     And I tap the junction "c"
     Then "Light 1" stands on the junction "c"
+    When I tap "Move a tool (1 left)" under the map
+    And I tap the tool "Siren"
+    And I tap the junction "d"
+    Then "Siren" stands on the junction "d"
     And I can move no other tool
 
   @GM-181 @mobile
@@ -110,7 +114,7 @@ Feature: Wildward (Deathworld)
     And the run's record "Waves survived: 0 of 1" shows 0 of 1 marks filled, between the best score and the detail line
 
   @GM-180 @mobile
-  Scenario: A tool is moved by dragging it, once during a wave, and a drag that ends nowhere changes nothing
+  Scenario: A tool is moved by dragging it, twice during a wave, and a drag that ends nowhere changes nothing
     Given I am playing a "Wildward" wave of one herd from the north
     When I drag "Light 1" from its button to the junction "a"
     Then "Light 1" stands on the junction "a"
@@ -120,9 +124,11 @@ Feature: Wildward (Deathworld)
     And the tool "Light 1" says "On"
     When I drag the tool on the junction "a" to the junction "c"
     Then "Light 1" stands on the junction "c"
-    And I can move no other tool
     When I drag the tool on the junction "c" to the junction "b"
-    Then "Light 1" stands on the junction "c"
+    Then "Light 1" stands on the junction "b"
+    And I can move no other tool
+    When I drag the tool on the junction "b" to the junction "a"
+    Then "Light 1" stands on the junction "b"
 
   @GM-183 @mobile
   Scenario: After a wave the town, the land and the tools take their next look, and a new run starts with the first
