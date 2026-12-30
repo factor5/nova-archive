@@ -142,3 +142,18 @@ Feature: Wildward (Deathworld)
     And I tap the game button "Restart"
     Then the game is running
     And the map looks as in wave 1
+
+  @GM-184
+  Scenario: With the playtest tools on, a run can start at a later wave, as the town and the land look then
+    Given the playtest tools are switched on
+    And I am playing "Wildward" from the Deathworld book page
+    When I tap the game button "Pause"
+    And I tap the game button "Settings"
+    Then the settings offer only "Sound, Vibration, Start at wave"
+    And the setting "Start at wave" is "1"
+    When I tap "5" in the setting "Start at wave"
+    And I tap the game button "Done"
+    And I tap the game button "Restart"
+    Then the map looks as in wave 5
+    When I tap "Start wave 5" under the map
+    Then the wave under way is 5

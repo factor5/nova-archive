@@ -162,6 +162,10 @@ Given(/^the map looks as in wave (\d+)$/, async ({ env }, n) => {
   expect(await waitGame(env, look => window.__gameState().look === look, Number(n) - 1), JSON.stringify(await state(env))).toBe(true);
   if (!before.has(env)) before.set(env, await looksNow(env));
 });
+Given(/^the wave under way is (\d+)$/, async ({ env }, n) => {
+  const s = await state(env);
+  expect([s.phase, s.wave]).toEqual(['wave', Number(n)]);
+});
 Given(/^the town, the land and the button of "Light 1" are drawn in another way than before$/, async ({ env }) => {
   const was = before.get(env);
   // the new picture fades in, and until then the old one, with the same ship as in wave 1, still shows
