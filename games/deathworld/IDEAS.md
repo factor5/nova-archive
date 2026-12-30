@@ -44,6 +44,7 @@ From the author's notes of 2026-12-29, after the second playtest, and of 2026-12
 | The town starts as a small village and gets upgrades with each wave it survives: a "sense of purpose to continue the game and to see how the town progresses" (2026-12-30) | 160, 163, with 115, 118 and 152 |
 | A high-tech town instead of a "medieval fortress": "the most important thing" (2026-12-30) | 164, with 160 |
 | The land is bright at first, grows darker with the people's aggression, and bright again once they understand it (2026-12-30) | 166, with 160, 163 and 164 |
+| An offer after every wave, a frame that follows the mood, longer waves in several groups (2026-12-30) | 167, 168, 169 |
 | Two or three races to choose from, each with its own look and tools (2026-12-30) | 165, with 64 |
 | New tools are revealed one after another, and new creatures with them, in balance with what the player can do (2026-12-30) | 161, 162, with 13, 24, 25 and 86 |
 
@@ -51,7 +52,7 @@ From the author's notes of 2026-12-29, after the second playtest, and of 2026-12
 A proposal only; the author picks.
 
 1. **Done: make the rules clear** (153, 154, 159, 158, 80, 156): the siren near a gate, patience you can see, no compass names, the speed button and the help. All small, and every later playtest gains from them.
-2. **Decide the progression** (160 to 166) before anything that hangs on it, first of all the look of the town (164): it says when the cannons, the barricade, the trap and the new animals come, and how long a game is.
+2. **Decide the progression** (160 to 169) before anything that hangs on it, first of all the look of the town (164): it says when the cannons, the barricade, the trap and the new animals come, and how long a game is.
 3. **The town defends itself** (152, 157) together with **waves that ask something** (1, 2) and **the difficulty** (7): cannons change how hard every wave is, so the numbers are set once, for all of them.
 4. **Life in the picture** (155), one group at a time: first the creatures, then water and trees, then the town.
 5. **The sound of the siren and the animals** (133 to 137).
@@ -68,7 +69,7 @@ A proposal only; the author picks.
 | D (34 to 45), maps and routes | 34 planned (step 7); the rest not picked yet |
 | E (46 to 53), weather, day and night | 46 postponed; the rest not picked yet |
 | F (54 to 67), score, goals and replay | 60 to 66 postponed; 67 not recommended; the rest not picked yet |
-| Q (160 to 166), progression, story and races | 160 to 162 and 164 to 166 wanted by the author; 163 is the agent's, in the form the author chose; the look (164) is picked, and the rest is being decided on the wayfinder map [Wildward in five chapters](https://github.com/factor5/nova-archive/issues/313) |
+| Q (160 to 169), progression, story and races | 160 to 162 and 164 to 169 wanted by the author; 163 is the agent's, in the form the author chose; the look (164) is picked, and the rest is being decided on the wayfinder map [Wildward in five chapters](https://github.com/factor5/nova-archive/issues/313) |
 | **Controls and interface** | |
 | G (68 to 76, 157, 159), reading the creatures | 68, 71 and 159 built; 157 wanted by the author; the rest not picked yet |
 | H (77 to 85), placing and using tools | 77 and 80 built; 85 not recommended; the rest not picked yet |
@@ -189,6 +190,23 @@ The author: "we need to give something new periodically so that we keep the inte
     5. **Understanding:** weapons down, gates open, life returns.
     **Decided by the author** (2026-12-30): the player makes the aggressive choices, such as burning a forest or adding a turret, which help now and make the planet angrier; it always gets darker, but the player's choices decide how dark, and whether the bright ending is reached; the last chapter is a real one with the weapons off, in which animals are guided past open gates; the look comes first, as its own step. That step leaves out burnt forests and turrets, which come when they do something (a forest hides herds and blocks light), and the bright ending, which comes with the last chapter.
     *To decide:* what exactly angers and calms the planet, and how this fits the rule that a creature reacts only to what it can see, hear or smell (`README.md` 4). It brings back, in a new form, the anger of the planet from the first version, and belongs with 27 and 60 to 62.
+167. **L** **An offer after every wave** **(the author, 2026-12-30)**: between two waves the town offers two things and you pick one, a strong one that angers the planet or a weaker, gentle one. With about a dozen waves before the last chapter it needs many offers: "i should come up with a lot of ideas for the 15 waves". The first eight, agreed with the author, come first; the rest are the agent's, to pick from.
+
+    | Strong, but angers the planet | Gentle, but weaker |
+    |---|---|
+    | A turret at a gate: shoots what attacks it | Both gates mended completely |
+    | Burn a forest: light passes, and Hunters see herds there | One more siren blast in every wave |
+    | An electric gate: hurts and drives off what touches it | One more move in the next wave |
+    | A hunting party: one Hunter fewer in the next wave | Plant a meadow: herds stay there longer |
+    | Blow up a bridge: one route closed for a chapter | A look-out: the preview shows two waves |
+    | Drain the river: every tool reaches farther across the dry bed | A brighter lamp: one light reaches farther |
+    | Poison bait: the first Hunter that eats it dies | Salt stones at a junction: a herd stops there once, with no light |
+    | A drone: during a wave, one shot at any animal | A scent trail: Hunters follow it past the town once |
+    | A mine on a path: goes off under the first that steps on it | Quiet engines: the first Hunter of the wave comes later |
+    | Traps with teeth: the trap (13) kills instead of holding | A second way out of a dead end: animals leave sooner |
+
+168. **M** **The frame follows the mood** **(the author, 2026-12-30)**: "i feel that the frame look can contribute to the overall feeling too". Its green leaves fit the bright start; they could wither, burn or turn to dark thorns with the land, and grow again at the end. Being sketched.
+169. **M** **Longer waves in several groups** **(the author, 2026-12-30)**: "have more lengthier waves, like after some time, more creatures can come". A second group comes when the first is half done, so a plan has to last or change, and the lights, the siren and the moves have to be saved for it. It also makes later chapters harder without making any animal stronger. *To decide:* from which chapter, whether the preview shows the second group, and how long a wave may last.
 165. **L** **Races to choose from** **(the author, 2026-12-30)**: "2 or 3 different races which the player can choose to play with, and each race can have different look and tools", for "a high replayability". The humans have today's lights and siren. For each race the same four needs are met in another way, so that every map and wave stays playable: something that draws, something that drives off, something that blocks, and something of its own. Drafts by the agent, only to talk about:
     - **Humans:** machines and energy. Lights draw herds, the siren drives off, a force-field barrier blocks, and turrets guard the gates.
     - **The outsiders** (64; in the book people outside the walls live safely among the same wildlife): a town that is grown, with a living hedge. Scent draws, a drum or a call drives off, thorns block, and they can calm one animal. No turrets.
