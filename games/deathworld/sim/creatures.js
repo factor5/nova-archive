@@ -145,10 +145,15 @@ export function creatures(map, group, tune) {
     }
   }
 
-  /* At a gate: a Hunter attacks it and a panicked herd pushes against it. Once it is broken they get in, which costs people. */
+  /* A herd is driven while a Hunter follows it or the siren's fright lasts. */
+  const driven = c => c.startled > 0 || hunters().some(h => h.prey === c);
+
+  /* At a gate: a Hunter attacks it, and a herd that is driven there pushes against it. Once it is broken they get in, which costs
+     people. A herd that nothing drives leaves the gate alone, and turns back as soon as it sees no Hunter. */
   function atGate(c) {
     const id = ways.nodeAt(c), gate = world.gates[id], herd = c.species === 'grazers';
     if (!gate || c.legs.length || c.state !== (herd ? 'fleeing' : 'attacking')) return;
+    if (herd && !driven(c)) { if (!c.seen.length) c.upset = 0; return; }
     if (gate.strength > 0) {
       const harm = Math.min(gate.strength, TICK * (herd ? tune.grazers.pushes * c.count : tune.hunter.hits));
       gate.strength -= harm;

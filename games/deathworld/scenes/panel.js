@@ -67,7 +67,7 @@ export function makePanel(layer, run, waves, look, done) {
   }
 
   /* Dragging: a tool, from the map or from its button, goes to the junction it is let go on; anywhere else nothing changes. During
-     a wave that is the one move, the same as with the large button. */
+     a wave that is one of its moves, the same as with the large button. */
   const picked = el => el.dataset.tool || run.tools.find(t => t.at && t.at === el.dataset.node)?.id;
   function letGo() { drag = null; $('.dzheld').hidden = true; }
   root.addEventListener('pointerdown', e => {
@@ -82,7 +82,7 @@ export function makePanel(layer, run, waves, look, done) {
     if (!drag.held) {
       if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < SLIP) return;
       dragged = true;
-      if (run.phase === 'wave' && !run.moves) { drag = null; said = 'You have already moved a tool in this wave.'; return refresh(); }
+      if (run.phase === 'wave' && !run.moves) { drag = null; said = 'No moves left in this wave.'; return refresh(); }
       const t = tool(drag.id);
       drag.held = true;
       moving = false; chosen = null; placed = null;
@@ -142,10 +142,10 @@ export function makePanel(layer, run, waves, look, done) {
     if (drag?.held) return 'Let go on a junction with a ring. Anywhere else, it stays where it was.';
     if (run.phase === 'prepare') return waves[run.wave + 1] ? `Then ${hint(waves[run.wave + 1])}.` : 'This is the last wave.';
     if (moving) return chosen ? 'Now tap the junction to move it to.' : 'Tap the light or the siren that you want to move.';
-    if (run.phase === 'wave') return said || `Tap a light to switch it, or the siren to sound it.${run.moves ? ' Drag one of them to move it, once a wave.' : ''}`;
+    if (run.phase === 'wave') return said || `Tap a light to switch it, or the siren to sound it.${run.moves ? ` Drag one of them to move it (${run.moves} left).` : ''}`;
     return '';
   }
-  const GO = {prepare: () => `Start wave ${run.wave + 1}`, wave: () => moving ? 'Do not move' : run.moves ? 'Move one tool' : 'Tool moved', report: () => run.wave + 1 < waves.length ? 'Prepare the next wave' : 'See the result', over: () => ''};
+  const GO = {prepare: () => `Start wave ${run.wave + 1}`, wave: () => moving ? 'Do not move' : run.moves ? `Move a tool (${run.moves} left)` : 'No moves left', report: () => run.wave + 1 < waves.length ? 'Prepare the next wave' : 'See the result', over: () => ''};
 
   /* Brings the HTML up to date with the run; cheap when nothing has changed. */
   function refresh() {

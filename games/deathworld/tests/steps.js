@@ -115,7 +115,7 @@ const middle = async at => { const b = await at.boundingBox(); return { x: b.x +
 Given(/^I drag "([^"]+)" from its button to the junction "([^"]+)"$/, async ({ env }, name, node) => { await dragTo(env, toolButton(env, name), await middle(spot(env, node))); });
 Given(/^I drag the tool on the junction "([^"]+)" to the junction "([^"]+)"$/, async ({ env }, from, node) => { await dragTo(env, spot(env, from), await middle(spot(env, node))); });
 Given(/^I drag the tool on the junction "([^"]+)" away from every junction$/, async ({ env }, from) => { await dragTo(env, spot(env, from), await middle(layer(env, '.dzinfo'))); });
-Given(/^I can move no other tool$/, async ({ env }) => { await expect(button(env, 'Tool moved')).toBeDisabled(); });
+Given(/^I can move no other tool$/, async ({ env }) => { await expect(button(env, 'No moves left')).toBeDisabled(); });
 Given(/^the map shows "([^"]+)" at the way in "([^"]+)" and nothing at the others$/, async ({ env }, text, from) => {
   await expect(layer(env, '.dzfrom:visible')).toHaveCount(1);
   await expect(layer(env, `.dzfrom[data-from=${from}]`)).toHaveText(text);

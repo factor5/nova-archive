@@ -58,13 +58,13 @@ export const TOOL = 13;
    units a second. A gate's strength goes from 1, whole, to 0, broken; a meadow's grass from 1 to 0. */
 export const CREATURES = {
   people: 20,  // in the town when a run starts
-  moves: 1,    // tools that may be moved during a wave
+  moves: 2,    // tools that may be moved during a wave
   regrows: 0.4,   // grass that comes back to each meadow between two waves
   keep: 1.2,   // something already seen stays in sight this many times farther
   /* smell: how near a meadow must be to draw a herd; sight: how near a Hunter frightens the herd; calms: how long the fright lasts once no Hunter is seen; look: how far ahead it
      compares the ways to run; eats: how long a full meadow feeds one herd; patience: then it goes for the way out; pushes: what
-     each Grazer of a panicked herd does to a gate in a second; takes: people lost for each Grazer that gets in. */
-  grazers: {walk: 20, run: 36, smell: 200, sight: 75, calms: 3, look: 60, eats: 9, patience: 40, pushes: 0.02, takes: 0.5},
+     each Grazer of a herd driven there does to a gate in a second; takes: people lost for each Grazer that gets in. */
+  grazers: {walk: 20, run: 36, smell: 200, sight: 75, calms: 3, look: 60, eats: 9, patience: 40, pushes: 0.01, takes: 0.5},
   /* reach: how near it must come to catch one; eats: how long it eats its catch; hits: what it does to a gate in a second;
      takes: people lost when it gets in. */
   hunter: {walk: 24, run: 44, sight: 120, calms: 2, reach: 9, eats: 4, patience: 45, hits: 0.08, takes: 5},
