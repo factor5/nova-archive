@@ -27,9 +27,9 @@ _Avoid_: Spawn, goal
 **Dead end**:
 A **path** that stops. Creatures enter one only if something draws them in.
 
-**Ford**:
-The only kind of place where a **path** crosses water.
-_Avoid_: Bridge
+**Bridge**:
+The only kind of place where a **path** crosses water. The code says ford.
+_Avoid_: Ford, crossing
 
 **Soft soil**:
 Ground that burrowers travel under.
