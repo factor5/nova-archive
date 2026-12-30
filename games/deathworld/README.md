@@ -29,7 +29,7 @@ Points marked **(decided)** came from the author or were answered one by one. Th
 
 1. **Preview.** You see the next wave in full: which creatures, how many and from where. For the wave after it you get only a hint, such as "many Hunters".
 2. **Prepare.** You place your tools. There is no timer.
-3. **Play.** Creatures move and react. You can switch lights on and off, use siren blasts, close the barricade and move one tool.
+3. **Play.** Creatures move and react. You can switch lights on and off, use siren blasts, close the barricade and move two tools.
 4. **Report.** You see people lost, what each creature did and what is recharging.
 
 A wave ends when every creature has left, died, been trapped or been shut in a dead end. Creatures that are shut in leave when the barricade goes.
@@ -37,7 +37,7 @@ A wave ends when every creature has left, died, been trapped or been shut in a d
 **As built** (`sim/run.js`, `tuning.js`, 2026-12-29; what the spec leaves open is the agent's choice, for the author to confirm or change after playing; every number is a first guess):
 
 - The town starts with 20 people. A Hunter that gets in costs 5, a herd one for every two Grazers; whatever gets in is gone from the map.
-- A Hunter at a gate damages it steadily. A panicked herd that has run into a gate pushes against it, each Grazer a little. Once a gate breaks, whoever broke it gets in, and others can follow through it for the rest of the wave. A broken gate is mended by half, like any other damage, so it stands again in the next wave.
+- A Hunter at a gate damages it steadily. A herd pushes against a gate, each Grazer a little, only while something drives it there: a Hunter that follows it, or the siren (section 18). Once a gate breaks, whoever broke it gets in, and others can follow through it for the rest of the wave. A broken gate is mended by half, like any other damage, so it stands again in the next wave.
 - Between waves each meadow gets back part of its grass.
 - The report says nothing about recharging: no tool recharges before step 5.
 - The run is lost at once when nobody is left. After wave six there is a report too, then the result.
@@ -87,7 +87,7 @@ A creature reacts only to what it can see, hear or smell, never to who caused it
 
 | Creature | Wants | With other creatures | Danger to the town |
 |---|---|---|---|
-| **Grazers** (a herd moves as one) | Meadows, then the exit | Flee Hunters | A panicked herd runs along the open path, even into a gate |
+| **Grazers** (a herd moves as one) | Meadows, then the exit | Flee Hunters | A panicked herd runs along the open path, even to a gate |
 | **Hunters** | Grazers | Catch one, eat and leave | With no prey to follow, they go for the town |
 | **Guardians** (live on the map, **decided**) | Their territory | Attack Hunters and Grazers that enter it | Once enraged, they attack whatever is nearest, the town included |
 | **Burrowers** | To cross the map under soft soil | Their tremors scare Grazers | Their route can run under a gate and weaken it |
@@ -98,7 +98,7 @@ A creature reacts only to what it can see, hear or smell, never to who caused it
 **Grazers and Hunters as built** (`sim/creatures.js`, 2026-12-29; what the table leaves open is the agent's choice, for the author to confirm or change after watching):
 
 - **A herd** smells meadows from some way off. It goes to the nearest one it has smelled that still has grass, eats it empty, and heads for the nearest way out when it knows of no more or its patience ends. On the way out a new meadow can still draw it. Meadows regrow a little between waves.
-- **A frightened herd** runs where the next stretch of path takes it farthest from the Hunters it sees, into a gate if that is the way. At a gate it stays until it is safer to come back. It never runs into a dead end or back to a way in, and it stays put at a junction with a Hunter on every path. It fears every Hunter, also one that has eaten.
+- **A frightened herd** runs where the next stretch of path takes it farthest from the Hunters it sees, to a gate if that is the way. At a gate that nothing drives it against, it does no harm and turns back as soon as it sees no Hunter (section 18). It never runs into a dead end or back to a way in, and it stays put at a junction with a Hunter on every path. It fears every Hunter, also one that has eaten.
 - **A Hunter** follows the nearest herd it can see. When it loses sight of it, it first goes to where it last saw it, and only then on to the nearest gate. It turns back from the town, and from a gate, if it sees prey. A forest hides only prey that stands in it; trees in between hide nothing, and Grazers see Hunters in a forest.
 - **A catch** takes one Grazer out of the herd. The Hunter eats it on the spot and leaves by the nearest way out.
 - **At a gate** a Hunter attacks until its patience ends, then leaves, or until the gate breaks (section 2).
@@ -133,13 +133,13 @@ A creature with no other way waits, then turns back.
 
 **Light and siren as built** (`sim/run.js`, `sim/tools.js`, `sim/creatures.js`, 2026-12-29; what the table leaves open is the agent's choice, for the author to confirm or change):
 
-- **Placing:** the siren is placed at a junction too, and a junction holds one tool. Before a wave tools move freely; they stay where they are from wave to wave. "Move one tool" allows one move in each wave, also for a tool that had no place yet.
+- **Placing:** the siren is placed at a junction too, and a junction holds one tool. Before a wave tools move freely; they stay where they are from wave to wave. "Move a tool" allows two moves in each wave (section 18), also for a tool that had no place yet.
 - **A light** draws every calm herd that has seen it, before any meadow, and the nearest one wins. The herd stays there until the light goes out, something frightens it or its patience ends.
 - **Seen once is enough:** a herd on its way to a light keeps going when trees come between. It forgets a light that goes out or is moved.
 - **Reach** is a circle. A forest blocks light, also for a herd that stands in it; a rock blocks sound. The other way round nothing is blocked.
 - **The siren** works on everything it reaches at that moment. Grazers run from it for a few seconds, as from a Hunter. A Hunter forgets its prey and runs from it, then goes on; it never runs to a gate, and runs past the siren if that is the only way (section 16). One that has eaten, or is leaving, does not care.
 - **Off the map:** a herd or a Hunter that runs from the siren out through a way out is gone.
-- **Near a gate the siren can do harm:** a herd runs into the gate if that is the way away from it, and a Hunter at the gate comes back once it has calmed down.
+- **Near a gate the siren can do harm:** a herd runs to the gate if that is the way away from it, and pushes against it while the fright lasts, and a Hunter at the gate comes back once it has calmed down.
 
 ## 6. State and behaviour
 
@@ -189,7 +189,7 @@ A Hunter differs in one step: with no prey to follow, its need becomes the town.
 - **The speed button** (section 16; its place beside **Key** is the agent's choice) lights up while it is held and everything runs at double speed; on a keyboard, Space or Enter holds it.
 - **How to play** (section 16) has a picture beside each line, painted with the game's own drawing (`scenes/howto.js`).
 - **Placing:** tap a tool, then a junction with a dashed ring. The chosen tool shows its circle, as does the one just put down, and the paths it really reaches are bright. A tap on the chosen light switches it.
-- **Dragging** (the author chose it on 2026-12-29, after playing step 4) moves a tool: hold it, on the map or on its button, and let it go on a junction with a dashed ring. While it is held the wave goes on and the tool keeps working where it stands; near a free junction it snaps there and shows its reach. Let go anywhere else, nothing changes. Before a wave this works as often as wanted, during a wave once, the same one move as the button "Move one tool", which stays for those who prefer tapping.
+- **Dragging** (the author chose it on 2026-12-29, after playing step 4) moves a tool: hold it, on the map or on its button, and let it go on a junction with a dashed ring. While it is held the wave goes on and the tool keeps working where it stands; near a free junction it snaps there and shows its reach. Let go anywhere else, nothing changes. Before a wave this works as often as wanted, during a wave twice, the same two moves as the button "Move a tool", which stays for those who prefer tapping.
 - **During a wave** a tap on a tool, on its button or on the map, switches a light or sounds the siren at once. The paths a burning light reaches glow faintly, and a ring runs out from the siren. The text tells of a catch, a broken gate and people lost.
 - **A damaged gate** has a ring that shows what is left of it, red below half; a broken one has a red cross. While it is attacked, it flashes.
 - **The report** shows a picture of each creature of the wave and says what it did.
@@ -215,7 +215,7 @@ This is the order for the full game. Until Guardians and Burrowers are built, al
 | It looks random | Visible moods and goals, few units, no chance during a wave |
 | One plan wins every wave | Scarce tools, changing entries and mixes, Guardians that get hurt |
 | Waves never end | Patience, and meadows that run out |
-| You only watch | Lights, siren blasts, the barricade and one move during the wave |
+| You only watch | Lights, siren blasts, the barricade and two moves during the wave |
 | Too much to learn | One new thing per wave |
 | Steering is not fun | The checkpoint at build step 4 |
 
@@ -267,9 +267,9 @@ There are no sounds of its own yet, the siren included (step 8).
 
 - **The map** (Node, `tests/sim/map.test.js`): the rules of section 3, such as a route to the town and a route past it from every way in, no single closed path that keeps the town safe, crossings of the river only at bridges, and no path through rock.
 - **The creatures** (Node, `tests/sim/creatures.test.js`, with numbers of its own, so tuning never breaks it): herds eat and leave, take fright and calm down; Hunters chase, catch one and leave, lose prey in a forest, and go for a gate without prey; everything leaves in the end; nothing jitters; the same group always plays out the same.
-- **The tools, the gates and the waves** (Node, `tests/sim/run.test.js`, also with numbers of its own): the phases of a run, herds come to lights and leave them, what blocks light and sound, the siren's blasts, a Hunter that lets go of a gate and runs past the siren, the reasons a creature shows, one move a wave, gates break and are mended by half, people are lost, meadows regrow, every wave ends, and the same actions always play out the same.
+- **The tools, the gates and the waves** (Node, `tests/sim/run.test.js`, also with numbers of its own): the phases of a run, herds come to lights and leave them, what blocks light and sound, the siren's blasts, a Hunter that lets go of a gate and runs past the siren, the reasons a creature shows, the moves in a wave, a herd that pushes against a gate only when driven, gates break and are mended by half, people are lost, meadows regrow, every wave ends, and the same actions always play out the same.
 - **The words** (Node, `tests/sim/text.test.js`): the preview, the hint, the news and the report without compass names, and a picture for every line of How to play.
-- **Browser** (`tests/deathworld.feature`): GM-168 (`@smoke`) the map, the panel and the key reach the screen, also after a restart; GM-176 (`@smoke`) a light placed by tapping draws the herd and lets it go; GM-177 the siren's blasts and the one move; GM-180 moving a tool by dragging it; GM-181 the speed button, only while it is held; GM-182 the pictures in How to play; GM-183 the town, the land and the tools change their look after a wave, and a new run starts with the first; GM-184 a test run that starts at a later wave; GM-178 a won run ends with its people as a new best score, whatever the first version had; GM-179 a lost run; GM-169 the phone turned on its side and back; GM-175 the creatures come in, a frightened herd runs, and they are drawn where the simulation has them, also on the phone's side.
+- **Browser** (`tests/deathworld.feature`): GM-168 (`@smoke`) the map, the panel and the key reach the screen, also after a restart; GM-176 (`@smoke`) a light placed by tapping draws the herd and lets it go; GM-177 the siren's blasts and the two moves; GM-180 moving a tool by dragging it; GM-181 the speed button, only while it is held; GM-182 the pictures in How to play; GM-183 the town, the land and the tools change their look after a wave, and a new run starts with the first; GM-184 a test run that starts at a later wave; GM-178 a won run ends with its people as a new best score, whatever the first version had; GM-179 a lost run; GM-169 the phone turned on its side and back; GM-175 the creatures come in, a frightened herd runs, and they are drawn where the simulation has them, also on the phone's side.
 - What the looks and colours are has no tests, only that they change. The author judges them.
 
 ## 14. Playtest log
@@ -283,6 +283,7 @@ There are no sounds of its own yet, the siren included (step 8).
 | Notes after the same playtest (2026-12-29) | The drawn look is good but needs "much more details and animations"; wants a help section, a difficulty setting, cannons or turrets at the gates, a speed button, no compass names; a Hunter "freezes" when the siren sounds near the town; not clear why Grazers sit on a light and leave, or why a creature stops attacking a gate | In `IDEAS.md`, "The author's wishes"; the first of them became section 16 (rows below) | #307 |
 | Clear rules, part 1: siren, patience, marks (2026-12-29) | Of the round icons, before the merge: "i dont like these icons". After playing with the marks: "looks good" | Small cartoon marks in place of the icons; on to part 2 | #309 |
 | Clear rules, part 2: speed, help, no names (2026-12-30) | "I think that the speed key should be working only while I am pressing it." | The button works only while it is held | #310 |
+| The new look (2026-12-30) | "I think that the ballance is a bit against the player at the moment. With 1 siren and just one movement diring the wave leaves the player with no options to defend the town in the later waves." Of herds at a gate: "this thing with the herd was strange to me at first, why would they attack the door when nothing pushes or scares them?!" | Section 18: herds push only when driven, and half as hard; two moves a wave | #321 |
 
 ## 15. Book and text
 
@@ -342,3 +343,14 @@ From a Q&A with the author. The author: "the town looks like some medieval fortr
 **For testing: Start at wave** (the author, 2026-12-30: "add some option to skip waves ahead for testing purposes") is a playtest setting (`../README.md` 4.8): with **Playtest tools in games** on, on the About page, Settings offers waves 1 to 6 for the next run, with all people and whole gates. Such a run saves no best score. A game with more waves needs more choices in `game.json`.
 
 The colours, what stands where, and the length of the fade are first guesses.
+
+## 18. Fairer later waves: decisions of 2026-12-30
+
+From a Q&A with the author after the playtest of the new look (section 14). Simulated games showed that in waves 4 and 6 frightened herds did most of the damage to the gates, that no tool could stop them, and that more siren blasts changed nothing.
+
+- **Herds at a gate** (the author's rule): "the herd should attack the gate only if the hunter follows them or the siren blasts behind them. Otherwise, the herd reaching the town can just turn back and leave." So a herd pushes only while a Hunter follows it or the siren's fright lasts. Otherwise it leaves the gate alone and turns back as soon as it sees no Hunter; a Hunter that is near but follows somebody else, or has eaten, still frightens it.
+- **A driven herd pushes half as hard** as before.
+- **Two moves in a wave** instead of one.
+- **Not now:** a second siren. It waits for the five chapters, as one of the new tools (the wayfinder map [Wildward in five chapters](https://github.com/factor5/nova-archive/issues/313)).
+
+In the simulated games herds now hardly ever harm a gate, and careful play loses almost nobody. Whether that is too easy, the author's next playtest decides.
