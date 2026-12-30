@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wildward: rough wave 13</title>
+<meta name="claude:search" content="A rough, playable try-out of one wave of the game Wildward. The player taps junctions on a drawn map to walk a calm newcomer to angry herds, calms them, and leads them to an exit before they reach the town. Dark land that brightens, blue and red rings.">
+<style>
+body{margin:0;color-scheme:dark;background:#060c0a;color:#f6ead4;font:14px/1.35 system-ui,sans-serif;height:100dvh;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#stage{position:relative;display:grid;place-items:center;min-height:0;min-width:0;overflow:hidden}#map{display:block;touch-action:manipulation}
+#panel{display:grid;gap:7px;padding:8px 10px 12px;width:100%;max-width:560px;margin:auto;box-sizing:border-box}
+.row{display:flex;gap:14px;align-items:center}.row b{color:#ffb65c;font-size:17px}#say{margin:0;min-height:2.7em}
+button{font:inherit;font-weight:600;color:#f6ead4;border:2px solid #35523f;border-radius:10px;background:linear-gradient(180deg,#24382d,#1a2920);min-height:44px;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.45}button:focus-visible{outline:3px solid #fff}button[data-chosen]{border-color:#ffd08a;background:#4a4429}
+#fast{margin-left:auto;padding:0 16px;touch-action:none}#fast[aria-pressed=true]{background:#ffb65c;color:#241505}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:7px}.tools button{display:grid;grid-template:"i n" auto "i s" auto/40px 1fr;text-align:left;align-items:center;padding:5px;column-gap:6px}.tools canvas{grid-area:i;width:36px;height:36px}.tools span{font-weight:400;font-size:13px}
+.big{background:linear-gradient(180deg,#ffd08a,#f0a24a);color:#241505;border-color:transparent;font-size:16px}
+#end{position:absolute;inset:auto 16px 30%;margin:auto;max-width:320px;background:#12201a;border:2px solid #7fe3ff;border-radius:14px;padding:16px;text-align:center}#end[hidden]{display:none}#end h2{margin:0 0 6px;font-size:22px;color:#7fe3ff}#end p{margin:0 0 12px}#end button{width:100%}
+@media (orientation:landscape) and (max-height:560px){body{grid-template:minmax(0,1fr)/minmax(0,1fr) 300px}#panel{align-content:center}}
+</style></head><body>
+<div id="stage"><canvas id="map" aria-label="The map: tap a junction or a way out"></canvas><div id="end" role="dialog" aria-label="Result" hidden><h2></h2><p></p><button type="button" class="big" id="again">Play again</button></div></div>
+<div id="panel"><div class="row"><span>People <b id="people"></b></span><span>Led out <b id="out"></b></span><button type="button" id="fast" aria-label="Double speed while held" aria-pressed="false">▶▶</button></div>
+<p id="say" aria-live="polite"></p>
+<div class="tools"><button type="button" id="lamp0"><canvas width="72" height="72"></canvas><b>Lamp 1</b><span></span></button><button type="button" id="lamp1"><canvas width="72" height="72"></canvas><b>Lamp 2</b><span></span></button></div>
+<button type="button" class="big" id="go"></button></div>
+<script type="module">// games/deathworld/sim/map.js
+var NODES = {
+  north: { x: 122, y: 0, kind: "entry" },
+  west: { x: 0, y: 212, kind: "entry" },
+  east: { x: 360, y: 84, kind: "entry" },
+  southwest: { x: 0, y: 486, kind: "exit" },
+  southeast: { x: 360, y: 436, kind: "exit" },
+  northGate: { x: 200, y: 449, kind: "gate" },
+  westGate: { x: 141, y: 500, kind: "gate" },
+  hollow: { x: 26, y: 92, kind: "deadEnd" },
+  gorge: { x: 328, y: 204, kind: "deadEnd" },
+  a: { x: 130, y: 66 },
+  b: { x: 78, y: 140 },
+  c: { x: 238, y: 98 },
+  d: { x: 58, y: 226 },
+  e: { x: 160, y: 182 },
+  f: { x: 264, y: 182 },
+  g: { x: 72, y: 330 },
+  h: { x: 166, y: 282 },
+  i: { x: 272, y: 288 },
+  j: { x: 62, y: 424 },
+  k: { x: 296, y: 372 },
+  l: { x: 206, y: 384 }
+};
+var PATHS = [
+  ["north", "a", [120, 32]],
+  ["west", "d", [30, 214]],
+  ["east", "c", [300, 78]],
+  ["a", "b", [96, 98]],
+  ["a", "c", [186, 68]],
+  ["b", "hollow", [52, 108]],
+  ["b", "d", [58, 182]],
+  ["b", "e", [122, 152]],
+  ["c", "f", [264, 138]],
+  ["e", "f", [212, 194]],
+  ["f", "gorge", [298, 184]],
+  ["d", "g", [54, 280]],
+  ["e", "h", [154, 232]],
+  ["f", "i", [280, 236]],
+  ["g", "h", [122, 316]],
+  ["h", "i", [220, 272]],
+  ["g", "j", [56, 378]],
+  ["h", "l", [176, 336]],
+  ["i", "k", [296, 330]],
+  ["k", "l", [252, 366]],
+  ["j", "southwest", [38, 464]],
+  ["j", "westGate", [98, 474]],
+  ["k", "southeast", [324, 414]],
+  ["l", "northGate", [198, 418]]
+].map(([from, to, ...via]) => ({ from, to, via }));
+var MAP = {
+  width: 360,
+  height: 560,
+  nodes: NODES,
+  paths: PATHS,
+  town: { x: 192, y: 496, rx: 52, ry: 46 },
+  /* Ovals: middle, half width and half height. */
+  forest: [{ x: 60, y: 184, rx: 46, ry: 27 }, { x: 306, y: 84, rx: 40, ry: 30 }, { x: 54, y: 378, rx: 42, ry: 26 }, { x: 306, y: 506, rx: 44, ry: 34 }],
+  meadow: [{ x: 194, y: 80, rx: 44, ry: 26 }, { x: 108, y: 324, rx: 44, ry: 24 }, { x: 312, y: 388, rx: 36, ry: 26 }],
+  rock: [{ x: 174, y: 132, rx: 26, ry: 17 }, { x: 216, y: 322, rx: 20, ry: 17 }, { x: 130, y: 400, rx: 28, ry: 24 }, { x: 18, y: 66, rx: 22, ry: 11 }, { x: 10, y: 118, rx: 14, ry: 9 }, { x: 344, y: 178, rx: 18, ry: 10 }, { x: 348, y: 226, rx: 16, ry: 9 }],
+  /* Bands: the line down their middle and their whole width. */
+  river: { line: [[-10, 262], [54, 262], [104, 246], [156, 232], [216, 238], [280, 240], [326, 258], [370, 262]], width: 22 },
+  soil: { line: [[370, 316], [300, 326], [246, 346], [210, 396], [200, 449], [176, 510], [164, 570]], width: 32 },
+  /* The only places where a path crosses the river. */
+  fords: [{ x: 54, y: 262 }, { x: 156, y: 232 }, { x: 280, y: 239 }]
+};
+function smooth(pts, n = 10) {
+  const out = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [p0, p1, p2, p3] = [pts[i - 1] || pts[i], pts[i], pts[i + 1], pts[i + 2] || pts[i + 1]];
+    for (let k2 = 0; k2 < n; k2++) {
+      const t = k2 / n;
+      out.push([0, 1].map((d) => 0.5 * (2 * p1[d] + (p2[d] - p0[d]) * t + (2 * p0[d] - 5 * p1[d] + 4 * p2[d] - p3[d]) * t * t + (3 * p1[d] - p0[d] - 3 * p2[d] + p3[d]) * t * t * t)));
+    }
+  }
+  return [...out, pts[pts.length - 1]];
+}
+function pathLine(map, path) {
+  const at = (id) => [map.nodes[id].x, map.nodes[id].y];
+  return smooth([at(path.from), ...path.via, at(path.to)]);
+}
+
+// games/deathworld/tuning.js
+var C = {
+  ground: [104, 104, 66],
+  groundLit: [142, 138, 88],
+  groundDark: [72, 78, 48],
+  soil: [96, 58, 44],
+  soilLit: [142, 92, 68],
+  soilDark: [58, 34, 28],
+  meadow: [112, 158, 58],
+  meadowLit: [172, 206, 92],
+  flowers: [[255, 236, 130], [255, 255, 245], [244, 160, 196]],
+  under: [30, 52, 30],
+  leaf: [36, 84, 44],
+  leafLit: [70, 122, 58],
+  rockDark: [62, 64, 72],
+  rockLit: [186, 188, 194],
+  bank: [70, 82, 62],
+  water: [38, 96, 138],
+  waterLit: [96, 168, 204],
+  foam: [214, 238, 246],
+  path: [222, 194, 142],
+  pathLit: [246, 226, 184],
+  pathEdge: [92, 68, 42],
+  gate: [255, 190, 84],
+  outline: [29, 18, 9],
+  in: [255, 138, 58],
+  out: [186, 224, 255],
+  bare: [150, 128, 78],
+  lamp: [255, 224, 112],
+  lampOff: [96, 92, 78],
+  siren: [255, 104, 72],
+  sign: [255, 248, 226],
+  flash: [255, 244, 190],
+  hide: [226, 206, 170],
+  hideDark: [128, 92, 62],
+  horn: [70, 50, 38],
+  pelt: [74, 58, 92],
+  peltDark: [28, 20, 38],
+  peltLit: [150, 128, 172]
+};
+var LAND = [
+  { ground: [134, 150, 82], groundLit: [172, 184, 108], groundDark: [104, 126, 66], meadow: [138, 192, 72], meadowLit: [204, 232, 112], under: [44, 82, 42], leaf: [54, 120, 54], leafLit: [108, 170, 72], water: [52, 136, 178], waterLit: [132, 206, 232], path: [232, 208, 158], pathLit: [250, 234, 196], rockLit: [206, 206, 206] },
+  {},
+  { ground: [74, 78, 58], groundLit: [98, 100, 70], groundDark: [46, 54, 38], soil: [78, 42, 36], soilLit: [118, 68, 54], soilDark: [40, 22, 20], meadow: [78, 122, 56], meadowLit: [126, 166, 78], under: [18, 34, 26], leaf: [24, 62, 44], leafLit: [46, 94, 62], rockDark: [42, 44, 54], rockLit: [142, 146, 158], bank: [48, 58, 50], water: [24, 66, 100], waterLit: [62, 122, 158], path: [182, 154, 112], pathLit: [208, 184, 142], pathEdge: [58, 42, 30], bare: [118, 100, 66], pelt: [98, 80, 122], peltDark: [34, 24, 46], peltLit: [178, 156, 200] },
+  { ground: [46, 46, 52], groundLit: [66, 62, 68], groundDark: [26, 28, 34], soil: [72, 26, 30], soilLit: [128, 48, 44], soilDark: [34, 12, 16], meadow: [52, 100, 88], meadowLit: [104, 184, 150], flowers: [[190, 255, 220], [255, 130, 190], [150, 220, 255]], under: [20, 16, 32], leaf: [44, 30, 66], leafLit: [92, 58, 120], rockDark: [26, 26, 34], rockLit: [112, 112, 128], bank: [34, 36, 42], water: [18, 58, 70], waterLit: [44, 132, 134], foam: [150, 230, 214], path: [136, 120, 110], pathLit: [164, 148, 136], pathEdge: [28, 22, 24], bare: [78, 68, 64], pelt: [128, 104, 158], peltDark: [44, 32, 60], peltLit: [214, 194, 236] }
+].map((own) => ({ ...C, ...own }));
+var blend = (a, b, f) => Array.isArray(a) ? a.map((v, i) => blend(v, b[i], f)) : Math.round(a + (b - a) * f);
+function landAt(at) {
+  const i = Math.min(LAND.length - 2, Math.floor(at));
+  return Object.fromEntries(Object.keys(C).map((k2) => [k2, blend(LAND[i][k2], LAND[i + 1][k2], at - i)]));
+}
+var LOOKS = [
+  { land: 0, age: 0, middle: "ship", modules: 2, blocks: 0, wall: 0, thick: 0, towers: 0 },
+  { land: 0.7, age: 0, middle: "ship", modules: 4, blocks: 0, wall: 0.35, thick: 4, towers: 0 },
+  { land: 1.3, age: 1, middle: "ship", modules: 0, blocks: 5, wall: 0.75, thick: 6, towers: 0 },
+  { land: 1.9, age: 1, middle: "block", modules: 0, blocks: 6, wall: 1, thick: 8, towers: 0 },
+  { land: 2.5, age: 2, middle: "block", modules: 0, blocks: 8, wall: 1, thick: 10, towers: 3 },
+  { land: 3, age: 2, middle: "pad", modules: 0, blocks: 8, wall: 1, thick: 12, towers: 6 }
+];
+var MOOD = { calm: [150, 246, 255], alarmed: [255, 62, 74] };
+var PATH_WIDE = 10;
+var TOOL = 13;
+var herd = (count, from, at) => ({ species: "grazers", count, from, at });
+var hunter = (from, at) => ({ species: "hunter", from, at });
+var WAVES = [
+  [herd(5, "north", 0.5), hunter("east", 6)],
+  [herd(5, "west", 0.5), herd(4, "east", 2), hunter("east", 8), hunter("west", 12)],
+  [herd(5, "north", 0.5), hunter("west", 3), hunter("east", 8)],
+  [herd(6, "east", 0.5), herd(4, "west", 4), hunter("north", 5), hunter("north", 8), hunter("west", 13)],
+  [herd(5, "north", 0.5), hunter("east", 3), hunter("west", 6), hunter("east", 12)],
+  [herd(6, "north", 0.5), herd(5, "west", 3), hunter("east", 4), hunter("west", 8), hunter("north", 11), hunter("east", 15)]
+];
+
+// games/deathworld/scenes/built.js
+var TAU = Math.PI * 2;
+var INK = "rgb(22,32,42)";
+var SHADE = "rgba(8,10,14,.5)";
+var STEEL = ["#626d75", "#7f8b94", "#b4bfc6"];
+var HULL = "#e6ebee";
+var TRIM = "#ee8a3a";
+var css = ([r, g, b], a = 1) => `rgba(${r},${g},${b},${a})`;
+var oval = (c2, x, y, rx, colour, ry = rx) => {
+  c2.fillStyle = colour;
+  c2.beginPath();
+  c2.ellipse(x, y, rx, ry, 0, 0, TAU);
+  c2.fill();
+};
+function poly(c2, points, fill, edge) {
+  c2.beginPath();
+  points.forEach((p) => c2.lineTo(...p));
+  c2.closePath();
+  c2.fillStyle = fill;
+  c2.fill();
+  if (edge) {
+    c2.strokeStyle = INK;
+    c2.lineWidth = edge;
+    c2.lineJoin = "round";
+    c2.stroke();
+  }
+}
+var six = (x, y, r, ry = r) => Array.from({ length: 6 }, (_, i) => [x + Math.cos(i * TAU / 6) * r, y + Math.sin(i * TAU / 6) * ry]);
+function glow(c2, x, y, r, colour, a) {
+  const g = c2.createRadialGradient(x, y, 1, x, y, r);
+  g.addColorStop(0, css(colour, a));
+  g.addColorStop(1, css(colour, 0));
+  oval(c2, x, y, r, g);
+}
+function bar(c2, from, to, width, colour) {
+  c2.lineCap = "round";
+  for (const [w2, f] of [[width + 1.6, INK], [width, colour]]) {
+    c2.lineWidth = w2;
+    c2.strokeStyle = f;
+    c2.beginPath();
+    c2.moveTo(...from);
+    c2.lineTo(...to);
+    c2.stroke();
+  }
+}
+var within = (c2, x, y, turn, draw2) => {
+  c2.save();
+  c2.translate(x, y);
+  c2.rotate(turn);
+  draw2();
+  c2.restore();
+};
+function ship(c2, x, y, size2, turn) {
+  within(c2, x, y, turn, () => {
+    c2.scale(size2, size2);
+    poly(c2, [[1.5, -19], [8.5, -5], [18.5, 15], [7.5, 14], [5.5, 20], [-2.5, 20], [-4.5, 14], [-15.5, 15], [-5.5, -5]], SHADE);
+    poly(c2, [[5, -4], [18, 12], [5, 11]], "#9aa7b0", 1.4);
+    poly(c2, [[-5, -4], [-18, 12], [-5, 11]], "#c4ced5", 1.4);
+    c2.beginPath();
+    c2.moveTo(0, -23);
+    c2.quadraticCurveTo(9, -8, 6, 15);
+    c2.lineTo(-6, 15);
+    c2.quadraticCurveTo(-9, -8, 0, -23);
+    c2.fillStyle = HULL;
+    c2.fill();
+    c2.strokeStyle = INK;
+    c2.lineWidth = 1.6;
+    c2.stroke();
+    oval(c2, 0, -9, 2.9, INK, 4.6);
+    oval(c2, 0, -9, 2, "#63c9ee", 3.6);
+    c2.fillStyle = TRIM;
+    c2.fillRect(-5.6, 4, 11.2, 2.6);
+  });
+}
+function module(c2, x, y, turn) {
+  within(c2, x, y, turn, () => {
+    for (const [dx, dy, w2, h, f] of [[1.4, 2.4, 17, 10, SHADE], [0, 0, 19, 12, INK], [0, 0, 17, 10, "#aab6be"], [0, -2, 17, 6, HULL]]) {
+      c2.fillStyle = f;
+      c2.beginPath();
+      c2.roundRect(dx - w2 / 2, dy - h / 2, w2, h, 3);
+      c2.fill();
+    }
+    c2.fillStyle = TRIM;
+    c2.fillRect(-5.5, -5, 2.4, 10);
+    c2.fillStyle = "#4fb7df";
+    c2.fillRect(1, -1.6, 4.5, 3);
+  });
+}
+function block(c2, x, y, r, bright) {
+  poly(c2, six(x + 1.5, y + 2.5, r + 1), SHADE);
+  poly(c2, six(x, y, r + 1), INK);
+  poly(c2, six(x, y, r), STEEL[1]);
+  poly(c2, six(x - 0.6, y - 0.9, r * 0.68), bright ? "#a9b4bb" : "#8e9aa3");
+  for (let i = 0; i < 3; i++) oval(c2, x + Math.cos(i * 2.1) * r * 0.36, y + Math.sin(i * 2.1) * r * 0.36, 1.2, "#ffc46a");
+}
+function town(c2, map, look) {
+  const t = map.town, at = (a, f = 1) => [t.x + Math.cos(a) * t.rx * f, t.y + Math.sin(a) * t.ry * f], along = (a) => Math.atan2(Math.cos(a) * t.ry, -Math.sin(a) * t.rx);
+  oval(c2, t.x + 3, t.y + 5, t.rx + 4, "rgba(10,12,10,.4)", t.ry + 4);
+  oval(c2, t.x, t.y, t.rx, look.age ? "#4a5157" : "#8c9a62", t.ry);
+  c2.strokeStyle = "rgba(20,24,28,.4)";
+  c2.lineWidth = 0.7;
+  for (const f of [0.35, 0.68]) {
+    c2.beginPath();
+    c2.ellipse(t.x, t.y, t.rx * f, t.ry * f, 0, 0, TAU);
+    c2.stroke();
+  }
+  for (let i = 0; i < look.modules; i++) {
+    const a = [2.3, 0.6, 3.4, 5.6][i];
+    module(c2, ...at(a, 0.6), a + TAU / 4);
+  }
+  for (let i = 0; i < look.blocks; i++) block(c2, ...at(i * TAU / look.blocks + 0.35, 0.64), 9.2, i % 2);
+  if (look.middle === "pad") {
+    oval(c2, t.x, t.y, 15, INK);
+    oval(c2, t.x, t.y, 13.6, STEEL[0]);
+    c2.strokeStyle = "#ffc46a";
+    c2.lineWidth = 1.2;
+    c2.beginPath();
+    c2.arc(t.x, t.y, 11.5, 0, TAU);
+    c2.stroke();
+    ship(c2, t.x, t.y, 0.55, -0.5);
+  } else if (look.middle === "ship") ship(c2, t.x, t.y, look.age ? 0.75 : 1, 0.3);
+  else block(c2, t.x, t.y, 13, 1);
+  const posts = look.age ? 20 : 10;
+  for (let i = 0; i < posts; i++) {
+    const [x, y] = at(i / posts * TAU);
+    oval(c2, x + 0.8, y + 1.4, 4, SHADE);
+    oval(c2, x, y, 3.9, INK);
+    oval(c2, x, y, 2.9, "#8b979f");
+    oval(c2, x - 0.4, y - 0.5, 1.4, look.age ? "#ffd9a0" : "#d2fff2");
+  }
+  for (let i = 0; i < 20; i++) if (i * 7 % 20 / 20 < look.wall) {
+    const a = (i + 0.5) * TAU / 20, h = look.thick;
+    within(c2, ...at(a), along(a), () => {
+      for (const [x, y, w2, d, f] of [[-8, 2 - h / 2, 17, h, SHADE], [-8.6, -h / 2 - 1, 17.2, h + 2, INK], [-7.6, -h / 2, 15.2, h, STEEL[1]], [-7.6, -h / 2, 15.2, h * 0.35, STEEL[2]]]) {
+        c2.fillStyle = f;
+        c2.fillRect(x, y, w2, d);
+      }
+      if (h > 6) {
+        c2.fillStyle = "#ffa24a";
+        c2.fillRect(-2.5, h / 2 - 2.4, 5, 1.4);
+      }
+    });
+  }
+  for (let i = 0; i < look.towers; i++) {
+    const [x, y] = at([-0.75, 2, 0.35, 3.9, 1.2, 2.75][i]);
+    poly(c2, six(x + 1, y + 2, 8.6), SHADE);
+    poly(c2, six(x, y, 8.4), INK);
+    poly(c2, six(x, y, 7.2), STEEL[1]);
+    poly(c2, six(x, y, 5), STEEL[2]);
+    glow(c2, x, y, 9, C.gate, 0.7);
+    oval(c2, x, y, 2, "#fff0c8");
+  }
+  for (const g of Object.values(map.nodes)) if (g.kind === "gate") {
+    glow(c2, g.x, g.y, 26, C.gate, 0.6);
+    within(c2, g.x, g.y, Math.atan2((g.y - t.y) / t.ry ** 2, (g.x - t.x) / t.rx ** 2) + TAU / 4, () => {
+      const d = [3.5, 4.5, 6][look.age];
+      c2.fillStyle = INK;
+      c2.fillRect(-13, -d, 26, 2 * d);
+      c2.fillStyle = css(C.gate);
+      if (look.age) for (let x = -10; x < 10; x += 3.4) c2.fillRect(x, 1.2 - d, 2.3, 2 * d - 2.4);
+      else for (const y of [-1.8, 0.6]) c2.fillRect(-10, y, 20, 1.2);
+      for (const x of [-14, 14]) {
+        const r = 6 + look.age;
+        poly(c2, six(x, 0, r), INK);
+        poly(c2, six(x, 0, r - 1.6), STEEL[2]);
+        oval(c2, x, 0, 2, css(C.gate));
+      }
+    });
+  }
+}
+function bridge(c2, wide, age) {
+  const long = wide + 8, deep = PATH_WIDE + [2, 4, 6][age], rect = (x, y, w2, h, f) => {
+    c2.fillStyle = f;
+    c2.fillRect(x, y, w2, h);
+  };
+  rect(-long / 2 + 1, -deep / 2 + 3, long, deep, "rgba(6,16,26,.45)");
+  if (!age) {
+    for (const x of [-9, 0, 9]) {
+      oval(c2, x, -deep / 2, 3.4, INK, 2.6);
+      oval(c2, x, deep / 2, 3.4, INK, 2.6);
+      oval(c2, x, -deep / 2, 2.5, TRIM, 1.7);
+      oval(c2, x, deep / 2, 2.5, TRIM, 1.7);
+    }
+    rect(-long / 2 - 0.8, -deep / 2 - 0.8, long + 1.6, deep + 1.6, INK);
+    for (let i = 0; i < 4; i++) rect(-long / 2 + i * long / 4, -deep / 2, long / 4 - 0.9, deep, i % 2 ? "#cdd6da" : HULL);
+    return;
+  }
+  rect(-long / 2 - 1, -deep / 2 - 1, long + 2, deep + 2, INK);
+  rect(-long / 2, -deep / 2, long, deep, age > 1 ? "#4d565d" : STEEL[0]);
+  for (let x = -long / 2 + 1.5; x < long / 2 - 1; x += 3) rect(x, -deep / 2 + 3, 1.2, deep - 6, STEEL[1]);
+  for (const k2 of [-1, 1]) {
+    const y = k2 * (deep / 2 - 1.3);
+    rect(-long / 2, y - 1.2, long, 2.4, STEEL[2]);
+    if (age > 1) for (const x of [-long / 2, 0, long / 2]) {
+      poly(c2, six(x, y, 4), INK);
+      poly(c2, six(x, y, 2.9), STEEL[1]);
+      oval(c2, x, y, 1.3, "#ffc46a");
+    }
+    else for (const x of [-long / 2 + 2, 0, long / 2 - 2]) oval(c2, x, y, 1.1, "#ffc46a");
+  }
+}
+function stand(c2, age) {
+  oval(c2, 1.5, 7.6, [6.5, 6.5, 9][age], SHADE, [2.6, 3, 4][age]);
+  if (!age) {
+    for (const p of [[-5, 7], [5, 7], [0, 8.4]]) bar(c2, [0, 0], p, 1.1, STEEL[2]);
+    return bar(c2, [0, 0], [0, -6], 1.6, HULL);
+  }
+  const r = [0, 5.4, 7.6][age];
+  poly(c2, six(0, 7, r + 1, r * 0.55 + 1), INK);
+  poly(c2, six(0, 7, r, r * 0.55), STEEL[0]);
+  poly(c2, six(0, 6, r * 0.8, r * 0.4), STEEL[1]);
+  if (age === 1) return bar(c2, [0, 5], [0, -7], 2.4, STEEL[2]);
+  poly(c2, [[-4.4, 6], [-2.6, -5], [2.6, -5], [4.4, 6]], STEEL[1], 1.2);
+  poly(c2, [[-4.4, 6], [-2.6, -5], [-0.6, -5], [-1.4, 6]], STEEL[2]);
+  c2.fillStyle = "#ffa24a";
+  for (const y of [-2, 1.4]) c2.fillRect(0.2, y, 1.8, 1.4);
+  poly(c2, six(0, -5, 6.6, 2.6), STEEL[0], 1.2);
+}
+function lamp(c2, x, y, r, lit) {
+  oval(c2, x, y, r + 1, INK);
+  oval(c2, x, y, r, STEEL[2]);
+  oval(c2, x, y, r - 1, css(lit ? C.lamp : C.lampOff));
+  if (lit) oval(c2, x, y, (r - 1) * 0.55, "rgb(255,255,240)");
+  else oval(c2, x - r * 0.25, y - r * 0.25, r * 0.22, "rgba(255,255,255,.35)");
+}
+function horn(c2, x, y, k2, size2) {
+  c2.save();
+  c2.translate(x, y);
+  c2.scale(k2 * size2, size2);
+  poly(c2, [[-1, -1.4], [3, -1.8], [8, -4.6], [8, 4.6], [3, 1.8], [-1, 1.4]], css(C.siren), 1.3 / size2);
+  poly(c2, [[3, -1.8], [8, -4.6], [8, -1.6], [3, -0.6]], "rgba(255,255,255,.35)");
+  oval(c2, 8, 0, 2, INK, 5);
+  oval(c2, 8, 0, 1.1, "#7c2418", 3.9);
+  c2.restore();
+}
+function toolPicture(c2, what, age) {
+  const lit = what === "light";
+  if (lit) {
+    glow(c2, 0, 5, TOOL * 1.5, C.lamp, 0.55);
+    glow(c2, 0, -8, TOOL * 1.05, C.lamp, 0.8);
+  }
+  stand(c2, age);
+  if (what === "siren") {
+    if (!age) horn(c2, -2.5, -8, 1, 0.95);
+    else if (age === 1) {
+      horn(c2, 1, -8.4, 1, 0.95);
+      horn(c2, -1, -8.4, -1, 0.95);
+    } else {
+      horn(c2, 1.6, -9.4, 1, 1.2);
+      horn(c2, -1.6, -9.4, -1, 1.2);
+      glow(c2, 0, -13, 6, C.siren, 0.8);
+      oval(c2, 0, -12.6, 2.9, INK);
+      oval(c2, 0, -12.6, 1.9, css(C.siren));
+    }
+    return;
+  }
+  if (!age) {
+    poly(c2, [[-4.6, -13.4], [4.6, -13.4], [4.6, -4.6], [-4.6, -4.6]], HULL, 1.4);
+    c2.fillStyle = TRIM;
+    c2.fillRect(-4.6, -6.4, 9.2, 1.6);
+    lamp(c2, 0, -9.4, 3.2, lit);
+  } else if (age === 1) {
+    bar(c2, [-5, -8.6], [5, -8.6], 1.8, STEEL[2]);
+    for (const x of [-5.4, 5.4]) lamp(c2, x, -9, 3.8, lit);
+  } else {
+    lamp(c2, 0, -10.4, 5.6, lit);
+    for (const x of [-7, 7]) lamp(c2, x, -7, 2.6, lit);
+  }
+}
+
+// games/deathworld/scenes/paint.js
+var C2 = landAt(0);
+function looks(a) {
+  return () => {
+    a = a + 1831565813 >>> 0;
+    let t = a;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+var TAU2 = Math.PI * 2;
+var mix = (a, b, f) => a.map((v, i) => v + (b[i] - v) * f);
+var css2 = ([r, g, b], a = 1) => `rgba(${r | 0},${g | 0},${b | 0},${a})`;
+function dot(c2, x, y, r, colour, ry = r) {
+  c2.fillStyle = colour;
+  c2.beginPath();
+  c2.ellipse(x, y, r, ry, 0, 0, TAU2);
+  c2.fill();
+}
+function stroke(c2, line, width, colour) {
+  c2.strokeStyle = colour;
+  c2.lineWidth = width;
+  c2.lineCap = c2.lineJoin = "round";
+  c2.beginPath();
+  line.forEach(([x, y], i) => i ? c2.lineTo(x, y) : c2.moveTo(x, y));
+  c2.stroke();
+}
+var near = (line, x, y) => line.reduce((d, p) => Math.min(d, Math.hypot(p[0] - x, p[1] - y)), Infinity);
+function patch(c2, r, o, by, colour) {
+  const n = 14, at = Array.from({ length: n }, (_, i) => {
+    const a = i / n * TAU2, f = 0.94 + r() * 0.12;
+    return [o.x + Math.cos(a) * (o.rx + by) * f, o.y + Math.sin(a) * (o.ry + by) * f];
+  });
+  c2.fillStyle = colour;
+  c2.beginPath();
+  at.forEach((p, i) => {
+    const q = at[(i + 1) % n], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+    if (!i) {
+      const z = at[n - 1];
+      c2.moveTo((z[0] + p[0]) / 2, (z[1] + p[1]) / 2);
+    }
+    c2.quadraticCurveTo(p[0], p[1], m[0], m[1]);
+  });
+  c2.fill();
+}
+var spots = (r, o, n, fn) => {
+  for (let i = 0; i < n; i++) {
+    const a = r() * TAU2, d = Math.sqrt(r());
+    fn(o.x + Math.cos(a) * o.rx * d, o.y + Math.sin(a) * o.ry * d);
+  }
+};
+function tree(c2, r, x, y, s) {
+  const lit = mix(C2.leaf, C2.leafLit, r());
+  dot(c2, x + s * 0.3, y + s * 0.4, s, "rgba(8,16,8,.45)");
+  dot(c2, x, y, s, css2(mix(lit, [0, 0, 0], 0.45)));
+  for (let i = 0; i < 7; i++) {
+    const a = i / 7 * TAU2 + r();
+    dot(c2, x + Math.cos(a) * s * 0.55, y + Math.sin(a) * s * 0.55, s * 0.42, css2(mix(lit, [0, 0, 0], 0.22 + 0.16 * Math.sin(a))));
+  }
+  dot(c2, x - s * 0.2, y - s * 0.25, s * 0.5, css2(lit));
+}
+function boulder(c2, r, x, y, s) {
+  const n = 7, at = Array.from({ length: n }, (_, i) => {
+    const a = i / n * TAU2 + r() * 0.5, d = s * (0.8 + r() * 0.3);
+    return [x + Math.cos(a) * d, y + Math.sin(a) * d * 0.85];
+  });
+  const top = [x - s * 0.15, y - s * 0.25];
+  dot(c2, x + s * 0.25, y + s * 0.35, s, "rgba(10,10,12,.5)", s * 0.8);
+  at.forEach((p, i) => {
+    const q = at[(i + 1) % n], light = 0.5 - 0.5 * Math.sin(Math.atan2((p[1] + q[1]) / 2 - y, (p[0] + q[0]) / 2 - x) + 0.6);
+    c2.fillStyle = c2.strokeStyle = css2(mix(C2.rockDark, C2.rockLit, light));
+    c2.lineWidth = 0.4;
+    c2.beginPath();
+    c2.moveTo(...top);
+    c2.lineTo(...p);
+    c2.lineTo(...q);
+    c2.closePath();
+    c2.fill();
+    c2.stroke();
+  });
+}
+function sign(c2, line, out) {
+  const [p, q] = out ? [line.at(-6), line.at(-1)] : [line[0], line[5]], a = Math.atan2(q[1] - p[1], q[0] - p[0]);
+  const from = out ? line.at(-1) : line[0], s = out ? -1 : 1, x = from[0] + Math.cos(a) * 15 * s, y = from[1] + Math.sin(a) * 15 * s;
+  dot(c2, x, y, 12.5, "rgba(12,14,10,.85)");
+  c2.save();
+  c2.translate(x, y);
+  c2.rotate(a);
+  c2.fillStyle = css2(out ? C2.out : C2.in);
+  c2.beginPath();
+  c2.moveTo(9.5, 0);
+  c2.lineTo(0, -8);
+  c2.lineTo(0, -3.2);
+  c2.lineTo(-8.5, -3.2);
+  c2.lineTo(-8.5, 3.2);
+  c2.lineTo(0, 3.2);
+  c2.lineTo(0, 8);
+  c2.closePath();
+  c2.fill();
+  c2.restore();
+}
+function paintMap(map, px2, wave = 0) {
+  const look = LOOKS[wave];
+  C2 = landAt(look.land);
+  const canvas = document.createElement("canvas"), c2 = canvas.getContext("2d"), r = looks(map.width * 7 + map.height);
+  canvas.width = Math.round(map.width * px2);
+  canvas.height = Math.round(map.height * px2);
+  c2.scale(canvas.width / map.width, canvas.height / map.height);
+  const lines = map.paths.map((p) => ({ p, line: pathLine(map, p) })), way = lines.flatMap((l) => l.line);
+  const river = smooth(map.river.line), soil = smooth(map.soil.line), all = { x: map.width / 2, y: map.height / 2, rx: map.width * 0.75, ry: map.height * 0.75 };
+  c2.fillStyle = css2(C2.ground);
+  c2.fillRect(0, 0, map.width, map.height);
+  spots(r, all, 240, (x, y) => dot(c2, x, y, 10 + r() * 22, css2(r() < 0.5 ? C2.groundLit : C2.groundDark, 0.1), 7 + r() * 12));
+  spots(r, all, 1500, (x, y) => stroke(c2, [[x, y], [x + r() * 2 - 1, y - 1.5 - r() * 2]], 0.6, css2(r() < 0.5 ? C2.groundLit : C2.groundDark, 0.6)));
+  stroke(c2, soil, map.soil.width + 5, css2(C2.soil, 0.35));
+  stroke(c2, soil, map.soil.width, css2(C2.soil));
+  soil.forEach(([x, y]) => {
+    for (let i = 0; i < 3; i++) {
+      const u = x + (r() - 0.5) * map.soil.width * 0.8, v = y + (r() - 0.5) * map.soil.width * 0.8;
+      dot(c2, u, v, 2.6, css2(C2.soilDark), 1.7);
+      dot(c2, u - 0.4, v - 0.7, 1.9, css2(C2.soilLit), 1);
+    }
+  });
+  for (const m of map.meadow) {
+    patch(c2, r, m, 4, css2(C2.meadow, 0.4));
+    patch(c2, r, m, 0, css2(C2.meadow));
+    spots(r, m, 170, (x, y) => stroke(c2, [[x, y], [x + r() * 2 - 1, y - 3]], 0.8, css2(C2.meadowLit, 0.8)));
+    spots(r, m, 46, (x, y) => dot(c2, x, y, 1.1 + r() * 0.5, css2(C2.flowers[r() * C2.flowers.length | 0])));
+  }
+  for (const f of map.forest) {
+    patch(c2, r, f, 5, css2(C2.under, 0.45));
+    patch(c2, r, f, 0, css2(C2.under));
+  }
+  for (const o of map.rock) patch(c2, r, o, 2, css2(C2.rockDark, 0.6));
+  stroke(c2, river, map.river.width + 5, css2(C2.bank));
+  stroke(c2, river, map.river.width, css2(C2.water));
+  stroke(c2, river, map.river.width * 0.5, css2(C2.waterLit, 0.25));
+  river.forEach(([x, y]) => {
+    const u = x + r() * 6, v = y + (r() - 0.5) * map.river.width * 0.7;
+    stroke(c2, [[u, v], [u + 5, v + 0.5]], 0.8, css2(C2.foam, 0.45));
+  });
+  const ends = Object.values(map.nodes);
+  for (const [grow, colour] of [[4, css2(C2.pathEdge)], [0, css2(C2.path)]]) {
+    for (const { line } of lines) stroke(c2, line, PATH_WIDE + grow, colour);
+    for (const n of ends) if (!n.kind || n.kind === "deadEnd") dot(c2, n.x, n.y, (n.kind ? PATH_WIDE * 1.15 : PATH_WIDE * 0.85) + grow / 2, colour);
+  }
+  for (const [x, y] of way) for (let i = 0; i < 2; i++) dot(c2, x + (r() - 0.5) * PATH_WIDE * 0.8, y + (r() - 0.5) * PATH_WIDE * 0.8, 0.5 + r() * 0.5, css2(r() < 0.5 ? C2.pathEdge : C2.pathLit, 0.6));
+  for (const f of map.fords) {
+    const { line } = lines.reduce((a, b) => near(a.line, f.x, f.y) <= near(b.line, f.x, f.y) ? a : b);
+    const i = line.findIndex((p2) => Math.hypot(p2[0] - f.x, p2[1] - f.y) === near(line, f.x, f.y)), p = line[Math.max(0, i - 1)], q = line[Math.min(line.length - 1, i + 1)];
+    c2.save();
+    c2.translate(f.x, f.y);
+    c2.rotate(Math.atan2(q[1] - p[1], q[0] - p[0]));
+    bridge(c2, map.river.width, look.age);
+    c2.restore();
+  }
+  const things = [];
+  for (const o of map.rock) spots(r, o, Math.round(o.rx * o.ry / 14) + 6, (x, y) => things.push({ x, y, s: 5 + r() * 4, room: 3, draw: boulder }));
+  for (const f of map.forest) spots(r, f, Math.round(f.rx * f.ry / 13), (x, y) => things.push({ x, y, s: 5 + r() * 2.6, room: 1.5, draw: tree }));
+  for (const t of things.sort((a, b) => a.y - b.y)) if (near(way, t.x, t.y) > PATH_WIDE / 2 + t.s + t.room - 1 && near(river, t.x, t.y) > map.river.width / 2 + t.s) t.draw(c2, r, t.x, t.y, t.s);
+  for (const { p, line } of lines) if (map.nodes[p.to].kind === "deadEnd") {
+    const n = map.nodes[p.to], from = line.at(-6), a = Math.atan2(n.y - from[1], n.x - from[0]);
+    for (const k2 of [-1.7, -1.15, -0.6, 0, 0.6, 1.15, 1.7]) boulder(c2, r, n.x + Math.cos(a + k2) * PATH_WIDE * 1.75, n.y + Math.sin(a + k2) * PATH_WIDE * 1.75, 6);
+  }
+  town(c2, map, look);
+  for (const { p, line } of lines) {
+    if (map.nodes[p.from].kind === "entry") sign(c2, line, false);
+    if (map.nodes[p.to].kind === "exit") sign(c2, line, true);
+  }
+  return canvas;
+}
+
+// games/deathworld/scenes/creatures.js
+var TAU3 = Math.PI * 2;
+var css3 = ([r, g, b], a = 1) => `rgba(${r},${g},${b},${a})`;
+var oval2 = (c2, x, y, rx, ry, colour) => {
+  c2.fillStyle = colour;
+  c2.beginPath();
+  c2.ellipse(x, y, rx, ry, 0, 0, TAU3);
+  c2.fill();
+};
+function curve(c2, colour, width, from, by, to) {
+  c2.strokeStyle = colour;
+  c2.lineWidth = width;
+  c2.lineCap = "round";
+  c2.beginPath();
+  c2.moveTo(...from);
+  c2.quadraticCurveTo(...by, ...to);
+  c2.stroke();
+}
+var BODY = {
+  grazers: { size: 14, paint(c2, C3) {
+    oval2(c2, 0.4, 1, 5.4, 3.6, "rgba(10,8,4,.45)");
+    oval2(c2, 0, 0, 5.2, 3.3, css3(C3.horn));
+    oval2(c2, 0, 0, 4.6, 2.8, css3(C3.hide));
+    oval2(c2, -1.4, 0, 2.6, 1.5, css3(C3.hideDark, 0.55));
+    oval2(c2, 4.6, 0, 2, 1.6, css3(C3.horn));
+    oval2(c2, 4.5, 0, 1.5, 1.1, css3(C3.hideDark));
+    for (const k2 of [-1, 1]) curve(c2, css3(C3.horn), 0.9, [4.2, k2], [4.6, 3.4 * k2], [6.4, 2.6 * k2]);
+  } },
+  hunter: { size: 28, paint(c2, C3) {
+    oval2(c2, 0.6, 1.4, 8.6, 3.8, "rgba(10,8,4,.45)");
+    curve(c2, css3(C3.peltDark), 2.4, [-6, 0], [-10, 3], [-12.6, -1]);
+    for (const [x, k2] of [[-4.6, -1], [-4.6, 1], [3.6, -1], [3.6, 1]]) curve(c2, css3(C3.peltDark), 2, [x, 2 * k2], [x + 0.6, 4.6 * k2], [x + 3, 5.4 * k2]);
+    oval2(c2, 0, 0, 8, 3.6, css3(C3.peltDark));
+    oval2(c2, -0.2, 0, 7.2, 2.8, css3(C3.pelt));
+    for (const x of [-4.4, -1.8, 0.8, 3.4]) curve(c2, css3(C3.peltLit), 0.9, [x, -2.1], [x + 1.2, 0], [x, 2.1]);
+    c2.fillStyle = css3(C3.peltDark);
+    c2.beginPath();
+    c2.moveTo(6, -3.6);
+    c2.lineTo(13, -1.3);
+    c2.lineTo(11.2, 0);
+    c2.lineTo(13, 1.3);
+    c2.lineTo(6, 3.6);
+    c2.closePath();
+    c2.fill();
+    for (const k2 of [-1, 1]) oval2(c2, 8.2, 1.5 * k2, 0.9, 0.7, "rgb(255,226,120)");
+  } }
+};
+var HERD = [[0, 0], [8, 3], [-7, 4.5], [1, -7.5], [-8, -4], [1, 8.5]];
+var INK2 = css3(C.outline);
+var DARK = [12, 14, 10];
+var RIM = { dark: [3.4, 0.8], mood: [1.8, 1], leaving: [0.9, 0.9], fill: 0.3 };
+function ring(c2, r, mood) {
+  oval2(c2, 0, 0, r, r, css3(MOOD[mood], RIM.fill));
+  for (const [w2, colour] of [[RIM.dark[0], css3(DARK, RIM.dark[1])], [RIM.mood[0], css3(MOOD[mood], RIM.mood[1])]]) {
+    c2.strokeStyle = colour;
+    c2.lineWidth = w2;
+    c2.beginPath();
+    c2.arc(0, 0, r, 0, TAU3);
+    c2.stroke();
+  }
+}
+function portrait(c2, what, colours = C) {
+  if (what === "goal") {
+    for (const [w2, colour] of [[4, css3(DARK, 0.8)], [2, css3(MOOD.calm)]]) curve(c2, colour, w2, [-12, 8], [-2, -6], [8, -6]);
+    oval2(c2, 9, -6, 5, 5, css3(DARK, 0.8));
+    oval2(c2, 9, -6, 3.6, 3.6, css3(MOOD.calm));
+  } else if (MOOD[what]) ring(c2, 12, what);
+  else if (what === "hunter") BODY.hunter.paint(c2, colours);
+  else for (const [x, y] of HERD.slice(0, 5)) {
+    c2.save();
+    c2.translate(x, y);
+    BODY.grazers.paint(c2, colours);
+    c2.restore();
+  }
+}
+
+// games/deathworld/sim/ways.js
+function waysOf(map) {
+  const paths = map.paths.map((p) => {
+    const line = pathLine(map, p), at = [0];
+    for (let i = 1; i < line.length; i++) at.push(at[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
+    return { from: p.from, to: p.to, line, at, length: at.at(-1) };
+  });
+  const ids = Object.keys(map.nodes);
+  const far = {}, first = {};
+  for (const a of ids) {
+    far[a] = {};
+    first[a] = {};
+    for (const b of ids) far[a][b] = a === b ? 0 : Infinity;
+  }
+  paths.forEach((p, i) => {
+    for (const [a, b] of [[p.from, p.to], [p.to, p.from]]) if (p.length < far[a][b]) {
+      far[a][b] = p.length;
+      first[a][b] = i;
+    }
+  });
+  for (const k2 of ids) for (const a of ids) for (const b of ids) if (far[a][k2] + far[k2][b] < far[a][b]) {
+    far[a][b] = far[a][k2] + far[k2][b];
+    first[a][b] = first[a][k2];
+  }
+  const ends = ({ path, s }) => [{ node: paths[path].from, s: 0, d: s }, { node: paths[path].to, s: paths[path].length, d: paths[path].length - s }];
+  const nodeAt = (place) => ends(place).find((e) => e.d === 0)?.node;
+  function point({ path, s }) {
+    const { line, at } = paths[path];
+    let i = 1;
+    while (i < at.length - 1 && at[i] < s) i++;
+    const f = Math.max(0, Math.min(1, (s - at[i - 1]) / (at[i] - at[i - 1])));
+    return { x: line[i - 1][0] + (line[i][0] - line[i - 1][0]) * f, y: line[i - 1][1] + (line[i][1] - line[i - 1][1]) * f };
+  }
+  function shortest(a, b) {
+    let best = { length: a.path === b.path ? Math.abs(a.s - b.s) : Infinity };
+    for (const out of ends(a)) for (const into of ends(b)) {
+      const length = out.d + far[out.node][into.node] + into.d;
+      if (length < best.length) best = { length, out, into };
+    }
+    return best;
+  }
+  function route2(a, b) {
+    const { out, into } = shortest(a, b), legs = [];
+    if (!out) legs.push({ path: a.path, from: a.s, to: b.s });
+    else {
+      legs.push({ path: a.path, from: a.s, to: out.s });
+      for (let n = out.node; n !== into.node; ) {
+        const path = first[n][into.node], p = paths[path], forth = p.from === n;
+        legs.push({ path, from: forth ? 0 : p.length, to: forth ? p.length : 0 });
+        n = forth ? p.to : p.from;
+      }
+      legs.push({ path: b.path, from: into.s, to: b.s });
+    }
+    return legs.filter((l) => l.from !== l.to);
+  }
+  const ofNode = (id) => {
+    const path = paths.findIndex((p) => p.from === id || p.to === id);
+    return { path, s: paths[path].from === id ? 0 : paths[path].length };
+  };
+  return {
+    paths,
+    point,
+    route: route2,
+    ofNode,
+    nodeAt,
+    // the node a place is at, if it is at one
+    distance: (a, b) => shortest(a, b).length,
+    /* The legs that leave a place, one for each way it can go: every path of a node, or both directions of a path. */
+    waysOn(place) {
+      const node = nodeAt(place);
+      if (!node) return ends(place).map((e) => ({ path: place.path, from: place.s, to: e.s, node: e.node }));
+      return paths.flatMap((p, path) => p.from === node ? [{ path, from: 0, to: p.length, node: p.to }] : p.to === node ? [{ path, from: p.length, to: 0, node: p.from }] : []);
+    },
+    /* The place on any path that is nearest to a point of the map. */
+    nearest({ x, y }) {
+      let best = null, d = Infinity;
+      paths.forEach((p, path) => p.line.forEach((q, i) => {
+        const e = Math.hypot(q[0] - x, q[1] - y);
+        if (e < d) {
+          d = e;
+          best = { path, s: p.at[i] };
+        }
+      }));
+      return best;
+    },
+    /* The points a route runs through, for drawing. */
+    trace: (legs) => legs.flatMap(({ path, from, to }) => {
+      const { line, at } = paths[path], inside = line.filter((_, i) => at[i] > Math.min(from, to) && at[i] < Math.max(from, to)).map(([x, y]) => ({ x, y }));
+      return [point({ path, s: from }), ...to < from ? inside.reverse() : inside, point({ path, s: to })];
+    })
+  };
+}
+
+// games/deathworld/sim/tools.js
+function touches(a, b, o) {
+  const p = { x: (a.x - o.x) / o.rx, y: (a.y - o.y) / o.ry }, d = { x: (b.x - a.x) / o.rx, y: (b.y - a.y) / o.ry };
+  const f = Math.max(0, Math.min(1, -(p.x * d.x + p.y * d.y) / (d.x ** 2 + d.y ** 2 || 1)));
+  return Math.hypot(p.x + d.x * f, p.y + d.y * f) < 1;
+}
+function reaches(map, kind, from, to, reach) {
+  return Math.hypot(to.x - from.x, to.y - from.y) < reach && !(kind === "light" ? map.forest : map.rock).some((o) => touches(from, to, o));
+}
+
+// prototypes/wildward-wave-13/calm.js
+var TICK = 1 / 60;
+var RULES = {
+  people: 20,
+  walk: 15,
+  follow: 32,
+  alone: 48,
+  // speeds: an angry herd, a herd that follows (and the newcomer who leads), the newcomer alone
+  near: 72,
+  calms: 1.6,
+  each: 0.25,
+  // how near the newcomer calms; seconds it takes, and more for each head
+  trust: 9,
+  scare: 34,
+  lamp: 90,
+  takes: 0.5,
+  gap: 20
+  // seconds a calm herd stays calm alone; how near an angry one scares it; a lamp's reach
+};
+var HERDS = [
+  { count: 4, from: "north", at: 0.5 },
+  { count: 5, from: "east", at: 12 },
+  { count: 4, from: "west", at: 26 },
+  { count: 6, from: "north", at: 43 },
+  { count: 5, from: "east", at: 60 },
+  { count: 5, from: "west", at: 72 }
+];
+function startWave(map, herds = HERDS, r = RULES) {
+  const ways = waysOf(map), of = (kind) => Object.keys(map.nodes).filter((id) => map.nodes[id].kind === kind).map(ways.ofNode);
+  const gates = of("gate"), exits = of("exit"), home = ways.ofNode("northGate");
+  const closest = (a, list) => list.reduce((b, p) => ways.distance(a, p) < ways.distance(a, b) ? p : b);
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const guide = { ...home, ...ways.point(home), legs: [], to: null };
+  const w2 = { t: 0, ways, guide, herds: [], waiting: herds.map((h, id) => ({ ...h, id })), lamps: [{ at: null, on: true }, { at: null, on: true }], people: r.people, out: 0, total: herds.length, going: false, over: false, news: [] };
+  const tell = (what, h, more) => w2.news.push({ t: w2.t, what, id: h.id, x: h.x, y: h.y, count: h.count, ...more });
+  w2.go = (node) => {
+    guide.to = node;
+    guide.legs = ways.route(guide, ways.ofNode(node));
+  };
+  function along(c2, far) {
+    while (far > 0 && c2.legs.length) {
+      const leg = c2.legs[0], d = leg.to - leg.from;
+      c2.path = leg.path;
+      if (Math.abs(d) > far) {
+        c2.s = leg.from += Math.sign(d) * far;
+        far = 0;
+      } else {
+        far -= Math.abs(d);
+        c2.s = leg.to;
+        c2.legs.shift();
+      }
+    }
+    Object.assign(c2, ways.point(c2));
+  }
+  const upset = (h, why) => {
+    h.mood = "angry";
+    h.calm = 0;
+    h.follows = false;
+    h.lamp = null;
+    tell(why, h);
+  };
+  w2.step = () => {
+    if (!w2.going || w2.over) return;
+    w2.t += TICK;
+    while (w2.waiting.length && w2.waiting[0].at <= w2.t) {
+      const { id, count, from } = w2.waiting.shift(), p = ways.ofNode(from);
+      w2.herds.push({ id, count, from, ...p, ...ways.point(p), legs: [], mood: "angry", calm: 0, trust: r.trust, follows: false, lamp: null });
+    }
+    along(guide, (w2.herds.some((h) => h.follows) ? r.follow : r.alone) * TICK);
+    let place = 0;
+    for (const h of w2.herds) {
+      const near2 = dist(h, guide) < r.near;
+      if (h.mood === "angry") {
+        h.calm = Math.max(0, Math.min(1, h.calm + TICK * (near2 ? 1 / (r.calms + r.each * h.count) : -0.3)));
+        if (h.calm === 1) {
+          h.mood = "calm";
+          h.trust = r.trust;
+          tell("calm", h);
+        } else {
+          h.legs = ways.route(h, closest(h, gates));
+          along(h, r.walk * TICK * (near2 ? 0.4 : 1));
+          if (!h.legs.length) {
+            h.gone = true;
+            const took = Math.min(w2.people, Math.ceil(h.count * r.takes));
+            w2.people -= took;
+            tell("town", h, { took });
+          }
+        }
+        continue;
+      }
+      const lamp2 = w2.lamps.filter((l) => l.at && l.on && reaches(map, "light", map.nodes[l.at], h, r.lamp)).map((l) => l.at)[0] ?? null;
+      h.lamp = lamp2 && !near2 ? lamp2 : h.lamp && lamp2 === h.lamp ? lamp2 : null;
+      h.follows = near2 && !h.lamp;
+      if (h.follows) {
+        h.trust = r.trust;
+        const out = guide.to && map.nodes[guide.to].kind === "exit" && !guide.legs.length;
+        const legs = ways.route(h, out ? ways.ofNode(guide.to) : { path: guide.path, s: guide.s }), gap = out ? 0 : r.gap * ++place, long = legs.reduce((n, l) => n + Math.abs(l.to - l.from), 0);
+        h.legs = legs;
+        along(h, Math.min(r.follow * 1.15 * TICK, Math.max(0, long - gap)));
+        if (out && !h.legs.length) {
+          h.gone = true;
+          w2.out++;
+          tell("out", h);
+        }
+      } else if (h.lamp) {
+        h.trust = r.trust;
+        h.legs = ways.route(h, ways.ofNode(h.lamp));
+        along(h, r.walk * TICK);
+      } else {
+        h.legs = [];
+        h.trust -= TICK;
+        if (h.trust <= 0) upset(h, "left");
+      }
+      if (h.mood === "calm" && !near2 && w2.herds.some((o) => o.mood === "angry" && !o.gone && dist(o, h) < r.scare)) upset(h, "scared");
+    }
+    w2.herds = w2.herds.filter((h) => !h.gone);
+    if (!w2.people || !w2.waiting.length && !w2.herds.length) w2.over = true;
+  };
+  w2.exits = Object.keys(map.nodes).filter((id) => map.nodes[id].kind === "exit");
+  return w2;
+}
+
+// prototypes/wildward-wave-13/wave13.js
+var $ = (q) => document.querySelector(q);
+var cv = $("#map");
+var c = cv.getContext("2d");
+var TAU4 = Math.PI * 2;
+var BLUE = "#7fe3ff";
+var RED = "#ff4a55";
+var DARK2 = "rgba(12,14,10,.8)";
+var LANDS = [5, 4, 3, 2];
+var spots2 = Object.keys(MAP.nodes).filter((id) => !MAP.nodes[id].kind);
+var HERD2 = [[0, 0], [8, 3], [-7, 4.5], [1, -7.5], [-8, -4], [1, 8.5]];
+var w;
+var chosen;
+var fast = false;
+var k = 1;
+var px = 1;
+var lands = [];
+var land = 0;
+var landAt2 = 0;
+var was = 0;
+var owed = 0;
+var said = "";
+var floats = [];
+var tapped = null;
+var seen = 0;
+function grazer() {
+  const g = document.createElement("canvas"), n = Math.ceil(30 * px);
+  g.width = g.height = n;
+  const x = g.getContext("2d");
+  x.scale(px, px);
+  x.translate(15, 15);
+  return { g, x };
+}
+var animal;
+function paintAnimal() {
+  const { g, x } = grazer();
+  x.save();
+  x.beginPath();
+  x.rect(-6.6, -3.6, 13.6, 7.6);
+  x.clip();
+  portrait(x, "grazers");
+  x.restore();
+  animal = g;
+}
+function size() {
+  const box = $("#stage").getBoundingClientRect(), dpr = Math.min(2.5, devicePixelRatio || 1);
+  k = Math.min(box.width / MAP.width, box.height / MAP.height);
+  cv.style.width = MAP.width * k + "px";
+  cv.style.height = MAP.height * k + "px";
+  const next = Math.min(4, k * dpr);
+  if (Math.abs(next - px) < 0.01 && lands.length) return;
+  px = next;
+  cv.width = Math.round(MAP.width * px);
+  cv.height = Math.round(MAP.height * px);
+  lands = LANDS.map((l) => paintMap(MAP, px, l));
+  paintAnimal();
+}
+function reset() {
+  w = startWave(MAP);
+  chosen = 0;
+  land = landAt2 = 0;
+  floats = [];
+  seen = 0;
+  owed = 0;
+  tapped = null;
+  said = "Put your two lamps on junctions. A calm herd waits at a lit lamp without fear.";
+  $("#end").hidden = true;
+  show();
+}
+var arc = (x, y, r, from, to, colour, width) => {
+  c.strokeStyle = colour;
+  c.lineWidth = width;
+  c.beginPath();
+  c.arc(x, y, r, from, to);
+  c.stroke();
+};
+var disc = (x, y, r, colour) => {
+  c.fillStyle = colour;
+  c.beginPath();
+  c.arc(x, y, r, 0, TAU4);
+  c.fill();
+};
+function glow2(x, y, r, colour, a) {
+  const g = c.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, colour);
+  g.addColorStop(1, "rgba(127,227,255,0)");
+  c.globalAlpha = a;
+  c.fillStyle = g;
+  c.beginPath();
+  c.arc(x, y, r, 0, TAU4);
+  c.fill();
+  c.globalAlpha = 1;
+}
+function route(legs, colour) {
+  if (!legs.length) return;
+  const pts = w.ways.trace(legs);
+  for (const [wide, f] of [[3.6, DARK2], [1.8, colour]]) {
+    c.strokeStyle = f;
+    c.lineWidth = wide;
+    c.lineJoin = c.lineCap = "round";
+    c.beginPath();
+    pts.forEach((p) => c.lineTo(p.x, p.y));
+    c.stroke();
+  }
+}
+function person(x, y, t, walking) {
+  const bob = walking ? Math.abs(Math.sin(t * 9)) * 1.6 : Math.sin(t * 2) * 0.4;
+  disc(x, y + 1, 5.5, "rgba(10,8,4,.4)");
+  c.save();
+  c.translate(x, y - 7 - bob);
+  c.lineJoin = "round";
+  c.strokeStyle = "#1d1209";
+  c.lineWidth = 1.5;
+  c.fillStyle = "#e9f7fb";
+  c.beginPath();
+  c.moveTo(0, -5);
+  c.quadraticCurveTo(7, 0, 7, 9);
+  c.quadraticCurveTo(0, 11.5, -7, 9);
+  c.quadraticCurveTo(-7, 0, 0, -5);
+  c.fill();
+  c.stroke();
+  c.fillStyle = "#4fb6d6";
+  c.beginPath();
+  c.moveTo(-1.6, -2);
+  c.lineTo(1.6, -2);
+  c.lineTo(2.4, 10);
+  c.lineTo(-2.4, 10);
+  c.fill();
+  c.fillStyle = "#f0c49a";
+  c.beginPath();
+  c.arc(0, -7, 4.3, 0, TAU4);
+  c.fill();
+  c.stroke();
+  c.fillStyle = "#3a2a22";
+  c.beginPath();
+  c.arc(0, -8.2, 4.4, Math.PI * 0.98, TAU4 * 1.01);
+  c.fill();
+  disc(-1.5, -6.4, 0.7, "#1d1209");
+  disc(1.5, -6.4, 0.7, "#1d1209");
+  c.restore();
+}
+function herd2(h, t) {
+  const r = 15, calm = h.mood === "calm", wish = h.legs[0] && w.ways.trace(h.legs)[1];
+  if (wish && Math.hypot(wish.x - h.x, wish.y - h.y) > 0.5) {
+    const a = Math.atan2(wish.y - h.y, wish.x - h.x), d = Math.atan2(Math.sin(a - (h.turn ?? a)), Math.cos(a - (h.turn ?? a)));
+    h.turn = (h.turn ?? a) + d * 0.12;
+  }
+  disc(h.x, h.y, r, calm ? "rgba(127,227,255,.28)" : "rgba(255,74,85,.32)");
+  arc(h.x, h.y, r, 0, TAU4, DARK2, 3.6);
+  arc(h.x, h.y, r, 0, TAU4, calm ? "rgba(127,227,255,.35)" : RED, 1.9);
+  const part = calm ? h.trust / RULES.trust : h.calm;
+  if (part > 0) arc(h.x, h.y, r, -TAU4 / 4, -TAU4 / 4 + part * TAU4, BLUE, calm ? 2 : 3);
+  for (let i = 0; i < h.count; i++) {
+    const [x, y] = HERD2[i], beat = t * (calm ? 5 : 11) + i * 2.1, a = h.turn ?? 0, u = x + Math.sin(beat) * 0.7, v = y + Math.cos(beat / 2) * 0.6;
+    c.save();
+    c.translate(h.x + u * Math.cos(a) - v * Math.sin(a), h.y + u * Math.sin(a) + v * Math.cos(a));
+    c.rotate(a + Math.sin(beat) * 0.08);
+    c.drawImage(animal, -15, -15, 30, 30);
+    c.restore();
+  }
+  if (calm && !h.follows && !h.lamp) label(h.x, h.y - 23, "?", BLUE, 15);
+}
+function label(x, y, text, colour, pt = 13) {
+  c.font = `800 ${pt}px system-ui,sans-serif`;
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.lineJoin = "round";
+  c.strokeStyle = "rgba(12,14,10,.9)";
+  c.lineWidth = 4;
+  c.strokeText(text, x, y);
+  c.fillStyle = colour;
+  c.fillText(text, x, y);
+}
+function draw(now) {
+  const t = now / 1e3, g = w.guide, town2 = MAP.town;
+  c.setTransform(px, 0, 0, px, 0, 0);
+  const i = Math.min(LANDS.length - 1, Math.floor(land)), f = land - i;
+  c.drawImage(lands[i], 0, 0, MAP.width, MAP.height);
+  if (f > 0) {
+    c.globalAlpha = f;
+    c.drawImage(lands[i + 1], 0, 0, MAP.width, MAP.height);
+    c.globalAlpha = 1;
+  }
+  if (w.out) glow2(town2.x, town2.y, 60 + 34 * w.out / w.total, "rgba(127,227,255,.9)", 0.25 + 0.45 * w.out / w.total);
+  for (let n = 0; n < w.total * 2; n++) {
+    const a = n / w.total / 2 * TAU4 - TAU4 / 4, on = n < w.out * 2, x = town2.x + Math.cos(a) * 33, y = town2.y + Math.sin(a) * 28;
+    if (on) glow2(x, y, 9, BLUE, 0.9);
+    disc(x, y, 2.6, "#1d1209");
+    disc(x, y, 1.8, on ? "#d8f8ff" : "#5a3a3a");
+  }
+  for (const id of [...spots2, ...w.exits]) if (w.going || !w.exits.includes(id)) {
+    const n = MAP.nodes[id], x = Math.max(12, Math.min(348, n.x));
+    c.setLineDash([4, 3]);
+    arc(x, n.y, 11, 0, TAU4, w.guide.to === id ? "#fff" : "rgba(255,255,255,.55)", w.guide.to === id ? 2.6 : 1.5);
+    c.setLineDash([]);
+  }
+  for (const l of w.lamps) if (l.at) {
+    const n = MAP.nodes[l.at];
+    if (l.on) {
+      const s = c.createRadialGradient(n.x, n.y, 0, n.x, n.y, RULES.lamp);
+      s.addColorStop(0, "rgba(255,224,112,.4)");
+      s.addColorStop(1, "rgba(255,224,112,.05)");
+      c.fillStyle = s;
+      c.beginPath();
+      c.arc(n.x, n.y, RULES.lamp, 0, TAU4);
+      c.fill();
+      arc(n.x, n.y, RULES.lamp, 0, TAU4, "rgba(255,224,112,.5)", 1);
+    }
+  }
+  glow2(g.x, g.y, RULES.near, "rgba(127,227,255,.75)", 0.45);
+  const beat = t * 0.6 % 1;
+  arc(g.x, g.y, RULES.near, 0, TAU4, "rgba(127,227,255,.6)", 1.2);
+  arc(g.x, g.y, RULES.near * beat, 0, TAU4, `rgba(200,245,255,${0.6 * (1 - beat)})`, 1.6);
+  for (const h of w.herds) if (h.mood === "angry") route(h.legs, RED);
+  route(g.legs, "#ffffff");
+  for (const l of w.lamps) if (l.at) {
+    const n = MAP.nodes[l.at];
+    c.save();
+    c.translate(n.x, n.y);
+    toolPicture(c, l.on ? "light" : "dark", 2);
+    c.restore();
+  }
+  for (const h of w.herds) herd2(h, t);
+  person(g.x, g.y, t, g.legs.length > 0);
+  for (const from of ["north", "east", "west"]) {
+    const next = w.waiting.find((h) => h.from === from);
+    if (!next) continue;
+    const n = MAP.nodes[from], left = next.at - w.t, soon = w.going && left < 5, x = { north: 122, east: 334, west: 28 }[from], y = n.y + { north: 14, east: 22, west: -22 }[from];
+    c.globalAlpha = soon ? 0.6 + 0.4 * Math.sin(t * 9) : 1;
+    label(x, y, w.going ? `${next.count} in ${Math.max(0, Math.ceil(left))}` : `${next.count}`, soon ? "#ffb27a" : "#f6ead4", 12);
+    c.globalAlpha = 1;
+  }
+  for (const m of floats) {
+    const age = t - m.t;
+    label(m.x, m.y - 18 - age * 10, m.text, m.colour, 15);
+  }
+  floats = floats.filter((m) => t - m.t < 2);
+}
+var SAYS = {
+  calm: (h) => ["Calm", BLUE, `A herd of ${h.count} has calmed down. It follows while you stay near.`],
+  out: (h) => ["Free!", BLUE, "The herd is free, and more houses believe."],
+  town: (h) => [`-${h.took}`, RED, `An angry herd ran through the open gate: ${h.took} people hurt.`],
+  left: () => ["!", RED, "A herd was alone too long and is angry again."],
+  scared: () => ["!", RED, "An angry herd came too close and scared a calm one."]
+};
+function news(now) {
+  for (; seen < w.news.length; seen++) {
+    const n = w.news[seen], [text, colour, line] = SAYS[n.what](n);
+    floats.push({ x: Math.max(24, Math.min(336, n.x)), y: Math.max(34, n.y), text, colour, t: now / 1e3 });
+    said = line;
+    show();
+  }
+}
+function show() {
+  $("#people").textContent = w.people;
+  $("#out").textContent = `${w.out} of ${w.total}`;
+  $("#say").textContent = said;
+  w.lamps.forEach((l, i) => {
+    const b = $(`#lamp${i}`);
+    b.querySelector("span").textContent = !l.at ? chosen === i && !w.going ? "Tap a junction" : "Not placed" : l.on ? w.going ? "On (tap: off)" : "Placed" : "Off (tap: on)";
+    b.toggleAttribute("data-chosen", !w.going && chosen === i);
+    b.disabled = w.going && !l.at;
+    const p = b.querySelector("canvas"), x = p.getContext("2d");
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.clearRect(0, 0, 72, 72);
+    x.translate(36, 36);
+    x.scale(2.25, 2.25);
+    toolPicture(x, l.on ? "light" : "dark", 2);
+  });
+  $("#go").classList.toggle("big", !w.going);
+  $("#go").textContent = w.going ? "Start again" : "Start wave 13";
+}
+function end() {
+  const lost = RULES.people - w.people;
+  $("#end h2").textContent = w.out === w.total ? "Everyone believes" : w.people ? "The wave is over" : "Everyone is hurt";
+  $("#end p").textContent = `${w.out} of ${w.total} herds led out. ${lost ? `${lost} of ${RULES.people} people hurt.` : "Nobody was hurt."}`;
+  $("#end").hidden = false;
+}
+$("#stage").addEventListener("pointerdown", (e) => {
+  if (e.target.closest("#end")) return;
+  const b = cv.getBoundingClientRect(), x = (e.clientX - b.left) / k, y = (e.clientY - b.top) / k, may = w.going ? [...spots2, ...w.exits] : spots2;
+  const id = may.map((id2) => [id2, Math.hypot(MAP.nodes[id2].x - x, MAP.nodes[id2].y - y)]).sort((a, b2) => a[1] - b2[1])[0];
+  if (!id || id[1] > 44 || w.over) return;
+  if (w.going) w.go(id[0]);
+  else {
+    const there = w.lamps.findIndex((l) => l.at === id[0]);
+    if (there >= 0) chosen = there;
+    else {
+      w.lamps[chosen].at = id[0];
+      const free = w.lamps.findIndex((l) => !l.at);
+      if (free >= 0) chosen = free;
+    }
+  }
+  show();
+});
+[0, 1].forEach((i) => $(`#lamp${i}`).addEventListener("click", () => {
+  const l = w.lamps[i];
+  if (w.going) l.on = !l.on;
+  else chosen = i;
+  show();
+}));
+$("#go").addEventListener("click", () => {
+  if (w.going) return reset();
+  w.going = true;
+  said = "Tap a junction: the newcomer walks there. Red herds calm down near them.";
+  show();
+});
+$("#again").addEventListener("click", reset);
+var quick = (on) => {
+  fast = on;
+  $("#fast").setAttribute("aria-pressed", on);
+};
+$("#fast").addEventListener("pointerdown", () => quick(true));
+for (const e of ["pointerup", "pointercancel", "blur"]) addEventListener(e, () => quick(false));
+$("#fast").addEventListener("contextmenu", (e) => e.preventDefault());
+new ResizeObserver(size).observe($("#stage"));
+function frame(now) {
+  const dt = Math.min(0.1, (now - was) / 1e3);
+  was = now;
+  if (w.going && !w.over) for (owed += dt * (fast ? 2 : 1); owed >= TICK; owed -= TICK) w.step();
+  landAt2 = Math.min(LANDS.length - 1, w.out / 2);
+  land += Math.max(-1, Math.min(1, (landAt2 - land) * 4)) * dt * 0.6;
+  if (Math.abs(landAt2 - land) < 0.01) land = landAt2;
+  news(now);
+  draw(now);
+  if (w.over && $("#end").hidden) end();
+  requestAnimationFrame(frame);
+}
+size();
+reset();
+requestAnimationFrame(frame);
+window.__wave = () => w;
+</script></body></html>
