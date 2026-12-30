@@ -354,3 +354,20 @@ From a Q&A with the author after the playtest of the new look (section 14). Simu
 - **Not now:** a second siren. It waits for the five chapters, as one of the new tools (the wayfinder map [Wildward in five chapters](https://github.com/factor5/nova-archive/issues/313)).
 
 In the simulated games herds now hardly ever harm a gate, and careful play loses almost nobody. Whether that is too easy, the author's next playtest decides.
+
+## 19. The frame follows the planet's mood: decisions of 2026-12-30
+
+From a Q&A with the author, for the first of the five chapters' steps that is built. The author: "i feel that the frame look can contribute to the overall feeling too"; of two sketches, steel that covers the leaves or leaves that change with the land, the author chose the second, because the map already shows the town growing and the frame can be the voice of the planet.
+
+- **A plant in the top left corner and an animal in the top right one:** "some stylized vegetation on one side and an animal on the other, where initially they look cool and peacefull then darker and scary". They have three moods, two waves each in today's six:
+
+| Mood | Waves | Plant | Animal |
+|---|---|---|---|
+| Peaceful | 1, 2 | Green leaves, a pink flower | A friendly beast with a flower in its mouth |
+| Wary | 3, 4 | Dry leaves, a withered flower | The same beast, frowning, with longer horns |
+| Furious | 5, 6 | Thorns, a red mouth with teeth | Purple, with great horns and an open mouth |
+
+- **The frame's colour** changes a little in every wave with the land: green, dry brown, dark purple and red.
+- **The change** comes with the land's and the town's, when a wave is over, and takes as long.
+- **The bottom corners** have only small leaves or thorns. Nothing covers a path, a number or a button.
+- **Nothing moves yet, and the drawing is for now.** The author: "the animal and the plant look too funny at first, they fit at this phase, but later we will do a redesign with much more details".
