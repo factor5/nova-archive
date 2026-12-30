@@ -43,6 +43,7 @@ From the author's notes of 2026-12-29, after the second playtest, and of 2026-12
 | Not clear when a creature stops attacking a gate | 159, with 71 |
 | The town starts as a small village and gets upgrades with each wave it survives: a "sense of purpose to continue the game and to see how the town progresses" (2026-12-30) | 160, 163, with 115, 118 and 152 |
 | A high-tech town instead of a "medieval fortress": "the most important thing" (2026-12-30) | 164, with 160 |
+| The land is bright at first, grows darker with the people's aggression, and bright again once they understand it (2026-12-30) | 166, with 160, 163 and 164 |
 | Two or three races to choose from, each with its own look and tools (2026-12-30) | 165, with 64 |
 | New tools are revealed one after another, and new creatures with them, in balance with what the player can do (2026-12-30) | 161, 162, with 13, 24, 25 and 86 |
 
@@ -50,7 +51,7 @@ From the author's notes of 2026-12-29, after the second playtest, and of 2026-12
 A proposal only; the author picks.
 
 1. **Done: make the rules clear** (153, 154, 159, 158, 80, 156): the siren near a gate, patience you can see, no compass names, the speed button and the help. All small, and every later playtest gains from them.
-2. **Decide the progression** (160 to 165) before anything that hangs on it, first of all the look of the town (164): it says when the cannons, the barricade, the trap and the new animals come, and how long a game is.
+2. **Decide the progression** (160 to 166) before anything that hangs on it, first of all the look of the town (164): it says when the cannons, the barricade, the trap and the new animals come, and how long a game is.
 3. **The town defends itself** (152, 157) together with **waves that ask something** (1, 2) and **the difficulty** (7): cannons change how hard every wave is, so the numbers are set once, for all of them.
 4. **Life in the picture** (155), one group at a time: first the creatures, then water and trees, then the town.
 5. **The sound of the siren and the animals** (133 to 137).
@@ -67,7 +68,7 @@ A proposal only; the author picks.
 | D (34 to 45), maps and routes | 34 planned (step 7); the rest not picked yet |
 | E (46 to 53), weather, day and night | 46 postponed; the rest not picked yet |
 | F (54 to 67), score, goals and replay | 60 to 66 postponed; 67 not recommended; the rest not picked yet |
-| Q (160 to 165), progression and races | 160 to 162, 164 and 165 wanted by the author; 163 is the agent's |
+| Q (160 to 166), progression, story and races | 160 to 162 and 164 to 166 wanted by the author; 163 is the agent's |
 | **Controls and interface** | |
 | G (68 to 76, 157, 159), reading the creatures | 68, 71 and 159 built; 157 wanted by the author; the rest not picked yet |
 | H (77 to 85), placing and using tools | 77 and 80 built; 85 not recommended; the rest not picked yet |
@@ -167,7 +168,7 @@ A proposal only; the author picks.
 66. **POSTPONED** **Gates that open and close to let creatures pass,** and **passive defences** such as an extra wall or a water channel.
 67. **NOT RECOMMENDED** **Weapons in the player's hand,** such as aiming or buying guns. They would turn it into the usual tower defence; steering is what makes this game its own. Cannons that the town fires by itself are another matter: 152.
 
-### Q. Progression and races
+### Q. Progression, story and races
 The author: "we need to give something new periodically so that we keep the interest of the player." The first four belong together: what the town, the tools and the animals gain at the same moment decides how hard the next wave is.
 
 160. **L** **The town grows** **(the author, 2026-12-30)**: "in the beginning, the town can be just a simple village without a border, or the border can be very weak, and the village can be small, just 2 or 3 houses". With each wave it survives it gets something, so that you want to see what it becomes. A first order to talk about, in the look of 164: a few modules and an energy fence with gaps; more modules and people; a closed fence with real gates; a sensor tower, which shows more of the wave to come; a stronger force field or armour; the cannons (152) as automatic turrets. You see it being built between the waves (118). *To decide:*
@@ -179,7 +180,14 @@ The author: "we need to give something new periodically so that we keep the inte
 162. **M** **A new animal for a new tool** **(the author, 2026-12-30)**: "with the next tool that gives the player more options for defense, additional creatures can be introduced as well". Each new animal is a question that the newest tool helps to answer, for example Burrowers (25) once you have the siren, and Guardians (24) once you can close a path. Never both in the same wave: first the tool with animals you know, then the new animal. *To decide:* which pairs, and in which order.
 163. **M** **A longer game in chapters** (the agent; what 160 to 162 need). Six waves in five minutes are too few for five or six upgrades, four or five tools and two new animals. Three ways: (a) about ten to twelve waves in one game, ten minutes or more; (b) chapters of three or four waves (61), each ending with a bigger town, saved so that you can go on later; (c) six waves as today, with what you have reached kept for the next game. The agent suggests (b): each sitting stays short on a phone, and there is always a next thing to see. The rule for the balance: every wave must be winnable with what you have at that moment, and a script can check it for each step.
 
-164. **L** **A high-tech town** **(the author, 2026-12-30)**: "The most important thing", because now "the town looks like some medieval fortress. While the genre of the book is science fiction ... high-tech. They travel with spaceships and other futuristic vehicles". Thatch, posts and wooden gates go; the drawn, cartoon style of the map stays (155). Three sketches on the real map, each at the start, after a few waves and fully grown: (A) a landing site with a ship, white modules and an energy fence; (B) a colony of glass domes and greenhouses under a force field; (C) a steel stronghold with armour plates, orange lights and a landing pad. *To decide:* which one; whether lights, siren, labels and the frame change with it; and the words, since "village" and "wall" may no longer fit. The look is our own, with no names or designs from the novel (`README.md` 15).
+164. **L** **A high-tech town** **(the author, 2026-12-30)**: "The most important thing", because now "the town looks like some medieval fortress. While the genre of the book is science fiction ... high-tech. They travel with spaceships and other futuristic vehicles". Thatch, posts and wooden gates go; the drawn, cartoon style of the map stays (155). Three sketches on the real map, each at the start, after a few waves and fully grown: (A) a landing site with a ship, white modules and an energy fence; (B) a colony of glass domes and greenhouses under a force field; (C) a steel stronghold with armour plates, orange lights and a landing pad. **The author chose C** (2026-12-30): "I have always imagined the planet and the town more darker and fearsome". How dark the planet is follows the story (166). *To decide:* whether lights, siren, labels and the frame change with it; and the words, since "village" and "wall" may no longer fit. The look is our own, with no names or designs from the novel (`README.md` 15).
+166. **L** **The story: bright, dark, bright again** **(the author, 2026-12-30)**: "in the beginning the planet is bright and peaceful", then the people arrive "with their steel fences, spaceships and vehicles, they start killing creatures, burn the vegetation, the planet responds to the human aggression with anger. Everything becomes darker with time. The town grows with time, more stronger, and so with the planet's life anger against the humans." In the end they understand that "their aggression against the planet's life is the reason", and "everything becomes brighter again". This ties the group together: the stronger the town (160), the darker the land and the harder the waves (162), until the turn. A first draft of chapters (163), sketched on the real map:
+    1. **Arrival:** a ship and a few modules on bright land; mostly herds.
+    2. **Steel:** the first walls; Hunters come.
+    3. **Fire:** the forest near the town is burnt, a strip with no cover and no food; hungry animals look for the town.
+    4. **Anger:** the full stronghold with turrets on an almost black land; every animal at once.
+    5. **Understanding:** weapons down, gates open, life returns.
+    *To decide:* whether the story is the same in every game or depends on how you play; who kills and burns, the town by itself or the player (the rule today is that the player never kills); how the last chapter plays; and how this fits the rule that a creature reacts only to what it can see, hear or smell (`README.md` 4). It brings back, in a new form, the anger of the planet from the first version, and belongs with 27 and 60 to 62.
 165. **L** **Races to choose from** **(the author, 2026-12-30)**: "2 or 3 different races which the player can choose to play with, and each race can have different look and tools", for "a high replayability". The humans have today's lights and siren. For each race the same four needs are met in another way, so that every map and wave stays playable: something that draws, something that drives off, something that blocks, and something of its own. Drafts by the agent, only to talk about:
     - **Humans:** machines and energy. Lights draw herds, the siren drives off, a force-field barrier blocks, and turrets guard the gates.
     - **The outsiders** (64; in the book people outside the walls live safely among the same wildlife): a town that is grown, with a living hedge. Scent draws, a drum or a call drives off, thorns block, and they can calm one animal. No turrets.
