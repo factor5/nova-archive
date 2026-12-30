@@ -63,19 +63,23 @@
 .game-deathworld .dzfrom{position:absolute;display:flex;align-items:center;gap:5px;padding:2px 7px;border-radius:8px;background:rgba(12,14,10,.8);font-size:13px;white-space:nowrap;box-shadow:0 0 0 2px rgb(255,138,58)}
 .game-deathworld .dzfrom span{display:inline-flex;align-items:center;font-weight:700}
 
-/* How to play: a picture beside each line */
-.game-deathworld .gpanel .dzhow{display:flex;align-items:center;gap:10px;text-align:left}
+/* How to play and the story's cards: a picture beside each line */
+.game-deathworld .dzhow{display:flex;align-items:center;gap:10px;text-align:left}
 .game-deathworld .dzhow canvas{flex:none;width:44px;height:44px;border-radius:8px;background:var(--z-land)}
 
 /* a creature's picture in a label or the report stands on ground as light as the map's, or a dark Hunter would not show */
 .game-deathworld .dzfrom canvas,.game-deathworld .dzreport canvas{margin-right:4px;border-radius:6px;background:var(--z-land)}
 
-/* over the map: the report of a wave, and the key */
+/* over the map: the report of a wave, the story's cards, and the key */
 .game-deathworld .dzcard{grid-area:map;align-self:center;justify-self:center;z-index:2;box-sizing:border-box;width:min(94%,400px);max-height:96%;overflow:auto;padding:12px 14px;border-radius:14px;background:rgba(14,24,18,.95);box-shadow:0 8px 30px rgba(0,0,0,.6);pointer-events:auto}
 .game-deathworld .dzreport h3{margin:0 0 8px;color:var(--z-warm);font-size:18px}
 .game-deathworld .dzreport ul{list-style:none;margin:0;padding:0;display:grid;gap:7px}
 .game-deathworld .dzreport li{display:flex;align-items:center;gap:8px}
 .game-deathworld .dzreport li span{display:inline-flex;align-items:center;gap:2px;min-width:44px;font-weight:700}
+.game-deathworld .dzstory{display:grid;gap:10px;font-size:15px}
+.game-deathworld .dzstory h3,.game-deathworld .dzstory p{margin:0}
+.game-deathworld .dzstory h3{color:var(--z-warm);font-size:18px}
+.game-deathworld .dzstory .gbtn{width:100%;min-height:44px}
 .game-deathworld .dzkeys .gbtn{width:100%;margin-top:12px;min-height:44px}
 .game-deathworld .dzkey{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;line-height:1.2}
 .game-deathworld .dzkey li{display:flex;align-items:center;gap:8px;min-width:0}

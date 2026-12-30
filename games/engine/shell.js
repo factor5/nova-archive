@@ -125,6 +125,7 @@ export async function open(g,opts){
     runCfg=Object.assign({},cfg);bestNow=bestFor(runCfg.difficulty);$('#gBest').textContent=bestNow;
     seedN=seed();bestAtStart=bestNow;bestCued=false;
     game=mod.default(view.ctx,{...view.extra,seed:seedN,canvas,layer,frame:frameFor(runN),reducedMotion,audio,settings:Object.assign({},runCfg),best:bestAtStart,
+      progress:!testRun()&&opts.progress?opts.progress():null,saveProgress:p=>!testRun()&&!!opts.saveProgress&&opts.saveProgress(p),leave:()=>opts.back(),
       onScore:n=>{score=n;$('#gScore').textContent=n;if(!bestCued&&!testRun()&&bestAtStart>0&&n>bestAtStart){bestCued=true;ui.best()}},
       onGameOver:(n,reason,more)=>{score=n;over(reason,more||{})},test:TEST&&TEST.game||{}});
   }

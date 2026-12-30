@@ -1,4 +1,4 @@
-/* Bridge between the app and the book games (games/): the Games tab, the Game panel on the book page, the beta switch, best scores, settings,
+/* Bridge between the app and the book games (games/): the Games tab, the Game panel on the book page, the beta switch, best scores, settings, saved progress,
    and opening or closing the game screen for #play/<book id>. The only app file that imports from games/.
    Kept small because it is precached; the engine and the games load from games/ on Play (except the tiny
    games/engine/difficulty.js, which this file imports and which is precached too). */
@@ -10,7 +10,7 @@ import {LEVELS} from '../games/engine/difficulty.js';   // the difficulty levels
    The About page offers the switch only while some game is in beta. */
 export const GAMES=CATALOG;
 export const anyBeta=()=>GAMES.some(g=>g.status==='beta');
-const BETA='nova-games-beta',BEST='nova-games-best',PREFS='nova-games-prefs',SETS='nova-games-settings',PLAYTEST='nova-games-playtest',PLAYED='nova-games-played';
+const BETA='nova-games-beta',BEST='nova-games-best',PREFS='nova-games-prefs',SETS='nova-games-settings',PLAYTEST='nova-games-playtest',PLAYED='nova-games-played',PROGRESS='nova-games-progress';
 export function betaOn(){try{return localStorage.getItem(BETA)==='1'}catch(e){return false}}
 export function setBeta(on){try{on?localStorage.setItem(BETA,'1'):localStorage.removeItem(BETA)}catch(e){}}
 /* "Playtest tools" (About page): the games' extra settings for testing, such as Spice Run's start level; on this device only.
@@ -20,9 +20,11 @@ export function setPlaytest(on){try{on?localStorage.setItem(PLAYTEST,'1'):localS
 const shown=g=>g.status==='released'||betaOn();
 export const gameFor=id=>GAMES.find(g=>g.bookId===id&&shown(g))||null;
 /* Best scores per game and difficulty: '<slug>' for Normal (as before difficulty existed), '<slug>@easy' and '<slug>@hard'.
-   A game made anew under its old slug sets `edition` in game.json: its scores go under '<slug>#<edition>', so none of the old game's count. */
+   A game made anew under its old slug sets `edition` in game.json: its scores go under '<slug>#<edition>', so none of the old game's count.
+   Saved progress goes under the same name. */
 function bests(){try{const o=JSON.parse(localStorage.getItem(BEST)||'{}');return o&&typeof o==='object'?o:{}}catch(e){return {}}}
-function bestKey(slug,d){const g=GAMES.find(g=>g.slug===slug),key=g&&g.edition?slug+'#'+g.edition:slug;return !d||d==='normal'?key:key+'@'+d}
+function slot(slug){const g=GAMES.find(g=>g.slug===slug);return g&&g.edition?slug+'#'+g.edition:slug}
+function bestKey(slug,d){const key=slot(slug);return !d||d==='normal'?key:key+'@'+d}
 export const best=(slug,d)=>Math.max(0,Math.floor(+bests()[bestKey(slug,d)]||0));
 function saveBest(slug,n,d){if(n<=best(slug,d))return false;const o=bests();o[bestKey(slug,d)]=n;try{localStorage.setItem(BEST,JSON.stringify(o))}catch(e){}return true}
 /* "Best: 12", or with other difficulties played "Best: Easy 20 · Normal 12 · Hard 5" (only those with a score). */
@@ -35,6 +37,11 @@ function bestLine(slug){
 function allSettings(){try{const o=JSON.parse(localStorage.getItem(SETS)||'{}');return o&&typeof o==='object'?o:{}}catch(e){return {}}}
 const settings=slug=>allSettings()[slug]||{};
 function saveSettings(slug,s){const o=allSettings();o[slug]=s;try{localStorage.setItem(SETS,JSON.stringify(o))}catch(e){}}
+
+/* What a game has saved of a story longer than one run, on this device: plain data that only the game itself reads. */
+function allProgress(){try{const o=JSON.parse(localStorage.getItem(PROGRESS)||'{}');return o&&typeof o==='object'?o:{}}catch(e){return {}}}
+const progress=slug=>allProgress()[slot(slug)]||null;
+function saveProgress(slug,p){const o=allProgress();o[slot(slug)]=p;try{localStorage.setItem(PROGRESS,JSON.stringify(o));return true}catch(e){return false}}
 
 /* When each game was last opened (ms, by slug), on this device: the Games tab puts the last played first. */
 function played(){try{const o=JSON.parse(localStorage.getItem(PLAYED)||'{}');return o&&typeof o==='object'?o:{}}catch(e){return {}}}
@@ -104,7 +111,7 @@ async function openNow(g,id){
     const shell=await import('../games/engine/shell.js');
     if(cur!==me)return;
     const h=await shell.open(g,{best:d=>best(g.slug,d),saveBest:(n,d)=>saveBest(g.slug,n,d),back:()=>back(id),prefs:prefs(),savePrefs,
-      settings:settings(g.slug),saveSettings:s=>saveSettings(g.slug,s),playtest:playtestOn()});
+      settings:settings(g.slug),saveSettings:s=>saveSettings(g.slug,s),progress:()=>progress(g.slug),saveProgress:p=>saveProgress(g.slug,p),playtest:playtestOn()});
     if(cur!==me){h.close();return}
     me.h=h;markPlayed(g.slug);
   }catch(err){

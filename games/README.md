@@ -217,11 +217,12 @@ Each game is a folder `games/<slug>/`:
 | Long Tour | *The Forever War* | released | [`forever-war/`](forever-war/README.md) |
 | Icebreaker | *Neuromancer* | released | [`neuromancer/`](neuromancer/README.md) |
 | The Weight of the Living | *Doomsday Book* | beta (playtest round 1 built; the author plays it next) | [`doomsday-book/`](doomsday-book/README.md) |
-| Wildward | *Deathworld* | beta (a new design, built in steps; step 4, light, siren and simple waves, is built and passed its checkpoint) | [`deathworld/`](deathworld/README.md) |
+| Wildward | *Deathworld* | beta (a new design, built in steps; a story of chapters, two of them built) | [`deathworld/`](deathworld/README.md) |
 
 ## 7. Data and sync
 - **Best score per game and difficulty, and each game's settings, in local storage only** (4.8). Nothing written to `users/<uid>`; the Firestore document and the data-integrity checks are unchanged.
-- **A game made anew under its old slug** sets `"edition"` in `game.json` (*Wildward*, 2026-12-29), so its best scores start fresh.
+- **A game made anew under its old slug** sets `"edition"` in `game.json` (*Wildward*, 2026-12-29), so its best scores and saved progress start fresh.
+- **A story longer than one run** saves its progress through the engine, on this device only like the best scores (*Wildward*, 2026-12-30, `engine/README.md`, `progress`).
 - Syncing results may be added later if the author cares about scores across devices.
 
 ## 8. Phone requirements and performance

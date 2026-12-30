@@ -2,11 +2,11 @@
 export default [
  {
   "slug": "deathworld",
-  "edition": 2,
+  "edition": 3,
   "bookId": "deathworld--harry-harrison",
   "title": "Wildward",
   "genre": "Reverse tower defence",
-  "blurb": "Protect a town by steering wild creatures, not by shooting them. An early look at a new game: two lights, a siren and six waves.",
+  "blurb": "Protect a town by steering wild creatures, not by shooting them. An early look at a new game: the first two chapters of a story.",
   "status": "beta",
   "renderer": "phaser",
   "scoreLabel": "People",
@@ -48,14 +48,14 @@ export default [
   ],
   "intro": "The town has no guns. Out there every creature wants something, and none of them knows what a wall is for.",
   "help": [
-   "Every creature wants something. Steer them past the town with two lights and a siren.",
+   "Every creature wants something. Steer them past the town with light and sound.",
    "Before each wave, place your tools on the junctions. During it, tap a light to switch it, or the siren to sound it.",
-   "Survive six waves. Your score is the number of people left."
+   "Three waves make a chapter, and the game is saved after each one. Your score is the number of people left at the end."
   ],
   "helpMore": [
    "Grazers want meadows and come to a light. They flee from Hunters, and a herd driven to a gate pushes against it.",
    "Hunters follow the Grazers they see. One that has eaten leaves. One that sees no prey goes for the town.",
-   "A light draws every calm herd that sees it. Forest blocks it.",
+   "A light draws every calm herd that sees it. Forest blocks it. With two lights you can hold two herds, or lead one on.",
    "The siren has three blasts a wave. Grazers panic. Hunters run away and let go of a gate. Rock blocks the sound.",
    "To move a tool, drag it: freely before a wave, twice during it.",
    "The ring round a creature is its patience. When it has run down, the creature leaves. Blue is calm, red is alarmed. The line shows where it is going.",

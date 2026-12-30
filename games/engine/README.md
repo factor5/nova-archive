@@ -15,13 +15,14 @@ The renderer is loaded when a game opens, never with the app.
 ## Host API
 ```js
 import {open} from 'games/engine/shell.js';
-const h = await open(manifest, {best, saveBest, back, prefs, savePrefs, settings, saveSettings, playtest});
+const h = await open(manifest, {best, saveBest, back, prefs, savePrefs, settings, saveSettings, progress, saveProgress, playtest});
 h.close();
 ```
 - `manifest`: the game's `game.json` (from the catalog).
 - `best(difficulty)`: the best score so far for that difficulty (`easy`, `normal` or `hard`; always `normal` for a game without difficulty). `saveBest(n, difficulty)`: store a new score, return `true` if it is a new best. `back()`: the player asked to leave.
 - `prefs`: the player's sound and vibration for all games, `{sound, vibrate}` (both `true` if missing). `savePrefs(prefs)`: called when the player changes one; the host stores it.
 - `settings`: this game's saved settings, `{difficulty, <option id>: value}` (may be empty). The engine keeps only values the game still offers and fills in defaults. `saveSettings(settings)`: called when the player changes one; the host stores it for this game.
+- `progress()`: what this game has saved with `saveProgress(progress)`, or `null`: a plain object that only the game reads. `saveProgress` returns `true` if it was stored.
 - `playtest`: `true` while the host's playtest tools are on; then settings marked `"playtest": true` are offered too (see Settings).
 - The engine loads `games/<slug>/game.js` (and `frame.css`) relative to itself, so the host page's location does not matter.
 
@@ -36,7 +37,7 @@ A game lives in `games/<slug>/` (the slug is the folder name).
 | `title`, `genre`, `blurb` | yes | Shown by the host and on the game screen |
 | `status` | yes | `beta` or `released` (host decides what to show) |
 | `renderer` | yes | The renderer the game runs on. Allowed values: `"phaser"` (Phaser 4, see Phaser). No default (repo check DI-24; see One renderer, room for another) |
-| `edition` | no | A number, for a game made anew under its old slug: the host then keeps its best scores apart from the old game's |
+| `edition` | no | A number, for a game made anew under its old slug: the host then keeps its best scores and progress apart from the old game's |
 | `scoreLabel` | no | Label for the score ("Score" if missing) |
 | `background` | no | Canvas background colour |
 | `frame` | no | `true` to load `frame.css` |
@@ -49,7 +50,7 @@ A game lives in `games/<slug>/` (the slug is the folder name).
 
 ### `game.js`
 ```js
-export default function start(game, {Phaser, fit, seed, canvas, layer, frame, reducedMotion, audio, settings, best, onScore, onGameOver, test}) {
+export default function start(game, {Phaser, fit, seed, canvas, layer, frame, reducedMotion, audio, settings, best, progress, saveProgress, leave, onScore, onGameOver, test}) {
   return {update(dt) {}, draw() {}, destroy() {}, phase(p) {}, state() {}, sharedSounds: {}};   // only destroy() is required
 }
 ```
@@ -63,6 +64,8 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, frame, re
 - `draw()`: optional, called every frame after the render, also while paused.
 - `audio`: the sound and vibration service (below).
 - `settings`: the settings this run started with, `{difficulty, <option id>: value}` (`difficulty` is `normal` for a game without it). They do not change during a run: a change made while paused applies from the next run.
+- `progress`, `saveProgress(progress)`: for a story longer than one run (added for *Wildward*, 2026-12-30, `../deathworld/README.md` 20): what the game last saved, or `null`, and a call that saves a new plain object in its place and returns `true` if that worked. The game checks what it reads. A test run (see Settings) gets `null` and saves nothing. A new `edition` starts without progress.
+- `leave()`: closes the game, the same as **Back**, for a button in the game's own HTML.
 - `phase(p)`: optional, called on every phase change (`start`, `play`, `paused`, `over`): start or fade the game's continuous sounds.
 - `destroy()`: remove anything you added, such as pointer listeners on `canvas`, and stop your sound layers.
 - `state()`: optional, for tests only.
@@ -207,7 +210,7 @@ The engine draws the label beside `el`, as on a text row. With `"labelAbove": tr
 
 **Saving** stays with the engine and the host: the engine checks saved values against `game.json`, fills in defaults (the first choice if `default` is not listed) and drops values for settings no longer declared and values that are not listed choices at the next save. A saved playtest value is kept while the playtest tools are off. The three difficulty levels and their names live in one small engine module, which `js/games.js` also imports; the key for best scores (`slug@<difficulty>`, with `edition` `slug#<edition>@<difficulty>`) stays in the app.
 
-**Playtest settings:** a setting marked `"playtest": true` shows only while the host passes `playtest: true`; otherwise the game does not get it and plays as with its default. A run that starts with any playtest setting away from its default is a **test run**: it saves no best score, gives no new-best cue, and the start and game-over screens say "Test run: the best score is not saved" (`.gtest`).
+**Playtest settings:** a setting marked `"playtest": true` shows only while the host passes `playtest: true`; otherwise the game does not get it and plays as with its default. A run that starts with any playtest setting away from its default is a **test run**: it saves no best score and no progress, gives no new-best cue, and the start and game-over screens say "Test run: the best score is not saved" (`.gtest`).
 
 ## Behaviour
 - Phases: `start` → `play` ⇄ `paused` → `over` → `play` (Play again). Exposed as `#gameRoot[data-phase]`, with the score in `data-score`.

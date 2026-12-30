@@ -4,37 +4,61 @@
 import {MAP} from './sim/map.js';
 import {TICK} from './sim/creatures.js';
 import {startRun} from './sim/run.js';
+import {makeStory} from './sim/story.js';
 import {mapScene, SCENE} from './scenes/map.js';
 import {makePanel} from './scenes/panel.js';
 import {dressFrame} from './scenes/frame.js';
 import {dressHowTo} from './scenes/howto.js';
-import {CREATURES, LOOKS, WAVES} from './tuning.js';
+import {CHAPTERS, CREATURES, LOOKS, TOOLS} from './tuning.js';
 
 let look = () => 0;   // the row of LOOKS that the latest run shows; the first before any run
-/* The How to play panel gets its pictures, with the town and the tools as they look now. */
-export function panel(el, {kind}) { if (kind === 'howto') dressHowTo(el, look()); }
+let offer = () => {}, again = null;   // offer(): the latest run asks which chapter to play; again: the chapter just lost, which the next run plays again
+/* The How to play panel gets its pictures, with the town and the tools as they look now. From the start screen the player always
+   gets to choose a chapter, also when the game was closed after a lost one. */
+export function panel(el, {kind}) {
+  if (kind === 'howto') dressHowTo(el, look());
+  if (kind === 'start') offer();
+}
 
-/* test.waves and test.people: a shorter run, for the tests only. */
-export default function start(game, {Phaser, fit, canvas, layer, settings, onGameOver, test = {}}) {
-  const waves = test.waves || WAVES;
-  const run = startRun(MAP, waves, {...CREATURES, people: test.people ?? CREATURES.people}, Math.min(settings.wave ?? 1, waves.length) - 1);
-  let owed = 0, played = 0, last = null, ended = false;   // owed: seconds played that the simulation has not stepped through yet
+/* For the tests only: test.chapters, a shorter story, or test.waves, a single chapter with every tool and no cards; test.people. */
+export default function start(game, {Phaser, fit, canvas, layer, settings, progress, saveProgress, leave, onGameOver, test = {}}) {
+  const tune = {...CREATURES, people: test.people ?? CREATURES.people}, plain = !!test.waves;
+  const story = makeStory(plain ? [{name: 'Test', waves: test.waves}] : test.chapters || CHAPTERS, progress, tune), {waves} = story;
+  const skipped = (settings.wave ?? 1) > 1;   // the playtest setting Start at wave: no chapter is offered, lost again or saved
+  const chapter = skipped ? 0 : Math.min(again ?? (story.finished() ? 0 : story.starts.length - 1), story.chapters.length - 1);
+  const run = startRun(MAP, waves, {...tune, people: story.starts[chapter]}, {
+    from: skipped ? Math.min(settings.wave, waves.length) - 1 : story.first[chapter],
+    tools: plain ? TOOLS.map(t => ({...t, from: 0})) : TOOLS, ends: story.ends,
+  });
+  const retried = again !== null;
+  again = null;
+  let owed = 0, played = 0, last = null, ended = false, kept = -1, saved = false;   // owed: seconds played that the simulation has not stepped through yet; kept: the last chapter whose end is counted; saved: and stored
 
+  /* A chapter counts as soon as its last wave is over, so closing the game during the report loses nothing. */
+  function keep() {
+    const c = story.of(run.wave);
+    if (run.phase !== 'report' || kept === c || !(story.ends(run.wave) || run.wave === waves.length - 1)) return;
+    kept = c;
+    saved = saveProgress(story.won(c, run.people));
+  }
   function end() {
     if (ended) return;
     ended = true;
-    const held = run.won ? waves.length : run.wave;
+    const held = run.won ? waves.length : run.wave, c = story.of(run.wave);
+    if (!run.won && !skipped) again = c;
     onGameOver(run.people, run.won ? 'The town still stands' : 'The town is empty', {
-      detail: run.won ? `All ${waves.length} waves survived` : `Lost in wave ${run.wave + 1} of ${waves.length}`,
+      detail: run.won ? `All ${waves.length} waves survived` : `Lost in wave ${run.wave + 1} of ${waves.length}.${skipped ? '' : ` Chapter ${c + 1} starts again, with ${story.starts[c]} people.`}`,
       steps: {done: waves.map((_, i) => i < held), label: `Waves survived: ${held} of ${waves.length}`},
     });
   }
   /* The town and the land change once a wave is over, while its report is on the screen. */
-  look = () => Math.min(LOOKS.length, waves.length, run.wave + (run.phase === 'report' ? 2 : 1)) - 1;
+  look = () => Math.min(LOOKS.length, waves.length, run.wave + (['report', 'chapter'].includes(run.phase) ? 2 : 1)) - 1;
   const root = canvas.closest('.game');
   let framed = look();   // the look the frame has now
   dressFrame(root, framed);
-  const ui = makePanel(layer, run, waves, look, end);
+  const ui = makePanel(layer, run, story, {look, done: end, told: !plain, saves: () => saved, leave});
+  offer = ui.offer;
+  if (!retried) offer();
 
   const view = {
     map: MAP, fit, shown: null, look, run, between: () => owed / TICK, showing: ui.showing, painted: ui.painted, laid: ui.laid,
@@ -56,6 +80,7 @@ export default function start(game, {Phaser, fit, canvas, layer, settings, onGam
       played += dt;
       if (run.phase === 'wave' && !ui.held()) for (owed += dt * ui.speed(); owed >= TICK; owed -= TICK) run.step();
       if (run.phase !== 'wave') owed = 0;
+      keep();
       ui.refresh();
       if (look() !== framed) dressFrame(root, framed = look(), true);
       if (run.phase === 'over') end();
@@ -63,7 +88,7 @@ export default function start(game, {Phaser, fit, canvas, layer, settings, onGam
     phase(p) { if (p === 'play') layout(); },
     state: () => ({   // for the tests
       t: played, ran: run.world.t, shown: view.shown, look: view.lookShown, phase: run.phase, wave: run.wave + 1, people: run.people,
-      tools: run.tools.map(({id, at, on, blasts}) => ({id, at, on, blasts})),
+      tools: run.tools.filter(t => t.given).map(({id, at, on, blasts}) => ({id, at, on, blasts})),
       gates: Object.fromEntries(Object.entries(run.world.gates).map(([id, g]) => [id, g.strength])),
       creatures: run.world.creatures.map(c => ({id: c.id, species: c.species, count: c.count, mood: c.mood, state: c.state, goal: c.goal?.kind ?? null, x: c.x, y: c.y})),
     }),

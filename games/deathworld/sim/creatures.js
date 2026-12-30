@@ -11,7 +11,7 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const inside = (p, o) => ((p.x - o.x) / o.rx) ** 2 + ((p.y - o.y) / o.ry) ** 2 < 1;
 
 /* The world of one run; it goes on from wave to wave. `send(group)` lets a group in; `lights` holds the lights that stand on the
-   map, [{node, on}], a new object for each new place; `blast(node)` sounds the siren there; `rest()` is the time between waves.
+   map, [{node, on}], a new object for each new place; `blast(node)` sounds the siren there; `rest()` is the time between waves, `renew()` that between chapters.
    Every creature has a record of what it did: {id, species, count, from, caught, hurt: {gate: damage}, broke: [gates], took, end}.
    group: [{species: 'grazers' | 'hunter', from: a way in, at: seconds, count: heads in a herd}].
    A creature's state is one of: travelling, drawn, eating, fleeing, attacking, leaving; its goal's kind: meadow, light, exit,
@@ -246,5 +246,11 @@ export function creatures(map, group, tune) {
   }
 
   send(group);
-  return Object.assign(world, {step, send, blast, rest, over: () => !waiting.length && !world.creatures.length});
+  /* Before a chapter: no light, and all meadows and gates are as on the first day. */
+  function renew() {
+    world.lights = [];
+    for (const m of meadows) m.grass = 1;
+    for (const g of Object.values(world.gates)) Object.assign(g, {strength: 1, hit: -Infinity});
+  }
+  return Object.assign(world, {step, send, blast, rest, renew, over: () => !waiting.length && !world.creatures.length});
 }

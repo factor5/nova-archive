@@ -5,6 +5,7 @@ import {MAP} from '../sim/map.js';
 import {KEY, LABEL, coming, comingBy, deeds, hint, news} from './text.js';
 import {toolPicture} from './built.js';
 import {portrait} from './creatures.js';
+import {makeCards} from './cards.js';
 import {KEY_SPAN, LOOKS, landAt} from '../tuning.js';
 
 const ICON = 34, SMALL = 22, HELD = 54;   // CSS pixels: a picture in the key and on a tool's button; one in a label; the tool in the player's hand
@@ -20,8 +21,10 @@ function picture(cv, size, span, paint) {
   paint(c);
 }
 
-/* run, waves; look(): the row of LOOKS (../tuning.js) that the map shows; done(): the run has ended by the last report's button. */
-export function makePanel(layer, run, waves, look, done) {
+/* run; story (sim/story.js); look(): the row of LOOKS (../tuning.js) that the map shows; done(): the run has ended by the last
+   report's button; told, saves, leave: see cards.js. */
+export function makePanel(layer, run, story, {look, done, told, saves, leave}) {
+  const {waves} = story;
   const root = document.createElement('div');
   root.className = 'dz';
   root.innerHTML = `<div class="dzmap"></div>
@@ -34,14 +37,17 @@ export function makePanel(layer, run, waves, look, done) {
       <button type="button" class="gbtn dzgo" data-do="go"></button>
     </div>
     <div class="dzcard dzreport" role="region" aria-label="Report" hidden></div>
+    <div class="dzcard dzstory" role="region" aria-label="Story" hidden></div>
     <div class="dzcard dzkeys" role="region" aria-label="Key" hidden><ul class="dzkey" aria-label="What the map shows">${KEY.map(k => `<li><canvas data-key="${k.id}" aria-hidden="true"></canvas>${k.label}</li>`).join('')}</ul>
       <button type="button" class="gbtn" data-do="key">Close the key</button></div>`;
   layer.appendChild(root);
   const $ = q => root.querySelector(q), all = q => [...root.querySelectorAll(q)];
   let chosen = 'light1', moving = false, key = false, fast = false, said = '', seen = 0, last = '', placed = null;   // said: the latest news of the wave; placed: the tool that the last tap put down
   let drag = null, dragged = false;   // drag: {id, x, y, held, node}: a tool under the finger, held once it has moved, and the free junction it would go to
+  const cards = makeCards($('.dzstory'), run, story, {told, look, saves, leave});
   const pictures = {};   // what each tool's button shows now
   const tool = id => run.tools.find(t => t.id === id);
+  const waiting = () => run.tools.find(t => t.given && !t.at);   // the next one that has no place yet
 
   /* Before a wave: choose a tool, then tap a junction; a tap on the chosen light switches it. During a wave a tap switches a light
      or sounds the siren at once, unless the player is moving one. */
@@ -58,13 +64,16 @@ export function makePanel(layer, run, waves, look, done) {
     if (!chosen || !run.place(chosen, node)) return;
     placed = chosen;
     if (run.phase === 'wave') { moving = false; chosen = null; }
-    else chosen = run.tools.find(t => !t.at)?.id ?? chosen;   // on to the next one that has no place yet
+    else chosen = waiting()?.id ?? chosen;
   }
   function go() {
-    if (run.phase === 'prepare') { run.start(); chosen = null; moving = false; said = ''; seen = run.world.log.length; }
+    const card = cards.now();
+    if (card) { card.main[1](); ready(); }
+    else if (run.phase === 'prepare') { run.start(); chosen = null; moving = false; said = ''; seen = run.world.log.length; }
     else if (run.phase === 'wave') { moving = !moving && run.moves > 0; chosen = null; }
-    else if (run.phase === 'report') { run.next(); chosen = (run.tools.find(t => !t.at) || run.tools[0]).id; if (run.phase === 'over') done(); }
+    else if (run.phase === 'report') { run.next(); ready(); if (run.phase === 'over') done(); }
   }
+  function ready() { chosen = (waiting() || run.tools[0]).id; }   // a wave is about to be prepared
 
   /* Dragging: a tool, from the map or from its button, goes to the junction it is let go on; anywhere else nothing changes. During
      a wave that is one of its moves, the same as with the large button. */
@@ -103,7 +112,7 @@ export function makePanel(layer, run, waves, look, done) {
     letGo();
     if (!held) return;   // a tap: the click does it
     if (node && run.place(id, node)) placed = id;
-    if (run.phase === 'prepare') chosen = (run.tools.find(t => !t.at) || tool(id)).id;
+    if (run.phase === 'prepare') chosen = (waiting() || tool(id)).id;
     refresh();
   });
   for (const lost of ['pointercancel', 'lostpointercapture']) root.addEventListener(lost, e => { if (e.isPrimary && drag) { letGo(); refresh(); } });
@@ -129,6 +138,7 @@ export function makePanel(layer, run, waves, look, done) {
     else if (b.dataset.node) tapSpot(b.dataset.node);
     else if (b.dataset.do === 'key') key = !key;
     else if (b.dataset.do === 'go') go();
+    else if (b.dataset.other) { cards.other(b.dataset.other); ready(); }
     refresh();
   });
 
@@ -140,19 +150,21 @@ export function makePanel(layer, run, waves, look, done) {
   };
   function info() {
     if (drag?.held) return 'Let go on a junction with a ring. Anywhere else, it stays where it was.';
+    if (cards.now()) return '';
     if (run.phase === 'prepare') return waves[run.wave + 1] ? `Then ${hint(waves[run.wave + 1])}.` : 'This is the last wave.';
-    if (moving) return chosen ? 'Now tap the junction to move it to.' : 'Tap the light or the siren that you want to move.';
-    if (run.phase === 'wave') return said || `Tap a light to switch it, or the siren to sound it.${run.moves ? ` Drag one of them to move it (${run.moves} left).` : ''}`;
+    if (moving) return chosen ? 'Now tap the junction to move it to.' : 'Tap the tool that you want to move.';
+    if (run.phase === 'wave') return said || `${tool('siren').given ? 'Tap a light to switch it, or the siren to sound it.' : 'Tap the light to switch it.'}${run.moves ? ` Drag a tool to move it (${run.moves} left).` : ''}`;
     return '';
   }
-  const GO = {prepare: () => `Start wave ${run.wave + 1}`, wave: () => moving ? 'Do not move' : run.moves ? `Move a tool (${run.moves} left)` : 'No moves left', report: () => run.wave + 1 < waves.length ? 'Prepare the next wave' : 'See the result', over: () => ''};
+  const GO = {prepare: () => `Start wave ${run.wave + 1}`, wave: () => moving ? 'Do not move' : run.moves ? `Move a tool (${run.moves} left)` : 'No moves left', report: () => run.wave + 1 === waves.length ? 'See the result' : story.ends(run.wave) ? 'End the chapter' : 'Prepare the next wave', chapter: () => '', over: () => ''};
 
   /* Brings the HTML up to date with the run; cheap when nothing has changed. */
   function refresh() {
     if (run.phase === 'report' || run.phase === 'over') { moving = false; chosen = null; if (drag) letGo(); }
     const {log, records} = run.world;
     for (; seen < log.length; seen++) said = news(log[seen], records[log[seen].id]) || said;
-    const now = JSON.stringify([run.phase, run.wave, run.people, run.moves, chosen, moving, key, fast, said, drag?.held, drag?.node, placed, run.tools.map(t => [t.at, t.on, t.blasts])]);
+    const card = cards.now(), covered = key || !!card;
+    const now = JSON.stringify([card, run.phase, run.wave, run.people, run.moves, chosen, moving, key, fast, said, drag?.held, drag?.node, placed, run.tools.map(t => [t.at, t.on, t.blasts])]);
     if (now === last) return;
     last = now;
     root.dataset.phase = run.phase;
@@ -162,24 +174,27 @@ export function makePanel(layer, run, waves, look, done) {
     if ($('.dzinfo').innerHTML !== words) $('.dzinfo').innerHTML = words;
     $('.dzfast').setAttribute('aria-pressed', fast);
     for (const t of run.tools) {
+      $(`[data-tool=${t.id}]`).hidden = !t.given;
       const b = $(`[data-tool=${t.id}]`), what = t.kind === 'siren' ? 'siren' : t.on ? 'light' : 'dark', {age} = LOOKS[look()];
       b.querySelector('span').textContent = state(t);
       b.toggleAttribute('data-chosen', chosen === t.id);
-      b.disabled = key || run.phase === 'report' || (run.phase === 'wave' && !moving && (!t.at || t.blasts === 0));
+      b.disabled = covered || run.phase === 'report' || (run.phase === 'wave' && !moving && (!t.at || t.blasts === 0));
       if (pictures[t.id] !== what + age) { pictures[t.id] = what + age; picture(b.querySelector('canvas'), ICON, 32, c => toolPicture(c, what, age)); }
     }
     for (const s of all('.dzspot')) {
-      const there = run.tools.find(t => t.at === s.dataset.node), free = !there && (drag?.held || (!!chosen && (run.phase === 'prepare' || moving)));
+      const there = run.tools.find(t => t.at === s.dataset.node), free = !there && !card && (drag?.held || (!!chosen && (run.phase === 'prepare' || moving)));
       s.toggleAttribute('data-free', free);
       s.toggleAttribute('data-tool-here', !!there);
-      s.disabled = key || run.phase === 'report' || !(free || there);
+      s.disabled = covered || run.phase === 'report' || !(free || there);
       s.setAttribute('aria-label', `Junction ${run.junctions.indexOf(s.dataset.node) + 1}${there ? `: ${NAME[there.id]}` : ''}`);
     }
-    $('.dzgo').textContent = GO[run.phase]();
+    $('.dzgo').textContent = card ? card.main[0] : GO[run.phase]();
     $('.dzgo').disabled = key || (run.phase === 'wave' && !run.moves);
     labels();
     $('.dzkeys').hidden = !key;
     $('.dzreport').hidden = run.phase !== 'report' || key;
+    $('.dzstory').hidden = !card || key;
+    if (card) cards.draw(card);
     if (run.phase === 'report') report();
   }
 
@@ -205,7 +220,7 @@ export function makePanel(layer, run, waves, look, done) {
   }
 
   return {
-    root, refresh,
+    root, refresh, offer: cards.offer,
     destroy() { ends.abort(); root.remove(); },
     area: $('.dzmap'),
     /* Whether the player is placing this tool, and where: at the junction it stands on or, in the player's hand, the one it would go to. */
