@@ -20,7 +20,7 @@ button:disabled{opacity:.45}button:focus-visible{outline:3px solid #fff}button[d
 <p id="say" aria-live="polite"></p>
 <div class="tools"><button type="button" id="lamp0"><canvas width="72" height="72"></canvas><b>Lamp 1</b><span></span></button><button type="button" id="lamp1"><canvas width="72" height="72"></canvas><b>Lamp 2</b><span></span></button></div>
 <button type="button" class="big" id="go"></button></div>
-<script type="module">// games/deathworld/sim/map.js
+<script type="module">// ../../games/deathworld/sim/map.js
 var NODES = {
   north: { x: 122, y: 0, kind: "entry" },
   west: { x: 0, y: 212, kind: "entry" },
@@ -102,7 +102,7 @@ function pathLine(map, path) {
   return smooth([at(path.from), ...path.via, at(path.to)]);
 }
 
-// games/deathworld/tuning.js
+// ../../games/deathworld/tuning.js
 var C = {
   ground: [104, 104, 66],
   groundLit: [142, 138, 88],
@@ -175,7 +175,7 @@ var WAVES = [
   [herd(6, "north", 0.5), herd(5, "west", 3), hunter("east", 4), hunter("west", 8), hunter("north", 11), hunter("east", 15)]
 ];
 
-// games/deathworld/scenes/built.js
+// ../../games/deathworld/scenes/built.js
 var TAU = Math.PI * 2;
 var INK = "rgb(22,32,42)";
 var SHADE = "rgba(8,10,14,.5)";
@@ -445,7 +445,7 @@ function toolPicture(c2, what, age) {
   }
 }
 
-// games/deathworld/scenes/paint.js
+// ../../games/deathworld/scenes/paint.js
 var C2 = landAt(0);
 function looks(a) {
   return () => {
@@ -618,7 +618,7 @@ function paintMap(map, px2, wave = 0) {
   return canvas;
 }
 
-// games/deathworld/scenes/creatures.js
+// ../../games/deathworld/scenes/creatures.js
 var TAU3 = Math.PI * 2;
 var css3 = ([r, g, b], a = 1) => `rgba(${r},${g},${b},${a})`;
 var oval2 = (c2, x, y, rx, ry, colour) => {
@@ -694,7 +694,7 @@ function portrait(c2, what, colours = C) {
   }
 }
 
-// games/deathworld/sim/ways.js
+// ../../games/deathworld/sim/ways.js
 function waysOf(map) {
   const paths = map.paths.map((p) => {
     const line = pathLine(map, p), at = [0];
@@ -787,7 +787,7 @@ function waysOf(map) {
   };
 }
 
-// games/deathworld/sim/tools.js
+// ../../games/deathworld/sim/tools.js
 function touches(a, b, o) {
   const p = { x: (a.x - o.x) / o.rx, y: (a.y - o.y) / o.ry }, d = { x: (b.x - a.x) / o.rx, y: (b.y - a.y) / o.ry };
   const f = Math.max(0, Math.min(1, -(p.x * d.x + p.y * d.y) / (d.x ** 2 + d.y ** 2 || 1)));
@@ -797,7 +797,7 @@ function reaches(map, kind, from, to, reach) {
   return Math.hypot(to.x - from.x, to.y - from.y) < reach && !(kind === "light" ? map.forest : map.rock).some((o) => touches(from, to, o));
 }
 
-// prototypes/wildward-wave-13/calm.js
+// calm.js
 var TICK = 1 / 60;
 var RULES = {
   people: 20,
@@ -811,7 +811,7 @@ var RULES = {
   // how near the newcomer calms; seconds it takes, and more for each head
   trust: 9,
   scare: 34,
-  lamp: 90,
+  lamp: 62,
   takes: 0.5,
   gap: 20
   // seconds a calm herd stays calm alone; how near an angry one scares it; a lamp's reach
@@ -888,8 +888,9 @@ function startWave(map, herds = HERDS, r = RULES) {
         continue;
       }
       const lamp2 = w2.lamps.filter((l) => l.at && l.on && reaches(map, "light", map.nodes[l.at], h, r.lamp)).map((l) => l.at)[0] ?? null;
-      h.lamp = lamp2 && !near2 ? lamp2 : h.lamp && lamp2 === h.lamp ? lamp2 : null;
-      h.follows = near2 && !h.lamp;
+      if (lamp2 && !h.lamp) tell("waits", h);
+      h.lamp = lamp2;
+      h.follows = near2 && !lamp2;
       if (h.follows) {
         h.trust = r.trust;
         const out = guide.to && map.nodes[guide.to].kind === "exit" && !guide.legs.length;
@@ -919,7 +920,7 @@ function startWave(map, herds = HERDS, r = RULES) {
   return w2;
 }
 
-// prototypes/wildward-wave-13/wave13.js
+// wave13.js
 var $ = (q) => document.querySelector(q);
 var cv = $("#map");
 var c = cv.getContext("2d");
@@ -984,7 +985,7 @@ function reset() {
   seen = 0;
   owed = 0;
   tapped = null;
-  said = "Put your two lamps on junctions. A calm herd waits at a lit lamp without fear.";
+  said = "Put your two lamps on junctions. A blue herd stops at a lit lamp and waits there, so you can fetch another one.";
   $("#end").hidden = true;
   show();
 }
@@ -1079,6 +1080,10 @@ function herd2(h, t) {
     c.drawImage(animal, -15, -15, 30, 30);
     c.restore();
   }
+  if (h.lamp) {
+    arc(h.x, h.y, r, 0, TAU4, "#ffe070", 2.6);
+    label(h.x, h.y - 24, "waits", "#ffe070", 12);
+  }
   if (calm && !h.follows && !h.lamp) label(h.x, h.y - 23, "?", BLUE, 15);
 }
 function label(x, y, text, colour, pt = 13) {
@@ -1158,6 +1163,7 @@ function draw(now) {
   floats = floats.filter((m) => t - m.t < 2);
 }
 var SAYS = {
+  waits: () => ["", BLUE, "A herd waits at the lamp and stays calm there. Come back and switch the lamp off: then it follows you again."],
   calm: (h) => ["Calm", BLUE, `A herd of ${h.count} has calmed down. It follows while you stay near.`],
   out: (h) => ["Free!", BLUE, "The herd is free, and more houses believe."],
   town: (h) => [`-${h.took}`, RED, `An angry herd ran through the open gate: ${h.took} people hurt.`],
@@ -1178,7 +1184,7 @@ function show() {
   $("#say").textContent = said;
   w.lamps.forEach((l, i) => {
     const b = $(`#lamp${i}`);
-    b.querySelector("span").textContent = !l.at ? chosen === i && !w.going ? "Tap a junction" : "Not placed" : l.on ? w.going ? "On (tap: off)" : "Placed" : "Off (tap: on)";
+    b.querySelector("span").textContent = !l.at ? chosen === i && !w.going ? "Tap a junction" : "Not placed" : l.on ? w.going ? ((n) => n ? `${n} waiting (tap: off)` : "On (tap: off)")(w.herds.filter((h) => h.lamp === l.at).length) : "Placed" : "Off (tap: on)";
     b.toggleAttribute("data-chosen", !w.going && chosen === i);
     b.disabled = w.going && !l.at;
     const p = b.querySelector("canvas"), x = p.getContext("2d");

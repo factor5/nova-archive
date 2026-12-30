@@ -30,7 +30,7 @@ function size() {
 }
 function reset() {
   w = startWave(MAP); chosen = 0; land = landAt = 0; floats = []; seen = 0; owed = 0; tapped = null;
-  said = 'Put your two lamps on junctions. A calm herd waits at a lit lamp without fear.';
+  said = 'Put your two lamps on junctions. A blue herd stops at a lit lamp and waits there, so you can fetch another one.';
   $('#end').hidden = true;
   show();
 }
@@ -67,6 +67,7 @@ function herd(h, t) {
     const [x, y] = HERD[i], beat = t * (calm ? 5 : 11) + i * 2.1, a = h.turn ?? 0, u = x + Math.sin(beat) * 0.7, v = y + Math.cos(beat / 2) * 0.6;
     c.save(); c.translate(h.x + u * Math.cos(a) - v * Math.sin(a), h.y + u * Math.sin(a) + v * Math.cos(a)); c.rotate(a + Math.sin(beat) * 0.08); c.drawImage(animal, -15, -15, 30, 30); c.restore();
   }
+  if (h.lamp) { arc(h.x, h.y, r, 0, TAU, '#ffe070', 2.6); label(h.x, h.y - 24, 'waits', '#ffe070', 12); }
   if (calm && !h.follows && !h.lamp) label(h.x, h.y - 23, '?', BLUE, 15);
 }
 function label(x, y, text, colour, pt = 13) { c.font = `800 ${pt}px system-ui,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.strokeStyle = 'rgba(12,14,10,.9)'; c.lineWidth = 4; c.strokeText(text, x, y); c.fillStyle = colour; c.fillText(text, x, y); }
@@ -101,7 +102,7 @@ function draw(now) {
   floats = floats.filter(m => t - m.t < 2);
 }
 
-const SAYS = {calm: h => ['Calm', BLUE, `A herd of ${h.count} has calmed down. It follows while you stay near.`], out: h => ['Free!', BLUE, 'The herd is free, and more houses believe.'],
+const SAYS = {waits: () => ['', BLUE, 'A herd waits at the lamp and stays calm there. Come back and switch the lamp off: then it follows you again.'], calm: h => ['Calm', BLUE, `A herd of ${h.count} has calmed down. It follows while you stay near.`], out: h => ['Free!', BLUE, 'The herd is free, and more houses believe.'],
   town: h => [`-${h.took}`, RED, `An angry herd ran through the open gate: ${h.took} people hurt.`], left: () => ['!', RED, 'A herd was alone too long and is angry again.'], scared: () => ['!', RED, 'An angry herd came too close and scared a calm one.']};
 function news(now) {
   for (; seen < w.news.length; seen++) { const n = w.news[seen], [text, colour, line] = SAYS[n.what](n); floats.push({x: Math.max(24, Math.min(336, n.x)), y: Math.max(34, n.y), text, colour, t: now / 1000}); said = line; show(); }
@@ -109,7 +110,7 @@ function news(now) {
 function show() {
   $('#people').textContent = w.people; $('#out').textContent = `${w.out} of ${w.total}`;
   $('#say').textContent = said;
-  w.lamps.forEach((l, i) => { const b = $(`#lamp${i}`); b.querySelector('span').textContent = !l.at ? (chosen === i && !w.going ? 'Tap a junction' : 'Not placed') : l.on ? (w.going ? 'On (tap: off)' : 'Placed') : 'Off (tap: on)'; b.toggleAttribute('data-chosen', !w.going && chosen === i); b.disabled = w.going && !l.at; const p = b.querySelector('canvas'), x = p.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 72, 72); x.translate(36, 36); x.scale(2.25, 2.25); toolPicture(x, l.on ? 'light' : 'dark', 2); });
+  w.lamps.forEach((l, i) => { const b = $(`#lamp${i}`); b.querySelector('span').textContent = !l.at ? (chosen === i && !w.going ? 'Tap a junction' : 'Not placed') : l.on ? (w.going ? (n => n ? `${n} waiting (tap: off)` : 'On (tap: off)')(w.herds.filter(h => h.lamp === l.at).length) : 'Placed') : 'Off (tap: on)'; b.toggleAttribute('data-chosen', !w.going && chosen === i); b.disabled = w.going && !l.at; const p = b.querySelector('canvas'), x = p.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 72, 72); x.translate(36, 36); x.scale(2.25, 2.25); toolPicture(x, l.on ? 'light' : 'dark', 2); });
   $('#go').classList.toggle('big', !w.going); $('#go').textContent = w.going ? 'Start again' : 'Start wave 13';
 }
 function end() {

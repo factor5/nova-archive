@@ -2,7 +2,7 @@
    Decided by the author (IDEAS.md 166): the newcomer walks to a tapped junction, calm herds near them follow, they are led to an
    exit, fright makes them stop following, the two lights stay, and each group led out makes more houses believe.
    The agent's guesses, to be judged by playing: herds arrive angry and walk to an open gate; the newcomer calms those near them in
-   a few seconds; a herd left alone loses its trust; a lit lamp keeps a calm herd calm; an angry herd that passes scares a calm one. */
+   a few seconds; a herd left alone loses its trust; a lit lamp draws a calm herd and holds it there, calm, until it is switched off; an angry herd that passes scares a calm one. */
 import {waysOf} from '../../games/deathworld/sim/ways.js';
 import {reaches} from '../../games/deathworld/sim/tools.js';
 
@@ -10,7 +10,7 @@ export const TICK = 1 / 60;
 export const RULES = {
   people: 20, walk: 15, follow: 32, alone: 48,   // speeds: an angry herd, a herd that follows (and the newcomer who leads), the newcomer alone
   near: 72, calms: 1.6, each: 0.25,   // how near the newcomer calms; seconds it takes, and more for each head
-  trust: 9, scare: 34, lamp: 90, takes: 0.5, gap: 20,   // seconds a calm herd stays calm alone; how near an angry one scares it; a lamp's reach
+  trust: 9, scare: 34, lamp: 62, takes: 0.5, gap: 20,   // seconds a calm herd stays calm alone; how near an angry one scares it; a lamp's reach
 };
 export const HERDS = [
   {count: 4, from: 'north', at: 0.5}, {count: 5, from: 'east', at: 12}, {count: 4, from: 'west', at: 26},
@@ -59,8 +59,9 @@ export function startWave(map, herds = HERDS, r = RULES) {
         continue;
       }
       const lamp = w.lamps.filter(l => l.at && l.on && reaches(map, 'light', map.nodes[l.at], h, r.lamp)).map(l => l.at)[0] ?? null;
-      h.lamp = lamp && !near ? lamp : h.lamp && lamp === h.lamp ? lamp : null;   // the newcomer walks off and leaves it at the lamp; turned off, it follows again
-      h.follows = near && !h.lamp;
+      if (lamp && !h.lamp) tell('waits', h);
+      h.lamp = lamp;   // a lit lamp draws every calm herd that it reaches, also one that follows; switched off, it follows again
+      h.follows = near && !lamp;
       if (h.follows) {
         h.trust = r.trust;
         const out = guide.to && map.nodes[guide.to].kind === 'exit' && !guide.legs.length;
