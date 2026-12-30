@@ -1,6 +1,6 @@
 # Wildward: ideas
 
-Every idea for Wildward, built or not, in one place: the ideas the agent drafted on 2026-12-29, after the author played the first six waves twice and asked for "as much as possible ideas for improvements", the author's own ideas from the same day (marked **the author**, refined by the agent), and the ideas put off earlier (until then in `POSTPONED.md`). Ideas sit in parent groups (gameplay, controls and interface, visual, sound, technical), then in lettered groups. The numbers stay fixed, so the author can pick ideas by number; a new idea takes the next free number.
+Every idea for Wildward, built or not, in one place: the ideas the agent drafted on 2026-12-29, after the author played the first six waves twice and asked for "as much as possible ideas for improvements", the author's own ideas since then (marked **the author**, refined by the agent), and the ideas put off earlier (until then in `POSTPONED.md`). Ideas sit in parent groups (gameplay, controls and interface, visual, sound, technical), then in lettered groups. The numbers stay fixed, so the author can pick ideas by number; a new idea takes the next free number.
 
 ## How this list works
 - **DONE:** built. `README.md` says how it works now.
@@ -28,7 +28,7 @@ Read from the code, and from playing each wave by script on its own with a fresh
 - **The game is silent,** apart from the sounds every game shares. A siren blast is only a ring.
 
 ## The author's wishes
-From the author's notes of 2026-12-29, after the second playtest, with the place of each in this list.
+From the author's notes of 2026-12-29, after the second playtest, and of 2026-12-30, with the place of each in this list.
 
 | Wish | Ideas |
 |---|---|
@@ -41,15 +41,18 @@ From the author's notes of 2026-12-29, after the second playtest, with the place
 | A Hunter near the town freezes when the siren sounds | 153 |
 | Grazers sit on a light and then leave for no visible reason | 154, with 71 |
 | Not clear when a creature stops attacking a gate | 159, with 71 |
+| The town starts as a small village and gets upgrades with each wave it survives: a "sense of purpose to continue the game and to see how the town progresses" (2026-12-30) | 160, 163, with 115, 118 and 152 |
+| New tools are revealed one after another, and new creatures with them, in balance with what the player can do (2026-12-30) | 161, 162, with 13, 24, 25 and 86 |
 
 ## Where the agent would start
 A proposal only; the author picks.
 
 1. **Done: make the rules clear** (153, 154, 159, 158, 80, 156): the siren near a gate, patience you can see, no compass names, the speed button and the help. All small, and every later playtest gains from them.
-2. **The town defends itself** (152, 157) together with **waves that ask something** (1, 2) and **the difficulty** (7): cannons change how hard every wave is, so the numbers are set once, for all of them.
-3. **Life in the picture** (155), one group at a time: first the creatures, then water and trees, then the town.
-4. **The sound of the siren and the animals** (133 to 137).
-5. **Variety** (13, 24, 25, 34): the barricade, the trap, the animals and the maps, in the order of the build plan, then twists on them.
+2. **Decide the progression** (160 to 163) before anything that hangs on it: it says when the cannons, the barricade, the trap and the new animals come, and how long a game is.
+3. **The town defends itself** (152, 157) together with **waves that ask something** (1, 2) and **the difficulty** (7): cannons change how hard every wave is, so the numbers are set once, for all of them.
+4. **Life in the picture** (155), one group at a time: first the creatures, then water and trees, then the town.
+5. **The sound of the siren and the animals** (133 to 137).
+6. **Variety** (13, 24, 25, 34): the barricade, the trap, the animals and the maps, in the order of the build plan, then twists on them.
 
 ## Status
 
@@ -62,6 +65,7 @@ A proposal only; the author picks.
 | D (34 to 45), maps and routes | 34 planned (step 7); the rest not picked yet |
 | E (46 to 53), weather, day and night | 46 postponed; the rest not picked yet |
 | F (54 to 67), score, goals and replay | 60 to 66 postponed; 67 not recommended; the rest not picked yet |
+| Q (160 to 163), progression | 160 to 162 wanted by the author; 163 is the agent's |
 | **Controls and interface** | |
 | G (68 to 76, 157, 159), reading the creatures | 68, 71 and 159 built; 157 wanted by the author; the rest not picked yet |
 | H (77 to 85), placing and using tools | 77 and 80 built; 85 not recommended; the rest not picked yet |
@@ -160,6 +164,18 @@ A proposal only; the author picks.
 65. **POSTPONED** **A lasting settlement** between missions.
 66. **POSTPONED** **Gates that open and close to let creatures pass,** and **passive defences** such as an extra wall or a water channel.
 67. **NOT RECOMMENDED** **Weapons in the player's hand,** such as aiming or buying guns. They would turn it into the usual tower defence; steering is what makes this game its own. Cannons that the town fires by itself are another matter: 152.
+
+### Q. Progression
+The author: "we need to give something new periodically so that we keep the interest of the player." The four belong together: what the town, the tools and the animals gain at the same moment decides how hard the next wave is.
+
+160. **L** **The town grows** **(the author, 2026-12-30)**: "in the beginning, the town can be just a simple village without a border, or the border can be very weak, and the village can be small, just 2 or 3 houses". With each wave it survives it gets something, so that you want to see what it becomes. A first order to talk about: two or three houses and a low fence; more houses and people; a palisade with real gates; a watchtower, which shows more of the wave to come; a stone wall; the cannons (152). You see it being built between the waves (118). *To decide:*
+    - whether the next upgrade comes by itself or you choose one of two;
+    - what a bad wave does: no upgrade, a smaller one, or a burnt house that must be rebuilt first;
+    - what the first village has in place of gates, since a Hunter must have something to attack: the fence, or the houses themselves;
+    - whether the town starts anew in each game or is kept from game to game (65), and what the score counts once the number of people grows.
+161. **M** **New tools one at a time** **(the author, 2026-12-30)**: "after 1, 2 or 3 waves, the next tool can be revealed". The first wave has one light; the siren, the second light, the barricade and the trap (13) come later, each with a short card that shows what it does. The game then teaches itself (86) and the start screen gets shorter. *To decide:* the order, and whether every game starts with one light again or a player who knows the game may start with more.
+162. **M** **A new animal for a new tool** **(the author, 2026-12-30)**: "with the next tool that gives the player more options for defense, additional creatures can be introduced as well". Each new animal is a question that the newest tool helps to answer, for example Burrowers (25) once you have the siren, and Guardians (24) once you can close a path. Never both in the same wave: first the tool with animals you know, then the new animal. *To decide:* which pairs, and in which order.
+163. **M** **A longer game in chapters** (the agent; what 160 to 162 need). Six waves in five minutes are too few for five or six upgrades, four or five tools and two new animals. Three ways: (a) about ten to twelve waves in one game, ten minutes or more; (b) chapters of three or four waves (61), each ending with a bigger town, saved so that you can go on later; (c) six waves as today, with what you have reached kept for the next game. The agent suggests (b): each sitting stays short on a phone, and there is always a next thing to see. The rule for the balance: every wave must be winnable with what you have at that moment, and a script can check it for each step.
 
 ## Controls and interface
 
