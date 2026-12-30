@@ -6,12 +6,16 @@ import {TICK} from './sim/creatures.js';
 import {startRun} from './sim/run.js';
 import {mapScene, SCENE} from './scenes/map.js';
 import {makePanel} from './scenes/panel.js';
+import {dressFrame} from './scenes/frame.js';
 import {dressHowTo} from './scenes/howto.js';
 import {CREATURES, LOOKS, WAVES} from './tuning.js';
 
 let look = () => 0;   // the row of LOOKS that the latest run shows; the first before any run
-/* The How to play panel gets its pictures, with the town and the tools as they look now. */
-export function panel(el, {kind}) { if (kind === 'howto') dressHowTo(el, look()); }
+/* The frame has its look before the first run too. The How to play panel gets its pictures, with the town and the tools as they look now. */
+export function panel(el, {kind}) {
+  dressFrame(el.closest('.game'), look());
+  if (kind === 'howto') dressHowTo(el, look());
+}
 
 /* test.waves and test.people: a shorter run, for the tests only. */
 export default function start(game, {Phaser, fit, canvas, layer, settings, onGameOver, test = {}}) {
@@ -30,6 +34,9 @@ export default function start(game, {Phaser, fit, canvas, layer, settings, onGam
   }
   /* The town and the land change once a wave is over, while its report is on the screen. */
   look = () => Math.min(LOOKS.length, waves.length, run.wave + (run.phase === 'report' ? 2 : 1)) - 1;
+  const root = canvas.closest('.game');
+  let framed = look();   // the look the frame has now
+  dressFrame(root, framed);
   const ui = makePanel(layer, run, waves, look, end);
 
   const view = {
@@ -53,6 +60,7 @@ export default function start(game, {Phaser, fit, canvas, layer, settings, onGam
       if (run.phase === 'wave' && !ui.held()) for (owed += dt * ui.speed(); owed >= TICK; owed -= TICK) run.step();
       if (run.phase !== 'wave') owed = 0;
       ui.refresh();
+      if (look() !== framed) dressFrame(root, framed = look(), true);
       if (run.phase === 'over') end();
     },
     phase(p) { if (p === 'play') layout(); },

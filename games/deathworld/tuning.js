@@ -25,19 +25,29 @@ const LAND = [
   {ground: [46, 46, 52], groundLit: [66, 62, 68], groundDark: [26, 28, 34], soil: [72, 26, 30], soilLit: [128, 48, 44], soilDark: [34, 12, 16], meadow: [52, 100, 88], meadowLit: [104, 184, 150], flowers: [[190, 255, 220], [255, 130, 190], [150, 220, 255]], under: [20, 16, 32], leaf: [44, 30, 66], leafLit: [92, 58, 120], rockDark: [26, 26, 34], rockLit: [112, 112, 128], bank: [34, 36, 42], water: [18, 58, 70], waterLit: [44, 132, 134], foam: [150, 230, 214], path: [136, 120, 110], pathLit: [164, 148, 136], pathEdge: [28, 22, 24], bare: [78, 68, 64], pelt: [128, 104, 158], peltDark: [44, 32, 60], peltLit: [214, 194, 236]},
 ].map(own => ({...C, ...own}));
 const blend = (a, b, f) => Array.isArray(a) ? a.map((v, i) => blend(v, b[i], f)) : Math.round(a + (b - a) * f);
-export function landAt(at) {
-  const i = Math.min(LAND.length - 2, Math.floor(at));
-  return Object.fromEntries(Object.keys(C).map(k => [k, blend(LAND[i][k], LAND[i + 1][k], at - i)]));
-}
+const between = (rows, at) => {
+  const i = Math.min(rows.length - 2, Math.floor(at));
+  return Object.fromEntries(Object.keys(rows[i]).map(k => [k, blend(rows[i][k], rows[i + 1][k], at - i)]));
+};
+export const landAt = at => between(LAND, at);
+/* The frame's colours for the same land (README section 19): the screen's middle and edge, the frame's bright and dark side and the
+   glow round the map; scenes/frame.js hands them to frame.css as --z-back, --z-far, --z-rim, --z-rimdark and --z-glow. */
+const FRAME = [
+  {back: [38, 72, 47], far: [16, 36, 26], rim: [84, 146, 78], rimdark: [35, 69, 46], glow: [150, 138, 90]},
+  {back: [44, 52, 32], far: [18, 24, 16], rim: [104, 112, 58], rimdark: [44, 52, 32], glow: [130, 104, 60]},
+  {back: [36, 31, 28], far: [14, 12, 12], rim: [98, 78, 52], rimdark: [38, 32, 28], glow: [120, 72, 44]},
+  {back: [28, 19, 38], far: [8, 6, 12], rim: [90, 42, 74], rimdark: [23, 14, 32], glow: [120, 34, 40]},
+];
+export const frameAt = at => between(FRAME, at);
 /* How the town and the land look in each wave. land: see above; age: of all that people have built, 0 for what came with the ship,
-   1 for steel, 2 for the stronghold; wall: the share of the border that has steel plates, `thick` units deep. */
+   1 for steel, 2 for the stronghold; mood: of the frame's plant and animal, 0 peaceful, 1 wary, 2 furious; wall: the share of the border that has steel plates, `thick` units deep. */
 export const LOOKS = [
-  {land: 0, age: 0, middle: 'ship', modules: 2, blocks: 0, wall: 0, thick: 0, towers: 0},
-  {land: 0.7, age: 0, middle: 'ship', modules: 4, blocks: 0, wall: 0.35, thick: 4, towers: 0},
-  {land: 1.3, age: 1, middle: 'ship', modules: 0, blocks: 5, wall: 0.75, thick: 6, towers: 0},
-  {land: 1.9, age: 1, middle: 'block', modules: 0, blocks: 6, wall: 1, thick: 8, towers: 0},
-  {land: 2.5, age: 2, middle: 'block', modules: 0, blocks: 8, wall: 1, thick: 10, towers: 3},
-  {land: 3, age: 2, middle: 'pad', modules: 0, blocks: 8, wall: 1, thick: 12, towers: 6},
+  {land: 0, age: 0, mood: 0, middle: 'ship', modules: 2, blocks: 0, wall: 0, thick: 0, towers: 0},
+  {land: 0.7, age: 0, mood: 0, middle: 'ship', modules: 4, blocks: 0, wall: 0.35, thick: 4, towers: 0},
+  {land: 1.3, age: 1, mood: 1, middle: 'ship', modules: 0, blocks: 5, wall: 0.75, thick: 6, towers: 0},
+  {land: 1.9, age: 1, mood: 1, middle: 'block', modules: 0, blocks: 6, wall: 1, thick: 8, towers: 0},
+  {land: 2.5, age: 2, mood: 2, middle: 'block', modules: 0, blocks: 8, wall: 1, thick: 10, towers: 3},
+  {land: 3, age: 2, mood: 2, middle: 'pad', modules: 0, blocks: 8, wall: 1, thick: 12, towers: 6},
 ];
 /* How long the change from one look to the next takes, in seconds. */
 export const FADE = 3;

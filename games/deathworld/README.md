@@ -193,7 +193,7 @@ A Hunter differs in one step: with no prey to follow, its need becomes the town.
 - **During a wave** a tap on a tool, on its button or on the map, switches a light or sounds the siren at once. The paths a burning light reaches glow faintly, and a ring runs out from the siren. The text tells of a catch, a broken gate and people lost.
 - **A damaged gate** has a ring that shows what is left of it, red below half; a broken one has a red cross. While it is attacked, it flashes.
 - **The report** shows a picture of each creature of the wave and says what it did.
-- The frame's dark leaves come from the first version and stay until the final looks (step 8).
+- **The frame** (section 19) has a plant and an animal in its top corners and takes its colours from the land; they grow darker with it.
 
 ## 8. The six waves
 
@@ -254,9 +254,10 @@ Every idea, numbered and in groups, is in [`IDEAS.md`](IDEAS.md): which are done
 | `scenes/tools.js` | Draws the lights, the siren, what they reach, and damaged gates |
 | `scenes/panel.js` | The HTML: the panel, the places to tap on the map, the preview's labels, the report and the key |
 | `scenes/howto.js` | The pictures in How to play |
+| `scenes/frame.js` | The frame's plant, animal and colours, in the mood of each wave |
 | `scenes/text.js` | The words of the preview, the news, the report and the key, and where on the map each of the key's pictures is cut |
 | `game.js` | The glue: the run's time, the scene, the HTML, the engine contract |
-| `tuning.js` | Colours, sizes, the look of each wave (`LOOKS`), how the creatures and tools behave, and the six waves |
+| `tuning.js` | Colours, sizes, the look of each wave (`LOOKS`) and its frame (`FRAME`), how the creatures and tools behave, and the six waves |
 | `frame.css` | Frame, panels and the layout of the HTML |
 
 There are no sounds of its own yet, the siren included (step 8).
@@ -369,5 +370,5 @@ From a Q&A with the author, for the first of the five chapters' steps that is bu
 
 - **The frame's colour** changes a little in every wave with the land: green, dry brown, dark purple and red.
 - **The change** comes with the land's and the town's, when a wave is over, and takes as long.
-- **The bottom corners** have only small leaves or thorns. Nothing covers a path, a number or a button.
+- **The bottom corners** have only small leaves or thorns. Nothing covers a path, a number or a button. On a phone on its side the animal is smaller, and the panel's first row leaves it its place.
 - **Nothing moves yet, and the drawing is for now.** The author: "the animal and the plant look too funny at first, they fit at this phase, but later we will do a redesign with much more details".
