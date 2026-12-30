@@ -1,14 +1,15 @@
 /* Wildward: one run (README sections 1 and 2): the waves one after another, the people of the town and the player's tools. Each
    wave goes through prepare, wave and report; after the last report, or at once when nobody is left, the run is over. Only the
    player's calls and the steps change anything, so the same calls at the same steps always give the same run. No Phaser and no
-   page (DI-19); every number comes in: waves (../tuning.js, WAVES) and tune (CREATURES). */
+   page (DI-19); every number comes in: waves (../tuning.js, WAVES), tune (CREATURES) and
+   from, the wave it starts with (0 is the first). */
 import {creatures} from './creatures.js';
 
-export function startRun(map, waves, tune) {
+export function startRun(map, waves, tune, from = 0) {
   const world = creatures(map, [], tune);
   /* at: the junction it stands at, or null; on: a light is switched on; blasts: left to the siren this wave. */
   const tools = [{id: 'light1', kind: 'light', at: null, on: true}, {id: 'light2', kind: 'light', at: null, on: true}, {id: 'siren', kind: 'siren', at: null, blasts: tune.siren.blasts}];
-  const run = {world, tools, junctions: Object.keys(map.nodes).filter(id => !map.nodes[id].kind), phase: 'prepare', wave: 0, people: tune.people, moves: 0, won: false, report: null};
+  const run = {world, tools, junctions: Object.keys(map.nodes).filter(id => !map.nodes[id].kind), phase: 'prepare', wave: from, people: tune.people, moves: 0, won: false, report: null};
   let first = 0, before = run.people;   // the wave's first record, and the people when it began
   const tool = id => tools.find(t => t.id === id);
 

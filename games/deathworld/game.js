@@ -14,8 +14,9 @@ let look = () => 0;   // the row of LOOKS that the latest run shows; the first b
 export function panel(el, {kind}) { if (kind === 'howto') dressHowTo(el, look()); }
 
 /* test.waves and test.people: a shorter run, for the tests only. */
-export default function start(game, {Phaser, fit, canvas, layer, onGameOver, test = {}}) {
-  const waves = test.waves || WAVES, run = startRun(MAP, waves, {...CREATURES, people: test.people ?? CREATURES.people});
+export default function start(game, {Phaser, fit, canvas, layer, settings, onGameOver, test = {}}) {
+  const waves = test.waves || WAVES;
+  const run = startRun(MAP, waves, {...CREATURES, people: test.people ?? CREATURES.people}, Math.min(settings.wave ?? 1, waves.length) - 1);
   let owed = 0, played = 0, last = null, ended = false;   // owed: seconds played that the simulation has not stepped through yet
 
   function end() {

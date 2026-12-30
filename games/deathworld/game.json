@@ -10,6 +10,22 @@
   "scoreLabel": "People",
   "background": "#060c0a",
   "frame": true,
+  "settings": [
+    {
+      "id": "wave",
+      "label": "Start at wave",
+      "playtest": true,
+      "options": [
+        [1, "1"],
+        [2, "2"],
+        [3, "3"],
+        [4, "4"],
+        [5, "5"],
+        [6, "6"]
+      ],
+      "default": 1
+    }
+  ],
   "intro": "The town has no guns. Out there every creature wants something, and none of them knows what a wall is for.",
   "help": [
     "Every creature wants something. Steer them past the town with two lights and a siren.",
