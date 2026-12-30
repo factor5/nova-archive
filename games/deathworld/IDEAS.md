@@ -79,7 +79,7 @@ A proposal only; the author picks.
 | K (106 to 114), the map and the land | 107 and 108 wanted by the author as part of 155; 106 dropped; the rest not picked yet |
 | L (115 to 121), the town and its gates | Not picked yet |
 | M (122 to 126), light and siren | Not picked yet |
-| N (127 to 132), frame, panel and menus | Not picked yet |
+| N (127 to 132), frame, panel and menus | 127 replaced by 168; the rest not picked yet |
 | **Sound** | |
 | O (133 to 144), sound and vibration | Planned as part of step 8; 144 not recommended; nothing picked yet |
 | **Technical** | |
@@ -311,7 +311,7 @@ The author: "we need to give something new periodically so that we keep the inte
 126. **S** **Tools are carried.** When you move one, a small figure runs with it along the wall and sets it up, for looks only.
 
 ### N. Frame, panel and menus
-127. **M** **A frame of its own.** The dark leaves come from the first version. New: a palisade of rough posts, or leaves that grow a little thicker with each wave.
+127. **M** **A frame of its own.** The dark leaves come from the first version. New: a palisade of rough posts, or leaves that grow a little thicker with each wave. *Replaced by 168 (2026-12-30): the leaves gave way to a plant and an animal.*
 128. **S** **The start screen lives.** A herd wanders behind the panel, and a tap on it makes it look up.
 129. **S** **An icon for the game** on its card in the Games tab.
 130. **S** **Six marks for six waves** along the top of the panel in place of "Wave 1 of 6": posts of a fence that stand or lie.
