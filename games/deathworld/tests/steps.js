@@ -4,7 +4,8 @@
 // look counts the looks of the town and the land from 0 (LOOKS in tuning.js);
 // phase is prepare, wave, report or over; tools lists {id, at, on, blasts}; creatures lists {id, species, count, mood, state, goal,
 // x, y}, x and y in the map's units (sim/map.js). The panel, the key and the places to tap are HTML (scenes/panel.js). The test
-// options `waves` and `people` give a short run.
+// options `waves` and `people` give a short run with every tool and no cards, `chapters` a short story.
+import { readFileSync } from 'node:fs';
 import { expect } from '@playwright/test';
 import { Given } from '../../../tests/fixtures.js';
 import { SEED, phase, startPlaying, state, tick, waitGame } from '../../../tests/steps/games.js';
@@ -18,7 +19,7 @@ Given(/^the whole map is on the screen beside or above the panel$/, async ({ env
   const info = JSON.stringify({ m, stage, k });
   expect(m.x >= stage.x - 1 && m.y >= stage.y - 1 && m.x + m.width <= stage.x + stage.width + 1 && m.y + m.height <= stage.y + stage.height + 1, info).toBe(true);
   expect(m.y + m.height <= k.y + 1 || m.x + m.width <= k.x + 1, info).toBe(true);
-  for (const b of await layer(env, '.dzpanel button').all()) await expect(b).toBeInViewport({ ratio: 0.99 });
+  for (const b of await layer(env, '.dzpanel button:visible').all()) await expect(b).toBeInViewport({ ratio: 0.99 });
 });
 
 /** The pictures are cut out of the painted map: one of a single colour means that nothing was painted there. */
@@ -204,3 +205,29 @@ Given(/^the game is over with "([^"]+)" and (\d+) people$/, async ({ env }, reas
   await expect(env.page.locator('#gFinal')).toHaveText(String(people));
 });
 Given(/^the best score is new$/, async ({ env }) => { await expect(env.page.locator('#gPanel .gbest')).toHaveText('New best score!'); });
+
+// ---------------------------------------------------------------- the story: cards, chapters and what is saved
+const oneHerd = [{ species: 'grazers', count: 5, from: 'north', at: 0.5 }];
+const story = second => ({ chapters: [{ name: 'Arrival', waves: [oneHerd] }, { name: 'Steel', waves: [second] }] });
+const card = env => layer(env, '.dzstory');
+Given(/^I am playing a "([^"]+)" story of two short chapters$/, async ({ env }, game) => { await startPlaying(env, game, 6, SEED, story(oneHerd)); });
+Given(/^I am playing a "([^"]+)" story whose second chapter is lost$/, async ({ env, $testInfo }, game) => {
+  $testInfo.slow();
+  await startPlaying(env, game, 8, SEED, story([0.5, 1.5, 2.5].map(at => ({ species: 'hunter', from: 'west', at }))));
+});
+Given(/^an earlier "Wildward" game has saved chapters that start with ([\d, ]+) people$/, async ({ env }, starts) => {
+  const { slug, edition } = JSON.parse(readFileSync(new URL('../game.json', import.meta.url)));
+  await env.page.evaluate(([k, starts]) => localStorage.setItem('nova-games-progress', JSON.stringify({ [k]: { starts } })), [`${slug}#${edition}`, starts.split(', ').map(Number)]);
+});
+Given(/^the card "([^"]+)" lies over the map$/, async ({ env }, title) => { await expect(card(env).locator('h3')).toHaveText(title); });
+Given(/^the card says "([^"]+)"$/, async ({ env }, text) => { await expect(card(env)).toContainText(text); });
+Given(/^no card lies over the map$/, async ({ env }) => { await expect(card(env)).toBeHidden(); });
+Given(/^I tap "([^"]+)" on the card$/, async ({ env }, name) => { await card(env).locator(`button:text-is("${name}")`).click(); });
+Given(/^I have only the tools "([^"]+)"$/, async ({ env }, names) => { await expect(layer(env, '.dztool:visible b')).toHaveText(names.split(', ')); });
+Given(/^(\d+) (?:people live|person lives) in the town$/, async ({ env }, n) => { await expect(layer(env, '[data-is=people]')).toHaveText(String(n)); });
+Given(/^more people live in the town than the (\d+) at the start$/, async ({ env }, n) => { expect((await state(env)).people).toBeGreaterThan(Number(n)); });
+Given(/^I play "[^"]+" again$/, async ({ env }) => {
+  await env.page.locator('#playBtn').click();
+  await env.page.locator('#gPanel button:text-is("Start")').click();
+  await phase(env, 'play');
+});

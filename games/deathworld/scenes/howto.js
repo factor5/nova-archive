@@ -37,16 +37,16 @@ const PAINT = {
 /* The picture of each line of `helpMore`. */
 export const PICTURES = ['grazers', 'hunter', 'light', 'siren', 'move', 'ring', 'marks', 'gate', 'speed'];
 
-export function dressHowTo(el, now) {
+/* A canvas with one of them, in the look `now`; the story's cards (cards.js) show them too. */
+export function pictureOf(name, now) {
   if (now !== look) { look = now; map = null; }
-  const lines = [...el.querySelectorAll('p')].slice(-PICTURES.length), density = Math.min(2, window.devicePixelRatio || 1);
-  lines.forEach((p, i) => {
-    const cv = document.createElement('canvas'), c = cv.getContext('2d');
-    cv.width = cv.height = SIZE * density;
-    cv.setAttribute('aria-hidden', 'true');
-    c.translate(cv.width / 2, cv.height / 2); c.scale(cv.width / SPAN, cv.height / SPAN);
-    PAINT[PICTURES[i]](c);
-    p.classList.add('dzhow');
-    p.prepend(cv);
-  });
+  const cv = document.createElement('canvas'), c = cv.getContext('2d');
+  cv.width = cv.height = SIZE * Math.min(2, window.devicePixelRatio || 1);
+  cv.setAttribute('aria-hidden', 'true');
+  c.translate(cv.width / 2, cv.height / 2); c.scale(cv.width / SPAN, cv.height / SPAN);
+  PAINT[name](c);
+  return cv;
+}
+export function dressHowTo(el, now) {
+  [...el.querySelectorAll('p')].slice(-PICTURES.length).forEach((p, i) => { p.classList.add('dzhow'); p.prepend(pictureOf(PICTURES[i], now)); });
 }

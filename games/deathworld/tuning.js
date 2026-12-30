@@ -67,7 +67,9 @@ export const TOOL = 13;
 /* How the creatures and the tools behave (sim/creatures.js, sim/run.js). Lengths in the map's units, times in seconds, speeds in
    units a second. A gate's strength goes from 1, whole, to 0, broken; a meadow's grass from 1 to 0. */
 export const CREATURES = {
-  people: 20,  // in the town when a run starts
+  people: 20,  // in the town when the story starts
+  arrive: 5,   // new people with each chapter
+  least: 10,   // or as many as it takes to start it with this many
   moves: 2,    // tools that may be moved during a wave
   regrows: 0.4,   // grass that comes back to each meadow between two waves
   keep: 1.2,   // something already seen stays in sight this many times farther
@@ -82,12 +84,18 @@ export const CREATURES = {
   siren: {reach: 130, blasts: 3, panics: 4, backsOff: 5},
 };
 const herd = (count, from, at) => ({species: 'grazers', count, from, at}), hunter = (from, at) => ({species: 'hunter', from, at});
-/* The six waves (README section 8): who comes in, from where, and how many seconds after the wave starts. */
-export const WAVES = [
-  [herd(5, 'north', 0.5), hunter('east', 6)],
-  [herd(5, 'west', 0.5), herd(4, 'east', 2), hunter('east', 8), hunter('west', 12)],
-  [herd(5, 'north', 0.5), hunter('west', 3), hunter('east', 8)],
-  [herd(6, 'east', 0.5), herd(4, 'west', 4), hunter('north', 5), hunter('north', 8), hunter('west', 13)],
-  [herd(5, 'north', 0.5), hunter('east', 3), hunter('west', 6), hunter('east', 12)],
-  [herd(6, 'north', 0.5), herd(5, 'west', 3), hunter('east', 4), hunter('west', 8), hunter('north', 11), hunter('east', 15)],
+/* The tools in the order in which they come, and the first wave, from 0, that has each (README section 20). */
+export const TOOLS = [{id: 'light1', kind: 'light', from: 0}, {id: 'siren', kind: 'siren', from: 1}, {id: 'light2', kind: 'light', from: 2}];
+/* The chapters and their waves (README sections 8 and 20): who comes in, from where, and how many seconds after the wave starts. */
+export const CHAPTERS = [
+  {name: 'Arrival', waves: [
+    [herd(5, 'north', 0.5), hunter('east', 6)],
+    [herd(5, 'west', 0.5), herd(4, 'east', 2), hunter('east', 8), hunter('west', 12)],
+    [herd(5, 'north', 0.5), hunter('west', 3), hunter('east', 8)],
+  ]},
+  {name: 'Steel', waves: [
+    [herd(6, 'east', 0.5), herd(4, 'west', 4), hunter('north', 5), hunter('north', 8), hunter('west', 13)],
+    [herd(5, 'north', 0.5), hunter('east', 3), hunter('west', 6), hunter('east', 12)],
+    [herd(6, 'north', 0.5), herd(5, 'west', 3), hunter('east', 4), hunter('west', 8), hunter('north', 11), hunter('east', 15)],
+  ]},
 ];

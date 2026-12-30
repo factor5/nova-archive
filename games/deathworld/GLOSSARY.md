@@ -81,3 +81,7 @@ _Avoid_: Lives, health
 **Key**:
 The list of pictures and names that opens over the map.
 _Avoid_: Legend, menu
+
+**Chapter**:
+Three waves that belong together in the story. The game is saved after each chapter.
+_Avoid_: Level, stage, act

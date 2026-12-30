@@ -1,14 +1,17 @@
-/* Wildward: one run (README sections 1 and 2): the waves one after another, the people of the town and the player's tools. Each
-   wave goes through prepare, wave and report; after the last report, or at once when nobody is left, the run is over. Only the
-   player's calls and the steps change anything, so the same calls at the same steps always give the same run. No Phaser and no
-   page (DI-19); every number comes in: waves (../tuning.js, WAVES), tune (CREATURES) and
-   from, the wave it starts with (0 is the first). */
+/* Wildward: one run (README sections 1, 2 and 20): the waves one after another, the people of the town and the player's tools. Each
+   wave goes through prepare, wave and report; after the last report, or at once when nobody is left, the run is over. After the
+   report of a wave that ends a chapter it waits in the phase chapter until enter() starts the next one. Only the player's calls
+   and the steps change anything, so the same calls at the same steps always give the same run. No Phaser and no page (DI-19);
+   every number comes in: waves (../tuning.js, CHAPTERS), tune (CREATURES), tools (TOOLS: from is the first wave with that tool),
+   from, the wave it starts with (0 is the first), and ends(wave), whether a chapter ends there. */
 import {creatures} from './creatures.js';
 
-export function startRun(map, waves, tune, from = 0) {
+const ALL = [{id: 'light1', kind: 'light', from: 0}, {id: 'light2', kind: 'light', from: 0}, {id: 'siren', kind: 'siren', from: 0}];
+
+export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = () => false} = {}) {
   const world = creatures(map, [], tune);
-  /* at: the junction it stands at, or null; on: a light is switched on; blasts: left to the siren this wave. */
-  const tools = [{id: 'light1', kind: 'light', at: null, on: true}, {id: 'light2', kind: 'light', at: null, on: true}, {id: 'siren', kind: 'siren', at: null, blasts: tune.siren.blasts}];
+  /* given: the player has it by now; at: the junction it stands at, or null; on: a light is switched on; blasts: left to the siren this wave. */
+  const tools = kit.map(({id, kind}) => ({id, kind, given: false, at: null}));
   const run = {world, tools, junctions: Object.keys(map.nodes).filter(id => !map.nodes[id].kind), phase: 'prepare', wave: from, people: tune.people, moves: 0, won: false, report: null};
   let first = 0, before = run.people;   // the wave's first record, and the people when it began
   const tool = id => tools.find(t => t.id === id);
@@ -16,7 +19,7 @@ export function startRun(map, waves, tune, from = 0) {
   /* What a tool does to the creatures is the world's; a light in a new place is a new light to them. */
   function place(id, node) {
     const t = tool(id), moving = run.phase === 'wave';
-    if (!run.junctions.includes(node) || tools.some(o => o.at === node) || !(run.phase === 'prepare' || (moving && run.moves > 0))) return false;
+    if (!t.given || !run.junctions.includes(node) || tools.some(o => o.at === node) || !(run.phase === 'prepare' || (moving && run.moves > 0))) return false;
     if (moving) run.moves--;
     t.at = node;
     if (t.kind === 'light') {
@@ -33,12 +36,24 @@ export function startRun(map, waves, tune, from = 0) {
   }
   function blast() {
     const t = tool('siren');
-    if (run.phase !== 'wave' || !t.at || !t.blasts) return false;
+    if (run.phase !== 'wave' || !t?.at || !t.blasts) return false;
     t.blasts--;
     world.blast(t.at);
     return true;
   }
 
+  function prepare(wave) {
+    run.wave = wave;
+    run.phase = 'prepare';
+    tools.forEach((t, i) => { t.given = kit[i].from <= wave; if (t.kind === 'siren') t.blasts = tune.siren.blasts; });
+  }
+  /* A chapter starts: whole gates, full meadows, and every tool is back in the player's hands. */
+  function enter(wave, people) {
+    run.people = people;
+    for (const t of tools) { t.at = null; if (t.kind === 'light') { t.on = true; t.light = null; } }
+    world.renew();
+    prepare(wave);
+  }
   function start() {
     if (run.phase !== 'prepare') return false;
     run.phase = 'wave';
@@ -51,10 +66,9 @@ export function startRun(map, waves, tune, from = 0) {
   function next() {
     if (run.phase !== 'report') return false;
     if (run.wave === waves.length - 1) { run.phase = 'over'; run.won = true; return true; }
-    run.wave++;
-    run.phase = 'prepare';
-    tool('siren').blasts = tune.siren.blasts;
+    if (ends(run.wave)) { run.phase = 'chapter'; return true; }
     world.rest();
+    prepare(run.wave + 1);
     return true;
   }
   function step() {
@@ -66,5 +80,6 @@ export function startRun(map, waves, tune, from = 0) {
     else if (world.over()) { run.phase = 'report'; run.report = {lost: before - run.people, creatures: wave}; }
   }
 
-  return Object.assign(run, {place, toggle, blast, start, next, step});
+  enter(from, tune.people);
+  return Object.assign(run, {place, toggle, blast, enter, start, next, step});
 }

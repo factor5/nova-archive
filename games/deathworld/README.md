@@ -7,7 +7,7 @@ This folder is the game's self-contained package. General rules and the process 
 | Book | *Deathworld*, Harry Harrison (`deathworld--harry-harrison`; Hugo finalist 1961) |
 | Game | Wildward (the author's title, 2026-12-29; until then Deadly Zone, which is now only the name of the first version): reverse tower defence. You protect a town by steering wild creatures |
 | Slug | `deathworld` |
-| Status | `beta`: build step 4 of 8, light, siren and simple waves (section 10); played by the author, checkpoint passed |
+| Status | `beta`: built in steps (sections 10 and 20): two chapters of three waves, saved after each |
 | Renderer | Phaser 4 (`"renderer": "phaser"`) |
 
 This design was agreed with the author in a Q&A on 2026-12-29, starting from the author's design file on reverse tower defence. The author: "This is a new approach and game design that might be different from the old one." It takes no rules from the first version, a wave defence game, which is kept as it was, with its spec and playtest log, on the branch `archive/deadly-zone-first-version`.
@@ -18,7 +18,7 @@ Points marked **(decided)** came from the author or were answered one by one. Th
 
 ## 1. A game
 
-- One game is six short waves on one map. The map stays the same for the whole game, and a new game brings a new map **(decided)**.
+- One game is six short waves on one map; since 2026-12-30 they are the first two chapters of a longer story (section 20). The map stays the same for the whole game, and a new game brings a new map **(decided)**.
 - The town has people. Creatures that get in reduce them. At zero, the game is lost **(decided)**.
 - Surviving wave six wins. The score is the number of people left.
 - **Gates:** a gate takes some damage before it breaks, and half of the damage is mended between waves. Creatures get in only through a broken gate.
@@ -197,7 +197,7 @@ A Hunter differs in one step: with no prey to follow, its need becomes the town.
 
 ## 8. The six waves
 
-This is the order for the full game. Until Guardians and Burrowers are built, all waves use Grazers and Hunters (`tuning.js`, `WAVES`; the agent's first guess). Waves 1 to 3 follow the table, though in wave 3 there is a herd on the map, only far from one of the Hunters. Waves 4 to 6 use Hunters and herds from two or three ways in; wave 5 has the most Hunters for each herd and wave 6 the most creatures.
+This is the order for the full game. Until Guardians and Burrowers are built, all waves use Grazers and Hunters (`tuning.js`, `CHAPTERS`; the agent's first guess). Waves 1 to 3 follow the table, though in wave 3 there is a herd on the map, only far from one of the Hunters. Waves 4 to 6 use Hunters and herds from two or three ways in; wave 5 has the most Hunters for each herd and wave 6 the most creatures.
 
 | Wave | New | What it asks of you |
 |---|---|---|
@@ -247,17 +247,19 @@ Every idea, numbered and in groups, is in [`IDEAS.md`](IDEAS.md): which are done
 | `sim/creatures.js` | What the creatures want and do, and what they do to the gates, in fixed steps of 1/60 second |
 | `sim/tools.js` | How far a light and the siren reach, and what blocks them |
 | `sim/run.js` | One run: the waves, the people, and the player's tools |
+| `sim/story.js` | The chapters: where each starts and ends, the people it starts with, and what is saved |
 | `scenes/paint.js` | Paints the land into a canvas, for each size of the screen and each look |
 | `scenes/built.js` | Paints what people have built: the town, the bridges and the tools, in three ages |
 | `scenes/map.js` | The Phaser scene: places that picture, the tools and the creatures on it, upright or a quarter turn round |
 | `scenes/creatures.js` | Paints and moves the creatures, their rings and lines, and the eaten meadows |
 | `scenes/tools.js` | Draws the lights, the siren, what they reach, and damaged gates |
 | `scenes/panel.js` | The HTML: the panel, the places to tap on the map, the preview's labels, the report and the key |
-| `scenes/howto.js` | The pictures in How to play |
+| `scenes/cards.js` | The story's cards over the map: what is new, the end of a chapter, which chapter to play |
+| `scenes/howto.js` | The pictures in How to play and on those cards |
 | `scenes/frame.js` | The frame's plant, animal and colours, in the mood of each wave |
-| `scenes/text.js` | The words of the preview, the news, the report and the key, and where on the map each of the key's pictures is cut |
+| `scenes/text.js` | The words of the preview, the news, the report, the cards for new things and the key, and where on the map each of the key's pictures is cut |
 | `game.js` | The glue: the run's time, the scene, the HTML, the engine contract |
-| `tuning.js` | Colours, sizes, the look of each wave (`LOOKS`) and its frame (`FRAME`), how the creatures and tools behave, and the six waves |
+| `tuning.js` | Colours, sizes, the look of each wave (`LOOKS`) and its frame (`FRAME`), how the creatures and tools behave, which wave brings each tool (`TOOLS`), and the chapters with their waves (`CHAPTERS`) |
 | `frame.css` | Frame, panels and the layout of the HTML |
 
 There are no sounds of its own yet, the siren included (step 8).
@@ -269,8 +271,9 @@ There are no sounds of its own yet, the siren included (step 8).
 - **The map** (Node, `tests/sim/map.test.js`): the rules of section 3, such as a route to the town and a route past it from every way in, no single closed path that keeps the town safe, crossings of the river only at bridges, and no path through rock.
 - **The creatures** (Node, `tests/sim/creatures.test.js`, with numbers of its own, so tuning never breaks it): herds eat and leave, take fright and calm down; Hunters chase, catch one and leave, lose prey in a forest, and go for a gate without prey; everything leaves in the end; nothing jitters; the same group always plays out the same.
 - **The tools, the gates and the waves** (Node, `tests/sim/run.test.js`, also with numbers of its own): the phases of a run, herds come to lights and leave them, what blocks light and sound, the siren's blasts, a Hunter that lets go of a gate and runs past the siren, the reasons a creature shows, the moves in a wave, a herd that pushes against a gate only when driven, gates break and are mended by half, people are lost, meadows regrow, every wave ends, and the same actions always play out the same.
+- **The chapters** (Node, `tests/sim/story.test.js`, with numbers of its own): where chapters end, how many people start each, what finishing one again replaces, saved data that makes no sense, a chapter starts with whole gates and the tools it has by then, and every tool has a card.
 - **The words** (Node, `tests/sim/text.test.js`): the preview, the hint, the news and the report without compass names, and a picture for every line of How to play.
-- **Browser** (`tests/deathworld.feature`): GM-168 (`@smoke`) the map, the panel and the key reach the screen, also after a restart; GM-176 (`@smoke`) a light placed by tapping draws the herd and lets it go; GM-177 the siren's blasts and the two moves; GM-180 moving a tool by dragging it; GM-181 the speed button, only while it is held; GM-182 the pictures in How to play; GM-183 the town, the land, the tools and the frame change their look after a wave, and a new run starts with the first; GM-184 a test run that starts at a later wave; GM-178 a won run ends with its people as a new best score, whatever the first version had; GM-179 a lost run; GM-169 the phone turned on its side and back; GM-175 the creatures come in, a frightened herd runs, and they are drawn where the simulation has them, also on the phone's side.
+- **Browser** (`tests/deathworld.feature`): GM-168 (`@smoke`) the map, the panel and the key reach the screen, also after a restart; GM-176 (`@smoke`) a light placed by tapping draws the herd and lets it go; GM-177 the siren's blasts and the two moves; GM-180 moving a tool by dragging it; GM-181 the speed button, only while it is held; GM-182 the pictures in How to play; GM-183 the town, the land, the tools and the frame change their look after a wave, and a new run starts with the first; GM-184 a test run that starts at a later wave, without the saved chapters; GM-185 tools and their cards one after another, a stop after a chapter and going on later; GM-186 going back to a chapter asks first; GM-187 a lost chapter starts again with its people; GM-178 a won run ends with its people as a new best score, whatever the first version had; GM-179 a lost run; GM-169 the phone turned on its side and back; GM-175 the creatures come in, a frightened herd runs, and they are drawn where the simulation has them, also on the phone's side.
 - What the looks and colours are has no tests, only that they change. The author judges them.
 
 ## 14. Playtest log
@@ -387,3 +390,14 @@ From the wayfinder map [Wildward in five chapters](https://github.com/factor5/no
 - **The look:** all six looks stay in these six waves for now, and are spread when chapters 3 and 4 come.
 - **Waves 1 to 3** may be changed only to make them easier, if test runs show that they are too hard with fewer tools.
 - **The best score** starts fresh (`edition` 3). It counts the people left at the end of the last chapter, until gentleness joins it.
+
+**As built** (the agent's choices, for the author to confirm or change):
+
+- A new chapter starts with whole gates, full meadows and all tools back in the player's hands, whether the player goes straight on or comes back another day.
+- A chapter is saved as soon as its last wave is over, so closing the game during the report loses nothing. Closing it in the middle of a chapter means playing that chapter from its start.
+- After a lost chapter, **Play again** goes straight into it. **Restart** on the pause screen asks which chapter to play, once there is more than one.
+- The start of a chapter that does not exist yet is saved too, so when the third one comes, whoever has finished the second goes on from there.
+- Every card's main answer is the large button under the map; other answers are on the card.
+- A run with **Start at wave** is offered no saved chapter, starts with 20 people and saves nothing.
+
+Test runs by a script, with every place for the tools: with one light, 11 of 12 places lose nobody in wave 1; with a light and the siren, about 6 of 7 lose nobody in wave 2; in wave 3 a siren near the right gate saves everybody in about 3 of 4. So the first waves were left as they are.

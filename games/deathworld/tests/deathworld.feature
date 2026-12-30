@@ -3,8 +3,8 @@ Feature: Wildward (Deathworld)
   I want to play Wildward
   So that I can try to protect a town by steering wild creatures instead of shooting them
 
-  The game is built in steps (games/deathworld/README.md section 10); so far two lights and a siren steer Grazers and Hunters
-  through six waves. The rules of the map, the creatures, the tools and the waves are tested in Node (tests/sim/); these
+  The game is built in steps (games/deathworld/README.md sections 10 and 20); so far two lights and a siren, which come one after
+  another, steer Grazers and Hunters through two chapters of three waves. The rules of the map, the creatures, the tools and the waves are tested in Node (tests/sim/); these
   scenarios check that they reach the screen and that taps reach them.
 
   Background:
@@ -155,6 +155,7 @@ Feature: Wildward (Deathworld)
   @GM-184
   Scenario: With the playtest tools on, a run can start at a later wave, as the town and the land look then
     Given the playtest tools are switched on
+    And an earlier "Wildward" game has saved chapters that start with 20, 23 people
     And I am playing "Wildward" from the Deathworld book page
     When I tap the game button "Pause"
     And I tap the game button "Settings"
@@ -164,5 +165,55 @@ Feature: Wildward (Deathworld)
     And I tap the game button "Done"
     And I tap the game button "Restart"
     Then the map looks as in wave 5
+    And no card lies over the map
+    And 20 people live in the town
     When I tap "Start wave 5" under the map
     Then the wave under way is 5
+
+  @GM-185 @mobile
+  Scenario: Each new tool comes with a card, and after a chapter the player can stop and go on later
+    Given I am playing a "Wildward" story of two short chapters
+    Then the card "The first wave" lies over the map
+    And I have only the tools "Light 1"
+    When I tap "Got it" under the map
+    And I tap "Start wave 1" under the map
+    Then the report says "nobody lost" and lists 1 creature
+    When I tap "End the chapter" under the map
+    Then the card "End of chapter 1: Arrival" lies over the map
+    And the card says "Your game is saved."
+    When I tap "Stop here" on the card
+    Then the game screen is closed
+    When I play "Wildward" again
+    Then the card "Welcome back" lies over the map
+    When I tap "Go on with chapter 2" under the map
+    Then the card "New: the siren" lies over the map
+    And I have only the tools "Light 1, Siren"
+    And more people live in the town than the 20 at the start
+
+  @GM-186 @mobile
+  Scenario: Going back to a finished chapter asks first
+    Given an earlier "Wildward" game has saved chapters that start with 20, 23 people
+    And I am playing "Wildward" from the Deathworld book page
+    Then the card "Welcome back" lies over the map
+    And 23 people live in the town
+    When I tap "Back to chapter 1: Arrival, 20 people" on the card
+    Then the card "Play chapter 1: Arrival?" lies over the map
+    When I tap "No, go back" on the card
+    Then the card "Welcome back" lies over the map
+    When I tap "Back to chapter 1: Arrival, 20 people" on the card
+    And I tap "Yes, play chapter 1" under the map
+    Then the card "The first wave" lies over the map
+    And 20 people live in the town
+    And the map looks as in wave 1
+
+  @GM-187 @mobile
+  Scenario: A lost chapter starts again with the people it had
+    Given an earlier "Wildward" game has saved chapters that start with 20, 1 people
+    And I am playing a "Wildward" story whose second chapter is lost
+    When I tap "Go on with chapter 2" under the map
+    And I tap "Got it" under the map
+    And I tap "Start wave 2" under the map
+    Then the game is over with "The town is empty" and 0 people
+    When I tap the game button "Play again"
+    Then the card "New: the siren" lies over the map
+    And 1 person lives in the town
