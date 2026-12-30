@@ -285,6 +285,7 @@ There are no sounds of its own yet, the siren included (step 8).
 | Clear rules, part 1: siren, patience, marks (2026-12-29) | Of the round icons, before the merge: "i dont like these icons". After playing with the marks: "looks good" | Small cartoon marks in place of the icons; on to part 2 | #309 |
 | Clear rules, part 2: speed, help, no names (2026-12-30) | "I think that the speed key should be working only while I am pressing it." | The button works only while it is held | #310 |
 | The new look (2026-12-30) | "I think that the ballance is a bit against the player at the moment. With 1 siren and just one movement diring the wave leaves the player with no options to defend the town in the later waves." Of herds at a gate: "this thing with the herd was strange to me at first, why would they attack the door when nothing pushes or scares them?!" | Section 18: herds push only when driven, and half as hard; two moves a wave | #321 |
+| The frame (2026-12-30) | "yes, the change is noticable and understandable" | None asked for; on to chapters and saving, section 20 | #324 |
 
 ## 15. Book and text
 
@@ -372,3 +373,17 @@ From a Q&A with the author, for the first of the five chapters' steps that is bu
 - **The change** comes with the land's and the town's, when a wave is over, and takes as long.
 - **The bottom corners** have only small leaves or thorns. Nothing covers a path, a number or a button. On a phone on its side both are smaller, and the panel's first row leaves it its place.
 - **Nothing moves yet, and the drawing is for now.** The author: "the animal and the plant look too funny at first, they fit at this phase, but later we will do a redesign with much more details".
+
+## 20. Chapters and saving: decisions of 2026-12-30
+
+From the wayfinder map [Wildward in five chapters](https://github.com/factor5/nova-archive/issues/313) and a plan the author approved with "yes all, go ahead". This is the third of its build steps. The story will have five chapters of three waves; for now it ends after the second.
+
+- **Today's six waves become two chapters:** Arrival (waves 1 to 3) and Steel (waves 4 to 6).
+- **Tools come one at a time:** one light in wave 1, the siren in wave 2, the second light in wave 3. A small card with a picture shows each new thing before its wave, and it stays in How to play.
+- **After a chapter** a short screen says how many people are left and how many arrive, and offers the next chapter or a stop. The game is saved there, on the device.
+- **When the game is opened again** the player goes on where they stopped, or goes back to a finished chapter. The game asks first if that would replace something.
+- **Losing everybody:** the chapter starts again with what the player had then.
+- **People:** 20 at the start, and 5 more arrive with each chapter. If fewer than 10 would be there, enough arrive to make 10.
+- **The look:** all six looks stay in these six waves for now, and are spread when chapters 3 and 4 come.
+- **Waves 1 to 3** may be changed only to make them easier, if test runs show that they are too hard with fewer tools.
+- **The best score** starts fresh (`edition` 3). It counts the people left at the end of the last chapter, until gentleness joins it.
