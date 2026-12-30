@@ -65,7 +65,7 @@ A proposal only; the author picks.
 | **Gameplay** | |
 | A (1 to 11), waves and balance | 7 wanted by the author; the rest not picked yet |
 | B (12 to 23, 152 to 154), tools and the town's defence | 152 wanted by the author; 153 and 154 built; 13 planned (step 5); the rest not picked yet |
-| C (24 to 33), animals | 24 and 25 planned (step 6); 26 and 27 postponed; the rest not picked yet |
+| C (24 to 33), animals | 24 and 25 planned (step 6); 26 and 27 postponed; 33 picked for wave 12; the rest not picked yet |
 | D (34 to 45), maps and routes | 34 planned (step 7); the rest not picked yet |
 | E (46 to 53), weather, day and night | 46 postponed; the rest not picked yet |
 | F (54 to 67), score, goals and replay | 60 to 66 postponed; 67 not recommended; the rest not picked yet |
@@ -127,7 +127,7 @@ A proposal only; the author picks.
 30. **S** **A mother and her young.** A small slow herd. A Hunter prefers it, and a panicked mother turns against the Hunter.
 31. **S** **A lead animal.** One herd has a bold leader: it ignores the first Hunter it sees, and without the leader the herd panics at everything.
 32. **M** **Scavengers.** They come for what a Hunter leaves behind, quarrel with it, and so hold it on the spot for longer.
-33. **L** **A giant.** Once in a run something huge crosses the whole map. Nothing stops it, everything flees it, and you have one wave of warning to clear its way past the town.
+33. **PICKED** (wave 12, see 162) **L** **A giant.** Once in a run something huge crosses the whole map. Nothing stops it, everything flees it, and you have one wave of warning to clear its way past the town.
 
 ### D. Maps and routes
 34. **PLANNED** (step 7) **A new map for every game,** from the generator, with the checks in `README.md` section 3.
@@ -177,8 +177,17 @@ The author: "we need to give something new periodically so that we keep the inte
     - what a bad wave does: no upgrade, a smaller one, or a burnt house that must be rebuilt first;
     - what the first village has in place of gates, since a Hunter must have something to attack: the fence, or the houses themselves;
     - whether the town starts anew in each game or is kept from game to game (65), and what the score counts once the number of people grows.
-161. **M** **New tools one at a time** **(the author, 2026-12-30)**: "after 1, 2 or 3 waves, the next tool can be revealed". The first wave has one light; the siren, the second light, the barricade and the trap (13) come later, each with a short card that shows what it does. The game then teaches itself (86) and the start screen gets shorter. *To decide:* the order, and whether every game starts with one light again or a player who knows the game may start with more.
-162. **M** **A new animal for a new tool** **(the author, 2026-12-30)**: "with the next tool that gives the player more options for defense, additional creatures can be introduced as well". Each new animal is a question that the newest tool helps to answer, for example Burrowers (25) once you have the siren, and Guardians (24) once you can close a path. Never both in the same wave: first the tool with animals you know, then the new animal. *To decide:* which pairs, and in which order.
+161. **M** **New tools one at a time** **(the author, 2026-12-30)**: "after 1, 2 or 3 waves, the next tool can be revealed". The first wave has one light; the siren, the second light, the barricade and the trap (13) come later, each with a short card that shows what it does. The game then teaches itself (86) and the start screen gets shorter. The order is in 162. *To decide:* whether every game starts with one light again or a player who knows the game may start with more.
+162. **M** **A new animal for a new tool** **(the author, 2026-12-30)**: "with the next tool that gives the player more options for defense, additional creatures can be introduced as well". Each new animal is a question that the newest tool helps to answer, for example Burrowers (25) once you have the siren, and Guardians (24) once you can close a path. Never both in the same wave: first the tool with animals you know, then the new animal. Decided by the author the same day, one new thing in each of the first twelve waves (chapter 5, waves 13 to 15, is decided on its own); every tool comes by itself, in this order, and the offers (167) are extra:
+
+    | Chapter | Waves | New |
+    |---|---|---|
+    | 1, arrival | 1, 2, 3 | One light, herds and a Hunter; the siren; the second light |
+    | 2, steel | 4, 5, 6 | A second group in a wave; the barricade; Guardians |
+    | 3, fire | 7, 8, 9 | The trap; the second siren; Burrowers |
+    | 4, anger | 10, 11, 12 | Three groups; all animals together; the giant (33) |
+
+    Before the wave a small card shows the new thing, with a picture and one or two sentences; it stays in How to play.
 163. **M** **A longer game in chapters** (the agent; what 160 to 162 need). Six waves in five minutes are too few for five or six upgrades, four or five tools and two new animals. Three ways: (a) about ten to twelve waves in one game, ten minutes or more; (b) chapters of three or four waves (61), each ending with a bigger town, saved so that you can go on later; (c) six waves as today, with what you have reached kept for the next game. **The author chose (b)** (2026-12-30): "I like the idea for 5 chapters by 3 waves", 15 waves in all, saved after each chapter. The rule for the balance: every wave must be winnable with what you have at that moment, and a script can check it for each step.
 
 164. **L** **A high-tech town** **(the author, 2026-12-30)**: "The most important thing", because now "the town looks like some medieval fortress. While the genre of the book is science fiction ... high-tech. They travel with spaceships and other futuristic vehicles". Thatch, posts and wooden gates go; the drawn, cartoon style of the map stays (155). Three sketches on the real map, each at the start, after a few waves and fully grown: (A) a landing site with a ship, white modules and an energy fence; (B) a colony of glass domes and greenhouses under a force field; (C) a steel stronghold with armour plates, orange lights and a landing pad. **The author chose C** (2026-12-30): "I have always imagined the planet and the town more darker and fearsome". How dark the planet is follows the story (166). **PICKED** (2026-12-30): the look of the six waves is its own step (PR 320), and by the author's wish "the bridges and everything human made on the map", lights and siren included, grow with the town and "look like a real thing and not just a mark on a crossroad". *To decide:* whether the leafy frame changes with it; and the words, since "village" and "wall" may no longer fit. The look is our own, with no names or designs from the novel (`README.md` 15).
