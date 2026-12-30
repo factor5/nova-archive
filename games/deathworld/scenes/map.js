@@ -1,17 +1,20 @@
 /* Wildward: the map, the tools and the creatures as one Phaser scene (README section 7). It only draws. Phaser is passed in by the
-   engine, never imported (DI-17). The map is one image, painted again when the screen's size changes; in a wide place it lies a quarter turn round
+   engine, never imported (DI-17). The map is one image, painted again when the screen's size or the look changes; in a wide place it lies a quarter turn round
    (north to the left), so it fills a phone on its side too. */
 import {paintMap} from './paint.js';
 import {drawCreatures} from './creatures.js';
 import {drawTools} from './tools.js';
+import {FADE, LOOKS, landAt} from '../tuning.js';
 
 export const SCENE = 'dz-map';
+let painted = 0;   // each picture of the map gets its own name
 let runs = 0;   // each scene's texture gets its own name: Play again adds a new scene before the old one is gone
 
-/* view: map; run (sim/run.js); showing(tool) -> the junction it is being placed at, or null; place() -> the box to show the map in, in CSS pixels relative to the stage; fit (the engine's);
+/* view: map; look(): the row of LOOKS (../tuning.js) to show; run (sim/run.js); showing(tool) -> the junction it is being placed at, or null; place() -> the box to show the map in, in CSS pixels relative to the stage; fit (the engine's);
    between() -> how far the time is from the simulation's last step to its next, 0 to 1;
    painted(canvas, turned): the map has new paint or has turned; laid(box, k, turned): where the map lies now, in CSS pixels
-   relative to the stage, k of them to a unit; shown: set to {x, y, width, height, turned}, page pixels. */
+   relative to the stage, k of them to a unit; shown: set to {x, y, width, height, turned}, page pixels; lookShown: set to
+   the look the map has now. */
 export function mapScene(Phaser, view) {
   return class MapScene extends Phaser.Scene {
     constructor() { super(SCENE); }
@@ -23,7 +26,7 @@ export function mapScene(Phaser, view) {
       this.creatures = drawCreatures(this, view.run.world, view.map, this.land, this.texture);
       const layout = () => this.layout();
       this.scale.on('resize', layout);
-      const wipe = () => { this.scale.off('resize', layout); this.creatures.destroy(); this.tools.destroy(); if (this.textures.exists(this.texture)) this.textures.remove(this.texture); };
+      const wipe = () => { this.scale.off('resize', layout); this.creatures.destroy(); this.tools.destroy(); for (const land of [this.old, this.now]) this.drop(land); };
       this.events.once('shutdown', wipe);
       this.events.once('destroy', wipe);
       this.layout();
@@ -40,22 +43,36 @@ export function mapScene(Phaser, view) {
       view.fit(this.cameras.main, box);
       if (px !== this.px) {
         this.px = px;
-        if (this.image) this.image.destroy();
-        if (this.textures.exists(this.texture)) this.textures.remove(this.texture);
-        this.paint = paintMap(view.map, px);
-        this.textures.addCanvas(this.texture, this.paint);
-        this.image = this.add.image(0, 0, this.texture).setOrigin(0).setDisplaySize(w, h);
-        this.land.addAt(this.image, 0);
-        this.creatures.paint(view.map, px);
-        this.tools.paint(px);
+        this.show();
       }
       this.land.setPosition(0, turned ? w : 0).setRotation(turned ? -Math.PI / 2 : 0);
-      view.painted(this.paint, turned);
+      view.painted(this.now.paint, turned);
       view.laid(box, k, turned);
       const c = cv.getBoundingClientRect();
       view.shown = {x: c.left + box.x, y: c.top + box.y, width: box.width, height: box.height, turned};
     }
 
-    update() { this.tools.draw(); this.creatures.draw(view.between()); }
+    drop(land) { if (!land) return; this.tweens.killTweensOf(land.image); land.image.destroy(); if (this.textures.exists(land.key)) this.textures.remove(land.key); }
+
+    /* Paints the map as it looks now. With `slowly`, the old picture lies on the new one and fades away. */
+    show(slowly) {
+      const {width: w, height: h} = view.map, look = view.look(), key = `${this.texture}-land${painted++}`, paint = paintMap(view.map, this.px, look);
+      const add = () => { this.textures.addCanvas(key, paint); this.now = {key, paint, image: this.add.image(0, 0, key).setOrigin(0).setDisplaySize(w, h)}; this.land.addAt(this.now.image, 0); };
+      this.drop(this.old);
+      this.old = slowly ? this.now : this.drop(this.now);
+      if (!slowly) add();   // the creatures' meadows go right above the picture that lies there
+      this.creatures.paint(view.map, this.px, landAt(LOOKS[look].land));
+      this.tools.paint(this.px, LOOKS[look].age);
+      if (slowly) {
+        add();
+        this.tweens.add({targets: this.old.image, alpha: 0, duration: FADE * 1000, onComplete: () => { this.drop(this.old); this.old = null; }});
+      }
+      view.lookShown = look;
+    }
+
+    update() {
+      if (this.now && view.look() !== view.lookShown) { this.show(true); view.painted(this.now.paint, view.shown.turned); }
+      this.tools.draw(); this.creatures.draw(view.between());
+    }
   };
 }

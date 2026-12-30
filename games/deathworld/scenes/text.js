@@ -16,7 +16,7 @@ export const KEY = [
   {id: 'out', label: 'Way out', ...off(nodes.southeast, -17, -10)},
   {id: 'gate', label: 'Town gate', ...off(nodes.northGate, 0, 0)},
   {id: 'deadEnd', label: 'Dead end', ...off(nodes.hollow, 0, 0)},
-  {id: 'ford', label: 'Ford', ...off(fords[1], 0, 0)},
+  {id: 'bridge', label: 'Bridge', ...off(fords[1], 0, 0)},
   {id: 'meadow', label: 'Meadow', ...off(meadow[0], 18, 12)},
   {id: 'forest', label: 'Forest', ...off(forest[3], 0, 0)},
   {id: 'rock', label: 'Rock', ...off(rock[2], 0, 0)},

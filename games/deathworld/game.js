@@ -7,10 +7,11 @@ import {startRun} from './sim/run.js';
 import {mapScene, SCENE} from './scenes/map.js';
 import {makePanel} from './scenes/panel.js';
 import {dressHowTo} from './scenes/howto.js';
-import {CREATURES, WAVES} from './tuning.js';
+import {CREATURES, LOOKS, WAVES} from './tuning.js';
 
-/* The How to play panel gets its pictures. */
-export function panel(el, {kind}) { if (kind === 'howto') dressHowTo(el); }
+let look = () => 0;   // the row of LOOKS that the latest run shows; the first before any run
+/* The How to play panel gets its pictures, with the town and the tools as they look now. */
+export function panel(el, {kind}) { if (kind === 'howto') dressHowTo(el, look()); }
 
 /* test.waves and test.people: a shorter run, for the tests only. */
 export default function start(game, {Phaser, fit, canvas, layer, onGameOver, test = {}}) {
@@ -26,10 +27,12 @@ export default function start(game, {Phaser, fit, canvas, layer, onGameOver, tes
       steps: {done: waves.map((_, i) => i < held), label: `Waves survived: ${held} of ${waves.length}`},
     });
   }
-  const ui = makePanel(layer, run, waves, end);
+  /* The town and the land change once a wave is over, while its report is on the screen. */
+  look = () => Math.min(LOOKS.length, waves.length, run.wave + (run.phase === 'report' ? 2 : 1)) - 1;
+  const ui = makePanel(layer, run, waves, look, end);
 
   const view = {
-    map: MAP, fit, shown: null, run, between: () => owed / TICK, showing: ui.showing, painted: ui.painted, laid: ui.laid,
+    map: MAP, fit, shown: null, look, run, between: () => owed / TICK, showing: ui.showing, painted: ui.painted, laid: ui.laid,
     /* The layer is hidden outside play: then the map keeps its place, or takes the whole stage if that has changed. */
     place() {
       const stage = canvas.getBoundingClientRect(), a = ui.area.getBoundingClientRect();
@@ -38,7 +41,7 @@ export default function start(game, {Phaser, fit, canvas, layer, onGameOver, tes
     },
   };
   game.scene.add(SCENE, mapScene(Phaser, view), true);
-  const layout = () => { const s = game.scene.getScene(SCENE); if (s && s.image) s.layout(); };
+  const layout = () => { const s = game.scene.getScene(SCENE); if (s?.now) s.layout(); };
   const ro = new ResizeObserver(layout);
   ro.observe(ui.area);
   ui.refresh();
@@ -53,7 +56,7 @@ export default function start(game, {Phaser, fit, canvas, layer, onGameOver, tes
     },
     phase(p) { if (p === 'play') layout(); },
     state: () => ({   // for the tests
-      t: played, ran: run.world.t, shown: view.shown, phase: run.phase, wave: run.wave + 1, people: run.people,
+      t: played, ran: run.world.t, shown: view.shown, look: view.lookShown, phase: run.phase, wave: run.wave + 1, people: run.people,
       tools: run.tools.map(({id, at, on, blasts}) => ({id, at, on, blasts})),
       gates: Object.fromEntries(Object.entries(run.world.gates).map(([id, g]) => [id, g.strength])),
       creatures: run.world.creatures.map(c => ({id: c.id, species: c.species, count: c.count, mood: c.mood, state: c.state, goal: c.goal?.kind ?? null, x: c.x, y: c.y})),

@@ -1,6 +1,7 @@
 // Steps for games/deathworld/tests/deathworld.feature (Wildward), in the game-deathworld project only. Shared helpers and steps
 // (playing, turning the phone, the game buttons) come from tests/steps/games.js. window.__gameState() returns
-// {t, ran, shown, phase, wave, people, tools, gates, creatures}: shown is the map's place on the page, {x, y, width, height, turned};
+// {t, ran, shown, look, phase, wave, people, tools, gates, creatures}: shown is the map's place on the page, {x, y, width, height, turned};
+// look counts the looks of the town and the land from 0 (LOOKS in tuning.js);
 // phase is prepare, wave, report or over; tools lists {id, at, on, blasts}; creatures lists {id, species, count, mood, state, goal,
 // x, y}, x and y in the map's units (sim/map.js). The panel, the key and the places to tap are HTML (scenes/panel.js). The test
 // options `waves` and `people` give a short run.
@@ -148,6 +149,22 @@ Given(/^every line of How to play after the first three has a picture$/, async (
   expect(lines.slice(0, 3)).toEqual([null, null, null]);
   expect(lines.length).toBeGreaterThan(3);
   expect(lines.slice(3).every(Boolean), JSON.stringify(lines)).toBe(true);
+});
+
+/** What the page shows of the town, of open ground that no light reaches and of a tool's button, kept from the first wave to the last. */
+const looksNow = async env => [await pictureAt(env, MAP.town), await pictureAt(env, { x: 25, y: 535 }), await toolButton(env, 'Light 1').locator('canvas').screenshot()];
+const before = new WeakMap();
+Given(/^I am playing three "([^"]+)" waves of one herd each$/, async ({ env }, game) => {
+  const wave = [{ species: 'grazers', count: 5, from: 'north', at: 0.5 }];
+  await startPlaying(env, game, 6, SEED, { people: 20, waves: [wave, wave, wave] });
+});
+Given(/^the map looks as in wave (\d+)$/, async ({ env }, n) => {
+  expect(await waitGame(env, look => window.__gameState().look === look, Number(n) - 1), JSON.stringify(await state(env))).toBe(true);
+  if (!before.has(env)) before.set(env, await looksNow(env));
+});
+Given(/^the town, the land and the button of "Light 1" are drawn in another way than before$/, async ({ env }) => {
+  const was = before.get(env), now = await looksNow(env);
+  expect(now.map((p, i) => p.equals(was[i]))).toEqual([false, false, false]);
 });
 
 const herdAt = ({ x, y }) => window.__gameState().creatures.some(c => c.species === 'grazers' && Math.hypot(c.x - x, c.y - y) < 1);

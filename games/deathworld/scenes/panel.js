@@ -3,9 +3,9 @@
    It shows the run and turns taps into the run's own calls (sim/run.js); no rule is decided here. */
 import {MAP} from '../sim/map.js';
 import {KEY, LABEL, coming, comingBy, deeds, hint, news} from './text.js';
-import {toolPicture} from './tools.js';
+import {toolPicture} from './built.js';
 import {portrait} from './creatures.js';
-import {KEY_SPAN} from '../tuning.js';
+import {KEY_SPAN, LOOKS, landAt} from '../tuning.js';
 
 const ICON = 34, SMALL = 22, HELD = 54;   // CSS pixels: a picture in the key and on a tool's button; one in a label; the tool in the player's hand
 const SLIP = 10, NEAR = 48;   // CSS pixels: a tap that moves farther is a drag; a held tool goes to a junction this near
@@ -20,8 +20,8 @@ function picture(cv, size, span, paint) {
   paint(c);
 }
 
-/* run, waves; done(): the run has ended by the last report's button. */
-export function makePanel(layer, run, waves, done) {
+/* run, waves; look(): the row of LOOKS (../tuning.js) that the map shows; done(): the run has ended by the last report's button. */
+export function makePanel(layer, run, waves, look, done) {
   const root = document.createElement('div');
   root.className = 'dz';
   root.innerHTML = `<div class="dzmap"></div>
@@ -86,7 +86,7 @@ export function makePanel(layer, run, waves, done) {
       const t = tool(drag.id);
       drag.held = true;
       moving = false; chosen = null; placed = null;
-      picture($('.dzheld'), HELD, 32, c => toolPicture(c, t.kind === 'siren' ? 'siren' : t.on ? 'light' : 'dark'));
+      picture($('.dzheld'), HELD, 32, c => toolPicture(c, t.kind === 'siren' ? 'siren' : t.on ? 'light' : 'dark', LOOKS[look()].age));
     }
     const on = $('.dzon').getBoundingClientRect(), x = e.clientX - on.left, y = e.clientY - on.top;
     const far = s => Math.hypot(parseFloat(s.style.left) - x, parseFloat(s.style.top) - y);
@@ -162,11 +162,11 @@ export function makePanel(layer, run, waves, done) {
     if ($('.dzinfo').innerHTML !== words) $('.dzinfo').innerHTML = words;
     $('.dzfast').setAttribute('aria-pressed', fast);
     for (const t of run.tools) {
-      const b = $(`[data-tool=${t.id}]`), what = t.kind === 'siren' ? 'siren' : t.on ? 'light' : 'dark';
+      const b = $(`[data-tool=${t.id}]`), what = t.kind === 'siren' ? 'siren' : t.on ? 'light' : 'dark', {age} = LOOKS[look()];
       b.querySelector('span').textContent = state(t);
       b.toggleAttribute('data-chosen', chosen === t.id);
       b.disabled = key || run.phase === 'report' || (run.phase === 'wave' && !moving && (!t.at || t.blasts === 0));
-      if (pictures[t.id] !== what) { pictures[t.id] = what; picture(b.querySelector('canvas'), ICON, 32, c => toolPicture(c, what)); }
+      if (pictures[t.id] !== what + age) { pictures[t.id] = what + age; picture(b.querySelector('canvas'), ICON, 32, c => toolPicture(c, what, age)); }
     }
     for (const s of all('.dzspot')) {
       const there = run.tools.find(t => t.at === s.dataset.node), free = !there && (drag?.held || (!!chosen && (run.phase === 'prepare' || moving)));
@@ -231,7 +231,7 @@ export function makePanel(layer, run, waves, done) {
         if (turned) c.rotate(-Math.PI / 2);
         c.drawImage(paint, k.x * px - s / 2, k.y * px - s / 2, s, s, -KEY_SPAN / 2, -KEY_SPAN / 2, KEY_SPAN, KEY_SPAN);
         c.restore();
-        if (k.show) portrait(c, k.show);
+        if (k.show) portrait(c, k.show, landAt(LOOKS[look()].land));
       });
     },
   };

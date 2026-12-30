@@ -6,16 +6,41 @@ export const C = {
   meadow: [112, 158, 58], meadowLit: [172, 206, 92], flowers: [[255, 236, 130], [255, 255, 245], [244, 160, 196]],
   under: [30, 52, 30], leaf: [36, 84, 44], leafLit: [70, 122, 58],
   rockDark: [62, 64, 72], rockLit: [186, 188, 194],
-  bank: [70, 82, 62], water: [38, 96, 138], waterLit: [96, 168, 204], foam: [214, 238, 246], shallow: [128, 188, 204], stone: [206, 200, 184],
+  bank: [70, 82, 62], water: [38, 96, 138], waterLit: [96, 168, 204], foam: [214, 238, 246],
   path: [222, 194, 142], pathLit: [246, 226, 184], pathEdge: [92, 68, 42],
-  square: [138, 112, 82], roof: [148, 62, 44], roofLit: [192, 96, 62], wall: [112, 76, 44], wallLit: [176, 130, 82], gate: [255, 190, 84], outline: [29, 18, 9],
+  gate: [255, 190, 84], outline: [29, 18, 9],
   in: [255, 138, 58], out: [186, 224, 255],
   bare: [150, 128, 78],
-  lamp: [255, 224, 112], lampOff: [96, 92, 78], metal: [196, 192, 180], siren: [255, 104, 72],
+  lamp: [255, 224, 112], lampOff: [96, 92, 78], siren: [255, 104, 72],
   sign: [255, 248, 226], flash: [255, 244, 190],
   hide: [226, 206, 170], hideDark: [128, 92, 62], horn: [70, 50, 38],
   pelt: [74, 58, 92], peltDark: [28, 20, 38], peltLit: [150, 128, 172],
 };
+/* The land from bright and peaceful to dark and fearsome (README section 17): what differs from C at 0, 1, 2 and 3; landAt() blends
+   what lies between. The Hunters grow paler as the land darkens, so that they stay easy to see. */
+const LAND = [
+  {ground: [134, 150, 82], groundLit: [172, 184, 108], groundDark: [104, 126, 66], meadow: [138, 192, 72], meadowLit: [204, 232, 112], under: [44, 82, 42], leaf: [54, 120, 54], leafLit: [108, 170, 72], water: [52, 136, 178], waterLit: [132, 206, 232], path: [232, 208, 158], pathLit: [250, 234, 196], rockLit: [206, 206, 206]},
+  {},
+  {ground: [74, 78, 58], groundLit: [98, 100, 70], groundDark: [46, 54, 38], soil: [78, 42, 36], soilLit: [118, 68, 54], soilDark: [40, 22, 20], meadow: [78, 122, 56], meadowLit: [126, 166, 78], under: [18, 34, 26], leaf: [24, 62, 44], leafLit: [46, 94, 62], rockDark: [42, 44, 54], rockLit: [142, 146, 158], bank: [48, 58, 50], water: [24, 66, 100], waterLit: [62, 122, 158], path: [182, 154, 112], pathLit: [208, 184, 142], pathEdge: [58, 42, 30], bare: [118, 100, 66], pelt: [98, 80, 122], peltDark: [34, 24, 46], peltLit: [178, 156, 200]},
+  {ground: [46, 46, 52], groundLit: [66, 62, 68], groundDark: [26, 28, 34], soil: [72, 26, 30], soilLit: [128, 48, 44], soilDark: [34, 12, 16], meadow: [52, 100, 88], meadowLit: [104, 184, 150], flowers: [[190, 255, 220], [255, 130, 190], [150, 220, 255]], under: [20, 16, 32], leaf: [44, 30, 66], leafLit: [92, 58, 120], rockDark: [26, 26, 34], rockLit: [112, 112, 128], bank: [34, 36, 42], water: [18, 58, 70], waterLit: [44, 132, 134], foam: [150, 230, 214], path: [136, 120, 110], pathLit: [164, 148, 136], pathEdge: [28, 22, 24], bare: [78, 68, 64], pelt: [128, 104, 158], peltDark: [44, 32, 60], peltLit: [214, 194, 236]},
+].map(own => ({...C, ...own}));
+const blend = (a, b, f) => Array.isArray(a) ? a.map((v, i) => blend(v, b[i], f)) : Math.round(a + (b - a) * f);
+export function landAt(at) {
+  const i = Math.min(LAND.length - 2, Math.floor(at));
+  return Object.fromEntries(Object.keys(C).map(k => [k, blend(LAND[i][k], LAND[i + 1][k], at - i)]));
+}
+/* How the town and the land look in each wave. land: see above; age: of all that people have built, 0 for what came with the ship,
+   1 for steel, 2 for the stronghold; wall: the share of the border that has steel plates, `thick` units deep. */
+export const LOOKS = [
+  {land: 0, age: 0, middle: 'ship', modules: 2, blocks: 0, wall: 0, thick: 0, towers: 0},
+  {land: 0.7, age: 0, middle: 'ship', modules: 4, blocks: 0, wall: 0.35, thick: 4, towers: 0},
+  {land: 1.3, age: 1, middle: 'ship', modules: 0, blocks: 5, wall: 0.75, thick: 6, towers: 0},
+  {land: 1.9, age: 1, middle: 'block', modules: 0, blocks: 6, wall: 1, thick: 8, towers: 0},
+  {land: 2.5, age: 2, middle: 'block', modules: 0, blocks: 8, wall: 1, thick: 10, towers: 3},
+  {land: 3, age: 2, middle: 'pad', modules: 0, blocks: 8, wall: 1, thick: 12, towers: 6},
+];
+/* How long the change from one look to the next takes, in seconds. */
+export const FADE = 3;
 /* The mood of a creature: its ring and the line to its goal. */
 export const MOOD = {calm: [150, 246, 255], alarmed: [255, 62, 74]};
 /* How wide a path is drawn. */

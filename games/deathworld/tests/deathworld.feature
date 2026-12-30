@@ -16,7 +16,7 @@ Feature: Wildward (Deathworld)
     Given I am playing "Wildward" from the Deathworld book page
     Then the whole map is on the screen beside or above the panel
     When I tap "Key" under the map
-    Then the key has a picture for "Grazers, Hunter, Its goal, Calm, Alarmed, Way in, Way out, Town gate, Dead end, Ford, Meadow, Forest, Rock, Soft soil"
+    Then the key has a picture for "Grazers, Hunter, Its goal, Calm, Alarmed, Way in, Way out, Town gate, Dead end, Bridge, Meadow, Forest, Rock, Soft soil"
     When I tap "Close the key" under the map
     Then the key is closed
     When I tap the game button "Pause"
@@ -123,3 +123,22 @@ Feature: Wildward (Deathworld)
     And I can move no other tool
     When I drag the tool on the junction "c" to the junction "b"
     Then "Light 1" stands on the junction "c"
+
+  @GM-183 @mobile
+  Scenario: After a wave the town, the land and the tools take their next look, and a new run starts with the first
+    Given I am playing three "Wildward" waves of one herd each
+    And I place "Light 1" on the junction "f"
+    Then the map looks as in wave 1
+    When I tap "Start wave 1" under the map
+    Then the report says "nobody lost" and lists 1 creature
+    And the map looks as in wave 2
+    When I tap "Prepare the next wave" under the map
+    And I tap "Start wave 2" under the map
+    Then the report says "nobody lost" and lists 1 creature
+    And the map looks as in wave 3
+    When I tap "Prepare the next wave" under the map
+    Then the town, the land and the button of "Light 1" are drawn in another way than before
+    When I tap the game button "Pause"
+    And I tap the game button "Restart"
+    Then the game is running
+    And the map looks as in wave 1
