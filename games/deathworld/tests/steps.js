@@ -163,8 +163,9 @@ Given(/^the map looks as in wave (\d+)$/, async ({ env }, n) => {
   if (!before.has(env)) before.set(env, await looksNow(env));
 });
 Given(/^the town, the land and the button of "Light 1" are drawn in another way than before$/, async ({ env }) => {
-  const was = before.get(env), now = await looksNow(env);
-  expect(now.map((p, i) => p.equals(was[i]))).toEqual([false, false, false]);
+  const was = before.get(env);
+  // the new picture fades in, and until then the old one, with the same ship as in wave 1, still shows
+  await expect.poll(async () => { await tick(env, 100); return (await looksNow(env)).map((p, i) => p.equals(was[i])); }).toEqual([false, false, false]);
 });
 
 const herdAt = ({ x, y }) => window.__gameState().creatures.some(c => c.species === 'grazers' && Math.hypot(c.x - x, c.y - y) < 1);
