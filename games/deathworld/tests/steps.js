@@ -172,6 +172,13 @@ Given(/^the town, the land and the button of "Light 1" are drawn in another way 
   await expect.poll(async () => { await tick(env, 100); return (await looksNow(env)).map((p, i) => p.equals(was[i])); }).toEqual([false, false, false]);
 });
 
+/** One picture in every corner once the change has faded, and the same mood in all of them. */
+Given(/^the frame is (peaceful|wary|furious)$/, async ({ env }, mood) => {
+  const game = env.page.locator('.game');
+  await expect(game).toHaveAttribute('data-mood', String(['peaceful', 'wary', 'furious'].indexOf(mood)));
+  await expect(game.locator('.gc > svg')).toHaveCount(4);
+});
+
 const herdAt = ({ x, y }) => window.__gameState().creatures.some(c => c.species === 'grazers' && Math.hypot(c.x - x, c.y - y) < 1);
 Given(/^the herd (stands at|leaves) the junction "([^"]+)"$/, async ({ env }, how, node) => {
   const { x, y } = MAP.nodes[node], stands = how === 'stands at';

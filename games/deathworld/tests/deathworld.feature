@@ -131,10 +131,11 @@ Feature: Wildward (Deathworld)
     Then "Light 1" stands on the junction "b"
 
   @GM-183 @mobile
-  Scenario: After a wave the town, the land and the tools take their next look, and a new run starts with the first
+  Scenario: After a wave the town, the land, the tools and the frame take their next look, and a new run starts with the first
     Given I am playing three "Wildward" waves of one herd each
     And I place "Light 1" on the junction "f"
     Then the map looks as in wave 1
+    And the frame is peaceful
     When I tap "Start wave 1" under the map
     Then the report says "nobody lost" and lists 1 creature
     And the map looks as in wave 2
@@ -142,12 +143,14 @@ Feature: Wildward (Deathworld)
     And I tap "Start wave 2" under the map
     Then the report says "nobody lost" and lists 1 creature
     And the map looks as in wave 3
+    And the frame is wary
     When I tap "Prepare the next wave" under the map
     Then the town, the land and the button of "Light 1" are drawn in another way than before
     When I tap the game button "Pause"
     And I tap the game button "Restart"
     Then the game is running
     And the map looks as in wave 1
+    And the frame is peaceful
 
   @GM-184
   Scenario: With the playtest tools on, a run can start at a later wave, as the town and the land look then
