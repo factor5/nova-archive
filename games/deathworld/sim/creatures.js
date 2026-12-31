@@ -12,7 +12,7 @@ const inside = (p, o) => ((p.x - o.x) / o.rx) ** 2 + ((p.y - o.y) / o.ry) ** 2 <
 
 /* The world of one run; it goes on from wave to wave. `send(group)` lets a group in; `lights` holds the lights that stand on the
    map, [{node, on}], a new object for each new place; `blast(node)` sounds the siren there; `rest()` is the time between waves, `renew()` that between chapters.
-   Every creature has a record of what it did: {id, species, count, from, caught, hurt: {gate: damage}, broke: [gates], took, end}.
+   Every creature has a record of what it did: {id, species, count, from, caught, hurt: {gate: damage}, broke: [gates], took, end, shot: heads killed by a turret}.
    group: [{species: 'grazers' | 'hunter', from: a way in, at: seconds, count: heads in a herd}].
    A creature's state is one of: travelling, drawn, eating, fleeing, attacking, leaving; its goal's kind: meadow, light, exit,
    prey, trail (where prey was last seen), gate, away. `sign` is why it last changed its mind and when, {why: 'patience' | 'prey' |
@@ -162,7 +162,7 @@ export function creatures(map, group, tune) {
       gate.strength -= harm;
       gate.hit = world.t;
       c.record.hurt[id] = (c.record.hurt[id] || 0) + harm;
-      if (gate.strength > 0) { if (gate.turret && world.t - gate.aims >= tune.turret.aims) shoot(c, id, gate); return; }
+      if (gate.strength > 0) { if (gate.turret && world.t - gate.aims >= tune.turret.aims && !(herd && hunters().some(h => h.state === 'attacking' && !h.legs.length && ways.nodeAt(h) === id))) shoot(c, id, gate); return; }
       c.record.broke.push(id);
       happened(c, 'broke', {gate: id});
     }
@@ -172,7 +172,7 @@ export function creatures(map, group, tune) {
     happened(c, 'town', {gate: id, took: c.record.took});
   }
 
-  /* The turret at a gate kills what does harm there: a Hunter, or one Grazer of a herd. */
+  /* The turret at a gate kills what does harm there: a Hunter first, or else one Grazer of a herd. */
   function shoot(c, id, gate) {
     gate.aims = world.t;
     gate.shot = {x: c.x, y: c.y, t: world.t};

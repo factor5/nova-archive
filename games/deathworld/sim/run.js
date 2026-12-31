@@ -68,9 +68,9 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
     supply();
     return true;
   }
-  /* A chapter starts: whole gates, full meadows, and every tool is back in the player's hands. as: the town as it was then. */
-  function enter(wave, people, as = town) {
-    run.town = town = as;
+  /* A chapter starts: whole gates, full meadows, and every tool is back in the player's hands. then: the town as it was. */
+  function enter(wave, people, then = town) {
+    run.town = town = then;
     run.people = people;
     for (const t of tools) { t.at = null; if (t.kind === 'light') { t.on = true; t.light = null; } }
     world.renew();

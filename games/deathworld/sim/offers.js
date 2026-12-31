@@ -12,11 +12,10 @@ export function makeTown(plan, saved) {
   const fill = (list, wave, none) => { while (list.length < wave) list.push(none); };   // no holes, so that it can be saved
   return {
     harm,
-    /* The harm as a share of all that could be picked before this wave, 0 to 1. */
-    share: wave => Math.min(1, harm(wave) / Math.max(1, plan.before.slice(0, wave).filter(Boolean).length)),
+    /* The harm for each pick before this wave, 0 to 1: how dark it is. */
+    share: wave => Math.min(1, harm(wave) / Math.max(1, picks.slice(0, wave).filter(Boolean).length)),
     offer: wave => picks[wave] ? null : plan.before[wave] ?? null,   // still to be answered
     picked: wave => picks[wave] ?? null,
-    times: (id, wave) => count(id, wave + 1),   // how often it was picked by then
     pick(wave, id) { fill(picks, wave, null); picks[wave] = id; },
     killed(wave, n) { fill(kills, wave, 0); kills[wave] = n; },
     kills: wave => kills[wave] ?? 0,

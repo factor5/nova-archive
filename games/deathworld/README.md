@@ -22,7 +22,7 @@ Points marked **(decided)** came from the author or were answered one by one. Th
 - The town has people. Creatures that get in reduce them. At zero, the game is lost **(decided)**.
 - Surviving wave six wins. The score is the number of people left.
 - **Gates:** a gate takes some damage before it breaks, and half of the damage is mended between waves. Creatures get in only through a broken gate.
-- The town has no guns. Your tools and the creatures themselves are the only defence.
+- The town has no guns at first. Your tools and the creatures themselves are the defence; since section 26 the town can choose a turret, at a price.
 - Aim for about 45 seconds a wave, to stay close to 5 minutes a game with preparation.
 
 ## 2. A wave
@@ -109,7 +109,7 @@ A creature reacts only to what it can see, hear or smell, never to who caused it
 | Tool | What you have | How it works |
 |---|---|---|
 | **Light** | Two, every wave | Placed at a junction; switched on and off at any time |
-| **Siren** | One, with three blasts a wave | A blast is heard nearby, except behind rock |
+| **Siren** | One, with three blasts a wave (more by an offer, section 26) | A blast is heard nearby, except behind rock |
 | **Barricade** | One at most | Closes a path for the rest of the wave, then is gone **(decided)** |
 | **Trap** | One at most | Catches the first animal that steps in, then is gone after the wave **(decided)**. It holds the animal until the wave ends, then lets it go |
 
@@ -352,7 +352,7 @@ From a Q&A with the author. The author: "the town looks like some medieval fortr
 - **A tool stands upright** on the screen, however the map lies, and is a little larger than the round marks were.
 - **How to play** and the key show the town, the tools and the Hunter as they look at that moment.
 - The river is crossed by bridges, the author's word; until now they were fords with stepping stones. The code still says ford.
-- **Left out on purpose:** burnt forests and turrets, because a forest hides herds and blocks light, and a turret that never shoots would mislead; they come when they do something. The bright ending waits for the last chapter, so the land stays dark after wave 6.
+- **Left out on purpose:** burnt forests and turrets, because a forest hides herds and blocks light, and a turret that never shoots would mislead; they come when they do something. The bright ending waits for the last chapter, so the land stays dark after wave 6. (Turrets came with section 26.)
 
 **For testing: Start at wave** (the author, 2026-12-30: "add some option to skip waves ahead for testing purposes") is a playtest setting (`../README.md` 4.8): with **Playtest tools in games** on, on the About page, Settings offers waves 1 to 6 for the next run, with all people and whole gates. Such a run saves no best score. A game with more waves needs more choices in `game.json`.
 
@@ -509,9 +509,9 @@ Step 5 of the plan, part 1 of 2. The author approved it with "plan 5 is ok, go a
 - The offer comes right before the diary's page of the wave that it helps in, from wave 2 on. So it also comes at the start of chapter 2, and again when a chapter is played again. The pairs are fixed: hunting party or one more move before waves 2, 4 and 6; turret or one more blast before waves 3 and 5.
 - **A pick helps at once and harms from the wave after.** A harmful pick counts one, each creature shot by a turret a quarter. Each whole one brings a Hunter, up to the limit. Harm never goes away in these two chapters.
 - **Which Hunter comes or stays away** was picked by test runs with a player who only chases with the siren, because one Hunter more can make a wave easier, depending on where it comes from. The tables are in `tuning.js` (`OFFERS`). Over the six waves that player loses about as many people with only harmful picks as with only harmless ones. The hardest mix in those runs was hunting parties without any turret, in wave 6.
-- **The turret** aims for a few seconds at what damages its gate, then shoots: a Hunter, or one Grazer of a herd. Before that the gate still loses strength. It is silent once its gate is broken. The first one goes to the upper gate, the second to the other.
+- **The turret** aims for a few seconds at what damages its gate, then shoots: a Hunter first, or else one Grazer of a herd. It aims at the gate, not at one creature, so whoever is there when it is ready is shot. Before that the gate still loses strength. It is silent once its gate is broken. The first one goes to the upper gate, the second to the other.
 - **Before a wave**, the line about the wave after it ("Then many Hunters.") counts what the pick just made will bring.
-- **How dark it is** depends on the share of harmful picks among all so far. With none the valley still loses some of its green, and the frame's animal gets wary but not furious. The town grows the same in both.
+- **How dark it is** depends on the share of harmful picks among all so far, and what turrets have killed counts too. Each pick shows from the wave after it, and the last one in the last report. With none the valley still loses some of its green, and the frame's animal gets wary but not furious. The town grows the same in both.
 - The two pages with a second version are Day 58 and Day 77. New lines tell what was picked and that the gun has fired. The author has not read these texts yet.
 - **Saving.** The picks and the shots are saved with the chapter. A chapter that is played again forgets what was picked in it and after it. Games saved before this have no picks, and go on as gentle ones.
 - **Start at wave** begins without any earlier picks, so with a gentle valley.
