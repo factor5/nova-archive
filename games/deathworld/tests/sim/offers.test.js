@@ -81,7 +81,7 @@ test('a turret kills the Hunter that attacks its gate, and nobody at another gat
 });
 
 test('a turret shoots a Hunter before a herd that pushes against the same gate', () => {
-  const tune = {...TUNE, hunter: {...TUNE.hunter, hits: 0.01, sight: 0, patience: 400}, grazers: {...TUNE.grazers, pushes: 0.0001}};
+  const tune = {...TUNE, hunter: {...TUNE.hunter, hits: 0.01, sight: 0, reach: 0, patience: 400}, grazers: {...TUNE.grazers, pushes: 0.0001}};
   const r = startRun(MAP, [[herd(5, 'west', 0), hunter('north', 0)]], tune, {tools: SIREN, town: makeTown({...PLAN, before: []}, {picks: ['turret']})});
   r.start();
   r.step();
@@ -90,7 +90,9 @@ test('a turret shoots a Hunter before a herd that pushes against the same gate',
     assert.ok(n < 60 * 90);
     r.step();
     // the siren has driven the herd to the gate that the Hunter is at
-    if (beast.state === 'attacking' && !beast.legs.length) Object.assign(grazers, {path: beast.path, s: beast.s, x: beast.x, y: beast.y, state: 'fleeing', mood: 'alarmed', startled: 9, upset: 9, legs: []});
+    if (beast.state !== 'attacking' || beast.legs.length) continue;
+    const siren = {path: beast.path, s: beast.s ? 0 : 1000, x: MAP.nodes.l.x, y: MAP.nodes.l.y};   // on the path to the gate
+    Object.assign(grazers, {path: beast.path, s: beast.s, x: beast.x, y: beast.y, state: 'fleeing', mood: 'alarmed', startled: 9, upset: 9, legs: [], fear: [siren], heard: siren});
   }
   const [a, b] = r.world.records;
   assert.ok(a.hurt.northGate > 0 && b.hurt.northGate > 0, JSON.stringify([a, b]));
