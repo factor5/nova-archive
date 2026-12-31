@@ -17,7 +17,7 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
   /* given: the player has it by now; at: the junction it stands at, or null; on: a light is switched on; blasts: left to the siren this wave. */
   const tools = kit.map(({id, kind}) => ({id, kind, given: false, at: null}));
   const run = {world, tools, junctions: Object.keys(map.nodes).filter(id => !map.nodes[id].kind), phase: 'prepare', wave: from, people: tune.people, moves: 0, won: false, report: null, group: 0, soon: false};   // group: the latest of the wave's groups that has come; soon: the next one is about to
-  let first = 0, before = run.people, comesAt = [];   // the wave's first record, the people when it began, and when each of its groups comes
+  let first = 0, before = run.people, began = 0, comesAt = [];   // the wave's first record, the people and the time when it began, and when each of its groups comes
   const tool = id => tools.find(t => t.id === id);
 
   /* What a tool does to the creatures is the world's; a light in a new place is a new light to them. */
@@ -66,7 +66,8 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
     run.moves = tune.moves;
     first = world.records.length;
     before = run.people;
-    comesAt = groups(waves[run.wave]).map(g => world.t + comes(g));
+    began = world.t;
+    comesAt = groups(waves[run.wave]).map(g => began + comes(g));
     world.send(waves[run.wave]);
     return true;
   }
@@ -78,6 +79,8 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
     prepare(run.wave + 1);
     return true;
   }
+  /* What of the wave has not come in yet, by group; before the wave, all of it. */
+  const expected = () => groups(waves[run.wave]).map(g => run.phase === 'prepare' ? g : run.phase === 'wave' ? g.filter(c => began + c.at > world.t) : []);
   function step() {
     if (run.phase !== 'wave') return;
     world.step();
@@ -91,5 +94,5 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
   }
 
   enter(from, tune.people);
-  return Object.assign(run, {place, toggle, blast, enter, start, next, step});
+  return Object.assign(run, {place, toggle, blast, enter, start, next, step, expected});
 }

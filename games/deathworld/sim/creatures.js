@@ -73,9 +73,9 @@ export function creatures(map, group, tune) {
       head(c, 'drawn', 'meadow', m);
       if (!c.legs.length) c.state = 'eating';
     } else {
+      if (c.startled > 0) return flee(c);
       if (c.busy > 0) { c.state = 'eating'; c.goal = null; c.legs = []; return; }
       if (c.fed || c.patience <= 0) return leave(c);
-      if (c.startled > 0) return flee(c);
       if (c.prey) return head(c, 'drawn', 'prey', {path: c.prey.path, s: c.prey.s});
       if (c.trail && ways.distance(c, c.trail) > 0) return head(c, 'drawn', 'trail', c.trail);
       c.trail = null;
@@ -130,16 +130,18 @@ export function creatures(map, group, tune) {
     return c.lure !== was;
   }
 
-  /* The siren sounds at a junction: herds that hear it panic and run from it; Hunters back off, unless they have eaten or leave. */
+  /* The siren sounds at a junction: herds that hear it panic and run from it; every Hunter backs off, also from
+     its meal or on its way out. */
   function blast(node) {
     const from = {...map.nodes[node], ...ways.ofNode(node)};
     for (const c of world.creatures) {
-      if (!reaches(map, 'siren', from, c, tune.siren.reach) || (c.species === 'hunter' && (c.fed || c.patience <= 0))) continue;
+      if (!reaches(map, 'siren', from, c, tune.siren.reach)) continue;
       c.startled = c.upset = c.species === 'grazers' ? tune.siren.panics : tune.siren.backsOff;
       c.heard = from;
       c.fear = [from, ...hunters().filter(h => c.seen.includes(h.id)).map(({x, y, path, s}) => ({x, y, path, s}))];   // the Hunters a herd sees still count
       c.mood = 'alarmed';
       c.prey = c.trail = null;
+      c.busy = 0;
       show(c, 'siren');
       choose(c);
     }

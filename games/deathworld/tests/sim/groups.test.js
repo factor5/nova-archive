@@ -15,6 +15,21 @@ test('a wave is split into its groups, in the order in which they come', () => {
   assert.deepEqual(groups([later[0], first, later[1]]), [[first], later]);
 });
 
+test('what is still to come counts down as the creatures come in', () => {
+  const r = startRun(MAP, [[first, ...later], [first]], TUNE), left = () => r.expected().map(g => g.length);
+  assert.deepEqual(left(), [1, 2]);
+  r.start();
+  r.step();
+  assert.deepEqual([r.world.creatures.length, left()], [1, [0, 2]]);
+  while (left()[1] === 2) { r.step(); assert.ok(r.world.t < 7); }
+  assert.equal(r.world.records.filter(c => c.end === null).length, 3);
+  assert.equal(r.world.creatures.length, 2);
+  while (r.phase === 'wave') r.step();
+  assert.deepEqual(left(), [0, 0]);
+  r.next();
+  assert.deepEqual(left(), [1]);
+});
+
 test('a later group is announced shortly before its first creature comes, and brings more moves', () => {
   const r = startRun(MAP, [[first, ...later], [first]], TUNE), at = () => r.world.t;
   r.start();
