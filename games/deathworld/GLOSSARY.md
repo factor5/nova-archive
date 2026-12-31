@@ -71,8 +71,12 @@ How far a **light** is seen or the **siren** is heard.
 _Avoid_: Range, radius
 
 **Wave**:
-One group of creatures that comes in, from the preview (what is coming) to the report (what happened). Three make a **chapter**.
+The creatures that come in between a preview (what is coming) and a report (what happened), in one or more **groups**. Three make a **chapter**.
 _Avoid_: Level, round
+
+**Group**:
+Creatures of a **wave** that come in together. In the preview those after the first are marked "later".
+_Avoid_: Squad, reinforcement
 
 **People**:
 Who lives in the **town**. Those left at the end are the score.
