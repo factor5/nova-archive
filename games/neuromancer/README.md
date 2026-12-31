@@ -765,7 +765,7 @@ The other line colours that were tried (Turquoise and Gold; Aurora and Sunrise) 
 **Agreed:** a small set of rules that always holds, and one special rule for each board. "It's an interesting approach. I like it." The reason: many ideas in groups A to E overlap, and all of them together "will make the game too complex". The author also wants a story for a campaign that links all ten boards.
 
 **The proposal the author said yes to.** Its details still go through the Q&A:
-- **Always on:** locks that block the way (1), frost that spreads from a locked tile (3) and that a turn shakes off (2), icebreakers that break black ICE too (4), shards that give icebreakers (19), time over the clock's limit that becomes an icebreaker (28), an icebreaker for 15 s of the clock (33).
+- **Always on:** locks that block the way (1), frost that spreads from a locked tile (3) and that a turn shakes off (2), shards that give icebreakers (19), time over the clock's limit that becomes an icebreaker (28), an icebreaker for 15 s of the clock (33).
 - **One special rule per board:**
 
 | Board | Special rule |
@@ -805,3 +805,13 @@ The other line colours that were tried (Turquoise and Gold; Aurora and Sunrise) 
 - **How it is told:** a short page when a board opens and when it ends, and one line on each grid's card. It speaks to "you", as the game does now.
 - **Losing** restarts the board. Finished boards stay finished.
 - **Unlocking:** in the campaign each board opens the next. The endless run keeps all ten boards free to pick.
+
+### 12.2 The always-on rules
+**Decided in the author's Q&A, 2026-12-31; not built.** The numbers are first guesses for the playtest.
+- **Built first, in the endless run,** so the author can play them before ten boards depend on them. The campaign comes after.
+- **Locks that block the way (1):** one on a 5×5 grid, up to two on a 6×6. The other locks are harmless, and nothing tells them apart but looking for the route.
+- **Frost (2, 3):** it grows from a locked tile onto a neighbour for a few seconds, then locks it. Turning that tile shakes it off; breaking the source stops it. It can take any tile, also on the live line.
+- **Shards (19):** a shard sits on a tile off the short route and gives one icebreaker if the live line runs through it when the core cracks. Shards replace the free icebreaker every 5 cores.
+- **Buying with poison (33):** with no icebreaker left, holding a lock spends 15 s of the clock instead. The ring shows it in another colour; with less than 15 s left it does not work.
+- **Time over the 99 s limit (28)** fills a new icebreaker, 15 s for one. At most three are held, as today.
+- **Open: breaking black ICE (4).** The author doubts it: "What the reason might be to want to break the black ice?"
