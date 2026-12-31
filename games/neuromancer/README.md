@@ -783,3 +783,25 @@ The other line colours that were tried (Turquoise and Gold; Aurora and Sunrise) 
 
 - **The campaign:** a board is a system of 4 or 5 grids (35), the last one a guardian grid (37) with the trace (8). Station ends with the merge (40).
 - **The endless run** stays a mode of its own, with the always-on rules only, and keeps growing after grid 13 (30).
+
+### 12.1 The story of the campaign
+**Decided in the author's Q&A, 2026-12-31.** One story over the ten boards, in the order they have in Settings. The outline is approved; the words of the pages and lines are not written yet and need the author's approval.
+
+| Board | What happens |
+|---|---|
+| Network | Your nerves are repaired. A first test run. |
+| Foundry | You break into a factory for the job's equipment. |
+| Neon city | You find out who else was hired, and that you are being steered. |
+| Black glass | You steal the recorded mind of a dead master hacker (moment 2). |
+| Biomech | You break into the clinic that repaired you, and learn about the poison (moment 1). |
+| Synapse | The man who gives you orders has a mind rebuilt by a machine. |
+| Coolant | In the cooling halls you learn that your employer is an AI (moment 4). |
+| Plague | You release the slow virus into the ICE (moment 3). |
+| Hollow | The twin AI traps you in a false world. |
+| Station | The final run on the orbital home; the two AIs merge (moment 5). |
+
+- **What is ours, not the book's:** the factory, the clinic, the cooling halls and what is found in Neon city, made up to link the boards.
+- **Confirmed by the author:** the go-between's rebuilt mind, and that the twin sets the trap in Hollow (a summary of the book names the employer's AI instead).
+- **How it is told:** a short page when a board opens and when it ends, and one line on each grid's card. It speaks to "you", as the game does now.
+- **Losing** restarts the board. Finished boards stay finished.
+- **Unlocking:** in the campaign each board opens the next. The endless run keeps all ten boards free to pick.
