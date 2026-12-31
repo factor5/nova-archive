@@ -11,19 +11,19 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const inside = (p, o) => ((p.x - o.x) / o.rx) ** 2 + ((p.y - o.y) / o.ry) ** 2 < 1;
 
 /* The world of one run; it goes on from wave to wave. `send(group)` lets a group in; `lights` holds the lights that stand on the
-   map, [{node, on}], a new object for each new place; `blast(node)` sounds the siren there; `rest()` is the time between waves, `renew()` that between chapters.
-   Every creature has a record of what it did: {id, species, count, from, caught, hurt: {gate: damage}, broke: [gates], took, end, shot: heads killed by a turret}.
+   map, [{node, on}], a new object for each new place; `blast(node)` sounds the siren there; `rest()` is the time between waves, `renew()` that between chapters, `reshape(map)` changes the land and `mend()` makes the gates whole.
+   Every creature has a record of what it did: {id, species, count, from, caught, hurt: {gate: damage}, broke: [gates], took, end, shot: heads killed by a turret, shocked: how often by an electric gate}.
    group: [{species: 'grazers' | 'hunter', from: a way in, at: seconds, count: heads in a herd}].
    A creature's state is one of: travelling, drawn, eating, fleeing, attacking, leaving; its goal's kind: meadow, light, exit,
    prey, trail (where prey was last seen), gate, away. `sign` is why it last changed its mind and when, {why: 'patience' | 'prey' |
-   'siren', t}, or null. */
+   'siren' | 'shock', t}, or null. */
 export function creatures(map, group, tune) {
   const ways = waysOf(map);
   const places = kind => Object.keys(map.nodes).filter(id => map.nodes[id].kind === kind).map(ways.ofNode);
   const exits = places('exit'), gates = places('gate');
   const meadows = map.meadow.map(m => ({x: m.x, y: m.y, place: ways.nearest(m), grass: 1}));   // grass: 1 is a full meadow, 0 an empty one
   const waiting = [];
-  const world = {t: 0, ways, meadows, creatures: [], log: [], records: [], lights: [], gates: Object.fromEntries(gates.map(g => [ways.nodeAt(g), {strength: 1, hit: -Infinity, turret: false, aims: 0, shot: null}])), kills: 0};   // strength: 1 is whole, 0 broken; hit: when it was last damaged; turret: whether it has one; aims: since when it aims; shot: its last, {x, y, t}; kills: by turrets in this wave
+  const world = {t: 0, map, ways, meadows, creatures: [], log: [], records: [], lights: [], gates: Object.fromEntries(gates.map(g => [ways.nodeAt(g), {strength: 1, hit: -Infinity, turret: false, aims: 0, shot: null, electric: false, charged: 0, shock: null}])), kills: 0};   // strength: 1 is whole, 0 broken; hit: when it was last damaged; turret: whether it has one; aims: since when it aims; shot: its last, {x, y, t}; electric: whether it gives shocks; charged: when it can give the next; shock: its last, {x, y, t}; kills: by turrets in this wave
   function send(group) {
     const first = world.records.length;
     group.forEach(({species, from, count = 1, at}, i) => {
@@ -34,7 +34,7 @@ export function creatures(map, group, tune) {
   }
   const herds = () => world.creatures.filter(c => c.species === 'grazers' && !c.gone), hunters = () => world.creatures.filter(c => c.species === 'hunter' && !c.gone);
   const closest = (c, list) => list.reduce((best, p) => !best || ways.distance(c, p) < ways.distance(c, best) ? p : best, null);
-  const hidden = c => map.forest.some(f => inside(c, f));
+  const hidden = c => map.forest.some(f => !f.burnt && inside(c, f));
   const happened = (c, what, more) => world.log.push({t: world.t, id: c.id, what, ...more});
 
   function arrive({species, from, count, id}) {
@@ -134,17 +134,18 @@ export function creatures(map, group, tune) {
      its meal or on its way out. */
   function blast(node) {
     const from = {...map.nodes[node], ...ways.ofNode(node)};
-    for (const c of world.creatures) {
-      if (!reaches(map, 'siren', from, c, tune.siren.reach)) continue;
-      c.startled = c.upset = c.species === 'grazers' ? tune.siren.panics : tune.siren.backsOff;
-      c.heard = from;
-      c.fear = [from, ...hunters().filter(h => c.seen.includes(h.id)).map(({x, y, path, s}) => ({x, y, path, s}))];   // the Hunters a herd sees still count
-      c.mood = 'alarmed';
-      c.prey = c.trail = null;
-      c.busy = 0;
-      show(c, 'siren');
-      choose(c);
-    }
+    for (const c of world.creatures) if (reaches(map, 'siren', from, c, tune.siren.reach)) startle(c, from, 'siren');
+  }
+  /* It runs from there, whatever it was doing. */
+  function startle(c, from, why) {
+    c.startled = c.upset = c.species === 'grazers' ? tune.siren.panics : tune.siren.backsOff;
+    c.heard = from;
+    c.fear = [from, ...hunters().filter(h => c.seen.includes(h.id)).map(({x, y, path, s}) => ({x, y, path, s}))];   // the Hunters a herd sees still count
+    c.mood = 'alarmed';
+    c.prey = c.trail = null;
+    c.busy = 0;
+    show(c, why);
+    choose(c);
   }
 
   /* A herd is driven while a Hunter follows it or the siren's fright lasts. */
@@ -162,6 +163,7 @@ export function creatures(map, group, tune) {
       gate.strength -= harm;
       gate.hit = world.t;
       c.record.hurt[id] = (c.record.hurt[id] || 0) + harm;
+      if (gate.strength > 0 && gate.electric && world.t >= gate.charged) return shock(c, id, gate);
       if (gate.strength > 0) { if (gate.turret && world.t - gate.aims >= tune.turret.aims && !(herd && hunters().some(h => h.state === 'attacking' && !h.legs.length && ways.nodeAt(h) === id))) shoot(c, id, gate); return; }
       c.record.broke.push(id);
       happened(c, 'broke', {gate: id});
@@ -170,6 +172,15 @@ export function creatures(map, group, tune) {
     c.record.took = herd ? Math.ceil(tune.grazers.takes * c.count) : tune.hunter.takes;
     c.record.end = 'town';
     happened(c, 'town', {gate: id, took: c.record.took});
+  }
+
+  /* An electric gate throws back one creature or herd, and then has to charge again. */
+  function shock(c, id, gate) {
+    gate.charged = world.t + tune.electric.charges;
+    gate.shock = {x: c.x, y: c.y, t: world.t};
+    c.record.shocked = (c.record.shocked ?? 0) + 1;
+    happened(c, 'shock', {gate: id});
+    startle(c, {x: c.x, y: c.y, path: c.path, s: c.s}, 'shock');
   }
 
   /* The turret at a gate kills what does harm there: a Hunter first, or else one Grazer of a herd. */
@@ -259,6 +270,15 @@ export function creatures(map, group, tune) {
     for (const g of Object.values(world.gates)) Object.assign(g, {strength: g.strength + (1 - g.strength) / 2, hit: -Infinity});
   }
 
+  /* The same paths, but with other meadows or a burnt forest; only between waves. A meadow that was there keeps its grass. */
+  function reshape(to) {
+    if (to === map) return;
+    world.map = map = to;
+    const old = meadows.splice(0);
+    for (const m of map.meadow) meadows.push(old.find(o => o.x === m.x && o.y === m.y) ?? {x: m.x, y: m.y, place: ways.nearest(m), grass: 1});
+  }
+  const mend = () => { for (const g of Object.values(world.gates)) g.strength = 1; };
+
   send(group);
   /* Before a chapter: no light, and all meadows and gates are as on the first day. */
   function renew() {
@@ -266,5 +286,5 @@ export function creatures(map, group, tune) {
     for (const m of meadows) m.grass = 1;
     for (const g of Object.values(world.gates)) Object.assign(g, {strength: 1, hit: -Infinity});
   }
-  return Object.assign(world, {step, send, blast, rest, renew, over: () => !waiting.length && !world.creatures.length});
+  return Object.assign(world, {step, send, blast, rest, renew, reshape, mend, over: () => !waiting.length && !world.creatures.length});
 }

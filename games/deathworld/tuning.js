@@ -11,7 +11,7 @@ export const C = {
   gate: [255, 190, 84], outline: [29, 18, 9],
   in: [255, 138, 58], out: [186, 224, 255],
   bare: [150, 128, 78],
-  lamp: [255, 224, 112], lampOff: [96, 92, 78], siren: [255, 104, 72],
+  lamp: [255, 224, 112], lampOff: [96, 92, 78], siren: [255, 104, 72], shock: [120, 214, 255],
   sign: [255, 248, 226], flash: [255, 244, 190],
   hide: [226, 206, 170], hideDark: [128, 92, 62], horn: [70, 50, 38],
   pelt: [74, 58, 92], peltDark: [28, 20, 38], peltLit: [150, 128, 172],
@@ -90,6 +90,7 @@ export const CREATURES = {
   light: {reach: 120},
   siren: {reach: 130, blasts: 3, panics: 4, backsOff: 5},
   turret: {aims: 5},   // how long it aims before each shot
+  electric: {charges: 15},   // how long the electric gate takes to charge after a shock
 };
 /* Creatures of a wave's second group (README section 22); the first is group 0. */
 const second = (...creatures) => creatures.map(c => ({...c, group: 1}));
@@ -114,10 +115,12 @@ export const CHAPTERS = [
 ];
 
 /* The offers between waves and the harm they do (README section 26, sim/offers.js). The extra Hunters and the one that a hunting party
-   takes were picked by test runs: one more or fewer can make a wave harder or easier, depending on where it comes from. */
+   takes were picked by test runs: one more or fewer can make a wave harder or easier, depending on where it comes from.
+   So were the two gates, the forest that burns and the new meadow. */
 export const OFFERS = {
-  before: [null, ['party', 'move'], ['turret', 'blast'], ['party', 'move'], ['turret', 'blast'], ['party', 'move']],
-  harmful: ['party', 'turret'], kill: 0.25, gates: ['northGate', 'westGate'],
+  before: [null, ['party', 'move'], ['turret', 'blast'], ['burn', 'plant'], ['electric', 'mend'], ['party', 'move']],
+  harmful: ['party', 'turret', 'burn', 'electric'], kill: 0.25, turret: 'westGate', electric: 'northGate',
+  burn: 0, plant: {x: 205, y: 195, rx: 28, ry: 18},
   away: [null, 2, null, 6, null, 7],
   extra: [[], [], [hunter('east', 14)], [hunter('west', 18), hunter('east', 10)],
     [hunter('east', 10), ...second(hunter('north', 46))], second(hunter('west', 46), hunter('north', 46))],

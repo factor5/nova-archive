@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {MAP} from '../../sim/map.js';
+import {reaches} from '../../sim/tools.js';
 import {makeTown} from '../../sim/offers.js';
 import {startRun} from '../../sim/run.js';
 import {makeStory} from '../../sim/story.js';
@@ -12,7 +13,7 @@ import {CHAPTERS, CREATURES, OFFERS, lookAt} from '../../tuning.js';
 
 const hunter = (from, at) => ({species: 'hunter', from, at}), herd = (count, from, at) => ({species: 'grazers', count, from, at});
 const PLAN = {
-  before: [null, ['party', 'move'], ['turret', 'blast'], ['party', 'move'], ['turret', 'blast']], harmful: ['party', 'turret'], kill: 0.5, gates: ['northGate', 'westGate'],
+  before: [null, ['party', 'move'], ['turret', 'blast'], ['party', 'move'], ['turret', 'blast']], harmful: ['party', 'turret'], kill: 0.5, turret: 'northGate', electric: 'westGate', burn: 0, plant: {x: 300, y: 150, rx: 20, ry: 20},
   away: [null, 1, null, 0, null], extra: [[], [], [hunter('east', 9)], [hunter('west', 7), hunter('east', 8)], [hunter('west', 7), hunter('east', 8)]],
 };
 const WAVE = [herd(4, 'north', 0), hunter('west', 1)], waves = [WAVE, WAVE, WAVE, WAVE, WAVE];
@@ -101,10 +102,68 @@ test('a turret shoots a Hunter before a herd that pushes against the same gate',
 
 test('a turret is silent once its gate is broken', () => {
   const weak = {...TUNE, turret: {aims: 3}, hunter: {...TUNE.hunter, hits: 0.5}};
-  const r = startRun(MAP, [[hunter('north', 0)]], weak, {tools: SIREN, town: makeTown({...PLAN, before: [], gates: ['northGate']}, {picks: []})});
+  const r = startRun(MAP, [[hunter('north', 0)]], weak, {tools: SIREN, town: makeTown({...PLAN, before: []}, {picks: []})});
   r.world.gates.northGate.turret = true;
   play(r);
   assert.deepEqual([r.world.kills, r.world.records[0].end], [0, 'town']);
+});
+
+const gates = (picks, tune = TUNE, wave = [hunter('north', 0)]) => startRun(MAP, [wave], tune, {tools: SIREN, town: makeTown({...PLAN, before: [], turret: 'northGate', electric: 'northGate'}, {picks})});
+test('an electric gate throws back what attacks it, kills nothing, and has to charge before the next shock', () => {
+  const r = gates(['electric'], {...TUNE, electric: {charges: 3}, hunter: {...TUNE.hunter, patience: 90}});
+  r.start();
+  const shocks = [];
+  for (let n = 0; r.phase === 'wave'; n++) {
+    assert.ok(n < 60 * 600);
+    r.step();
+    const {what, t} = r.world.log.at(-1);
+    if (what === 'shock' && shocks.at(-1) !== t) { shocks.push(t); assert.equal(r.world.creatures[0].state, 'fleeing'); }
+  }
+  assert.ok(shocks.length > 1, `${shocks.length} shocks`);
+  shocks.slice(1).forEach((t, i) => assert.ok(t - shocks[i] >= 3));
+  const [record] = r.world.records;
+  assert.deepEqual([record.shocked, r.world.kills, record.end], [shocks.length, 0, 'out']);
+  assert.match(deeds(record).did, /got a shock/);
+});
+
+test('mended gates are whole at once', () => {
+  const r = startRun(MAP, waves, TUNE, {from: 1, tools: SIREN, town: makeTown({...PLAN, before: [null, ['electric', 'mend']]}, null)});
+  for (const g of Object.values(r.world.gates)) g.strength = 0.2;
+  r.pick('mend');
+  assert.deepEqual(Object.values(r.world.gates).map(g => g.strength), [1, 1]);
+});
+
+test('a burnt forest lets light through and hides nothing, from the pick on and in every later wave', () => {
+  const {x, y, rx} = MAP.forest[PLAN.burn], from = {x: x - rx - 9, y}, to = {x: x + rx + 9, y}, through = map => reaches(map, 'light', from, to, 500);
+  const plan = {...PLAN, before: [null, ['burn', 'plant']]}, r = startRun(MAP, waves, TUNE, {from: 1, tools: SIREN, town: makeTown(plan, null)});
+  assert.equal(through(r.world.map), false);
+  r.pick('burn');
+  assert.equal(through(r.world.map), true);
+  assert.equal(through(makeTown(plan, {picks: [null, 'burn']}).land(4, MAP)), true);
+  assert.equal(through(MAP), false, 'the map itself has not changed');
+  // a Hunter close to a herd that stands in the forest
+  const town = picks => makeTown({...plan, before: []}, {picks}), prey = [];
+  for (const picks of [[], ['burn']]) {
+    const w = startRun(MAP, [[herd(4, 'north', 0), hunter('north', 0)]], {...TUNE, hunter: {...TUNE.hunter, reach: 0}}, {tools: SIREN, town: town(picks)});
+    w.start(); w.step();
+    const [grazers, beast] = w.world.creatures;
+    const line = w.world.ways.paths.findIndex(p => p.from === 'b' && p.to === 'd');
+    Object.assign(grazers, {path: line, s: 44, legs: []}, w.world.ways.point({path: line, s: 44}));
+    Object.assign(beast, {path: line, s: 0, legs: [], prey: null, trail: null}, w.world.ways.point({path: line, s: 0}));
+    w.step();
+    prey.push(beast.prey === grazers);
+  }
+  assert.deepEqual(prey, [false, true]);
+});
+
+test('a new meadow is there from the pick on, and the others keep the grass they have', () => {
+  const r = startRun(MAP, waves, TUNE, {from: 1, tools: SIREN, town: makeTown({...PLAN, before: [null, ['burn', 'plant']]}, null)});
+  r.world.meadows[1].grass = 0.3;
+  r.pick('plant');
+  assert.deepEqual(r.world.meadows.map(m => m.grass), [1, 0.3, 1, 1]);
+  assert.deepEqual([r.world.meadows[3].x, r.world.meadows[3].y], [PLAN.plant.x, PLAN.plant.y]);
+  r.enter(0, 9, makeTown(PLAN, null));
+  assert.equal(r.world.meadows.length, 3, 'a chapter played again forgets it');
 });
 
 test('picks and kills are saved with the chapter, and playing one again forgets what came in it', () => {
@@ -128,6 +187,7 @@ test('every offer of the game has its words, and its tables fit the waves', () =
   OFFERS.before.forEach((pair, wave) => {
     for (const id of pair ?? []) assert.ok(OFFER[id]?.page, id);
     if (pair) assert.ok(OFFER[pair[0]].ask);
+    if (pair?.includes('burn')) assert.ok(MAP.forest[OFFERS.burn] && OFFERS.plant.y < MAP.height / 2, 'far from the town');
     if (pair?.includes('party')) assert.equal(all[wave][OFFERS.away[wave]].species, 'hunter');
     assert.ok(OFFERS.extra[wave].length <= (wave < CHAPTERS[0].waves.length ? 1 : 2));
   });

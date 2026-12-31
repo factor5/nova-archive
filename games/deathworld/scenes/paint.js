@@ -37,6 +37,12 @@ function tree(c, r, x, y, s) {
   for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + r(); dot(c, x + Math.cos(a) * s * 0.55, y + Math.sin(a) * s * 0.55, s * 0.42, css(mix(lit, [0, 0, 0], 0.22 + 0.16 * Math.sin(a)))); }
   dot(c, x - s * 0.2, y - s * 0.25, s * 0.5, css(lit));
 }
+/* What a fire leaves of a tree. */
+function stump(c, r, x, y, s) {
+  dot(c, x + s * 0.2, y + s * 0.3, s * 0.6, 'rgba(6,6,8,.5)');
+  if (r() < 0.45) stroke(c, [[x, y], [x + (r() - 0.5) * s, y - s * (1 + r())]], s * 0.28, 'rgb(24,20,22)');   // a trunk that still stands
+  dot(c, x, y, s * 0.36, 'rgb(20,17,19)'); dot(c, x - s * 0.06, y - s * 0.08, s * 0.2, r() < 0.2 ? 'rgb(176,74,34)' : 'rgb(74,66,66)');
+}
 function boulder(c, r, x, y, s) {
   const n = 7, at = Array.from({length: n}, (_, i) => { const a = i / n * TAU + r() * 0.5, d = s * (0.8 + r() * 0.3); return [x + Math.cos(a) * d, y + Math.sin(a) * d * 0.85]; });
   const top = [x - s * 0.15, y - s * 0.25];
@@ -77,12 +83,15 @@ export function paintMap(map, px, look) {
   soil.forEach(([x, y]) => { for (let i = 0; i < 3; i++) { const u = x + (r() - 0.5) * map.soil.width * 0.8, v = y + (r() - 0.5) * map.soil.width * 0.8; dot(c, u, v, 2.6, css(C.soilDark), 1.7); dot(c, u - 0.4, v - 0.7, 1.9, css(C.soilLit), 1); } });
 
   // meadows: bright grass and flowers
-  for (const m of map.meadow) {
+  const meadow = (m, r) => {
     patch(c, r, m, 4, css(C.meadow, 0.4)); patch(c, r, m, 0, css(C.meadow));
     spots(r, m, 170, (x, y) => stroke(c, [[x, y], [x + r() * 2 - 1, y - 3]], 0.8, css(C.meadowLit, 0.8)));
     spots(r, m, 46, (x, y) => dot(c, x, y, 1.1 + r() * 0.5, css(C.flowers[r() * C.flowers.length | 0])));
-  }
-  for (const f of map.forest) { patch(c, r, f, 5, css(C.under, 0.45)); patch(c, r, f, 0, css(C.under)); }
+  };
+  // what the people have changed has a generator of its own, so that everything else stays where it was
+  const own = looks(7);
+  map.meadow.forEach(m => meadow(m, m.planted ? own : r));
+  for (const f of map.forest) { const under = f.burnt ? [38, 33, 34] : C.under; patch(c, r, f, 5, css(under, 0.45)); patch(c, r, f, 0, css(under, f.burnt ? 0.85 : 1)); }
   for (const o of map.rock) patch(c, r, o, 2, css(C.rockDark, 0.6));
 
   // the river
@@ -109,8 +118,11 @@ export function paintMap(map, px, look) {
   // what stands on the ground, from north to south, never on a path
   const things = [];
   for (const o of map.rock) spots(r, o, Math.round(o.rx * o.ry / 14) + 6, (x, y) => things.push({x, y, s: 5 + r() * 4, room: 3, draw: boulder}));
-  for (const f of map.forest) spots(r, f, Math.round(f.rx * f.ry / 13), (x, y) => things.push({x, y, s: 5 + r() * 2.6, room: 1.5, draw: tree}));
-  for (const t of things.sort((a, b) => a.y - b.y)) if (near(way, t.x, t.y) > PATH_WIDE / 2 + t.s + t.room - 1 && near(river, t.x, t.y) > map.river.width / 2 + t.s) t.draw(c, r, t.x, t.y, t.s);
+  for (const f of map.forest) spots(r, f, Math.round(f.rx * f.ry / 13), (x, y) => things.push({x, y, s: 5 + r() * 2.6, room: 1.5, draw: tree, burnt: f.burnt}));
+  for (const t of things.sort((a, b) => a.y - b.y)) if (near(way, t.x, t.y) > PATH_WIDE / 2 + t.s + t.room - 1 && near(river, t.x, t.y) > map.river.width / 2 + t.s) {
+    if (t.burnt) { for (let i = 0; i < 8; i++) r(); stump(c, own, t.x, t.y, t.s); }   // as often as tree() calls it
+    else t.draw(c, r, t.x, t.y, t.s);
+  }
   // a dead end is closed off by boulders on the far side of its clearing
   for (const {p, line} of lines) if (map.nodes[p.to].kind === 'deadEnd') {
     const n = map.nodes[p.to], from = line.at(-6), a = Math.atan2(n.y - from[1], n.x - from[0]);

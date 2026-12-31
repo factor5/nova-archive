@@ -69,7 +69,8 @@ export default [
    "A good trick: feed the Hunters. Keep a herd at a light where they will find it. Each one catches a Grazer and leaves.",
    "Another trick: when a Hunter attacks a gate, drag the siren next to that gate and tap it.",
    "Between waves the town may build one of two things. The dark leaf marks what harms the valley: it gets darker, and more Hunters come.",
-   "A turret shoots what attacks its gate, one creature at a time, but it needs a while to aim."
+   "A turret shoots what attacks its gate, one creature at a time, but it needs a while to aim.",
+   "An electric gate throws back what attacks it. Then it has to charge, and the lightning grows back between its posts."
   ],
   "tips": {
    "The town is empty": "A Hunter follows the prey it sees. Light a herd's way across its path, and it may never reach the town."

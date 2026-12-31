@@ -60,11 +60,13 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
     run.offer = town?.offer(run.wave) ?? null;
     run.creatures = town ? town.creatures(run.wave, waves[run.wave]) : waves[run.wave];
     for (const t of tools) if (t.kind === 'siren') t.blasts = tune.siren.blasts + (town?.blasts(run.wave) ?? 0);
-    for (const [id, gate] of Object.entries(world.gates)) gate.turret = town?.turrets(run.wave).includes(id) ?? false;
+    for (const [id, gate] of Object.entries(world.gates)) Object.assign(gate, {turret: town?.turret(run.wave) === id, electric: town?.electric(run.wave) === id, charged: 0});
+    world.reshape(town?.land(run.wave, map) ?? map);
   }
   function pick(id) {
     if (!run.offer?.includes(id)) return false;
     town.pick(run.wave, id);
+    if (id === 'mend') world.mend();
     supply();
     return true;
   }

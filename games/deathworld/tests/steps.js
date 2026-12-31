@@ -1,8 +1,8 @@
 // Steps for games/deathworld/tests/deathworld.feature (Wildward), in the game-deathworld project only. Shared helpers and steps
 // (playing, turning the phone, the game buttons) come from tests/steps/games.js. window.__gameState() returns
-// {t, ran, shown, look, land, offer, turrets, phase, wave, people, tools, gates, creatures}: shown is the map's place on the page, {x, y, width, height, turned};
+// {t, ran, shown, look, land, offer, built, forests, meadows, phase, wave, people, tools, gates, creatures}: shown is the map's place on the page, {x, y, width, height, turned};
 // look counts the looks of the town and the land from 0 (LOOKS in tuning.js), and land is how dark the land is;
-// offer: the two ids to choose from, or null; turrets: the gates that have one;
+// offer: the two ids to choose from, or null; built: {turret, electric}, the gate that has each, or null; forests: how many still stand; meadows: how many there are;
 // phase is prepare, wave, report, chapter or over; tools lists {id, at, on, blasts}; creatures lists {id, species, count, mood, state, goal,
 // x, y}, x and y in the map's units (sim/map.js). The panel, the key and the places to tap are HTML (scenes/panel.js). The test
 // options `waves` and `people` give a short run with every tool and no cards, `chapters` a short story, without offers unless
@@ -285,10 +285,35 @@ Given(/^the way in "([^"]+)" blinks before the second group comes$/, async ({ en
 Given(/^no way in shows anything more$/, async ({ env }) => { await expect(layer(env, '.dzfrom:visible')).toHaveCount(0); });
 
 // ---------------------------------------------------------------- the offers between waves
-const OFFERS = { before: [null, ['turret', 'blast'], ['party', 'move']], harmful: ['party', 'turret'], kill: 0, gates: ['northGate'], away: [null, null, 1], extra: [[], [], [{ species: 'hunter', from: 'west', at: 8 }]] };
+const OFFERS = { before: [null, ['turret', 'blast'], ['party', 'move']], harmful: ['party', 'turret'], kill: 0, turret: 'northGate', electric: 'westGate', burn: 0, plant: { x: 205, y: 195, rx: 28, ry: 18 }, away: [null, null, 1], extra: [[], [], [{ species: 'hunter', from: 'west', at: 8 }]] };
+const withOffers = offers => ({ people: 20, offers, chapters: [{ name: 'Arrival', waves: [oneHerd, oneHerd] }, { name: 'Steel', waves: [oneHerd] }] });
 Given(/^I am playing a "([^"]+)" story with offers$/, async ({ env, $testInfo }, game) => {
   $testInfo.slow();
-  await startPlaying(env, game, 6, SEED, { people: 20, offers: OFFERS, chapters: [{ name: 'Arrival', waves: [oneHerd, oneHerd] }, { name: 'Steel', waves: [oneHerd] }] });
+  await startPlaying(env, game, 6, SEED, withOffers(OFFERS));
+});
+Given(/^I am playing a "([^"]+)" story with a fire to choose$/, async ({ env, $testInfo }, game) => {
+  $testInfo.slow();
+  await startPlaying(env, game, 6, SEED, withOffers({ ...OFFERS, before: [null, ['burn', 'plant'], null], harmful: [] }));   // no harm: only the fire changes the land
+});
+Given(/^(\d) forests stand$/, async ({ env }, n) => { expect((await state(env)).forests).toBe(Number(n)); });
+Given(/^each of the two offers shows its place on a small map$/, async ({ env }) => {
+  await expect(card(env).locator('.dzoffer .dzplace')).toHaveCount(2);
+});
+/** How much greener than grey the map is inside a forest, off the paths: the mean over a small picture. */
+async function green(env, { x, y }) {
+  const png = (await pictureAt(env, { x: x + 25, y })).toString('base64');
+  return env.page.evaluate(async png => {
+    const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob()), cv = new OffscreenCanvas(image.width, image.height), c = cv.getContext('2d');
+    c.drawImage(image, 0, 0);
+    const { data } = c.getImageData(0, 0, cv.width, cv.height);
+    let sum = 0;
+    for (let i = 0; i < data.length; i += 4) sum += data[i + 1] - (data[i] + data[i + 2]) / 2;
+    return sum / (data.length / 4);
+  }, png);
+}
+Given(/^the forest that burned is black and another one still green$/, async ({ env }) => {
+  const [burnt, other] = [MAP.forest[OFFERS.burn], MAP.forest[2]];
+  await expect.poll(async () => { await tick(env, 100); return (await green(env, other)) - (await green(env, burnt)); }).toBeGreaterThan(15);
 });
 const offer = (env, name) => card(env).locator('.dzoffer').filter({ has: env.page.locator(`b:text-is("${name}")`) });
 Given(/^only the offer "([^"]+)" is marked as harmful$/, async ({ env }, name) => {
@@ -298,14 +323,14 @@ Given(/^only the offer "([^"]+)" is marked as harmful$/, async ({ env }, name) =
 });
 Given(/^nothing is built before I choose$/, async ({ env }) => {
   await expect(button(env, 'Choose one')).toBeDisabled();
-  expect((await state(env)).turrets).toEqual([]);
+  expect((await state(env)).built).toEqual({ turret: null, electric: null });
 });
 Given(/^I choose "([^"]+)" of the two offers$/, async ({ env }, name) => {
   await offer(env, name).click();
   await expect(offer(env, name)).toHaveAttribute('aria-pressed', 'true');
   await button(env, `Choose ${name.toLowerCase()}`).click();
 });
-Given(/^a turret stands at one gate$/, async ({ env }) => { expect((await state(env)).turrets).toEqual(['northGate']); });
+Given(/^a turret stands at one gate$/, async ({ env }) => { expect((await state(env)).built.turret).toBe('northGate'); });
 Given(/^the valley is as dark as harm can make it$/, async ({ env }) => {
   const { look, land } = await state(env);
   expect(land).toBe(lookAt(look, 1).land);

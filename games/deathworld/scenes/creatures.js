@@ -35,6 +35,7 @@ function strokes(c, colour, width, ...lines) { for (const [w, f] of [[width + 1.
 const SIGN = {
   patience(c) { for (const [x, y, r] of [[-4.4, 4.2, 1.2], [-1.2, 1.4, 1.9], [3.4, -2, 2.7]]) { oval(c, x, y, r + 0.7, r + 0.7, INK); oval(c, x, y, r, r, css(C.sign)); } },   // it puffs
   prey(c) { strokes(c, css(C.lamp), 2, [[0.8, -5], [0, 0.6]], [[-0.4, 4.6], [-0.4, 4.7]]); },   // !
+  shock(c) { strokes(c, css(C.shock), 1.8, [[2, -5.4], [-2, 0.2], [2, 0.2], [-1.6, 5.4]]); },   // a flash of lightning
   siren(c) { strokes(c, css(C.siren), 1.5, [[-3.6, -1.6], [-2.2, -5.6]], [[-0.8, 0.8], [2.6, -2.2]], [[0.8, 4], [5.2, 3]]); },   // it starts
 };
 
@@ -98,7 +99,7 @@ export function drawCreatures(scene, world, size, land, name) {
 
     draw(between) {
       const {ways, meadows, t} = world, up = -land.rotation;   // up: the map may lie on its side; a clock starts and a sign stands at the top of the screen
-      bare.forEach((b, i) => b.setAlpha(1 - meadows[i].grass));
+      bare.forEach((b, i) => b.setAlpha(1 - (meadows[i]?.grass ?? 1)));
       lines.clear(); rings.clear();
       for (const [id, s] of shown) if (!world.creatures.some(c => c.id === id)) { drop(s); shown.delete(id); }
       for (const c of world.creatures) {

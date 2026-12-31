@@ -22,8 +22,8 @@ function picture(cv, size, span, paint) {
 }
 
 /* run; story (sim/story.js); look(): the look (lookAt, ../tuning.js) that the map has; done(): the run has ended by the last
-   report's button or, with the diary, its last page's; told, town, harms, saves, keeps, leave: see cards.js. */
-export function makePanel(layer, run, story, {look, done, told, town, harms, saves, keeps, leave}) {
+   report's button or, with the diary, its last page's; told, town, harms, places, saves, keeps, leave: see cards.js. */
+export function makePanel(layer, run, story, {look, done, told, town, harms, places, saves, keeps, leave}) {
   const {waves} = story;
   const root = document.createElement('div');
   root.className = 'dz';
@@ -43,8 +43,8 @@ export function makePanel(layer, run, story, {look, done, told, town, harms, sav
   layer.appendChild(root);
   const $ = q => root.querySelector(q), all = q => [...root.querySelectorAll(q)];
   let chosen = 'light1', moving = false, key = false, fast = false, said = '', group = 0, soon = false, seen = 0, last = '', placed = null;   // said: the latest news of the wave; placed: the tool that the last tap put down
-  let drag = null, dragged = false;   // drag: {id, x, y, held, node}: a tool under the finger, held once it has moved, and the free junction it would go to
-  const cards = makeCards($('.dzstory'), run, story, {told, look, town, harms, saves, keeps, leave});
+  let drag = null, dragged = false, side = false;   // side: the map lies on its side; drag: {id, x, y, held, node}: a tool under the finger, held once it has moved, and the free junction it would go to
+  const cards = makeCards($('.dzstory'), run, story, {told, look, turned: () => side, town, harms, places, saves, keeps, leave});
   const pictures = {};   // what each tool's button shows now
   const tool = id => run.tools.find(t => t.id === id);
   const waiting = () => run.tools.find(t => t.given && !t.at);   // the next one that has no place yet
@@ -242,6 +242,7 @@ export function makePanel(layer, run, story, {look, done, told, town, harms, sav
     held,
     /* Puts what stands on the map where the map lies now. */
     laid(box, k, turned) {
+      side = turned;
       const on = $('.dzon');
       Object.assign(on.style, {left: box.x + 'px', top: box.y + 'px', width: box.width + 'px', height: box.height + 'px'});
       const put = (el, x, y, dx, dy) => { el.style.left = (turned ? y : x) * k + 'px'; el.style.top = (turned ? MAP.width - x : y) * k + 'px'; el.style.transform = `translate(${-100 * dx}%, ${-100 * dy}%)`; };

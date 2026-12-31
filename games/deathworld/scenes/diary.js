@@ -1,6 +1,7 @@
 /* Wildward: the diary that tells the story (README section 24). The author read the pages before they
    were built; two of the last lines in fate(), the `gentle` pages and the words of the offers are newer. A settler writes down what they see and does not understand it yet. Its first page is the start screen's `intro` (../game.json). DIARY: for each chapter a page before each of
-   its waves and one for its end. A page's title is its day; `gentle` is the page when less than half of the possible harm is done. */
+   its waves and one for its end. A page's title is its day; `gentle` is the page when less than half of the possible harm is done;
+   `fire` is its first line, dark and gentle, when the people have burned a forest. */
 export const DIARY = [
   {pages: [
     {title: 'Day 3', page: ['Something big came down the trail last night. It walked along the fence and sniffed at the gate.', 'Nobody slept. We are putting up two lights, to see what is out there.']},
@@ -10,6 +11,7 @@ export const DIARY = [
   {pages: [
     {title: 'Day 34', page: ['The wall is closed now, all the way round.', 'The animals don’t come alone any more. When one group is at the gate, the next is already on the trail.', 'The valley is losing its colour. We think it is the season.']},
     {title: 'Day 58', page: ['The forest has turned black. Nobody knows why.', 'We built towers. The more we build, the more of them come.', 'Somebody said that the planet hates us. Nobody laughed.'],
+      fire: ['The other forests have turned black too. We only burned one.', 'The other forests are losing their leaves. We only burned one.'],
       gentle: ['The forest by the river is losing its leaves. Nobody knows why.', 'We built towers. The more we build, the more of them come.', 'Somebody said that the planet hates us. Nobody laughed.']},
     {title: 'Day 71', page: ['They should have moved on by now. They turn round, and then they try again.', 'I swept the gate this morning. Seeds again, a whole bucket. I threw them in the fire.']},
   ], end: {title: 'Day 77', page: ['I told the new people that this valley was green once. They didn’t believe me, so I read them my first page.', 'Last night there was a light far up the trail. It was not one of ours.'],
@@ -21,8 +23,14 @@ export const OFFER = {
   party: {picture: 'party', name: 'A hunting party', does: 'One Hunter fewer in the next wave.', page: 'Six of us went out at dawn. One hunter will not come to the gate again.', ask: 'We have one day. Some want to go out with guns, some want to put wheels under everything.'},
   move: {picture: 'move', name: 'Wheels', does: 'One more move in the next wave.', page: 'We put everything on wheels for tonight.'},
   turret: {picture: 'turret', name: 'A turret at a gate', does: 'It shoots what attacks that gate, in every wave.', page: 'There is a gun over the gate now. It turns by itself.', ask: 'There is steel for one thing. We argued about it until morning.'},
-  blast: {picture: 'blast', name: 'A second horn', does: 'One more blast of the siren in every wave.', page: 'The siren has a second horn. You can hear it in your teeth.'},
+  burn: {picture: 'burn', name: 'A fire in the forest', does: 'It is gone for good. Light shines across, and no herd can hide there.', page: 'We burned the forest above the bridge. It took one night. The seeds went up like sparks.', ask: 'Somebody brought fuel for the forest. Somebody else brought a bucket of seeds.'},
+  plant: {picture: 'plant', name: 'A new meadow', does: 'Herds find grass here too, far from the town.', page: 'We threw a bucket of seeds on the bare ground across the river. It was green before we had packed up.'},
+  electric: {picture: 'electric', name: 'An electric gate', does: 'What attacks that gate gets a shock and runs. Then it has to charge.', page: 'There is a hum at the gate now. My teeth can feel it.', ask: 'The gates have had hard nights. We can mend them, or we can make them bite.'},
+  mend: {picture: 'gate', name: 'Mended gates', does: 'Both gates are whole again.', page: 'We mended the gates. In the wood we found claws, and more seeds.'},
+  blast: {picture: 'blast', name: 'A second horn', does: 'One more blast of the siren in every wave.', page: 'The siren has a second horn. It can be heard at the other end of the valley.'},
 };
+/* What a mended gate is worth now: `least` is the strength of the weaker one, 0 to 1. */
+export const worn = least => least < 1 ? `Now the weaker one has ${Math.floor(least * 100)}% left.` : 'They have no damage now.';
 export const HARMS = 'Harms the valley. It gets darker, and more Hunters come later.';
 export const FIRED = 'The gun fired in the night. Nobody went to look.';
 /* The last line of a chapter's end: were people lost in the chapter, and before it? */

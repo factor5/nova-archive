@@ -45,6 +45,11 @@ const PAINT = {
     c.drawImage(map, x * px - s / 2, y * px - s / 2, s, s, -SPAN / 2, -SPAN / 2, SPAN, SPAN);
   },
   turret(c) { turretPicture(c, look.age, -Math.PI / 4); },
+  electric(c) {   // lightning before a gate
+    PAINT.gate(c);
+    c.lineJoin = c.lineCap = 'round';
+    for (const [width, colour] of [[5.5, C.outline], [3, C.shock]]) { c.lineWidth = width; c.strokeStyle = css(colour); c.beginPath(); for (const p of [[4, -15], [-4, -4], [4, -4], [-3, 9]]) c.lineTo(...p); c.stroke(); }
+  },
   party(c) {   // a Hunter in the sights
     portrait(c, 'hunter');
     for (const [width, colour] of [[4, C.outline], [2, C.siren]]) {
@@ -64,7 +69,7 @@ const PAINT = {
   speed(c) { c.fillStyle = css(C.lamp); c.strokeStyle = css(C.outline); c.lineWidth = 3; c.lineJoin = 'round'; for (const x of [-10, 1]) { c.beginPath(); c.moveTo(x, -8); c.lineTo(x + 10, 0); c.lineTo(x, 8); c.closePath(); c.stroke(); c.fill(); } },
 };
 /* The picture of each line of `helpMore`. */
-export const PICTURES = ['grazers', 'hunter', 'light', 'siren', 'move', 'ring', 'marks', 'gate', 'speed', 'feed', 'follow', 'leaf', 'turret'];
+export const PICTURES = ['grazers', 'hunter', 'light', 'siren', 'move', 'ring', 'marks', 'gate', 'speed', 'feed', 'follow', 'leaf', 'turret', 'electric'];
 
 /* A canvas with one of them, in the look `now`; the story's cards (cards.js) show them too. */
 export function pictureOf(name, now) {
@@ -74,6 +79,18 @@ export function pictureOf(name, now) {
   cv.setAttribute('aria-hidden', 'true');
   c.translate(cv.width / 2, cv.height / 2); c.scale(cv.width / SPAN, cv.height / SPAN);
   PAINT[name](c);
+  return cv;
+}
+/* The whole map, small, as it is now, with a ring round the place that would change. */
+export function mapOf(map, place, look, turned) {
+  const paint = paintMap(map, 0.5, look), cv = document.createElement('canvas'), c = cv.getContext('2d');
+  [cv.width, cv.height] = turned ? [paint.height, paint.width] : [paint.width, paint.height];
+  cv.className = 'dzplace';
+  cv.setAttribute('aria-hidden', 'true');
+  if (turned) { c.translate(0, cv.height); c.rotate(-Math.PI / 2); }
+  c.drawImage(paint, 0, 0);
+  c.scale(0.5, 0.5);
+  for (const [width, colour] of [[20, C.outline], [11, C.lamp]]) { c.lineWidth = width; c.strokeStyle = css(colour); c.beginPath(); c.ellipse(place.x, place.y, place.rx + 12, place.ry + 12, 0, 0, Math.PI * 2); c.stroke(); }
   return cv;
 }
 export function dressHowTo(el, now) {

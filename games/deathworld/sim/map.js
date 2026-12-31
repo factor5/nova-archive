@@ -25,7 +25,7 @@ const PATHS = [
 export const MAP = {
   width: 360, height: 560, nodes: NODES, paths: PATHS,
   town: {x: 192, y: 496, rx: 52, ry: 46},
-  /* Ovals: middle, half width and half height. */
+  /* Ovals: middle, half width and half height. The people can burn a forest (burnt) and add a meadow (planted): offers.js. */
   forest: [{x: 60, y: 184, rx: 46, ry: 27}, {x: 306, y: 84, rx: 40, ry: 30}, {x: 54, y: 378, rx: 42, ry: 26}, {x: 306, y: 506, rx: 44, ry: 34}],
   meadow: [{x: 194, y: 80, rx: 44, ry: 26}, {x: 108, y: 324, rx: 44, ry: 24}, {x: 312, y: 388, rx: 36, ry: 26}],
   rock: [{x: 174, y: 132, rx: 26, ry: 17}, {x: 216, y: 322, rx: 20, ry: 17}, {x: 130, y: 400, rx: 28, ry: 24}, {x: 18, y: 66, rx: 22, ry: 11}, {x: 10, y: 118, rx: 14, ry: 9}, {x: 344, y: 178, rx: 18, ry: 10}, {x: 348, y: 226, rx: 16, ry: 9}],
