@@ -166,7 +166,7 @@ Feature: Wildward (Deathworld)
     And I tap the game button "Restart"
     Then the map looks as in wave 5
     And the card "Before the next night" lies over the map
-    When I choose "A second horn" of the two offers
+    When I choose "Mended gates" of the two offers
     Then the card "Day 58" lies over the map
     When I tap "Go on" under the map
     Then no card lies over the map
