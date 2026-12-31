@@ -271,10 +271,10 @@ There are no sounds of its own yet, the siren included (step 8).
 - **The map** (Node, `tests/sim/map.test.js`): the rules of section 3, such as a route to the town and a route past it from every way in, no single closed path that keeps the town safe, crossings of the river only at bridges, and no path through rock.
 - **The creatures** (Node, `tests/sim/creatures.test.js`, with numbers of its own, so tuning never breaks it): herds eat and leave, take fright and calm down; Hunters chase, catch one and leave, lose prey in a forest, and go for a gate without prey; everything leaves in the end; nothing jitters; the same group always plays out the same.
 - **The tools, the gates and the waves** (Node, `tests/sim/run.test.js`, also with numbers of its own): the phases of a run, herds come to lights and leave them, what blocks light and sound, the siren's blasts, a Hunter that lets go of a gate and runs past the siren, the reasons a creature shows, the moves in a wave, a herd that pushes against a gate only when driven, gates break and are mended by half, people are lost, meadows regrow, every wave ends, and the same actions always play out the same.
-- **The chapters** (Node, `tests/sim/story.test.js`, with numbers of its own): where chapters end, how many people start each, what finishing one again replaces, saved data that makes no sense, a chapter starts with whole gates and the tools it has by then, and every tool has a card.
+- **The chapters** (Node, `tests/sim/story.test.js`, with numbers of its own): where chapters end, how many people start each, what finishing one again replaces, saved data that makes no sense, a chapter starts with whole gates and the tools it has by then, whether people were lost before a chapter, every tool has a hint, and the diary has a page for every wave and every chapter's end.
 - **The groups of a wave** (Node, `tests/sim/groups.test.js`, with numbers of its own): the order of the groups, what is still to come, when a later group is announced, and the moves it brings.
 - **The words** (Node, `tests/sim/text.test.js`): the preview, the hint, the news and the report without compass names, and a picture for every line of How to play.
-- **Browser** (`tests/deathworld.feature`): GM-168 (`@smoke`) the map, the panel and the key reach the screen, also after a restart; GM-176 (`@smoke`) a light placed by tapping draws the herd and lets it go; GM-177 the siren's blasts and the two moves; GM-180 moving a tool by dragging it; GM-181 the speed button, only while it is held; GM-182 the pictures in How to play; GM-183 the town, the land, the tools and the frame change their look after a wave, and a new run starts with the first; GM-184 a test run that starts at a later wave, without the saved chapters; GM-185 tools and their cards one after another, a stop after a chapter and going on later; GM-186 going back to a chapter asks first; GM-187 a lost chapter starts again with its people; GM-188 the game waits while a tool is moved; GM-189 a second group stays announced at its way in until it has come; GM-178 a won run ends with its people as a new best score, whatever the first version had; GM-179 a lost run; GM-169 the phone turned on its side and back; GM-175 the creatures come in, a frightened herd runs, and they are drawn where the simulation has them, also on the phone's side.
+- **Browser** (`tests/deathworld.feature`): GM-168 (`@smoke`) the map, the panel and the key reach the screen, also after a restart; GM-176 (`@smoke`) a light placed by tapping draws the herd and lets it go; GM-177 the siren's blasts and the two moves; GM-180 moving a tool by dragging it; GM-181 the speed button, only while it is held; GM-182 the pictures in How to play; GM-183 the town, the land, the tools and the frame change their look after a wave, and a new run starts with the first; GM-184 a test run that starts at a later wave, without the saved chapters; GM-185 the diary's pages and the hints behind them, tools one after another, a stop after a chapter and going on later; GM-186 going back to a chapter asks first; GM-187 a lost chapter starts again with its people; GM-190 the start screen is the diary's first page, and its last page comes before the result; GM-188 the game waits while a tool is moved; GM-189 a second group stays announced at its way in until it has come; GM-178 a won run ends with its people as a new best score, whatever the first version had; GM-179 a lost run; GM-169 the phone turned on its side and back; GM-175 the creatures come in, a frightened herd runs, and they are drawn where the simulation has them, also on the phone's side.
 - What the looks and colours are has no tests, only that they change. The author judges them.
 
 ## 14. Playtest log
@@ -306,7 +306,7 @@ Plot moments, approved by the author on 2026-12-25 for the first version, in our
 | 4 | The city destroys what it believes commands the attacks, and they get worse. |
 | 5 | He learns the truth: all life there unites against whatever kills without need, as it would against a natural disaster. |
 
-The words on the start screen (`game.json`) are drafts by the agent, for the author to correct. Each build step updates them; since step 4 they explain the lights, the siren and the waves.
+The new game doesn't use these moments: its story is its own (section 24). The words in How to play (`game.json`) are drafts by the agent, for the author to correct.
 
 ## 16. Clear rules: decisions of 2026-12-29
 
@@ -448,3 +448,34 @@ From the author's notes after playing the longer waves (playtest log, #327).
 - The siren was no slip in the code: a Hunter that had eaten, or whose patience had ended, was made to ignore it, and nothing showed that. It went against section 16, where a Hunter that hears the siren always runs. Now it leaves its meal and runs too, and then goes on to its way out. It still never goes for the town.
 - Each way in shows the pictures and numbers of what has not come in yet, and counts down as creatures come in. The second group has its own row under a thin line, paler until its turn, then blinking for six seconds.
 - The script runs of section 22 came out the same after this change.
+
+## 24. The story and the diary: decisions of 2026-12-31
+
+The author: "I want to focus more on the story. The hints should still be accessible for the player if needed, but not to be a central part. The story can begin on the start screen, then gradually revealed with the waves and chapters." And: "I don't want to copy it, but if you can think of something similar?" The author liked the story below ("i like it") and read the texts ([the diary, chapters 1 and 2](https://claude.ai/artifact/Fyi1yrKcanmBEJ1848iHEB)) before the build.
+
+**The story: the town stands on the animals' road.**
+
+1. **Arrival.** Twenty settlers land in a quiet valley and build where the old trails meet. Nobody asks who made the trails.
+2. **Fear.** Animals come to the gates, more each time. The settlers take it for attacks, and add lights, sirens and walls.
+3. **The dark.** The forest turns black, and they blame the planet. A newcomer who grew up with herds, and understands animals from how they walk and call, says that they only want to get past the town.
+4. **The turn.** The herds carry the forest's seeds in their fur and walk through the valley every year. The town has blocked that walk, so the valley is dying. The giant, the oldest one, leads the walk, and no weapon stops it.
+5. **The road opens.** The settlers put the weapons down and help the animals through. The valley turns green behind the herds.
+
+Nobody reads minds in it, and no name or person comes from the novel. The valley darkens mainly because the road is blocked, so the planet has no will of its own.
+
+**How it is told:**
+
+- **A diary** by one of the settlers, who writes down clues without understanding them: the trails, the seeds they sweep up and burn, the herds that all want to go south.
+- **Where:** its first page is the start screen; a page of two to four short sentences comes before every wave, and one at the end of each chapter.
+- **The hints** are behind one small button on the page, and all of them are in How to play.
+- **Only words** for now; drawings may come with the detailed redesign.
+
+**As built** (the agent's choices, for the author to confirm or change):
+
+- The texts are in `scenes/diary.js`, the first page in `game.json` (`intro`). The start screen shows no rules any more; the three lines are in How to play.
+- The last line of a chapter's page depends on whether people were lost. Two lines are new since the author read the texts, because the old ones would not have been true: "There are names on the wall now." (the first losses come in chapter 2) and "There are no new names on the wall." (nobody was lost in chapter 2, but somebody before).
+- The end of the last chapter comes between its last report and the result.
+- **Got it** on a hint goes on to the wave, not back to the page.
+- When the town is lost, the game over screen begins with "The next page is empty."
+- Waves 5 and 6 have no hint, because nothing new comes in them. A run with **Start at wave** shows the pages too.
+- The darkness in the texts follows the looks of these six waves. When the looks are spread over more chapters, the texts of waves 4 to 6 have to be read again.
