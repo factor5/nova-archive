@@ -21,6 +21,14 @@ const PAINT = {
     c.strokeStyle = '#fff'; c.lineWidth = 2; c.setLineDash([3, 3]); c.beginPath(); c.arc(10, -10, 5, 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
     c.beginPath(); c.moveTo(-1, 1); c.lineTo(5, -5); c.stroke();
   },
+  feed(c) {   // a herd at a light, and a Hunter on its way there
+    for (const [name, x, y] of [['grazers', 6, 6], ['hunter', -8, -8]]) { c.save(); c.translate(x, y); c.scale(0.62, 0.62); portrait(c, name); c.restore(); }
+    c.save(); c.translate(9, -8); c.scale(0.5, 0.5); toolPicture(c, 'light', LOOKS[look].age); c.restore();
+  },
+  follow(c) {   // the siren beside a gate
+    PAINT.gate(c);
+    c.save(); c.translate(-9, -8); c.scale(0.62, 0.62); toolPicture(c, 'siren', LOOKS[look].age); c.restore();
+  },
   ring(c) {   // some of its patience is gone
     portrait(c, 'hunter');
     c.lineWidth = 3.4; c.strokeStyle = 'rgba(12,14,10,.8)'; c.beginPath(); c.arc(0, 0, RING.hunter + 1.5, 0, Math.PI * 2); c.stroke();
@@ -35,7 +43,7 @@ const PAINT = {
   speed(c) { c.fillStyle = css(C.lamp); c.strokeStyle = css(C.outline); c.lineWidth = 3; c.lineJoin = 'round'; for (const x of [-10, 1]) { c.beginPath(); c.moveTo(x, -8); c.lineTo(x + 10, 0); c.lineTo(x, 8); c.closePath(); c.stroke(); c.fill(); } },
 };
 /* The picture of each line of `helpMore`. */
-export const PICTURES = ['grazers', 'hunter', 'light', 'siren', 'move', 'ring', 'marks', 'gate', 'speed'];
+export const PICTURES = ['grazers', 'hunter', 'light', 'siren', 'move', 'ring', 'marks', 'gate', 'speed', 'feed', 'follow'];
 
 /* A canvas with one of them, in the look `now`; the story's cards (cards.js) show them too. */
 export function pictureOf(name, now) {

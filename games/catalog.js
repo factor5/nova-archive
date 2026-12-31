@@ -57,11 +57,13 @@ export default [
    "Hunters follow the Grazers they see. One that has eaten leaves. One that sees no prey goes for the town.",
    "A light draws every calm herd that sees it. Forest blocks it. With two lights you can hold two herds, or lead one on.",
    "The siren has three blasts a wave. Grazers panic. Hunters run away and let go of a gate. Rock blocks the sound.",
-   "To move a tool, drag it: freely before a wave, twice during it.",
+   "To move a tool, drag it: freely before a wave, twice during it. The game waits while you do.",
    "The ring round a creature is its patience. When it has run down, the creature leaves. Blue is calm, red is alarmed. The line shows where it is going.",
    "The marks: puffs, out of patience. A yellow !, it saw prey. Red dashes, it heard the siren.",
    "A gate flashes while it is attacked, and its ring shows what is left. Half of the damage is mended between waves.",
-   "Hold the speed button and everything runs twice as fast. Nothing else changes."
+   "Hold the speed button and everything runs twice as fast. Nothing else changes.",
+   "A good trick: feed the Hunters. Keep a herd at a light where they will find it. Each one catches a Grazer and leaves.",
+   "Another trick: when a Hunter attacks a gate, drag the siren next to that gate and tap it."
   ],
   "tips": {
    "The town is empty": "A Hunter follows the prey it sees. Light a herd's way across its path, and it may never reach the town."

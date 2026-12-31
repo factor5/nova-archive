@@ -85,16 +85,16 @@ export const CREATURES = {
 };
 const herd = (count, from, at) => ({species: 'grazers', count, from, at}), hunter = (from, at) => ({species: 'hunter', from, at});
 /* The tools in the order in which they come, and the first wave, from 0, that has each (README section 20). */
-export const TOOLS = [{id: 'light1', kind: 'light', from: 0}, {id: 'siren', kind: 'siren', from: 1}, {id: 'light2', kind: 'light', from: 2}];
+export const TOOLS = [{id: 'light1', kind: 'light', from: 0}, {id: 'light2', kind: 'light', from: 0}, {id: 'siren', kind: 'siren', from: 1}];
 /* The chapters and their waves (README sections 8 and 20): who comes in, from where, and how many seconds after the wave starts. */
 export const CHAPTERS = [
   {name: 'Arrival', waves: [
-    [herd(5, 'north', 0.5), hunter('east', 6)],
-    [herd(5, 'west', 0.5), herd(4, 'east', 2), hunter('east', 8), hunter('west', 12)],
+    [herd(5, 'north', 0.5), hunter('north', 23)],
+    [herd(5, 'north', 0.5), herd(4, 'west', 2), hunter('west', 10), hunter('east', 16)],
     [herd(5, 'north', 0.5), hunter('west', 3), hunter('east', 8)],
   ]},
   {name: 'Steel', waves: [
-    [herd(6, 'east', 0.5), herd(4, 'west', 4), hunter('north', 5), hunter('north', 8), hunter('west', 13)],
+    [herd(6, 'east', 0.5), herd(4, 'north', 4), hunter('north', 5), hunter('north', 7), hunter('west', 15)],
     [herd(5, 'north', 0.5), hunter('east', 3), hunter('west', 6), hunter('east', 12)],
     [herd(6, 'north', 0.5), herd(5, 'west', 3), hunter('east', 4), hunter('west', 8), hunter('north', 11), hunter('east', 15)],
   ]},
