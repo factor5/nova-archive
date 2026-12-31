@@ -62,7 +62,7 @@ export function hint(wave) {
   return most === 1 ? one : `${most > 2 ? 'many' : 'a few'} ${more}`;
 }
 /* A later group of the wave (README section 22): before it comes, and when it has. */
-export const SOON = 'More are coming!', MORE = 'More have come. You have one more move.';
+export const SOON = 'More are coming!', MORE = 'The next group is here, and brings one more move.';
 const people = n => many(n, 'one person', 'people');
 /* What happened just now, for the line under the map; null for what needs no words. */
 export function news({what, took}, record) {

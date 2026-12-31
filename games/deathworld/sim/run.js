@@ -17,7 +17,7 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
   /* given: the player has it by now; at: the junction it stands at, or null; on: a light is switched on; blasts: left to the siren this wave. */
   const tools = kit.map(({id, kind}) => ({id, kind, given: false, at: null}));
   const run = {world, tools, junctions: Object.keys(map.nodes).filter(id => !map.nodes[id].kind), phase: 'prepare', wave: from, people: tune.people, moves: 0, won: false, report: null, group: 0, soon: false};   // group: the latest of the wave's groups that has come; soon: the next one is about to
-  let first = 0, before = run.people, began = 0;   // the wave's first record, the people when it began, and when that was
+  let first = 0, before = run.people, comesAt = [];   // the wave's first record, the people when it began, and when each of its groups comes
   const tool = id => tools.find(t => t.id === id);
 
   /* What a tool does to the creatures is the world's; a light in a new place is a new light to them. */
@@ -66,7 +66,7 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
     run.moves = tune.moves;
     first = world.records.length;
     before = run.people;
-    began = world.t;
+    comesAt = groups(waves[run.wave]).map(g => world.t + comes(g));
     world.send(waves[run.wave]);
     return true;
   }
@@ -81,7 +81,7 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
   function step() {
     if (run.phase !== 'wave') return;
     world.step();
-    const next = groups(waves[run.wave])[run.group + 1], left = next ? comes(next) - (world.t - began) : Infinity;
+    const left = (comesAt[run.group + 1] ?? Infinity) - world.t;
     if (left <= 0) { run.group++; run.moves += tune.more; }
     run.soon = left > 0 && left <= tune.warns;
     const wave = world.records.slice(first);

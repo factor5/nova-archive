@@ -29,7 +29,7 @@ Points marked **(decided)** came from the author or were answered one by one. Th
 
 1. **Preview.** You see the next wave in full: which creatures, how many and from where. For the wave after it you get only a hint, such as "many Hunters".
 2. **Prepare.** You place your tools. There is no timer.
-3. **Play.** Creatures move and react. You can switch lights on and off, use siren blasts, close the barricade and move two tools.
+3. **Play.** Creatures move and react. You can switch lights on and off, use siren blasts, close the barricade and move two tools, and one more with each later group (section 22).
 4. **Report.** You see people lost, what each creature did and what is recharging.
 
 A wave ends when every creature has left, died, been trapped or been shut in a dead end. Creatures that are shut in leave when the barricade goes.
@@ -133,7 +133,7 @@ A creature with no other way waits, then turns back.
 
 **Light and siren as built** (`sim/run.js`, `sim/tools.js`, `sim/creatures.js`, 2026-12-29; what the table leaves open is the agent's choice, for the author to confirm or change):
 
-- **Placing:** the siren is placed at a junction too, and a junction holds one tool. Before a wave tools move freely; they stay where they are from wave to wave. "Move a tool" allows two moves in each wave (section 18), also for a tool that had no place yet.
+- **Placing:** the siren is placed at a junction too, and a junction holds one tool. Before a wave tools move freely; they stay where they are from wave to wave. "Move a tool" allows two moves in each wave (section 18) and one more with a later group (section 22), also for a tool that had no place yet.
 - **A light** draws every calm herd that has seen it, before any meadow, and the nearest one wins. The herd stays there until the light goes out, something frightens it or its patience ends.
 - **Seen once is enough:** a herd on its way to a light keeps going when trees come between. It forgets a light that goes out or is moved.
 - **Reach** is a circle. A forest blocks light, also for a herd that stands in it; a rock blocks sound. The other way round nothing is blocked.
@@ -185,11 +185,11 @@ A Hunter differs in one step: with no prey to follow, its need becomes the town.
 - **A meadow** turns brown as it is eaten. A Hunter that eats has its catch in front of it.
 - **On a phone on its side** the map lies a quarter turn round, with north to the left, so it stays large. The preview stands at the ways in on the map, so it fits both ways of holding the phone.
 - **The panel** (step 4; the agent's choice, like the points below) is below the map, or beside it on a wide screen: the wave, the people, the speed button and **Key**, one or two lines of text, the two lights and the siren, and one large button. It keeps its size, so the map never moves.
-- **Preview** (section 16): each way in that is used shows pictures and numbers of who comes from there. The text gives only the hint for the wave after.
+- **Preview** (section 16): each way in that is used shows pictures and numbers of who comes from there, with a second row marked "later" for the second group; during the wave that way in blinks shortly before the group comes (section 22). The text gives only the hint for the wave after.
 - **The speed button** (section 16; its place beside **Key** is the agent's choice) lights up while it is held and everything runs at double speed; on a keyboard, Space or Enter holds it.
 - **How to play** (section 16) has a picture beside each line, painted with the game's own drawing (`scenes/howto.js`).
 - **Placing:** tap a tool, then a junction with a dashed ring. The chosen tool shows its circle, as does the one just put down, and the paths it really reaches are bright. A tap on the chosen light switches it.
-- **Dragging** (the author chose it on 2026-12-29, after playing step 4) moves a tool: hold it, on the map or on its button, and let it go on a junction with a dashed ring. While it is held the wave stands still (section 21); near a free junction it snaps there and shows its reach. Let go anywhere else, nothing changes. Before a wave this works as often as wanted, during a wave twice, the same two moves as the button "Move a tool", which stays for those who prefer tapping.
+- **Dragging** (the author chose it on 2026-12-29, after playing step 4) moves a tool: hold it, on the map or on its button, and let it go on a junction with a dashed ring. While it is held the wave stands still (section 21); near a free junction it snaps there and shows its reach. Let go anywhere else, nothing changes. Before a wave this works as often as wanted, during a wave twice, and once more with a later group (section 22), the same moves as the button "Move a tool", which stays for those who prefer tapping.
 - **During a wave** a tap on a tool, on its button or on the map, switches a light or sounds the siren at once. The paths a burning light reaches glow faintly, and a ring runs out from the siren. The text tells of a catch, a broken gate and people lost.
 - **A damaged gate** has a ring that shows what is left of it, red below half; a broken one has a red cross. While it is attacked, it flashes.
 - **The report** shows a picture of each creature of the wave and says what it did.
@@ -197,7 +197,7 @@ A Hunter differs in one step: with no prey to follow, its need becomes the town.
 
 ## 8. The six waves
 
-This is the order for the full game. Until Guardians and Burrowers are built, all waves use Grazers and Hunters (`tuning.js`, `CHAPTERS`; the agent's first guess). Waves 1 to 3 were built after the table, but section 21 changed the first two, and wave 4: in wave 1 a Hunter comes late, on the herd's own trail, and in wave 2 two herds and two Hunters. In wave 3 there is a herd on the map, only far from one of the Hunters. Waves 4 to 6 use Hunters and herds from two or three ways in; wave 5 has the most Hunters for each herd and wave 6 the most creatures.
+This is the order for the full game. Until Guardians and Burrowers are built, all waves use Grazers and Hunters (`tuning.js`, `CHAPTERS`; the agent's first guess). Waves 1 to 3 were built after the table, but section 21 changed the first two, and wave 4: in wave 1 a Hunter comes late, on the herd's own trail, and in wave 2 two herds and two Hunters. In wave 3 there is a herd on the map, only far from one of the Hunters. Waves 4 to 6 use Hunters and herds from two or three ways in; wave 5 has the most Hunters for each herd and wave 6 the most creatures. Since section 22 these three have a second group.
 
 | Wave | New | What it asks of you |
 |---|---|---|
@@ -215,7 +215,7 @@ This is the order for the full game. Until Guardians and Burrowers are built, al
 | It looks random | Visible moods and goals, few units, no chance during a wave |
 | One plan wins every wave | Scarce tools, changing entries and mixes, Guardians that get hurt |
 | Waves never end | Patience, and meadows that run out |
-| You only watch | Lights, siren blasts, the barricade and two moves during the wave |
+| You only watch | Lights, siren blasts, the barricade and a few moves during the wave |
 | Too much to learn | One new thing per wave |
 | Steering is not fun | The checkpoint at build step 4 |
 
