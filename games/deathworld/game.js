@@ -9,15 +9,21 @@ import {mapScene, SCENE} from './scenes/map.js';
 import {makePanel} from './scenes/panel.js';
 import {dressFrame} from './scenes/frame.js';
 import {dressHowTo} from './scenes/howto.js';
+import {EMPTY} from './scenes/diary.js';
 import {CHAPTERS, CREATURES, LOOKS, TOOLS} from './tuning.js';
 
 let look = () => 0;   // the row of LOOKS that the latest run shows; the first before any run
 let offer = () => {}, again = null;   // offer(): the latest run asks which chapter to play; again: {chapter, starts} of a chapter just lost, which the next run plays again, also when nothing can be saved
-/* The How to play panel gets its pictures, with the town and the tools as they look now. From the start screen the player always
-   gets to choose a chapter, also when the game was closed after a lost one. */
+/* The How to play panel gets its pictures, with the town and the tools as they look now. The start screen is the diary's first
+   page: the lines of `help` are only in How to play. From there the player always gets to choose a chapter, also when the game was closed after a lost one. */
 export function panel(el, {kind}) {
   if (kind === 'howto') dressHowTo(el, look());
-  if (kind === 'start') offer();
+  if (kind === 'start') {
+    offer();
+    for (const p of el.querySelectorAll('.gintro ~ p:not([class])')) p.remove();
+    const page = el.querySelector('.gintro');
+    page.replaceWith(...page.textContent.split('\n\n').map(text => Object.assign(page.cloneNode(), {textContent: text})));
+  }
 }
 
 /* For the tests only: test.chapters, a shorter story, or test.waves, a single chapter with every tool and no cards; test.people. */
@@ -49,7 +55,7 @@ export default function start(game, {Phaser, fit, canvas, layer, settings, progr
     const held = run.won ? waves.length : run.wave, c = story.of(run.wave);
     if (!run.won && !skipped) again = {chapter: c, starts: story.starts};
     onGameOver(run.people, run.won ? 'The town still stands' : 'The town is empty', {
-      detail: run.won ? `All ${waves.length} waves survived` : `Lost in wave ${run.wave + 1} of ${waves.length}.${skipped ? '' : ` Chapter ${c + 1} starts again, with ${story.starts[c]} people.`}`,
+      detail: run.won ? `All ${waves.length} waves survived` : `${plain ? '' : `${EMPTY} `}Lost in wave ${run.wave + 1} of ${waves.length}.${skipped ? '' : ` Chapter ${c + 1} starts again, with ${story.starts[c]} people.`}`,
       steps: {done: waves.map((_, i) => i < held), label: `Waves survived: ${held} of ${waves.length}`},
     });
   }

@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs';
 import { expect } from '@playwright/test';
 import { Given } from '../../../tests/fixtures.js';
-import { SEED, phase, startPlaying, state, tick, waitGame } from '../../../tests/steps/games.js';
+import { SEED, openStart, phase, startPlaying, state, tick, waitGame } from '../../../tests/steps/games.js';
 import { MAP } from '../sim/map.js';
 
 const layer = (env, q) => env.page.locator('#gLayer ' + q), key = env => layer(env, '.dzkey');
@@ -231,6 +231,11 @@ const oneHerd = [{ species: 'grazers', count: 5, from: 'north', at: 0.5 }];
 const story = second => ({ people: 20, chapters: [{ name: 'Arrival', waves: [oneHerd] }, { name: 'Steel', waves: [second] }] });
 const card = env => layer(env, '.dzstory');
 Given(/^I am playing a "([^"]+)" story of two short chapters$/, async ({ env }, game) => { await startPlaying(env, game, 6, SEED, story(oneHerd)); });
+Given(/^I open the start screen of a "([^"]+)" story of two short chapters$/, async ({ env }, game) => { await openStart(env, game, 6, SEED, story(oneHerd)); });
+Given(/^the start screen tells the diary's first page and no rules$/, async ({ env }) => {
+  await expect(env.page.locator('#gPanel .gintro')).toHaveText([/^We came down at dawn/, /trails/, /happy here/]);
+  await expect(env.page.locator('#gPanel p:not(.gintro)')).toHaveCount(0);
+});
 Given(/^I am playing a "([^"]+)" story whose second chapter is lost$/, async ({ env, $testInfo }, game) => {
   $testInfo.slow();
   await startPlaying(env, game, 8, SEED, story([0.5, 1.5, 2.5].map(at => ({ species: 'hunter', from: 'west', at }))));

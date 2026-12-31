@@ -1,19 +1,26 @@
-/* Wildward: the story's cards over the map (README section 20): what is new in a wave, the end of a chapter, and which chapter to
-   play. Each has one main answer, which is the panel's large button, and may have others on the card itself. */
+/* Wildward: the story's cards over the map (README sections 20 and 24): the diary's page before a wave and at the end of a chapter, a
+   hint to what is new, and which chapter to play. Each has one main answer, which is the panel's large button, and may have others on the card itself. */
 import {pictureOf} from './howto.js';
-import {NEW} from './text.js';
+import {HINTS} from './text.js';
+import {DIARY, fate} from './diary.js';
 
 const people = n => `${n} ${n === 1 ? 'person' : 'people'}`;
 
-/* el: the card's element; run (sim/run.js); story (sim/story.js); told: whether new things are introduced; look(): the row of
+/* el: the card's element; run (sim/run.js); story (sim/story.js); told: whether the diary is shown; look(): the row of
    LOOKS (../tuning.js) that the map shows; saves: whether chapters are saved; leave(): closes the game. */
 export function makeCards(el, run, story, {told, look, saves, leave}) {
-  let offered = false, wanted = null, read = -1, shown = '', others = [];   // wanted: the chapter asked about; read: the last wave whose card was read
+  let offered = false, wanted = null, read = -1, hint = false, closing = false, shown = '', others = [];   // hint: the hint of the wave's page is open; closing: the last chapter's end is shown; wanted: the chapter asked about; read: the last wave whose page was read
   const title = c => `chapter ${c + 1}: ${story.chapters[c].name}`;
-  function enter(c) { offered = false; wanted = null; run.enter(story.first[c], story.starts[c]); }
+  function enter(c) { offered = false; wanted = null; read = -1; run.enter(story.first[c], story.starts[c]); }
   const pick = c => { if (story.replaces(c)) wanted = c; else enter(c); };
 
-  /* {title, lines: [text or [picture, text]], main: [label, what it does], others: the same} */
+  /* The diary's page at the end of chapter c, and in figures what the player needs to know. */
+  function ending(c, lines, main, others) {
+    const {title: day, page} = DIARY[c].end, had = story.starts[c] ?? story.starts[0];
+    return {part: `End of ${title(c)}`, title: day, page: [...page, fate(c, run.people < had, story.lostBefore(c))], lines, main, others};
+  }
+  /* {part: a small line above the title, title, page: the diary's words, lines: [text or [picture, text]],
+     main: [label, what it does], others: the same, and true for a small button}; part, page and others may be left out. */
   function now() {
     if (wanted !== null) return {
       title: `Play ${title(wanted)}?`,
@@ -32,27 +39,29 @@ export function makeCards(el, run, story, {told, look, saves, leave}) {
     }
     if (run.phase === 'chapter') {
       const c = story.of(run.wave), next = story.starts[c + 1];
-      return {
-        title: `End of ${title(c)}`,
-        lines: [`${people(run.people)} left. ${next - run.people} more arrive, so the next chapter starts with ${next}.`, ...saves() ? ['Your game is saved.'] : []],
-        main: [`Go on to chapter ${c + 2}`, () => enter(c + 1)],
-        others: [['Stop here', leave]],
-      };
+      return ending(c, [`${people(run.people)} left. ${next - run.people} more arrive, so the next chapter starts with ${next}.`, ...saves() ? ['Your game is saved.'] : []],
+        [`Go on to chapter ${c + 2}`, () => enter(c + 1)], [['Stop here', leave]]);
     }
-    const fresh = told && run.phase === 'prepare' && read !== run.wave && NEW[run.wave];
-    return fresh ? {...fresh, main: ['Got it', () => { read = run.wave; }], others: []} : null;
+    if (closing) return ending(story.of(run.wave), [`${people(run.people)} left.`], ['See the result', () => { closing = false; run.next(); }]);
+    if (!told || run.phase !== 'prepare' || read === run.wave) return null;
+    const c = story.of(run.wave), at = run.wave - story.first[c], ask = HINTS[run.wave], close = () => { read = run.wave; hint = false; };
+    if (hint) return {...ask, main: ['Got it', close]};
+    return {
+      part: at ? '' : `Chapter ${c + 1}: ${story.chapters[c].name}`, ...DIARY[c].pages[at], lines: [],
+      main: ['Go on', close], others: ask ? [[ask.title, () => { hint = true; }, true]] : [],
+    };
   }
 
   function draw(card) {
     const is = JSON.stringify(card);
     if (is === shown) return;
     shown = is;
-    others = card.others;
-    el.innerHTML = `<h3>${card.title}</h3>${card.lines.map(l => `<p>${Array.isArray(l) ? l[1] : l}</p>`).join('')}
-      ${others.map(([label], i) => `<button type="button" class="gbtn ghost" data-other="${i}">${label}</button>`).join('')}`;
+    others = card.others ?? [];
+    el.innerHTML = `${card.part ? `<p class="dzpart">${card.part}</p>` : ''}<h3${card.page ? ' class="dzday"' : ''}>${card.title}</h3>${(card.page ?? []).map(l => `<p class="dzpage">${l}</p>`).join('')}${card.lines.map(l => `<p class="dzline">${Array.isArray(l) ? l[1] : l}</p>`).join('')}
+      ${others.map(([label, , small], i) => `<button type="button" class="gbtn ghost${small ? ' dzsmall' : ''}" data-other="${i}">${label}</button>`).join('')}`;
     card.lines.forEach((l, i) => {
       if (!Array.isArray(l)) return;
-      const p = el.querySelectorAll('p')[i];
+      const p = el.querySelectorAll('.dzline')[i];
       p.classList.add('dzhow');
       p.prepend(pictureOf(l[0], look()));
     });
@@ -61,6 +70,8 @@ export function makeCards(el, run, story, {told, look, saves, leave}) {
   return {
     now, draw,
     offer() { offered = story.starts.length > 1; },   // ask which chapter to play, if there is more than one
+    /* The last chapter's end comes after its last report and before the result; true if it is shown now. */
+    close() { return closing = told && run.phase === 'report' && run.wave === story.waves.length - 1; },
     other(i) { others[i]?.[1](); },
   };
 }

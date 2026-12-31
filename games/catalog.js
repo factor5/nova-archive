@@ -46,7 +46,7 @@ export default [
     "default": 1
    }
   ],
-  "intro": "The town has no guns. Out there every creature wants something, and none of them knows what a wall is for.",
+  "intro": "We came down at dawn, twenty of us and one ship.\n\nThe valley is green and quiet. Old trails run through it from every side, and where they meet, the ground is flat and hard. We will build there.\n\nI think we will be happy here.",
   "help": [
    "Every creature wants something. Steer them past the town with light and sound.",
    "Before each wave, place your tools on the junctions. During it, tap a light to switch it, or the siren to sound it.",
