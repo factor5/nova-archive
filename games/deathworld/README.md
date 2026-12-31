@@ -197,7 +197,7 @@ A Hunter differs in one step: with no prey to follow, its need becomes the town.
 
 ## 8. The six waves
 
-This is the order for the full game. Until Guardians and Burrowers are built, all waves use Grazers and Hunters (`tuning.js`, `CHAPTERS`; the agent's first guess). Waves 1 to 3 were built after the table, but section 21 changed the first two: in wave 1 a Hunter comes late, on the herd's own trail, and in wave 2 two herds and two Hunters. In wave 3 there is a herd on the map, only far from one of the Hunters. Waves 4 to 6 use Hunters and herds from two or three ways in; wave 5 has the most Hunters for each herd and wave 6 the most creatures.
+This is the order for the full game. Until Guardians and Burrowers are built, all waves use Grazers and Hunters (`tuning.js`, `CHAPTERS`; the agent's first guess). Waves 1 to 3 were built after the table, but section 21 changed the first two, and wave 4: in wave 1 a Hunter comes late, on the herd's own trail, and in wave 2 two herds and two Hunters. In wave 3 there is a herd on the map, only far from one of the Hunters. Waves 4 to 6 use Hunters and herds from two or three ways in; wave 5 has the most Hunters for each herd and wave 6 the most creatures.
 
 | Wave | New | What it asks of you |
 |---|---|---|
@@ -389,7 +389,7 @@ From the wayfinder map [Wildward in five chapters](https://github.com/factor5/no
 - **Losing everybody:** the chapter starts again with what the player had then.
 - **People:** 20 at the start, and 5 more arrive with each chapter. If fewer than 10 would be there, enough arrive to make 10.
 - **The look:** all six looks stay in these six waves for now, and are spread when chapters 3 and 4 come.
-- **Waves 1 to 3** may be changed only to make them easier, if test runs show that they are too hard with fewer tools.
+- **Waves 1 to 3** may be changed only to make them easier, if test runs show that they are too hard with fewer tools (section 21 made one exception).
 - **The best score** starts fresh (`edition` 3). It counts the people left at the end of the last chapter, until gentleness joins it.
 
 **As built** (the agent's choices, for the author to confirm or change):
@@ -407,9 +407,9 @@ Test runs by a script, with every place for the tools: with one light, 11 of 12 
 
 From the author's notes after playing the chapters (section 14). Test runs showed that waves 1, 2 and 4 were survived with no tool placed at all, so the lights had nothing to do there. The author agreed to four changes with "ok, do it".
 
-- **The game stands still while a tool is moved** during a wave: while it is dragged, and while the player chooses with **Move a tool**. Two moves a wave stay for now, because the longer waves will add one with each group.
+- **The game stands still while a tool is moved** during a wave: while it is dragged, and while the player chooses with **Move a tool**. Pausing puts a tool in the hand back where it was. Two moves a wave stay for now, because the longer waves will add one with each group.
 - **Two lights in wave 1, the siren in wave 2.** Wave 3 brings no new tool; its card explains the Hunter that finds no herd.
 - **Waves 1, 2 and 4 give the tools a job:** whoever does nothing loses a few people, and most sensible places for the lights save everybody. This is an exception, agreed by the author, to the rule that the first waves only get easier.
 - **Two tricks in How to play,** with pictures: feed the Hunters, and take the siren to the gate that is attacked.
 
-**As built:** the new waves were picked from hundreds of test runs that placed the lights everywhere and left them there. In waves 1, 2 and 4 doing nothing costs 5 people. Nobody is lost with about 7 of 10 pairs of places in wave 1, 8 of 10 in wave 2 and 9 of 10 in wave 4, without the siren; with a siren that follows the attacks, in every run of wave 2. In wave 1 the Hunter comes after about 23 seconds, so the herd must still be there: a light near the way in, or on the way to a meadow, holds it.
+**As built:** the new waves were picked from hundreds of test runs that placed the lights everywhere and left them there. In waves 1, 2 and 4 doing nothing costs 5 people. Nobody is lost with about 7 of 10 pairs of places in wave 1, 8 or 9 of 10 in wave 2 and 9 of 10 in wave 4, without the siren; with a siren that follows the attacks, in every run of wave 2. In wave 1 the Hunter comes after about 23 seconds, so the herd must still be there: a light near the way in, or on the way to a meadow, holds it.

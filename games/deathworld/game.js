@@ -87,7 +87,7 @@ export default function start(game, {Phaser, fit, canvas, layer, settings, progr
       if (look() !== framed) dressFrame(root, framed = look(), true);
       if (run.phase === 'over') end();
     },
-    phase(p) { if (p === 'play') layout(); },
+    phase(p) { if (p === 'play') layout(); else ui.drop(); },
     state: () => ({   // for the tests
       t: played, ran: run.world.t, shown: view.shown, look: view.lookShown, phase: run.phase, wave: run.wave + 1, people: run.people,
       tools: run.tools.filter(t => t.given).map(({id, at, on, blasts}) => ({id, at, on, blasts})),
