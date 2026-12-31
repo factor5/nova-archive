@@ -2,6 +2,8 @@
 
 Every idea for Icebreaker, built or not, in one place: the ideas the agent drafted on 2026-12-27, after the author asked to have the game "modernized visually and as a gameplay" now that it is on Phaser, and the ideas put off in Q&As (until then in `POSTPONED.md`). Ideas sit in parent groups (gameplay, controls, visual, sound, technical), then in lettered groups. The numbers stay fixed, so the author can pick ideas by number; a new idea takes the next free number.
 
+**In discussion since 2026-12-31:** a combination of ideas from groups A to E, with a campaign over all ten themes, now called boards (`README.md` section 12). The ideas below keep their status until its Q&A is done.
+
 ## How this list works
 - **DONE:** built. `README.md` says how it works now.
 - **PICKED:** the author has decided to build it; its section of `README.md` says how, and it is built in its own PR.
