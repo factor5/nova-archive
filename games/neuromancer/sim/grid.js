@@ -3,7 +3,9 @@
    A grid is n x n tiles. Each tile's lines are a bit mask of the sides it opens to: N=1, E=2, S=4, W=8.
    The entry point sits outside the left edge at row r0, the data core outside the right edge at row r1.
    Every grid is built from a solution path first (README.md 4.3): the path tiles are straights and bends that join the entry
-   to the core; black ICE is never on the path, and a locked tile on the path is locked the right way round. */
+   to the core; black ICE is never on the path, and a locked tile on the path is locked the right way round, but for the `blocking`
+   ones: those are locked the wrong way round, and never point at black ICE. A shard sits off the path, at the end of a short branch
+   that can always be joined to it: the path tile where the branch leaves is a T. */
 import {rng} from './rng.js';
 
 export const N=1,E=2,S=4,W=8;
@@ -34,15 +36,16 @@ function walk(R,n,r0,r1){
 }
 function dirTo(n,a,b){const d=b-a;return d===-n?N:d===1?E:d===n?S:W}
 
-/* opts: {n, locked, black, pathMax} -> {n, r0, r1, path, cells:[{m, sol, path, lock, black}]} */
-export function makeGrid(seed,{n,locked=0,black=0,pathMax=0.6}){
+/* opts: {n, locked, blocking, black, shard, pathMax} -> {n, r0, r1, path, cells:[{m, sol, path, lock, black, shard}]}
+   blocking: how many of the locked tiles block the path, at most; shard: whether it has one; sol: 0 off the path and its branch. */
+export function makeGrid(seed,{n,locked=0,blocking=0,black=0,shard=false,pathMax=0.6}){
   const R=rng(seed);
   let r0=0,r1=0,path=[];
   for(let i=0;i<60;i++){   // keep the route from snaking over the whole grid
     r0=Math.floor(R()*n);r1=Math.floor(R()*n);path=walk(R,n,r0,r1);
     if(path.length<=Math.ceil(n*n*pathMax))break;
   }
-  const cells=Array.from({length:n*n},()=>({m:0,sol:0,path:false,lock:false,black:false}));
+  const cells=Array.from({length:n*n},()=>({m:0,sol:0,path:false,lock:false,black:false,shard:false}));
   path.forEach((ix,i)=>{
     const a=i===0?W:dirTo(n,ix,path[i-1]),b=i===path.length-1?E:dirTo(n,ix,path[i+1]);
     Object.assign(cells[ix],{sol:a|b,path:true});
@@ -51,9 +54,10 @@ export function makeGrid(seed,{n,locked=0,black=0,pathMax=0.6}){
   for(const i of off){const x=R();cells[i].m=rotN(x<0.45?3:x<0.75?5:7,Math.floor(R()*4))}   // bend, straight or T, any way round
   for(const i of off.slice(0,black))Object.assign(cells[i],{black:true,m:0});
   const lockable=shuffle(R,cells.map((c,i)=>i).filter(i=>!cells[i].black));
-  for(const i of lockable.slice(0,locked)){cells[i].lock=true;if(cells[i].path)cells[i].m=cells[i].sol}
+  const g={n,r0,r1,path,cells},wrong=blocking?blockers(R,g,Math.min(blocking,locked)):new Map();
+  for(const i of [...wrong.keys(),...lockable.filter(i=>!wrong.has(i))].slice(0,locked)){cells[i].lock=true;if(cells[i].path)cells[i].m=wrong.get(i)??cells[i].sol}
   for(const i of path)if(!cells[i].lock)cells[i].m=rotN(cells[i].sol,1+Math.floor(R()*3));
-  const g={n,r0,r1,path,cells};
+  if(shard)addShard(R,g);
   // the scramble must not start solved, nor with a live line already touching black ICE
   for(let i=0;i<50;i++){
     const lv=live(g),bad=touching(g,lv);
@@ -62,6 +66,46 @@ export function makeGrid(seed,{n,locked=0,black=0,pathMax=0.6}){
     break;
   }
   return g;
+}
+
+const beside=(n,i)=>DIRS.flatMap(([bit,dr,dc])=>{const r=Math.floor(i/n)+dr,c=i%n+dc;return r>=0&&r<n&&c>=0&&c<n?[[bit,r*n+c]]:[]});   // [side, cell]
+const pointsAtBlack=({n,cells},i,m)=>beside(n,i).some(([bit,j])=>m&bit&&cells[j].black);
+
+/* The path tiles that are locked the wrong way round, 1 to most of them: Map cell -> how it stands. */
+function blockers(R,g,most){
+  const out=new Map(),want=1+Math.floor(R()*most);
+  for(const i of shuffle(R,g.path.slice())){
+    if(out.size>=want)break;
+    const {sol}=g.cells[i],ways=[1,2,3].map(q=>rotN(sol,q)).filter(m=>m!==sol&&!pointsAtBlack(g,i,m));
+    if(ways.length)out.set(i,pick(R,ways));
+  }
+  return out;
+}
+
+/* Put a shard off the path, BRANCH tiles from it if there is room (else one), every second time beside black ICE if it can be. The tiles
+   to it are made to fit, then scrambled. A grid without room for one stays without. */
+const BRANCH=[3,2];
+function addShard(R,g){
+  const {n,cells,path}=g,free=i=>!cells[i].path&&!cells[i].lock&&!cells[i].black,from=new Map(),far=new Map(),near=R()<.5;
+  const todo=shuffle(R,path.filter(i=>!cells[i].lock));
+  for(const i of todo)far.set(i,0);
+  while(todo.length){   // breadth first, so every tile is reached by its shortest branch
+    const i=todo.shift();
+    for(const [,j] of beside(n,i))if(free(j)&&!far.has(j)){far.set(j,far.get(i)+1);from.set(j,i);todo.push(j)}
+  }
+  /* How the shard's own tile can stand at the end of its branch: pointing at no black ICE, nor at a locked tile, which could lead to some. */
+  const ends=i=>{const back=dirTo(n,i,from.get(i));return [cells[i].m,3,5,7].flatMap(k=>[0,1,2,3].map(q=>rotN(k,q))).filter(m=>m&back&&beside(n,i).every(([bit,j])=>!(m&bit)||bit===back||!(cells[j].black||cells[j].lock)))};
+  const all=shuffle(R,[...from.keys()].filter(i=>ends(i).length)),risky=all.filter(i=>beside(n,i).some(([,j])=>cells[j].black));
+  const choose=list=>[...BRANCH,1].map(d=>list.find(i=>far.get(i)===d)).find(i=>i!==undefined);
+  const cell=(near?choose(risky):undefined)??choose(all);
+  if(cell===undefined)return;
+  const scramble=(i,sol)=>{cells[i].sol=sol;cells[i].m=rotN(sol,Math.floor(R()*4))};
+  cells[cell].shard=true;scramble(cell,ends(cell)[0]);
+  for(let i=cell,on;(on=from.get(i))!==undefined;i=on){
+    const back=dirTo(n,on,i);
+    if(cells[on].path)scramble(on,cells[on].sol|back);
+    else scramble(on,back|dirTo(n,on,from.get(on)));
+  }
 }
 
 /* The live network: every tile joined to the entry point through matching lines on both sides. */
@@ -92,8 +136,8 @@ export const touches=(g,lv)=>touching(g,lv).length>0;
 /* Solved: the core's tile is live and opens to the core. */
 export function solved(g,lv){const i=g.r1*g.n+g.n-1;return lv.has(i)&&!!(g.cells[i].m&E)}
 
-/* Creeping ICE: a random tile that is not on the solution path, not locked and not black ICE; -1 if there is none. */
+/* Creeping ICE: a random tile that is not on the solution path or a shard's branch, not locked and not black ICE; -1 if there is none. */
 export function creepPick(g,R){
-  const c=g.cells.map((x,i)=>i).filter(i=>!g.cells[i].path&&!g.cells[i].lock&&!g.cells[i].black);
+  const c=g.cells.map((x,i)=>i).filter(i=>!g.cells[i].sol&&!g.cells[i].lock&&!g.cells[i].black);
   return c.length?pick(R,c):-1;
 }

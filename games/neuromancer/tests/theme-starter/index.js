@@ -3,7 +3,7 @@
    Colours are bytes, lengths of parts are cells (cs pixels each).
    What a theme is: scenes/board.js. */
 import {TAU, clamp, hash, lerp, makeMap, paint, sdBox, shade, sstep} from '../../scenes/kit.js';
-import {facing, putHold, putTurned} from '../../scenes/brush.js';
+import {facing, holdColour, lampOf, putHold, putTurned} from '../../scenes/brush.js';
 import {pack, packParts, single} from '../../scenes/studio.js';
 import {along, liveRuns, outsOf} from '../../scenes/line.js';
 import {LOOK} from '../../tuning.js';
@@ -107,7 +107,7 @@ function scene(brush) {
       hud.tube(x, x + long, y, 9, c, beat); hud.glow(x + long - 4, y, 12, c, .6 * beat);
       words.clock.say(clock.text, 6 + 1.12 * GAUGE, row, clock.low ? '#ffc070' : '#dceaf8');
       words.number.say(number, cx, row, '#c0d0e0');
-      for (let i = 0; i < breakers.most; i++) hud.put('breaker', W - 6 - 1.12 * GAUGE + (i - 1) * 18, row, {cell: LAMP, a: i < breakers.held ? 1 : .2});
+      for (let i = 0; i < breakers.most; i++) hud.put('breaker', W - 6 - 1.12 * GAUGE + (i - 1) * 18, row, {cell: LAMP, a: lampOf(breakers, i, .2)});
       hud.end();
       if (arming) words.arming.say(arming.text, arming.x, arming.y, '#ff6a72'); else words.arming.hide();
     },
@@ -167,9 +167,9 @@ function scene(brush) {
         const u = still ? 1 : sstep(0, 1, (now - t.lockAt) / .4), strain = h && !still ? (hash(Math.floor(now * 40), i, 1) - .5) * cs * .03 * h : 0;
         ice.put('lid', x + strain, y, {a: .85 * u, scale: lerp(1.3, 1, u)}); ice.put('cracks', x + strain, y, {a: sstep(0, .75, h)});
       } else if (!still && now - t.brokeAt < .5) { const u = (now - t.brokeAt) / .5; ice.put('lid', x, y, {a: .85 * (1 - u) ** 2, scale: 1 + .3 * u}); }
-      if (h > 0) putHold(ice, x, y, cs, h, breakers.held ? LIVE : NO_BREAKER);
+      if (h > 0) putHold(ice, x, y, cs, h, holdColour(breakers, LIVE, NO_BREAKER));
     });
   }
 }
 
-export const starter = {turn: {up: .165, turn: .31, down: .15}, parts: PARTS, sheets, scene};   // a real theme's turn is in tuning.js: LOOK.turn
+export const starter = {turn: {up: .165, turn: .31, down: .15}, shard: [255, 210, 120], parts: PARTS, sheets, scene};   // a real theme's turn is in tuning.js: LOOK.turn

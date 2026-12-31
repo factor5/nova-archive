@@ -1,7 +1,7 @@
 /* Difficulty (README 6.1): which numbers a run plays by. What the numbers are is tuning, and not tested. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {S, SEEDS, LEVELS, solution, toCard, toGrid, change, play} from './helpers.js';
+import {S, SEEDS, LEVELS, solve, toCard, toGrid, change} from './helpers.js';
 
 const ICE = {lock: ['lockFrom', c => c.lock], black: ['blackFrom', c => c.black]};
 
@@ -36,6 +36,6 @@ test('the same seed gives grids that can be solved on every difficulty', () => {
   for (const difficulty of LEVELS) for (const seed of SEEDS.slice(0, 5)) {
     const T = S.tuningOf(S.newRun(seed, {difficulty}));
     const s = toGrid(S.newRun(seed, {difficulty}), Math.max(T.blackFrom, T.creepFrom) + 1);
-    assert.equal(play(s, ...solution(s)).state.mode, 'live', `${difficulty}, seed ${seed}`);
+    assert.equal(solve(s).state.mode, 'live', `${difficulty}, seed ${seed}`);
   }
 });

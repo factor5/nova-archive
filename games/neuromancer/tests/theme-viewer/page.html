@@ -31,6 +31,9 @@ const STATES = {
   up: {grid: 5, run() { turnTwo(); until(() => motion.tiles.some(t => t.lift > .5)); }},
   round: {grid: 5, run() { turnTwo(); until(() => motion.tiles.some(t => t.part > .4)); }},
   hold: {grid: 13, run() { adv(2); act({type: 'press', cell: cellWith(c => c.lock)}); adv(.35); }},
+  pay: {grid: 13, run() { adv(2); change(b => { b.breakers = 0; b.spare = 600; }); act({type: 'press', cell: cellWith(c => c.lock)}); adv(.35); }},
+  shard: {grid: 5, run() { adv(2); branch(); solve(); adv(.6, false); }},
+  won: {grid: 5, run() { adv(1); branch(); solve(); until(() => motion.sinceCrack < 1); adv(.2); }},
   broke: {grid: 13, run() { adv(2); const cell = cellWith(c => c.lock); act({type: 'press', cell}); until(() => !s.grid.cells[cell].lock); adv(.15); }},
   strike: {grid: 5, run() { strike(); adv(.2, false); }},
   struck: {grid: 5, run() { strike(); adv(1, false); }},
@@ -47,7 +50,7 @@ const layout = () => {   // as layoutFor in game.js
 };
 
 let s = SIM.newRun(7, {difficulty: 'normal'});
-if (state.grid > 1) { change(b => { b.grid.number = state.grid - 1; b.mode = 'card'; b.modeTicks = 1e6; b.breakers = 2; b.card = {added: 0, gained: 0, news: [], line: 0, ticks: 1e9, endedBy: null}; }); s = SIM.step(s, {type: 'goOn'}).state; }
+if (state.grid > 1) { change(b => { b.grid.number = state.grid - 1; b.mode = 'card'; b.modeTicks = 1e6; b.breakers = 2; b.card = {added: 0, gained: 0, shard: false, news: [], line: 0, ticks: 1e9, endedBy: null}; }); s = SIM.step(s, {type: 'goOn'}).state; }
 const motion = createMotion(theme.turn, still), studio = createStudio(theme);
 motion.start(s);
 
@@ -74,5 +77,7 @@ function until(f) { for (let i = 0; !f(); i++) { if (i > 1200) throw new Error('
 function solve(tiles = Infinity) {
   s.grid.path.slice(0, tiles).forEach(cell => { if (s.grid.cells[cell].lock) change(b => { b.grid.cells[cell].lock = false; }); while (s.grid.cells[cell].m !== s.grid.cells[cell].sol) act({type: 'turn', cell}); });
 }
+/* Turn the tiles that lead to the shard, and its own. */
+function branch() { s.grid.cells.forEach((c, cell) => { if (c.sol && !c.path) while (s.grid.cells[cell].m !== c.sol) act({type: 'turn', cell}); }); }
 function turnTwo() { adv(2); const free = s.grid.cells.flatMap((c, i) => c.m && !c.lock ? [i] : []); act({type: 'turn', cell: free[3]}); act({type: 'turn', cell: free[8]}); }
 </script>

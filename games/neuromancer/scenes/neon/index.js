@@ -4,7 +4,7 @@
    bytes, lengths of parts are cells (cs pixels each).
    What a theme is: scenes/board.js. */
 import {TAU, clamp, hash, lerp, makeMap, noise, paint, sdBox, shade, sstep, wash} from '../kit.js';
-import {facing, hot, putTurned} from '../brush.js';
+import {facing, holdColour, hot, lampOf, putTurned} from '../brush.js';
 import {pack, packParts, single} from '../studio.js';
 import {along, liveRuns, outsOf} from '../line.js';
 import {LOOK} from '../../tuning.js';
@@ -146,9 +146,9 @@ function scene(brush) {
       words.clock.say(clock.text, 6 + 1.12 * GAUGE, row, clock.low ? '#ffc27a' : '#b8f3ff', clock.low ? '#ff8a20' : '#20a8e0');
       words.number.say(number, cx, row, '#cfd0f2', '#5a4ad0');
       for (let i = 0; i < breakers.most; i++) {
-        const hx = W - 6 - 1.12 * GAUGE + (i - 1) * 18, on = i < breakers.held;
-        hud.put('pick', hx, row, {cell: LAMP, a: on ? 1 : .4});
-        if (on) { hud.glow(hx, row, 13, CYAN, .6); hud.glow(hx, row, 3.4, [220, 250, 255], .95, 7); }
+        const hx = W - 6 - 1.12 * GAUGE + (i - 1) * 18, on = lampOf(breakers, i, 0);
+        hud.put('pick', hx, row, {cell: LAMP, a: .4 + .6 * on});
+        if (on) { hud.glow(hx, row, 13, CYAN, .6 * on); hud.glow(hx, row, 3.4, [220, 250, 255], .95 * on, 7); }
       }
       hud.end();
       if (arming) words.arming.say(arming.text, arming.x, arming.y, '#ff6a58'); else words.arming.hide();
@@ -297,7 +297,7 @@ function scene(brush) {
       if (h > 0) {   // how far the hold has come; amber if there is no icebreaker to spend
         const points = [];
         for (let k = 0, last = Math.ceil(48 * h); k <= last; k++) { const a = -quarter + TAU * Math.min(h, k / 48); points.push([x + Math.cos(a) * cs * .7, y + Math.sin(a) * cs * .7]); }
-        for (const [w, a] of [[.18, .16], [.1, .35], [.04, 1]]) ring.draw([points], w * .78 * cs, breakers.held ? [120, 232, 255] : AMBER, a);
+        for (const [w, a] of [[.18, .16], [.1, .35], [.04, 1]]) ring.draw([points], w * .78 * cs, holdColour(breakers, [120, 232, 255], AMBER), a);
       }
     });
   }
@@ -321,4 +321,4 @@ function scene(brush) {
   }
 }
 
-export const neon = {turn: LOOK.turn.neon, parts: [...PARTS, searchlight], sheets, scene};
+export const neon = {turn: LOOK.turn.neon, shard: [90, 232, 255], parts: [...PARTS, searchlight], sheets, scene};

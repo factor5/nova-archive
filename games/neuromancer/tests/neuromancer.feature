@@ -39,10 +39,17 @@ Feature: Icebreaker (Neuromancer)
     Then it is no longer locked and one icebreaker is spent
     And the sound log includes "strain, deny, brk, vibrate:brk"
 
+  @GM-200
+  Scenario: A line through the shard wins an icebreaker as the core cracks
+    Given I am playing "Icebreaker" fast with seed 7 from the Neuromancer book page
+    When I solve grids until grid 3
+    And I join the shard to the line and solve the grid
+    Then the grid card tells of the icebreaker I won
+
   @GM-38
   Scenario: A live line that touches black ICE ends the run
     Given motion is allowed
-    And I am playing "Icebreaker" very fast with seed 21 from the Neuromancer book page
+    And I am playing "Icebreaker" very fast with seed 10 from the Neuromancer book page
     When I solve grids until grid 5
     And black ICE has gone live
     And I turn tiles so that the live line touches the black ICE
@@ -123,7 +130,7 @@ Feature: Icebreaker (Neuromancer)
     Given I am playing "Icebreaker" from the Neuromancer book page
     When I tap the game button "Pause"
     And I tap the game button "Settings"
-    Then the settings offer only "Sound, Vibration, Difficulty, Theme"
+    Then the settings offer only "Sound, Vibration, Difficulty, Board"
     And the setting "Difficulty" is "Normal"
     And the game panel stays on the screen and scrolls to Done
     When I set "Difficulty" to "Hard"
@@ -140,8 +147,8 @@ Feature: Icebreaker (Neuromancer)
     Then the game wears the theme "network"
     When I tap the game button "Pause"
     And I tap the game button "Settings"
-    Then the setting "Theme" is "Network"
-    When I set "Theme" to "Neon city"
+    Then the setting "Board" is "Network"
+    When I set "Board" to "Neon city"
     And I tap the game button "Done"
     And I tap the game button "Resume"
     Then the game wears the theme "network"
@@ -150,7 +157,7 @@ Feature: Icebreaker (Neuromancer)
     Then the game wears the theme "neon"
     When I tap the game button "Pause"
     And I tap the game button "Settings"
-    Then the setting "Theme" is "Neon city"
+    Then the setting "Board" is "Neon city"
     And the game panel stays on the screen and scrolls to Done
     And my Icebreaker theme is saved as "neon"
 
@@ -158,7 +165,7 @@ Feature: Icebreaker (Neuromancer)
   Scenario Outline: Every other theme plays through locked and black ICE to its end without errors
     Given motion is allowed
     And my Icebreaker theme is "<theme>"
-    And I am playing "Icebreaker" very fast with seed 21 from the Neuromancer book page
+    And I am playing "Icebreaker" very fast with seed 10 from the Neuromancer book page
     Then the game wears the theme "<theme>"
     When I solve grids until grid 3
     And I press and hold a locked tile
@@ -194,6 +201,6 @@ Feature: Icebreaker (Neuromancer)
     And I am playing "Icebreaker" from the Neuromancer book page
     When I tap the game button "Pause"
     And I tap the game button "Settings"
-    Then the Theme row shows only the names of the themes
-    When I set "Theme" to "Neon city"
+    Then the Board row shows only the names of the boards
+    When I set "Board" to "Neon city"
     Then my Icebreaker theme is saved as "neon"

@@ -21,7 +21,7 @@ test('it locks one tile at a time, says which, and keeps going at the same pace'
 test('a grid stays solvable after it has locked everything it can', () => {
   for (const seed of SEEDS.slice(0, 5)) {
     const s = untimed(gridWith('creep', seed));
-    const free = s.grid.cells.filter(c => !c.path && !c.lock && !c.black).length;
+    const free = s.grid.cells.filter(c => !c.sol && !c.lock && !c.black).length;
     const full = crept(s, free).state;
     // with nothing left to lock it stays quiet
     const later = until(full, x => x.tick === full.tick + 2 * s.creeping);

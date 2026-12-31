@@ -1,7 +1,8 @@
 /* Icebreaker: the picture of the run, as one Phaser scene in CSS pixels (README 11.5): the background, the grid and the HUD, drawn by the
    theme. This file knows the state (sim/) and the motion (motion.js) and tells the theme what there is to see; the theme never reads
    the rules. It draws nothing until the theme's pictures for this grid are made.
-   A theme (scenes/foundry/, listed in themes.js) is {turn, parts, sheets, scene}: turn is its {up, turn, down} in seconds, parts and
+   A theme (scenes/foundry/, listed in themes.js) is {turn, shard, parts, sheets, scene}: turn is its {up, turn, down} in seconds,
+   shard the colour of a shard, which is drawn here, the same for every theme, and must differ from the live line; parts and
    sheets say how its pictures are made (studio.js), and scene(brush) returns what draws them (brush.js):
      ground(v)      the background, every frame
      rest(v)        every part at rest, only when one of them changes
@@ -13,6 +14,9 @@ import * as S from '../sim/index.js';
 import * as W from './text.js';
 import {LOOK} from '../tuning.js';
 import {createBrush} from './brush.js';
+import {clamp} from './kit.js';
+
+const SHARDS = 65;   // their depth: over the tiles and the sparks, under the HUD
 
 export function boardScene(Phaser, {key, theme, dpr, size, layout, get, motion, pictures, reducedMotion}) {
   return class BoardScene extends Phaser.Scene {
@@ -37,15 +41,30 @@ export function boardScene(Phaser, {key, theme, dpr, size, layout, get, motion, 
       const v = viewOf(), dt = motion.now - this.last;
       this.last = motion.now;
       this.brush.use(set, v.D, v.cs);
-      if (!this.look) this.look = theme.scene(this.brush);
+      if (!this.look) { this.look = theme.scene(this.brush); this.shards = this.brush.layer(SHARDS); }
       if (!reducedMotion) for (const e of moments) this.look.moment(e, v);
       this.look.ground(v);
       const now = [set.key, motion.stirred, v.x0, v.y0].join();
       if (this.drawn !== now) { this.look.rest(v); this.drawn = now; }
       this.look.live(v, dt);
       this.look.hud(v);
+      drawShard(this.shards, v);
     }
   };
+
+  /* The grid's shard, over its tile: it breathes, shines once the line runs through it, and rises and fades as the core cracks if the
+     line has won it. */
+  function drawShard(layer, {shard, tiles, X, Y, cs, now, still, sinceCrack}) {
+    layer.begin();
+    if (shard.cell >= 0) {
+      const t = tiles[shard.cell], gone = shard.won ? still ? 1 : clamp(sinceCrack / .7) : 0, a = 1 - gone, lit = t.lit, beat = still ? .5 : .5 + .5 * Math.sin(now * 2.4);
+      const x = X(shard.cell), y = Y(shard.cell) - (.1 * t.lift + .7 * gone) * cs, scale = 1 + .1 * t.lift + .6 * gone;
+      layer.glow(x, y, cs * (.36 + .05 * beat + .22 * lit) * scale, theme.shard, (.4 + .15 * beat + .35 * lit) * a);
+      layer.put('shard', x, y, {a, scale, col: theme.shard});
+      layer.put('shard', x, y, {a: (.12 + .1 * beat + .4 * lit) * a, scale, add: true});
+    }
+    layer.end();
+  }
 
   function viewOf() {
     const s = get(), T = S.tuningOf(s), {w, h} = size(), {x0, y0, cs} = layout(), {n, cells, r0, r1, number} = s.grid, left = S.seconds(s.clock);
@@ -61,7 +80,8 @@ export function boardScene(Phaser, {key, theme, dpr, size, layout, get, motion, 
       armed: 1 - S.seconds(s.arming) / T.blackArm,                                  // black ICE, 0 to 1
       held: i => s.held && s.held.cell === i ? Math.min(1, S.seconds(s.held.ticks) / T.holdBreak) : 0,
       clock: {share: left / T.clockMax, low: left <= T.beatFrom, text: W.HUD.clock(Math.ceil(left))},
-      number: W.HUD.grid(number), breakers: {held: s.breakers, most: T.breakersMax},
+      number: W.HUD.grid(number), breakers: {held: s.breakers, most: T.breakersMax, filled: s.spare / (T.breakerPrice / S.TICK), pays: S.pays(s)},
+      shard: {cell: cells.findIndex(c => c.shard), won: s.mode === 'card' && s.card.shard},
       arming: s.mode === 'play' && !s.end && s.arming > 0 ? {text: W.HUD.arming, ...warningAt(w, h, x0, y0, n, cs)} : null,
     };
   }

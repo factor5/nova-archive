@@ -6,7 +6,7 @@
    Colours are bytes, lengths of parts are cells (cs pixels each).
    What a theme is: scenes/board.js. */
 import {TAU, clamp, frac, hash, lerp, makeMap, paint, sdBox, shade, sstep} from '../kit.js';
-import {facing, putHold, putTurned} from '../brush.js';
+import {facing, holdColour, lampOf, putHold, putTurned} from '../brush.js';
 import {pack, packParts, single} from '../studio.js';
 import {SIDE, evenly, liveRuns, outsOf} from '../line.js';
 import {LOOK} from '../../tuning.js';
@@ -156,7 +156,7 @@ function scene(brush) {
       hud.tube(x, x + long, y, 11, c, .8 * beat); hud.tube(x + 2, x + long - 2, y - 1, 5, bright, .6 * beat); hud.glow(x + long - 4, y, 12, bright, .7 * beat);
       words.clock.say(clock.text, 6 + 1.12 * GAUGE, row, clock.low ? '#ffc266' : '#e2f0fa', clock.low ? '#a05000' : '#3a78a8');
       words.number.say(number, cx, row, '#c9c2b2');
-      for (let i = 0; i < breakers.most; i++) hud.put('breaker', W - 6 - 1.12 * GAUGE + (i - 1) * 18, row, {cell: LAMP, a: i < breakers.held ? 1 : .2});
+      for (let i = 0; i < breakers.most; i++) hud.put('breaker', W - 6 - 1.12 * GAUGE + (i - 1) * 18, row, {cell: LAMP, a: lampOf(breakers, i, .2)});
       hud.end();
       if (arming) words.arming.say(arming.text, arming.x, arming.y, '#ff8a72'); else words.arming.hide();
     },
@@ -300,7 +300,7 @@ function scene(brush) {
           if (u < 1) piece(k, x + a * off * cs, y + (b * off + .5 * u * u) * cs, {a: (1 - u) ** .9, rot: (k % 2 ? 1 : -1) * .9 * e, scale: 1 - .3 * u});
         });
       }
-      if (h > 0) putHold(over, x, y, cs, h, breakers.held ? HOLD : NO_BREAKER);
+      if (h > 0) putHold(over, x, y, cs, h, holdColour(breakers, HOLD, NO_BREAKER));
     });
   }
 
@@ -347,4 +347,4 @@ function scene(brush) {
 /* Which of the two kinds of hole and nest black ICE is. */
 const nestOf = t => t.look < .5 ? 0 : 1;
 
-export const hollow = {turn: LOOK.turn.hollow, parts: [...PARTS, function* (pics) { pics.shaft = yield* shaft(); }], sheets, scene};
+export const hollow = {turn: LOOK.turn.hollow, shard: [255, 232, 165], parts: [...PARTS, function* (pics) { pics.shaft = yield* shaft(); }], sheets, scene};

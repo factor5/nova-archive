@@ -346,7 +346,7 @@ export default [
   "settings": [
    {
     "id": "theme",
-    "label": "Theme",
+    "label": "Board",
     "row": "custom",
     "labelAbove": true,
     "options": [
@@ -398,7 +398,9 @@ export default [
   "help": [
    "Tap a tile to turn it (or click). Join the entry point to the core with one unbroken line, and the grid goes live.",
    "The clock is the poison in your blood. Every cracked grid buys more time.",
-   "Never let your line touch black ICE. Press and hold a locked tile to spend an icebreaker on it."
+   "Press and hold a locked tile to spend an icebreaker on it. With none left, it costs 15 seconds of your clock.",
+   "Run your line through a shard before you reach the core to win an icebreaker.",
+   "Never let your line touch black ICE."
   ],
   "tips": {
    "Out of time: the poison": "Tip: work backwards from the core. The last tiles near the entry usually fall into place.",

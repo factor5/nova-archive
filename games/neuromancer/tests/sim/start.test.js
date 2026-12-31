@@ -42,7 +42,7 @@ test('the card lines and creeping ICE share the run\'s stream, one draw each, an
   assert.equal(card.rng, after);
   assert.equal(until(card, x => x.mode === 'play').state.rng, after);
   const creep = change(gridWith('creep'), c => { c.clock = 1e6; });
-  const free = creep.grid.cells.flatMap((c, i) => c.path || c.lock || c.black ? [] : [i]);
+  const free = creep.grid.cells.flatMap((c, i) => c.sol || c.lock || c.black ? [] : [i]);
   const [pick, then] = next(creep.rng), r = until(creep, x => x.tick === creep.tick + creep.creeping);
   assert.equal(r.events.find(e => e.type === 'crept').cell, free[Math.floor(pick * free.length)]);
   assert.equal(r.state.rng, then);

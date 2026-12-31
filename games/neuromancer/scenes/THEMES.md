@@ -21,6 +21,7 @@ Then wire it in, and look at it before changing any picture:
 | Where | What |
 |---|---|
 | `tuning.js`, `LOOK.turn` | its `{up, turn, down}`, 0.625 s in all (11.3); then `turn: LOOK.turn.attic` in its `index.js` |
+| its `index.js`, `shard` | the colour of the shard, which `board.js` draws; not the live line's, and easy to see on the tiles |
 | `scenes/themes.js` | the import and its place in `THEMES` |
 | `game.json`, setting `theme` | `["attic", "Attic"]`, in the same place |
 | `frame.css` | its section: copy the last theme's, change the `--f-*` colours first, then the shapes |

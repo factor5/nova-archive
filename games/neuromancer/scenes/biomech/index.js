@@ -4,7 +4,7 @@
    lengths of parts are cells (cs pixels each).
    What a theme is: scenes/board.js. */
 import {TAU, clamp, frac, hash, lerp, makeMap, paint, sdBox, shade, sstep, wash} from '../kit.js';
-import {eased, facing, putHold, putWrung} from '../brush.js';
+import {eased, facing, holdColour, lampOf, putHold, putWrung} from '../brush.js';
 import {pack, packParts, single} from '../studio.js';
 import {along, liveRuns, outsOf} from '../line.js';
 import {LOOK} from '../../tuning.js';
@@ -158,7 +158,7 @@ function scene(brush) {
       const row = 32 + .2 * GAUGE + 1;
       words.clock.say(clock.text, 6 + 1.12 * GAUGE, row, clock.low ? '#ffc08c' : '#e2eaff', '#3a4f80');
       words.number.say(number, cx, row, '#dcd2bd');
-      for (let i = 0; i < breakers.most; i++) hud.put('pick', W - 6 - 1.12 * GAUGE + (i - 1) * 18, row, {cell: LAMP, a: i < breakers.held ? 1 : .18});
+      for (let i = 0; i < breakers.most; i++) hud.put('pick', W - 6 - 1.12 * GAUGE + (i - 1) * 18, row, {cell: LAMP, a: lampOf(breakers, i, .18)});
       hud.end();
       if (arming) words.arming.say(arming.text, arming.x, arming.y, '#ff7262'); else words.arming.hide();
     },
@@ -288,7 +288,7 @@ function scene(brush) {
         const u = still ? 1 : sstep(0, 1, (now - t.lockAt) / .3), strain = h && !still ? (hash(Math.floor(now * 40), i, 1) - .5) * cs * .035 * h : 0;
         ice.put('film', x, y, {a: u * (1 - .6 * h)}); four(x + strain, y, .22 * (1 - u) + .05 * h, u, h); ice.glow(x, y, cs * .45, MIST, .55 * h);
       } else if (!still && now - t.brokeAt < .5) { const u = (now - t.brokeAt) / .5, k = 1 - (1 - u) ** 2; four(x, y, .05 + .42 * k, (1 - u) ** 1.2, 1 - u, 2.4 * k); }
-      if (h > 0) putHold(ice, x, y, cs, h, breakers.held ? HOLD : [235, 235, 235]);
+      if (h > 0) putHold(ice, x, y, cs, h, holdColour(breakers, HOLD, [235, 235, 235]));
     });
   }
   /* A breath of mist round a plate that has just settled. */
@@ -332,4 +332,4 @@ function scene(brush) {
   }
 }
 
-export const biomech = {turn: LOOK.turn.biomech, parts: PARTS, sheets, scene};
+export const biomech = {turn: LOOK.turn.biomech, shard: [90, 170, 255], parts: PARTS, sheets, scene};

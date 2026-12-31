@@ -27,6 +27,13 @@ export function* brushPictures(pics) {
   pics.line = yield* white(.5, 2, 32, (x, y) => sstep(1, .3, Math.abs(y)));   // across a strip; its middle half is the line's width
   pics.streak = yield* white(2, 2, 32, (x, y) => sstep(1, 0, Math.abs(y)) * sstep(-1, .7, x) * sstep(1, .8, x));   // a spark, its head to the right
   pics.ring = yield* white(2, 2, 128, (x, y) => { const d = Math.hypot(x, y); return sstep(.76, .94, d) * sstep(1, .95, d); });
+  /* A shard: a slim crystal, its left facets in the light, a bright ridge between them. */
+  pics.shard = yield* paint(160, .4, .62, (x, y) => {
+    const u = Math.abs(x) / .155, v = Math.abs(y) / .27, d = u + v, waist = y + .06 - .14 * u;
+    if (d > 1.08) return [0, 0, 0, 0];
+    const facet = (x < 0 ? .78 : .42) + (waist < 0 ? .2 : -.08), ridge = .5 * sstep(.15, 0, u) + .3 * sstep(.022, 0, Math.abs(waist)) + .4 * sstep(.8, .98, d), light = 255 * clamp(facet + ridge + .12 * (1 - v));
+    return [light, light, light, .94 * sstep(1.06, .97, d)];
+  });
   const round = d => sstep(1, .5, d);
   pics.tubeEnd = yield* white(1, 2, 32, (x, y) => round(Math.hypot(x - .5, y)));
   pics.tubeMid = yield* white(.25, 2, 32, (x, y) => round(Math.abs(y)));
@@ -40,7 +47,7 @@ export function* clockFluid() {
 }
 /* The greys from black to white, left to right: what a veil() is drawn with. */
 export function* veilGreys() { return yield* paint(1, 256, 4, x => { const v = x + 127.5; return [v, v, v, 1]; }); }
-export const BRUSH_PICTURES = ['glow', 'line', 'streak', 'ring', 'tubeEnd', 'tubeMid'];
+export const BRUSH_PICTURES = ['glow', 'line', 'streak', 'ring', 'shard', 'tubeEnd', 'tubeMid'];
 
 /* A quarter turn on its way: a little too far, and back. */
 export const eased = u => (u < .5 ? 2 * u * u : 1 - (2 - 2 * u) ** 2 / 2) + .035 * Math.sin(clamp((u - .6) / .4) * Math.PI);
@@ -61,7 +68,7 @@ export function putWrung(layer, name, t, x, y, scale = 1, tint = undefined) {
   if (t.part) layer.put(`${name}:${(q + 1) % 4}`, x, y, turn, {scale, tint, a: eased(t.part)});
 }
 
-/** How far a hold on locked ICE has come, h 0 to 1: a ring of drops round the tile. col: white if there is no icebreaker to spend. */
+/** How far a hold on locked ICE has come, h 0 to 1: a ring of drops round the tile. col: holdColour(). */
 export function putHold(layer, x, y, cs, h, col) {
   const DROPS = 24;
   for (let k = 0; k < DROPS; k++) {
@@ -69,6 +76,13 @@ export function putHold(layer, x, y, cs, h, col) {
     layer.glow(x + Math.cos(a) * cs * .7, y + Math.sin(a) * cs * .7, cs * (.08 + .05 * f), col, .22 + .78 * f);
   }
 }
+
+/* What the ring of a hold shows it will spend: the theme's own colour for an icebreaker, one colour in every theme for the clock's
+   time, the theme's `none` if there is nothing to spend. */
+const PAY_TIME = [196, 255, 40];
+export const holdColour = (breakers, own, none) => ({breaker: own, time: PAY_TIME})[breakers.pays] || none;
+/** How bright icebreaker i of the HUD is: 1 if it is held, else dim, and brighter as time over the clock's limit fills the next one. */
+export const lampOf = (breakers, i, dim) => i < breakers.held ? 1 : dim + (i === breakers.held ? .55 * breakers.filled : 0);
 
 export function createBrush(Phaser, scene) {
   const {ADD, MULTIPLY, NORMAL} = Phaser.BlendModes, known = new Set(), own = `ib${++brushes}:`;   // own: a run's textures never meet those of the run before

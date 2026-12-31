@@ -1,7 +1,7 @@
 /* Press and hold: an icebreaker dissolves a lock (README 4.2, 4.5, 10.4). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {S, TICK, play, until, gridWith, lockedCell, freeCell, withBreakers, withClock} from './helpers.js';
+import {S, T, TICK, play, until, only, ticksFor, gridWith, lockedCell, freeCell, withBreakers, withClock} from './helpers.js';
 
 const s = withBreakers(gridWith('lock'), 1), cell = lockedCell(s);
 const press = {type: 'press', cell};
@@ -10,7 +10,7 @@ const letGo = x => until(x, y => !y.held);
 
 test('holding a locked tile long enough spends one icebreaker and dissolves the lock', () => {
   const {state, events} = letGo(held);
-  assert.deepEqual(events, [{type: 'broke', cell}]);
+  assert.deepEqual(events, [{type: 'broke', cell, paid: 'breaker'}]);
   assert.equal(state.breakers, s.breakers - 1);
   assert.equal(state.grid.cells[cell].lock, false);
   assert.equal(state.grid.cells[cell].m, s.grid.cells[cell].m);
@@ -25,11 +25,22 @@ test('letting go early is refused and spends nothing', () => {
   assert.ok(state.grid.cells[cell].lock);
 });
 
-test('with no icebreaker left the hold is refused at its end and the tile stays locked', () => {
-  const {state, events} = letGo(withBreakers(held, 0));
-  assert.deepEqual(events, [{type: 'refused', cell}]);
+const price = ticksFor(T.breakerPrice), poor = clock => withClock(withBreakers(held, 0), clock);
+
+test('with no icebreaker left the hold spends the price in time instead', () => {
+  const before = poor(price * 2), {state, events} = letGo(before);
+  assert.deepEqual(only(events, 'broke'), [{type: 'broke', cell, paid: 'time'}]);
+  assert.equal(before.clock - state.clock, price + state.tick - before.tick);
   assert.equal(state.breakers, 0);
-  assert.ok(state.grid.cells[cell].lock);
+  assert.equal(state.grid.cells[cell].lock, false);
+});
+
+test('without an icebreaker or enough time the hold is refused at its end, costs nothing and the tile stays locked', () => {
+  const before = poor(price), {state, events} = letGo(before);
+  assert.deepEqual(only(events, 'refused'), [{type: 'refused', cell}]);
+  assert.equal(only(events, 'broke').length, 0);
+  assert.equal(before.clock - state.clock, state.tick - before.tick);
+  assert.ok(state.grid.cells[cell].lock && !state.end);
 });
 
 test('a cancelled hold is silent, spends nothing, and the next hold starts from the beginning', () => {
