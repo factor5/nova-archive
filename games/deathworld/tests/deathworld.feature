@@ -173,7 +173,7 @@ Feature: Wildward (Deathworld)
   Scenario: Each new tool comes with a card, and after a chapter the player can stop and go on later
     Given I am playing a "Wildward" story of two short chapters
     Then the card "The first wave" lies over the map
-    And I have only the tools "Light 1"
+    And I have only the tools "Light 1, Light 2"
     When I tap "Got it" under the map
     And I tap "Start wave 1" under the map
     Then the report says "nobody lost" and lists 1 creature
@@ -186,7 +186,7 @@ Feature: Wildward (Deathworld)
     Then the card "Welcome back" lies over the map
     When I tap "Go on with chapter 2" under the map
     Then the card "New: the siren" lies over the map
-    And I have only the tools "Light 1, Siren"
+    And I have only the tools "Light 1, Light 2, Siren"
     And more people live in the town than the 20 at the start
 
   @GM-186 @mobile
@@ -216,3 +216,19 @@ Feature: Wildward (Deathworld)
     When I tap the game button "Play again"
     Then the card "New: the siren" lies over the map
     And 1 person lives in the town
+
+  @GM-188 @mobile
+  Scenario: The game waits while a tool is moved during a wave
+    Given I am playing a "Wildward" wave of one herd from the north
+    When I place "Light 1" on the junction "a"
+    And I tap "Start wave 1" under the map
+    Then the wave goes on
+    When I tap "Move a tool (2 left)" under the map
+    Then the wave waits
+    When I tap "Do not move" under the map
+    Then the wave goes on
+    When I pick up the tool on the junction "a" and hold it
+    Then the wave waits
+    When I let the tool go on the junction "c"
+    Then "Light 1" stands on the junction "c"
+    And the wave goes on

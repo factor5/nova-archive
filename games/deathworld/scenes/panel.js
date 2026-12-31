@@ -117,18 +117,21 @@ export function makePanel(layer, run, story, {look, done, told, saves, leave}) {
   });
   for (const lost of ['pointercancel', 'lostpointercapture']) root.addEventListener(lost, e => { if (e.isPrimary && drag) { letGo(); refresh(); } });
 
+  /* The wave waits while the key covers the map, and while the player moves a tool: it is in the hand, or being chosen. */
+  const held = () => key || (run.phase === 'wave' && (moving || !!drag?.held));
+
   /* The speed button works only while it is held, by a finger or by Space or Enter. The end is heard on the window, so that it also
      counts when the finger has left the button or the game has been paused meanwhile. */
-  const quick = $('.dzfast'), ends = new AbortController(), held = on => { if (fast !== on) { fast = on; refresh(); } };
+  const quick = $('.dzfast'), ends = new AbortController(), quicken = on => { if (fast !== on) { fast = on; refresh(); } };
   let finger = null;
-  quick.addEventListener('pointerdown', e => { if (e.button === 0) { finger = e.pointerId; held(true); } });
+  quick.addEventListener('pointerdown', e => { if (e.button === 0) { finger = e.pointerId; quicken(true); } });
   quick.addEventListener('contextmenu', e => e.preventDefault());   // a long press opens no menu
-  quick.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') held(true); });
-  quick.addEventListener('blur', () => { if (finger === null) held(false); });
-  const release = e => { if (e.pointerId === finger) { finger = null; held(false); } };
+  quick.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') quicken(true); });
+  quick.addEventListener('blur', () => { if (finger === null) quicken(false); });
+  const release = e => { if (e.pointerId === finger) { finger = null; quicken(false); } };
   for (const end of ['pointerup', 'pointercancel']) window.addEventListener(end, release, {signal: ends.signal});
-  window.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') { if (finger === null) held(false); } }, {signal: ends.signal});
-  window.addEventListener('blur', () => { finger = null; held(false); }, {signal: ends.signal});
+  window.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') { if (finger === null) quicken(false); } }, {signal: ends.signal});
+  window.addEventListener('blur', () => { finger = null; quicken(false); }, {signal: ends.signal});
 
   root.addEventListener('click', e => {
     const b = e.target.closest('button');
@@ -149,10 +152,11 @@ export function makePanel(layer, run, story, {look, done, told, saves, leave}) {
     return `${t.blasts} ${t.blasts === 1 ? 'blast' : 'blasts'} left`;
   };
   function info() {
-    if (drag?.held) return 'Let go on a junction with a ring. Anywhere else, it stays where it was.';
+    const waits = held() ? 'The game waits. ' : '';
+    if (drag?.held) return `${waits}Let go on a junction with a ring. Anywhere else, it stays where it was.`;
     if (cards.now()) return '';
     if (run.phase === 'prepare') return waves[run.wave + 1] ? `Then ${hint(waves[run.wave + 1])}.` : 'This is the last wave.';
-    if (moving) return chosen ? 'Now tap the junction to move it to.' : 'Tap the tool that you want to move.';
+    if (moving) return waits + (chosen ? 'Now tap the junction to move it to.' : 'Tap the tool that you want to move.');
     if (run.phase === 'wave') return said || `${tool('siren').given ? 'Tap a light to switch it, or the siren to sound it.' : 'Tap the light to switch it.'}${run.moves ? ` Drag a tool to move it (${run.moves} left).` : ''}`;
     return '';
   }
@@ -229,7 +233,7 @@ export function makePanel(layer, run, story, {look, done, told, saves, leave}) {
       return t.id === chosen || t.id === placed ? t.at : null;
     },
     speed: () => fast ? 2 : 1,   // how many times faster the wave runs
-    held: () => key,   // the key covers the map, so the wave waits
+    held,
     /* Puts what stands on the map where the map lies now. */
     laid(box, k, turned) {
       const on = $('.dzon');

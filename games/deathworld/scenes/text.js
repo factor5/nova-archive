@@ -29,11 +29,11 @@ export const NEW = [
   {title: 'The first wave', lines: [
     ['grazers', 'Grazers want meadows, and they come to your light.'],
     ['hunter', 'A Hunter follows the Grazers it sees. If it sees none, it goes for the town.'],
-    ['light', 'Your first tool. Put it where a herd will lead the Hunter past the town.']]},
+    ['light', 'Your two lights. Keep a herd where the Hunter will find it before it finds the town.']]},
   {title: 'New: the siren', lines: [
     ['siren', 'Put it on a junction, and tap it during the wave. Hunters run from it and let go of a gate. Grazers panic.']]},
-  {title: 'New: a second light', lines: [
-    ['light', 'With two lights you can hold two herds, or lead one herd on by switching from the first to the second.']]},
+  {title: 'A Hunter without a herd', lines: [
+    ['follow', 'This time a Hunter may find no herd and go for the town. When it attacks a gate, drag the siren next to that gate and tap it.']]},
 ];
 /* Where each way in's label stands on the map, upright and on its side: the point of the map at the corner of the label that is
    nearest to the way in, and how much of its width and height the label lies to the left of and above that point. */
