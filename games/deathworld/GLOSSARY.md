@@ -97,3 +97,15 @@ _Avoid_: Log, journal
 **Hint**:
 A short explanation of what is new in a wave, behind a button on the **diary**'s page. (The line under the map that says what the wave after brings is also called a hint, in `scenes/text.js` and older sections.)
 _Avoid_: Tutorial, tip
+
+**Offer**:
+Two things of which the settlers build one, before a **wave**.
+_Avoid_: Upgrade, perk, shop
+
+**Harm**:
+What a strong **offer** does to the valley, marked with a dark leaf. It makes the land darker and brings more Hunters.
+_Avoid_: Anger, corruption, pollution
+
+**Turret**:
+A gun at a **town** gate that shoots what damages that gate. The settlers in the **diary** call it a gun.
+_Avoid_: Cannon, tower

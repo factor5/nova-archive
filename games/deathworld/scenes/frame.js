@@ -1,7 +1,7 @@
 /* Wildward: the frame is the planet's voice (README section 19): a plant in the top left corner and an animal in the top right one,
    both peaceful, wary or furious, small leaves in the bottom corners, and the frame's colours, all as the wave's look says
-   (../tuning.js, LOOKS and frameAt). SVG in the engine's own corner elements; frame.css places them and fades the change. */
-import {FADE, LOOKS, frameAt} from '../tuning.js';
+   (../tuning.js, lookAt and frameAt). SVG in the engine's own corner elements; frame.css places them and fades the change. */
+import {FADE, frameAt} from '../tuning.js';
 
 const INK = '#120d16', TOOTH = '#fffbe8';
 const shape = (d, fill, line = INK, width = 2, more = '') => `<path d="${d}" fill="${fill}" stroke="${line}" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round" ${more}/>`;
@@ -74,9 +74,8 @@ function beast(mood) {
 
 const CORNER = {tl: mood => shoots(mood) + BLOSSOM[mood](), tr: beast, bl: shoots, br: shoots};
 
-/* Gives the game's screen `root` (.game) the frame of a look, a row of LOOKS. With `slowly` it fades from the one before. */
-export function dressFrame(root, look, slowly) {
-  const {land, mood} = LOOKS[look];
+/* Gives the game's screen `root` (.game) the frame of a look (lookAt, ../tuning.js). With `slowly` it fades from the one before. */
+export function dressFrame(root, {land, mood}, slowly) {
   root.style.setProperty('--z-fade', slowly ? `${FADE}s` : '0s');
   for (const [name, [r, g, b]] of Object.entries(frameAt(land))) root.style.setProperty(`--z-${name}`, `rgb(${r},${g},${b})`);
   if (root.dataset.mood === String(mood)) return;

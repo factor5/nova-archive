@@ -1,15 +1,18 @@
 // Steps for games/deathworld/tests/deathworld.feature (Wildward), in the game-deathworld project only. Shared helpers and steps
 // (playing, turning the phone, the game buttons) come from tests/steps/games.js. window.__gameState() returns
-// {t, ran, shown, look, phase, wave, people, tools, gates, creatures}: shown is the map's place on the page, {x, y, width, height, turned};
-// look counts the looks of the town and the land from 0 (LOOKS in tuning.js);
+// {t, ran, shown, look, land, offer, turrets, phase, wave, people, tools, gates, creatures}: shown is the map's place on the page, {x, y, width, height, turned};
+// look counts the looks of the town and the land from 0 (LOOKS in tuning.js), and land is how dark the land is;
+// offer: the two ids to choose from, or null; turrets: the gates that have one;
 // phase is prepare, wave, report, chapter or over; tools lists {id, at, on, blasts}; creatures lists {id, species, count, mood, state, goal,
 // x, y}, x and y in the map's units (sim/map.js). The panel, the key and the places to tap are HTML (scenes/panel.js). The test
-// options `waves` and `people` give a short run with every tool and no cards, `chapters` a short story.
+// options `waves` and `people` give a short run with every tool and no cards, `chapters` a short story, without offers unless
+// `offers` has them.
 import { readFileSync } from 'node:fs';
 import { expect } from '@playwright/test';
 import { Given } from '../../../tests/fixtures.js';
 import { SEED, openStart, phase, startPlaying, state, tick, waitGame } from '../../../tests/steps/games.js';
 import { MAP } from '../sim/map.js';
+import { lookAt } from '../tuning.js';
 
 const layer = (env, q) => env.page.locator('#gLayer ' + q), key = env => layer(env, '.dzkey');
 
@@ -280,3 +283,31 @@ Given(/^the way in "([^"]+)" blinks before the second group comes$/, async ({ en
   expect((await state(env)).creatures.some(c => c.count === 3), 'the group is not there yet').toBe(false);
 });
 Given(/^no way in shows anything more$/, async ({ env }) => { await expect(layer(env, '.dzfrom:visible')).toHaveCount(0); });
+
+// ---------------------------------------------------------------- the offers between waves
+const OFFERS = { before: [null, ['turret', 'blast'], ['party', 'move']], harmful: ['party', 'turret'], kill: 0, gates: ['northGate'], away: [null, null, 1], extra: [[], [], [{ species: 'hunter', from: 'west', at: 8 }]] };
+Given(/^I am playing a "([^"]+)" story with offers$/, async ({ env, $testInfo }, game) => {
+  $testInfo.slow();
+  await startPlaying(env, game, 6, SEED, { people: 20, offers: OFFERS, chapters: [{ name: 'Arrival', waves: [oneHerd, oneHerd] }, { name: 'Steel', waves: [oneHerd] }] });
+});
+const offer = (env, name) => card(env).locator('.dzoffer').filter({ has: env.page.locator(`b:text-is("${name}")`) });
+Given(/^only the offer "([^"]+)" is marked as harmful$/, async ({ env }, name) => {
+  await expect(card(env).locator('.dzoffer')).toHaveCount(2);
+  await expect(card(env).locator('.dzharm')).toHaveCount(1);
+  await expect(offer(env, name).locator('.dzharm')).toBeVisible();
+});
+Given(/^nothing is built before I choose$/, async ({ env }) => {
+  await expect(button(env, 'Choose one')).toBeDisabled();
+  expect((await state(env)).turrets).toEqual([]);
+});
+Given(/^I choose "([^"]+)" of the two offers$/, async ({ env }, name) => {
+  await offer(env, name).click();
+  await expect(offer(env, name)).toHaveAttribute('aria-pressed', 'true');
+  await button(env, `Choose ${name.toLowerCase()}`).click();
+});
+Given(/^a turret stands at one gate$/, async ({ env }) => { expect((await state(env)).turrets).toEqual(['northGate']); });
+Given(/^the valley is as dark as harm can make it$/, async ({ env }) => {
+  const { look, land } = await state(env);
+  expect(land).toBe(lookAt(look, 1).land);
+  expect(land).toBeGreaterThan(lookAt(look, 0).land);
+});

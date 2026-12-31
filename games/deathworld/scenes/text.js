@@ -69,6 +69,7 @@ const people = n => many(n, 'one person', 'people');
 export function news({what, took}, record) {
   const who = record.species === 'hunter' ? 'A Hunter' : 'A panicked herd';
   if (what === 'catch') return 'A Hunter caught a Grazer.';
+  if (what === 'shot') return record.species === 'hunter' ? 'The turret shot a Hunter.' : 'The turret shot a Grazer.';
   if (what === 'broke') return `${who} broke a gate!`;
   if (what === 'town') return `${who} got into the town: ${people(took)} lost.`;
   return null;
@@ -78,8 +79,10 @@ export function deeds(r) {
   const did = [], hunter = r.species === 'hunter', gates = Object.keys(r.hurt).filter(g => !r.broke.includes(g)), some = n => n === 1 ? 'a gate' : 'both gates';
   if (hunter && r.caught) did.push('caught a Grazer');
   if (!hunter && r.caught) did.push(r.end === 'caught' ? 'all caught' : `lost ${r.caught} to Hunters`);
+  if (!hunter && r.shot) did.push(r.end === 'shot' && !r.caught ? 'all shot' : `lost ${r.shot} to the turret`);
   if (gates.length) did.push(`${hunter ? 'attacked' : 'pushed against'} ${some(gates.length)}`);
   if (r.broke.length) did.push(`broke ${some(r.broke.length)}`);
+  if (hunter && r.shot) did.push('was shot');
   if (r.end === 'town') did.push(`got in, ${people(r.took)} lost`);
   if (r.end === 'out') did.push(did.length ? 'left' : hunter ? 'left hungry' : 'left unharmed');
   return {species: r.species, who: hunter ? 'Hunter' : upper(herd(r.count)), heads: hunter ? null : r.count, did: upper(listed(did))};

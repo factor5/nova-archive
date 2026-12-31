@@ -37,7 +37,7 @@ function block(c, x, y, r, bright) {
   poly(c, six(x + 1.5, y + 2.5, r + 1), SHADE); poly(c, six(x, y, r + 1), INK); poly(c, six(x, y, r), STEEL[1]); poly(c, six(x - 0.6, y - 0.9, r * 0.68), bright ? '#a9b4bb' : '#8e9aa3');
   for (let i = 0; i < 3; i++) oval(c, x + Math.cos(i * 2.1) * r * 0.36, y + Math.sin(i * 2.1) * r * 0.36, 1.2, '#ffc46a');   // lit windows
 }
-/* look: a row of LOOKS (../tuning.js). */
+/* look: lookAt (../tuning.js). */
 export function town(c, map, look) {
   const t = map.town, at = (a, f = 1) => [t.x + Math.cos(a) * t.rx * f, t.y + Math.sin(a) * t.ry * f], along = a => Math.atan2(Math.cos(a) * t.ry, -Math.sin(a) * t.rx);
   oval(c, t.x + 3, t.y + 5, t.rx + 4, 'rgba(10,12,10,.4)', t.ry + 4);
@@ -118,6 +118,16 @@ function horn(c, x, y, k, size) {   // k: 1 to the right, -1 to the left
   poly(c, [[3, -1.8], [8, -4.6], [8, -1.6], [3, -0.6]], 'rgba(255,255,255,.35)');
   oval(c, 8, 0, 2, INK, 5); oval(c, 8, 0, 1.1, '#7c2418', 3.9);
   c.restore();
+}
+/* The gun over a gate; `turn` is where it points, 0 to the right. */
+export function turretPicture(c, age, turn = -Math.PI / 2) {
+  const r = 7 + age;
+  poly(c, six(1.2, 2.4, r + 1), SHADE); poly(c, six(0, 0, r + 1), INK); poly(c, six(0, 0, r), STEEL[1]); poly(c, six(0, 0, r * 0.72), STEEL[0]);
+  within(c, 0, 0, turn, () => {
+    for (const y of [-2.4, 2.4]) { bar(c, [2, y], [r + 7, y], 2.2, STEEL[2]); bar(c, [r + 5, y], [r + 7, y], 2.6, STEEL[0]); }
+    poly(c, [[-5, -4.6], [3, -4.6], [6, 0], [3, 4.6], [-5, 4.6]], STEEL[2], 1.3);
+    oval(c, 0, 0, 2.5, INK); oval(c, 0, 0, 1.6, TRIM);
+  });
 }
 /* what: 'light', 'dark' (a light that is off) or 'siren'. */
 export function toolPicture(c, what, age) {
