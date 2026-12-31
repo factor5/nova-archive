@@ -489,3 +489,25 @@ From the author's note after the diary (playtest log, #329). The agent's choices
 - **Whoever has played all the chapters** saw "The town still stands", the words of a won game, right after pressing Start, and then a second question. Now it is **Welcome back**, with **Play from the beginning** and **Play chapter 2 again**. It says at once what a new result replaces, so nothing more is asked.
 - **Whoever stopped between chapters** reads which chapter is next and how many people the town has. Going back to an earlier chapter still asks first.
 - **Start at wave** chose wave 1 even when nothing was chosen, so picking 1 changed nothing. Now it is **Off** until a wave is picked, and 1 starts a test run at wave 1. The setting starts again at **Off** on every device (its name in the saved data changed).
+
+## 26. Offers and harm: decisions of 2026-12-31
+
+Step 5 of the plan, part 1 of 2. The author approved it with "plan 5 is ok, go ahead":
+
+- **The offer.** After a wave's report the settlers may build one of two things: a strong one that harms the valley, marked with a dark leaf, or a weaker one that harms nothing. The diary's next page mentions the pick.
+- **Harm, not anger.** The planet has no will (section 24). Harm makes the valley darker and the Hunters hungrier, so more of them come. The preview shows them like all others.
+- **How many more.** At most one extra Hunter in a wave of chapter 1 and two in a wave of chapter 2. A gentle game gets darker too, but less, so a few of the diary's pages have a second version.
+- **The turret** stands at a gate and kills what attacks it. What it kills adds harm too.
+- **Part 1** has the choice, the harm, saving, and four offers. Harmful: a turret at a gate; a hunting party, which takes one Hunter out of the next wave. Harmless: one more blast of the siren in every wave; one more move in the next wave.
+- **Part 2**, a pull request of its own: burning a forest, an electric gate, planting a meadow, mending the gates.
+
+**As built** (the agent's choices, for the author to confirm or change):
+
+- The offer comes right before the diary's page of the wave that it helps in, from wave 2 on. So it also comes at the start of chapter 2, and again when a chapter is played again. The pairs are fixed: hunting party or one more move before waves 2, 4 and 6; turret or one more blast before waves 3 and 5.
+- **A pick helps at once and harms from the wave after.** A harmful pick counts one, each creature shot by a turret a quarter. Each whole one brings a Hunter, up to the limit. Harm never goes away in these two chapters.
+- **Which Hunter comes or stays away** was picked by test runs with a player who only chases with the siren, because one Hunter more can make a wave easier, depending on where it comes from. The tables are in `tuning.js` (`OFFERS`).
+- **The turret** aims for a few seconds at what damages its gate, then shoots: a Hunter, or one Grazer of a herd. Before that the gate still loses strength. It is silent once its gate is broken. The first one goes to the upper gate, the second to the other.
+- **How dark it is** depends on the share of harmful picks among all so far. With none the valley still loses some of its green, and the frame's animal gets wary but not furious. The town grows the same in both.
+- The two pages with a second version are Day 58 and Day 77. New lines tell what was picked and that the gun has fired. The author has not read these texts yet.
+- **Saving.** The picks and the shots are saved with the chapter. A chapter that is played again forgets what was picked in it and after it. Games saved before this have no picks, and go on as gentle ones.
+- **Start at wave** begins without any earlier picks, so with a gentle valley.
