@@ -67,6 +67,7 @@ export function makePanel(layer, run, story, {look, done, told, saves, leave}) {
     else chosen = waiting()?.id ?? chosen;
   }
   function go() {
+    if (drag?.held) return;   // another finger or a key: first the tool in the hand
     const card = cards.now();
     if (card) { card.main[1](); ready(); }
     else if (run.phase === 'prepare') { run.start(); chosen = null; moving = false; said = ''; seen = run.world.log.length; }
@@ -94,7 +95,7 @@ export function makePanel(layer, run, story, {look, done, told, saves, leave}) {
       if (run.phase === 'wave' && !run.moves) { drag = null; said = 'No moves left in this wave.'; return refresh(); }
       const t = tool(drag.id);
       drag.held = true;
-      moving = false; chosen = null; placed = null;
+      chosen = null; placed = null;
       picture($('.dzheld'), HELD, 32, c => toolPicture(c, t.kind === 'siren' ? 'siren' : t.on ? 'light' : 'dark', LOOKS[look()].age));
     }
     const on = $('.dzon').getBoundingClientRect(), x = e.clientX - on.left, y = e.clientY - on.top;
@@ -111,7 +112,7 @@ export function makePanel(layer, run, story, {look, done, told, saves, leave}) {
     const {id, held, node} = drag;
     letGo();
     if (!held) return;   // a tap: the click does it
-    if (node && run.place(id, node)) placed = id;
+    if (node && run.place(id, node)) { placed = id; moving = false; }
     if (run.phase === 'prepare') chosen = (waiting() || tool(id)).id;
     refresh();
   });
@@ -157,7 +158,7 @@ export function makePanel(layer, run, story, {look, done, told, saves, leave}) {
     if (cards.now()) return '';
     if (run.phase === 'prepare') return waves[run.wave + 1] ? `Then ${hint(waves[run.wave + 1])}.` : 'This is the last wave.';
     if (moving) return waits + (chosen ? 'Now tap the junction to move it to.' : 'Tap the tool that you want to move.');
-    if (run.phase === 'wave') return said || `${tool('siren').given ? 'Tap a light to switch it, or the siren to sound it.' : 'Tap the light to switch it.'}${run.moves ? ` Drag a tool to move it (${run.moves} left).` : ''}`;
+    if (run.phase === 'wave') return said || `${tool('siren').given ? 'Tap a light to switch it, or the siren to sound it.' : 'Tap a light to switch it.'}${run.moves ? ` Drag a tool to move it (${run.moves} left).` : ''}`;
     return '';
   }
   const GO = {prepare: () => `Start wave ${run.wave + 1}`, wave: () => moving ? 'Do not move' : run.moves ? `Move a tool (${run.moves} left)` : 'No moves left', report: () => run.wave + 1 === waves.length ? 'See the result' : story.ends(run.wave) ? 'End the chapter' : 'Prepare the next wave', chapter: () => '', over: () => ''};
@@ -225,6 +226,7 @@ export function makePanel(layer, run, story, {look, done, told, saves, leave}) {
 
   return {
     root, refresh, offer: cards.offer,
+    drop() { if (drag) { letGo(); refresh(); } },   // the tool in the player's hand stays where it was
     destroy() { ends.abort(); root.remove(); },
     area: $('.dzmap'),
     /* Whether the player is placing this tool, and where: at the junction it stands on or, in the player's hand, the one it would go to. */

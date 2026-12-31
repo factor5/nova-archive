@@ -3,8 +3,8 @@ Feature: Wildward (Deathworld)
   I want to play Wildward
   So that I can try to protect a town by steering wild creatures instead of shooting them
 
-  The game is built in steps (games/deathworld/README.md sections 10 and 20); so far two lights and a siren, which come one after
-  another, steer Grazers and Hunters through two chapters of three waves. The rules of the map, the creatures, the tools and the waves are tested in Node (tests/sim/); these
+  The game is built in steps (games/deathworld/README.md sections 10 and 20); so far two lights and, from the second wave, a siren
+  steer Grazers and Hunters through two chapters of three waves. The rules of the map, the creatures, the tools and the waves are tested in Node (tests/sim/); these
   scenarios check that they reach the screen and that taps reach them.
 
   Background:
@@ -232,3 +232,9 @@ Feature: Wildward (Deathworld)
     When I let the tool go on the junction "c"
     Then "Light 1" stands on the junction "c"
     And the wave goes on
+    When I pick up the tool on the junction "c" and hold it
+    And I press the key "p"
+    And I press the key "p"
+    Then the game is running
+    And the wave goes on
+    And "Light 1" stands on the junction "c"
