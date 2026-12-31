@@ -515,3 +515,14 @@ Step 5 of the plan, part 1 of 2. The author approved it with "plan 5 is ok, go a
 - The two pages with a second version are Day 58 and Day 77. New lines tell what was picked and that the gun has fired. The author has not read these texts yet.
 - **Saving.** The picks and the shots are saved with the chapter. A chapter that is played again forgets what was picked in it and after it. Games saved before this have no picks, and go on as gentle ones.
 - **Start at wave** begins without any earlier picks, so with a gentle valley.
+
+## 27. Four more offers: decisions of 2026-12-31
+
+Step 5 of the plan, part 2 of 2. The author, of the plan and its three questions: "all yes, go ahead".
+
+- **Burn a forest (harmful).** One forest turns to black stumps for good. It no longer blocks light and no longer hides herds from Hunters. It does not grow back in these chapters; it can turn green again in the bright ending.
+- **An electric gate (harmful).** What attacks that gate gets a shock and runs away. It kills nothing, and it needs time to charge again.
+- **Plant a meadow.** A new meadow far from the town, one more reason for herds to stay away.
+- **Mend the gates.** Both gates are whole again before the next wave.
+- **When:** fixed pairs, in place of those of section 26. Wave 2: hunting party or one more move. Wave 3: turret or one more blast. Wave 4: burn a forest or plant a meadow. Wave 5: electric gate or mend the gates. Wave 6: hunting party or one more move. So there is one turret, and the electric gate is the other gate.
+- **Where:** the game picks the forest and the meadow's place, and the card shows the place on a small map. The player choosing it could come later.
