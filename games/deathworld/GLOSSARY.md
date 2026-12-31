@@ -95,5 +95,5 @@ What a settler writes, and how the story is told: a page on the start screen, be
 _Avoid_: Log, journal
 
 **Hint**:
-A short explanation of what is new in a wave, behind a button on the **diary**'s page.
+A short explanation of what is new in a wave, behind a button on the **diary**'s page. (The line under the map that says what the wave after brings is also called a hint, in `scenes/text.js` and older sections.)
 _Avoid_: Tutorial, tip

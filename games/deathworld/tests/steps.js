@@ -224,6 +224,7 @@ Given(/^the game is over with "([^"]+)" and (\d+) people$/, async ({ env }, reas
   await expect(env.page.locator('#gPanel h2')).toHaveText(reason);
   await expect(env.page.locator('#gFinal')).toHaveText(String(people));
 });
+Given(/^the game over screen says "([^"]+)"$/, async ({ env }, text) => { await expect(env.page.locator('#gPanel .gdetail')).toContainText(text); });
 Given(/^the best score is new$/, async ({ env }) => { await expect(env.page.locator('#gPanel .gbest')).toHaveText('New best score!'); });
 
 // ---------------------------------------------------------------- the story: cards, chapters and what is saved

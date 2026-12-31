@@ -7,8 +7,8 @@ import {DIARY, fate} from './diary.js';
 const people = n => `${n} ${n === 1 ? 'person' : 'people'}`;
 
 /* el: the card's element; run (sim/run.js); story (sim/story.js); told: whether the diary is shown; look(): the row of
-   LOOKS (../tuning.js) that the map shows; saves: whether chapters are saved; leave(): closes the game. */
-export function makeCards(el, run, story, {told, look, saves, leave}) {
+   LOOKS (../tuning.js) that the map shows; saves(): whether the chapter's end is saved; keeps: whether this run saves at all; leave(): closes the game. */
+export function makeCards(el, run, story, {told, look, saves, keeps, leave}) {
   let offered = false, wanted = null, read = -1, hint = false, closing = false, shown = '', others = [];   // hint: the hint of the wave's page is open; closing: the last chapter's end is shown; wanted: the chapter asked about; read: the last wave whose page was read
   const title = c => `chapter ${c + 1}: ${story.chapters[c].name}`;
   function enter(c) { offered = false; wanted = null; read = -1; run.enter(story.first[c], story.starts[c]); }
@@ -42,7 +42,7 @@ export function makeCards(el, run, story, {told, look, saves, leave}) {
       return ending(c, [`${people(run.people)} left. ${next - run.people} more arrive, so the next chapter starts with ${next}.`, ...saves() ? ['Your game is saved.'] : []],
         [`Go on to chapter ${c + 2}`, () => enter(c + 1)], [['Stop here', leave]]);
     }
-    if (closing) return ending(story.of(run.wave), [`${people(run.people)} left.`], ['See the result', () => { closing = false; run.next(); }]);
+    if (closing) return ending(story.of(run.wave), [`${people(run.people)} left.${keeps ? ' The result saves your game.' : ''}`], ['See the result', () => { closing = false; run.next(); }]);
     if (!told || run.phase !== 'prepare' || read === run.wave) return null;
     const c = story.of(run.wave), at = run.wave - story.first[c], ask = HINTS[run.wave], close = () => { read = run.wave; hint = false; };
     if (hint) return {...ask, main: ['Got it', close]};
@@ -71,7 +71,7 @@ export function makeCards(el, run, story, {told, look, saves, leave}) {
     now, draw,
     offer() { offered = story.starts.length > 1; },   // ask which chapter to play, if there is more than one
     /* The last chapter's end comes after its last report and before the result; true if it is shown now. */
-    close() { return closing = told && run.phase === 'report' && run.wave === story.waves.length - 1; },
+    lastPage() { return closing = told && run.phase === 'report' && run.wave === story.waves.length - 1; },
     other(i) { others[i]?.[1](); },
   };
 }

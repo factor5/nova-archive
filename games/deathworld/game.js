@@ -64,7 +64,7 @@ export default function start(game, {Phaser, fit, canvas, layer, settings, progr
   const root = canvas.closest('.game');
   let framed = look();   // the look the frame has now
   dressFrame(root, framed);
-  const ui = makePanel(layer, run, story, {look, done: end, told: !plain, saves: () => saved, leave});
+  const ui = makePanel(layer, run, story, {look, done: end, told: !plain, saves: () => saved, keeps: !skipped, leave});
   offer = ui.offer;
   if (!retried) offer();
 
