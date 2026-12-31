@@ -12,7 +12,7 @@ _Avoid_: Session, level
 
 **Grid**:
 One square puzzle of **tiles**, with an **entry point** and a **core**.
-_Avoid_: Level, board, stage
+_Avoid_: Level, stage; board (that is the whole look, below)
 
 **Poison**:
 The run's one clock, in the hacker's blood; every cracked **core** buys more time.
@@ -42,9 +42,9 @@ _Avoid_: Live for **black ICE** (say **armed**)
 
 ### The look
 
-**Theme**:
-How the whole game looks: its tiles, line, **ICE**, background, frame and effects. It never changes the rules. The first built was Foundry; the default is Network.
-_Avoid_: Skin, style
+**Board**:
+One of the ten looks of the whole game, such as Network or Foundry: its tiles, line, **ICE**, background, frame and effects. It does not change the rules. The default is Network. (Settings in the game still says "Theme".)
+_Avoid_: Theme, skin, style; board for a **grid**
 
 ### ICE
 
