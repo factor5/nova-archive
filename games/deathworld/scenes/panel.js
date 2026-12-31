@@ -208,16 +208,16 @@ export function makePanel(layer, run, story, {look, done, told, saves, leave}) {
   /* At each way in: what is still to come from there, before the wave and during it, a row for each group. The row of a group whose
      turn it is not yet is paler; shortly before a later group comes, its ways in blink. */
   function labels() {
-    const rows = run.expected().map(comingBy), next = run.group + (run.soon ? 1 : 0);
+    const rows = run.expected().map(comingBy), turn = run.group + (run.soon ? 1 : 0);   // the last group whose row is not pale
     for (const el of all('.dzfrom')) {
-      const here = rows.map((ways, i) => ({w: ways.find(w => w.from === el.dataset.from), later: i > next, soon: run.soon && i === next})).filter(r => r.w), is = JSON.stringify(here);
+      const here = rows.map((ways, i) => ({w: ways.find(w => w.from === el.dataset.from), later: i > turn, soon: run.soon && i === turn})).filter(r => r.w), is = JSON.stringify(here);
       el.hidden = !here.length;
       if (el.dataset.is === is) continue;
       el.dataset.is = is;
       el.toggleAttribute('data-soon', here.some(r => r.soon));
       if (!here.length) continue;
       el.innerHTML = here.map(({w, later}) => `<div${later ? ' data-later' : ''}>${[...w.herds.map(n => ['grazers', n]), ...w.hunters ? [['hunter', w.hunters]] : []].map(([s, n]) => `<span><canvas data-show="${s}" aria-hidden="true"></canvas>${n}</span>`).join('')}</div>`).join('');
-      el.setAttribute('aria-label', here.map(({w, later}) => (later ? 'Later: ' : '') + coming(w)).join('. '));
+      el.setAttribute('aria-label', here.map(({w, later}) => (later ? 'Next group: ' : '') + coming(w)).join('. '));
       for (const cv of el.querySelectorAll('canvas')) picture(cv, SMALL, 26, c => portrait(c, cv.dataset.show));
     }
   }

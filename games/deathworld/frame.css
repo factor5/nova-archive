@@ -62,7 +62,7 @@
 .game-deathworld .dzspot:focus-visible,.game-deathworld .dzbtn:focus-visible{outline:3px solid var(--z-ink);outline-offset:1px}
 .game-deathworld .dzfrom{position:absolute;display:grid;gap:3px;padding:2px 5px;border-radius:8px;background:rgba(12,14,10,.8);font-size:13px;white-space:nowrap;box-shadow:0 0 0 2px rgb(255,138,58)}
 .game-deathworld .dzfrom div{display:flex;align-items:center;gap:4px}
-.game-deathworld .dzfrom [data-later]{opacity:.6}   /* a group whose turn it is not yet */
+.game-deathworld .dzfrom [data-later]{opacity:.75}   /* a group whose turn it is not yet */
 .game-deathworld .dzfrom div+div{border-top:1px solid rgba(255,207,138,.45);padding-top:3px}
 .game-deathworld .dzfrom[data-soon]{animation:dzsoon .8s ease-in-out infinite alternate}
 @keyframes dzsoon{to{box-shadow:0 0 0 5px rgb(255,138,58),0 0 18px 6px rgba(255,138,58,.8)}}

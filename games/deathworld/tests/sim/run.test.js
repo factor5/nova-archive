@@ -127,6 +127,19 @@ test('a Hunter that hears the siren backs off, then goes on; so does one that ea
   assert.equal(one(fed, 1).state, 'fleeing');
 });
 
+test('a Hunter that has lost its patience runs from the siren too, and still leaves', () => {
+  const r = start([[hunter('north')]], {tune: tuned({hunter: {patience: 3}})});
+  r.place('siren', 'a');
+  r.start();
+  until(r, r => one(r)?.state === 'leaving');
+  r.blast();
+  assert.equal(one(r).state, 'fleeing');
+  until(r, r => one(r).state !== 'fleeing');
+  assert.equal(one(r).state, 'leaving');
+  until(r, ended);
+  assert.equal(r.report.lost, 0);
+});
+
 test('a herd that hears the siren still runs from a Hunter it sees', () => {
   // the Hunter follows it down one path, the siren sounds ahead of it: it must not turn back into the Hunter
   const r = start([[herd('north'), hunter('north', 2)]], {tune: tuned({hunter: {run: 30}})});
