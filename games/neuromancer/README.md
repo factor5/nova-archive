@@ -758,3 +758,28 @@ The other line colours that were tried (Turquoise and Gold; Aurora and Sunrise) 
 **Changed at the pull request** (the author, 2026-12-28)
 - **Only players download the icons.** The first build put them in the app's precache, so everyone who installs the app would have downloaded them with every version. Now the game fetches all ten in the background when it opens (`fetchIcons` in `themerow.js`) and the service worker keeps them, like the rest of the game (`../README.md` 4.7): they show offline once the game has been opened online, and again after each app update.
 - **If an icon cannot be downloaded,** its button shows only the theme's name. The author: "we can show the old colored buttons or simple labels"; the build took the labels, as the strips would need their colours back in all ten themes.
+
+## 12. The campaign and the new rules (in discussion)
+**Status: the approach was agreed with the author on 2026-12-31; nothing is built.** The numbers are ideas in [`IDEAS.md`](IDEAS.md). "Board" is the author's word for a theme ([`GLOSSARY.md`](GLOSSARY.md)); the sections above still say theme.
+
+**Agreed:** a small set of rules that always holds, and one special rule for each board. "It's an interesting approach. I like it." The reason: many ideas in groups A to E overlap, and all of them together "will make the game too complex". The author also wants a story for a campaign that links all ten boards.
+
+**The proposal the author said yes to.** Its details still go through the Q&A:
+- **Always on:** locks that block the way (1), frost that spreads from a locked tile (3) and that a turn shakes off (2), icebreakers that break black ICE too (4), shards that give icebreakers (19), time over the clock's limit that becomes an icebreaker (28), an icebreaker for 15 s of the clock (33).
+- **One special rule per board:**
+
+| Board | Special rule |
+|---|---|
+| Network | none, the basics |
+| Foundry | linked tiles (13) |
+| Neon city | one-way tiles (11) |
+| Black glass | dark tiles (15) |
+| Biomech | brittle tiles (14) |
+| Synapse | two cores (20) |
+| Coolant | gates and keys (17) |
+| Plague | walking black ICE (10) |
+| Hollow | sleeping black ICE (9) |
+| Station | two entry points (21) |
+
+- **The campaign:** a board is a system of 4 or 5 grids (35), the last one a guardian grid (37) with the trace (8). Station ends with the merge (40).
+- **The endless run** stays a mode of its own, with the always-on rules only, and keeps growing after grid 13 (30).
