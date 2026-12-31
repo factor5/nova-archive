@@ -289,6 +289,7 @@ There are no sounds of its own yet, the siren included (step 8).
 | Clear rules, part 2: speed, help, no names (2026-12-30) | "I think that the speed key should be working only while I am pressing it." | The button works only while it is held | #310 |
 | The new look (2026-12-30) | "I think that the ballance is a bit against the player at the moment. With 1 siren and just one movement diring the wave leaves the player with no options to defend the town in the later waves." Of herds at a gate: "this thing with the herd was strange to me at first, why would they attack the door when nothing pushes or scares them?!" | Section 18: herds push only when driven, and half as hard; two moves a wave | #321 |
 | The frame (2026-12-30) | "yes, the change is noticable and understandable" | None asked for; on to chapters and saving, section 20 | #324 |
+| Chapters and saving (2026-12-30) | "moving tools around should be easier during a wave"; "starting with a single light is not ok IMO"; "i want to see some example strategies in practice, because i think that i just do something wrong." | Three recorded strategies; section 21: the game waits while a tool is moved, two lights from the start, waves 1, 2 and 4 ask for the tools, two tricks in How to play | #325 |
 
 ## 15. Book and text
 
@@ -382,7 +383,7 @@ From a Q&A with the author, for the first of the five chapters' steps that is bu
 From the wayfinder map [Wildward in five chapters](https://github.com/factor5/nova-archive/issues/313) and a plan the author approved with "yes all, go ahead". This is the third of its build steps. The story will have five chapters of three waves; for now it ends after the second.
 
 - **Today's six waves become two chapters:** Arrival (waves 1 to 3) and Steel (waves 4 to 6).
-- **Tools come one at a time:** one light in wave 1, the siren in wave 2, the second light in wave 3. A small card with a picture shows each new thing before its wave, and it stays in How to play.
+- **Tools come one at a time:** one light in wave 1, the siren in wave 2, the second light in wave 3 (since section 21 both lights are there from the start). A small card with a picture shows each new thing before its wave, and it stays in How to play.
 - **After a chapter** a short screen says how many people are left and how many arrive, and offers the next chapter or a stop. The game is saved there, on the device.
 - **When the game is opened again** the player goes on where they stopped, or goes back to a finished chapter. The game asks first if that would replace something.
 - **Losing everybody:** the chapter starts again with what the player had then.
@@ -401,3 +402,12 @@ From the wayfinder map [Wildward in five chapters](https://github.com/factor5/no
 - A run with **Start at wave** is offered no saved chapter, starts with 20 people and saves nothing.
 
 Test runs by a script, with every place for the tools: with one light, 11 of 12 places lose nobody in wave 1; with a light and the siren, about 6 of 7 lose nobody in wave 2; in wave 3 a siren near the right gate saves everybody in about 3 of 4. So the first waves were left as they are.
+
+## 21. Easier moves and a better start: decisions of 2026-12-31
+
+From the author's notes after playing the chapters (section 14). Test runs showed that waves 1, 2 and 4 were survived with no tool placed at all, so the lights had nothing to do there. The author agreed to four changes with "ok, do it".
+
+- **The game stands still while a tool is moved** during a wave: while it is dragged, and while the player chooses with **Move a tool**. Two moves a wave stay for now, because the longer waves will add one with each group.
+- **Two lights in wave 1, the siren in wave 2.** Wave 3 brings no new tool; its card explains the Hunter that finds no herd.
+- **Waves 1, 2 and 4 give the tools a job:** whoever does nothing loses a few people, and most sensible places for the lights save everybody. This is an exception, agreed by the author, to the rule that the first waves only get easier.
+- **Two tricks in How to play,** with pictures: feed the Hunters, and take the siren to the gate that is attacked.
