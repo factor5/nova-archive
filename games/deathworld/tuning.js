@@ -71,6 +71,8 @@ export const CREATURES = {
   arrive: 5,   // new people with each chapter
   least: 10,   // or as many as it takes to start it with this many
   moves: 2,    // tools that may be moved during a wave
+  more: 1,     // moves that each later group of a wave brings
+  warns: 6,    // how long before a later group comes its ways in blink
   regrows: 0.4,   // grass that comes back to each meadow between two waves
   keep: 1.2,   // something already seen stays in sight this many times farther
   /* smell: how near a meadow must be to draw a herd; sight: how near a Hunter frightens the herd; calms: how long the fright lasts once no Hunter is seen; look: how far ahead it
@@ -83,6 +85,8 @@ export const CREATURES = {
   light: {reach: 120},
   siren: {reach: 130, blasts: 3, panics: 4, backsOff: 5},
 };
+/* Creatures of a wave's second group (README section 22); the first is group 0. */
+const second = (...creatures) => creatures.map(c => ({...c, group: 1}));
 const herd = (count, from, at) => ({species: 'grazers', count, from, at}), hunter = (from, at) => ({species: 'hunter', from, at});
 /* The tools in the order in which they come, and the first wave, from 0, that has each (README section 20). */
 export const TOOLS = [{id: 'light1', kind: 'light', from: 0}, {id: 'light2', kind: 'light', from: 0}, {id: 'siren', kind: 'siren', from: 1}];
@@ -94,8 +98,11 @@ export const CHAPTERS = [
     [herd(5, 'north', 0.5), hunter('west', 3), hunter('east', 8)],
   ]},
   {name: 'Steel', waves: [
-    [herd(6, 'east', 0.5), herd(4, 'north', 4), hunter('north', 5), hunter('north', 7), hunter('west', 15)],
-    [herd(5, 'north', 0.5), hunter('east', 3), hunter('west', 6), hunter('east', 12)],
-    [herd(6, 'north', 0.5), herd(5, 'west', 3), hunter('east', 4), hunter('west', 8), hunter('north', 11), hunter('east', 15)],
+    [herd(6, 'east', 0.5), herd(4, 'north', 4), hunter('north', 5), hunter('north', 7), hunter('west', 15),
+      ...second(herd(4, 'east', 30), hunter('west', 32))],
+    [herd(5, 'north', 0.5), hunter('east', 3), hunter('west', 6), hunter('east', 12),
+      ...second(herd(4, 'west', 30), hunter('east', 34), hunter('north', 41))],
+    [herd(6, 'north', 0.5), herd(5, 'west', 3), hunter('east', 4), hunter('west', 8), hunter('north', 11), hunter('east', 15),
+      ...second(herd(5, 'east', 30), hunter('north', 33), hunter('east', 38))],
   ]},
 ];
