@@ -276,7 +276,7 @@ function scene(brush) {
       if (h > 0) holding(x, y, cs, h, holdColour(breakers, ICE, [235, 240, 245]));
     });
   }
-  /* How far a hold has come: eight lamps in a ring, one after another; white if there is no icebreaker to spend. */
+  /* How far a hold has come: eight lamps in a ring, one after another; white if there is nothing to pay with. */
   function holding(x, y, cs, h, col) {
     const eighth = TAU / 8, arc = (k, share) => Array.from({length: 7}, (_, j) => { const a = -TAU / 4 + k * eighth + .06 + share * (eighth - .12) * j / 6; return [x + Math.cos(a) * cs * .7, y + Math.sin(a) * cs * .7]; });
     const on = [], off = [];

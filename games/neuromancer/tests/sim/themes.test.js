@@ -7,7 +7,7 @@ import {starter} from '../theme-starter/index.js';
 
 const {settings} = JSON.parse(readFileSync(new URL('../../game.json', import.meta.url), 'utf8'));
 
-test('the Theme setting offers exactly the themes that exist', () => {
+test('the Board setting offers exactly the themes that exist', () => {
   assert.deepEqual(settings.find(s => s.id === 'theme').options.map(([id]) => id), Object.keys(THEMES));
 });
 
@@ -21,6 +21,6 @@ test('every theme, and the starter new ones are copied from, has what the shared
 });
 
 /* Only that the file is there: whether it still shows the theme as it is, nobody can tell but by looking (README 11.9). */
-test('every theme has its icon for the Theme row', () => {
+test('every theme has its icon for the Board row', () => {
   for (const id of Object.keys(THEMES)) assert.ok(existsSync(new URL(`../../icons/${id}.webp`, import.meta.url)), `no icon for ${id}: node games/neuromancer/tests/theme-viewer/icons.mjs ${id}`);
 });
