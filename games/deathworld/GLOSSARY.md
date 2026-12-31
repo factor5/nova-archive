@@ -109,3 +109,7 @@ _Avoid_: Anger, corruption, pollution
 **Turret**:
 A gun at a **town** gate that shoots what damages that gate. The settlers in the **diary** call it a gun.
 _Avoid_: Cannon, tower
+
+**Electric gate**:
+A **town** gate that gives a shock to what attacks it, and then has to charge.
+_Avoid_: Shock gate, trap

@@ -8,7 +8,7 @@ function touches(a, b, o) {
   return Math.hypot(p.x + d.x * f, p.y + d.y * f) < 1;
 }
 
-/* Does a tool of this kind, 'light' or 'siren', at `from` reach the point `to`? Forest blocks light, rock blocks sound. */
+/* Does a tool of this kind, 'light' or 'siren', at `from` reach the point `to`? Forest blocks light until it is burnt, rock blocks sound. */
 export function reaches(map, kind, from, to, reach) {
-  return Math.hypot(to.x - from.x, to.y - from.y) < reach && !(kind === 'light' ? map.forest : map.rock).some(o => touches(from, to, o));
+  return Math.hypot(to.x - from.x, to.y - from.y) < reach && !(kind === 'light' ? map.forest : map.rock).some(o => !o.burnt && touches(from, to, o));
 }

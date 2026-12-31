@@ -321,3 +321,18 @@ Feature: Wildward (Deathworld)
     And I tap "Go on" under the map
     And I tap "Start wave 3" under the map
     Then I have 3 moves in this wave
+
+  @GM-193 @mobile
+  Scenario: A fire that the town chooses is marked on a small map before, and on the real one after
+    Given I am playing a "Wildward" story with a fire to choose
+    When I tap "Go on" under the map
+    And I tap "Start wave 1" under the map
+    Then the report says "nobody lost" and lists 1 creature
+    When I tap "Prepare the next wave" under the map
+    Then each of the two offers shows its place on a small map
+    And 4 forests stand
+    When I choose "A fire in the forest" of the two offers
+    Then the card says "We burned the forest"
+    And 3 forests stand
+    When I tap "Go on" under the map
+    Then the forest that burned is black and another one still green

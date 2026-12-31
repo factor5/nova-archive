@@ -14,7 +14,7 @@ let runs = 0;   // each scene's texture gets its own name: Play again adds a new
    between() -> how far the time is from the simulation's last step to its next, 0 to 1;
    painted(canvas, turned): the map has new paint or has turned; laid(box, k, turned): where the map lies now, in CSS pixels
    relative to the stage, k of them to a unit; shown: set to {x, y, width, height, turned}, page pixels; lookShown: set to
-   the look the map has now. */
+   the look the map has now. The land itself may change too: run.world.map. */
 export function mapScene(Phaser, view) {
   return class MapScene extends Phaser.Scene {
     constructor() { super(SCENE); }
@@ -56,22 +56,23 @@ export function mapScene(Phaser, view) {
 
     /* Paints the map as it looks now. With `slowly`, the old picture lies on the new one and fades away. */
     show(slowly) {
-      const {width: w, height: h} = view.map, look = view.look(), key = `${this.texture}-land${painted++}`, paint = paintMap(view.map, this.px, look);
+      const {width: w, height: h} = view.map, look = view.look(), {world} = view.run, key = `${this.texture}-land${painted++}`, paint = paintMap(world.map, this.px, look);
       const add = () => { this.textures.addCanvas(key, paint); this.now = {key, paint, image: this.add.image(0, 0, key).setOrigin(0).setDisplaySize(w, h)}; this.land.addAt(this.now.image, 0); };
       this.drop(this.old);
       this.old = slowly ? this.now : this.drop(this.now);
       if (!slowly) add();   // the creatures' meadows go right above the picture that lies there
-      this.creatures.paint(view.map, this.px, landAt(look.land));
+      this.creatures.paint(world.map, this.px, landAt(look.land));
       this.tools.paint(this.px, look.age);
       if (slowly) {
         add();
         this.tweens.add({targets: this.old.image, alpha: 0, duration: FADE * 1000, onComplete: () => { this.drop(this.old); this.old = null; }});
       }
       view.lookShown = look;
+      this.landShown = world.map;
     }
 
     update() {
-      if (this.now && view.look() !== view.lookShown) { this.show(true); view.painted(this.now.paint, view.shown.turned); }
+      if (this.now && (view.look() !== view.lookShown || view.run.world.map !== this.landShown)) { this.show(true); view.painted(this.now.paint, view.shown.turned); }
       this.tools.draw(); this.creatures.draw(view.between());
     }
   };

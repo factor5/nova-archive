@@ -70,6 +70,7 @@ export function news({what, took}, record) {
   const who = record.species === 'hunter' ? 'A Hunter' : 'A panicked herd';
   if (what === 'catch') return 'A Hunter caught a Grazer.';
   if (what === 'shot') return record.species === 'hunter' ? 'The turret shot a Hunter.' : 'The turret shot a Grazer.';
+  if (what === 'shock') return `The electric gate threw back ${record.species === 'hunter' ? 'a Hunter' : 'a herd'}.`;
   if (what === 'broke') return `${who} broke a gate!`;
   if (what === 'town') return `${who} got into the town: ${people(took)} lost.`;
   return null;
@@ -81,6 +82,7 @@ export function deeds(r) {
   if (!hunter && r.caught) did.push(r.end === 'caught' ? 'all caught' : `lost ${r.caught} to Hunters`);
   if (!hunter && r.shot) did.push(r.end === 'shot' && !r.caught ? 'all shot' : `lost ${r.shot} to the turret`);
   if (gates.length) did.push(`${hunter ? 'attacked' : 'pushed against'} ${some(gates.length)}`);
+  if (r.shocked) did.push('got a shock');
   if (r.broke.length) did.push(`broke ${some(r.broke.length)}`);
   if (hunter && r.shot) did.push('was shot');
   if (r.end === 'town') did.push(`got in, ${people(r.took)} lost`);

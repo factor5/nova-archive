@@ -1,5 +1,5 @@
 /* Wildward: the player's tools and the gates on the map (README section 7): the lights and the siren where they stand, the
-   stretches of path they reach, a ring that runs out from the siren at a blast, the turrets and their shots, and what is left of a damaged gate. It only reads
+   stretches of path they reach, a ring that runs out from the siren at a blast, the turret and its shots, the electric gate, and what is left of a damaged gate. It only reads
    the run (sim/run.js). */
 import {reaches} from '../sim/tools.js';
 import {C, CREATURES, TOOL} from '../tuning.js';
@@ -15,7 +15,8 @@ const SIDE = TOOL * 3.4, LARGE = 1.25;   // how many units a picture's canvas sh
 /* Draws the run's tools and gates into the container `land`, under what is added to it later; `name` begins the textures' names.
    showing(tool) -> the junction at which the player is placing this tool, so that its whole reach shows there, or null. */
 export function drawTools(scene, run, map, land, name, showing) {
-  const {world} = run, {ways} = world, marks = scene.add.graphics(), shots = scene.add.graphics(), images = run.tools.map(() => null), made = new Set(), paths = {};
+  const {world} = run, {ways} = world, marks = scene.add.graphics(), shots = scene.add.graphics(), images = run.tools.map(() => null), made = new Set();
+  let paths = {};
   land.add([marks, shots]);
   let guns = {};   // each gate's turret; it points to where it shot last
   let blasts = run.tools.map(t => t.blasts), rings = [];   // rings: {x, y, from: seconds}
@@ -26,7 +27,7 @@ export function drawTools(scene, run, map, land, name, showing) {
       const parts = [];
       let part = null;
       for (const [x, y] of line) {
-        if (!reaches(map, kind, map.nodes[node], {x, y}, CREATURES[kind].reach)) { part = null; continue; }
+        if (!reaches(world.map, kind, map.nodes[node], {x, y}, CREATURES[kind].reach)) { part = null; continue; }
         if (!part) parts.push(part = []);
         part.push({x, y});
       }
@@ -49,11 +50,28 @@ export function drawTools(scene, run, map, land, name, showing) {
     shots.fillStyle(hot, 0.9 * (1 - f)).fillCircle(shot.x, shot.y, 7 + 12 * f);
   }
 
+  /* Lightning between the posts of an electric gate; while it charges only a short piece that grows. A shock is a flash. */
+  function drawElectric(id, {electric, strength, charged, shock}) {
+    if (!electric || strength <= 0) return;
+    const {x, y} = map.nodes[id], t = map.town, across = Math.atan2((y - t.y) / t.ry ** 2, (x - t.x) / t.rx ** 2) + TAU / 4, blue = number(C.shock);
+    const full = run.phase === 'wave' ? 1 - Math.max(0, charged - world.t) / CREATURES.electric.charges : 1, wide = 15 * full, beat = Math.floor(world.t * 9);
+    const at = (along, off) => [x + Math.cos(across) * along - Math.sin(across) * off, y + Math.sin(across) * along + Math.cos(across) * off];
+    for (const [width, colour, alpha] of [[5, number(C.outline), 0.7], [full < 1 ? 1.6 : 2.6, blue, full < 1 ? 0.6 : 1]]) {
+      shots.lineStyle(width, colour, alpha); shots.beginPath();
+      for (let i = 0; i <= 6; i++) { const p = at(wide * (i / 3 - 1), i % 6 ? 4 * ((i + beat) % 2 ? 1 : -1) : 0); if (i) shots.lineTo(...p); else shots.moveTo(...p); }
+      shots.strokePath();
+    }
+    const age = shock ? world.t - shock.t : Infinity;
+    if (age > SHOT || run.phase !== 'wave') return;
+    shots.fillStyle(blue, 0.8 * (1 - age / SHOT)).fillCircle(shock.x, shock.y, 14 + 16 * age / SHOT);
+  }
+
   return {
     /* New pictures, `px` canvas pixels to a unit, as people build them at this age (built.js). */
     paint(px, age) {
       images.splice(0).forEach(i => i?.destroy());
       for (const g of Object.values(guns)) g.destroy();
+      paths = {};   // the land may have changed
       for (const what of ['light', 'dark', 'siren', 'turret']) {
         const canvas = document.createElement('canvas'), c = canvas.getContext('2d'), key = `${name}-${what}`;
         canvas.width = canvas.height = Math.ceil(SIDE * LARGE * px);
@@ -84,7 +102,7 @@ export function drawTools(scene, run, map, land, name, showing) {
       for (const r of rings) { const f = (world.t - r.from) / 0.9; marks.lineStyle(5 * (1 - f) + 1, number(C.siren), 1 - f * 0.7).strokeCircle(r.x, r.y, CREATURES.siren.reach * f); }
       shots.clear();
       land.bringToTop(shots);
-      for (const [id, gate] of Object.entries(world.gates)) drawGun(id, gate);
+      for (const [id, gate] of Object.entries(world.gates)) { drawGun(id, gate); drawElectric(id, gate); }
       for (const [id, {strength, hit}] of Object.entries(world.gates)) if (strength < 1) {
         const {x, y} = map.nodes[id];
         if (strength > 0 && run.phase === 'wave' && world.t - hit < 0.2) marks.fillStyle(number(C.flash), 0.65 * (0.5 + 0.5 * Math.sin(world.t * TAU * 1.5))).fillCircle(x, y, 26);   // under attack

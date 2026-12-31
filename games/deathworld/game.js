@@ -73,7 +73,7 @@ export default function start(game, {Phaser, fit, canvas, layer, settings, progr
   const root = canvas.closest('.game');
   let framed = look();   // the look the frame has now
   dressFrame(root, framed);
-  const ui = makePanel(layer, run, story, {look, done: end, told: !plain, town, harms: id => plan.harmful.includes(id), saves: () => saved, keeps: !skipped, leave});
+  const ui = makePanel(layer, run, story, {look, done: end, told: !plain, town, harms: id => plan.harmful.includes(id), places: plan ? {burn: MAP.forest[plan.burn], plant: plan.plant} : {}, saves: () => saved, keeps: !skipped, leave});
   offer = ui.offer;
   if (!retried) offer();
 
@@ -104,7 +104,8 @@ export default function start(game, {Phaser, fit, canvas, layer, settings, progr
     },
     phase(p) { if (p === 'play') layout(); else ui.drop(); },
     state: () => ({   // for the tests
-      t: played, ran: run.world.t, shown: view.shown, look: view.lookShown?.row, land: view.lookShown?.land, offer: run.offer, turrets: Object.keys(run.world.gates).filter(id => run.world.gates[id].turret), phase: run.phase, wave: run.wave + 1, people: run.people,
+      t: played, ran: run.world.t, shown: view.shown, look: view.lookShown?.row, land: view.lookShown?.land, offer: run.offer, built: Object.fromEntries(['turret', 'electric'].map(what => [what, Object.keys(run.world.gates).find(id => run.world.gates[id][what]) ?? null])),
+      forests: run.world.map.forest.filter(f => !f.burnt).length, meadows: run.world.map.meadow.length, phase: run.phase, wave: run.wave + 1, people: run.people,
       tools: run.tools.filter(t => t.given).map(({id, at, on, blasts}) => ({id, at, on, blasts})),
       gates: Object.fromEntries(Object.entries(run.world.gates).map(([id, g]) => [id, g.strength])),
       creatures: run.world.creatures.map(c => ({id: c.id, species: c.species, count: c.count, mood: c.mood, state: c.state, goal: c.goal?.kind ?? null, x: c.x, y: c.y})),
