@@ -1,8 +1,8 @@
 // Steps for games/deathworld/tests/deathworld.feature (Wildward), in the game-deathworld project only. Shared helpers and steps
 // (playing, turning the phone, the game buttons) come from tests/steps/games.js. window.__gameState() returns
-// {t, ran, shown, look, land, offer, built, forests, meadows, phase, wave, people, tools, gates, creatures}: shown is the map's place on the page, {x, y, width, height, turned};
+// {t, ran, shown, look, land, offer, built, forests, phase, wave, people, tools, gates, creatures}: shown is the map's place on the page, {x, y, width, height, turned};
 // look counts the looks of the town and the land from 0 (LOOKS in tuning.js), and land is how dark the land is;
-// offer: the two ids to choose from, or null; built: {turret, electric}, the gate that has each, or null; forests: how many still stand; meadows: how many there are;
+// offer: the two ids to choose from, or null; built: {turret, electric}, the gate that has each, or null; forests: how many still stand;
 // phase is prepare, wave, report, chapter or over; tools lists {id, at, on, blasts}; creatures lists {id, species, count, mood, state, goal,
 // x, y}, x and y in the map's units (sim/map.js). The panel, the key and the places to tap are HTML (scenes/panel.js). The test
 // options `waves` and `people` give a short run with every tool and no cards, `chapters` a short story, without offers unless

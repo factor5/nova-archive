@@ -40,8 +40,8 @@ export function creatures(map, group, tune) {
   function arrive({species, from, count, id}) {
     const start = ways.ofNode(from), c = {
       id, species, count, ...start, ...ways.point(start), mood: 'calm', state: 'travelling', goal: null, legs: [],
-      patience: tune[species].patience, upset: 0, startled: 0,   // seconds left of each; startled: by the siren
-      record: world.records[id], sign: null, tired: false, fear: [],   // fear: what it runs from, as last seen or heard
+      patience: tune[species].patience, upset: 0, startled: 0,   // seconds left of each; startled: by the siren or a shock
+      record: world.records[id], sign: null, tired: false, shocked: false, fear: [],   // fear: what it runs from, as last seen or heard
       // a herd: the meadows it has smelled, the lights it has seen and the one it follows, the Hunters it sees; it has turned round on this path
       smelled: new Set(), lights: new Set(), lure: null, seen: [], turned: false,
       prey: null, trail: null, fed: false, busy: 0,   // a Hunter: its herd, where it last saw one, a catch made, seconds left to eat it
@@ -89,13 +89,14 @@ export function creatures(map, group, tune) {
      any place where paths meet if there is a Hunter on every one of them. A Hunter that backs off from the siren never runs to a
      gate; anywhere else it always runs, past the siren if every other way leads there. */
   function flee(c) {
-    const node = ways.nodeAt(c), away = p => Math.min(...c.fear.map(f => dist(p, f)));
-    let best = null, most = c.species === 'grazers' && node && map.nodes[node].kind ? away(c) : -Infinity;
+    const past = c.shocked && c.startled > 0, fear = past ? [c.heard] : c.fear;   // from a shock it runs even past a Hunter
+    const node = ways.nodeAt(c), away = p => Math.min(...fear.map(f => dist(p, f)));
+    let best = null, most = !past && c.species === 'grazers' && node && map.nodes[node].kind ? away(c) : -Infinity;
     for (const leg of ways.waysOn(c)) {
       const kind = map.nodes[leg.node].kind, forth = Math.sign(leg.to - leg.from);
       if (node && (kind === 'deadEnd' || kind === 'entry')) continue;
       if (kind === 'gate' && c.species === 'hunter') continue;
-      const blocked = c.fear.some(f => f.path === leg.path && (f.s - leg.from) * forth > 0);
+      const blocked = fear.some(f => f.path === leg.path && (f.s - leg.from) * forth > 0);
       if (node && blocked && c.species === 'grazers') continue;
       const ahead = ways.point({path: leg.path, s: leg.from + forth * Math.min(tune.grazers.look, Math.abs(leg.to - leg.from))});
       const score = away(ahead) - (blocked ? 1e4 : 0);
@@ -136,10 +137,11 @@ export function creatures(map, group, tune) {
     const from = {...map.nodes[node], ...ways.ofNode(node)};
     for (const c of world.creatures) if (reaches(map, 'siren', from, c, tune.siren.reach)) startle(c, from, 'siren');
   }
-  /* It runs from there, whatever it was doing. */
+  /* It runs from there, whatever it was doing, for as long as from the siren. why: 'siren' or 'shock'. */
   function startle(c, from, why) {
     c.startled = c.upset = c.species === 'grazers' ? tune.siren.panics : tune.siren.backsOff;
     c.heard = from;
+    c.shocked = why === 'shock';
     c.fear = [from, ...hunters().filter(h => c.seen.includes(h.id)).map(({x, y, path, s}) => ({x, y, path, s}))];   // the Hunters a herd sees still count
     c.mood = 'alarmed';
     c.prey = c.trail = null;

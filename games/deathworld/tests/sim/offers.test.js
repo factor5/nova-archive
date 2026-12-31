@@ -126,6 +126,19 @@ test('an electric gate throws back what attacks it, kills nothing, and has to ch
   assert.match(deeds(record).did, /got a shock/);
 });
 
+test('a herd runs from a shock even past the Hunter that drove it to the gate', () => {
+  const r = gates(['electric'], {...TUNE, hunter: {...TUNE.hunter, reach: 0}}, [herd(4, 'north', 0), hunter('north', 0)]);
+  r.start(); r.step();
+  const [grazers, beast] = r.world.creatures, {ways} = r.world, path = ways.paths.findIndex(p => p.to === 'northGate'), end = ways.paths[path].length;
+  const put = (c, s) => Object.assign(c, {path, s, legs: []}, ways.point({path, s}));
+  put(grazers, end); put(beast, end - 25);
+  Object.assign(grazers, {state: 'fleeing', mood: 'alarmed', upset: 3, seen: [beast.id], fear: [{...ways.point(beast), path, s: end - 25}]});
+  beast.prey = grazers;
+  for (let n = 0; n < 60; n++) r.step();
+  assert.equal(r.world.records[0].shocked, 1);
+  assert.ok(grazers.path !== path || grazers.s < end - 20, JSON.stringify([grazers.path, grazers.s, end]));
+});
+
 test('mended gates are whole at once', () => {
   const r = startRun(MAP, waves, TUNE, {from: 1, tools: SIREN, town: makeTown({...PLAN, before: [null, ['electric', 'mend']]}, null)});
   for (const g of Object.values(r.world.gates)) g.strength = 0.2;
@@ -187,7 +200,7 @@ test('every offer of the game has its words, and its tables fit the waves', () =
   OFFERS.before.forEach((pair, wave) => {
     for (const id of pair ?? []) assert.ok(OFFER[id]?.page, id);
     if (pair) assert.ok(OFFER[pair[0]].ask);
-    if (pair?.includes('burn')) assert.ok(MAP.forest[OFFERS.burn] && OFFERS.plant.y < MAP.height / 2, 'far from the town');
+    if (pair?.includes('burn')) assert.ok(MAP.forest[OFFERS.burn] && OFFERS.plant.rx);
     if (pair?.includes('party')) assert.equal(all[wave][OFFERS.away[wave]].species, 'hunter');
     assert.ok(OFFERS.extra[wave].length <= (wave < CHAPTERS[0].waves.length ? 1 : 2));
   });

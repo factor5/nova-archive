@@ -18,7 +18,7 @@ Points marked **(decided)** came from the author or were answered one by one. Th
 
 ## 1. A game
 
-- One game is six short waves on one map; since 2026-12-30 they are the first two chapters of a longer story (section 20). The map stays the same for the whole game, and a new game brings a new map **(decided)**.
+- One game is six short waves on one map; since 2026-12-30 they are the first two chapters of a longer story (section 20). The map stays the same for the whole game, and a new game brings a new map **(decided)**. Since section 27 the people can change two places on it: burn a forest and plant a meadow.
 - The town has people. Creatures that get in reduce them. At zero, the game is lost **(decided)**.
 - Surviving wave six wins. The score is the number of people left.
 - **Gates:** a gate takes some damage before it breaks, and half of the damage is mended between waves. Creatures get in only through a broken gate.
@@ -179,7 +179,7 @@ A Hunter differs in one step: with no prey to follow, its need becomes the town.
 - **The key** names the creatures, the goal's line, the two moods, the terrain, the ways in and out, the gates and the dead ends, with pictures cut from the map itself. Since step 4 the button **Key** opens it over the map; a wave waits while it is open.
 - **Mood** is the colour of the ring round a herd or a Hunter: pale blue is calm, red is alarmed (step 3; the agent's choice, like the next two points).
 - **Patience** (section 16) is how much of that ring is left: it runs down like a clock from the top of the screen. A creature that is leaving has only a thin ring.
-- **Signs** (section 16) are small cartoon marks beside a creature's head for two seconds when it changes its mind: puffs of breath, it is out of patience; a yellow !, it saw prey; red dashes, it heard the siren. A Hunter that sees its herd again while it is still on its trail shows no new mark; one that had turned to the town again does.
+- **Signs** (section 16) are small cartoon marks beside a creature's head for two seconds when it changes its mind: puffs of breath, it is out of patience; a yellow !, it saw prey; red dashes, it heard the siren; lightning, an electric gate gave it a shock (section 27). A Hunter that sees its herd again while it is still on its trail shows no new mark; one that had turned to the town again does.
 - **A herd at a light** stands round the lamp with its heads towards it, and grows restless in the last seconds of its patience.
 - **The goal** is a thin line in the same colour. It follows the paths the creature will take and ends in a dot at the goal. For a herd that runs, that is the next place where it chooses again.
 - **A meadow** turns brown as it is eaten. A Hunter that eats has its catch in front of it.
@@ -532,8 +532,9 @@ Step 5 of the plan, part 2 of 2. The author, of the plan and its three questions
 
 - **The turret now stands at the left gate** and the electric gate is the upper one. In test runs waves 3 and 4 are mostly attacked at the left gate, and waves 5 and 6 at the upper one, so each helps right after it is chosen.
 - **The forest** that burns is the one on the left above the river; **the new meadow** lies on the path in the middle, just above the river. Of all four forests only this one changed much in test runs: with it gone the siren-chasing player lost nobody in wave 4, and a few more people in waves 5 and 6. The meadow helps a little in waves 4 and 5.
-- **The electric gate** gives a shock at the first touch, to one creature or herd, which runs from it as from the siren. Then it charges for 15 seconds, and meanwhile it is an ordinary gate. Lightning between its posts shows that it is ready, and grows back while it charges. It is dead once the gate is broken.
+- **The electric gate** gives a shock at the first touch, to one creature or herd, which runs from it as from the siren, a herd even past the Hunter behind it. Lightning by its head shows why (a fourth sign, section 16). Then it charges for 15 seconds, and meanwhile it is an ordinary gate. Lightning between its posts shows that it is ready, and grows back while it charges. It is dead once the gate is broken.
 - **Mended gates** says how much is left of the weaker gate, so nobody mends gates without damage by mistake.
 - **The land itself changes** (`sim/offers.js`, `land`): the picks are saved, and the map is made from them, so a chapter that is played again has its forest back.
 - When the people have burned a forest, Day 58 says so in its first line. The author has not read the new lines yet.
-- Games saved between the two parts go on with what they had picked.
+- Games saved between the two parts go on with what they had picked, but with one turret at most, now at the left gate.
+- The line about the second horn (section 26) has new words, because the electric gate's line is close to the old ones.

@@ -17,14 +17,14 @@ export const DIARY = [
   ], end: {title: 'Day 77', page: ['I told the new people that this valley was green once. They didn’t believe me, so I read them my first page.', 'Last night there was a light far up the trail. It was not one of ours.'],
     gentle: ['The new people asked if the valley was always this pale. I read them my first page, and they went quiet.', 'Last night there was a light far up the trail. It was not one of ours.']}},
 ];
-/* What the settlers can build between waves (README section 26): its picture (howto.js), its name, what it does, and what the
+/* What the settlers can build between waves (README section 26): its picture (howto.js; what changes the land is shown on a small map instead), its name, what it does, and what the
    diary's next page says of it. `ask` is the line above the two, by the first of them. The author has not read these yet. */
 export const OFFER = {
   party: {picture: 'party', name: 'A hunting party', does: 'One Hunter fewer in the next wave.', page: 'Six of us went out at dawn. One hunter will not come to the gate again.', ask: 'We have one day. Some want to go out with guns, some want to put wheels under everything.'},
   move: {picture: 'move', name: 'Wheels', does: 'One more move in the next wave.', page: 'We put everything on wheels for tonight.'},
   turret: {picture: 'turret', name: 'A turret at a gate', does: 'It shoots what attacks that gate, in every wave.', page: 'There is a gun over the gate now. It turns by itself.', ask: 'There is steel for one thing. We argued about it until morning.'},
-  burn: {picture: 'burn', name: 'A fire in the forest', does: 'It is gone for good. Light shines across, and no herd can hide there.', page: 'We burned the forest above the bridge. It took one night. The seeds went up like sparks.', ask: 'Somebody brought fuel for the forest. Somebody else brought a bucket of seeds.'},
-  plant: {picture: 'plant', name: 'A new meadow', does: 'Herds find grass here too, far from the town.', page: 'We threw a bucket of seeds on the bare ground across the river. It was green before we had packed up.'},
+  burn: {name: 'A fire in the forest', does: 'It is gone for good. Light shines across, and no herd can hide there.', page: 'We burned the forest above the bridge. It took one night. The seeds went up like sparks.', ask: 'Somebody brought fuel for the forest. Somebody else brought a bucket of seeds.'},
+  plant: {name: 'A new meadow', does: 'Herds find grass here too, far from the town.', page: 'We threw a bucket of seeds on the bare ground across the river. It was green before we had packed up.'},
   electric: {picture: 'electric', name: 'An electric gate', does: 'What attacks that gate gets a shock and runs. Then it has to charge.', page: 'There is a hum at the gate now. My teeth can feel it.', ask: 'The gates have had hard nights. We can mend them, or we can make them bite.'},
   mend: {picture: 'gate', name: 'Mended gates', does: 'Both gates are whole again.', page: 'We mended the gates. In the wood we found claws, and more seeds.'},
   blast: {picture: 'blast', name: 'A second horn', does: 'One more blast of the siren in every wave.', page: 'The siren has a second horn. It can be heard at the other end of the valley.'},

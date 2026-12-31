@@ -38,7 +38,7 @@ const PAINT = {
     c.lineWidth = 3.4; c.strokeStyle = 'rgba(12,14,10,.8)'; c.beginPath(); c.arc(0, 0, RING.hunter + 1.5, 0, Math.PI * 2); c.stroke();
     c.lineWidth = 1.8; c.strokeStyle = css(MOOD.calm); c.beginPath(); c.arc(0, 0, RING.hunter + 1.5, Math.PI * 0.2, Math.PI * 1.5); c.stroke();
   },
-  marks(c) { ['patience', 'prey', 'siren'].forEach((why, i) => { c.save(); c.translate([-9, 9, 0][i], [-7, -7, 9][i]); mark(c, why); c.restore(); }); },
+  marks(c) { ['patience', 'prey', 'siren', 'shock'].forEach((why, i) => { c.save(); c.translate(i % 2 ? 8 : -8, i < 2 ? -8 : 8); mark(c, why); c.restore(); }); },
   gate(c) {
     const px = 2, {x, y} = KEY.find(k => k.id === 'gate'), s = KEY_SPAN * px;
     map ||= paintMap(MAP, px, look);
@@ -81,9 +81,9 @@ export function pictureOf(name, now) {
   PAINT[name](c);
   return cv;
 }
-/* The whole map, small, as it is now, with a ring round the place that would change. */
-export function mapOf(map, place, look, turned) {
-  const paint = paintMap(map, 0.5, look), cv = document.createElement('canvas'), c = cv.getContext('2d');
+/* For an offer that changes the land: the whole map, small, as it is now, with a ring round the place. */
+export function mapOf(land, place, now, turned) {
+  const paint = paintMap(land, 0.5, now), cv = document.createElement('canvas'), c = cv.getContext('2d');
   [cv.width, cv.height] = turned ? [paint.height, paint.width] : [paint.width, paint.height];
   cv.className = 'dzplace';
   cv.setAttribute('aria-hidden', 'true');
