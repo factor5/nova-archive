@@ -29,11 +29,11 @@ export function panel(el, {kind}) {
 /* For the tests only: test.chapters, a shorter story, or test.waves, a single chapter with every tool and no cards; test.people. */
 export default function start(game, {Phaser, fit, canvas, layer, settings, progress, saveProgress, leave, onGameOver, test = {}}) {
   const tune = {...CREATURES, people: test.people ?? CREATURES.people}, plain = !!test.waves;
-  const skipped = (settings.wave ?? 1) > 1;   // the playtest setting Start at wave: no chapter is offered, lost again or saved
+  const skipped = settings.startAt > 0;   // the playtest setting Start at wave is not Off: no chapter is offered, lost again or saved
   const story = makeStory(plain ? [{name: 'Test', waves: test.waves}] : test.chapters || CHAPTERS, skipped ? null : again ?? progress, tune), {waves} = story;
   const chapter = skipped ? 0 : Math.min(again?.chapter ?? (story.finished() ? 0 : story.starts.length - 1), story.chapters.length - 1);
   const run = startRun(MAP, waves, {...tune, people: story.starts[chapter]}, {
-    from: skipped ? Math.min(settings.wave, waves.length) - 1 : story.first[chapter],
+    from: skipped ? Math.min(settings.startAt, waves.length) - 1 : story.first[chapter],
     tools: plain ? TOOLS.map(t => ({...t, from: 0})) : TOOLS, ends: story.ends,
   });
   const retried = again !== null;

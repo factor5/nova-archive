@@ -14,10 +14,14 @@ export default [
   "frame": true,
   "settings": [
    {
-    "id": "wave",
+    "id": "startAt",
     "label": "Start at wave",
     "playtest": true,
     "options": [
+     [
+      0,
+      "Off"
+     ],
      [
       1,
       "1"
@@ -43,7 +47,7 @@ export default [
       "6"
      ]
     ],
-    "default": 1
+    "default": 0
    }
   ],
   "intro": "We came down at dawn, twenty of us and one ship.\n\nThe valley is green and quiet. Old trails run through it from every side, and where they meet, the ground is flat and hard. We will build there.\n\nI think we will be happy here.",

@@ -4,6 +4,8 @@ import {pictureOf} from './howto.js';
 import {HINTS} from './text.js';
 import {DIARY, fate} from './diary.js';
 
+/* What playing a finished chapter again does to the saved game. */
+const REPLACES = 'Your saved game stays as it is until you finish a chapter again. Then the new result replaces it.';
 const people = n => `${n} ${n === 1 ? 'person' : 'people'}`;
 
 /* el: the card's element; run (sim/run.js); story (sim/story.js); told: whether the diary is shown; look(): the row of
@@ -12,7 +14,8 @@ export function makeCards(el, run, story, {told, look, saves, keeps, leave}) {
   let offered = false, wanted = null, read = -1, hint = false, closing = false, shown = '', others = [];   // hint: the hint of the wave's page is open; closing: the last chapter's end is shown; wanted: the chapter asked about; read: the last wave whose page was read
   const title = c => `chapter ${c + 1}: ${story.chapters[c].name}`;
   function enter(c) { offered = false; wanted = null; read = -1; run.enter(story.first[c], story.starts[c]); }
-  const pick = c => { if (story.replaces(c)) wanted = c; else enter(c); };
+  /* Finished: the card with the chapters has said already what is replaced. */
+  const pick = c => { if (story.replaces(c) && !story.finished()) wanted = c; else enter(c); };
 
   /* The diary's page at the end of chapter c, and in figures what the player needs to know. */
   function ending(c, lines, main, others) {
@@ -23,18 +26,18 @@ export function makeCards(el, run, story, {told, look, saves, keeps, leave}) {
      main: [label, what it does], others: the same, and true for a small button}; part, page and others may be left out. */
   function now() {
     if (wanted !== null) return {
-      title: `Play ${title(wanted)}?`,
-      lines: [`It starts with ${people(story.starts[wanted])}. When you finish it, the new result replaces the old one and all that came after it.`],
+      title: `Play chapter ${wanted + 1} again?`,
+      lines: [`It starts with ${people(story.starts[wanted])}.`, REPLACES],
       main: [`Yes, play chapter ${wanted + 1}`, () => enter(wanted)],
       others: [['No, go back', () => { wanted = null; }]],
     };
     if (offered) {
       const all = story.starts.slice(0, story.chapters.length).map((_, c) => c), done = story.finished(), main = done ? 0 : all.at(-1);
       return {
-        title: done ? 'The town still stands' : 'Welcome back',
-        lines: [done ? 'You have finished every chapter. A new game can start from any of them.' : `You are at ${title(main)}, with ${people(story.starts[main])}.`],
-        main: [done ? 'New game from chapter 1' : `Go on with chapter ${main + 1}`, () => pick(main)],
-        others: all.filter(c => c !== main).reverse().map(c => [`${done ? 'From' : 'Back to'} ${title(c)}, ${people(story.starts[c])}`, () => pick(c)]),
+        title: 'Welcome back',
+        lines: done ? ['You have played all the chapters there are so far.', REPLACES] : [`Next is ${title(main)}. The town has ${people(story.starts[main])}.`],
+        main: [done ? 'Play from the beginning' : `Go on with chapter ${main + 1}`, () => pick(main)],
+        others: all.filter(c => c !== main).reverse().map(c => [`Play chapter ${c + 1} again, with ${people(story.starts[c])}`, () => pick(c)]),
       };
     }
     if (run.phase === 'chapter') {
