@@ -6,14 +6,18 @@
    from, the wave it starts with (0 is the first), and ends(wave), whether a chapter ends there. */
 import {creatures} from './creatures.js';
 
+/* The wave's groups, in the order in which they come (README section 22): a creature without `group` is in the first. */
+export const groups = wave => [...new Set(wave.map(c => c.group ?? 0))].sort((a, b) => a - b).map(g => wave.filter(c => (c.group ?? 0) === g));
+const comes = group => Math.min(...group.map(c => c.at));
+
 const ALL = [{id: 'light1', kind: 'light', from: 0}, {id: 'light2', kind: 'light', from: 0}, {id: 'siren', kind: 'siren', from: 0}];
 
 export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = () => false} = {}) {
   const world = creatures(map, [], tune);
   /* given: the player has it by now; at: the junction it stands at, or null; on: a light is switched on; blasts: left to the siren this wave. */
   const tools = kit.map(({id, kind}) => ({id, kind, given: false, at: null}));
-  const run = {world, tools, junctions: Object.keys(map.nodes).filter(id => !map.nodes[id].kind), phase: 'prepare', wave: from, people: tune.people, moves: 0, won: false, report: null};
-  let first = 0, before = run.people;   // the wave's first record, and the people when it began
+  const run = {world, tools, junctions: Object.keys(map.nodes).filter(id => !map.nodes[id].kind), phase: 'prepare', wave: from, people: tune.people, moves: 0, won: false, report: null, group: 0, soon: false};   // group: the latest of the wave's groups that has come; soon: the next one is about to
+  let first = 0, before = run.people, began = 0;   // the wave's first record, the people when it began, and when that was
   const tool = id => tools.find(t => t.id === id);
 
   /* What a tool does to the creatures is the world's; a light in a new place is a new light to them. */
@@ -45,6 +49,8 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
   function prepare(wave) {
     run.wave = wave;
     run.phase = 'prepare';
+    run.group = 0;
+    run.soon = false;
     tools.forEach((t, i) => { t.given = kit[i].from <= wave; if (t.kind === 'siren') t.blasts = tune.siren.blasts; });
   }
   /* A chapter starts: whole gates, full meadows, and every tool is back in the player's hands. */
@@ -60,6 +66,7 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
     run.moves = tune.moves;
     first = world.records.length;
     before = run.people;
+    began = world.t;
     world.send(waves[run.wave]);
     return true;
   }
@@ -74,6 +81,9 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
   function step() {
     if (run.phase !== 'wave') return;
     world.step();
+    const next = groups(waves[run.wave])[run.group + 1], left = next ? comes(next) - (world.t - began) : Infinity;
+    if (left <= 0) { run.group++; run.moves += tune.more; }
+    run.soon = left > 0 && left <= tune.warns;
     const wave = world.records.slice(first);
     run.people = Math.max(0, before - wave.reduce((sum, r) => sum + r.took, 0));
     if (!run.people) run.phase = 'over';

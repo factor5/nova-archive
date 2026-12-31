@@ -34,6 +34,8 @@ export const NEW = [
     ['siren', 'Put it on a junction, and tap it during the wave. Hunters run from it and let go of a gate. Grazers panic.']]},
   {title: 'A Hunter without a herd', lines: [
     ['follow', 'This time a Hunter may find no herd and go for the town. When it attacks a gate, drag the siren next to that gate and tap it.']]},
+  {title: 'New: a second group', lines: [
+    ['later', 'More creatures come while the first are still here. Save a blast of the siren for them. You get one more move when they come.']]},
 ];
 /* Where each way in's label stands on the map, upright and on its side: the point of the map at the corner of the label that is
    nearest to the way in, and how much of its width and height the label lies to the left of and above that point. */
@@ -59,6 +61,8 @@ export function hint(wave) {
   const [one, more] = hunters >= herds ? ['a Hunter', 'Hunters'] : ['a herd', 'herds'];
   return most === 1 ? one : `${most > 2 ? 'many' : 'a few'} ${more}`;
 }
+/* A later group of the wave (README section 22): before it comes, and when it has. */
+export const SOON = 'More are coming!', MORE = 'More have come. You have one more move.';
 const people = n => many(n, 'one person', 'people');
 /* What happened just now, for the line under the map; null for what needs no words. */
 export function news({what, took}, record) {

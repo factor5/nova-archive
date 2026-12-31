@@ -29,6 +29,10 @@ const PAINT = {
     PAINT.gate(c);
     c.save(); c.translate(-9, -8); c.scale(0.62, 0.62); toolPicture(c, 'siren', LOOKS[look].age); c.restore();
   },
+  later(c) {   // a herd, and a Hunter behind it that is still pale
+    c.save(); c.translate(6, 6); c.scale(0.7, 0.7); portrait(c, 'grazers'); c.restore();
+    c.save(); c.globalAlpha = 0.5; c.translate(-7, -8); c.scale(0.7, 0.7); portrait(c, 'hunter'); c.restore();
+  },
   ring(c) {   // some of its patience is gone
     portrait(c, 'hunter');
     c.lineWidth = 3.4; c.strokeStyle = 'rgba(12,14,10,.8)'; c.beginPath(); c.arc(0, 0, RING.hunter + 1.5, 0, Math.PI * 2); c.stroke();

@@ -251,3 +251,23 @@ Given(/^I play "[^"]+" again$/, async ({ env }) => {
   await env.page.locator('#gPanel button:text-is("Start")').click();
   await phase(env, 'play');
 });
+
+// ---------------------------------------------------------------- a wave in two groups
+Given(/^I am playing a "([^"]+)" wave whose second group comes from the east$/, async ({ env }, game) => {
+  await startPlaying(env, game, 4, SEED, { people: 20, waves: [[{ species: 'grazers', count: 5, from: 'north', at: 0.5 }, { species: 'grazers', count: 3, from: 'east', at: 12, group: 1 }]] });
+});
+const from = (env, id) => layer(env, `.dzfrom[data-from=${id}]`);
+Given(/^the way in "([^"]+)" shows "([^"]+)" and the way in "([^"]+)" shows "([^"]+)"$/, async ({ env }, a, textA, b, textB) => {
+  await expect(from(env, a)).toHaveText(textA);
+  await expect(from(env, b)).toHaveText(textB);
+});
+Given(/^I have (\d) moves in this wave$/, async ({ env }, n) => {
+  expect(await waitGame(env, n => document.querySelector('#gLayer .dzgo').textContent === `Move a tool (${n} left)`, Number(n)), `${n} moves`).toBe(true);
+});
+Given(/^only the way in "([^"]+)" blinks before the second group comes$/, async ({ env }, id) => {
+  expect(await waitGame(env, () => !!document.querySelector('#gLayer .dzfrom[data-soon]:not([hidden])')), 'it blinks').toBe(true);
+  await expect(layer(env, '.dzfrom:visible')).toHaveCount(1);
+  await expect(from(env, id)).toBeVisible();
+  expect((await state(env)).creatures.some(c => c.count === 3), 'the group is not there yet').toBe(false);
+});
+Given(/^no way in blinks$/, async ({ env }) => { await expect(layer(env, '.dzfrom:visible')).toHaveCount(0); });

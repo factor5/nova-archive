@@ -60,7 +60,12 @@
 .game-deathworld .dztool,.game-deathworld .dzspot[data-tool-here]{touch-action:none}   /* a tool can be dragged */
 .game-deathworld .dzheld{position:absolute;z-index:1;transform:translate(-50%,-50%);pointer-events:none;border-radius:50%}
 .game-deathworld .dzspot:focus-visible,.game-deathworld .dzbtn:focus-visible{outline:3px solid var(--z-ink);outline-offset:1px}
-.game-deathworld .dzfrom{position:absolute;display:flex;align-items:center;gap:5px;padding:2px 7px;border-radius:8px;background:rgba(12,14,10,.8);font-size:13px;white-space:nowrap;box-shadow:0 0 0 2px rgb(255,138,58)}
+.game-deathworld .dzfrom{position:absolute;display:grid;gap:3px;padding:2px 5px;border-radius:8px;background:rgba(12,14,10,.8);font-size:13px;white-space:nowrap;box-shadow:0 0 0 2px rgb(255,138,58)}
+.game-deathworld .dzfrom div{display:flex;align-items:center;gap:4px}
+.game-deathworld .dzfrom i{font-size:11px;letter-spacing:-.02em;margin-right:-1px;color:var(--z-warm)}   /* a later group of the wave */
+.game-deathworld .dzfrom[data-soon]{animation:dzsoon .8s ease-in-out infinite alternate}
+@keyframes dzsoon{to{box-shadow:0 0 0 5px rgb(255,138,58),0 0 18px 6px rgba(255,138,58,.8)}}
+@media (prefers-reduced-motion:reduce){.game-deathworld .dzfrom[data-soon]{animation:none;box-shadow:0 0 0 4px rgb(255,138,58)}}
 .game-deathworld .dzfrom span{display:inline-flex;align-items:center;font-weight:700}
 
 /* How to play and the story's cards: a picture beside each line */
@@ -80,6 +85,7 @@
 .game-deathworld .dzstory h3,.game-deathworld .dzstory p{margin:0}
 .game-deathworld .dzstory h3{color:var(--z-warm);font-size:18px}
 .game-deathworld .dzstory .gbtn{width:100%;min-height:44px}
+.game-deathworld .dzfrom canvas{margin-right:2px}
 .game-deathworld .dzkeys .gbtn{width:100%;margin-top:12px;min-height:44px}
 .game-deathworld .dzkey{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;line-height:1.2}
 .game-deathworld .dzkey li{display:flex;align-items:center;gap:8px;min-width:0}

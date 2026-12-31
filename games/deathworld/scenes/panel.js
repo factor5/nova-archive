@@ -2,7 +2,8 @@
    people, the tools and one large button; and on the map the places to tap, the labels of the ways in, the report and the key.
    It shows the run and turns taps into the run's own calls (sim/run.js); no rule is decided here. */
 import {MAP} from '../sim/map.js';
-import {KEY, LABEL, coming, comingBy, deeds, hint, news} from './text.js';
+import {KEY, LABEL, MORE, SOON, coming, comingBy, deeds, hint, news} from './text.js';
+import {groups} from '../sim/run.js';
 import {toolPicture} from './built.js';
 import {portrait} from './creatures.js';
 import {makeCards} from './cards.js';
@@ -42,7 +43,7 @@ export function makePanel(layer, run, story, {look, done, told, saves, leave}) {
       <button type="button" class="gbtn" data-do="key">Close the key</button></div>`;
   layer.appendChild(root);
   const $ = q => root.querySelector(q), all = q => [...root.querySelectorAll(q)];
-  let chosen = 'light1', moving = false, key = false, fast = false, said = '', seen = 0, last = '', placed = null;   // said: the latest news of the wave; placed: the tool that the last tap put down
+  let chosen = 'light1', moving = false, key = false, fast = false, said = '', group = 0, seen = 0, last = '', placed = null;   // said: the latest news of the wave; placed: the tool that the last tap put down
   let drag = null, dragged = false;   // drag: {id, x, y, held, node}: a tool under the finger, held once it has moved, and the free junction it would go to
   const cards = makeCards($('.dzstory'), run, story, {told, look, saves, leave});
   const pictures = {};   // what each tool's button shows now
@@ -70,7 +71,7 @@ export function makePanel(layer, run, story, {look, done, told, saves, leave}) {
     if (drag?.held) return;   // another finger or a key: first the tool in the hand
     const card = cards.now();
     if (card) { card.main[1](); ready(); }
-    else if (run.phase === 'prepare') { run.start(); chosen = null; moving = false; said = ''; seen = run.world.log.length; }
+    else if (run.phase === 'prepare') { run.start(); chosen = null; moving = false; said = ''; group = 0; seen = run.world.log.length; }
     else if (run.phase === 'wave') { moving = !moving && run.moves > 0; chosen = null; }
     else if (run.phase === 'report') { run.next(); ready(); if (run.phase === 'over') done(); }
   }
@@ -158,7 +159,7 @@ export function makePanel(layer, run, story, {look, done, told, saves, leave}) {
     if (cards.now()) return '';
     if (run.phase === 'prepare') return waves[run.wave + 1] ? `Then ${hint(waves[run.wave + 1])}.` : 'This is the last wave.';
     if (moving) return waits + (chosen ? 'Now tap the junction to move it to.' : 'Tap the tool that you want to move.');
-    if (run.phase === 'wave') return said || `${tool('siren').given ? 'Tap a light to switch it, or the siren to sound it.' : 'Tap a light to switch it.'}${run.moves ? ` Drag a tool to move it (${run.moves} left).` : ''}`;
+    if (run.phase === 'wave') return (run.soon ? SOON : said) || `${tool('siren').given ? 'Tap a light to switch it, or the siren to sound it.' : 'Tap a light to switch it.'}${run.moves ? ` Drag a tool to move it (${run.moves} left).` : ''}`;
     return '';
   }
   const GO = {prepare: () => `Start wave ${run.wave + 1}`, wave: () => moving ? 'Do not move' : run.moves ? `Move a tool (${run.moves} left)` : 'No moves left', report: () => run.wave + 1 === waves.length ? 'See the result' : story.ends(run.wave) ? 'End the chapter' : 'Prepare the next wave', chapter: () => '', over: () => ''};
@@ -168,8 +169,9 @@ export function makePanel(layer, run, story, {look, done, told, saves, leave}) {
     if (run.phase === 'report' || run.phase === 'over') { moving = false; chosen = null; if (drag) letGo(); }
     const {log, records} = run.world;
     for (; seen < log.length; seen++) said = news(log[seen], records[log[seen].id]) || said;
+    if (group !== run.group) { group = run.group; if (group) said = MORE; }
     const card = cards.now(), covered = key || !!card;
-    const now = JSON.stringify([card, run.phase, run.wave, run.people, run.moves, chosen, moving, key, fast, said, drag?.held, drag?.node, placed, run.tools.map(t => [t.at, t.on, t.blasts])]);
+    const now = JSON.stringify([card, run.group, run.soon, run.phase, run.wave, run.people, run.moves, chosen, moving, key, fast, said, drag?.held, drag?.node, placed, run.tools.map(t => [t.at, t.on, t.blasts])]);
     if (now === last) return;
     last = now;
     root.dataset.phase = run.phase;
@@ -203,17 +205,19 @@ export function makePanel(layer, run, story, {look, done, told, saves, leave}) {
     if (run.phase === 'report') report();
   }
 
-  /* At each way in, before a wave: what comes from there. */
+  /* At each way in, before a wave: what comes from there, the later groups marked. During the wave, shortly before a later group
+     comes: only that group, blinking. */
   function labels() {
-    const wave = run.phase === 'prepare' ? comingBy(waves[run.wave]) : [];
+    const byGroup = groups(waves[run.wave]).map(comingBy), rows = run.phase === 'prepare' ? byGroup : run.soon ? [byGroup[run.group + 1]] : [];
     for (const el of all('.dzfrom')) {
-      const w = wave.find(w => w.from === el.dataset.from), is = JSON.stringify(w ?? null);
-      el.hidden = !w;
+      const here = rows.map((ways, i) => ({w: ways.find(w => w.from === el.dataset.from), later: run.phase === 'prepare' && i > 0})).filter(r => r.w), is = JSON.stringify([here, run.soon]);
+      el.hidden = !here.length;
       if (el.dataset.is === is) continue;
       el.dataset.is = is;
-      if (!w) continue;
-      el.innerHTML = [...w.herds.map(n => ['grazers', n]), ...w.hunters ? [['hunter', w.hunters]] : []].map(([s, n]) => `<span><canvas data-show="${s}" aria-hidden="true"></canvas>${n}</span>`).join('');
-      el.setAttribute('aria-label', coming(w));
+      el.toggleAttribute('data-soon', run.soon);
+      if (!here.length) continue;
+      el.innerHTML = here.map(({w, later}) => `<div>${later ? '<i>later</i>' : ''}${[...w.herds.map(n => ['grazers', n]), ...w.hunters ? [['hunter', w.hunters]] : []].map(([s, n]) => `<span><canvas data-show="${s}" aria-hidden="true"></canvas>${n}</span>`).join('')}</div>`).join('');
+      el.setAttribute('aria-label', here.map(({w, later}) => (later ? 'Later: ' : '') + coming(w)).join('. '));
       for (const cv of el.querySelectorAll('canvas')) picture(cv, SMALL, 26, c => portrait(c, cv.dataset.show));
     }
   }
