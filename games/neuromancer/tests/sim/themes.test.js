@@ -13,6 +13,7 @@ test('the Theme setting offers exactly the themes that exist', () => {
 
 test('every theme, and the starter new ones are copied from, has what the shared base asks of it', () => {
   for (const [id, t] of Object.entries({...THEMES, starter})) {
+    assert.equal(t.shard?.length, 3, `${id}: the shard's colour`);
     assert.ok(t.parts.length, id);
     for (const part of ['up', 'turn', 'down']) assert.ok(t.turn[part] > 0, `${id}: ${part}`);
     assert.deepEqual([typeof t.sheets, typeof t.scene], ['function', 'function'], id);

@@ -5,7 +5,7 @@
    cells (cs pixels each).
    What a theme is: scenes/board.js. */
 import {TAU, clamp, frac, hash, lerp, makeMap, paint, sdBox, shade, sstep, wash} from '../kit.js';
-import {eased, facing, putHold, putTurned} from '../brush.js';
+import {eased, facing, holdColour, lampOf, putHold, putTurned} from '../brush.js';
 import {pack, packParts, single} from '../studio.js';
 import {evenly, outsOf} from '../line.js';
 import {LOOK} from '../../tuning.js';
@@ -170,7 +170,7 @@ function scene(brush) {
       hud.glow(x + long / 2, y, long * .62, c, .24 * beat, 10); hud.glow(x + long - 2, y, 12, c, .9 * beat, 8); hud.glow(x + long - 2, y, 4, WHITE, beat);
       words.clock.say(clock.text, 6 + 1.12 * GAUGE, row, clock.low ? '#ff7e3c' : '#eef6ff', clock.low ? '#7a2c08' : '#3f8cff');
       words.number.say(number, cx, row, '#e6dcc8', '#5c3a0a');
-      for (let i = 0; i < breakers.most; i++) hud.put('breaker', W - 6 - 1.12 * GAUGE + (i - 1) * 18, row, {cell: LAMP_CELL, a: i < breakers.held ? 1 : .16});
+      for (let i = 0; i < breakers.most; i++) hud.put('breaker', W - 6 - 1.12 * GAUGE + (i - 1) * 18, row, {cell: LAMP_CELL, a: lampOf(breakers, i, .16)});
       hud.end();
       if (arming) words.arming.say(arming.text, arming.x, arming.y, '#ff6654'); else words.arming.hide();
     },
@@ -331,7 +331,7 @@ function scene(brush) {
         if (t.kind) ice.put(`tube:${t.kind}:${t.rot % 4}`, x, y, {rot: facingOf(t), a: .3 * form * (1 - t.lit)});
         ice.glow(x, y, cs * .5, ICE, .4 * holds[i]);
       } else { draw(1 - (1 - since) ** 2, (1 - since) ** 1.3, 1, 1); ice.glow(x, y, cs * .7, ICE, .8 * (1 - since) ** 4); }
-      if (h > 0) putHold(ice, x, y, cs, h, breakers.held ? ICE : NO_BREAKER);
+      if (h > 0) putHold(ice, x, y, cs, h, holdColour(breakers, ICE, NO_BREAKER));
     });
   }
   /* The modules in flight, over everything: air escapes from the collars, the module floats up off its berth, is thrown round by the jets in
@@ -386,4 +386,4 @@ function scene(brush) {
   }
 }
 
-export const station = {turn: LOOK.turn.station, parts: PARTS, sheets, scene};
+export const station = {turn: LOOK.turn.station, shard: [120, 255, 210], parts: PARTS, sheets, scene};

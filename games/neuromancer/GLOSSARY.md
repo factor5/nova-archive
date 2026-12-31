@@ -43,7 +43,7 @@ _Avoid_: Live for **black ICE** (say **armed**)
 ### The look
 
 **Board**:
-One of the ten looks of the whole game, such as Network or Foundry: its tiles, line, **ICE**, background, frame and effects. It does not change the rules. The default is Network. (Settings in the game still says "Theme".)
+One of the ten looks of the whole game, such as Network or Foundry: its tiles, line, **ICE**, background, frame and effects. It does not change the rules. The default is Network. (The code still says theme.)
 _Avoid_: Theme, skin, style; board for a **grid**
 
 ### ICE
@@ -68,6 +68,14 @@ _Avoid_: Live, active
 ICE that locks one more **tile** every few seconds, never one the built-in solution needs.
 _Avoid_: Spreading ICE
 
+**Lock in the way**:
+**Locked ICE** on the built-in route that stands the wrong way round, so it has to be broken or gone round.
+_Avoid_: Blocker, wall
+
+**Shard**:
+A crystal on a **tile** off the short route; a line that runs through it as the **core** cracks wins an **icebreaker**.
+_Avoid_: Coin, gem, pickup
+
 **Icebreaker**:
-A charge spent by pressing and holding a locked **tile**; also the game's title.
+A charge spent by pressing and holding a locked **tile**, or bought there with 15 seconds of **poison**; also the game's title.
 _Avoid_: Key, bomb, virus

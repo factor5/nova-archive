@@ -37,8 +37,8 @@ export const withBreakers = (s, n) => change(s, c => { c.breakers = n; });
 export const types = events => events.map(e => e.type);
 export const only = (events, type) => events.filter(e => e.type === type);
 
-/* The turns that finish the grid: the path tiles to their solution, from the entry on, until the line goes live (another route may
-   finish it before the last path tile). */
+/* The turns that finish a grid with no lock in the way: the path tiles to their solution, from the entry on, until the line goes live
+   (another route may finish it before the last path tile). */
 export function solution(s) {
   const turns = [];
   for (const cell of s.grid.path) while (s.mode === 'play' && s.grid.cells[cell].m !== s.grid.cells[cell].sol) {
@@ -48,14 +48,17 @@ export function solution(s) {
   }
   return turns;
 }
-/* Finish the grid at once (in no game time, so black ICE is still arming if the grid has just started). */
-export const solve = s => play(s, ...solution(s));
+/* The path tiles that are locked the wrong way round, and the grid without those locks. */
+export const blockers = s => s.grid.path.filter(i => s.grid.cells[i].lock && s.grid.cells[i].m !== s.grid.cells[i].sol);
+export const unblocked = s => change(s, c => { for (const i of blockers(s)) c.grid.cells[i].lock = false; });
+/* Finish the grid at once (in no game time, so black ICE is still arming if the grid has just started), the locks in the way gone. */
+export const solve = s => { const open = unblocked(s); return play(open, ...solution(open)); };
 export const toCard = s => until(solve(s).state, x => x.mode === 'card');
 export const nextGrid = s => until(toCard(s).state, x => x.mode === 'play').state;
 export function toGrid(s, number) { while (s.grid.number < number) s = nextGrid(s); return s; }
 
-/* A run on the first grid with this ICE. */
-export const FIRST = {lock: T.lockFrom, black: T.blackFrom, creep: T.creepFrom};
+/* A run on the first grid with this ICE, or with a shard. */
+export const FIRST = Object.fromEntries(Object.entries(S.NEWS).map(([k, from]) => [k, T[from]]));
 export const gridWith = (ice, seed = SEEDS[0]) => toGrid(S.newRun(seed), FIRST[ice]);
 
 export const findCell = (s, pred) => s.grid.cells.findIndex(pred);

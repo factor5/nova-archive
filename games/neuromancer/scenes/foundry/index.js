@@ -3,7 +3,7 @@
    (scene). Colours are bytes, lengths of parts are cells (cs pixels each).
    What a theme is: scenes/board.js. */
 import {TAU, clamp, hash, lerp, makeMap, noise, paint, sdBox, shade, sstep, stencil, wash} from '../kit.js';
-import {hot, putTurned} from '../brush.js';
+import {holdColour, hot, lampOf, putTurned} from '../brush.js';
 import {pack, packParts, single} from '../studio.js';
 import {liveRuns} from '../line.js';
 import {LOOK} from '../../tuning.js';
@@ -120,9 +120,9 @@ function scene(brush) {
       words.clock.say(clock.text, 6 + 1.12 * GAUGE, row, clock.low ? '#ff6a58' : '#ffd08a');
       words.number.say(number, cx, row, '#c3d0dc');
       for (let i = 0; i < breakers.most; i++) {
-        const hx = W - 6 - 1.12 * GAUGE + (1 - i) * 19, on = i < breakers.held;
-        hud.put('hexagon', hx, row, {cell: LAMP, a: on ? 1 : .5});
-        if (on) { hud.glow(hx, row, 12, [150, 215, 255], .7); hud.glow(hx, row, 5, WHITE, .9); }
+        const hx = W - 6 - 1.12 * GAUGE + (1 - i) * 19, on = lampOf(breakers, i, 0);
+        hud.put('hexagon', hx, row, {cell: LAMP, a: .5 + .5 * on});
+        if (on) { hud.glow(hx, row, 12, [150, 215, 255], .7 * on); hud.glow(hx, row, 5, WHITE, .9 * on); }
       }
       hud.end();
       if (arming) words.arming.say(arming.text, arming.x, arming.y, '#ff6a58'); else words.arming.hide();
@@ -208,7 +208,7 @@ function scene(brush) {
       if (h > 0) {   // how far the hold has come; red if there is no icebreaker to spend
         const points = [];
         for (let k = 0, last = Math.ceil(48 * h); k <= last; k++) { const a = -quarter + TAU * Math.min(h, k / 48); points.push([x + Math.cos(a) * cs * .68, y + Math.sin(a) * cs * .68]); }
-        for (const [w, a] of [[.2, .16], [.12, .3], [.05, 1]]) ring.draw([points], w * .78 * cs, breakers.held ? [255, 196, 120] : RED, a);
+        for (const [w, a] of [[.2, .16], [.12, .3], [.05, 1]]) ring.draw([points], w * .78 * cs, holdColour(breakers, [255, 196, 120], RED), a);
       }
     });
   }
@@ -223,4 +223,4 @@ function scene(brush) {
   }
 }
 
-export const foundry = {turn: LOOK.turn.foundry, parts: PARTS, sheets, scene};
+export const foundry = {turn: LOOK.turn.foundry, shard: [255, 190, 80], parts: PARTS, sheets, scene};

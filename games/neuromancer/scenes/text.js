@@ -11,9 +11,10 @@ export const LINES = [
   "You get the feeling you're being steered.",
 ];
 
-/* One line on the grid card for each ICE type that is new on the next grid. */
+/* One line on the grid card for whatever is new on the next grid. */
 export const NEWS = {
   lock: 'New: locked ICE. Press and hold to break it.',
+  shard: 'New: a shard. Run your line through it to win an icebreaker.',
   black: 'New: black ICE. Never let your line touch it.',
   creep: 'New: creeping ICE. It locks more tiles while you work.',
 };
@@ -21,7 +22,7 @@ export const NEWS = {
 export const CARD = {
   title: 'CORE CRACKED',
   added: seconds => `+${seconds} s`,
-  gained: '+1 icebreaker',
+  gained: count => count === 1 ? '+1 icebreaker' : `+${count} icebreakers`,
   tap: 'Tap to continue',
 };
 

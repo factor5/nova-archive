@@ -4,7 +4,7 @@
    sheets they make (sheets) and what is drawn when (scene). Colours are bytes, lengths of parts are cells (cs pixels each).
    What a theme is: scenes/board.js. */
 import {TAU, clamp, frac, hash, lerp, makeMap, paint, sdBox, shade, sstep, wash} from '../kit.js';
-import {eased, putHold} from '../brush.js';
+import {eased, holdColour, lampOf, putHold} from '../brush.js';
 import {pack, packParts, single} from '../studio.js';
 import {SIDE, outsOf} from '../line.js';
 import {LOOK} from '../../tuning.js';
@@ -149,7 +149,7 @@ function scene(brush) {
       const row = 32 + .2 * GAUGE + 1;
       words.clock.say(clock.text, 6 + 1.12 * GAUGE, row, clock.low ? '#ffffff' : '#cfe3ff', '#2a66c8');
       words.number.say(number, cx, row, '#bcd2f6');
-      for (let i = 0; i < breakers.most; i++) hud.put('pick', W - 6 - 1.12 * GAUGE + (i - 1) * 18, row, {cell: LAMP, a: i < breakers.held ? 1 : .2});
+      for (let i = 0; i < breakers.most; i++) hud.put('pick', W - 6 - 1.12 * GAUGE + (i - 1) * 18, row, {cell: LAMP, a: lampOf(breakers, i, .2)});
       hud.end();
       if (arming) words.arming.say(arming.text, arming.x, arming.y, '#ff6a72'); else words.arming.hide();
     },
@@ -305,9 +305,9 @@ function scene(brush) {
           ice.put('shard:' + s, x + Math.cos(a) * far, y + Math.sin(a) * far + cs * .2 * u * u, {a: (1 - u) ** 1.1, rot: (hash(s, 2, 71) - .5) * 1.1 * k, scale: 1 - .15 * u});
         });
       }
-      if (h > 0) putHold(ice, x, y, cs, h, breakers.held ? HOLD : [235, 235, 235]);
+      if (h > 0) putHold(ice, x, y, cs, h, holdColour(breakers, HOLD, [235, 235, 235]));
     });
   }
 }
 
-export const synapse = {turn: LOOK.turn.synapse, parts: PARTS, sheets, scene};
+export const synapse = {turn: LOOK.turn.synapse, shard: [225, 170, 255], parts: PARTS, sheets, scene};

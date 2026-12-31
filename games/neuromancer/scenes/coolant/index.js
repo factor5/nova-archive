@@ -5,7 +5,7 @@
    parts are cells (cs pixels each).
    What a theme is: scenes/board.js. */
 import {TAU, bell, clamp, frac, hash, lerp, makeMap, paint, sdBox, shade, sstep} from '../kit.js';
-import {eased, facing, putHold} from '../brush.js';
+import {eased, facing, holdColour, lampOf, putHold} from '../brush.js';
 import {pack, packParts, single} from '../studio.js';
 import {SIDE, outsOf} from '../line.js';
 import {LOOK} from '../../tuning.js';
@@ -141,7 +141,7 @@ function scene(brush) {
       const row = 32 + .2 * GAUGE + 1;
       words.clock.say(clock.text, 6 + 1.12 * GAUGE, row, clock.low ? '#ffc070' : '#d2ebff', clock.low ? '#c06000' : '#1c70e0');
       words.number.say(number, cx, row, '#b8d6f6');
-      for (let i = 0; i < breakers.most; i++) hud.put('pick', W - 6 - 1.12 * GAUGE + (i - 1) * 18, row, {cell: LAMP, a: i < breakers.held ? 1 : .2});
+      for (let i = 0; i < breakers.most; i++) hud.put('pick', W - 6 - 1.12 * GAUGE + (i - 1) * 18, row, {cell: LAMP, a: lampOf(breakers, i, .2)});
       hud.end();
       if (arming) words.arming.say(arming.text, arming.x, arming.y, '#ff6a72'); else words.arming.hide();
     },
@@ -280,7 +280,7 @@ function scene(brush) {
           ice.put('spike:' + k, x + Math.cos(way) * far, y + Math.sin(way) * far + cs * .25 * f * f, {a: (1 - f) ** 1.1, rot: q * QUARTER + (hash(k, q, 72) - .5) * 1.2 * f, scale: 1 - .2 * f});
         });
       }
-      if (h > 0) putHold(ice, x, y, cs, h, breakers.held ? HOLD : NO_BREAKER);
+      if (h > 0) putHold(ice, x, y, cs, h, holdColour(breakers, HOLD, NO_BREAKER));
     });
   }
   /* Bubbles that drift through the long window under the grid. */
@@ -290,4 +290,4 @@ function scene(brush) {
   }
 }
 
-export const coolant = {turn: LOOK.turn.coolant, parts: PARTS, sheets, scene};
+export const coolant = {turn: LOOK.turn.coolant, shard: [110, 255, 214], parts: PARTS, sheets, scene};

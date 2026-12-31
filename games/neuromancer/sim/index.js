@@ -10,7 +10,8 @@
    Actions (README 10.4); a cell is an index into grid.cells, row by row:
      {type: 'tick'}            one fixed tick of TICK seconds
      {type: 'turn', cell}      in play, a tile that is neither locked nor black ICE, while no tile is held
-     {type: 'press', cell}     in play, a locked tile, while no tile is held: starts holding it
+     {type: 'press', cell}     in play, a locked tile, while no tile is held: starts holding it; held long enough it spends an
+                               icebreaker, or with none left tuning.breakerPrice seconds of the clock
      {type: 'release'}         while a tile is held: let go too early, which is refused
      {type: 'cancel'}          while a tile is held: let go without a refusal (slid off the tile, paused)
      {type: 'goOn'}            on the grid card, once it has shown for tuning.cardSkipAfter
@@ -22,11 +23,13 @@
    Events:
      gridStarted {number}                   every grid but the first, which newRun starts with no event
      turned {cell}   wentLive               a tile turned; the whole line joined the core
-     cracked {cores, added, gained, news, line}   and the grid card shows: the time added, icebreakers gained (0 or 1), the
-                                            keys of the ICE that is new on the next grid, which flavour line (0 to LINES - 1)
+     cracked {cores, added, gained, shard, news, line}   and the grid card shows: the time added, icebreakers gained, whether the line
+                                            ran through a shard, the keys of what is new on the next grid, which flavour line (0 to
+                                            LINES - 1)
      armed                                  black ICE is armed
-     crept {cell}   broke {cell}            creeping ICE locked a tile; an icebreaker dissolved a lock
-     refused {cell}                         a hold let go too early, or with no icebreaker left
+     crept {cell}                           creeping ICE locked a tile
+     broke {cell, paid}                     a lock dissolved, paid for by one of PAYS
+     refused {cell}                         a hold let go too early, or with nothing left to pay with
      heartbeat {left}                       each second of the clock's last ones: the seconds left
      ended {by, cores}                      by one of ENDS */
 import normal, {D} from './tuning.js';
@@ -43,7 +46,8 @@ export const seconds = ticks => ticks / RATE;
 export const ACTION_TYPES = ['tick', 'turn', 'press', 'release', 'cancel', 'goOn'];
 export const EVENT_TYPES = ['gridStarted', 'turned', 'wentLive', 'cracked', 'armed', 'crept', 'broke', 'refused', 'heartbeat', 'ended'];
 export const MODES = ['play', 'live', 'card'];     // solving; the finished line shows; the grid card shows
-export const ICE = ['lock', 'black', 'creep'];     // the ICE types a grid card can name, in the order they unlock
+export const NEWS = {lock: 'lockFrom', shard: 'shardFrom', black: 'blackFrom', creep: 'creepFrom'};   // what a grid card can name as new, and the rule number that says from which grid
+export const PAYS = ['breaker', 'time'];           // what breaks a lock
 export const ENDS = ['time', 'black'];             // out of time; burned by black ICE
 export const LINES = 6;                            // grid card flavour lines; the card names one by index
 
@@ -53,14 +57,19 @@ const ticksFor = secs => Math.round(secs * RATE);
 function config(s, g) {
   const T = tuningOf(s);
   const more = (from, every, max) => g >= from ? Math.min(max, 1 + Math.floor((g - from) / every)) : 0;
+  const n = g <= T.size4Until ? 4 : g <= T.size5Until ? 5 : 6;
   return {
-    n: g <= T.size4Until ? 4 : g <= T.size5Until ? 5 : 6,
+    n, blocking: T.blocking[n],
     locked: more(T.lockFrom, T.lockEvery, T.lockMax),
     black: more(T.blackFrom, T.blackEvery, T.blackMax),
     creep: g >= T.creepFrom,
+    shard: g >= T.shardFrom && (g - T.shardFrom) % T.shardEvery === 0,
     pathMax: T.pathMax,
   };
 }
+
+/* What would pay for breaking a lock now: one of PAYS, or null. The clock never pays with its last seconds. */
+export const pays = s => s.breakers > 0 ? 'breaker' : s.clock > ticksFor(tuningOf(s).breakerPrice) ? 'time' : null;
 
 /* How many tiles across grid number g of a run is, so the drawing can prepare the next one. */
 export const sizeOf = (s, g) => config(s, g).n;
@@ -79,12 +88,13 @@ export function newRun(seed, {difficulty} = {}) {
     lastBeat: null,                  // the second of the last heartbeat since the last crack, or null
     cores: 0,
     breakers: T.breakersStart,
-    grid: null,                      // {number, n, r0, r1, path, cells: [{m, sol, path, lock, black}]} (grid.js)
+    spare: 0,                        // time over the clock's limit, on its way to an icebreaker
+    grid: null,                      // {number, n, r0, r1, path, cells: [{m, sol, path, lock, black, shard}]} (grid.js)
     live: [],                        // the cells of the live line
     arming: 0,                       // until black ICE is armed; 0 when it is, or when the grid has none
     creeping: 0,                     // until creeping ICE locks its next tile, on a grid that has it
     held: null,                      // the tile being held: {cell, ticks}
-    card: null,                      // the last grid card: {added, gained, news, line, ticks, endedBy}; ticks: how long it stays;
+    card: null,                      // the last grid card: {added, gained, shard, news, line, ticks, endedBy}; ticks: how long it stays;
                                      // endedBy: 'tap' or 'time', null while it shows
     end: null,                       // after the end: {by}
   };
@@ -170,18 +180,19 @@ function turn(s, cell, ev) {
 }
 
 function crack(s, ev) {
-  const T = tuningOf(s), now = config(s, s.grid.number), next = config(s, s.grid.number + 1);
-  const added = Math.min(ticksFor(T.timePer[s.grid.n]), ticksFor(T.clockMax) - s.clock);
+  const T = tuningOf(s), before = s.breakers, shard = s.live.some(i => s.grid.cells[i].shard);
+  const time = ticksFor(T.timePer[s.grid.n]), added = Math.min(time, ticksFor(T.clockMax) - s.clock);
   s.cores++;
   s.clock += added; s.lastBeat = null;
-  const gained = s.cores % T.breakerEvery === 0 && s.breakers < T.breakersMax ? 1 : 0;
-  s.breakers += gained;
-  const has = {lock: c => c.locked > 0, black: c => c.black > 0, creep: c => c.creep};
-  const news = ICE.filter(k => has[k](next) && !has[k](now));
+  if (shard) s.breakers = Math.min(T.breakersMax, s.breakers + 1);
+  s.spare += time - added;
+  for (const price = ticksFor(T.breakerPrice); s.spare >= price && s.breakers < T.breakersMax; s.spare -= price) s.breakers++;
+  if (s.breakers === T.breakersMax) s.spare = 0;   // there is no room to fill another
+  const gained = s.breakers - before, news = Object.keys(NEWS).filter(k => T[NEWS[k]] === s.grid.number + 1);
   const line = Math.floor(stream(s)() * LINES);
-  s.card = {added, gained, news, line, ticks: ticksFor(T.cardSeconds + news.length * T.cardPerNews), endedBy: null};
+  s.card = {added, gained, shard, news, line, ticks: ticksFor(T.cardSeconds + news.length * T.cardPerNews), endedBy: null};
   setMode(s, 'card');
-  ev.push({type: 'cracked', cores: s.cores, added, gained, news: [...news], line});
+  ev.push({type: 'cracked', cores: s.cores, added, gained, shard, news: [...news], line});
 }
 
 function tick(s, ev) {
@@ -219,9 +230,10 @@ function creep(s, ev) {
 function hold(s, ev) {
   const {cell} = s.held;
   if (++s.held.ticks < ticksFor(tuningOf(s).holdBreak)) return;
+  const paid = pays(s);
   s.held = null;
-  if (s.breakers > 0) {
-    s.breakers--; s.grid.cells[cell].lock = false;
-    ev.push({type: 'broke', cell});
-  } else ev.push({type: 'refused', cell});
+  if (!paid) { ev.push({type: 'refused', cell}); return; }
+  if (paid === 'breaker') s.breakers--; else s.clock -= ticksFor(tuningOf(s).breakerPrice);
+  s.grid.cells[cell].lock = false;
+  ev.push({type: 'broke', cell, paid});
 }

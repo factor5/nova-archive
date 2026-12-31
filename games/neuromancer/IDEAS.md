@@ -19,7 +19,7 @@ Every idea for Icebreaker, built or not, in one place: the ideas the agent draft
 ## What the game is like today
 Read from the code, from screenshots at phone size, and from 2,000 generated grids of each size and stage (2026-12-27). These are facts about the rules and the picture; how it feels is for the author to say. The themes (group I) have since changed the last three points: the picture is no longer flat, moving backgrounds fill the empty room (the cells are no larger), and the title is cut off only in Station on the narrowest phones.
 
-- **Icebreakers are never needed.** A locked tile on the built route is always locked the right way round, and more than half of the locked tiles are not on that route at all. Every grid can be cracked without breaking a lock.
+- **Icebreakers are never needed** (until 2026-12-31, `README.md` 12.4)**.** A locked tile on the built route is always locked the right way round, and more than half of the locked tiles are not on that route at all. Every grid can be cracked without breaking a lock.
 - **Creeping ICE never blocks the built route.** It only locks tiles that route does not use, so the last ICE to unlock does little harm, and even hints at where the route is not.
 - **Black ICE is often out of the way.** On grids 5 to 8 it is not beside the built route in more than 4 grids out of 10.
 - **The game stops growing at grid 13.** Size stops at grid 7, locked ICE at grid 12 and black ICE at grid 13; after that every grid is of the same kind.
@@ -42,10 +42,10 @@ A proposal only; the author picks.
 | Group | Status |
 |---|---|
 | **Gameplay** | |
-| A (1 to 7), making the ICE matter | 1 to 3 picked 2026-12-31 (`README.md` 12.2); 4 dropped; the rest not picked yet |
+| A (1 to 7), making the ICE matter | 1 built 2026-12-31, 2 and 3 picked (`README.md` 12.2); 4 dropped; the rest not picked yet |
 | B (8 to 18), new ICE and new tiles | Not picked yet |
-| C (19 to 24), goals within a grid | 19 picked 2026-12-31 (`README.md` 12.2); the rest not picked yet |
-| D (25 to 34), clock, risk and score | 28, 30 and 33 picked 2026-12-31 (`README.md` 12.2); the rest not picked yet |
+| C (19 to 24), goals within a grid | 19 built 2026-12-31 (`README.md` 12.2); the rest not picked yet |
+| D (25 to 34), clock, risk and score | 28 and 33 built 2026-12-31, 30 picked (`README.md` 12.2); the rest not picked yet |
 | E (35 to 44), the shape of a run | 44 built 2026-12-28; 38, 40 and 41 postponed; the rest not picked yet |
 | F (45 to 50), help and learning | 47 built in part; 45 postponed; the rest not picked yet |
 | **Controls** | |
@@ -70,7 +70,7 @@ A proposal only; the author picks.
 ### A. Making the ICE matter
 The ICE that is already in the game, given a real job. Each keeps the rule that a grid can always be cracked, but "always" may now cost something.
 
-1. **PICKED** **M** **Locks that are in the way.** Some locked tiles on the route are locked the wrong way round, so you must spend an icebreaker or find a way round. A grid never needs more icebreakers than you hold, or else has a second route without them.
+1. **DONE** **M** **Locks that are in the way.** Some locked tiles on the route are locked the wrong way round, so you must spend an icebreaker or find a way round. A grid never needs more icebreakers than you hold, or else has a second route without them.
 2. **PICKED** **M** **Creeping ICE that can hurt you.** Frost starts to grow on a tile and takes a few seconds to lock it; turning the tile in that time shakes it off. It may pick any tile, also one you need, because you can always answer it.
 3. **PICKED** **M** **Creeping ICE that spreads.** It grows from a locked tile to the ones beside it instead of appearing anywhere, so you can see where it is going, and breaking its source stops it.
 5. **M** **The slow icebreaker** (plot moment 3). You plant it on a tile and go on working while it eats outward, dissolving the ICE beside it one cell at a time over several seconds. Planting it early and in the right place is the skill.
@@ -93,7 +93,7 @@ Each would unlock later in a run, or belong to one system (35). One at a time, e
 18. **M** **A false core.** Two cores show and one is a decoy that costs time; a small difference in how it moves gives it away.
 
 ### C. Goals within a grid
-19. **PICKED** **M** **Data shards.** One or two tiles hold something extra (score, time, an icebreaker), off the shortest way. Take the detour or crack the core now? The simplest way to make every grid a decision.
+19. **DONE** **M** **Data shards.** One or two tiles hold something extra (score, time, an icebreaker), off the shortest way. Take the detour or crack the core now? The simplest way to make every grid a decision.
 20. **M** **Two cores,** both joined to one entry with a branching line.
 21. **M** **Two entry points** in two colours, each with its own core, and lines that must not touch.
 22. **S** **Light the whole grid.** A large bonus if every tile is live when the core cracks. Rare, and only for those who want it.
@@ -104,12 +104,12 @@ Each would unlock later in a run, or belong to one system (35). One at a time, e
 25. **M** **A score beyond cores.** Points for each core by its size and ICE, plus the bonuses below, with cores still shown. It would start the best score again.
 26. **S** **Clean crack.** A bonus for cracking a grid in few taps, shown on the card ("clean").
 27. **S** **Streaks.** Cores cracked quickly one after another raise a multiplier; a slow grid lets it drop.
-28. **PICKED** **S** **No time thrown away.** Time over the 99 s limit turns into score, or fills a new icebreaker.
+28. **DONE** **S** **No time thrown away.** Time over the 99 s limit turns into score, or fills a new icebreaker.
 29. **S** **A bonus that shrinks** a little with every grid, so a good run still ends (the lever named in `README.md` section 6).
 30. **PICKED** **S** **Keep growing after grid 13:** more ICE, new pairs of ICE types, or quicker creeping, instead of the same kind of grid for ever.
 31. **S** **Black ICE that wounds first.** The first touch burns away an icebreaker or a good part of the clock; only touching it with nothing left ends the run. Perhaps on Easy only (44).
 32. **M** **Jack out.** Every few grids you may leave with what you have, or go on for a higher multiplier and risk losing part of it. Changes what losing means.
-33. **PICKED** **S** **Buy with blood.** Give up 15 s of the clock for one icebreaker, any time.
+33. **DONE** **S** **Buy with blood.** Give up 15 s of the clock for one icebreaker, any time.
 34. **S** **Fast poison, slow poison.** The clock runs faster while your line is live and near black ICE, or slower for a moment after each clean crack.
 
 ### E. The shape of a run

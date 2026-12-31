@@ -44,12 +44,14 @@ async function waitGrid(env, g) {
   return s;
 }
 
-/** Turn every unlocked path tile to its solution, starting at the entry. */
+/** Turn every path tile to its solution, starting at the entry; a lock in the way is broken first. */
 async function solve(env) {
   const s = await state(env);
   for (const i of s.grid.path) {
     const c = s.grid.cells[i];
-    if (!c.lock) await tap(env, s, i, tapsTo(c.m, c.sol));
+    if (c.m === c.sol) continue;
+    if (c.lock) { env.i = i; await hold(env); }
+    await tap(env, s, i, tapsTo(c.m, c.sol));
   }
 }
 
@@ -76,6 +78,22 @@ Given(/^the game wears the theme "([^"]+)"$/, async ({ env }, theme) => {
 });
 
 Given(/^I solve the grid$/, async ({ env }) => { await solve(env); });
+
+Given(/^I join the shard to the line and solve the grid$/, async ({ env }) => {
+  const s = await state(env);
+  expect(s.grid.cells.some(c => c.shard), 'a shard on this grid').toBe(true);
+  // the shard's tile and those that lead to it have a place where they belong, though they are not on the path
+  for (const [i, c] of s.grid.cells.entries()) if (c.sol && !c.path) await tap(env, s, i, tapsTo(c.m, c.sol));
+  await solve(env);
+  env.breakers = (await state(env)).breakers;
+});
+
+Given(/^the grid card tells of the icebreaker I won$/, async ({ env }) => {
+  expect(await waitGame(env, () => window.__gameState().mode === 'card'), 'the grid card').toBe(true);
+  const s = await state(env);
+  expect([s.card.shard, s.breakers]).toEqual([true, env.breakers + 1]);
+  await expect(env.page.locator('.ibc-gained')).toHaveText('+1 icebreaker');
+});
 
 Given(/^the core is cracked, the score is 1 and the clock has more time$/, async ({ env }) => {
   expect(await waitGame(env, () => window.__gameState().cores === 1), 'the core cracked').toBe(true);
@@ -218,19 +236,23 @@ Given(/^I turn tiles so that the live line touches the black ICE$/, async ({ env
     const g = s.grid, taps = [];
     for (const i of g.path) {
       const c = g.cells[i];
-      if (c.lock) continue;
+      if (c.lock && c.m === c.sol) continue;
+      const breaks = c.lock;   // a lock in the way
       let m = c.m;
       for (let q = 1; q < 4; q++) {
         m = G.rot1(m); const old = c.m; c.m = m; const hit = G.touches(g, G.live(g)); c.m = old;
-        if (hit) { taps.push([i, q]); return taps; }
+        if (hit) { taps.push([i, q, breaks]); return taps; }
       }
       let q = 0; while (c.m !== c.sol) { c.m = G.rot1(c.m); q++; }
-      if (q) taps.push([i, q]);
+      if (q) taps.push([i, q, breaks]);
     }
     return null;
   }, s);
   expect(taps, 'no way to touch black ICE on this grid: choose another seed').toBeTruthy();
-  for (const [i, q] of taps) await tap(env, s, i, q);
+  for (const [i, q, breaks] of taps) {
+    if (breaks) { env.i = i; await hold(env); }
+    await tap(env, s, i, q);
+  }
 });
 
 Given(/^the game over screen waits until the black ICE has struck$/, async ({ env }) => {
@@ -271,7 +293,7 @@ Given(/^the icon of every theme has been downloaded$/, async ({ env }) => {
 Given(/^the theme icons cannot be downloaded$/, async ({ env }) => {
   await env.ctx.route(ICON, r => r.abort());
 });
-Given(/^the Theme row shows only the names of the themes$/, async ({ env }) => {
+Given(/^the Board row shows only the names of the boards$/, async ({ env }) => {
   await expect(env.page.locator('.ibt button').first()).toBeVisible();
   await expect(env.page.locator('.ibt img')).toHaveCount(0);
   for (const b of await env.page.locator('.ibt button').all()) await expect(b).toHaveText(/\w/);

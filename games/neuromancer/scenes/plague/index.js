@@ -5,7 +5,7 @@
    drawn when (scene). Colours are bytes, lengths of parts are cells (cs pixels each).
    What a theme is: scenes/board.js. */
 import {TAU, clamp, frac, hash, lerp, makeMap, paint, sdBox, shade, sstep} from '../kit.js';
-import {eased, facing, putHold} from '../brush.js';
+import {eased, facing, holdColour, lampOf, putHold} from '../brush.js';
 import {pack, packParts, single} from '../studio.js';
 import {SIDE, outsOf} from '../line.js';
 import {LOOK} from '../../tuning.js';
@@ -158,7 +158,7 @@ function scene(brush) {
       const row = 32 + .2 * GAUGE + 1;
       words.clock.say(clock.text, 6 + 1.12 * GAUGE, row, clock.low ? '#ffe27a' : '#e6dcff', clock.low ? '#a08000' : '#6a40e0');
       words.number.say(number, cx, row, '#cdbff0');
-      for (let i = 0; i < breakers.most; i++) hud.put('breaker', W - 6 - 1.12 * GAUGE + (i - 1) * 18, row, {cell: LAMP, a: i < breakers.held ? 1 : .2});
+      for (let i = 0; i < breakers.most; i++) hud.put('breaker', W - 6 - 1.12 * GAUGE + (i - 1) * 18, row, {cell: LAMP, a: lampOf(breakers, i, .2)});
       hud.end();
       if (arming) words.arming.say(arming.text, arming.x, arming.y, '#a8ffdc'); else words.arming.hide();
     },
@@ -350,9 +350,9 @@ function scene(brush) {
         const u = (now - t.brokeAt) / .55, k = 1 - (1 - u) ** 2;
         halves(x, y, cs * .5 * k, {a: (1 - u) ** 1.1, rot: .7 * k, scale: 1 - .12 * u}); ice.put('slit', x, y, {a: (1 - u) ** 3, add: true});
       }
-      if (h > 0) putHold(ice, x, y, cs, h, breakers.held ? HOLD : NO_BREAKER);
+      if (h > 0) putHold(ice, x, y, cs, h, holdColour(breakers, HOLD, NO_BREAKER));
     });
   }
 }
 
-export const plague = {turn: LOOK.turn.plague, parts: [...PARTS, giant, drifters], sheets, scene};
+export const plague = {turn: LOOK.turn.plague, shard: [205, 180, 255], parts: [...PARTS, giant, drifters], sheets, scene};
