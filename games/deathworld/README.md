@@ -254,10 +254,11 @@ Every idea, numbered and in groups, is in [`IDEAS.md`](IDEAS.md): which are done
 | `scenes/creatures.js` | Paints and moves the creatures, their rings and lines, and the eaten meadows |
 | `scenes/tools.js` | Draws the lights, the siren, what they reach, and damaged gates |
 | `scenes/panel.js` | The HTML: the panel, the places to tap on the map, the preview's labels, the report and the key |
-| `scenes/cards.js` | The story's cards over the map: what is new, the end of a chapter, which chapter to play |
+| `scenes/cards.js` | The story's cards over the map: the diary's pages, the hints, which chapter to play |
+| `scenes/diary.js` | The diary's words: a page before each wave and at the end of each chapter (section 24) |
 | `scenes/howto.js` | The pictures in How to play and on those cards |
 | `scenes/frame.js` | The frame's plant, animal and colours, in the mood of each wave |
-| `scenes/text.js` | The words of the preview, the news, the report, the cards for new things and the key, and where on the map each of the key's pictures is cut |
+| `scenes/text.js` | The words of the preview, the news, the report, the hints and the key, and where on the map each of the key's pictures is cut |
 | `game.js` | The glue: the run's time, the scene, the HTML, the engine contract |
 | `tuning.js` | Colours, sizes, the look of each wave (`LOOKS`) and its frame (`FRAME`), how the creatures and tools behave, which wave brings each tool (`TOOLS`), and the chapters with their waves (`CHAPTERS`) |
 | `frame.css` | Frame, panels and the layout of the HTML |
@@ -324,7 +325,7 @@ From a Q&A with the author after the second playtest. The author: "it is also no
 **Part 2, the interface**
 
 - **A speed button:** everything in a wave runs at double speed for as long as the button is held, and the wave plays out the same. First built to stay on until tapped again; changed after playing (the author, 2026-12-30: "the speed key should be working only while I am pressing it").
-- **How to play:** a button on the start and pause screens, as in Spice Run (`../engine/README.md`, How to play). It explains the animals, the tools, the gates, patience and the signs, with pictures. The start screen keeps two or three lines. **Key** stays as the quick look during play.
+- **How to play:** a button on the start and pause screens, as in Spice Run (`../engine/README.md`, How to play). It explains the animals, the tools, the gates, patience and the signs, with pictures. The start screen keeps two or three lines (since section 24 it is the diary's first page). **Key** stays as the quick look during play.
 - **No compass names:** a way in shows only the pictures and numbers of who comes. The report shows each creature's picture. A gate under attack flashes on the map and is not named. The hint for the wave after says what comes, not from where.
 
 Two pull requests, one for each part; the author plays each on the phone.
@@ -386,7 +387,7 @@ From a Q&A with the author, for the first of the five chapters' steps that is bu
 From the wayfinder map [Wildward in five chapters](https://github.com/factor5/nova-archive/issues/313) and a plan the author approved with "yes all, go ahead". This is the third of its build steps. The story will have five chapters of three waves; for now it ends after the second.
 
 - **Today's six waves become two chapters:** Arrival (waves 1 to 3) and Steel (waves 4 to 6).
-- **Tools come one at a time:** one light in wave 1, the siren in wave 2, the second light in wave 3 (since section 21 both lights are there from the start). A small card with a picture shows each new thing before its wave, and it stays in How to play.
+- **Tools come one at a time:** one light in wave 1, the siren in wave 2, the second light in wave 3 (since section 21 both lights are there from the start). A small card with a picture shows each new thing before its wave, and it stays in How to play (since section 24 it is a hint behind a button on the diary's page).
 - **After a chapter** a short screen says how many people are left and how many arrive, and offers the next chapter or a stop. The game is saved there, on the device.
 - **When the game is opened again** the player goes on where they stopped, or goes back to a finished chapter. The game asks first if that would replace something.
 - **Losing everybody:** the chapter starts again with what the player had then.
@@ -466,7 +467,7 @@ Nobody reads minds in it, and no name or person comes from the novel. The valley
 **How it is told:**
 
 - **A diary** by one of the settlers, who writes down clues without understanding them: the trails, the seeds they sweep up and burn, the herds that all want to go south.
-- **Where:** its first page is the start screen; a page of two to four short sentences comes before every wave, and one at the end of each chapter.
+- **Where:** its first page is the start screen; a short page comes before every wave, and one at the end of each chapter.
 - **The hints** are behind one small button on the page, and all of them are in How to play.
 - **Only words** for now; drawings may come with the detailed redesign.
 
@@ -474,8 +475,8 @@ Nobody reads minds in it, and no name or person comes from the novel. The valley
 
 - The texts are in `scenes/diary.js`, the first page in `game.json` (`intro`). The start screen shows no rules any more; the three lines are in How to play.
 - The last line of a chapter's page depends on whether people were lost. Two lines are new since the author read the texts, because the old ones would not have been true: "There are names on the wall now." (the first losses come in chapter 2) and "There are no new names on the wall." (nobody was lost in chapter 2, but somebody before).
-- The end of the last chapter comes between its last report and the result.
+- The end of the last chapter comes between its last report and the result. That chapter is still saved only with the result (section 20), so its page says so.
 - **Got it** on a hint goes on to the wave, not back to the page.
-- When the town is lost, the game over screen begins with "The next page is empty."
+- When the town is lost, the game over screen says "The next page is empty." before the wave it was lost in.
 - Waves 5 and 6 have no hint, because nothing new comes in them. A run with **Start at wave** shows the pages too.
 - The darkness in the texts follows the looks of these six waves. When the looks are spread over more chapters, the texts of waves 4 to 6 have to be read again.

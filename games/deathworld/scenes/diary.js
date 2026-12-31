@@ -1,5 +1,5 @@
-/* Wildward: the diary that tells the story (README section 24), approved by the author. A settler writes down what they see and does
-   not understand it yet. Its first page is the start screen's `intro` (../game.json). DIARY: for each chapter a page before each of
+/* Wildward: the diary that tells the story (README section 24). The author read the pages before they
+   were built; two of the last lines in fate() are newer. A settler writes down what they see and does not understand it yet. Its first page is the start screen's `intro` (../game.json). DIARY: for each chapter a page before each of
    its waves and one for its end. A page's title is its day. */
 export const DIARY = [
   {pages: [

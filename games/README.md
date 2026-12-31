@@ -187,7 +187,7 @@ Unchanged through all four: GM-21, GM-44 (but for its row list, PR 3), GM-46, GM
 - Places and peoples get generic terms too ("the desert planet", "the desert people").
 
 ### 5.3 Text in the game
-- One intro line on the start screen, drawn from the approved plot moments.
+- One intro line on the start screen, drawn from the approved plot moments. Wildward, with a story of its own, has a short page there instead (`deathworld/README.md` 24).
 - Short tips on the game-over screen, one per way of losing.
 - More story text (for example milestone lines) only if the game sticks.
 

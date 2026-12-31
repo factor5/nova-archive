@@ -22,8 +22,8 @@ function picture(cv, size, span, paint) {
 }
 
 /* run; story (sim/story.js); look(): the row of LOOKS (../tuning.js) that the map shows; done(): the run has ended by the last
-   report's button; told, saves, leave: see cards.js. */
-export function makePanel(layer, run, story, {look, done, told, saves, leave}) {
+   report's button or, with the diary, its last page's; told, saves, keeps, leave: see cards.js. */
+export function makePanel(layer, run, story, {look, done, told, saves, keeps, leave}) {
   const {waves} = story;
   const root = document.createElement('div');
   root.className = 'dz';
@@ -44,7 +44,7 @@ export function makePanel(layer, run, story, {look, done, told, saves, leave}) {
   const $ = q => root.querySelector(q), all = q => [...root.querySelectorAll(q)];
   let chosen = 'light1', moving = false, key = false, fast = false, said = '', group = 0, soon = false, seen = 0, last = '', placed = null;   // said: the latest news of the wave; placed: the tool that the last tap put down
   let drag = null, dragged = false;   // drag: {id, x, y, held, node}: a tool under the finger, held once it has moved, and the free junction it would go to
-  const cards = makeCards($('.dzstory'), run, story, {told, look, saves, leave});
+  const cards = makeCards($('.dzstory'), run, story, {told, look, saves, keeps, leave});
   const pictures = {};   // what each tool's button shows now
   const tool = id => run.tools.find(t => t.id === id);
   const waiting = () => run.tools.find(t => t.given && !t.at);   // the next one that has no place yet
@@ -72,7 +72,7 @@ export function makePanel(layer, run, story, {look, done, told, saves, leave}) {
     if (card) { card.main[1](); ready(); }
     else if (run.phase === 'prepare') { run.start(); chosen = null; moving = false; said = ''; group = 0; seen = run.world.log.length; }
     else if (run.phase === 'wave') { moving = !moving && run.moves > 0; chosen = null; }
-    else if (run.phase === 'report' && !cards.close()) { run.next(); ready(); if (run.phase === 'over') done(); }
+    else if (run.phase === 'report' && !cards.lastPage()) { run.next(); ready(); if (run.phase === 'over') done(); }
   }
   function ready() { chosen = (waiting() || run.tools[0]).id; }   // a wave is about to be prepared
 
@@ -161,7 +161,7 @@ export function makePanel(layer, run, story, {look, done, told, saves, leave}) {
     if (run.phase === 'wave') return said || `${tool('siren').given ? 'Tap a light to switch it, or the siren to sound it.' : 'Tap a light to switch it.'}${run.moves ? ` Drag a tool to move it (${run.moves} left).` : ''}`;
     return '';
   }
-  const GO = {prepare: () => `Start wave ${run.wave + 1}`, wave: () => moving ? 'Do not move' : run.moves ? `Move a tool (${run.moves} left)` : 'No moves left', report: () => run.wave + 1 === waves.length && !told ? 'See the result' : run.wave + 1 === waves.length || story.ends(run.wave) ? 'End the chapter' : 'Prepare the next wave', chapter: () => '', over: () => ''};
+  const GO = {prepare: () => `Start wave ${run.wave + 1}`, wave: () => moving ? 'Do not move' : run.moves ? `Move a tool (${run.moves} left)` : 'No moves left', report: () => !told && run.wave + 1 === waves.length ? 'See the result' : run.wave + 1 === waves.length || story.ends(run.wave) ? 'End the chapter' : 'Prepare the next wave', chapter: () => '', over: () => ''};
 
   /* Brings the HTML up to date with the run; cheap when nothing has changed. */
   function refresh() {

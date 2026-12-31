@@ -41,7 +41,7 @@ A game lives in `games/<slug>/` (the slug is the folder name).
 | `scoreLabel` | no | Label for the score ("Score" if missing) |
 | `background` | no | Canvas background colour |
 | `frame` | no | `true` to load `frame.css` |
-| `intro` | no | One line at the top of the start screen |
+| `intro` | no | One line at the top of the start screen (Wildward's is a page of its story, which it splits into paragraphs itself) |
 | `help` | no | How-to-play lines on the start screen, and first in the How to play panel if the game has one |
 | `helpMore` | no | More how-to-play lines, shown only in the How to play panel (see How to play); without it the game has no such panel |
 | `tips` | no | `{reason: line}`: shown on the game-over screen for that reason |

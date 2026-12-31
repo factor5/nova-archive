@@ -220,6 +220,7 @@ Feature: Wildward (Deathworld)
     And I tap "Go on" under the map
     And I tap "Start wave 2" under the map
     Then the game is over with "The town is empty" and 0 people
+    And the game over screen says "The next page is empty."
     When I tap the game button "Play again"
     Then the card "Day 34" lies over the map
     And 1 person lives in the town
