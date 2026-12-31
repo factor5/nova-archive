@@ -23,7 +23,7 @@ export function creatures(map, group, tune) {
   const exits = places('exit'), gates = places('gate');
   const meadows = map.meadow.map(m => ({x: m.x, y: m.y, place: ways.nearest(m), grass: 1}));   // grass: 1 is a full meadow, 0 an empty one
   const waiting = [];
-  const world = {t: 0, ways, meadows, creatures: [], log: [], records: [], lights: [], gates: Object.fromEntries(gates.map(g => [ways.nodeAt(g), {strength: 1, hit: -Infinity}]))};   // strength: 1 is whole, 0 broken; hit: when it was last damaged
+  const world = {t: 0, ways, meadows, creatures: [], log: [], records: [], lights: [], gates: Object.fromEntries(gates.map(g => [ways.nodeAt(g), {strength: 1, hit: -Infinity, turret: false, aims: 0, shot: null}])), kills: 0};   // strength: 1 is whole, 0 broken; hit: when it was last damaged; turret: whether it has one; aims: since when it aims; shot: its last, {x, y, t}; kills: by turrets in this wave
   function send(group) {
     const first = world.records.length;
     group.forEach(({species, from, count = 1, at}, i) => {
@@ -157,11 +157,12 @@ export function creatures(map, group, tune) {
     if (!gate || c.legs.length || c.state !== (herd ? 'fleeing' : 'attacking')) return;
     if (herd && !driven(c)) { if (!c.seen.length) c.upset = 0; return; }
     if (gate.strength > 0) {
+      if (world.t - gate.hit > 2 * TICK) gate.aims = world.t;   // nothing was at the gate just before
       const harm = Math.min(gate.strength, TICK * (herd ? tune.grazers.pushes * c.count : tune.hunter.hits));
       gate.strength -= harm;
       gate.hit = world.t;
       c.record.hurt[id] = (c.record.hurt[id] || 0) + harm;
-      if (gate.strength > 0) return;
+      if (gate.strength > 0) { if (gate.turret && world.t - gate.aims >= tune.turret.aims) shoot(c, id, gate); return; }
       c.record.broke.push(id);
       happened(c, 'broke', {gate: id});
     }
@@ -169,6 +170,17 @@ export function creatures(map, group, tune) {
     c.record.took = herd ? Math.ceil(tune.grazers.takes * c.count) : tune.hunter.takes;
     c.record.end = 'town';
     happened(c, 'town', {gate: id, took: c.record.took});
+  }
+
+  /* The turret at a gate kills what does harm there: a Hunter, or one Grazer of a herd. */
+  function shoot(c, id, gate) {
+    gate.aims = world.t;
+    gate.shot = {x: c.x, y: c.y, t: world.t};
+    world.kills++;
+    c.count--;
+    c.record.shot = (c.record.shot ?? 0) + 1;
+    happened(c, 'shot', {gate: id});
+    if (!c.count) { c.gone = true; c.record.end = 'shot'; }
   }
 
   /* What a Hunter sees: herds nearby that no forest hides. It stays on the one it follows for as long as it sees it. */

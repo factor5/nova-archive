@@ -2,7 +2,7 @@
    what stands on it. Plain canvas work in the map's own units, no Phaser; map.js (this folder) turns the canvas into a texture,
    and the key cuts its pictures out of the same canvas. */
 import {pathLine, smooth} from '../sim/map.js';
-import {LOOKS, PATH_WIDE, landAt} from '../tuning.js';
+import {PATH_WIDE, landAt} from '../tuning.js';
 import {bridge, town} from './built.js';
 
 let C = landAt(0);   // the colours of the land being painted
@@ -57,10 +57,9 @@ function sign(c, line, out) {
   c.restore();
 }
 
-/* The whole map on a new canvas, `px` canvas pixels to a unit, as it looks in the wave `wave` (from 0). Nothing but the colours
+/* The whole map on a new canvas, `px` canvas pixels to a unit, in a look (lookAt, ../tuning.js). Nothing but the colours
    and what people have built changes from wave to wave: every tree and rock stays where it was. */
-export function paintMap(map, px, wave = 0) {
-  const look = LOOKS[wave];
+export function paintMap(map, px, look) {
   C = landAt(look.land);
   const canvas = document.createElement('canvas'), c = canvas.getContext('2d'), r = looks(map.width * 7 + map.height);
   canvas.width = Math.round(map.width * px); canvas.height = Math.round(map.height * px);

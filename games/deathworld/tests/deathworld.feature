@@ -165,7 +165,9 @@ Feature: Wildward (Deathworld)
     And I tap the game button "Done"
     And I tap the game button "Restart"
     Then the map looks as in wave 5
-    And the card "Day 58" lies over the map
+    And the card "Before the next night" lies over the map
+    When I choose "A second horn" of the two offers
+    Then the card "Day 58" lies over the map
     When I tap "Go on" under the map
     Then no card lies over the map
     When I tap "Start wave 5" under the map
@@ -290,3 +292,32 @@ Feature: Wildward (Deathworld)
     When I tap "Play from the beginning" under the map
     Then the card "Day 3" lies over the map
     And 20 people live in the town
+
+  @GM-192 @mobile
+  Scenario: The town builds one of two things between waves, and both the help and the harm are still there after a break
+    Given I am playing a "Wildward" story with offers
+    When I tap "Go on" under the map
+    And I tap "Start wave 1" under the map
+    Then the report says "nobody lost" and lists 1 creature
+    When I tap "Prepare the next wave" under the map
+    Then the card "Before the next night" lies over the map
+    And only the offer "A turret at a gate" is marked as harmful
+    And nothing is built before I choose
+    When I choose "A turret at a gate" of the two offers
+    Then the card "Day 9" lies over the map
+    And the card says "There is a gun over the gate now."
+    And a turret stands at one gate
+    When I tap "Go on" under the map
+    And I tap "Start wave 2" under the map
+    Then the report says "nobody lost" and lists 1 creature
+    When I tap "End the chapter" under the map
+    And I tap "Stop here" on the card
+    And I play "Wildward" again
+    And I tap "Go on with chapter 2" under the map
+    Then a turret stands at one gate
+    And the valley is as dark as harm can make it
+    And the way in "north" shows "5" and the way in "west" shows "1"
+    When I choose "Wheels" of the two offers
+    And I tap "Go on" under the map
+    And I tap "Start wave 3" under the map
+    Then I have 3 moves in this wave

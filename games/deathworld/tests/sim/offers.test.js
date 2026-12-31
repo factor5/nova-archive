@@ -1,0 +1,120 @@
+// The offers between waves, the harm they do and the turret (README section 26). The numbers here are the tests' own, so that a
+// change of the game's tuning never breaks them. Run: node --test games/deathworld/tests/sim/*.test.js
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {MAP} from '../../sim/map.js';
+import {makeTown} from '../../sim/offers.js';
+import {startRun} from '../../sim/run.js';
+import {makeStory} from '../../sim/story.js';
+import {deeds} from '../../scenes/text.js';
+import {OFFER} from '../../scenes/diary.js';
+import {CHAPTERS, CREATURES, OFFERS, lookAt} from '../../tuning.js';
+
+const hunter = (from, at) => ({species: 'hunter', from, at}), herd = (count, from, at) => ({species: 'grazers', count, from, at});
+const PLAN = {
+  before: [null, ['party', 'move'], ['turret', 'blast'], ['party', 'move'], ['turret', 'blast']], harmful: ['party', 'turret'], kill: 0.5, gates: ['northGate', 'westGate'],
+  away: [null, 1, null, 0, null], extra: [[], [], [hunter('east', 9)], [hunter('west', 7), hunter('east', 8)], [hunter('west', 7), hunter('east', 8)]],
+};
+const WAVE = [herd(4, 'north', 0), hunter('west', 1)], waves = [WAVE, WAVE, WAVE, WAVE, WAVE];
+const TUNE = {...CREATURES, moves: 1, siren: {...CREATURES.siren, blasts: 2}, turret: {aims: 1}};
+const SIREN = [{id: 'siren', kind: 'siren', from: 0}];
+const run = (from, saved, all = waves) => startRun(MAP, all, TUNE, {from, tools: SIREN, town: makeTown(PLAN, saved)});
+function play(r) { r.start(); for (let n = 0; r.phase === 'wave'; n++) { assert.ok(n < 60 * 600); r.step(); } }
+
+test('a wave with an offer waits for the pick, and takes only one of the two', () => {
+  const r = run(1);
+  assert.deepEqual(r.offer, ['party', 'move']);
+  assert.equal(r.start(), false);
+  assert.equal(r.pick('turret'), false);
+  assert.equal(r.pick('party'), true);
+  assert.equal(r.offer, null);
+  assert.equal(r.pick('move'), false, 'the pick stands');
+  assert.equal(r.start(), true);
+  assert.equal(run(0).offer, null);
+});
+
+test('a hunting party takes its Hunter out of the next wave, and the preview knows it', () => {
+  const r = run(1);
+  assert.equal(r.expected().flat().length, 2);
+  r.pick('party');
+  assert.deepEqual(r.expected().flat().map(c => c.species), ['grazers']);
+});
+
+test('wheels give a move in one wave, a second horn a blast in every wave from then on', () => {
+  const move = run(1);
+  move.pick('move');
+  move.start();
+  assert.equal(move.moves, 2);
+  assert.equal(run(2, {picks: [null, 'move']}).tools[0].blasts, 2);
+  const blast = run(2);
+  blast.pick('blast');
+  assert.equal(blast.tools[0].blasts, 3);
+  assert.equal(run(3, {picks: [null, null, 'blast']}).tools[0].blasts, 3);
+});
+
+test('harm counts from the wave after the pick, brings Hunters up to the limit, and what a turret kills adds to it', () => {
+  const t = makeTown(PLAN, null), hunters = (t, wave) => t.creatures(wave, WAVE).length - WAVE.length;
+  t.pick(1, 'party');
+  assert.deepEqual([t.harm(1), t.harm(2)], [0, 1]);
+  assert.deepEqual([hunters(t, 2), hunters(makeTown(PLAN, {picks: [null, 'move']}), 2)], [1, 0]);
+  t.pick(2, 'turret');
+  t.killed(2, 1);
+  assert.deepEqual([t.harm(2), t.harm(3)], [1, 2.5]);
+  t.killed(3, 9);
+  assert.equal(hunters(t, 4), 2);
+  assert.deepEqual([t.share(4), makeTown(PLAN, {picks: [null, 'move', 'blast']}).share(3), makeTown(PLAN, null).share(0)], [1, 0, 0]);
+});
+
+test('a turret kills the Hunter that attacks its gate, and nobody at another gate', () => {
+  const strong = {...TUNE, hunter: {...TUNE.hunter, hits: 0.01, patience: 400}};
+  for (const [picks, shot] of [[[null, null, 'turret'], true], [[null, null, 'blast'], false]]) {
+    const r = startRun(MAP, [WAVE, WAVE, WAVE, [hunter('north', 0)]], strong, {from: 3, tools: SIREN, town: makeTown({...PLAN, before: []}, {picks})});
+    assert.equal(r.world.gates.northGate.turret, shot);
+    assert.equal(r.world.gates.westGate.turret, false);
+    r.start();
+    for (let n = 0; n < 60 * 90 && r.phase === 'wave'; n++) r.step();
+    const [record] = r.world.records;
+    assert.deepEqual([record.hurt.northGate > 0, record.end === 'shot', r.world.kills, r.town.saved(3).kills[3]], [true, shot, +shot, +shot]);
+    if (shot) assert.match(deeds(record).did, /was shot/);
+  }
+});
+
+test('a turret is silent once its gate is broken', () => {
+  const weak = {...TUNE, turret: {aims: 3}, hunter: {...TUNE.hunter, hits: 0.5}};
+  const r = startRun(MAP, [[hunter('north', 0)]], weak, {tools: SIREN, town: makeTown({...PLAN, before: [], gates: ['northGate']}, {picks: []})});
+  r.world.gates.northGate.turret = true;
+  play(r);
+  assert.deepEqual([r.world.kills, r.world.records[0].end], [0, 'town']);
+});
+
+test('picks and kills are saved with the chapter, and playing one again forgets what came in it', () => {
+  const chapters = [{name: 'One', waves: [WAVE, WAVE]}, {name: 'Two', waves: [WAVE, WAVE]}], tune = {people: 12, arrive: 3, least: 8}, ids = Object.keys(OFFER);
+  const s = makeStory(chapters, null, tune, ids), town = makeTown(PLAN, s.before(0));
+  town.pick(1, 'party');
+  town.killed(1, 2);
+  const saved = JSON.parse(JSON.stringify(s.won(0, 12, town.saved(1))));
+  assert.deepEqual(saved, {starts: [12, 15], picks: [null, 'party'], kills: [0, 2]});
+  const later = makeStory(chapters, saved, tune, ids);
+  assert.deepEqual(later.before(1), {picks: [null, 'party'], kills: [0, 2]});
+  assert.deepEqual(later.before(0), {picks: [], kills: []});
+  assert.deepEqual(makeStory(chapters, {starts: [12, 15]}, tune, ids).before(1), {picks: [], kills: []}, 'saved before there were offers');
+  assert.deepEqual(makeStory(chapters, {starts: [12, 15], picks: ['<b>'], kills: [-1]}, tune, ids).before(1), {picks: [], kills: []});
+});
+
+test('every offer of the game has its words, and its tables fit the waves', () => {
+  const all = CHAPTERS.flatMap(c => c.waves);
+  assert.equal(OFFERS.before.length, all.length);
+  assert.equal(OFFERS.extra.length, all.length);
+  OFFERS.before.forEach((pair, wave) => {
+    for (const id of pair ?? []) assert.ok(OFFER[id]?.page, id);
+    if (pair) assert.ok(OFFER[pair[0]].ask);
+    if (pair?.includes('party')) assert.equal(all[wave][OFFERS.away[wave]].species, 'hunter');
+    assert.ok(OFFERS.extra[wave].length <= (wave < CHAPTERS[0].waves.length ? 1 : 2));
+  });
+});
+
+test('harm makes the look of a wave darker, and nothing else about the town', () => {
+  const soft = lookAt(4, 0), hard = lookAt(4, 1);
+  assert.ok(soft.land < hard.land);
+  assert.deepEqual([soft.gentle, hard.gentle, soft.age, soft.row], [true, false, hard.age, 4]);
+});

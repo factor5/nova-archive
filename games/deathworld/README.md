@@ -248,19 +248,20 @@ Every idea, numbered and in groups, is in [`IDEAS.md`](IDEAS.md): which are done
 | `sim/tools.js` | How far a light and the siren reach, and what blocks them |
 | `sim/run.js` | One run: the waves, the people, and the player's tools |
 | `sim/story.js` | The chapters: where each starts and ends, the people it starts with, and what is saved |
+| `sim/offers.js` | What the town picks between waves, the harm it does, and what both change in a wave (section 26) |
 | `scenes/paint.js` | Paints the land into a canvas, for each size of the screen and each look |
 | `scenes/built.js` | Paints what people have built: the town, the bridges and the tools, in three ages |
 | `scenes/map.js` | The Phaser scene: places that picture, the tools and the creatures on it, upright or a quarter turn round |
 | `scenes/creatures.js` | Paints and moves the creatures, their rings and lines, and the eaten meadows |
-| `scenes/tools.js` | Draws the lights, the siren, what they reach, and damaged gates |
+| `scenes/tools.js` | Draws the lights, the siren, what they reach, the turrets and their shots, and damaged gates |
 | `scenes/panel.js` | The HTML: the panel, the places to tap on the map, the preview's labels, the report and the key |
-| `scenes/cards.js` | The story's cards over the map: the diary's pages, the hints, which chapter to play |
-| `scenes/diary.js` | The diary's words: a page before each wave and at the end of each chapter (section 24) |
+| `scenes/cards.js` | The story's cards over the map: the diary's pages, the offers, the hints, which chapter to play |
+| `scenes/diary.js` | The diary's words: a page before each wave and at the end of each chapter (section 24), and those of the offers |
 | `scenes/howto.js` | The pictures in How to play and on those cards |
 | `scenes/frame.js` | The frame's plant, animal and colours, in the mood of each wave |
 | `scenes/text.js` | The words of the preview, the news, the report, the hints and the key, and where on the map each of the key's pictures is cut |
 | `game.js` | The glue: the run's time, the scene, the HTML, the engine contract |
-| `tuning.js` | Colours, sizes, the look of each wave (`LOOKS`) and its frame (`FRAME`), how the creatures and tools behave, which wave brings each tool (`TOOLS`), and the chapters with their waves (`CHAPTERS`) |
+| `tuning.js` | Colours, sizes, the look of each wave (`LOOKS`) and its frame (`FRAME`), how the creatures and tools behave, which wave brings each tool (`TOOLS`), the chapters with their waves (`CHAPTERS`), and the offers with the Hunters that harm brings (`OFFERS`) |
 | `frame.css` | Frame, panels and the layout of the HTML |
 
 There are no sounds of its own yet, the siren included (step 8).
@@ -274,8 +275,9 @@ There are no sounds of its own yet, the siren included (step 8).
 - **The tools, the gates and the waves** (Node, `tests/sim/run.test.js`, also with numbers of its own): the phases of a run, herds come to lights and leave them, what blocks light and sound, the siren's blasts, a Hunter that lets go of a gate and runs past the siren, the reasons a creature shows, the moves in a wave, a herd that pushes against a gate only when driven, gates break and are mended by half, people are lost, meadows regrow, every wave ends, and the same actions always play out the same.
 - **The chapters** (Node, `tests/sim/story.test.js`, with numbers of its own): where chapters end, how many people start each, what finishing one again replaces, saved data that makes no sense, a chapter starts with whole gates and the tools it has by then, whether people were lost before a chapter, every tool has a hint, and the diary has a page for every wave and every chapter's end.
 - **The groups of a wave** (Node, `tests/sim/groups.test.js`, with numbers of its own): the order of the groups, what is still to come, when a later group is announced, and the moves it brings.
+- **The offers** (Node, `tests/sim/offers.test.js`, with numbers of its own): a wave waits for the pick, what each offer does and for how long, when harm counts and how many Hunters it brings, whom a turret shoots, and what is saved and forgotten.
 - **The words** (Node, `tests/sim/text.test.js`): the preview, the hint, the news and the report without compass names, and a picture for every line of How to play.
-- **Browser** (`tests/deathworld.feature`): GM-168 (`@smoke`) the map, the panel and the key reach the screen, also after a restart; GM-176 (`@smoke`) a light placed by tapping draws the herd and lets it go; GM-177 the siren's blasts and the two moves; GM-180 moving a tool by dragging it; GM-181 the speed button, only while it is held; GM-182 the pictures in How to play; GM-183 the town, the land, the tools and the frame change their look after a wave, and a new run starts with the first; GM-184 a test run that starts at a later wave, without the saved chapters; GM-185 the diary's pages and the hints behind them, tools one after another, a stop after a chapter and going on later; GM-186 going back to a chapter asks first; GM-191 who has played all the chapters starts again with one tap; GM-187 a lost chapter starts again with its people; GM-190 the start screen is the diary's first page, and its last page comes before the result; GM-188 the game waits while a tool is moved; GM-189 a second group stays announced at its way in until it has come; GM-178 a won run ends with its people as a new best score, whatever the first version had; GM-179 a lost run; GM-169 the phone turned on its side and back; GM-175 the creatures come in, a frightened herd runs, and they are drawn where the simulation has them, also on the phone's side.
+- **Browser** (`tests/deathworld.feature`): GM-168 (`@smoke`) the map, the panel and the key reach the screen, also after a restart; GM-176 (`@smoke`) a light placed by tapping draws the herd and lets it go; GM-177 the siren's blasts and the two moves; GM-180 moving a tool by dragging it; GM-181 the speed button, only while it is held; GM-182 the pictures in How to play; GM-183 the town, the land, the tools and the frame change their look after a wave, and a new run starts with the first; GM-184 a test run that starts at a later wave, without the saved chapters; GM-185 the diary's pages and the hints behind them, tools one after another, a stop after a chapter and going on later; GM-186 going back to a chapter asks first; GM-192 an offer between two waves, whose help and harm are still there after a break; GM-191 who has played all the chapters starts again with one tap; GM-187 a lost chapter starts again with its people; GM-190 the start screen is the diary's first page, and its last page comes before the result; GM-188 the game waits while a tool is moved; GM-189 a second group stays announced at its way in until it has come; GM-178 a won run ends with its people as a new best score, whatever the first version had; GM-179 a lost run; GM-169 the phone turned on its side and back; GM-175 the creatures come in, a frightened herd runs, and they are drawn where the simulation has them, also on the phone's side.
 - What the looks and colours are has no tests, only that they change. The author judges them.
 
 ## 14. Playtest log
@@ -295,6 +297,7 @@ There are no sounds of its own yet, the siren included (step 8).
 | Easier moves and a better start (2026-12-31) | "i have played it. It works for now. It is a process this ballance optimisation." | On to longer waves, section 22 | #326 |
 | Longer waves (2026-12-31) | "remove this "later" from the queue"; "it should be visible what and from where will come even after the wave started"; "I have put the siren next to the left exit. Two hunters approached and I blasted the siren, but they didn't react." Of Hunters that have eaten: "it's not I would expect it from the hunters […] I also can have missed it" | Section 23: no word "later", the ways in show what is still to come during the wave, and every Hunter that hears the siren runs | #327 |
 | The diary (2026-12-31) | Of the first message of a new game, "The town still stands", after choosing wave 1: "the message which is displayed is very confusing" | Section 25: plain messages at the start; **Start at wave** has an **Off**, and 1 really starts at wave 1 | #329 |
+| Messages at the start (2026-12-31) | Of the plan for step 5: "plan 5 is ok, go ahead" | Section 26, part 1: an offer between waves, harm, four offers | #331 |
 
 ## 15. Book and text
 
@@ -505,8 +508,9 @@ Step 5 of the plan, part 1 of 2. The author approved it with "plan 5 is ok, go a
 
 - The offer comes right before the diary's page of the wave that it helps in, from wave 2 on. So it also comes at the start of chapter 2, and again when a chapter is played again. The pairs are fixed: hunting party or one more move before waves 2, 4 and 6; turret or one more blast before waves 3 and 5.
 - **A pick helps at once and harms from the wave after.** A harmful pick counts one, each creature shot by a turret a quarter. Each whole one brings a Hunter, up to the limit. Harm never goes away in these two chapters.
-- **Which Hunter comes or stays away** was picked by test runs with a player who only chases with the siren, because one Hunter more can make a wave easier, depending on where it comes from. The tables are in `tuning.js` (`OFFERS`).
+- **Which Hunter comes or stays away** was picked by test runs with a player who only chases with the siren, because one Hunter more can make a wave easier, depending on where it comes from. The tables are in `tuning.js` (`OFFERS`). Over the six waves that player loses about as many people with only harmful picks as with only harmless ones. The hardest mix in those runs was hunting parties without any turret, in wave 6.
 - **The turret** aims for a few seconds at what damages its gate, then shoots: a Hunter, or one Grazer of a herd. Before that the gate still loses strength. It is silent once its gate is broken. The first one goes to the upper gate, the second to the other.
+- **Before a wave**, the line about the wave after it ("Then many Hunters.") counts what the pick just made will bring.
 - **How dark it is** depends on the share of harmful picks among all so far. With none the valley still loses some of its green, and the frame's animal gets wary but not furious. The town grows the same in both.
 - The two pages with a second version are Day 58 and Day 77. New lines tell what was picked and that the gun has fired. The author has not read these texts yet.
 - **Saving.** The picks and the shots are saved with the chapter. A chapter that is played again forgets what was picked in it and after it. Games saved before this have no picks, and go on as gentle ones.

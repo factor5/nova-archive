@@ -4,13 +4,13 @@
 import {paintMap} from './paint.js';
 import {drawCreatures} from './creatures.js';
 import {drawTools} from './tools.js';
-import {FADE, LOOKS, landAt} from '../tuning.js';
+import {FADE, landAt} from '../tuning.js';
 
 export const SCENE = 'dz-map';
 let painted = 0;   // each picture of the map gets its own name
 let runs = 0;   // each scene's texture gets its own name: Play again adds a new scene before the old one is gone
 
-/* view: map; look(): the row of LOOKS (../tuning.js) to show; run (sim/run.js); showing(tool) -> the junction it is being placed at, or null; place() -> the box to show the map in, in CSS pixels relative to the stage; fit (the engine's);
+/* view: map; look(): the look to show (lookAt, ../tuning.js), the same object until it changes; run (sim/run.js); showing(tool) -> the junction it is being placed at, or null; place() -> the box to show the map in, in CSS pixels relative to the stage; fit (the engine's);
    between() -> how far the time is from the simulation's last step to its next, 0 to 1;
    painted(canvas, turned): the map has new paint or has turned; laid(box, k, turned): where the map lies now, in CSS pixels
    relative to the stage, k of them to a unit; shown: set to {x, y, width, height, turned}, page pixels; lookShown: set to
@@ -61,8 +61,8 @@ export function mapScene(Phaser, view) {
       this.drop(this.old);
       this.old = slowly ? this.now : this.drop(this.now);
       if (!slowly) add();   // the creatures' meadows go right above the picture that lies there
-      this.creatures.paint(view.map, this.px, landAt(LOOKS[look].land));
-      this.tools.paint(this.px, LOOKS[look].age);
+      this.creatures.paint(view.map, this.px, landAt(look.land));
+      this.tools.paint(this.px, look.age);
       if (slowly) {
         add();
         this.tweens.add({targets: this.old.image, alpha: 0, duration: FADE * 1000, onComplete: () => { this.drop(this.old); this.old = null; }});

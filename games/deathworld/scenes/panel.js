@@ -6,7 +6,7 @@ import {KEY, LABEL, MORE, SOON, coming, comingBy, deeds, hint, news} from './tex
 import {toolPicture} from './built.js';
 import {portrait} from './creatures.js';
 import {makeCards} from './cards.js';
-import {KEY_SPAN, LOOKS, landAt} from '../tuning.js';
+import {KEY_SPAN, landAt} from '../tuning.js';
 
 const ICON = 34, SMALL = 22, HELD = 54;   // CSS pixels: a picture in the key and on a tool's button; one in a label; the tool in the player's hand
 const SLIP = 10, NEAR = 48;   // CSS pixels: a tap that moves farther is a drag; a held tool goes to a junction this near
@@ -21,9 +21,9 @@ function picture(cv, size, span, paint) {
   paint(c);
 }
 
-/* run; story (sim/story.js); look(): the row of LOOKS (../tuning.js) that the map shows; done(): the run has ended by the last
-   report's button or, with the diary, its last page's; told, saves, keeps, leave: see cards.js. */
-export function makePanel(layer, run, story, {look, done, told, saves, keeps, leave}) {
+/* run; story (sim/story.js); look(): the look (lookAt, ../tuning.js) that the map has; done(): the run has ended by the last
+   report's button or, with the diary, its last page's; told, town, harms, saves, keeps, leave: see cards.js. */
+export function makePanel(layer, run, story, {look, done, told, town, harms, saves, keeps, leave}) {
   const {waves} = story;
   const root = document.createElement('div');
   root.className = 'dz';
@@ -44,7 +44,7 @@ export function makePanel(layer, run, story, {look, done, told, saves, keeps, le
   const $ = q => root.querySelector(q), all = q => [...root.querySelectorAll(q)];
   let chosen = 'light1', moving = false, key = false, fast = false, said = '', group = 0, soon = false, seen = 0, last = '', placed = null;   // said: the latest news of the wave; placed: the tool that the last tap put down
   let drag = null, dragged = false;   // drag: {id, x, y, held, node}: a tool under the finger, held once it has moved, and the free junction it would go to
-  const cards = makeCards($('.dzstory'), run, story, {told, look, saves, keeps, leave});
+  const cards = makeCards($('.dzstory'), run, story, {told, look, town, harms, saves, keeps, leave});
   const pictures = {};   // what each tool's button shows now
   const tool = id => run.tools.find(t => t.id === id);
   const waiting = () => run.tools.find(t => t.given && !t.at);   // the next one that has no place yet
@@ -69,7 +69,7 @@ export function makePanel(layer, run, story, {look, done, told, saves, keeps, le
   function go() {
     if (drag?.held) return;   // another finger or a key: first the tool in the hand
     const card = cards.now();
-    if (card) { card.main[1](); ready(); }
+    if (card) { card.main[1]?.(); ready(); }
     else if (run.phase === 'prepare') { run.start(); chosen = null; moving = false; said = ''; group = 0; seen = run.world.log.length; }
     else if (run.phase === 'wave') { moving = !moving && run.moves > 0; chosen = null; }
     else if (run.phase === 'report' && !cards.lastPage()) { run.next(); ready(); if (run.phase === 'over') done(); }
@@ -96,7 +96,7 @@ export function makePanel(layer, run, story, {look, done, told, saves, keeps, le
       const t = tool(drag.id);
       drag.held = true;
       chosen = null; placed = null;
-      picture($('.dzheld'), HELD, 32, c => toolPicture(c, t.kind === 'siren' ? 'siren' : t.on ? 'light' : 'dark', LOOKS[look()].age));
+      picture($('.dzheld'), HELD, 32, c => toolPicture(c, t.kind === 'siren' ? 'siren' : t.on ? 'light' : 'dark', look().age));
     }
     const on = $('.dzon').getBoundingClientRect(), x = e.clientX - on.left, y = e.clientY - on.top;
     const far = s => Math.hypot(parseFloat(s.style.left) - x, parseFloat(s.style.top) - y);
@@ -156,7 +156,7 @@ export function makePanel(layer, run, story, {look, done, told, saves, keeps, le
     const waits = held() ? 'The game waits. ' : '';
     if (drag?.held) return `${waits}Let go on a junction with a ring. Anywhere else, it stays where it was.`;
     if (cards.now()) return '';
-    if (run.phase === 'prepare') return waves[run.wave + 1] ? `Then ${hint(waves[run.wave + 1])}.` : 'This is the last wave.';
+    if (run.phase === 'prepare') return run.after() ? `Then ${hint(run.after())}.` : 'This is the last wave.';
     if (moving) return waits + (chosen ? 'Now tap the junction to move it to.' : 'Tap the tool that you want to move.');
     if (run.phase === 'wave') return said || `${tool('siren').given ? 'Tap a light to switch it, or the siren to sound it.' : 'Tap a light to switch it.'}${run.moves ? ` Drag a tool to move it (${run.moves} left).` : ''}`;
     return '';
@@ -182,7 +182,7 @@ export function makePanel(layer, run, story, {look, done, told, saves, keeps, le
     $('.dzfast').setAttribute('aria-pressed', fast);
     for (const t of run.tools) {
       $(`[data-tool=${t.id}]`).hidden = !t.given;
-      const b = $(`[data-tool=${t.id}]`), what = t.kind === 'siren' ? 'siren' : t.on ? 'light' : 'dark', {age} = LOOKS[look()];
+      const b = $(`[data-tool=${t.id}]`), what = t.kind === 'siren' ? 'siren' : t.on ? 'light' : 'dark', {age} = look();
       b.querySelector('span').textContent = state(t);
       b.toggleAttribute('data-chosen', chosen === t.id);
       b.disabled = covered || run.phase === 'report' || (run.phase === 'wave' && !moving && (!t.at || t.blasts === 0));
@@ -196,7 +196,7 @@ export function makePanel(layer, run, story, {look, done, told, saves, keeps, le
       s.setAttribute('aria-label', `Junction ${run.junctions.indexOf(s.dataset.node) + 1}${there ? `: ${NAME[there.id]}` : ''}`);
     }
     $('.dzgo').textContent = card ? card.main[0] : GO[run.phase]();
-    $('.dzgo').disabled = key || (run.phase === 'wave' && !run.moves);
+    $('.dzgo').disabled = key || (!!card && !card.main[1]) || (run.phase === 'wave' && !run.moves);
     labels();
     $('.dzkeys').hidden = !key;
     $('.dzreport').hidden = run.phase !== 'report' || covered;
@@ -256,7 +256,7 @@ export function makePanel(layer, run, story, {look, done, told, saves, keeps, le
         if (turned) c.rotate(-Math.PI / 2);
         c.drawImage(paint, k.x * px - s / 2, k.y * px - s / 2, s, s, -KEY_SPAN / 2, -KEY_SPAN / 2, KEY_SPAN, KEY_SPAN);
         c.restore();
-        if (k.show) portrait(c, k.show, landAt(LOOKS[look()].land));
+        if (k.show) portrait(c, k.show, landAt(look().land));
       });
     },
   };

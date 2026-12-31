@@ -39,16 +39,21 @@ const FRAME = [
   {back: [28, 19, 38], far: [8, 6, 12], rim: [90, 42, 74], rimdark: [23, 14, 32], glow: [120, 34, 40]},
 ];
 export const frameAt = at => between(FRAME, at);
-/* How the town and the land look in each wave. land: see above; age: of all that people have built, 0 for what came with the ship,
+/* How the town and the land look in each wave. land and mood: with no harm done and with all that could be done (README section 26); land: see above; age: of all that people have built, 0 for what came with the ship,
    1 for steel, 2 for the stronghold; mood: of the frame's plant and animal, 0 peaceful, 1 wary, 2 furious; wall: the share of the border that has steel plates, `thick` units deep. */
 export const LOOKS = [
-  {land: 0, age: 0, mood: 0, middle: 'ship', modules: 2, blocks: 0, wall: 0, thick: 0, towers: 0},
-  {land: 0.7, age: 0, mood: 0, middle: 'ship', modules: 4, blocks: 0, wall: 0.35, thick: 4, towers: 0},
-  {land: 1.3, age: 1, mood: 1, middle: 'ship', modules: 0, blocks: 5, wall: 0.75, thick: 6, towers: 0},
-  {land: 1.9, age: 1, mood: 1, middle: 'block', modules: 0, blocks: 6, wall: 1, thick: 8, towers: 0},
-  {land: 2.5, age: 2, mood: 2, middle: 'block', modules: 0, blocks: 8, wall: 1, thick: 10, towers: 3},
-  {land: 3, age: 2, mood: 2, middle: 'pad', modules: 0, blocks: 8, wall: 1, thick: 12, towers: 6},
+  {land: [0, 0], age: 0, mood: [0, 0], middle: 'ship', modules: 2, blocks: 0, wall: 0, thick: 0, towers: 0},
+  {land: [0.5, 0.7], age: 0, mood: [0, 0], middle: 'ship', modules: 4, blocks: 0, wall: 0.35, thick: 4, towers: 0},
+  {land: [0.8, 1.3], age: 1, mood: [0, 1], middle: 'ship', modules: 0, blocks: 5, wall: 0.75, thick: 6, towers: 0},
+  {land: [1.1, 1.9], age: 1, mood: [1, 1], middle: 'block', modules: 0, blocks: 6, wall: 1, thick: 8, towers: 0},
+  {land: [1.4, 2.5], age: 2, mood: [1, 2], middle: 'block', modules: 0, blocks: 8, wall: 1, thick: 10, towers: 3},
+  {land: [1.7, 3], age: 2, mood: [1, 2], middle: 'pad', modules: 0, blocks: 8, wall: 1, thick: 12, towers: 6},
 ];
+/* The look of wave `row`, from 0, when `share` of all harm so far is done, 0 to 1; gentle: less than half of it. */
+export function lookAt(row, share) {
+  const {land: [soft, hard], mood, ...built} = LOOKS[row], gentle = share < 0.5;
+  return {...built, row, gentle, land: soft + (hard - soft) * share, mood: mood[gentle ? 0 : 1]};
+}
 /* How long the change from one look to the next takes, in seconds. */
 export const FADE = 3;
 /* The mood of a creature: its ring and the line to its goal. */
@@ -84,6 +89,7 @@ export const CREATURES = {
   hunter: {walk: 24, run: 44, sight: 120, calms: 2, reach: 9, eats: 4, patience: 45, hits: 0.08, takes: 5},
   light: {reach: 120},
   siren: {reach: 130, blasts: 3, panics: 4, backsOff: 5},
+  turret: {aims: 5},   // how long it aims before each shot
 };
 /* Creatures of a wave's second group (README section 22); the first is group 0. */
 const second = (...creatures) => creatures.map(c => ({...c, group: 1}));
@@ -106,3 +112,13 @@ export const CHAPTERS = [
       ...second(herd(5, 'east', 30), hunter('north', 33), hunter('east', 38))],
   ]},
 ];
+
+/* The offers between waves and the harm they do (README section 26, sim/offers.js). The extra Hunters and the one that a hunting party
+   takes were picked by test runs: one more or fewer can make a wave harder or easier, depending on where it comes from. */
+export const OFFERS = {
+  before: [null, ['party', 'move'], ['turret', 'blast'], ['party', 'move'], ['turret', 'blast'], ['party', 'move']],
+  harmful: ['party', 'turret'], kill: 0.25, gates: ['northGate', 'westGate'],
+  away: [null, 2, null, 6, null, 7],
+  extra: [[], [], [hunter('east', 14)], [hunter('west', 18), hunter('east', 10)],
+    [hunter('east', 10), ...second(hunter('north', 46))], second(hunter('west', 46), hunter('north', 46))],
+};
