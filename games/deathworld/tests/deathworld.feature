@@ -160,7 +160,7 @@ Feature: Wildward (Deathworld)
     When I tap the game button "Pause"
     And I tap the game button "Settings"
     Then the settings offer only "Sound, Vibration, Start at wave"
-    And the setting "Start at wave" is "1"
+    And the setting "Start at wave" is "Off"
     When I tap "5" in the setting "Start at wave"
     And I tap the game button "Done"
     And I tap the game button "Restart"
@@ -170,6 +170,13 @@ Feature: Wildward (Deathworld)
     Then no card lies over the map
     When I tap "Start wave 5" under the map
     Then the wave under way is 5
+    When I tap the game button "Pause"
+    And I tap the game button "Settings"
+    And I tap "1" in the setting "Start at wave"
+    And I tap the game button "Done"
+    And I tap the game button "Restart"
+    Then the card "Day 3" lies over the map
+    And 20 people live in the town
 
   @GM-185 @mobile
   Scenario: The diary opens each wave with the hint one tap away, and after a chapter the player can stop and go on later
@@ -202,11 +209,11 @@ Feature: Wildward (Deathworld)
     And I am playing a "Wildward" story of two short chapters
     Then the card "Welcome back" lies over the map
     And 23 people live in the town
-    When I tap "Back to chapter 1: Arrival, 20 people" on the card
-    Then the card "Play chapter 1: Arrival?" lies over the map
+    When I tap "Play chapter 1 again, with 20 people" on the card
+    Then the card "Play chapter 1 again?" lies over the map
     When I tap "No, go back" on the card
     Then the card "Welcome back" lies over the map
-    When I tap "Back to chapter 1: Arrival, 20 people" on the card
+    When I tap "Play chapter 1 again, with 20 people" on the card
     And I tap "Yes, play chapter 1" under the map
     Then the card "Day 3" lies over the map
     And 20 people live in the town
@@ -273,3 +280,13 @@ Feature: Wildward (Deathworld)
     And the card says "There are no new names on the wall."
     When I tap "See the result" under the map
     Then the game is over with "The town still stands" and 23 people
+
+  @GM-191 @mobile
+  Scenario: Who has played all the chapters starts again with one tap, and reads first what that replaces
+    Given an earlier "Wildward" game has saved chapters that start with 20, 25, 30 people
+    And I am playing a "Wildward" story of two short chapters
+    Then the card "Welcome back" lies over the map
+    And the card says "Your saved game stays as it is until you finish a chapter again."
+    When I tap "Play from the beginning" under the map
+    Then the card "Day 3" lies over the map
+    And 20 people live in the town

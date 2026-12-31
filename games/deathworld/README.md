@@ -275,7 +275,7 @@ There are no sounds of its own yet, the siren included (step 8).
 - **The chapters** (Node, `tests/sim/story.test.js`, with numbers of its own): where chapters end, how many people start each, what finishing one again replaces, saved data that makes no sense, a chapter starts with whole gates and the tools it has by then, whether people were lost before a chapter, every tool has a hint, and the diary has a page for every wave and every chapter's end.
 - **The groups of a wave** (Node, `tests/sim/groups.test.js`, with numbers of its own): the order of the groups, what is still to come, when a later group is announced, and the moves it brings.
 - **The words** (Node, `tests/sim/text.test.js`): the preview, the hint, the news and the report without compass names, and a picture for every line of How to play.
-- **Browser** (`tests/deathworld.feature`): GM-168 (`@smoke`) the map, the panel and the key reach the screen, also after a restart; GM-176 (`@smoke`) a light placed by tapping draws the herd and lets it go; GM-177 the siren's blasts and the two moves; GM-180 moving a tool by dragging it; GM-181 the speed button, only while it is held; GM-182 the pictures in How to play; GM-183 the town, the land, the tools and the frame change their look after a wave, and a new run starts with the first; GM-184 a test run that starts at a later wave, without the saved chapters; GM-185 the diary's pages and the hints behind them, tools one after another, a stop after a chapter and going on later; GM-186 going back to a chapter asks first; GM-187 a lost chapter starts again with its people; GM-190 the start screen is the diary's first page, and its last page comes before the result; GM-188 the game waits while a tool is moved; GM-189 a second group stays announced at its way in until it has come; GM-178 a won run ends with its people as a new best score, whatever the first version had; GM-179 a lost run; GM-169 the phone turned on its side and back; GM-175 the creatures come in, a frightened herd runs, and they are drawn where the simulation has them, also on the phone's side.
+- **Browser** (`tests/deathworld.feature`): GM-168 (`@smoke`) the map, the panel and the key reach the screen, also after a restart; GM-176 (`@smoke`) a light placed by tapping draws the herd and lets it go; GM-177 the siren's blasts and the two moves; GM-180 moving a tool by dragging it; GM-181 the speed button, only while it is held; GM-182 the pictures in How to play; GM-183 the town, the land, the tools and the frame change their look after a wave, and a new run starts with the first; GM-184 a test run that starts at a later wave, without the saved chapters; GM-185 the diary's pages and the hints behind them, tools one after another, a stop after a chapter and going on later; GM-186 going back to a chapter asks first; GM-191 who has played all the chapters starts again with one tap; GM-187 a lost chapter starts again with its people; GM-190 the start screen is the diary's first page, and its last page comes before the result; GM-188 the game waits while a tool is moved; GM-189 a second group stays announced at its way in until it has come; GM-178 a won run ends with its people as a new best score, whatever the first version had; GM-179 a lost run; GM-169 the phone turned on its side and back; GM-175 the creatures come in, a frightened herd runs, and they are drawn where the simulation has them, also on the phone's side.
 - What the looks and colours are has no tests, only that they change. The author judges them.
 
 ## 14. Playtest log
@@ -294,6 +294,7 @@ There are no sounds of its own yet, the siren included (step 8).
 | Chapters and saving (2026-12-30) | "moving tools around should be easier during a wave"; "starting with a single light is not ok IMO"; "i want to see some example strategies in practice, because i think that i just do something wrong." | Three recorded strategies; section 21: the game waits while a tool is moved, two lights from the start, waves 1, 2 and 4 ask for the tools, two tricks in How to play | #325 |
 | Easier moves and a better start (2026-12-31) | "i have played it. It works for now. It is a process this ballance optimisation." | On to longer waves, section 22 | #326 |
 | Longer waves (2026-12-31) | "remove this "later" from the queue"; "it should be visible what and from where will come even after the wave started"; "I have put the siren next to the left exit. Two hunters approached and I blasted the siren, but they didn't react." Of Hunters that have eaten: "it's not I would expect it from the hunters […] I also can have missed it" | Section 23: no word "later", the ways in show what is still to come during the wave, and every Hunter that hears the siren runs | #327 |
+| The diary (2026-12-31) | Of the first message of a new game, "The town still stands", after choosing wave 1: "the message which is displayed is very confusing" | Section 25: plain messages at the start; **Start at wave** has an **Off**, and 1 really starts at wave 1 | #329 |
 
 ## 15. Book and text
 
@@ -403,7 +404,7 @@ From the wayfinder map [Wildward in five chapters](https://github.com/factor5/no
 - After a lost chapter, **Play again** goes straight into it. **Restart** on the pause screen asks which chapter to play, once there is more than one.
 - The start of a chapter that does not exist yet is saved too, so when the third one comes, whoever has finished the second goes on from there.
 - Every card's main answer is the large button under the map; other answers are on the card.
-- A run with **Start at wave** is offered no saved chapter, starts with 20 people and saves nothing.
+- A run with **Start at wave** (also at 1, since section 25; **Off** is the normal game) is offered no saved chapter, starts with 20 people and saves nothing.
 
 Test runs by a script, with every place for the tools: with one light, 11 of 12 places lose nobody in wave 1; with a light and the siren, about 6 of 7 lose nobody in wave 2; in wave 3 a siren near the right gate saves everybody in about 3 of 4. So the first waves were left as they were, until section 21 changed them.
 
@@ -480,3 +481,11 @@ Nobody reads minds in it, and no name or person comes from the novel. The valley
 - When the town is lost, the game over screen says "The next page is empty." before the wave it was lost in.
 - Waves 5 and 6 have no hint, because nothing new comes in them. A run with **Start at wave** shows the pages too.
 - The darkness in the texts follows the looks of these six waves. When the looks are spread over more chapters, the texts of waves 4 to 6 have to be read again.
+
+## 25. Messages at the start of a game: 2026-12-31
+
+From the author's note after the diary (playtest log, #329). The agent's choices, for the author to confirm or change:
+
+- **Whoever has played all the chapters** saw "The town still stands", the words of a won game, right after pressing Start, and then a second question. Now it is **Welcome back**, with **Play from the beginning** and **Play chapter 2 again**. It says at once what a new result replaces, so nothing more is asked.
+- **Whoever stopped between chapters** reads which chapter is next and how many people the town has. Going back to an earlier chapter still asks first.
+- **Start at wave** chose wave 1 even when nothing was chosen, so picking 1 changed nothing. Now it is **Off** until a wave is picked, and 1 starts a test run at wave 1. The setting starts again at **Off** on every device (its name in the saved data changed).
