@@ -165,27 +165,34 @@ Feature: Wildward (Deathworld)
     And I tap the game button "Done"
     And I tap the game button "Restart"
     Then the map looks as in wave 5
-    And no card lies over the map
+    And the card "Day 58" lies over the map
+    When I tap "Go on" under the map
+    Then no card lies over the map
     When I tap "Start wave 5" under the map
     Then the wave under way is 5
 
   @GM-185 @mobile
-  Scenario: Each new tool comes with a card, and after a chapter the player can stop and go on later
+  Scenario: The diary opens each wave with the hint one tap away, and after a chapter the player can stop and go on later
     Given I am playing a "Wildward" story of two short chapters
-    Then the card "The first wave" lies over the map
+    Then the card "Day 3" lies over the map
     And I have only the tools "Light 1, Light 2"
+    When I tap "How do the lights work?" on the card
+    Then the card "How do the lights work?" lies over the map
     When I tap "Got it" under the map
-    And I tap "Start wave 1" under the map
+    Then no card lies over the map
+    When I tap "Start wave 1" under the map
     Then the report says "nobody lost" and lists 1 creature
     When I tap "End the chapter" under the map
-    Then the card "End of chapter 1: Arrival" lies over the map
+    Then the card "Day 20" lies over the map
+    And the card says "End of chapter 1: Arrival"
+    And the card says "We are all still here."
     And the card says "Your game is saved."
     When I tap "Stop here" on the card
     Then the game screen is closed
     When I play "Wildward" again
     Then the card "Welcome back" lies over the map
     When I tap "Go on with chapter 2" under the map
-    Then the card "New: the siren" lies over the map
+    Then the card "Day 34" lies over the map
     And I have only the tools "Light 1, Light 2, Siren"
     And more people live in the town than the 20 at the start
 
@@ -201,7 +208,7 @@ Feature: Wildward (Deathworld)
     Then the card "Welcome back" lies over the map
     When I tap "Back to chapter 1: Arrival, 20 people" on the card
     And I tap "Yes, play chapter 1" under the map
-    Then the card "The first wave" lies over the map
+    Then the card "Day 3" lies over the map
     And 20 people live in the town
     And the map looks as in wave 1
 
@@ -210,11 +217,11 @@ Feature: Wildward (Deathworld)
     Given an earlier "Wildward" game has saved chapters that start with 20, 1 people
     And I am playing a "Wildward" story whose second chapter is lost
     When I tap "Go on with chapter 2" under the map
-    And I tap "Got it" under the map
+    And I tap "Go on" under the map
     And I tap "Start wave 2" under the map
     Then the game is over with "The town is empty" and 0 people
     When I tap the game button "Play again"
-    Then the card "New: the siren" lies over the map
+    Then the card "Day 34" lies over the map
     And 1 person lives in the town
 
   @GM-188 @mobile
@@ -249,3 +256,19 @@ Feature: Wildward (Deathworld)
     And the way in "east" blinks before the second group comes
     And I have 3 moves in this wave
     And no way in shows anything more
+
+  @GM-190 @mobile
+  Scenario: The start screen is the diary's first page, and its last page comes before the result
+    Given an earlier "Wildward" game has saved chapters that start with 20, 23 people
+    And I open the start screen of a "Wildward" story of two short chapters
+    Then the start screen tells the diary's first page and no rules
+    When I tap the game button "Start"
+    And I tap "Go on with chapter 2" under the map
+    And I tap "Go on" under the map
+    And I tap "Start wave 2" under the map
+    Then the report says "nobody lost" and lists 1 creature
+    When I tap "End the chapter" under the map
+    Then the card "Day 77" lies over the map
+    And the card says "There are no new names on the wall."
+    When I tap "See the result" under the map
+    Then the game is over with "The town still stands" and 23 people

@@ -87,6 +87,11 @@
 .game-deathworld .dzstory h3,.game-deathworld .dzstory p{margin:0}
 .game-deathworld .dzstory h3{color:var(--z-warm);font-size:18px}
 .game-deathworld .dzstory .gbtn{width:100%;min-height:44px}
+.game-deathworld .dzstory .dzpart{color:var(--z-ink);font-size:13px;opacity:.85}
+.game-deathworld .dzstory .dzsmall{width:auto;justify-self:start;padding:0 14px;font-size:15px}
+.game-deathworld .dzpage,.game-deathworld .gpanel .gintro{font:italic 16px/1.45 Georgia,"Times New Roman",serif}   /* the diary */
+.game-deathworld .gpanel .gintro{text-align:left}
+.game-deathworld .dzstory .dzday{font-family:Georgia,"Times New Roman",serif}
 .game-deathworld .dzkeys .gbtn{width:100%;margin-top:12px;min-height:44px}
 .game-deathworld .dzkey{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;line-height:1.2}
 .game-deathworld .dzkey li{display:flex;align-items:center;gap:8px;min-width:0}
@@ -102,6 +107,9 @@
 }
 @media (orientation:landscape) and (max-height:520px){   /* a phone on its side */
   .game-deathworld .gc.tl{width:70px;height:70px}
+  .game-deathworld[data-phase=start]:not([data-panel]) .gpanel{width:min(560px,calc(100% - 32px))}   /* the diary's first page and Start are both on the screen */
+  .game-deathworld[data-phase=start]:not([data-panel]) .gacts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .game-deathworld[data-phase=start]:not([data-panel]) .gacts .big{grid-column:1/-1}
   .game-deathworld .dzinfo{height:4.8em}
   .game-deathworld .gc.tr{width:66px;height:66px}   /* beside the panel's first row, which leaves it its place */
   .game-deathworld .dzhud{display:grid;grid:auto auto/auto-flow auto;justify-content:start;gap:0 8px;padding-right:60px;font-size:13px}

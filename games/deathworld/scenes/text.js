@@ -24,17 +24,18 @@ export const KEY = [
 ];
 
 /* ---------------------------------------------------------------- waves */
-/* What is new in each of the first waves (README section 20): the card before it, each line with its picture (howto.js). */
-export const NEW = [
-  {title: 'The first wave', lines: [
+/* What is new in each of the first waves (README sections 20 and 24): the hint behind the button on its diary page (diary.js), each
+   line with its picture (howto.js). The title is also the button. */
+export const HINTS = [
+  {title: 'How do the lights work?', lines: [
     ['grazers', 'Grazers want meadows, and they come to your light.'],
     ['hunter', 'A Hunter follows the Grazers it sees. If it sees none, it goes for the town.'],
     ['light', 'Your two lights. Keep a herd where the Hunter will find it before it finds the town.']]},
-  {title: 'New: the siren', lines: [
+  {title: 'How does the siren work?', lines: [
     ['siren', 'Put it on a junction, and tap it during the wave. Hunters run from it and let go of a gate. Grazers panic.']]},
-  {title: 'A Hunter without a herd', lines: [
+  {title: 'What if a Hunter finds no herd?', lines: [
     ['follow', 'This time a Hunter may find no herd and go for the town. When it attacks a gate, drag the siren next to that gate and tap it.']]},
-  {title: 'New: a second group', lines: [
+  {title: 'What is a second group?', lines: [
     ['later', 'More creatures come while the first are still here. Save a blast of the siren for them. You get one more move when they come.']]},
 ];
 /* Where each way in's label stands on the map, upright and on its side: the point of the map at the corner of the label that is

@@ -12,6 +12,8 @@ export function makeStory(chapters, saved, {people, arrive, least}) {
     of: wave => first.findLastIndex(n => n <= wave),
     ends: wave => first.includes(wave + 1),   // the wave closes a chapter that another one follows
     finished: () => starts.length > chapters.length,
+    /* Whether anybody was lost in the chapters before c. */
+    lostBefore: c => starts.slice(1, c + 1).some((n, i) => n !== starts[i] + arrive),
     /* Finishing chapter c again would replace what is saved after it. */
     replaces: c => c + 1 < starts.length,
     /* Chapter c is won with so many people left; gives what is to be saved. */

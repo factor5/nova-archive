@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import {MAP} from '../../sim/map.js';
 import {startRun} from '../../sim/run.js';
 import {makeStory} from '../../sim/story.js';
-import {NEW} from '../../scenes/text.js';
+import {HINTS} from '../../scenes/text.js';
+import {DIARY, fate} from '../../scenes/diary.js';
 import {CHAPTERS, CREATURES, LOOKS, TOOLS} from '../../tuning.js';
 
 const TUNE = {people: 12, arrive: 3, least: 8};
@@ -54,7 +55,17 @@ test('a chapter starts with whole gates, full meadows and no tool placed, and wi
   assert.equal(r.place('siren', 'b'), true);
 });
 
-test('every wave has a look, and every tool comes with a wave that has a card', () => {
+test('every wave has a look, and every tool comes with a wave that has a hint', () => {
   assert.equal(LOOKS.length, CHAPTERS.flatMap(c => c.waves).length);
-  for (const t of TOOLS) assert.ok(NEW[t.from], t.id);
+  for (const t of TOOLS) assert.ok(HINTS[t.from], t.id);
+});
+
+test('a chapter knows whether people were lost before it', () => {
+  assert.deepEqual([0, 1, 2].map(story({starts: [12, 15, 17]}).lostBefore), [false, false, true]);
+});
+
+test('the diary has a page before every wave and at the end of every chapter, and its last line tells who is left', () => {
+  assert.deepEqual(DIARY.map(c => c.pages.length), CHAPTERS.map(c => c.waves.length));
+  for (const c of DIARY) for (const p of [...c.pages, c.end]) assert.ok(p.title && p.page.length, JSON.stringify(p));
+  for (const c of [0, 1]) assert.equal(new Set([[false, false], [true, false], ...c ? [[false, true], [true, true]] : []].map(([lost, before]) => fate(c, lost, before))).size, c ? 4 : 2);
 });

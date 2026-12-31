@@ -72,7 +72,7 @@ export function makePanel(layer, run, story, {look, done, told, saves, leave}) {
     if (card) { card.main[1](); ready(); }
     else if (run.phase === 'prepare') { run.start(); chosen = null; moving = false; said = ''; group = 0; seen = run.world.log.length; }
     else if (run.phase === 'wave') { moving = !moving && run.moves > 0; chosen = null; }
-    else if (run.phase === 'report') { run.next(); ready(); if (run.phase === 'over') done(); }
+    else if (run.phase === 'report' && !cards.close()) { run.next(); ready(); if (run.phase === 'over') done(); }
   }
   function ready() { chosen = (waiting() || run.tools[0]).id; }   // a wave is about to be prepared
 
@@ -161,7 +161,7 @@ export function makePanel(layer, run, story, {look, done, told, saves, leave}) {
     if (run.phase === 'wave') return said || `${tool('siren').given ? 'Tap a light to switch it, or the siren to sound it.' : 'Tap a light to switch it.'}${run.moves ? ` Drag a tool to move it (${run.moves} left).` : ''}`;
     return '';
   }
-  const GO = {prepare: () => `Start wave ${run.wave + 1}`, wave: () => moving ? 'Do not move' : run.moves ? `Move a tool (${run.moves} left)` : 'No moves left', report: () => run.wave + 1 === waves.length ? 'See the result' : story.ends(run.wave) ? 'End the chapter' : 'Prepare the next wave', chapter: () => '', over: () => ''};
+  const GO = {prepare: () => `Start wave ${run.wave + 1}`, wave: () => moving ? 'Do not move' : run.moves ? `Move a tool (${run.moves} left)` : 'No moves left', report: () => run.wave + 1 === waves.length && !told ? 'See the result' : run.wave + 1 === waves.length || story.ends(run.wave) ? 'End the chapter' : 'Prepare the next wave', chapter: () => '', over: () => ''};
 
   /* Brings the HTML up to date with the run; cheap when nothing has changed. */
   function refresh() {
@@ -199,7 +199,7 @@ export function makePanel(layer, run, story, {look, done, told, saves, leave}) {
     $('.dzgo').disabled = key || (run.phase === 'wave' && !run.moves);
     labels();
     $('.dzkeys').hidden = !key;
-    $('.dzreport').hidden = run.phase !== 'report' || key;
+    $('.dzreport').hidden = run.phase !== 'report' || covered;
     $('.dzstory').hidden = !card || key;
     if (card) cards.draw(card);
     if (run.phase === 'report') report();
