@@ -290,6 +290,7 @@ There are no sounds of its own yet, the siren included (step 8).
 | The new look (2026-12-30) | "I think that the ballance is a bit against the player at the moment. With 1 siren and just one movement diring the wave leaves the player with no options to defend the town in the later waves." Of herds at a gate: "this thing with the herd was strange to me at first, why would they attack the door when nothing pushes or scares them?!" | Section 18: herds push only when driven, and half as hard; two moves a wave | #321 |
 | The frame (2026-12-30) | "yes, the change is noticable and understandable" | None asked for; on to chapters and saving, section 20 | #324 |
 | Chapters and saving (2026-12-30) | "moving tools around should be easier during a wave"; "starting with a single light is not ok IMO"; "i want to see some example strategies in practice, because i think that i just do something wrong." | Three recorded strategies; section 21: the game waits while a tool is moved, two lights from the start, waves 1, 2 and 4 ask for the tools, two tricks in How to play | #325 |
+| Easier moves and a better start (2026-12-31) | "i have played it. It works for now. It is a process this ballance optimisation." | On to longer waves, section 22 | #326 |
 
 ## 15. Book and text
 
@@ -413,3 +414,14 @@ From the author's notes after playing the chapters (section 14). Test runs showe
 - **Two tricks in How to play,** with pictures: feed the Hunters, and take the siren to the gate that is attacked.
 
 **As built:** the new waves were picked from hundreds of test runs that placed the lights everywhere and left them there. In waves 1, 2 and 4 doing nothing costs 5 people. Nobody is lost with about 7 of 10 pairs of places in wave 1, 8 or 9 of 10 in wave 2 and 9 of 10 in wave 4, without the siren; with a siren that follows the attacks, in every run of wave 2. In wave 1 the Hunter comes after about 23 seconds, so the herd must still be there: a light near the way in, or on the way to a meadow, holds it.
+
+## 22. Longer waves: decisions of 2026-12-31
+
+From the wayfinder ticket "How long is a wave" (#322; the author: "have more lengthier waves, like after some time, more creatures can come") and a plan the author approved with "Go ahead with the build". This is the fourth of the five chapters' build steps.
+
+- **Waves 4, 5 and 6 have a second group** that comes while the first is still on the map. Chapter 1 stays with one group a wave; three groups wait for chapter 4.
+- **It always comes about 30 seconds after the start,** so the player can plan for it and learn it.
+- **The preview** shows both groups, the second marked "later". Its ways in blink shortly before it comes.
+- **One more move** when the second group arrives.
+- **Still three siren blasts** for the whole wave, so some have to be saved.
+- **How hard:** whoever uses both tricks of section 21 loses few people or nobody, and wave 6 stays the hardest.
