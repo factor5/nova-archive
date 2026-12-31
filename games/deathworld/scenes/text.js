@@ -48,7 +48,7 @@ const listed = all => all.length < 2 ? all.join('') : `${all.slice(0, -1).join('
 const herd = n => `herd of ${n}`, many = (n, one, more) => n === 1 ? one : `${n} ${more}`;
 const upper = s => s[0].toUpperCase() + s.slice(1);
 
-/* The next wave in full, by way in: [{from, herds: [heads, …], hunters}]. */
+/* A wave, or what is still to come of one of its groups, by way in: [{from, herds: [heads, …], hunters}]. */
 export const comingBy = wave => Object.keys(LABEL).map(from => {
   const here = wave.filter(c => c.from === from);
   return {from, herds: here.filter(c => c.species === 'grazers').map(c => c.count), hunters: here.filter(c => c.species === 'hunter').length};
