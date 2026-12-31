@@ -23,7 +23,7 @@ Read from the code, from screenshots at phone size, and from 2,000 generated gri
 - **Creeping ICE never blocks the built route.** It only locks tiles that route does not use, so the last ICE to unlock does little harm, and even hints at where the route is not.
 - **Black ICE is often out of the way.** On grids 5 to 8 it is not beside the built route in more than 4 grids out of 10.
 - **The game stops growing at grid 13.** Size stops at grid 7, locked ICE at grid 12 and black ICE at grid 13; after that every grid is of the same kind.
-- **Fast play is not rewarded.** The clock holds 99 s at most, so a quick player's bonus is mostly thrown away (the card can say "+3 s" instead of "+18 s"), and the score counts only cores.
+- **Fast play is not rewarded** (until 2026-12-31, `README.md` 12.4)**.** The clock holds 99 s at most, so a quick player's bonus is mostly thrown away (the card can say "+3 s" instead of "+18 s"), and the score counts only cores.
 - **Every grid asks the same question:** one entry, one core, any line that joins them. A 6×6 grid takes about 21 taps on its route.
 - **The picture is flat.** Every line is the same bright cyan whether it matters or not, tiles are thin-edged boxes, and black ICE is a red square with a cross.
 - **The screen is mostly empty.** Upright, the grid takes about a third of the play area's height, and the cells are smallest exactly when the grids get hard.
@@ -63,7 +63,7 @@ A proposal only; the author picks.
 | **Sound** | |
 | Q (131 to 138), sound and vibration | 145 (a set per theme) built 2026-12-29 (`README.md` 9.1, 9.2), and with it 133, 134, 137 and 138, 131 in another form and the first half of 135; 132 and the rest of 135 postponed; 136 not picked yet |
 | **Technical** | |
-| R (139 to 143), under the hood | 139 built with the themes; 147 postponed; the rest not picked yet |
+| R (139 to 143), under the hood | 139 built with the themes; 140 built with 1, 2026-12-31; 147 postponed; the rest not picked yet |
 
 ## Gameplay
 
@@ -75,7 +75,7 @@ The ICE that is already in the game, given a real job. Each keeps the rule that 
 3. **PICKED** **M** **Creeping ICE that spreads.** It grows from a locked tile to the ones beside it instead of appearing anywhere, so you can see where it is going, and breaking its source stops it.
 5. **M** **The slow icebreaker** (plot moment 3). You plant it on a tile and go on working while it eats outward, dissolving the ICE beside it one cell at a time over several seconds. Planting it early and in the right place is the skill.
 6. **S** **Icebreakers worth keeping.** Each one still held when a core cracks pays a little time or score, so using one always costs something.
-7. **S** **Icebreakers you earn.** Given for a quick or clean crack, or picked up on the grid (19), instead of one every 5 cores.
+7. **S** **Icebreakers you earn.** Given for a quick or clean crack, or picked up on the grid (19), instead of one every 5 cores. Partly built as 19, which took the place of the one every 5 cores.
 
 ### B. New ICE and new tiles
 Each would unlock later in a run, or belong to one system (35). One at a time, each with its own playtest.
@@ -255,7 +255,7 @@ Sound effects only, no music.
 
 ### R. Under the hood
 139. **DONE** **M** **Tiles painted once.** Lines, tiles and ICE as textures instead of shapes drawn anew every frame. Glow, frost and soft edges need it, so it comes with the first visual group. Built 2026-12-27: each theme's pictures are made once and kept as textures (`README.md` 11.5).
-140. **M** **A solver in the tests** that plays by the real rules, including locks and icebreakers. It must come with 1, where a grid is no longer solvable simply because of how it was built.
+140. **DONE** **M** **A solver in the tests** that plays by the real rules, including locks and icebreakers. It must come with 1, where a grid is no longer solvable simply because of how it was built.
 141. **M** **Better grids.** The generator throws away dull ones: black ICE far from every route, routes that hug the edge, a much shorter way than the one it built.
 142. **S** **Start at grid N,** a playtest setting as in Spice Run, so the author can try grid 8 without playing the first seven.
 143. **S** **More in the tuning tables:** which ICE comes when, as one list by grid number, so a new type or a new order is a change of values.

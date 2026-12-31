@@ -21,14 +21,13 @@ test('the clock never holds more than its maximum, and the card tells what was r
 });
 
 test('time over the limit fills icebreakers, one for each price of one, and what is left waits for the next core', () => {
-  const at = (spare, breakers) => cracked(change(S.newRun(SEEDS[0]), c => { c.clock = ticksFor(T.clockMax); c.spare = spare; c.breakers = breakers; }));
-  const price = ticksFor(T.breakerPrice), time = ticksFor(T.timePer[4]);
-  const short = at(price - time - 1, 0), full = at(price - time + 2, 0), two = at(2 * price - time, 0);
-  assert.deepEqual([short.state.breakers, short.event.gained, short.state.spare], [0, 0, price - 1]);
-  assert.deepEqual([full.state.breakers, full.event.gained, full.state.spare], [1, 1, 2]);
-  assert.deepEqual([two.state.breakers, two.event.gained, two.state.card.gained], [2, 2, 2]);
-  const most = at(price - 1, T.breakersMax);
-  assert.deepEqual([most.state.breakers, most.event.gained, most.state.spare], [T.breakersMax, 0, 0]);
+  const price = ticksFor(T.breakerPrice), time = ticksFor(T.timePer[S.newRun(SEEDS[0]).grid.n]);
+  for (const [spare, held] of [[0, 0], [price - 1, 0], [2 * price, 0], [price - 1, T.breakersMax]]) {
+    const {state, event} = cracked(change(S.newRun(SEEDS[0]), c => { c.clock = ticksFor(T.clockMax); c.spare = spare; c.breakers = held; }));
+    const filled = Math.min(T.breakersMax - held, Math.floor((spare + time) / price)), full = held + filled === T.breakersMax;
+    assert.deepEqual([event.gained, state.card.gained, state.breakers], [filled, filled, held + filled], `${spare} ticks before`);
+    assert.equal(state.spare, full ? 0 : spare + time - filled * price);
+  }
   const room = cracked(change(S.newRun(SEEDS[0]), c => { c.clock = 1; }));
   assert.equal(room.state.spare, 0, 'no time over the limit, nothing filled');
 });

@@ -19,7 +19,7 @@ The run's one clock, in the hacker's blood; every cracked **core** buys more tim
 _Avoid_: Timer, health
 
 **Grid card**:
-The break between two **grids**, with the clock stopped: the time gained, a line of story and any new **ICE**.
+The break between two **grids**, with the clock stopped: the time gained, a line of story and anything new on the next **grid**.
 _Avoid_: Level screen, popup
 
 ### The grid

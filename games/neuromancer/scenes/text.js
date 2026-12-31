@@ -1,5 +1,5 @@
 /* Icebreaker: every player-facing word that is not in game.json (README 10.2). The simulation names things by keys and numbers
-   (sim/index.js: LINES, ICE, ENDS); the scenes, the HTML grid card and the glue read their words here. */
+   (sim/index.js: LINES, NEWS, ENDS); the scenes, the HTML grid card and the glue read their words here. */
 
 /* Grid card lines, in our own words, from the approved plot moment 4 (README section 2); the simulation picks one by index. */
 export const LINES = [

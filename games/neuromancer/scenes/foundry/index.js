@@ -205,7 +205,7 @@ function scene(brush) {
         const u = (now - t.brokeAt) / .4, a = (1 - u) ** 2;
         ice.put('bracket', x, y, {scale: 1 + .5 * u, a, rot: .15 * u}); ice.put(frost, x, y, {scale: 1 + .15 * u, a});
       }
-      if (h > 0) {   // how far the hold has come; red if there is no icebreaker to spend
+      if (h > 0) {   // how far the hold has come; red if there is nothing to pay with
         const points = [];
         for (let k = 0, last = Math.ceil(48 * h); k <= last; k++) { const a = -quarter + TAU * Math.min(h, k / 48); points.push([x + Math.cos(a) * cs * .68, y + Math.sin(a) * cs * .68]); }
         for (const [w, a] of [[.2, .16], [.12, .3], [.05, 1]]) ring.draw([points], w * .78 * cs, holdColour(breakers, [255, 196, 120], RED), a);

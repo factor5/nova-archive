@@ -294,7 +294,7 @@ function scene(brush) {
           if (!still) glint(x, y, cs, (now * .22 + hash(i, 1, 9)) % 1 / .3);
         }
       } else if (!still && now - t.brokeAt < .5) { const u = (now - t.brokeAt) / .5; pieces(x, y, 1 - (1 - u) ** 2, (1 - u) ** 1.5); }
-      if (h > 0) {   // how far the hold has come; amber if there is no icebreaker to spend
+      if (h > 0) {   // how far the hold has come; amber if there is nothing to pay with
         const points = [];
         for (let k = 0, last = Math.ceil(48 * h); k <= last; k++) { const a = -quarter + TAU * Math.min(h, k / 48); points.push([x + Math.cos(a) * cs * .7, y + Math.sin(a) * cs * .7]); }
         for (const [w, a] of [[.18, .16], [.1, .35], [.04, 1]]) ring.draw([points], w * .78 * cs, holdColour(breakers, [120, 232, 255], AMBER), a);

@@ -60,9 +60,10 @@ export function makeGrid(seed,{n,locked=0,blocking=0,black=0,shard=false,pathMax
   if(shard)addShard(R,g);
   // the scramble must not start solved, nor with a live line already touching black ICE
   for(let i=0;i<50;i++){
-    const lv=live(g),bad=touching(g,lv);
+    const lv=live(g),bad=touching(g,lv),loose=[...lv].filter(j=>!cells[j].lock);
+    if(i>8&&loose.length&&(bad.length||solved(g,lv))){const j=loose[i%loose.length];cells[j].m=rot1(cells[j].m);continue}   // a tile that touches some whichever way it turns: cut the line before it
     if(bad.length){for(const j of bad){cells[j].lock=cells[j].path&&cells[j].lock;if(!cells[j].lock)cells[j].m=rot1(cells[j].m)}continue}
-    if(solved(g,lv)){const j=path.find(j=>!cells[j].lock);if(j===undefined)break;cells[j].m=rot1(cells[j].m);continue}
+    if(solved(g,lv)){const j=path.find(j=>!cells[j].lock&&lv.has(j))??loose[0];if(j===undefined)break;cells[j].m=rot1(cells[j].m);continue}
     break;
   }
   return g;
@@ -86,7 +87,7 @@ function blockers(R,g,most){
    to it are made to fit, then scrambled. A grid without room for one stays without. */
 const BRANCH=[3,2];
 function addShard(R,g){
-  const {n,cells,path}=g,free=i=>!cells[i].path&&!cells[i].lock&&!cells[i].black,from=new Map(),far=new Map(),near=R()<.5;
+  const {n,cells,path}=g,free=i=>!cells[i].path&&!cells[i].lock&&!cells[i].black,from=new Map(),far=new Map(),risk=R()<.5;
   const todo=shuffle(R,path.filter(i=>!cells[i].lock));
   for(const i of todo)far.set(i,0);
   while(todo.length){   // breadth first, so every tile is reached by its shortest branch
@@ -97,7 +98,7 @@ function addShard(R,g){
   const ends=i=>{const back=dirTo(n,i,from.get(i));return [cells[i].m,3,5,7].flatMap(k=>[0,1,2,3].map(q=>rotN(k,q))).filter(m=>m&back&&beside(n,i).every(([bit,j])=>!(m&bit)||bit===back||!(cells[j].black||cells[j].lock)))};
   const all=shuffle(R,[...from.keys()].filter(i=>ends(i).length)),risky=all.filter(i=>beside(n,i).some(([,j])=>cells[j].black));
   const choose=list=>[...BRANCH,1].map(d=>list.find(i=>far.get(i)===d)).find(i=>i!==undefined);
-  const cell=(near?choose(risky):undefined)??choose(all);
+  const cell=(risk?choose(risky):undefined)??choose(all);
   if(cell===undefined)return;
   const scramble=(i,sol)=>{cells[i].sol=sol;cells[i].m=rotN(sol,Math.floor(R()*4))};
   cells[cell].shard=true;scramble(cell,ends(cell)[0]);
