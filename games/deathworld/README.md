@@ -137,7 +137,7 @@ A creature with no other way waits, then turns back.
 - **A light** draws every calm herd that has seen it, before any meadow, and the nearest one wins. The herd stays there until the light goes out, something frightens it or its patience ends.
 - **Seen once is enough:** a herd on its way to a light keeps going when trees come between. It forgets a light that goes out or is moved.
 - **Reach** is a circle. A forest blocks light, also for a herd that stands in it; a rock blocks sound. The other way round nothing is blocked.
-- **The siren** works on everything it reaches at that moment. Grazers run from it for a few seconds, as from a Hunter. A Hunter forgets its prey and runs from it, then goes on; it never runs to a gate, and runs past the siren if that is the only way (section 16). One that has eaten, or is leaving, does not care.
+- **The siren** works on everything it reaches at that moment. Grazers run from it for a few seconds, as from a Hunter. A Hunter forgets its prey and runs from it, then goes on; it never runs to a gate, and runs past the siren if that is the only way (section 16). Since section 23 that holds for every Hunter, also one that eats or is on its way out.
 - **Off the map:** a herd or a Hunter that runs from the siren out through a way out is gone.
 - **Near a gate the siren can do harm:** a herd runs to the gate if that is the way away from it, and pushes against it while the fright lasts, and a Hunter at the gate comes back once it has calmed down.
 
@@ -185,7 +185,7 @@ A Hunter differs in one step: with no prey to follow, its need becomes the town.
 - **A meadow** turns brown as it is eaten. A Hunter that eats has its catch in front of it.
 - **On a phone on its side** the map lies a quarter turn round, with north to the left, so it stays large. The preview stands at the ways in on the map, so it fits both ways of holding the phone.
 - **The panel** (step 4; the agent's choice, like the points below) is below the map, or beside it on a wide screen: the wave, the people, the speed button and **Key**, one or two lines of text, the two lights and the siren, and one large button. It keeps its size, so the map never moves.
-- **Preview** (section 16): each way in that is used shows pictures and numbers of who comes from there, with a second row marked "later" for the second group; during the wave that way in blinks shortly before the group comes (section 22). The text gives only the hint for the wave after.
+- **Preview** (section 16): each way in that is used shows pictures and numbers of who comes from there, with a paler second row for the second group. During the wave each stays there until it has come in, and the ways in of the second group blink shortly before it comes (sections 22 and 23). The text gives only the hint for the wave after.
 - **The speed button** (section 16; its place beside **Key** is the agent's choice) lights up while it is held and everything runs at double speed; on a keyboard, Space or Enter holds it.
 - **How to play** (section 16) has a picture beside each line, painted with the game's own drawing (`scenes/howto.js`).
 - **Placing:** tap a tool, then a junction with a dashed ring. The chosen tool shows its circle, as does the one just put down, and the paths it really reaches are bright. A tap on the chosen light switches it.
@@ -292,6 +292,7 @@ There are no sounds of its own yet, the siren included (step 8).
 | The frame (2026-12-30) | "yes, the change is noticable and understandable" | None asked for; on to chapters and saving, section 20 | #324 |
 | Chapters and saving (2026-12-30) | "moving tools around should be easier during a wave"; "starting with a single light is not ok IMO"; "i want to see some example strategies in practice, because i think that i just do something wrong." | Three recorded strategies; section 21: the game waits while a tool is moved, two lights from the start, waves 1, 2 and 4 ask for the tools, two tricks in How to play | #325 |
 | Easier moves and a better start (2026-12-31) | "i have played it. It works for now. It is a process this ballance optimisation." | On to longer waves, section 22 | #326 |
+| Longer waves (2026-12-31) | "remove this "later" from the queue"; "it should be visible what and from where will come even after the wave started"; "I have put the siren next to the left exit. Two hunters approached and I blasted the siren, but they didn't react." Of Hunters that have eaten: "it's not I would expect it from the hunters […] I also can have missed it" | Section 23: no word "later", the ways in show what is still to come during the wave, and every Hunter that hears the siren runs | #327 |
 
 ## 15. Book and text
 
@@ -422,7 +423,7 @@ From the wayfinder ticket "How long is a wave" (#322; the author: "have more len
 
 - **Waves 4, 5 and 6 have a second group** that comes while the first is still on the map. Chapter 1 stays with one group a wave; three groups wait for chapter 4.
 - **It always comes about 30 seconds after the start,** so the player can plan for it and learn it.
-- **The preview** shows both groups, the second marked "later". Its ways in blink shortly before it comes.
+- **The preview** shows both groups, the second marked "later" (changed in section 23). Its ways in blink shortly before it comes.
 - **One more move** when the second group arrives.
 - **Still three siren blasts** for the whole wave, so some have to be saved.
 - **How hard:** whoever uses both tricks of section 21 loses few people or nobody, and wave 6 stays the hardest.
@@ -433,3 +434,16 @@ From the wayfinder ticket "How long is a wave" (#322; the author: "have more len
 - Doing nothing costs 10 people in wave 4 and 15 in waves 5 and 6. With lights alone nobody is lost with about 3 of 4 pairs of places in wave 4, and 1 of 4 in the others. With a siren that follows the attacks nobody is lost in about 17 of 20 runs of waves 4 and 6 and 18 of 20 of wave 5; a bad run costs the most in wave 6. A wave lasts about a minute and a half.
 - The ways in blink for the six seconds before the group comes, and the text says "More are coming!".
 - Wave 4 has a card for the second group. The hint for the wave after counts both groups.
+
+## 23. What is still to come, and the siren: decisions of 2026-12-31
+
+From the author's notes after playing the longer waves (playtest log, #327).
+
+- **No word "later"** at the ways in.
+- **During a wave** it stays visible what will still come, and from where.
+- **The siren** works on every Hunter that hears it.
+
+**As built** (the agent's choices, for the author to confirm or change):
+
+- The siren was no slip in the code: a Hunter that had eaten, or whose patience had ended, was made to ignore it, and nothing showed that. It went against section 16, where a Hunter that hears the siren always runs. Now it leaves its meal and runs too, and then goes on to its way out. It still never goes for the town.
+- Each way in shows the pictures and numbers of what has not come in yet, and counts down as creatures come in. The second group has its own row under a thin line, paler until its turn, then blinking for six seconds.

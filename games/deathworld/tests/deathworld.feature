@@ -240,11 +240,12 @@ Feature: Wildward (Deathworld)
     And "Light 1" stands on the junction "c"
 
   @GM-189 @mobile
-  Scenario: A second group stands in the preview as "later", its way in blinks before it comes, and it brings one more move
+  Scenario: A second group stays announced at its way in until it comes, blinks before that, and brings one more move
     Given I am playing a "Wildward" wave whose second group comes from the east
-    Then the way in "north" shows "5" and the way in "east" shows "later3"
+    Then the way in "north" shows "5" and the way in "east" shows "3"
     When I tap "Start wave 1" under the map
-    Then I have 2 moves in this wave
-    And only the way in "east" blinks before the second group comes
+    Then only the way in "east" shows what is still to come, "3"
+    And I have 2 moves in this wave
+    And the way in "east" blinks before the second group comes
     And I have 3 moves in this wave
-    And no way in blinks
+    And no way in shows anything more

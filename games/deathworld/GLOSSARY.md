@@ -75,7 +75,7 @@ The creatures that come in between a preview (what is coming) and a report (what
 _Avoid_: Level, round
 
 **Group**:
-Creatures of a **wave** that come in together. In the preview those after the first are marked "later".
+Creatures of a **wave** that come in together. At a way in, those after the first have a row of their own, paler until their turn.
 _Avoid_: Squad, reinforcement
 
 **People**:

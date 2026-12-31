@@ -102,7 +102,7 @@ test('Grazers that hear the siren panic and run from it, then calm down', () => 
   assert.notEqual(one(r).state, 'fleeing');
 });
 
-test('a Hunter that hears the siren backs off, then goes on; one that has eaten does not care', () => {
+test('a Hunter that hears the siren backs off, then goes on; so does one that eats or leaves', () => {
   const r = start([[hunter('north')]]);
   r.place('siren', 'e');
   r.start();
@@ -113,11 +113,18 @@ test('a Hunter that hears the siren backs off, then goes on; one that has eaten 
   assert.equal(one(r).goal.kind, 'gate');
 
   const fed = start([[herd('north'), hunter('north', 3)]]);
-  fed.place('siren', 'a');
+  fed.place('siren', 'g');
   fed.start();
   until(fed, r => one(r, 1)?.state === 'eating');
+  const hears = r => reaches(MAP, 'siren', MAP.nodes.g, one(r, 1), TUNE.siren.reach);
+  assert.ok(hears(fed));
   fed.blast();
-  assert.equal(one(fed, 1).state, 'eating');
+  assert.deepEqual([one(fed, 1).state, one(fed, 1).sign.why], ['fleeing', 'siren']);
+  until(fed, r => one(r, 1).state !== 'fleeing');
+  assert.equal(one(fed, 1).state, 'leaving');   // it has eaten, and does not go for the town
+  until(fed, hears);
+  fed.blast();
+  assert.equal(one(fed, 1).state, 'fleeing');
 });
 
 test('a herd that hears the siren still runs from a Hunter it sees', () => {

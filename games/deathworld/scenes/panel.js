@@ -3,7 +3,6 @@
    It shows the run and turns taps into the run's own calls (sim/run.js); no rule is decided here. */
 import {MAP} from '../sim/map.js';
 import {KEY, LABEL, MORE, SOON, coming, comingBy, deeds, hint, news} from './text.js';
-import {groups} from '../sim/run.js';
 import {toolPicture} from './built.js';
 import {portrait} from './creatures.js';
 import {makeCards} from './cards.js';
@@ -172,7 +171,7 @@ export function makePanel(layer, run, story, {look, done, told, saves, leave}) {
     if (soon !== run.soon) { soon = run.soon; if (soon) said = SOON; }
     if (group !== run.group) { group = run.group; if (group) said = MORE; }
     const card = cards.now(), covered = key || !!card;
-    const now = JSON.stringify([card, run.group, run.soon, run.phase, run.wave, run.people, run.moves, chosen, moving, key, fast, said, drag?.held, drag?.node, placed, run.tools.map(t => [t.at, t.on, t.blasts])]);
+    const now = JSON.stringify([card, run.expected().map(g => g.length), run.group, run.soon, run.phase, run.wave, run.people, run.moves, chosen, moving, key, fast, said, drag?.held, drag?.node, placed, run.tools.map(t => [t.at, t.on, t.blasts])]);
     if (now === last) return;
     last = now;
     root.dataset.phase = run.phase;
@@ -206,18 +205,18 @@ export function makePanel(layer, run, story, {look, done, told, saves, leave}) {
     if (run.phase === 'report') report();
   }
 
-  /* At each way in, before a wave: what comes from there, the later groups marked. During the wave, shortly before a later group
-     comes: only that group, blinking. */
+  /* At each way in: what is still to come from there, before the wave and during it, a row for each group. The row of a group whose
+     turn it is not yet is paler; shortly before a later group comes, its ways in blink. */
   function labels() {
-    const preview = run.phase === 'prepare', byGroup = groups(waves[run.wave]).map(comingBy), rows = preview ? byGroup : run.soon ? [byGroup[run.group + 1]] : [];
+    const rows = run.expected().map(comingBy), next = run.group + (run.soon ? 1 : 0);
     for (const el of all('.dzfrom')) {
-      const here = rows.map((ways, i) => ({w: ways.find(w => w.from === el.dataset.from), later: preview && i > 0})).filter(r => r.w), is = JSON.stringify([here, run.soon]);
+      const here = rows.map((ways, i) => ({w: ways.find(w => w.from === el.dataset.from), later: i > next, soon: run.soon && i === next})).filter(r => r.w), is = JSON.stringify(here);
       el.hidden = !here.length;
       if (el.dataset.is === is) continue;
       el.dataset.is = is;
-      el.toggleAttribute('data-soon', run.soon);
+      el.toggleAttribute('data-soon', here.some(r => r.soon));
       if (!here.length) continue;
-      el.innerHTML = here.map(({w, later}) => `<div>${later ? '<i>later</i>' : ''}${[...w.herds.map(n => ['grazers', n]), ...w.hunters ? [['hunter', w.hunters]] : []].map(([s, n]) => `<span><canvas data-show="${s}" aria-hidden="true"></canvas>${n}</span>`).join('')}</div>`).join('');
+      el.innerHTML = here.map(({w, later}) => `<div${later ? ' data-later' : ''}>${[...w.herds.map(n => ['grazers', n]), ...w.hunters ? [['hunter', w.hunters]] : []].map(([s, n]) => `<span><canvas data-show="${s}" aria-hidden="true"></canvas>${n}</span>`).join('')}</div>`).join('');
       el.setAttribute('aria-label', here.map(({w, later}) => (later ? 'Later: ' : '') + coming(w)).join('. '));
       for (const cv of el.querySelectorAll('canvas')) picture(cv, SMALL, 26, c => portrait(c, cv.dataset.show));
     }

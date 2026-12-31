@@ -264,10 +264,13 @@ Given(/^the way in "([^"]+)" shows "([^"]+)" and the way in "([^"]+)" shows "([^
 Given(/^I have (\d) moves in this wave$/, async ({ env }, n) => {
   expect(await waitGame(env, n => document.querySelector('#gLayer .dzgo').textContent === `Move a tool (${n} left)`, Number(n)), `${n} moves`).toBe(true);
 });
-Given(/^only the way in "([^"]+)" blinks before the second group comes$/, async ({ env }, id) => {
+Given(/^only the way in "([^"]+)" shows what is still to come, "([^"]+)"$/, async ({ env }, id, text) => {
+  expect(await waitGame(env, () => document.querySelectorAll('#gLayer .dzfrom:not([hidden])').length === 1), 'the first group has come in').toBe(true);
+  await expect(from(env, id)).toHaveText(text);
+});
+Given(/^the way in "([^"]+)" blinks before the second group comes$/, async ({ env }, id) => {
   expect(await waitGame(env, () => !!document.querySelector('#gLayer .dzfrom[data-soon]:not([hidden])')), 'it blinks').toBe(true);
-  await expect(layer(env, '.dzfrom:visible')).toHaveCount(1);
-  await expect(from(env, id)).toBeVisible();
+  await expect(from(env, id)).toHaveAttribute('data-soon', '');
   expect((await state(env)).creatures.some(c => c.count === 3), 'the group is not there yet').toBe(false);
 });
-Given(/^no way in blinks$/, async ({ env }) => { await expect(layer(env, '.dzfrom:visible')).toHaveCount(0); });
+Given(/^no way in shows anything more$/, async ({ env }) => { await expect(layer(env, '.dzfrom:visible')).toHaveCount(0); });
