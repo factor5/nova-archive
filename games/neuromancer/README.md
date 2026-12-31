@@ -814,4 +814,12 @@ The other line colours that were tried (Turquoise and Gold; Aurora and Sunrise) 
 - **Shards (19):** a shard sits on a tile off the short route and gives one icebreaker if the live line runs through it when the core cracks. Shards replace the free icebreaker every 5 cores.
 - **Buying with poison (33):** with no icebreaker left, holding a lock spends 15 s of the clock instead. The ring shows it in another colour; with less than 15 s left it does not work.
 - **Time over the 99 s limit (28)** fills a new icebreaker, 15 s for one. At most three are held, as today.
-- **Open: breaking black ICE (4).** The author doubts it: "What the reason might be to want to break the black ice?"
+- **Black ICE cannot be broken (4 is dropped).** The author asked "What the reason might be to want to break the black ice?", and there was hardly one: it is never on the built-in route. Sometimes a shard sits right beside it, so going close has a reward.
+- **After grid 13 (30)** frost grows a little faster every few grids, down to a limit.
+- **Easy and Hard** also change how many locks block the way and how fast frost grows, not the 15 s price.
+- **Best scores start again,** as the new rules make the old ones hard to compare.
+
+### 12.3 Build plan of the always-on rules (proposed 2026-12-31, waits for the author's go-ahead)
+Each step is its own pull request, played by the author on the phone before the next.
+1. **Icebreakers that matter:** blocking locks, shards, buying with poison, time over the limit. Creeping ICE stays as it is. The shard is one simple picture in each board's colours; a shard drawn for each board waits until the rule has passed the playtest. Settings says "Board" instead of "Theme".
+2. **Frost,** the faster frost after grid 13, and the best scores starting again.
