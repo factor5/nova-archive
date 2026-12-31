@@ -89,3 +89,11 @@ _Avoid_: Legend, menu
 **Chapter**:
 Three waves that belong together in the story. The game is saved after each chapter.
 _Avoid_: Level, stage, act
+
+**Diary**:
+What a settler writes, and how the story is told: a page on the start screen, before each **wave** and at the end of each **chapter**.
+_Avoid_: Log, journal
+
+**Hint**:
+A short explanation of what is new in a wave, behind a button on the **diary**'s page.
+_Avoid_: Tutorial, tip
