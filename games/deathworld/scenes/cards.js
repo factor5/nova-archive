@@ -11,9 +11,9 @@ const people = n => `${n} ${n === 1 ? 'person' : 'people'}`;
 /* el: the card's element; run (sim/run.js); story (sim/story.js); told: whether the diary is shown; look(): the look (lookAt, ../tuning.js)
    that the map has; town(c): the town (sim/offers.js) as chapter c starts, or null; harms(id): whether an offer does harm; saves(): whether the chapter's end is saved; keeps: whether this run saves at all; leave(): closes the game. */
 export function makeCards(el, run, story, {told, look, town, harms, saves, keeps, leave}) {
-  let offered = false, wanted = null, read = -1, hint = false, closing = false, shown = '', others = [], liked = null;   // liked: the offer that the player has tapped, not yet confirmed; hint: the hint of the wave's page is open; closing: the last chapter's end is shown; wanted: the chapter asked about; read: the last wave whose page was read
+  let asked = false, wanted = null, read = -1, hint = false, closing = false, shown = '', others = [], liked = null;   // liked: the offer that the player has tapped, not yet confirmed; hint: the hint of the wave's page is open; closing: the last chapter's end is shown; wanted: the chapter asked about; read: the last wave whose page was read
   const title = c => `chapter ${c + 1}: ${story.chapters[c].name}`;
-  function enter(c) { offered = false; wanted = null; read = -1; liked = null; run.enter(story.first[c], story.starts[c], town(c)); }
+  function enter(c) { asked = false; wanted = null; read = -1; liked = null; run.enter(story.first[c], story.starts[c], town(c)); }
   /* Finished: the card with the chapters has said already what is replaced. */
   const pick = c => { if (story.replaces(c) && !story.finished()) wanted = c; else enter(c); };
 
@@ -23,7 +23,7 @@ export function makeCards(el, run, story, {told, look, town, harms, saves, keeps
   /* The diary's page at the end of chapter c, and in figures what the player needs to know. */
   function ending(c, lines, main, others) {
     const {title: day, page} = written(DIARY[c].end), had = story.starts[c] ?? story.starts[0];
-    return {part: `End of ${title(c)}`, title: day, page: [...page, fate(c, run.people < had, story.lostBefore(c))], lines, main, others};
+    return {part: `End of ${title(c)}`, title: day, page: [...run.town?.kills(run.wave) ? [FIRED] : [], ...page, fate(c, run.people < had, story.lostBefore(c))], lines, main, others};
   }
   /* {part: a small line above the title, title, page: the diary's words, lines: [text or [picture, text]],
      main: [label, what it does], others: the same, and true for a small button, options: [{id, chosen}] of an offer}; all but title, lines and main may be left
@@ -35,7 +35,7 @@ export function makeCards(el, run, story, {told, look, town, harms, saves, keeps
       main: [`Yes, play chapter ${wanted + 1}`, () => enter(wanted)],
       others: [['No, go back', () => { wanted = null; }]],
     };
-    if (offered) {
+    if (asked) {
       const all = story.starts.slice(0, story.chapters.length).map((_, c) => c), done = story.finished(), main = done ? 0 : all.at(-1);
       return {
         title: 'Welcome back',
@@ -83,7 +83,7 @@ export function makeCards(el, run, story, {told, look, town, harms, saves, keeps
 
   return {
     now, draw,
-    offer() { offered = story.starts.length > 1; },   // ask which chapter to play, if there is more than one
+    offer() { asked = story.starts.length > 1; },   // ask which chapter to play, if there is more than one
     /* The last chapter's end comes after its last report and before the result; true if it is shown now. */
     lastPage() { return closing = told && run.phase === 'report' && run.wave === story.waves.length - 1; },
     other(i) { others[i]?.[1](); },

@@ -48,7 +48,7 @@ How upset a creature is: calm or alarmed.
 _Avoid_: Anger, state
 
 **Mood of the planet**:
-How the frame's plant and animal look: peaceful, wary or furious. It follows the waves, not any one creature.
+How the frame's plant and animal look: peaceful, wary or furious. It follows the waves and the **harm**, not any one creature.
 
 **Goal**:
 The one thing a creature is heading for now, shown by a thin line.
@@ -63,8 +63,8 @@ A tool that stands at a **junction**. Grazers that see it come to it while it is
 _Avoid_: Lamp, beacon
 
 **Siren**:
-A tool that stands at a **junction**. Each blast (one sounding, three a wave) makes Grazers panic and run and Hunters back off for a moment.
-_Avoid_: Horn, alarm
+A tool that stands at a **junction**. Each blast (one sounding; three a wave, more by an **offer**) makes Grazers panic and run and Hunters back off for a moment.
+_Avoid_: Horn (only the settlers call it that, in the offer "A second horn"), alarm
 
 **Reach**:
 How far a **light** is seen or the **siren** is heard.

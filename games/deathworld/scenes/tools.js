@@ -8,6 +8,7 @@ import {toolPicture, turretPicture} from './built.js';
 const TAU = Math.PI * 2;
 const number = ([r, g, b]) => r << 16 | g << 8 | b;
 
+const BEHIND = 15;   // how far behind its gate a turret stands, in the map's units
 const SHOT = 0.4;   // how long a turret's shot is seen, in seconds
 const SIDE = TOOL * 3.4, LARGE = 1.25;   // how many units a picture's canvas shows, and how much larger it stands on the map
 
@@ -38,8 +39,8 @@ export function drawTools(scene, run, map, land, name, showing) {
   }
 
   /* It stands behind its gate, on the town's side. */
-  function gunAt(id) { const g = map.nodes[id], t = map.town, far = Math.hypot(t.x - g.x, t.y - g.y); return {x: g.x + (t.x - g.x) / far * 15, y: g.y + (t.y - g.y) / far * 15}; }
-  function turret(id, {turret, strength, shot}) {
+  function gunAt(id) { const g = map.nodes[id], t = map.town, far = Math.hypot(t.x - g.x, t.y - g.y); return {x: g.x + (t.x - g.x) / far * BEHIND, y: g.y + (t.y - g.y) / far * BEHIND}; }
+  function drawGun(id, {turret, strength, shot}) {
     const gun = guns[id], at = gunAt(id), out = Math.atan2(at.y - map.town.y, at.x - map.town.x), age = shot ? world.t - shot.t : Infinity;
     gun.setVisible(turret).setAlpha(strength > 0 ? 1 : 0.5).setRotation(shot ? Math.atan2(shot.y - at.y, shot.x - at.x) : out);
     if (!turret || age > SHOT || run.phase !== 'wave') return;
@@ -83,7 +84,7 @@ export function drawTools(scene, run, map, land, name, showing) {
       for (const r of rings) { const f = (world.t - r.from) / 0.9; marks.lineStyle(5 * (1 - f) + 1, number(C.siren), 1 - f * 0.7).strokeCircle(r.x, r.y, CREATURES.siren.reach * f); }
       shots.clear();
       land.bringToTop(shots);
-      for (const [id, gate] of Object.entries(world.gates)) turret(id, gate);
+      for (const [id, gate] of Object.entries(world.gates)) drawGun(id, gate);
       for (const [id, {strength, hit}] of Object.entries(world.gates)) if (strength < 1) {
         const {x, y} = map.nodes[id];
         if (strength > 0 && run.phase === 'wave' && world.t - hit < 0.2) marks.fillStyle(number(C.flash), 0.65 * (0.5 + 0.5 * Math.sin(world.t * TAU * 1.5))).fillCircle(x, y, 26);   // under attack

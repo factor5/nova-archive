@@ -1,4 +1,4 @@
-/* Wildward: what people have built (README sections 7 and 17): the town, the bridges and the tools, painted in code. All of it
+/* Wildward: what people have built (README sections 7 and 17): the town, the bridges, the tools and the turrets, painted in code. All of it
    grows with the town: `age` is 0 for what came with the ship, 1 for steel, 2 for the stronghold. Plain canvas work in the map's units. */
 import {C, PATH_WIDE, TOOL} from '../tuning.js';
 

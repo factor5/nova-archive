@@ -31,9 +31,9 @@ export function panel(el, {kind}) {
 /* For the tests only: test.chapters, a shorter story, with test.offers or none, or test.waves, a single chapter with every tool and no cards; test.people. */
 export default function start(game, {Phaser, fit, canvas, layer, settings, progress, saveProgress, leave, onGameOver, test = {}}) {
   const tune = {...CREATURES, people: test.people ?? CREATURES.people}, plain = !!test.waves;
-  const plan = plain ? null : test.offers ?? (test.chapters ? null : OFFERS), offered = plan ? [...new Set(plan.before.flatMap(o => o ?? []))] : [];
+  const plan = plain ? null : test.offers ?? (test.chapters ? null : OFFERS), ids = plan ? [...new Set(plan.before.flatMap(o => o ?? []))] : [];
   const skipped = settings.startAt > 0;   // the playtest setting Start at wave is not Off: no chapter is offered, lost again or saved
-  const story = makeStory(plain ? [{name: 'Test', waves: test.waves}] : test.chapters || CHAPTERS, skipped ? null : again?.saved ?? progress, tune, offered), {waves} = story;
+  const story = makeStory(plain ? [{name: 'Test', waves: test.waves}] : test.chapters || CHAPTERS, skipped ? null : again?.saved ?? progress, tune, ids), {waves} = story;
   const chapter = skipped ? 0 : Math.min(again?.chapter ?? (story.finished() ? 0 : story.starts.length - 1), story.chapters.length - 1);
   const town = c => plan && makeTown(plan, story.before(c));   // as it was when chapter c started
   const run = startRun(MAP, waves, {...tune, people: story.starts[chapter]}, {
@@ -66,7 +66,7 @@ export default function start(game, {Phaser, fit, canvas, layer, settings, progr
   /* The town and the land change once a wave is over, while its report is on the screen. */
   let shown = null;
   look = () => {
-    const row = Math.min(LOOKS.length, waves.length, run.wave + (['report', 'chapter'].includes(run.phase) ? 2 : 1)) - 1, share = run.town?.share(row) ?? 1;
+    const wave = run.wave + (['report', 'chapter'].includes(run.phase) ? 1 : 0), row = Math.min(LOOKS.length, waves.length, wave + 1) - 1, share = run.town?.share(wave) ?? 1;   // after the last wave the land still shows its harm
     if (shown?.row !== row || shown.share !== share) shown = {...lookAt(row, share), share};   // the same object until something changes
     return shown;
   };

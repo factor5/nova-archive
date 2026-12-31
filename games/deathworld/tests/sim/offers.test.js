@@ -63,6 +63,7 @@ test('harm counts from the wave after the pick, brings Hunters up to the limit, 
   t.killed(3, 9);
   assert.equal(hunters(t, 4), 2);
   assert.deepEqual([t.share(4), makeTown(PLAN, {picks: [null, 'move', 'blast']}).share(3), makeTown(PLAN, null).share(0)], [1, 0, 0]);
+  assert.equal(makeTown(PLAN, {picks: [null, null, null, 'party', 'blast']}).share(5), 0.5, 'only what was picked counts');
 });
 
 test('a turret kills the Hunter that attacks its gate, and nobody at another gate', () => {
@@ -77,6 +78,23 @@ test('a turret kills the Hunter that attacks its gate, and nobody at another gat
     assert.deepEqual([record.hurt.northGate > 0, record.end === 'shot', r.world.kills, r.town.saved(3).kills[3]], [true, shot, +shot, +shot]);
     if (shot) assert.match(deeds(record).did, /was shot/);
   }
+});
+
+test('a turret shoots a Hunter before a herd that pushes against the same gate', () => {
+  const tune = {...TUNE, hunter: {...TUNE.hunter, hits: 0.01, sight: 0, patience: 400}, grazers: {...TUNE.grazers, pushes: 0.0001}};
+  const r = startRun(MAP, [[herd(5, 'west', 0), hunter('north', 0)]], tune, {tools: SIREN, town: makeTown({...PLAN, before: []}, {picks: ['turret']})});
+  r.start();
+  r.step();
+  const [grazers, beast] = r.world.creatures;
+  for (let n = 0; !r.world.kills; n++) {
+    assert.ok(n < 60 * 90);
+    r.step();
+    // the siren has driven the herd to the gate that the Hunter is at
+    if (beast.state === 'attacking' && !beast.legs.length) Object.assign(grazers, {path: beast.path, s: beast.s, x: beast.x, y: beast.y, state: 'fleeing', mood: 'alarmed', startled: 9, upset: 9, legs: []});
+  }
+  const [a, b] = r.world.records;
+  assert.ok(a.hurt.northGate > 0 && b.hurt.northGate > 0, JSON.stringify([a, b]));
+  assert.deepEqual([a.shot, b.shot], [undefined, 1]);
 });
 
 test('a turret is silent once its gate is broken', () => {
