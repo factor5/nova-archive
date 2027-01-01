@@ -107,7 +107,7 @@ What a settler writes, and how the story is told: a page on the start screen, be
 _Avoid_: Log, journal
 
 **Sam Strong**:
-The newcomer, who arrives in the **diary** before wave 7 and grew up with herds. "Sam" after the first page; the diary says "they".
+The newcomer, who arrives in the **diary** before wave 7 and grew up with herds. Sam is short for Samuel, and he is a man (the author, 2027-01-01); the diary calls him "Sam" after the first page.
 _Avoid_: The stranger, the herder
 
 **Hint**:
