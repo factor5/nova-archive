@@ -5,9 +5,10 @@ import {HINTS, people} from './text.js';
 import {DIARY, FIRED, HARMS, OFFER, fate, worn} from './diary.js';
 
 /* el: the card's element; run (sim/run.js); story (sim/story.js); told: whether the diary is shown; look(): the look (lookAt, ../tuning.js)
-   that the map has; town(c): the town (sim/offers.js) as chapter c starts, or null; harms(id): whether an offer does harm; places: {id: the oval of the land that an offer changes}; turned(): whether the map lies on its side; saves(): whether the chapter's end is saved; keeps: whether this run saves at all; toStart(): goes to the start screen. */
+   that the map has; town(c): the town (sim/offers.js) as chapter c starts, or null; harms(id): whether an offer does harm; places: {id: the oval of the land that an offer changes}; turned(): whether the map lies on its side; saves(): whether the chapter's end is saved; keeps: whether this run saves at all; toStart(): goes to the start screen; asks first if something would be lost. */
 export function makeCards(el, run, story, {told, look, turned, town, harms, places, saves, keeps, toStart}) {
   let read = -1, hint = false, closing = false, shown = '', others = [], liked = null;   // liked: the offer that the player has tapped, not yet confirmed; hint: the hint of the wave's page is open; closing: the last chapter's end is shown; read: the last wave whose page was read
+  const left = () => `${people(run.people).replace(/^o/, 'O')} left.`;   // at the start of a line
   const title = c => `chapter ${c + 1}: ${story.chapters[c].name}`;
   function enter(c) { read = -1; liked = null; run.enter(story.first[c], story.starts[c], town(c)); }
 
@@ -28,10 +29,10 @@ export function makeCards(el, run, story, {told, look, turned, town, harms, plac
   function now() {
     if (run.phase === 'chapter') {
       const c = story.of(run.wave), next = story.starts[c + 1];
-      return ending(c, [`${people(run.people)} left. ${next - run.people} more arrive, so the next chapter starts with ${next}.`, ...saves() ? ['Your game is saved.'] : []],
+      return ending(c, [`${left()} ${next - run.people} more arrive, so the next chapter starts with ${next}.`, ...saves() ? ['Your game is saved.'] : []],
         [`Go on to chapter ${c + 2}`, () => enter(c + 1)], [['Stop here', toStart]]);
     }
-    if (closing) return ending(story.of(run.wave), [`${people(run.people)} left.${keeps ? ' The result saves your game.' : ''}`], ['See the result', () => { closing = false; run.next(); }]);
+    if (closing) return ending(story.of(run.wave), [`${left()}${keeps ? ' The result saves your game.' : ''}`], ['See the result', () => { closing = false; run.next(); }]);
     if (!told || run.phase !== 'prepare' || read === run.wave) return null;
     if (run.offer) return {
       title: 'Before the next night', page: [OFFER[run.offer[0]].ask], lines: [], options: run.offer.map(id => ({id, chosen: id === liked, turned: !!places[id] && turned()})),

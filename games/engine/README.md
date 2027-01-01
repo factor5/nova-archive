@@ -67,7 +67,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, frame, re
 - `audio`: the sound and vibration service (below).
 - `settings`: the settings this run started with, `{difficulty, <option id>: value}` (`difficulty` is `normal` for a game without it). They do not change during a run: a change made while paused applies from the next run.
 - `progress`, `saveProgress(progress)`: for a story longer than one run (added for *Wildward*, 2026-12-30, `../deathworld/README.md` 20): what the game last saved, or `null`, and a call that saves a new plain object in its place and returns `true` if that worked. The game checks what it reads. A test run (see Settings) gets `null` and saves nothing. A new `edition` starts without progress.
-- `toStart()`: goes to the start screen, for a button in the game's own HTML.
+- `toStart()`: goes to the start screen, for a button in the game's own HTML; in a game with a menu it asks first if something would be lost.
 - `choice`: what the player picked on the game's own menu, or `null` (see The game's menu).
 - `menu`: optional, the game's own start menu (see The game's menu).
 - `phase(p)`: optional, called on every phase change (`start`, `play`, `paused`, `over`): start or fade the game's continuous sounds.
@@ -166,6 +166,7 @@ Scope every rule with `.game-<slug>`. A game may also add its own painted canvas
 | `.gstage` | The play area |
 | `.glayer` | The game's HTML layer over the canvas (see The HTML layer) |
 | `.gpanel`, `.gintro`, `.gtip`, `.gacts` | Start, How to play, settings, pause and game-over panels |
+| `.gmenu`, `.gwhat` | The buttons of a game with a menu of its own, and the note under a button's name (see The game's menu) |
 | `.gdetail` | The game-over detail line under the score (`onGameOver`'s `detail`) |
 | `.gbest`, `.gbest[data-new]` | The game-over screen's best score, and a new one (not in a test run) |
 | `.gsteps`, `.gstep`, `.gstep[data-on]` | The run's record (see The run's record) |
@@ -193,7 +194,7 @@ menu: {
 }
 ```
 - `start()`: the start screen. `title` (the game's if missing), `text` (paragraphs of the story, `.gintro`) and `note` (a plain line) are optional. Each item is a button, the first one the large one. One with a `choice` starts a run: the engine calls the game's `start()` again with that `choice`, which only the game reads. One with a `screen`, of the same form, opens it, with **Back**. Below the items the engine puts How to play, Settings and **Leave the game**.
-- `now()`: the run as it is. `where` is a line on the pause screen; `again` is the button there and on the game-over screen that plays it again, in place of Restart and Play again, or `null` when a finished run has nothing to play again; `loses` says what would be lost by leaving now, or is empty. Then the engine asks before it goes to the start screen.
+- `now()`: the run as it is. `where` is a line on the pause screen; `again` is the button there and on the game-over screen that plays it again, in place of Restart and Play again, or `null` once a finished run has nothing to play again (only on the game-over screen); `loses` says what would be lost by leaving now, or is empty. Then the engine asks before it goes to the start screen.
 - **One step back:** the arrow in the top bar and the device's back button go from a wave to the pause, from the pause (or the game-over screen) to the start screen, and from there out of the game. Settings, How to play and a screen of the menu close first. On the question, back goes on to the start screen, so pressing it again and again always leads out.
 - **The device's back button** works through the page's history: the host adds an entry for each step, always right after a tap, because Chrome's back button skips entries that a page adds without one.
 

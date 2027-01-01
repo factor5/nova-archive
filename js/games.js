@@ -101,24 +101,25 @@ let cur=null,fromApp=false;
    going back from one of them takes one step in the game. Entries that are left over do no harm: leaving the game skips them all.
    The entry knows its own number (history.state.step), so it survives a reload. */
 const stepNow=()=>history.state&&history.state.step||0;
-let leaving=false;
+let leaving='';   // the book of the game that is being left, until its history entries are gone
 function deeper(steps){for(let n=stepNow()+1;n<=steps;n++)history.pushState({...history.state,step:n},'')}
 window.addEventListener('popstate',()=>{
+  const n=stepNow();
+  if(leaving){if(!n&&location.hash===playHref(leaving))location.replace(bookHref(leaving));return}
   if(!cur||location.hash!==playHref(cur.id))return;   // another page: the router closes the game
-  const n=stepNow(),was=cur.step;cur.step=n;
-  if(leaving){if(!n)location.replace(bookHref(cur.id))}
-  else if(n<was&&cur.h)cur.h.stepBack();
+  const was=cur.step;cur.step=n;
+  if(n<was&&cur.h)cur.h.stepBack();
 });
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-play]'))fromApp=true},true);
 export function syncGame(id){
   const g=id?gameFor(id):null;
-  if(!g){if(cur)closeNow();return}
+  if(!g){leaving='';if(cur)closeNow();return}
   if(cur&&cur.id===id)return;
   if(cur)closeNow();
   openNow(g,id);
 }
 async function openNow(g,id){
-  const me={g,id,h:null,step:stepNow()};leaving=false;cur=me;
+  const me={g,id,h:null,step:stepNow()};leaving='';cur=me;
   if(fromApp){fromApp=false;history.replaceState({fromApp:true},'')}
   try{
     const shell=await import('../games/engine/shell.js');
@@ -141,7 +142,7 @@ function closeNow(){
 function back(id){
   if(leaving)return;
   const n=stepNow();
-  if(history.state&&history.state.fromApp){leaving=true;history.go(-n-1)}
-  else if(n){leaving=true;history.go(-n)}   // first to the play address's own entry, which the book page then replaces
+  if(history.state&&history.state.fromApp){leaving=id;history.go(-n-1)}
+  else if(n){leaving=id;history.go(-n)}   // first to the play address's own entry, which the book page then replaces
   else location.replace(bookHref(id));
 }
