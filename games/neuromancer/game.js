@@ -103,13 +103,14 @@ export default function start(game, {Phaser, seed, settings, canvas, layer, fram
 
   /* What goes on now, for the sounds that last or grow (sounds.js). */
   function goingOn() {
-    const T = S.tuningOf(s), left = S.seconds(s.clock), solving = s.mode === 'play' && !s.end, shard = s.mode === 'live' ? s.live.find(i => s.grid.cells[i].shard) : undefined, core = s.mode === 'live' ? motion.toCore : null;
+    const T = S.tuningOf(s), left = S.seconds(s.clock), solving = s.mode === 'play' && !s.end, core = s.mode === 'live' ? motion.toCore : null;
+    const shard = s.mode === 'live' ? s.live.find(i => s.grid.cells[i].shard) : undefined;   // on the finished line
     return {
       playing, moving: playing && !!pictures(),   // moving: the game's time runs; it also waits for pictures
       landings: motion.landings, joined: motion.joined, fewest: motion.takeFewest(), whole: s.grid.path.length,
       held: !!s.held, toArmed: solving && s.arming > 0 ? S.seconds(s.arming) : null,
       toCrack: core === null ? null : Math.max(0, core + T.liveSeconds - S.seconds(s.modeTicks)),
-      toShard: shard === undefined ? null : motion.toLit(shard),   // the shard on a finished line
+      toShard: shard === undefined ? null : motion.toLit(shard),
       low: solving && left <= T.beatFrom ? {left, from: T.beatFrom} : null,
     };
   }

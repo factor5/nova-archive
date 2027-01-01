@@ -23,7 +23,7 @@ export function sounds(audio, {theme, still, arming}) {
   let run = null;                          // the light's run: its step, its speed, its whole length (s), and whether it has the shard's sound
   let growling = false;                    // whether black ICE was arming
   let nextBeat = null;                     // the clock's seconds left at the next heartbeat
-  let later = [];                          // what waits for a big moment to pass: {at, inPlay, fn}
+  let later = [];                          // what waits for a big moment to pass: {name, left: seconds, inPlay: only while the game moves, fn}
   let buzzing = {rank: 0, until: 0};
   let ended = null;                        // what ended the run
 
@@ -35,8 +35,9 @@ export function sounds(audio, {theme, still, arming}) {
     audio.vibrate(as, list);
   }
   const both = name => { play(name); buzz(name); };
-  const wait = (seconds, inPlay, fn, what) => later.push({at: now() + seconds, inPlay, fn, what});
-  const bestDue = () => later.some(l => l.what === 'best');   // passing the best score sounds first, then a new icebreaker
+  let last = now();                        // when the last frame was
+  const wait = (name, left, inPlay, fn) => later.push({name, left, inPlay, fn});
+  const bestDue = () => later.some(l => l.name === 'best');   // whether this crack passed the best score: game.js tells the engine before it hands on the events
 
   /* A sound that lasts as long as `on`. begin() starts it from where the game is by now, so it also comes back right after a pause, a wait
      for pictures or a time without sound. */
@@ -52,7 +53,7 @@ export function sounds(audio, {theme, still, arming}) {
     frosting() { play('frost'); },   // a quiet warning
     shaken() { play('shake'); },
     crept() { both('creep'); },
-    cracked({gained}) { both('crack'); if (gained) wait(SOUND.gainAfter + (bestDue() ? SOUND.bestAfter : 0), true, () => play('gain')); },
+    cracked({gained}) { both('crack'); if (gained) wait('gain', SOUND.gainAfter + (bestDue() ? SOUND.bestAfter : 0), true, () => play('gain')); },   // a best score first
     gridStarted() { joined = null; play('grid'); },
     ended(e) {
       ended = e.by; later = [];
@@ -61,7 +62,10 @@ export function sounds(audio, {theme, still, arming}) {
   };
 
   return {
-    events(list) { for (const e of list) FOR[e.type]?.(e); },
+    events(list) {
+      const broke = list.some(e => e.type === 'broke');
+      for (const e of list) if (!(broke && e.type === 'shaken')) FOR[e.type]?.(e);   // the frost goes with its lock, in the lock's sound
+    },
 
     frame({playing, moving, landings: landed, joined: line, fewest, whole, held, toArmed, toCrack, toShard, low}) {
       if (!audio.sound) { player.hush(); for (const name in lasting) lasting[name] = null; }
@@ -83,7 +87,7 @@ export function sounds(audio, {theme, still, arming}) {
       if (run && !run.shard && toShard !== null) {   // caught as the light takes it, or as soon as it has been pulled in, and before the crack
         const caught = Math.max(0, Math.min(Math.max(toShard, PULL), toCrack - SOUND.shardBefore));
         run.shard = true;
-        wait(Math.max(0, caught - PULL), true, () => play('shard', {from: Math.max(0, PULL - caught)}));
+        wait('shard', Math.max(0, caught - PULL), true, () => play('shard', {from: Math.max(0, PULL - caught)}));
       }
       sustain('run', moving && !!run, () => play('run', {n: run.n, rate: run.rate, from: (run.whole - toCrack) * run.rate}));
       if (toArmed !== null && !growling) { const p = voice.buzz.arm, k = arming * 1000 / p.reduce((a, b) => a + b, 0); buzz('arm', p.map(ms => ms * k)); }
@@ -98,7 +102,10 @@ export function sounds(audio, {theme, still, arming}) {
         play('beat', {n: Math.round(u * (stepsOf('beat') - 1))}); buzz('beat', voice.buzz.beat(u));
       }
 
-      const due = later.filter(l => now() >= l.at && (playing || !l.inPlay));
+      const passed = now() - last;
+      last += passed;
+      for (const l of later) if (moving || !l.inPlay) l.left -= passed;
+      const due = later.filter(l => l.left <= 0 && (moving || !l.inPlay));
       later = later.filter(l => !due.includes(l));
       for (const l of due) l.fn();
     },
@@ -109,8 +116,8 @@ export function sounds(audio, {theme, still, arming}) {
       start() { both('start'); },
       pause() { play('pause')?.stop(.05, SOUND.pauseCut); },
       resume() { play('resume'); },
-      best() { wait(SOUND.bestAfter, true, () => both('best'), 'best'); },   // it comes with the crack, which has to sound first
-      newBest() { wait(SOUND.newBestAfter[ended], false, () => { play('newbest'); buzz('best', voice.buzz.best, 'newbest'); }); },
+      best() { wait('best', SOUND.bestAfter, true, () => both('best')); },   // it comes with the crack, which has to sound first
+      newBest() { wait('newbest', SOUND.newBestAfter[ended], false, () => { play('newbest'); buzz('best', voice.buzz.best, 'newbest'); }); },
     },
     destroy() { later = []; player.destroy(); },
   };
