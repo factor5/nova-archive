@@ -62,6 +62,7 @@ test('only a board with the rule has them, from its first grid on, and the grids
   for (const difficulty of LEVELS) {
     const from = S.tuningOf(run(difficulty)).specialFrom;
     for (let g = 1; g <= from; g++) assert.equal(toGrid(run(difficulty), g).grid.cells.some(c => c.out), g >= from, `${difficulty}, grid ${g}`);
+    assert.ok(!toGrid(S.newRun(SEEDS[0], {difficulty, board: 'network'}), from).grid.cells.some(c => c.out), `${difficulty}, Network`);
   }
   const s = toGrid(run(), S.tuning.specialFrom);
   assert.equal(play(s, ...solution(s)).state.mode, 'live');

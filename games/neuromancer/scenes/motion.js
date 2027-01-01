@@ -10,7 +10,7 @@ import {LOOK} from '../tuning.js';
 import {clamp, hash} from './kit.js';
 
 /* Every tile is one of three pictures, turned: a straight (north and south), a bend (north and east), a T (north, east and south). */
-const CANON = {I: 5, L: 3, T: 7};
+export const CANON = {I: 5, L: 3, T: 7};
 const kindOf = m => Object.keys(CANON).find(k => [0, 1, 2, 3].some(q => rotN(CANON[k], q) === m)) || null;
 const BACK = {1: 4, 2: 8, 4: 1, 8: 2};   // a side, and the side of the next tile it meets
 const LONG_AGO = -99;

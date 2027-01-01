@@ -1,14 +1,15 @@
 /* Pictures of an Icebreaker theme in the states that matter, joined in one image (scenes/THEMES.md 5). From the repo's folder:
      node games/neuromancer/tests/theme-viewer/shots.mjs <theme> <out.png> [state ...] [--scale=2] [--size=390x730]
-   Without states: all of page.html's. scale: 1 is enough for an overview, 2 is what a phone shows. It prints how long the pictures took
+   Without states: all of page.html's that the board's rules have. scale: 1 is enough for an overview, 2 is what a phone shows. It prints how long the pictures took
    to make and ends with 1 if a page has an error, or if anything moves with reduced motion. */
 import {readFileSync, writeFileSync} from 'node:fs';
+import {SPECIALS} from '../../sim/index.js';
 import {forEach, withBrowser, withViewer} from './viewer.mjs';
 
 const args = process.argv.slice(2), option = (name, usual) => args.find(a => a.startsWith(`--${name}=`))?.split('=')[1] ?? usual;
 const [theme, out, ...asked] = args.filter(a => !a.startsWith('--')), scale = Number(option('scale', 1)), [width, height] = option('size', '374x730').split('x').map(Number);
 if (!theme || !out) { console.error('usage: shots.mjs <theme> <out.png> [state ...] [--scale=2] [--size=390x730]'); process.exit(2); }
-const page = readFileSync(new URL('page.html', import.meta.url), 'utf8'), all = [...page.matchAll(/^  (\w+): \{grid:/gm)].map(m => m[1]);
+const page = readFileSync(new URL('page.html', import.meta.url), 'utf8'), all = [...page.matchAll(/^  (\w+): \{grid: \d+(?:, rule: '(\w+)')?/gm)].filter(([, , rule]) => !rule || rule === SPECIALS[theme]).map(m => m[1]);
 const states = asked.length ? asked : all, ACROSS = 6;
 
 let failed = false;
