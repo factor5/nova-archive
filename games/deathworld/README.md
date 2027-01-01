@@ -565,4 +565,4 @@ From the author's note on the messages at the start (playtest log, #331), a sket
 - On a device that cannot save, the question says that the game will be lost.
 - When all chapters have been played, there is no Continue, and after a won game the main button is **Start screen**.
 - A run with **Start at wave** has only **Start** and **Restart**, as if nothing were saved, and never asks.
-- The engine draws the menu and takes the steps back (`../engine/README.md`, The game's menu); `scenes/menu.js` says what is offered.
+- The engine draws the menu and takes the steps back (`../engine/README.md`, The game's menu and One step back); `scenes/menu.js` says what is offered.

@@ -65,6 +65,7 @@ Feature: Book games: the shared game shell
     Then the game asks before it goes to the start screen, "Your run will end, and its score will not count."
     When I tap the game button "No, stay here"
     Then the game is paused
+    And the game button "Start screen" has focus
     When I tap the game button "Start screen"
     And I tap the game button "Go to the start screen"
     Then the game shows its start screen with "Start" and "Leave the game"
