@@ -39,6 +39,9 @@ html.game-open{overflow:hidden}
 .gsteps{display:flex;justify-content:center;gap:8px;margin:12px 0}   /* the run's record at game over: a mark per step, filled when done */
 .gstep{flex:0 1 auto;box-sizing:border-box;width:10px;height:10px;border:2px solid currentColor;border-radius:50%}.gstep[data-on]{background:currentColor}
 .gacts{display:flex;flex-direction:column;gap:10px;margin-top:14px;align-items:stretch}
+/* a game with a menu of its own (README.md, The game's menu): How to play and Settings share a line, every other button has its own */
+.gmenu{display:grid;grid-template-columns:1fr 1fr}.gmenu>*{grid-column:1/-1}.gmenu>[data-g=howto],.gmenu>[data-g=howto]+[data-g=settings]{grid-column:auto}
+.gwhat{display:block;font-weight:400;font-size:14px;opacity:.85}
 /* settings panel (../README.md 4.8): the shared pane (Sound, Vibration, Difficulty), then the game pane (the game's own settings),
    one row per line, each label beside its choices (the chosen one filled, aria-pressed). The panes are stacked with a line between
    and Done is at the bottom, on a phone on its side too: every panel looks the same as upright and scrolls if it is too tall (4.6).

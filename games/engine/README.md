@@ -15,11 +15,13 @@ The renderer is loaded when a game opens, never with the app.
 ## Host API
 ```js
 import {open} from 'games/engine/shell.js';
-const h = await open(manifest, {best, saveBest, back, prefs, savePrefs, settings, saveSettings, progress, saveProgress, playtest});
+const h = await open(manifest, {best, saveBest, back, deeper, prefs, savePrefs, settings, saveSettings, progress, saveProgress, playtest});
 h.close();
+h.stepBack();
 ```
 - `manifest`: the game's `game.json` (from the catalog).
 - `best(difficulty)`: the best score so far for that difficulty (`easy`, `normal` or `hard`; always `normal` for a game without difficulty). `saveBest(n, difficulty)`: store a new score, return `true` if it is a new best. `back()`: the player asked to leave.
+- `deeper(steps)`: optional, only for a game with a menu of its own (see The game's menu): called after a tap with the number of steps back there are to its start screen. The host makes the device's back button take them, with `h.stepBack()` for each.
 - `prefs`: the player's sound and vibration for all games, `{sound, vibrate}` (both `true` if missing). `savePrefs(prefs)`: called when the player changes one; the host stores it.
 - `settings`: this game's saved settings, `{difficulty, <option id>: value}` (may be empty). The engine keeps only values the game still offers and fills in defaults. `saveSettings(settings)`: called when the player changes one; the host stores it for this game.
 - `progress()`: what this game has saved with `saveProgress(progress)`, or `null`: a plain object that only the game reads. `saveProgress` returns `true` if it was stored.
@@ -41,7 +43,7 @@ A game lives in `games/<slug>/` (the slug is the folder name).
 | `scoreLabel` | no | Label for the score ("Score" if missing) |
 | `background` | no | Canvas background colour |
 | `frame` | no | `true` to load `frame.css` |
-| `intro` | no | One line at the top of the start screen (Wildward's is a page of its story, which it splits into paragraphs itself) |
+| `intro` | no | One line at the top of the start screen; a game with a menu of its own has its text there instead (see The game's menu) |
 | `help` | no | How-to-play lines on the start screen, and first in the How to play panel if the game has one |
 | `helpMore` | no | More how-to-play lines, shown only in the How to play panel (see How to play); without it the game has no such panel |
 | `tips` | no | `{reason: line}`: shown on the game-over screen for that reason |
@@ -50,8 +52,8 @@ A game lives in `games/<slug>/` (the slug is the folder name).
 
 ### `game.js`
 ```js
-export default function start(game, {Phaser, fit, seed, canvas, layer, frame, reducedMotion, audio, settings, best, progress, saveProgress, leave, onScore, onGameOver, test}) {
-  return {update(dt) {}, draw() {}, destroy() {}, phase(p) {}, state() {}, sharedSounds: {}};   // only destroy() is required
+export default function start(game, {Phaser, fit, seed, canvas, layer, frame, reducedMotion, audio, settings, best, progress, saveProgress, toStart, choice, onScore, onGameOver, test}) {
+  return {update(dt) {}, draw() {}, destroy() {}, phase(p) {}, state() {}, sharedSounds: {}, menu: {}};   // only destroy() is required
 }
 ```
 - `game`, `Phaser`, `fit`: what the renderer gives the game: the engine's `Phaser.Game`, the library and the 360-unit rule for a camera (see Phaser).
@@ -65,7 +67,9 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, frame, re
 - `audio`: the sound and vibration service (below).
 - `settings`: the settings this run started with, `{difficulty, <option id>: value}` (`difficulty` is `normal` for a game without it). They do not change during a run: a change made while paused applies from the next run.
 - `progress`, `saveProgress(progress)`: for a story longer than one run (added for *Wildward*, 2026-12-30, `../deathworld/README.md` 20): what the game last saved, or `null`, and a call that saves a new plain object in its place and returns `true` if that worked. The game checks what it reads. A test run (see Settings) gets `null` and saves nothing. A new `edition` starts without progress.
-- `leave()`: closes the game, the same as **Back**, for a button in the game's own HTML.
+- `toStart()`: goes to the start screen, for a button in the game's own HTML.
+- `choice`: what the player picked on the game's own menu, or `null` (see The game's menu).
+- `menu`: optional, the game's own start menu (see The game's menu).
 - `phase(p)`: optional, called on every phase change (`start`, `play`, `paused`, `over`): start or fade the game's continuous sounds.
 - `destroy()`: remove anything you added, such as pointer listeners on `canvas`, and stop your sound layers.
 - `state()`: optional, for tests only.
@@ -176,9 +180,22 @@ Decided 2026-12-25 in Spice Run's menus Q&A (`../dune/README.md` 10.12). `onGame
 ## The panels' look
 Added 2026-12-25 with Spice Run's parchment panels (the build's choice, for the author to confirm: the Q&A decided the look and hooks for the record and the best score). The engine draws every panel, and `frame.css` styles it; a game that also paints one (Spice Run's parchment) exports `panel(el, {kind, first, reason, isNew, reducedMotion})` from `game.js`. The engine calls it each time it has drawn a panel, visible and at its size:
 - `el`: the panel (`.gpanel`). The game may add its own canvases to it, to its buttons, and beside it in `.gstage` (`aria-hidden`, `pointer-events: none`), and classes and data attributes of its own. It never changes the words, the buttons or where they sit. One exception (2027-01-01, for Icebreaker, `../neuromancer/README.md` 12.7): in How to play it may put a name and a picture beside each line, the lines keeping their words and their order.
-- `kind`: `start`, `paused`, `settings`, `howto` or `over`; `first`: `false` when the player comes back to a screen from Settings or How to play; for `over` also `reason` (as given to `onGameOver`) and `isNew` (a new best score).
+- `kind`: `start`, `paused`, `settings`, `howto`, `menu` (a screen that the start menu opened, or the question before a run is left) or `over`; `first`: `false` when the player comes back to a screen from Settings or How to play; for `over` also `reason` (as given to `onGameOver`) and `isNew` (a new best score).
 - It may return a cleanup, called before the next panel is dressed, when play starts and when the game closes: remove what was added beside the panel and the classes set on it (its content the engine replaces itself).
 - If it throws, the panel stays as `frame.css` styles it, with a console warning.
+
+## The game's menu
+Added 2027-01-01 for *Wildward* (`../deathworld/README.md` 28), whose player chooses between going on, a new game and a chapter. A game that returns `menu` from `start()` has the choices on its start screen, and can always be left one step at a time. The other games keep the start screen with one **Start**, and a **Back** that closes the game from everywhere; the same navigation for all of them is planned.
+```js
+menu: {
+  start: () => ({title, text: [], note, items: [{label, note, choice}, {label, note, screen: {…}}]}),
+  now: () => ({where, again: {label, choice}, loses}),
+}
+```
+- `start()`: the start screen. `title` (the game's if missing), `text` (paragraphs of the story, `.gintro`) and `note` (a plain line) are optional. Each item is a button, the first one the large one. One with a `choice` starts a run: the engine calls the game's `start()` again with that `choice`, which only the game reads. One with a `screen`, of the same form, opens it, with **Back**. Below the items the engine puts How to play, Settings and **Leave the game**.
+- `now()`: the run as it is. `where` is a line on the pause screen; `again` is the button there and on the game-over screen that plays it again, in place of Restart and Play again, or `null` when a finished run has nothing to play again; `loses` says what would be lost by leaving now, or is empty. Then the engine asks before it goes to the start screen.
+- **One step back:** the arrow in the top bar and the device's back button go from a wave to the pause, from the pause (or the game-over screen) to the start screen, and from there out of the game. Settings, How to play and a screen of the menu close first. On the question, back goes on to the start screen, so pressing it again and again always leads out.
+- **The device's back button** works through the page's history: the host adds an entry for each step, always right after a tap, because Chrome's back button skips entries that a page adds without one.
 
 ## How to play
 Decided 2026-12-25 in Spice Run's menus Q&A (`../dune/README.md` 10.12). A game with `helpMore` in its `game.json` gets a **How to play** button on the start and pause screens, so the start screen can stay short. It opens a panel (`#gameRoot[data-panel=howto]`; the phase stays as it was) with every note, `help` first, then `helpMore`; the panel scrolls if it is too tall. **Done** or Escape goes back to the screen that opened it, scrolled as it was, with focus on its How to play button. A game without `helpMore` has no button.

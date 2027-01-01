@@ -186,7 +186,7 @@ Given(/^the game shows its start screen with "Start" and "Back"$/, async ({ env 
 
 Given(/^I tap the game button "([^"]+)"$/, async ({ env }, b) => {
   const sel = { 'Pause': `${GAME} [data-g=pause]`, 'Sound': `${GAME} [data-g=sound]`, '← Back': `${GAME} .gbar [data-g=back]` }[b];
-  await env.page.click(sel ?? `#gPanel button:text-is("${b}")`);
+  await env.page.click(sel ?? `#gPanel button:text-is("${b}"), #gPanel button:has(b:text-is("${b}"))`);   // a menu's item has its name in <b>, before a note
   if (env.clock) await tick(env, STEP); // let the game see the tap
 });
 
