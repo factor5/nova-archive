@@ -56,7 +56,7 @@ The maths is the same, so shapes and materials (`(x, y, o) => …`) can be copie
 | the order of the calls | the layers' depths |
 | `ctx.filter`, clips, gradients drawn each frame | no such thing: bake a picture and stretch, tint or fade it |
 | `still(g, v)`, `live`, `ground`, `hud` | `rest(v)`, `live(v, dt)`, `ground(v)`, `hud(v)` |
-| `landed`, `joined`, `cracked`, `burned`, `crept`, `broke` | `moment(e, v)`; `burned` is `struck` |
+| `landed`, `joined`, `cracked`, `burned`, `crept`, `broke` | `moment(e, v)`; `burned` is `struck`; `crept` comes when frost locks a tile and when it is shaken off |
 | `v.s.grid.cells`, `v.s.clock`, `v.s.breakers`, `v.lit` | `v.cells`, `v.clock`, `v.breakers.held`, `v.light` |
 | `v.sinceLost` | `v.sinceStrike`, `null` until black ICE strikes |
 | `v.depth` for the background's colour | two pictures, this grid's step and the one before, mixed by `v.deepening` |
@@ -81,7 +81,7 @@ node games/neuromancer/tests/theme-viewer/shots.mjs attic /tmp/attic.png        
 node games/neuromancer/tests/theme-viewer/shots.mjs attic /tmp/attic.png round strike --scale=2   # some, as sharp as on a phone
 node games/neuromancer/tests/theme-viewer/shots.mjs attic /tmp/attic.png deep --size=800x300      # a phone on its side
 ```
-Run it from the repo's folder (it needs `npm ci` once). The states are in `../tests/theme-viewer/page.html`: the first grid, black ICE at rest and arming, grid 13, part of a line, a line filling, a line lit up to the core, the core cracking, tiles going up and round, a hold, a lock breaking, the strike and after it, the low clock, and two with reduced motion. It ends with an error if a page has one, or if anything moves with reduced motion, and prints how long the pictures took to make.
+Run it from the repo's folder (it needs `npm ci` once). The states are in `../tests/theme-viewer/page.html`: the first grid, black ICE at rest and arming, grid 13, part of a line, a line filling, a line lit up to the core, the core cracking, tiles going up and round, a hold, a lock breaking, frost half grown and about to lock, the strike and after it, the low clock, and two with reduced motion. It ends with an error if a page has one, or if anything moves with reduced motion, and prints how long the pictures took to make.
 
 Then the app itself: the start screen, play, pause, Settings and the grid card, at 390 px. Set the theme with `localStorage['nova-games-settings'] = '{"neuromancer":{"theme":"attic"}}'` and the beta switch with `localStorage['nova-games-beta'] = '1'`.
 

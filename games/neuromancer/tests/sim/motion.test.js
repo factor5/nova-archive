@@ -106,3 +106,19 @@ for (const still of [false, true]) test(`a tile joins the line as it lands, and 
   for (let left = t.m.toCore; !t.m.arrived; left = t.m.toCore) { t.frames(1); assert.ok(t.m.toCore < left, `${t.m.toCore} after ${left}`); }
   assert.equal(t.m.toCore, 0);
 });
+
+test('frost is drawn as far as the rules have it, from the locked tile, and goes when it is shaken off', () => {
+  for (const still of [false, true]) {
+    const t = table(change(gridWith('frost'), c => { c.grid.cells.forEach(x => { x.black = false; x.m ||= 5; }); }), still);
+    const grow = share => { for (let i = 0; !(t.s.frost && t.s.frost.ticks >= share * t.s.frost.of); i++) { assert.ok(i < 1e4, 'no frost'); t.act({type: 'tick'}); t.frames(1); } };
+    grow(.5);
+    const {cell, from, ticks, of} = t.s.frost, tile = t.m.tiles[cell];
+    assert.deepEqual([tile.frost, tile.frostFrom], [ticks / of, from]);
+    t.act({type: 'turn', cell});
+    for (let i = 0; tile.frost; i++) { assert.ok(i < 1e4, 'it never goes'); t.frames(1); }
+    grow(1 - 1 / of);
+    const next = t.s.frost.cell;
+    t.act({type: 'tick'}); t.frames(1);
+    assert.equal(t.m.tiles[next].frost, 1);
+  }
+});

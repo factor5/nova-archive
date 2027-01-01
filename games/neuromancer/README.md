@@ -89,7 +89,7 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Cores" via `scor
 1. **Bigger grids** (4.3).
 2. **Locked ICE:** a tile that cannot be turned (drawn with a frost outline).
 3. **Black ICE:** a deadly cell. It pulses before it goes live, so the rule reads without explanation.
-4. **Frost** (12.6; creeping ICE until 2027-01-01): it grows from a locked tile onto one beside it for a few seconds, then locks it. Turning that tile shakes it off; breaking the lock it comes from stops it. It can take any tile but black ICE, also one of the route, so it rewards speed and attention: you can always answer it.
+4. **Frost** (12.6; creeping ICE until 2027-01-01): it grows from a locked tile onto one beside it for a few seconds, then locks it. Turning that tile shakes it off; breaking the lock it comes from stops it. It can take any tile but black ICE, also one of the route, so it rewards speed and attention.
 
 **Icebreakers:** a few charges per run (4.2), shown in the canvas; more come from shards and from time over the clock's limit (12.2). Each type is easy to cut if it plays badly.
 
@@ -878,14 +878,17 @@ A shard is a thing out of the board's own world, in its materials and its light,
 ### 12.6 Step 2 as built: frost (2027-01-01)
 Frost takes the place of creeping ICE, which locked only tiles nobody needed.
 - **It rests, then grows on one tile** beside a locked one, picked at random; after a few seconds that tile is locked, and frost can go on from there. Each board shows it as its own locked ICE growing over the tile from the side it comes from, with a light at the edge that beats faster as the time runs out.
-- **Turning the tile shakes it off.** That turns the tile out of place if it was right, so sometimes it is better to let it lock: a tile that stands right still carries the line.
-- **Breaking the lock it comes from stops it.** With no locked tile on the grid there is no frost.
+- **Turning the tile shakes it off.** That turns the tile out of place if it was right, so sometimes it is better to let it lock: a tile that stands right still carries the line. And a turn can point a live tile at black ICE, so look before you shake.
+- **Breaking the lock it comes from stops it,** and so does finishing the line. With no locked tile on the grid there is no frost.
 - **After grid 13** it grows faster, down to a limit (section 6).
 - **Best scores start again:** `"edition": 2` in `game.json`. The old ones stay on the device but are not shown.
 
 **The build's own choices, for the author to confirm on the phone**
 - **It starts on the grids where creeping ICE did:** 10, 8 and 6 on Easy, Normal and Hard; its times are first guesses.
 - **One tile at a time,** and after it is shaken off or has locked a tile it rests before the next.
-- **The shard and its branch are not safe from it.**
+- **The shard and its branch are not safe from it,** and it can lock a tile beside the shard that leads to black ICE.
+- **It can grow on a live tile beside black ICE,** where the turn that shakes it off may burn you. In a count of 378 solved 6×6 grids one turn was deadly on about 3% of the live tiles.
 - **Easy and Hard have their own limit** for how fast it gets.
-- **Its sound** is the lock's own, quieter and higher as it starts; only the lock itself vibrates.
+- **Its sound** is the lock's own, quieter and higher as it starts; only the lock itself vibrates. Shaking it off has no sound of its own yet, only the tile's turn.
+- **The short closing of a lock** (idea 91) is gone, since frost now shows it slowly; the Foundry keeps the snap of its brackets.
+- **With reduced motion** it still grows, as it is part of the rules, but its light is steady and there are no sparks.
