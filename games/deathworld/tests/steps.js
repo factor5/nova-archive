@@ -107,6 +107,11 @@ Given(/^the tool "([^"]+)" says "([^"]+)"$/, async ({ env }, name, text) => { aw
 Given(/^"([^"]+)" stands on the junction "([^"]+)"$/, async ({ env }, name, node) => {
   expect((await state(env)).tools.find(t => t.id === toolId(name)).at).toBe(node);
 });
+/** A little towards the dead end, where the places overlap. */
+Given(/^I tap the map at the junction "([^"]+)"$/, async ({ env }, node) => {
+  const { x, y } = await middle(spot(env, node));
+  await env.page.mouse.click(x - 6, y - 6);
+});
 /** Press on `from`, move to the page point `to` in a few steps, let go. */
 async function dragTo(env, from, to) {
   const b = await from.boundingBox(), { mouse } = env.page;
