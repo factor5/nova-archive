@@ -678,6 +678,9 @@ Step 8 of the plan. The author read [the plan with three looks](https://claude.a
 - **At the gate** it digs for about 14 seconds and is as hard on the gate as a Hunter: one that is left alone can break a whole gate. If the gate is already broken, it digs on without stopping.
 - **A blast** drives it back for about 4 seconds. Once it has finished at the gate, the siren no longer changes it, because it is on its way out.
 - **The shaking ground** reaches herds only a short way from the mound; the amber rings show how far. A herd that has just run from it needs a little more distance to calm down.
+- **It stops a little in front of the gate,** so that the ring with the gate's strength doesn't cover its head.
+- **Herds that hear a siren** still keep away from the ground that shakes beside them.
+- **The Guardian** still minds a light while only Burrowers are left in the wave.
 - **The turret** doesn't aim sooner because a Burrower is at its gate, and the electric gate keeps its charge.
 - **The words:** the line under the map says when one starts, digs at the gate, turns back and gives up. The report says what each did.
 - **Balance, from test runs** of wave 9 with harmless picks and 22 pairs of places for the two lights, which are switched off only when the Guardian growls. Of 20 people the town loses all with the lights alone, with and without the Burrowers. With one siren that chases every attack it loses 5 without them and 7 with them; with two sirens 5 and 7. A player who sounds two sirens at Hunters only and lets the Burrowers dig loses 13. With only harmful picks it loses 9 with the lights alone, nobody with a siren, and 13 if the siren leaves the Burrowers alone.

@@ -14,7 +14,7 @@ const inside = (p, o) => ((p.x - o.x) / o.rx) ** 2 + ((p.y - o.y) / o.ry) ** 2 <
 
 /* The world of one run; it goes on from wave to wave. `send(group)` lets a group in; `lights` holds the lights that stand on the
    map, [{node, on}], a new object for each new place; `blast(node)` sounds the siren there; `trap`, {node, held: the species it holds or null}, is the trap that stands on the map (README section 30); `close(place)` closes the barricade there, `closed()` tells whether it is; `rest()` is the time between waves, `renew()` that between chapters, `guard(on)` lets the Guardian in or out (`guardian`, guardian.js, or null), `reshape(map)` changes the land and `mend()` makes the gates whole.
-   Every creature has a record of what it did: {id, species, count, from, caught, hurt: {gate: damage}, broke: [gates], took, end, shot: heads killed by a turret, shocked: how often by an electric gate, beaten: by the Guardian, drove: it has driven the Guardian aside}.
+   Every creature has a record of what it did: {id, species, count, from, caught, hurt: {gate: damage}, broke: [gates], took, end, shot: heads killed by a turret, shocked: how often by an electric gate, beaten: by the Guardian, drove: it has driven the Guardian aside, driven: how often a siren turned a Burrower back}.
    group: [{species: 'grazers' | 'hunter' | 'burrower', from: a way in, at: seconds, count: heads in a herd}]. Burrowers are in `burrowers` (burrowers.js), all others in `creatures`.
    A creature's state is one of: travelling, drawn, eating, fleeing, attacking, leaving, waiting, sniffing (a Hunter at that trap); its goal's kind: meadow, light, exit,
    prey, trail (where prey was last seen), cry (the trap with a Grazer in it), gate, away. With no way to where it wants to go, it is waiting.
@@ -168,7 +168,8 @@ export function creatures(map, group, tune) {
     c.startled = c.upset = c.species === 'grazers' ? tune.siren.panics : tune.siren.backsOff;
     c.heard = from;
     c.shocked = why === 'shock';
-    c.fear = [from, ...hunters().filter(h => c.seen.includes(h.id)).map(({x, y, path, s}) => ({x, y, path, s}))];   // the Hunters a herd sees still count
+    const felt = c.species === 'grazers' ? burrowers.felt(c, new Set()) : [];
+    c.fear = [from, ...[...hunters().filter(h => c.seen.includes(h.id)), ...felt].map(({x, y, path, s}) => ({x, y, path, s}))];   // the Hunters a herd sees and the Burrowers it feels still count
     c.mood = 'alarmed';
     c.prey = c.trail = null;
     c.busy = 0;
