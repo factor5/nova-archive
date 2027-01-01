@@ -103,7 +103,7 @@ A creature reacts only to what it can see, hear or smell, never to who caused it
 - **A catch** takes one Grazer out of the herd. The Hunter eats it on the spot and leaves by the nearest way out.
 - **At a gate** a Hunter attacks until its patience ends, then leaves, or until the gate breaks (section 2).
 - The author watched these on 2026-12-29 and asked for no changes (section 14).
-- **The Guardian** is built since 2027-01-01 (section 31).
+- **The Guardian** is built since 2027-01-01 (section 31), and so are **the Burrowers** (section 32).
 
 ## 5. Tools
 
@@ -159,7 +159,7 @@ It chooses its goal in a fixed order:
 
 A Hunter differs in one step: with no prey to follow, its need becomes the town.
 
-- **All species share the same states:** travelling, drawn to something, eating, fleeing, fighting, attacking the town, leaving, waiting when the barricade shuts them in (section 29), and sniffing, a Hunter at a trap with a Grazer in it (section 30). The Guardian is no part of a wave and has states of its own (section 31). (Eating was added by the agent in step 3.)
+- **All species share the same states:** travelling, drawn to something, eating, fleeing, fighting, attacking the town, leaving, waiting when the barricade shuts them in (section 29), and sniffing, a Hunter at a trap with a Grazer in it (section 30). The Guardian is no part of a wave and has states of its own (section 31), and so have the Burrowers, which walk on no path: digging, digging at the gate, driven back, leaving (section 32). (Eating was added by the agent in step 3.)
 - **Moods so far:** calm and alarmed. A Hunter alarms Grazers. Prey in sight, and a gate it attacks, alarm a Hunter (the agent's choice, step 3). Only the Guardian can be enraged (section 31).
 - **A creature chooses again** only at a junction or when something important happens, so it does not jitter between two lures.
 - **The same map, waves and actions always give the same result.** Nothing is random once a wave starts.
@@ -183,7 +183,8 @@ A Hunter differs in one step: with no prey to follow, its need becomes the town.
 - **Signs** (section 16) are small cartoon marks beside a creature's head for two seconds when it changes its mind: puffs of breath, it is out of patience; a yellow !, it saw prey, or heard the cries from the trap (section 30); red dashes, it heard the siren; lightning, an electric gate gave it a shock (section 27). A Hunter that sees its herd again while it is still on its trail shows no new mark; one that had turned to the town again does.
 - **A herd at a light** stands round the lamp with its heads towards it, and grows restless in the last seconds of its patience.
 - **The Guardian** (section 31) has trampled ground with claw marks round it and an amber line round that, broken while it is hurt. A red arc on that line grows while a light annoys it. Its marks are two zigzags for the growl and a red cross for rage.
-- **The goal** is a thin line in the same colour, also for the Guardian when it goes for something. It follows the paths the creature will take and ends in a dot at the goal. For a herd that runs, that is the next place where it chooses again.
+- **A Burrower** (section 32) is a mound of earth with smaller ones behind it, and at the gate its head comes out. Amber rings run out from it as far as herds feel the ground shake. In the preview it stands where the soft soil meets the edge of the map, and the key names it in the waves that have one.
+- **The goal** is a thin line in the same colour, also for the Guardian when it goes for something and for a Burrower under the soil. It follows the paths the creature will take and ends in a dot at the goal. For a herd that runs, that is the next place where it chooses again.
 - **A meadow** turns brown as it is eaten. A Hunter that eats has its catch in front of it.
 - **On a phone on its side** the map lies a quarter turn round, with north to the left, so it stays large. The preview stands at the ways in on the map, so it fits both ways of holding the phone.
 - **The panel** (step 4; the agent's choice, like the points below) is below the map, or beside it on a wide screen: the wave, the people, the speed button and **Key**, one or two lines of text, the tools in one row, and one large button. It keeps its size, so the map never moves.
@@ -199,7 +200,7 @@ A Hunter differs in one step: with no prey to follow, its need becomes the town.
 
 ## 8. The waves
 
-The table is the first plan of 2026-12-29, for a game of six waves; since then the story has chapters (section 20) and waves 7 to 9 (section 30). Until Burrowers are built, all waves use Grazers and Hunters, and from wave 6 a Guardian lives on the map (section 31) (`tuning.js`, `CHAPTERS`; the agent's first guess). Waves 1 to 3 were built after the table, but section 21 changed the first two, and wave 4: in wave 1 a Hunter comes late, on the herd's own trail, and in wave 2 two herds and two Hunters. In wave 3 there is a herd on the map, only far from one of the Hunters. Waves 4 to 9 use Hunters and herds from two or three ways in; of waves 4 to 6, wave 5 has the most Hunters for each herd and wave 6 the most creatures; wave 9 has the most of all. Since section 22 they have a second group.
+The table is the first plan of 2026-12-29, for a game of six waves; since then the story has chapters (section 20) and waves 7 to 9 (section 30). All waves use Grazers and Hunters, from wave 6 a Guardian lives on the map (section 31), and wave 9 has two Burrowers (section 32) (`tuning.js`, `CHAPTERS`; the agent's first guess). Waves 1 to 3 were built after the table, but section 21 changed the first two, and wave 4: in wave 1 a Hunter comes late, on the herd's own trail, and in wave 2 two herds and two Hunters. In wave 3 there is a herd on the map, only far from one of the Hunters. Waves 4 to 9 use Hunters and herds from two or three ways in; of waves 4 to 6, wave 5 has the most Hunters for each herd and wave 6 the most creatures; wave 9 has the most of all. Since section 22 they have a second group.
 
 | Wave | New | What it asks of you |
 |---|---|---|
@@ -248,6 +249,7 @@ Every idea, numbered and in groups, is in [`IDEAS.md`](IDEAS.md): which are done
 | `sim/ways.js` | Places, distances and shortest routes along the paths, also with places shut |
 | `sim/creatures.js` | What the creatures want and do, and what they do to the gates, in fixed steps of 1/60 second |
 | `sim/guardian.js` | The Guardian: when it fights, growls, rages, yields and rests (section 31) |
+| `sim/burrowers.js` | The Burrowers: how they dig along the soft soil and at the gate, and what the siren does to them (section 32) |
 | `sim/tools.js` | How far a light and the siren reach, and what blocks them |
 | `sim/run.js` | One run: the waves, the people, and the player's tools |
 | `sim/story.js` | The chapters: where each starts and ends, the people it starts with, and what is saved |
@@ -257,6 +259,7 @@ Every idea, numbered and in groups, is in [`IDEAS.md`](IDEAS.md): which are done
 | `scenes/map.js` | The Phaser scene: places that picture, the tools and the creatures on it, upright or a quarter turn round |
 | `scenes/creatures.js` | Paints and moves the creatures, their rings and lines, and the eaten meadows |
 | `scenes/guardian.js` | Paints and moves the Guardian, its marks and its place |
+| `scenes/burrower.js` | Paints and moves the Burrowers: the mounds, the shaking ground, the head at the gate |
 | `scenes/tools.js` | Draws the lights, the sirens, what they reach, the barricade and its time, the trap and its cries, the turret and its shots, the electric gate, and damaged gates |
 | `scenes/panel.js` | The HTML: the panel, the places to tap on the map, the preview's labels, the report and the key |
 | `scenes/cards.js` | The story's cards over the map: the diary's pages, the offers, the hints |
@@ -281,11 +284,12 @@ There are no sounds of its own yet, the siren included (step 8).
 - **The barricade** (Node, in `map.test.js` and `run.test.js`): its spots never shut a way in, a Hunter goes round it, it opens again and comes back later, a herd in a dead end is safe behind it, what is shut in waits and then leaves, and every wave still ends wherever and whenever it closes.
 - **The trap and the second siren** (Node, `run.test.js`): what the trap catches and holds, when it comes back, how long its cries hold up a Hunter, each siren sounds with its own blasts, and every wave still ends wherever the trap stands.
 - **The Guardian** (Node, `tests/sim/guardian.test.js`, with numbers of its own): the first and the second Hunter, a quiet wave, herds that run and go round it, light, siren, what it attacks and how its rage ends, the trap, and every wave still ends.
+- **The Burrowers** (Node, `tests/sim/burrowers.test.js`, with numbers of its own): the way along the soft soil, what digging does to the gate, the first and the second blast, herds that run from it, and every wave still ends.
 - **The chapters** (Node, `tests/sim/story.test.js`, with numbers of its own): where chapters end, how many people start each, what finishing one again replaces, saved data that makes no sense, a chapter starts with whole gates and the tools it has by then, whether people were lost before a chapter, every tool has a hint, and the diary has a page for every wave and every chapter's end.
 - **The groups of a wave** (Node, `tests/sim/groups.test.js`, with numbers of its own): the order of the groups, what is still to come, when a later group is announced, and the moves it brings.
 - **The offers** (Node, `tests/sim/offers.test.js`, with numbers of its own): a wave waits for the pick, what each offer does and for how long, when harm counts and how many Hunters it brings, whom a turret shoots, what an electric gate does, a burnt forest, a new meadow, mended gates, and what is saved and forgotten.
 - **The words** (Node, `tests/sim/text.test.js`): the preview, the hint, the news and the report without compass names, and a picture for every line of How to play.
-- **Browser** (`tests/deathworld.feature`): GM-168 (`@smoke`) the map, the panel and the key reach the screen, also after a restart; GM-176 (`@smoke`) a light placed by tapping draws the herd and lets it go; GM-177 the siren's blasts and the two moves; GM-180 moving a tool by dragging it; GM-181 the speed button, only while it is held; GM-182 the pictures in How to play; GM-183 the town, the land, the tools and the frame change their look after a wave, and a new run starts with the first; GM-184 a test run that starts at a later wave, without the saved chapters; GM-185 the diary's pages and the hints behind them, tools one after another, a stop after a chapter and going on later; GM-186 choosing a finished chapter on the start screen, which says what that replaces; GM-193 a forest that the town burns is black on the map; GM-192 an offer between two waves, whose help and harm are still there after a break; GM-191 a new game beside a saved one; GM-204 the barricade's places, a herd shut in a dead end, and a barricade that is used up; GM-206 a Grazer in the trap, a Hunter that sniffs at it, and the second siren; GM-209 the Guardian chases off a Hunter and is hurt, also in the report; GM-210 it growls at a light, calms down when that goes out, and the siren enrages it; GM-194 the phone's back button, one step at a time; GM-195 from the pause to the start screen, with a question only if something would be lost; GM-187 a lost chapter starts again with its people; GM-190 the start screen is the diary's first page for a new player only, and its last page comes before the result; GM-188 the game waits while a tool is moved; GM-189 a second group stays announced at its way in until it has come; GM-178 a won run ends with its people as a new best score, whatever the first version had; GM-179 a lost run; GM-169 the phone turned on its side and back; GM-175 the creatures come in, a frightened herd runs, and they are drawn where the simulation has them, also on the phone's side.
+- **Browser** (`tests/deathworld.feature`): GM-168 (`@smoke`) the map, the panel and the key reach the screen, also after a restart; GM-176 (`@smoke`) a light placed by tapping draws the herd and lets it go; GM-177 the siren's blasts and the two moves; GM-180 moving a tool by dragging it; GM-181 the speed button, only while it is held; GM-182 the pictures in How to play; GM-183 the town, the land, the tools and the frame change their look after a wave, and a new run starts with the first; GM-184 a test run that starts at a later wave, without the saved chapters; GM-185 the diary's pages and the hints behind them, tools one after another, a stop after a chapter and going on later; GM-186 choosing a finished chapter on the start screen, which says what that replaces; GM-193 a forest that the town burns is black on the map; GM-192 an offer between two waves, whose help and harm are still there after a break; GM-191 a new game beside a saved one; GM-204 the barricade's places, a herd shut in a dead end, and a barricade that is used up; GM-206 a Grazer in the trap, a Hunter that sniffs at it, and the second siren; GM-209 the Guardian chases off a Hunter and is hurt, also in the report; GM-210 it growls at a light, calms down when that goes out, and the siren enrages it; GM-212 a Burrower is announced, digs at the gate and is in the report; GM-213 the siren drives it back and then away; GM-194 the phone's back button, one step at a time; GM-195 from the pause to the start screen, with a question only if something would be lost; GM-187 a lost chapter starts again with its people; GM-190 the start screen is the diary's first page for a new player only, and its last page comes before the result; GM-188 the game waits while a tool is moved; GM-189 a second group stays announced at its way in until it has come; GM-178 a won run ends with its people as a new best score, whatever the first version had; GM-179 a lost run; GM-169 the phone turned on its side and back; GM-175 the creatures come in, a frightened herd runs, and they are drawn where the simulation has them, also on the phone's side.
 - What the looks and colours are has no tests, only that they change. The author judges them.
 
 ## 14. Playtest log
@@ -310,6 +314,7 @@ There are no sounds of its own yet, the siren included (step 8).
 | Messages at the start, again (2027-01-01) | "I return to the game next day and want to start a new game, i see only the Start option in the beginning"; "the resume old game option is hidden one step further than expected"; "the lack of option to get back to the start screen"; "The pause -> back sequence throws me away from the game". Of the sketch: "the diary text on the first screen is also confusing […] Otherwise the navigation looks ok this way" | Section 28: every choice on the start screen, and one step back at a time | #331 |
 | The barricade and the plan for chapter 3 (2027-01-01) | No notes on how the barricade plays yet. Of chapter 3: "go ahead"; "the newcommer name is Sam Strong" | Section 30: waves 7 to 9, the trap, the second siren | #342 |
 | Chapter 3 and the plan for the Guardian (2027-01-01) | No notes on how chapter 3 plays yet. "Sam is short from Samuel, so he is a man". Of the Guardian: "I like A"; "I want to ask if you didnt forget that at some point the map should start to change, either generated or prebuilt versions"; "all yes, go ahead" | The diary says "he" (#345); section 31: the Guardian, and new maps as step 12 of the plan | #344 |
+| The Guardian and the plan for the Burrowers (2027-01-01) | No notes on how the Guardian plays yet. Of the Burrowers: "Go with look B. All yes" | Section 32: two Burrowers in wave 9 | #348 |
 
 ## 15. Book and text
 
@@ -607,7 +612,7 @@ Step 6 of the plan, part 1 of 2. The author, of the plan, its four questions and
 
 Step 6 of the plan, part 2 of 2. The plan itself was approved together with the barricade (section 29). The author got the diary's pages to read ([the diary, chapter 3](https://claude.ai/artifact/Cfg61PHb4aTK8yrSGH7tWa)), named the newcomer and said "go ahead".
 
-- **Three more waves,** 7 to 9, each with two groups. Wave 9 uses everything; the Burrowers join it in step 8.
+- **Three more waves,** 7 to 9, each with two groups. Wave 9 uses everything, also the Burrowers of step 8 (section 32).
 - **The trap comes in wave 7.** It holds the first animal that steps in until the wave ends, and then lets it go. Of a herd it takes one Grazer, whose cries draw Hunters. Used, it comes back two waves later (section 5).
 - **The second siren comes in wave 8,** as a tool of its own with its own three blasts.
 - **The newcomer is called Sam Strong,** short for Samuel, a man. He arrives in the diary before wave 7. What the animals feel, and how Sam looks, come in step 9.
@@ -621,7 +626,7 @@ Step 6 of the plan, part 2 of 2. The plan itself was approved together with the 
 - **Two words on the buttons changed:** "Not placed" is now "To place", because six buttons stand in a row on a phone. With six the letters are a little smaller.
 - **No new offers** come before waves 7 to 9; what was picked before keeps working, and harm still brings more Hunters, up to three in a wave.
 - **The looks are spread** over nine waves: the darkest one is now wave 9, and waves 5 and 6 are a little lighter than before. The diary's pages for waves 4 to 6 were read again beside the new pictures and still fit.
-- **Wave 9 has no hint,** because nothing new comes in it.
+- **Wave 9 had no hint,** because nothing new came in it; since section 32 it has one, for the Burrowers.
 - **Balance, from test runs** with harmless picks and 17 pairs of places for the two lights, which are never touched: the town loses about 11, 16 and 15 people in waves 7, 8 and 9. With one siren that chases every attack about 3, 11 and 6; with two sirens 3, 4 and 4; with the trap and the barricade as well 2, 4 and 4. The best place for the trap alone saves 3 to 7 people on average, and a bad one nobody. With only harmful picks and untouched lights the town loses about 7, 14 and 2: in wave 9 the turret and the electric gate still do most of the work (the open question of section 27).
 - **Best scores** of the game with six waves stay on the device and count beside the new ones.
 
@@ -666,3 +671,13 @@ Step 8 of the plan. The author read [the plan with three looks](https://claude.a
 - **Nothing else reaches it:** no light, barricade, trap, turret or electric gate.
 - **The look:** a great worm with a ring of teeth.
 - **The diary** gets a new first paragraph before wave 9, with the hint "What is under the soft soil?".
+
+**As built** (the agent's choices, for the author to confirm or change):
+
+- **Both Burrowers stay,** because the test runs win wave 9 with lights and two sirens alone. The first comes early in the first group, the second with the second group.
+- **At the gate** it digs for about 14 seconds and is as hard on the gate as a Hunter: one that is left alone can break a whole gate. If the gate is already broken, it digs on without stopping.
+- **A blast** drives it back for about 4 seconds. Once it has finished at the gate, the siren no longer changes it, because it is on its way out.
+- **The shaking ground** reaches herds only a short way from the mound; the amber rings show how far. A herd that has just run from it needs a little more distance to calm down.
+- **The turret** doesn't aim sooner because a Burrower is at its gate, and the electric gate keeps its charge.
+- **The words:** the line under the map says when one starts, digs at the gate, turns back and gives up. The report says what each did.
+- **Balance, from test runs** of wave 9 with harmless picks and 22 pairs of places for the two lights, which are switched off only when the Guardian growls. Of 20 people the town loses all with the lights alone, with and without the Burrowers. With one siren that chases every attack it loses 5 without them and 7 with them; with two sirens 5 and 7. A player who sounds two sirens at Hunters only and lets the Burrowers dig loses 13. With only harmful picks it loses 9 with the lights alone, nobody with a siren, and 13 if the siren leaves the Burrowers alone.

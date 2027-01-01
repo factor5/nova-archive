@@ -32,7 +32,7 @@ The only kind of place where a **path** crosses water. The code says ford.
 _Avoid_: Ford, crossing
 
 **Soft soil**:
-Ground that burrowers travel under.
+Ground that **Burrowers** dig under. It runs under one **gate**.
 _Avoid_: Mud, sand
 
 **Grazers**, **herd**:
@@ -58,6 +58,10 @@ _Avoid_: Roar
 **Enraged**:
 The Guardian after too much light or a siren's blast: for a while it goes for the nearest animal or **gate**.
 _Avoid_: Furious (that is the planet), angry
+
+**Burrower**:
+A great worm that digs along the **soft soil** and weakens the **gate** above it. On the map it is a mound of earth; only at the gate its head comes out.
+_Avoid_: Worm (only to describe its look), digger
 
 **Hurt**, **aside**:
 After a fight the Guardian is hurt; the next Hunter then drives it aside, off the path, until the wave ends. One wave without a fight heals it.
