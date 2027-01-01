@@ -129,8 +129,18 @@ export function turretPicture(c, age, turn = -Math.PI / 2) {
     oval(c, 0, 0, 2.5, INK); oval(c, 0, 0, 1.6, TRIM);
   });
 }
-/* what: 'light', 'dark' (a light that is off) or 'siren'. */
+/* The barricade from above, across a path that runs up and down: posts, and plates between them once it is shut. */
+function barricade(c, shut, age) {
+  const wide = 15, r = 5 + age * 0.7;
+  c.fillStyle = SHADE; c.fillRect(-wide, 0, 2 * wide, 7);
+  if (shut) for (let x = -wide + 3; x < wide; x += 6) poly(c, [[x - 3, 4.5], [x - 3, -3.5], [x, -8], [x + 3, -3.5], [x + 3, 4.5]], STEEL[2], 1.3);
+  c.fillStyle = INK; c.fillRect(-wide, -2, 2 * wide, 5);
+  c.fillStyle = shut ? '#ffa24a' : STEEL[0]; c.fillRect(-wide, -0.8, 2 * wide, 2.6);
+  for (const x of [-wide, wide]) { poly(c, six(x, 0, r + 1), INK); poly(c, six(x, 0, r - 0.4), STEEL[1]); glow(c, x, 0, 6, shut ? C.siren : C.shock, 0.7); oval(c, x, 0, 2.1, css(shut ? C.siren : C.shock)); }
+}
+/* what: 'light', 'dark' (a light that is off), 'siren', 'barricade' or 'barred' (one that is shut). */
 export function toolPicture(c, what, age) {
+  if (what === 'barricade' || what === 'barred') return barricade(c, what === 'barred', age);
   const lit = what === 'light';
   if (lit) { glow(c, 0, 5, TOOL * 1.5, C.lamp, 0.55); glow(c, 0, -8, TOOL * 1.05, C.lamp, 0.8); }
   stand(c, age);
@@ -144,3 +154,5 @@ export function toolPicture(c, what, age) {
   else if (age === 1) { bar(c, [-5, -8.6], [5, -8.6], 1.8, STEEL[2]); for (const x of [-5.4, 5.4]) lamp(c, x, -9, 3.8, lit); }
   else { lamp(c, 0, -10.4, 5.6, lit); for (const x of [-7, 7]) lamp(c, x, -7, 2.6, lit); }
 }
+/* Which of those pictures shows a tool (sim/run.js) as it is now. */
+export const pictured = t => t.kind === 'light' ? (t.on ? 'light' : 'dark') : t.kind === 'barricade' ? (t.used ? 'barred' : 'barricade') : t.kind;

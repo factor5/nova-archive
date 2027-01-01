@@ -40,15 +40,14 @@
 .game-deathworld .dzhud button{padding:0 16px;height:36px}
 .game-deathworld .dzhud .dzfast{display:grid;place-items:center;margin-left:auto;padding:0 12px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .game-deathworld .dzfast[aria-pressed=true]{color:#241505;border-color:var(--z-warm);background:linear-gradient(180deg,var(--z-warm),var(--z-warm2))}
-.game-deathworld .dzinfo{margin:0;height:3.9em;overflow:auto}
+.game-deathworld .dzinfo{margin:0;height:2.6em;overflow:auto}
 .game-deathworld .dzbtn{font:inherit;color:var(--z-ink);border:2px solid #35523f;border-radius:10px;background:linear-gradient(180deg,#24382d,#1a2920);cursor:pointer;touch-action:manipulation}
 .game-deathworld .dzbtn:disabled{opacity:.45;cursor:default}
 .game-deathworld .dzbtn[data-chosen]{border-color:var(--z-warm);background:linear-gradient(180deg,#4a4429,#2c2a1a)}
-.game-deathworld .dztools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.game-deathworld .dztool{display:grid;grid-template:"i n" auto "i s" auto/auto minmax(0,1fr);align-items:center;column-gap:4px;min-height:52px;padding:4px;text-align:left;line-height:1.15}
-.game-deathworld .dztool canvas{grid-area:i}
-.game-deathworld .dztool b{grid-area:n;align-self:end}
-.game-deathworld .dztool span{grid-area:s;align-self:start;font-size:12px}
+.game-deathworld .dztools{display:grid;grid-template-columns:repeat(max(3,var(--n,3)),minmax(0,1fr));gap:4px}   /* --n: how many tools the player has */
+.game-deathworld .dztool{display:grid;justify-items:center;padding:3px 1px 4px;font-size:12px;line-height:1.15;white-space:nowrap}
+.game-deathworld .dztool span{font-size:11px}
+.game-deathworld .dztool[data-busy]{opacity:1;border-color:rgb(255,104,72)}   /* the barricade while it is closed */
 .game-deathworld .dzgo{min-height:44px;width:100%}
 .game-deathworld .dzgo:disabled{opacity:.45}
 
@@ -120,8 +119,8 @@
   .game-deathworld .dzinfo{height:6.5em}
   .game-deathworld .dzhud{gap:7px;font-size:13px}
   .game-deathworld .dzhud button,.game-deathworld .dzhud .dzfast{padding:0 8px}
-  .game-deathworld .dztools{gap:4px}
-  .game-deathworld .dztool{grid-template:"i" auto "n" auto "s" auto/minmax(0,1fr);justify-items:center;text-align:center;font-size:13px}
+  .game-deathworld .dztools{grid-template-columns:repeat(clamp(3,var(--n,3),4),minmax(0,1fr))}   /* the panel is narrow, and the map lies beside it */
+  .game-deathworld .dztool b{letter-spacing:-.03em}
 }
 @media (orientation:landscape) and (max-height:520px){   /* a phone on its side */
   .game-deathworld .gc.tl{width:70px;height:70px}

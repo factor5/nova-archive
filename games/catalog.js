@@ -60,6 +60,8 @@ export default [
    "Hunters follow the Grazers they see. One that has eaten leaves. One that sees no prey goes for the town.",
    "A light draws every calm herd that sees it. Forest blocks it. With two lights you can hold two herds, or lead one on.",
    "The siren has three blasts a wave, more if the town builds for it. Grazers panic. Hunters run away and let go of a gate. Rock blocks the sound. From wave 4 a second group comes while the first is still here, so save a blast for it.",
+   "The barricade comes in wave 5. Put it on a bridge or at the mouth of a dead end, and tap it during the wave: it closes for a while, and what comes to it turns round. Used, it comes back two waves later.",
+   "A light may stand in a dead end. Once a herd is inside, close the barricade behind it, and no Hunter can reach it. A Hunter can be shut in too.",
    "To move a tool, drag it: freely before a wave, twice during it, and once more when a later group comes or the town has built wheels. The game waits while you do.",
    "The ring round a creature is its patience. When it has run down, the creature leaves. Blue is calm, red is alarmed. The line shows where it is going.",
    "The marks: puffs, out of patience. A yellow !, it saw prey. Red dashes, it heard the siren. Lightning, a gate gave it a shock.",

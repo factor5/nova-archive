@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {MAP, pathLine, smooth} from '../../sim/map.js';
+import {waysOf} from '../../sim/ways.js';
 
 const ids = kind => Object.keys(MAP.nodes).filter(id => MAP.nodes[id].kind === kind);
 const junctions = Object.keys(MAP.nodes).filter(id => !MAP.nodes[id].kind);
@@ -89,4 +90,15 @@ test('the soft soil crosses the map from edge to edge and runs under a gate', ()
   const soil = smooth(MAP.soil.line), outside = ([x, y]) => x < 0 || x > MAP.width || y < 0 || y > MAP.height;
   assert.ok(outside(soil[0]) && outside(soil.at(-1)));
   assert.ok(ids('gate').some(id => soil.some(([x, y]) => Math.hypot(x - MAP.nodes[id].x, y - MAP.nodes[id].y) < MAP.soil.width / 2)));
+});
+
+test('the barricade stands on a bridge or at the mouth of a dead end, and never shuts a way in', () => {
+  const ways = waysOf(MAP), shut = Object.entries(MAP.spots).map(([id, p]) => {
+    const at = ways.nearest(p), q = ways.point(at), path = MAP.paths[at.path];
+    assert.ok(Math.hypot(q.x - p.x, q.y - p.y) < 6, id);
+    assert.ok(MAP.fords.some(f => f.x === p.x && f.y === p.y) || MAP.nodes[path.to].kind === 'deadEnd', id);
+    return path;
+  });
+  assert.equal(new Set(shut).size, shut.length);
+  for (const id of ids('entry')) for (const p of shut) { const to = reach(id, MAP.paths.filter(q => q !== p)); assert.ok(some(to, 'gate') && some(to, 'exit'), `${id} with ${p.from}-${p.to} shut`); }
 });

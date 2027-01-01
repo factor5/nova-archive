@@ -11,11 +11,13 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const inside = (p, o) => ((p.x - o.x) / o.rx) ** 2 + ((p.y - o.y) / o.ry) ** 2 < 1;
 
 /* The world of one run; it goes on from wave to wave. `send(group)` lets a group in; `lights` holds the lights that stand on the
-   map, [{node, on}], a new object for each new place; `blast(node)` sounds the siren there; `rest()` is the time between waves, `renew()` that between chapters, `reshape(map)` changes the land and `mend()` makes the gates whole.
+   map, [{node, on}], a new object for each new place; `blast(node)` sounds the siren there; `close(place)` closes the barricade there; `rest()` is the time between waves, `renew()` that between chapters, `reshape(map)` changes the land and `mend()` makes the gates whole.
    Every creature has a record of what it did: {id, species, count, from, caught, hurt: {gate: damage}, broke: [gates], took, end, shot: heads killed by a turret, shocked: how often by an electric gate}.
    group: [{species: 'grazers' | 'hunter', from: a way in, at: seconds, count: heads in a herd}].
-   A creature's state is one of: travelling, drawn, eating, fleeing, attacking, leaving; its goal's kind: meadow, light, exit,
-   prey, trail (where prey was last seen), gate, away. `sign` is why it last changed its mind and when, {why: 'patience' | 'prey' |
+   A creature's state is one of: travelling, drawn, eating, fleeing, attacking, leaving, waiting; its goal's kind: meadow, light, exit,
+   prey, trail (where prey was last seen), gate, away. With no way to where it wants to go, it is waiting.
+   The barricade (README section 29), `shut`, closes one place of a path for a while. A creature finds out when it comes to it; then it
+   knows until the barricade opens, and looks for another way. `sign` is why it last changed its mind and when, {why: 'patience' | 'prey' |
    'siren' | 'shock', t}, or null. */
 export function creatures(map, group, tune) {
   const ways = waysOf(map);
@@ -23,7 +25,7 @@ export function creatures(map, group, tune) {
   const exits = places('exit'), gates = places('gate');
   const meadows = map.meadow.map(m => ({x: m.x, y: m.y, place: ways.nearest(m), grass: 1}));   // grass: 1 is a full meadow, 0 an empty one
   const waiting = [];
-  const world = {t: 0, map, ways, meadows, creatures: [], log: [], records: [], lights: [], gates: Object.fromEntries(gates.map(g => [ways.nodeAt(g), {strength: 1, hit: -Infinity, turret: false, aims: 0, shot: null, electric: false, charged: 0, shock: null}])), kills: 0};   // strength: 1 is whole, 0 broken; hit: when it was last damaged; turret: whether it has one; aims: since when it aims; shot: its last, {x, y, t}; electric: whether it gives shocks; charged: when it can give the next; shock: its last, {x, y, t}; kills: by turrets in this wave
+  const world = {t: 0, map, ways, meadows, creatures: [], log: [], records: [], lights: [], shut: null, gates: Object.fromEntries(gates.map(g => [ways.nodeAt(g), {strength: 1, hit: -Infinity, turret: false, aims: 0, shot: null, electric: false, charged: 0, shock: null}])), kills: 0};   // shut: {path, s, closes, opens}: the barricade, when it is closed and when it opens again; strength: 1 is whole, 0 broken; hit: when it was last damaged; turret: whether it has one; aims: since when it aims; shot: its last, {x, y, t}; electric: whether it gives shocks; charged: when it can give the next; shock: its last, {x, y, t}; kills: by turrets in this wave
   function send(group) {
     const first = world.records.length;
     group.forEach(({species, from, count = 1, at}, i) => {
@@ -33,7 +35,10 @@ export function creatures(map, group, tune) {
     waiting.sort((a, b) => a.at - b.at || a.id - b.id);
   }
   const herds = () => world.creatures.filter(c => c.species === 'grazers' && !c.gone), hunters = () => world.creatures.filter(c => c.species === 'hunter' && !c.gone);
-  const closest = (c, list) => list.reduce((best, p) => !best || ways.distance(c, p) < ways.distance(c, best) ? p : best, null);
+  let around = ways;   // the ways with the barricade closed
+  const closed = () => !!world.shut && world.t >= world.shut.closes;
+  const waysFor = c => c.barred ? around : ways, distance = (c, to) => waysFor(c).distance(c, to);
+  const closest = (c, list) => list.reduce((best, p) => !best || distance(c, p) < distance(c, best) ? p : best, null);
   const hidden = c => map.forest.some(f => !f.burnt && inside(c, f));
   const happened = (c, what, more) => world.log.push({t: world.t, id: c.id, what, ...more});
 
@@ -41,7 +46,7 @@ export function creatures(map, group, tune) {
     const start = ways.ofNode(from), c = {
       id, species, count, ...start, ...ways.point(start), mood: 'calm', state: 'travelling', goal: null, legs: [],
       patience: tune[species].patience, upset: 0, startled: 0,   // seconds left of each; startled: by the siren or a shock
-      record: world.records[id], sign: null, tired: false, shocked: false, fear: [],   // fear: what it runs from, as last seen or heard
+      record: world.records[id], sign: null, tired: false, barred: false, shocked: false, fear: [],   // barred: it has come to the closed barricade; fear: what it runs from, as last seen or heard
       // a herd: the meadows it has smelled, the lights it has seen and the one it follows, the Hunters it sees; it has turned round on this path
       smelled: new Set(), lights: new Set(), lure: null, seen: [], turned: false,
       prey: null, trail: null, fed: false, busy: 0,   // a Hunter: its herd, where it last saw one, a catch made, seconds left to eat it
@@ -55,7 +60,8 @@ export function creatures(map, group, tune) {
   function head(c, state, kind, place) {
     c.state = state;
     c.goal = {kind, place};
-    c.legs = ways.route(c, place);
+    if (distance(c, place) === Infinity) Object.assign(c, {state: 'waiting', goal: null, legs: []});
+    else c.legs = waysFor(c).route(c, place);
   }
   const show = (c, why) => { c.sign = {why, t: world.t}; };
   function leave(c) {
@@ -68,26 +74,27 @@ export function creatures(map, group, tune) {
       if (c.mood === 'alarmed') return flee(c);
       for (const m of meadows) if (dist(c, m) < tune.grazers.smell) c.smelled.add(m);   // once smelled, it knows the way there
       if (c.lure) return head(c, 'drawn', 'light', ways.ofNode(c.lure.node));   // there it stays for as long as the light is on
-      const m = c.patience > 0 && closest(c, meadows.filter(m => m.grass > 0 && c.smelled.has(m)).map(m => m.place));
+      const m = c.patience > 0 && closest(c, meadows.filter(m => m.grass > 0 && c.smelled.has(m) && distance(c, m.place) < Infinity).map(m => m.place));
       if (!m) return leave(c);
       head(c, 'drawn', 'meadow', m);
-      if (!c.legs.length) c.state = 'eating';
+      if (!c.legs.length && c.goal) c.state = 'eating';
     } else {
       if (c.startled > 0) return flee(c);
       if (c.busy > 0) { c.state = 'eating'; c.goal = null; c.legs = []; return; }
       if (c.fed || c.patience <= 0) return leave(c);
       if (c.prey) return head(c, 'drawn', 'prey', {path: c.prey.path, s: c.prey.s});
-      if (c.trail && ways.distance(c, c.trail) > 0) return head(c, 'drawn', 'trail', c.trail);
+      if (c.trail && distance(c, c.trail) > 0 && distance(c, c.trail) < Infinity) return head(c, 'drawn', 'trail', c.trail);
       c.trail = null;
       head(c, 'travelling', 'gate', closest(c, gates));
-      if (!c.legs.length) c.state = 'attacking';
+      if (!c.legs.length && c.goal) c.state = 'attacking';
     }
   }
 
   /* Run where the next stretch of path takes it farthest from what it fears, for a herd a gate included; never into a dead end, nor
      back to a way in unless it is still on that way in's own path. At a gate it stays if that is better than going back, and at
      any place where paths meet if there is a Hunter on every one of them. A Hunter that backs off from the siren never runs to a
-     gate; anywhere else it always runs, past the siren if every other way leads there. */
+     gate; anywhere else it always runs, past the siren if every other way leads there. The closed barricade is no way for any that know it,
+     and a herd between it and a Hunter stays where it is. */
   function flee(c) {
     const past = c.shocked && c.startled > 0, fear = past ? [c.heard] : c.fear;   // from a shock it runs even past a Hunter
     const node = ways.nodeAt(c), away = p => Math.min(...fear.map(f => dist(p, f)));
@@ -96,8 +103,9 @@ export function creatures(map, group, tune) {
       const kind = map.nodes[leg.node].kind, forth = Math.sign(leg.to - leg.from);
       if (node && (kind === 'deadEnd' || kind === 'entry')) continue;
       if (kind === 'gate' && c.species === 'hunter') continue;
+      if (waysFor(c).beyond({path: leg.path, s: leg.from}, leg.to)) continue;
       const blocked = fear.some(f => f.path === leg.path && (f.s - leg.from) * forth > 0);
-      if (node && blocked && c.species === 'grazers') continue;
+      if ((node || (c.barred && c.path === world.shut.path)) && blocked && c.species === 'grazers') continue;
       const ahead = ways.point({path: leg.path, s: leg.from + forth * Math.min(tune.grazers.look, Math.abs(leg.to - leg.from))});
       const score = away(ahead) - (blocked ? 1e4 : 0);
       if (score > most) { most = score; best = leg; }
@@ -126,8 +134,8 @@ export function creatures(map, group, tune) {
     const was = c.lure;
     for (const l of world.lights) if (l.on && reaches(map, 'light', map.nodes[l.node], c, tune.light.reach)) c.lights.add(l);
     for (const l of c.lights) if (!l.on || !world.lights.includes(l)) c.lights.delete(l);
-    const far = l => ways.distance(c, ways.ofNode(l.node));
-    c.lure = c.patience > 0 ? [...c.lights].reduce((best, l) => !best || far(l) < far(best) ? l : best, null) : null;
+    const far = l => distance(c, ways.ofNode(l.node));
+    c.lure = c.patience > 0 ? [...c.lights].filter(l => far(l) < Infinity).reduce((best, l) => !best || far(l) < far(best) ? l : best, null) : null;
     return c.lure !== was;
   }
 
@@ -149,6 +157,23 @@ export function creatures(map, group, tune) {
     show(c, why);
     choose(c);
   }
+
+  /* The barricade closes at a place of a path, after a moment, and opens again later. */
+  function close({path, s}) {
+    world.shut = {path, s, closes: world.t + tune.barricade.closes, opens: world.t + tune.barricade.closes + tune.barricade.lasts};
+    around = waysOf(map, world.shut);
+  }
+  function open() {
+    world.shut = null;
+    for (const c of world.creatures) if (c.barred) { c.barred = false; if (c.state === 'waiting') choose(c); }
+  }
+  /* The creatures behind a barricade at the mouth of a dead end, or null for one on a bridge. */
+  function within() {
+    const {path, s} = world.shut, end = map.nodes[ways.paths[path].to].kind === 'deadEnd';
+    return end ? world.creatures.filter(c => c.path === path && c.s > s).map(c => c.species) : null;
+  }
+  /* The closed barricade stands between the two. */
+  const apart = (a, b) => closed() && a.path === b.path && around.beyond(a, b.s);
 
   /* A herd is driven while a Hunter follows it or the siren's fright lasts. */
   const driven = c => c.startled > 0 || hunters().some(h => h.prey === c);
@@ -199,7 +224,7 @@ export function creatures(map, group, tune) {
   /* What a Hunter sees: herds nearby that no forest hides. It stays on the one it follows for as long as it sees it. */
   function lookFor(c) {
     if (c.fed || c.patience <= 0 || c.startled > 0) { c.prey = c.trail = null; return false; }
-    const seen = herds().filter(h => !hidden(h) && dist(h, c) < tune.hunter.sight * (h === c.prey ? tune.keep : 1)), was = c.prey, follows = was || c.trail;
+    const seen = herds().filter(h => !hidden(h) && distance(c, h) < Infinity && dist(h, c) < tune.hunter.sight * (h === c.prey ? tune.keep : 1)), was = c.prey, follows = was || c.trail;
     c.prey = seen.includes(was) ? was : closest(c, seen);
     if (c.prey && !follows) show(c, 'prey');
     if (c.prey) { c.trail = {path: c.prey.path, s: c.prey.s}; c.upset = tune.hunter.calms; }
@@ -219,6 +244,13 @@ export function creatures(map, group, tune) {
     while (left > 0 && c.legs.length) {
       const leg = c.legs[0], d = leg.to - leg.from;
       c.path = leg.path;
+      const way = Math.sign(d), stop = closed() && around.beyond({path: leg.path, s: leg.from}, leg.to) ? Math.max(0, (world.shut.s - leg.from) * way - tune.barricade.near) : Infinity;
+      if (stop <= left) {   // it comes to the closed barricade, and looks for another way
+        c.s = leg.from += way * stop;
+        c.barred = true;
+        choose(c);
+        break;
+      }
       if (Math.abs(d) > left) { c.s = leg.from += Math.sign(d) * left; break; }
       left -= Math.abs(d);
       c.s = leg.to;
@@ -233,6 +265,8 @@ export function creatures(map, group, tune) {
 
   function step() {
     world.t += TICK;
+    if (world.shut && world.t >= world.shut.opens) { open(); world.log.push({t: world.t, what: 'opened'}); }
+    if (world.shut && !world.shut.told && closed()) { world.shut.told = true; world.log.push({t: world.t, what: 'closed', inside: within()}); }
     while (waiting.length && waiting[0].at <= world.t) arrive(waiting.shift());
     for (const c of world.creatures) {
       c.was = {x: c.x, y: c.y};
@@ -253,7 +287,7 @@ export function creatures(map, group, tune) {
       if (!c.gone) atGate(c);
     }
     for (const h of hunters()) if (!h.fed && h.patience > 0 && !h.startled) {
-      const herd = herds().find(g => dist(g, h) < tune.hunter.reach);
+      const herd = herds().find(g => dist(g, h) < tune.hunter.reach && !apart(g, h));
       if (!herd) continue;
       herd.count--;
       herd.record.caught++;
@@ -268,6 +302,7 @@ export function creatures(map, group, tune) {
 
   /* Between two waves the meadows regrow a little and half of the damage to each gate is mended. */
   function rest() {
+    open();
     for (const m of meadows) m.grass = Math.min(1, m.grass + tune.regrows);
     for (const g of Object.values(world.gates)) Object.assign(g, {strength: g.strength + (1 - g.strength) / 2, hit: -Infinity});
   }
@@ -284,9 +319,10 @@ export function creatures(map, group, tune) {
   send(group);
   /* Before a chapter: no light, and all meadows and gates are as on the first day. */
   function renew() {
+    open();
     world.lights = [];
     for (const m of meadows) m.grass = 1;
     for (const g of Object.values(world.gates)) Object.assign(g, {strength: 1, hit: -Infinity});
   }
-  return Object.assign(world, {step, send, blast, rest, renew, reshape, mend, over: () => !waiting.length && !world.creatures.length});
+  return Object.assign(world, {step, send, blast, close, rest, renew, reshape, mend, over: () => !waiting.length && !world.creatures.length});
 }

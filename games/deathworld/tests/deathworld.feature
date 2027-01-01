@@ -3,7 +3,7 @@ Feature: Wildward (Deathworld)
   I want to play Wildward
   So that I can try to protect a town by steering wild creatures instead of shooting them
 
-  The game is built in steps (games/deathworld/README.md sections 10 and 20); so far two lights and, from the second wave, a siren
+  The game is built in steps (games/deathworld/README.md sections 10 and 20); so far two lights, from the second wave a siren and from the fifth a barricade
   steer Grazers and Hunters through two chapters of three waves. The rules of the map, the creatures, the tools and the waves are tested in Node (tests/sim/); these
   scenarios check that they reach the screen and that taps reach them.
 
@@ -65,7 +65,7 @@ Feature: Wildward (Deathworld)
     And I tap "Start wave 1" under the map
     Then the herd stands at the junction "a"
     When I tap the tool "Siren"
-    Then the tool "Siren" says "2 blasts left"
+    Then the tool "Siren" says "2 blasts"
     And the herd runs, alarmed
     When I tap "Move a tool (2 left)" under the map
     And I tap the tool "Light 1"
@@ -394,3 +394,21 @@ Feature: Wildward (Deathworld)
     Then the start screen offers "Start"
     When I tap the game button "← Back"
     Then the game screen is closed
+
+  @GM-204 @mobile
+  Scenario: The barricade stands only on bridges and at dead ends, a tap closes it behind a herd, and then it is used up
+    Given I am playing a "Wildward" wave of one herd from the north
+    When I tap the tool "Barricade"
+    Then only the places "bridge1, bridge2, bridge3, mouth1, mouth2" are free
+    When I tap the junction "mouth1"
+    And I drag "Light 1" from its button to the junction "hollow"
+    Then "Light 1" stands on the junction "hollow"
+    And "Barricade" stands on the junction "mouth1"
+    When I tap "Start wave 1" under the map
+    Then the herd stands at the junction "hollow"
+    When I tap the junction "mouth1"
+    Then the tool "Barricade" says "Closed"
+    And the line under the map says "The dead end is closed, with a herd inside."
+    When I tap the tool "Light 1"
+    Then the herd waits behind the barricade until it opens, and then leaves
+    And the tool "Barricade" says "Used"
