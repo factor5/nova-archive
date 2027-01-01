@@ -4,6 +4,7 @@
    pictures made from them, a few a step (PARTS). Light surfaces turn milky fast here, so the room's own light is very low. */
 import {TAU, bell, clamp, col, coverAt, frac, hash, lamplight, lampOn, lerp, makeMap, noise, paint, quarters, sdBox, shade, shadowOf, smin, sstep, stencil, swell, wireAt} from '../kit.js';
 import {brushPictures, clockFluid} from '../brush.js';
+import {frostPictures} from '../frost.js';
 import {shardPictures} from '../shard.js';
 import {shard} from './shard.js';
 import {VEIN, veinAt} from './vein.js';
@@ -353,4 +354,5 @@ export const PARTS = [
     pics.shell = yield* shade(m, env); pics.shellLit = yield* lamplight(m, LIVE_LIGHT, {at: [0, 0], up: .4, reach: .3, power: 1.5}); pics['shell:shadow'] = yield* shadowOf(m, .8);
     pics.threadLit = yield* plain(.72, .72, threadLit);
   },
+  frostPictures(RES, [{name: 'capsule:0'}, {name: 'capsule:1'}]),
 ];

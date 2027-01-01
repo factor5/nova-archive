@@ -113,7 +113,7 @@ Feature: Icebreaker (Neuromancer)
     And four quick taps, which take a while to settle, do not cost me the clock on a late grid
     And tapping tiles feels right, and the cells are big enough for a thumb on 6x6 grids
     And the goal (join the entry to the core) is understandable without explanation
-    And locked, black and creeping ICE are each clear when they first appear, and the card names them
+    And locked ICE, black ICE and frost are each clear when they first appear, and the card names them
     And press and hold on a locked tile is easy to do on purpose and hard to do by accident
     And black ICE feels fair: the pulse gives enough warning
     And a run lasts 2 to 5 minutes

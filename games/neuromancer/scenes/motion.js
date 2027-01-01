@@ -21,7 +21,7 @@ export function createMotion(turn, still) {
   const m = {
     /* tiles[cell]: kind (I, L, T, or null for black ICE); look (0..1, picks its picture); rot, quarter turns made; part, how far it is
        into the next one; lift, 0 at rest to 1 up; owed, turns still to make; busy, off its place; lit, how bright its own line makes it;
-       lockAt and brokeAt, when it was locked and freed. */
+       lockAt and brokeAt, when it was locked and freed; frost, how far frost has grown on it, 0 to 1, and frostFrom, the cell it comes from. */
     tiles: [],
     /* links: every place where two parts can join: cells a and b (-1 the entry point, -2 the core), x and y in cells from the grid's
        corner, across (the line runs left to right), shut (0 open to 1 closed). */
@@ -58,7 +58,8 @@ export function createMotion(turn, still) {
       }
       return left / LOOK.lightSpeed + (1 - m.core) * LOOK.coreSeconds;
     },
-    /* The moments since the last call, for the sparks: {type: landed | joined | crept | broke | cracked | struck, cell or link}. */
+    /* The moments since the last call, for the sparks: {type: landed | joined | crept | broke | cracked | struck, cell or link}. crept: frost has locked
+       the tile, or falls off it. */
     takeMoments() { const out = moments; moments = []; return out; },
   };
   let startedAt = 0, crackedAt = LONG_AGO, armedAt = LONG_AGO, struckAt = LONG_AGO, doomed = false;
@@ -72,7 +73,7 @@ export function createMotion(turn, still) {
       let rot = 0;
       if (kind) while (rotN(CANON[kind], rot) !== c.m) rot++;
       if (kind === 'I' && hash(i, number, 5) < .5) rot += 2;   // a straight looks the same to the rules either way up
-      return {kind, look: hash(i, number, 6), rot, part: 0, lift: 0, owed: 0, busy: false, lit: 0, lockAt: LONG_AGO, brokeAt: LONG_AGO};
+      return {kind, look: hash(i, number, 6), rot, part: 0, lift: 0, owed: 0, busy: false, lit: 0, lockAt: LONG_AGO, brokeAt: LONG_AGO, frost: 0, frostFrom: -1};
     });
     m.links = [];
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
@@ -89,8 +90,10 @@ export function createMotion(turn, still) {
     const t = m.tiles[e.cell];
     if (e.type === 'gridStarted') start(s);
     else if (e.type === 'turned') { t.owed++; relight(s); fewest = Math.min(fewest, m.joined); }
-    else if (e.type === 'crept') { t.lockAt = now; moments.push(e); }
-    else if (e.type === 'broke') { t.brokeAt = now; moments.push(e); }
+    else if (e.type === 'frosting') t.frostFrom = e.from;
+    else if (e.type === 'shaken') moments.push({type: 'crept', cell: e.cell});
+    else if (e.type === 'crept') { t.lockAt = now; t.frost = 1; moments.push(e); }
+    else if (e.type === 'broke') { t.brokeAt = now; t.frost = 0; moments.push(e); }
     else if (e.type === 'armed') armedAt = now;
     else if (e.type === 'cracked') { crackedAt = now; moments.push(e); }
     else if (e.type === 'ended' && e.by === 'black') doomed = true;   // it strikes once the tiles have landed and the light has reached it
@@ -99,10 +102,20 @@ export function createMotion(turn, still) {
   function advance(dt, s) {
     now += dt;
     m.tiles.forEach((t, i) => { if (t.owed || t.busy) turnTile(t, i, dt); });
+    frostOver(s, dt);
     for (const l of m.links) couple(l, s.grid.cells, dt);
     runLight(s, dt);
     // black ICE strikes once every tile has landed and the light has run up to it
     if (doomed && struckAt === LONG_AGO && m.settled && [...m.light.values()].every(o => o.p >= 1)) { struckAt = now; moments.push({type: 'struck'}); }
+  }
+
+  /* Frost grows with the rules' time, and goes quickly once it is shaken off. */
+  function frostOver({frost, grid}, dt) {
+    m.tiles.forEach((t, i) => {
+      if (grid.cells[i].lock) t.frost = 1;
+      else if (frost && frost.cell === i) t.frost = frost.ticks / frost.of;
+      else if (t.frost) t.frost = still ? 0 : Math.max(0, t.frost - dt / LOOK.shakeSeconds);
+    });
   }
 
   function turnTile(t, cell, dt) {

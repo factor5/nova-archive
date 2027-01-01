@@ -296,8 +296,8 @@ function scene(brush) {
     tiles.forEach((t, i) => {
       const x = X(i), y = Y(i), h = held(i);
       if (cells[i].lock) {
-        const u = still ? 1 : sstep(0, 1, (now - t.lockAt) / .35), strain = h && !still ? (hash(Math.floor(now * 40), i, 1) - .5) * cs * .03 * h : 0;
-        ice.put('ice', x + strain, y, {a: u, scale: 1.12 - .12 * u}); ice.put('cracks', x + strain, y, {a: sstep(0, .75, h)});
+        const strain = h && !still ? (hash(Math.floor(now * 40), i, 1) - .5) * cs * .03 * h : 0;
+        ice.put('ice', x + strain, y); ice.put('cracks', x + strain, y, {a: sstep(0, .75, h)});
       } else if (!still && now - t.brokeAt < .55) {
         const u = (now - t.brokeAt) / .55, k = 1 - (1 - u) ** 2;
         SHARDS.forEach(([sx, sy], s) => {
@@ -310,4 +310,4 @@ function scene(brush) {
   }
 }
 
-export const synapse = {turn: LOOK.turn.synapse, shard: [225, 170, 255], parts: PARTS, sheets, scene};
+export const synapse = {turn: LOOK.turn.synapse, shard: [225, 170, 255], ice: FROST, parts: PARTS, sheets, scene};

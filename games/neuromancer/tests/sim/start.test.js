@@ -28,23 +28,21 @@ test('grid g of a seed is the same whatever was played before it', () => {
   for (const seed of SEEDS.slice(0, 5)) {
     const s = S.newRun(seed), cell = freeCell(s);
     const fiddled = play(s, ...Array(4).fill({type: 'turn', cell}), {type: 'tick'}).state;
-    // creeping ICE and the card lines draw from the run's stream: move it, and the grids must not notice
+    // frost and the card lines draw from the run's stream: move it, and the grids must not notice
     fiddled.rng = (fiddled.rng + 12345) >>> 0;
     assert.deepEqual(toGrid(fiddled, 3).grid, toGrid(s, 3).grid);
   }
 });
 
-test('the card lines and creeping ICE share the run\'s stream, one draw each, and nothing else draws from it', () => {
+test('the card lines and frost share the run\'s stream, one draw each, and nothing else draws from it', () => {
   const s = S.newRun(SEEDS[0]), turned = play(s, ...solution(s)).state;
   assert.equal(turned.rng, s.rng);
   const [roll, after] = next(s.rng), card = toCard(s).state;
   assert.equal(card.card.line, Math.floor(roll * S.LINES));
   assert.equal(card.rng, after);
   assert.equal(until(card, x => x.mode === 'play').state.rng, after);
-  const creep = change(gridWith('creep'), c => { c.clock = 1e6; });
-  const free = creep.grid.cells.flatMap((c, i) => c.sol || c.lock || c.black ? [] : [i]);
-  const [pick, then] = next(creep.rng), r = until(creep, x => x.tick === creep.tick + creep.creeping);
-  assert.equal(r.events.find(e => e.type === 'crept').cell, free[Math.floor(pick * free.length)]);
+  const frost = change(gridWith('frost'), c => { c.clock = 1e6; }), [, then] = next(frost.rng);
+  const r = until(frost, x => x.frost);
   assert.equal(r.state.rng, then);
 });
 

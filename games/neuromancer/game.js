@@ -3,7 +3,7 @@
    drawing and the hit test, turns touches into actions for step, hands the events to the scenes and sounds.js and tells the sounds
    what goes on, and reports the score and the end to the engine.
    Tap a tile to turn it; join the entry point to the data core with one unbroken line and the grid is cracked. One run clock (the
-   poison) that every cracked grid tops up. Locked, black and creeping ICE unlock as the run goes on; icebreakers (press and hold)
+   poison) that every cracked grid tops up. Locked ICE, black ICE and frost unlock as the run goes on; icebreakers (press and hold)
    dissolve locked tiles. Score: cores cracked.
    Implements the engine contract for a Phaser game (games/engine/README.md); imports nothing outside this package. */
 import * as S from './sim/index.js';

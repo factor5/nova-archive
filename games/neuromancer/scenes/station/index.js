@@ -319,18 +319,17 @@ function scene(brush) {
       const x = X(i), y = Y(i), h = held(i), since = (now - t.brokeAt) / .8;
       if (!cells[i].lock && (still || since >= 1)) { holds[i] = 0; return; }
       holds[i] = Math.max(h, still ? 0 : holds[i] - dt * 5);   // let go, they sink back
-      const draw = (open, all, lifted, form) => PLATES.forEach(([px, py], k) => {
-        const u = smooth(lifted * 2.6 - k * .24), f = clamp(form * 2 - k / 6), out = 1 + .1 * u + open * (1.3 + hash(i, k, 73)) + (1 - f) * .5, a = all * f, scale = 1 + .1 * u + .3 * open;
-        const rot = (hash(i, k, 74) - .5) * (open * 5 + (1 - f) * 2) + (still ? 0 : .16 * u * Math.sin(now * 26 + k * 2)), px2 = x + px * out * cs, py2 = y + (py * out - .05 * u) * cs, glint = still ? 0 : Math.max(0, Math.sin(now * .8 - (px + py) * 2.4 + i)) ** 20;
+      const draw = (open, a, lifted) => PLATES.forEach(([px, py], k) => {
+        const u = smooth(lifted * 2.6 - k * .24), out = 1 + .1 * u + open * (1.3 + hash(i, k, 73)), scale = 1 + .1 * u + .3 * open;
+        const rot = (hash(i, k, 74) - .5) * open * 5 + (still ? 0 : .16 * u * Math.sin(now * 26 + k * 2)), px2 = x + px * out * cs, py2 = y + (py * out - .05 * u) * cs, glint = still ? 0 : Math.max(0, Math.sin(now * .8 - (px + py) * 2.4 + i)) ** 20;
         ice.put('under', px2 + .02 * cs, py2 + .06 * cs, {cell: cs * .32, a: .5 * u * a});
         ice.put('plate:' + (k + i) % 3, px2, py2, {rot, scale, a}); ice.put('rim', px2, py2, {rot, scale, a: a * clamp(.16 + .5 * glint + .8 * u), add: true, col: ICE});
       });
       if (cells[i].lock) {
-        const form = still ? 1 : clamp((now - t.lockAt) / .5);
-        draw(0, 1, holds[i], form);
-        if (t.kind) ice.put(`tube:${t.kind}:${t.rot % 4}`, x, y, {rot: facingOf(t), a: .3 * form * (1 - t.lit)});
+        draw(0, 1, holds[i]);
+        if (t.kind) ice.put(`tube:${t.kind}:${t.rot % 4}`, x, y, {rot: facingOf(t), a: .3 * (1 - t.lit)});
         ice.glow(x, y, cs * .5, ICE, .4 * holds[i]);
-      } else { draw(1 - (1 - since) ** 2, (1 - since) ** 1.3, 1, 1); ice.glow(x, y, cs * .7, ICE, .8 * (1 - since) ** 4); }
+      } else { draw(1 - (1 - since) ** 2, (1 - since) ** 1.3, 1); ice.glow(x, y, cs * .7, ICE, .8 * (1 - since) ** 4); }
       if (h > 0) putHold(ice, x, y, cs, h, holdColour(breakers, ICE, NO_BREAKER));
     });
   }
@@ -386,4 +385,4 @@ function scene(brush) {
   }
 }
 
-export const station = {turn: LOOK.turn.station, shard: [120, 255, 210], parts: PARTS, sheets, scene};
+export const station = {turn: LOOK.turn.station, shard: [120, 255, 210], ice: ICE, parts: PARTS, sheets, scene};

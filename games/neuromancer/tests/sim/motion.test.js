@@ -23,7 +23,7 @@ function table(s, still = false) {
 const pointsRight = ({m, s}, note) => s.grid.cells.forEach((c, i) => { if (!c.black) assert.equal(m.pointing(i), c.m, `${note}, cell ${i}`); });
 
 test('a grid starts with every tile drawn the way it points', () => {
-  for (const seed of SEEDS) pointsRight(table(gridWith('creep', seed)), `seed ${seed}`);
+  for (const seed of SEEDS) pointsRight(table(gridWith('frost', seed)), `seed ${seed}`);
 });
 
 test('after any quick taps, on many tiles at once, the drawing ends up as the rules say', () => {

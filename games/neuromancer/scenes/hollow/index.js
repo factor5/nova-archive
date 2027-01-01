@@ -287,10 +287,9 @@ function scene(brush) {
     tiles.forEach((t, i) => {
       const x = X(i), y = Y(i), h = held(i), since = now - t.brokeAt;
       if (cells[i].lock) {
-        const grown = still ? 1 : clamp((now - t.lockAt) / .5);
         CORNERS.forEach(({a, b}, k) => {
-          const u = sstep(0, 1, grown * 1.6 - k * .2), strain = h && !still ? (hash(Math.floor(now * 40), i * 9 + k, 1) - .5) * .04 * h : 0, off = .05 * h * h + .4 * (1 - u);
-          if (u > 0) piece(k, x + (a * off + strain) * cs, y + (b * off + strain) * cs, {a: u, scale: lerp(.6, 1, u), rot: strain});
+          const strain = h && !still ? (hash(Math.floor(now * 40), i * 9 + k, 1) - .5) * .04 * h : 0, off = .05 * h * h;
+          piece(k, x + (a * off + strain) * cs, y + (b * off + strain) * cs, {rot: strain});
         });
         over.put('fissure', x, y, {a: sstep(0, .7, h), add: true});
       } else if (!still && since < .7) {
@@ -347,4 +346,4 @@ function scene(brush) {
 /* Which of the two kinds of hole and nest black ICE is. */
 const nestOf = t => t.look < .5 ? 0 : 1;
 
-export const hollow = {turn: LOOK.turn.hollow, shard: [255, 232, 165], parts: [...PARTS, function* (pics) { pics.shaft = yield* shaft(); }], sheets, scene};
+export const hollow = {turn: LOOK.turn.hollow, shard: [255, 232, 165], ice: HOLD, parts: [...PARTS, function* (pics) { pics.shaft = yield* shaft(); }], sheets, scene};

@@ -4,6 +4,7 @@
    few a step (PARTS). Dark metal needs a dark room with few strong lights (env), or it looks milky. */
 import {TAU, clamp, col, coverAt, frac, hash, lamplight, lampOn, makeMap, noise, paint, quarters, rise, sdBox, sdHex, shade, sstep, wireD} from '../kit.js';
 import {brushPictures} from '../brush.js';
+import {frostPictures} from '../frost.js';
 import {shardPictures} from '../shard.js';
 import {shard} from './shard.js';
 
@@ -364,4 +365,5 @@ export const PARTS = [
     pics.under = yield* paint(80, 1.2, 1.2, (x, y) => [0, 0, 4, .8 * sstep(.05, -.04, sdBox(x, y, .47, .47, .1))]);      // under a resting one
     pics.pick = yield* shade(yield* map(.5, .5, pick), env);
   },
+  frostPictures(RES, [{name: 'cryo'}]),
 ];

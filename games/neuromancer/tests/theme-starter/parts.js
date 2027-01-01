@@ -3,6 +3,7 @@
    depend on the screen or the grid. */
 import {bell, clamp, col, coverAt, lamplight, makeMap, paint, quarters, rise, sdBox, sdHex, sdSeg, shade, sstep, swell, wireD} from '../../scenes/kit.js';
 import {brushPictures} from '../../scenes/brush.js';
+import {frostPictures} from '../../scenes/frost.js';
 import {shardPictures} from '../../scenes/shard.js';
 import {shard} from './shard.js';
 
@@ -82,4 +83,5 @@ export const PARTS = [
     pics.shadow = yield* shadow(.96, .96, .07);
     pics.breaker = yield* paint(RES, .5, .5, (x, y) => [150, 215, 255, sstep(.01, -.01, sdHex(x, y, .15))]);
   },
+  frostPictures(RES, [{name: 'lid', a: .85}]),
 ];

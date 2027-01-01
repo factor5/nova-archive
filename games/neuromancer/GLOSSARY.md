@@ -49,7 +49,7 @@ _Avoid_: Theme, skin, style; board for a **grid**
 ### ICE
 
 **ICE**:
-The defences of a **grid**: locked, black and creeping.
+The defences of a **grid**: locked ICE, black ICE and **frost**.
 _Avoid_: Enemies, traps
 
 **Locked ICE**:
@@ -64,9 +64,9 @@ _Avoid_: Mine, bomb
 **Black ICE** pulses while arming, at the start of a **grid**, and is harmless; armed, it kills. (One tip in the game still says "about to go live".)
 _Avoid_: Live, active
 
-**Creeping ICE**:
-ICE that locks one more **tile** every few seconds, never one the built-in solution needs.
-_Avoid_: Spreading ICE
+**Frost**:
+It grows from a **locked** tile onto one beside it and locks that **tile** too after a few seconds, unless the tile is turned (**shaken off**) or the lock it comes from is broken. In each **board**'s own material.
+_Avoid_: Creeping ICE (its name until 2027), spreading ICE
 
 **Lock in the way**:
 **Locked ICE** on the built-in route that stands the wrong way round, so it has to be broken or gone round.

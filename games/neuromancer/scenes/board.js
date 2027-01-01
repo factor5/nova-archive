@@ -1,9 +1,9 @@
 /* Icebreaker: the picture of the run, as one Phaser scene in CSS pixels (README 11.5): the background, the grid and the HUD, drawn by the
    theme. This file knows the state (sim/) and the motion (motion.js) and tells the theme what there is to see; the theme never reads
    the rules. It draws nothing until the theme's pictures for this grid are made.
-   A theme (scenes/foundry/, listed in themes.js) is {turn, shard, parts, sheets, scene}: turn is its {up, turn, down} in seconds,
+   A theme (scenes/foundry/, listed in themes.js) is {turn, shard, ice, parts, sheets, scene}: turn is its {up, turn, down} in seconds,
    shard the colour of its shard's light, not the live line's: the shard is drawn here, from the pictures `shard` and `shardShadow`
-   (shard.js); parts and sheets say how its pictures are made (studio.js), and scene(brush) returns what draws them (brush.js):
+   (shard.js); ice the colour of its locked ICE, for the light of frost (frost.js); parts and sheets say how its pictures are made (studio.js), and scene(brush) returns what draws them (brush.js):
      ground(v)      the background, every frame
      rest(v)        every part at rest, only when one of them changes
      live(v, dt)    all that lights up or moves, every frame; dt stops with the run
@@ -14,9 +14,10 @@ import * as S from '../sim/index.js';
 import * as W from './text.js';
 import {LOOK} from '../tuning.js';
 import {createBrush, facing, putTurned} from './brush.js';
-import {clamp} from './kit.js';
+import {putFrost} from './frost.js';
+import {TAU, clamp, lerp} from './kit.js';
 
-const SHARDS = 65;   // their depth: over the tiles and the sparks, under the HUD
+const FROST = 62, SHARDS = 65;   // their depth: over the tiles and the sparks, under the HUD
 
 export function boardScene(Phaser, {key, theme, dpr, size, layout, get, motion, pictures, reducedMotion}) {
   return class BoardScene extends Phaser.Scene {
@@ -41,16 +42,32 @@ export function boardScene(Phaser, {key, theme, dpr, size, layout, get, motion, 
       const v = viewOf(), dt = motion.now - this.last;
       this.last = motion.now;
       this.brush.use(set, v.D, v.cs);
-      if (!this.look) { this.look = theme.scene(this.brush); this.shards = this.brush.layer(SHARDS); }
+      if (!this.look) { this.look = theme.scene(this.brush); this.frost = this.brush.layer(FROST); this.shards = this.brush.layer(SHARDS); }
       if (!reducedMotion) for (const e of moments) this.look.moment(e, v);
       this.look.ground(v);
       const now = [set.key, motion.stirred, v.x0, v.y0].join();
       if (this.drawn !== now) { this.look.rest(v); this.drawn = now; }
       this.look.live(v, dt);
       this.look.hud(v);
+      drawFrost(this.frost, v);
       drawShard(this.shards, v);
     }
   };
+
+  /* Frost: the board's own locked ICE growing over a tile from the locked one beside it, with a light at its edge that beats faster as its
+     time runs out; and a flash as it locks. */
+  function drawFrost(layer, {cells, tiles, X, Y, cs, now, still}) {
+    layer.begin();
+    tiles.forEach((t, i) => {
+      const x = X(i), y = Y(i), from = t.frostFrom, flash = still ? 0 : clamp(1 - (now - t.lockAt) / .35);
+      if (cells[i].lock) { if (flash) layer.glow(x, y, cs * .75, theme.ice, .8 * flash ** 2); return; }
+      if (!t.frost) return;
+      const u = t.frost, beat = still ? .7 : .6 + .4 * Math.sin(TAU * (1.2 * u + 3.3 * u * u)), dx = (X(from) - x) / cs, dy = (Y(from) - y) / cs, edge = lerp(.5, -.3, u) * cs;
+      putFrost(layer, x, y, u, dx, dy);
+      layer.glow(x + dx * edge, y + dy * edge, cs * .42, theme.ice, (.3 + .4 * u) * beat);
+    });
+    layer.end();
+  }
 
   /* The grid's shard, on its tile and turning with it: it breathes, shines once the line runs through it, and rises and fades as the core cracks if the
      line has won it. */

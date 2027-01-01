@@ -3,6 +3,7 @@
    is smoothed over one point of the map, so a part is made for one RES. Then the pictures made from them, a few a step (PARTS). */
 import {TAU, clamp, col, coverAt, frac, lamplight, makeMap, noise, paint, quarters, rise, sdBox, sdHex, shade, sstep, stencil, wireD} from '../kit.js';
 import {brushPictures} from '../brush.js';
+import {frostPictures} from '../frost.js';
 import {shardPictures} from '../shard.js';
 import {shard} from './shard.js';
 
@@ -299,7 +300,7 @@ export const PARTS = [
   function* (pics) { yield* quarters(pics, 'finger', yield* map(.5, .5, finger), env); },
   function* (pics) { yield* quarters(pics, 'jaw', yield* map(.18, .12, jaw), env); pics.hub = yield* shade(yield* map(.2, .2, hub), env); },
   function* (pics) { pics.bracket = yield* shade(yield* map(1.04, 1.04, bracket), env); },
-  ...[1, 2, 3].map(k => function* (pics) { pics[`frost:${k - 1}`] = yield* paint(RES, 1, 1, frost(k)); }),
+  ...[1, 2, 3].map(k => function* (pics) { pics[`rime:${k - 1}`] = yield* paint(RES, 1, 1, frost(k)); }),
   function* (pics) { const m = yield* map(.98, .98, sawBed); pics.bed = yield* shade(m, env); pics.bedRed = yield* lamplight(m, [1.9, .02, .012], {at: [0, 0], up: .12, reach: .17, power: 1.2}); },
   function* (pics) { const m = yield* map(.86, .86, saw); pics.saw = yield* shade(m, env, {flat: true, sun: .9}); pics.sawRed = yield* lamplight(m, [1.7, .02, .012], {at: [0, 0], up: .2, reach: .085, power: 1.5}); },
   function* (pics) { pics.sawBlur = yield* paint(RES, .86, .86, sawBlur); pics.sawDusk = yield* paint(80, .86, .86, sawDusk); pics.sawSheen = yield* paint(RES, .86, .86, sawSheen); },
@@ -310,4 +311,5 @@ export const PARTS = [
     pics.shadow = yield* paint(60, 1.7, 1.7, (x, y) => [0, 0, 0, .8 * sstep(.2, -.14, sdBox(x, y, .46, .46, .1))]);   // under a lifted plate
     pics.under = yield* paint(80, 1.2, 1.2, (x, y) => [0, 0, 0, .75 * sstep(.05, -.04, sdBox(x, y, .47, .47, .08))]);  // under a resting one
   },
+  frostPictures(RES, [{name: 'rime:0'}, {name: 'rime:1', a: .6}]),
 ];

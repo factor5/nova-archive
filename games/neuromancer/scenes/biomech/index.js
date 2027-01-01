@@ -285,8 +285,8 @@ function scene(brush) {
     tiles.forEach((t, i) => {
       const x = X(i), y = Y(i), h = held(i);
       if (cells[i].lock) {
-        const u = still ? 1 : sstep(0, 1, (now - t.lockAt) / .3), strain = h && !still ? (hash(Math.floor(now * 40), i, 1) - .5) * cs * .035 * h : 0;
-        ice.put('film', x, y, {a: u * (1 - .6 * h)}); four(x + strain, y, .22 * (1 - u) + .05 * h, u, h); ice.glow(x, y, cs * .45, MIST, .55 * h);
+        const strain = h && !still ? (hash(Math.floor(now * 40), i, 1) - .5) * cs * .035 * h : 0;
+        ice.put('film', x, y, {a: 1 - .6 * h}); four(x + strain, y, .05 * h, 1, h); ice.glow(x, y, cs * .45, MIST, .55 * h);
       } else if (!still && now - t.brokeAt < .5) { const u = (now - t.brokeAt) / .5, k = 1 - (1 - u) ** 2; four(x, y, .05 + .42 * k, (1 - u) ** 1.2, 1 - u, 2.4 * k); }
       if (h > 0) putHold(ice, x, y, cs, h, holdColour(breakers, HOLD, [235, 235, 235]));
     });
@@ -332,4 +332,4 @@ function scene(brush) {
   }
 }
 
-export const biomech = {turn: LOOK.turn.biomech, shard: [90, 170, 255], parts: PARTS, sheets, scene};
+export const biomech = {turn: LOOK.turn.biomech, shard: [90, 170, 255], ice: HOLD, parts: PARTS, sheets, scene};

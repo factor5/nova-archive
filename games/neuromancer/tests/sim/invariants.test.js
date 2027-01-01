@@ -12,7 +12,7 @@ const DEEP = 20;
    seeds let go or slide off some of them), and taps some cards away. */
 function playRun(seed, step) {
   let s = S.newRun(seed, {difficulty: LEVELS[seed % LEVELS.length]});
-  const T = S.tuningOf(s), grids = Math.max(T.lockFrom, T.blackFrom, T.creepFrom) + 2;   // far enough for every ICE type
+  const T = S.tuningOf(s), grids = Math.max(T.lockFrom, T.blackFrom, T.frostFrom) + 2;   // far enough for every ICE type
   const me = rng(seed ^ 0x9e3779b9), log = [], pace = 20 * (1 + seed % 6);
   const pick = () => {
     if (s.held) return seed % 2 && me() < 0.1 ? {type: me() < 0.5 ? 'release' : 'cancel'} : TICK;
@@ -51,6 +51,7 @@ test('invariants hold after every action', () => {
       assert.ok(s.arming > 0 || !touches(s.grid, line), 'armed black ICE is never survived');
     }
     if (s.held) assert.ok(s.mode === 'play' && !s.end && s.grid.cells[s.held.cell].lock, 'only a locked tile in play is held');
+    if (s.frost) assert.ok(s.mode === 'play' && !s.grid.cells[s.frost.cell].lock && s.grid.cells[s.frost.from].lock, 'frost grows from a locked tile onto a free one');
     if (s.end) assert.ok(S.ENDS.includes(s.end.by), s.end.by);
     return s;
   });
@@ -59,9 +60,9 @@ test('invariants hold after every action', () => {
 test('every event the simulation names happens, each on a state made for it', () => {
   const s = S.newRun(SEEDS[0]), lock = change(gridWith('lock'), c => { c.breakers = 1; });
   const held = play(lock, {type: 'press', cell: lockedCell(lock)}).state;
-  const line = solve(s), creep = change(gridWith('creep'), c => { c.clock = 1e6; });
+  const line = solve(s), frost = until(change(gridWith('frost'), c => { c.clock = 1e6; }), x => x.frost);
   const seen = [line, until(line.state, x => x.grid.number === 2), toEnd(s), play(held, {type: 'release'}), until(held, x => !x.held),
-    until(gridWith('black'), x => x.arming === 0), until(creep, x => x.tick === creep.tick + creep.creeping)];
+    until(gridWith('black'), x => x.arming === 0), frost, until(frost.state, x => !x.frost), play(frost.state, {type: 'turn', cell: frost.state.frost.cell})];
   assert.deepEqual([...new Set(seen.flatMap(r => r.events.map(e => e.type)))].sort(), [...S.EVENT_TYPES].sort());
 });
 

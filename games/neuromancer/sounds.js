@@ -48,6 +48,7 @@ export function sounds(audio, {theme, still, arming}) {
     turned() { if (!still) play('release', {rate: vary()}); },   // with reduced motion a turn has only its thunk
     refused() { play('deny'); },
     broke() { both('brk'); },
+    frosting() { play('creep', {gain: SOUND.frostStart, rate: 1.25}); },   // a warning, and the full sound as it locks
     crept() { both('creep'); },
     cracked() { both('crack'); },
     gridStarted() { joined = null; play('grid'); },

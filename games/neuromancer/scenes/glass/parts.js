@@ -4,6 +4,7 @@
    Then the pictures made from them, a few a step (PARTS). A colour under .03 is what reads as black glass; brighter, it is grey steel. */
 import {TAU, bell, clamp, col, coverAt, frac, lamplight, lampOn, lerp, makeMap, noise, paint, quarters, rise, sdBox, shade, soft, sstep} from '../kit.js';
 import {brushPictures} from '../brush.js';
+import {frostPictures} from '../frost.js';
 import {shardPictures} from '../shard.js';
 import {shard} from './shard.js';
 
@@ -301,4 +302,5 @@ export const PARTS = [
     pics.pick = yield* paint(RES, .5, .5, pick);
     pics.fuse = yield* paint(64, 4, 1, (x, y) => [255, 255, 255, (.13 + .87 * (x / 4 + .5)) * clamp(.95 * soft(y, .16) + .5 * sstep(1, 0, Math.abs(y) * 2))]);   // the clock's light, brightest at its end
   },
+  frostPictures(RES, [{name: 'cage'}]),
 ];

@@ -36,6 +36,8 @@ const STATES = {
   shard: {grid: 5, run() { adv(2); branch(); solve(); const cell = cellWith(c => c.shard); until(() => motion.tiles[cell].lit > .95); }},
   won: {grid: 5, run() { adv(1); branch(); solve(); until(() => motion.sinceCrack < 1); adv(.2); }},
   broke: {grid: 13, run() { adv(2); const cell = cellWith(c => c.lock); act({type: 'press', cell}); until(() => !s.grid.cells[cell].lock); adv(.15); }},
+  frost: {grid: 13, run() { frosty(.5); }},
+  frostLate: {grid: 13, run() { frosty(.95); }},
   strike: {grid: 5, run() { strike(); adv(.2, false); }},
   struck: {grid: 5, run() { strike(); adv(1, false); }},
   low: {grid: 2, run() { change(b => { b.clock = Math.round(5 / SIM.seconds(1)); }); adv(.3); }},
@@ -80,5 +82,7 @@ function solve(tiles = Infinity) {
 }
 /* Turn the tiles that lead to the shard, and its own. */
 function branch() { s.grid.cells.forEach((c, cell) => { if (c.sol && !c.path) while (s.grid.cells[cell].m !== c.sol) act({type: 'turn', cell}); }); }
+/* Let frost grow so far on a tile. */
+function frosty(share) { until(() => s.frost && s.frost.ticks >= share * s.frost.of); window.frost = s.frost; }
 function turnTwo() { adv(2); const free = s.grid.cells.flatMap((c, i) => c.m && !c.lock ? [i] : []); act({type: 'turn', cell: free[3]}); act({type: 'turn', cell: free[8]}); }
 </script>

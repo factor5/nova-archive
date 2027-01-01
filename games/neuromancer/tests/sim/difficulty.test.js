@@ -35,7 +35,7 @@ test('on every difficulty a cracked grid adds that difficulty\'s time, and each 
 test('the same seed gives grids that can be solved on every difficulty', () => {
   for (const difficulty of LEVELS) for (const seed of SEEDS.slice(0, 5)) {
     const T = S.tuningOf(S.newRun(seed, {difficulty}));
-    const s = toGrid(S.newRun(seed, {difficulty}), Math.max(T.blackFrom, T.creepFrom) + 1);
+    const s = toGrid(S.newRun(seed, {difficulty}), Math.max(T.blackFrom, T.frostFrom) + 1);
     assert.equal(solve(s).state.mode, 'live', `${difficulty}, seed ${seed}`);
   }
 });
