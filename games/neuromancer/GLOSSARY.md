@@ -54,6 +54,10 @@ _Avoid_: Power, mode
 Two **tiles** with the same number that turn together; while one of them is locked, neither turns. Foundry's **special rule**.
 _Avoid_: Paired, twin tiles
 
+**One-way tile**:
+A **tile** with an arrow that the line can only follow; against it the line stops. The arrow turns with its tile. Neon city's **special rule**.
+_Avoid_: Diode, valve
+
 ### ICE
 
 **ICE**:

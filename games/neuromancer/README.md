@@ -186,7 +186,7 @@ The values in this table go in `sim/tuning.js`, with Easy's and Hard's (6.1, `D`
 | Locks in the way | none on 4×4, one on 5×5, one or two on 6×6 |
 | Price of an icebreaker | 15 s: to buy one on the spot, or over the 99 s limit to fill one |
 | Shards | on grid 3 and every second grid after it, up to 3 tiles off the route |
-| Special tiles (12.9) | from grid 2; linked tiles: one pair on 4×4 and 5×5, two on 6×6 |
+| Special tiles (12.9) | from grid 2; linked tiles: one pair on 4×4 and 5×5, two on 6×6; one-way tiles: two, three and four |
 | Hold to break | 0.5 s |
 | Grid card | 4 s, +3 s per new thing named; a tap goes on after 0.6 s (round 2; was 1.5 s, no tap) |
 
@@ -257,6 +257,7 @@ The author asked for Easy, Normal and Hard "like for the Spice Run", so it is th
 | — | "info screen A looks good to me too. You missed to explain how ice reakers are obtained in addition to getting a shard" (2027-01-01) | How to play as a list of what is what with pictures from the board in use, and every way to win an icebreaker in it (12.7) | Icebreaker How to play PR |
 | — | "for the sounds i select B, the other sounds are ok" (2027-01-01, on samples for Network, Foundry and Biomech) | Sounds for taking a shard, a new icebreaker, frost starting and frost shaken off, in all ten voices (12.8) | Icebreaker shard and frost sounds PR |
 | — | "yes all, go ahead" (the special rules, 2027-01-01) | Foundry's linked tiles, the first special rule, and a best score for each board (12.9, 12.10) | Icebreaker linked tiles PR |
+| — | "go ahead with the next" (2027-01-01, with Foundry's linked tiles merged) | Neon city's one-way tiles, the second special rule (12.11) | Icebreaker one-way tiles PR |
 
 ## 8. Game-specific tests
 In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, project `game-neuromancer`). The shared shell is covered by `tests/features/13-games.feature`, which drives this game as its beta example. No tests for tuning values.
@@ -280,6 +281,7 @@ In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, proj
 - GM-202: How to play without its pictures still has the names and words.
 - GM-208: in Foundry, on grid 2, a tap on a linked tile turns both of the pair, and How to play has a row and a picture for linked tiles.
 - GM-207: a best score on Foundry leaves Network's as it was; the top bar and the game-over screen show the run's board's, and the book page the highest.
+- GM-209: in Neon city the grids with one-way tiles are solved along their arrows, and How to play has a row and a picture for them.
 - GM-41 (manual): the playtest checklist on the phone.
 
 **Node** (`tests/sim/*.test.js`, `node --test`, run by `tools/check.sh`; states are made by the real simulation, then given small named changes; rule numbers are read from `sim/tuning.js`):
@@ -287,6 +289,7 @@ In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, proj
 - `difficulty`: a run plays by its difficulty's numbers and keeps it, anything unknown plays Normal, and the grids can be solved on all three.
 - `solver`: a player that follows the rules, holds included, cracks grid after grid on every difficulty, breaking every lock in the way.
 - `linked`: where a linked pair may be and that the same turns put both right, on 450 grids; from which grid, and only on a board with the rule; both turn, neither while one is locked, and a turn of one shakes frost off the other.
+- `oneway`: one-way tiles on 450 grids, and that the path runs along every arrow once it stands right; the line follows an arrow and stops before one against it, without a loss; the drawing has the same arrow and light.
 - `start` (what a seed fixes), `turning`, `card` (a cracked core), `clock`, `black`, `frost` and `hold`: one file per rule area.
 - `text`: words for every flavour line, new thing on a grid card and way to end, a tip for every game-over heading, and in How to play words for every thing it names, the price of a lock, and how icebreakers are won and how many there can be, as the rules have them.
 - `input`: which finger holds a tile, and that lifting it releases while the phone taking it away cancels (10.4).
@@ -568,7 +571,7 @@ The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked 
 | `themes.js` | The list of themes, by the ids the setting uses |
 | `network/` | A theme: `circuits.js` (where the tracks and blocks on a wafer lie), `parts.js` (wafers in three layers, fibres, ICE, case, gauge), `mainboard.js` (the background), `index.js` (what is drawn when) |
 | `foundry/` | A theme: `parts.js` (tiles, ICE, case, gauge), `hall.js` (the background), `link.js` (the marks of linked tiles, 12.10), `index.js` (what is drawn when) |
-| `neon/` | A theme: `parts.js` (modules, tubes, ICE, case, gauge), `city.js` (the background), `index.js` (what is drawn when) |
+| `neon/` | A theme: `parts.js` (modules, tubes, ICE, case, gauge), `city.js` (the background), `arrow.js` (the arrows of one-way tiles, 12.11), `index.js` (what is drawn when) |
 | `glass/` | A theme: `parts.js` (rotors, prisms, ICE, case, gauge), `plain.js` (the background), `index.js` (what is drawn when) |
 | `biomech/` | A theme: `parts.js` (plates, spine, ICE, case, gauge), `hall.js` (the background), `index.js` (what is drawn when) |
 | `synapse/` | A theme: `neuron.js` (the neuron's shape, at rest and at every point of its turn), `parts.js` (cells, neurons, ICE, case, gauge), `net.js` (the background), `index.js` (what is drawn when) |
@@ -788,7 +791,7 @@ The other line colours that were tried (Turquoise and Gold; Aurora and Sunrise) 
 - **If an icon cannot be downloaded,** its button shows only the theme's name. The author: "we can show the old colored buttons or simple labels"; the build took the labels, as the strips would need their colours back in all ten themes.
 
 ## 12. The campaign and the new rules (in discussion)
-**Status: the approach was agreed with the author on 2026-12-31. The always-on rules are built (12.4, 12.6), and the first special rule, Foundry's linked tiles (12.10); the other nine and the campaign are not.** The numbers are ideas in [`IDEAS.md`](IDEAS.md). "Board" is the author's word for a theme ([`GLOSSARY.md`](GLOSSARY.md)); the sections above still say theme.
+**Status: the approach was agreed with the author on 2026-12-31. The always-on rules are built (12.4, 12.6), and the first special rules, Foundry's linked tiles (12.10) and Neon city's one-way tiles (12.11); the other eight and the campaign are not.** The numbers are ideas in [`IDEAS.md`](IDEAS.md). "Board" is the author's word for a theme ([`GLOSSARY.md`](GLOSSARY.md)); the sections above still say theme.
 
 **Agreed:** a small set of rules that always holds, and one special rule for each board. "It's an interesting approach. I like it." The reason: many ideas in groups A to E overlap, and all of them together "will make the game too complex". The author also wants a story for a campaign that links all ten boards.
 
@@ -967,3 +970,14 @@ The author asked for "some sound change or addition to reflect the new additions
 - **Both turn with one sound,** the same as a single tile's.
 - **Frost** on one of the two is shaken off by turning either.
 - **The best score from before** the boards had their own counts for Network; the other nine start at 0. The Games tab and the book page show the highest of all boards.
+
+### 12.11 One-way tiles as built (2027-01-01)
+- **In the rules:** a tile's `out` is the side the line may leave it by, and turns with it; `outSol` is that side once the tile stands right. The line never comes in by it, so it stops before an arrow that points against it. An arrow only ever stops the line, so it never makes black ICE more dangerous.
+- **On the screen:** three neon chevrons along the tube (`scenes/neon/arrow.js`): cyan, white once the line runs through, and blinking orange where the line has come against them. They show over the cryo glass of a lock.
+- **The first time:** as with linked tiles, the grid card before the first ones names them (on Hard there is none), and How to play has a row for them while Neon city is the board.
+
+**The build's own choices, for the author to confirm on the phone**
+- **Half of them are on the built-in route** (two of three on 5×5), the others off it, so that an arrow does not give the route away. Foundry's pairs are always on it.
+- **A straight can look right and point back:** then it takes two turns.
+- **Straights and bends only,** never a tile that is locked from the start, a T or the shard's. Frost can lock one.
+- **No new sound** when the line stops at an arrow: the turn's own sounds, and the orange.

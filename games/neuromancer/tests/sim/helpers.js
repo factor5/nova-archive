@@ -1,7 +1,7 @@
 /* Shared helpers for Icebreaker's simulation tests (README 10.7). States are made by the real simulation, then given small named
    changes; never hand-written. Tests read the rule numbers from sim/tuning.js and never state one. */
 import * as S from '../../sim/index.js';
-import {E, S as SOUTH, W} from '../../sim/grid.js';
+import {E, S as SOUTH, W, stands} from '../../sim/grid.js';
 
 export {S};
 export const T = S.tuning;
@@ -41,7 +41,7 @@ export const only = (events, type) => events.filter(e => e.type === type);
    (another route may finish it before the last path tile). */
 export function solution(s) {
   const turns = [];
-  for (const cell of s.grid.path) while (s.mode === 'play' && s.grid.cells[cell].m !== s.grid.cells[cell].sol) {
+  for (const cell of s.grid.path) while (s.mode === 'play' && !stands(s.grid.cells[cell])) {
     const turn = {type: 'turn', cell};
     turns.push(turn);
     s = S.step(s, turn).state;

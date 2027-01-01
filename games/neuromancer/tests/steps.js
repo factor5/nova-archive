@@ -14,9 +14,10 @@ const RUN = 60_000;
 /** A tile's connections are 4 bits; a quarter turn clockwise rotates them by one. */
 const rot1 = m => ((m << 1) | (m >> 3)) & 15;
 
-function tapsTo(m, sol) {
-  for (let q = 0; q < 4; q++, m = rot1(m)) if (m === sol) return q;
-  throw new Error(`tile cannot reach its solution: ${m} -> ${sol}`);
+/** How many taps bring tile c to where it belongs, its arrow too if it has one (Neon city). */
+function tapsTo(c) {
+  for (let q = 0, { m, out } = c; q < 4; q++, m = rot1(m), out = rot1(out)) if (m === c.sol && out === c.outSol) return q;
+  throw new Error(`tile cannot reach its solution: ${JSON.stringify(c)}`);
 }
 
 /** The centre of cell i in page pixels. */
@@ -50,9 +51,10 @@ async function solve(env) {
   for (const i of path) {
     const s = await state(env), c = s.grid.cells[i];   // as it is by now: a linked tile turns with its other one
     if (s.mode !== 'play') return;
-    if (c.m === c.sol) continue;
+    const taps = tapsTo(c);
+    if (!taps) continue;
     if (c.lock) { env.i = i; await hold(env); }
-    await tap(env, s, i, tapsTo(c.m, c.sol));
+    await tap(env, s, i, taps);
   }
 }
 
@@ -84,7 +86,7 @@ Given(/^I join the shard to the line and solve the grid$/, async ({ env }) => {
   const s = await state(env);
   expect(s.grid.cells.some(c => c.shard), 'a shard on this grid').toBe(true);
   // the shard's tile and those that lead to it have a place where they belong, though they are not on the path
-  for (const [i, c] of s.grid.cells.entries()) if (c.sol && !c.path) await tap(env, s, i, tapsTo(c.m, c.sol));
+  for (const [i, c] of s.grid.cells.entries()) if (c.sol && !c.path) await tap(env, s, i, tapsTo(c));
   await solve(env);
   env.breakers = (await state(env)).breakers;
 });
@@ -243,13 +245,13 @@ Given(/^I turn tiles so that the live line touches the black ICE$/, async ({ env
       const c = g.cells[i];
       if (c.lock && c.m === c.sol) continue;
       const breaks = c.lock;   // a lock in the way
-      const turn = i => { for (const j of G.turnsWith(g, i)) g.cells[j].m = G.rot1(g.cells[j].m); };
+      const turn = i => { for (const j of G.turnsWith(g, i)) { const t = g.cells[j]; t.m = G.rot1(t.m); t.out = G.rot1(t.out); } };
       for (let q = 1; q < 4; q++) {
         turn(i); const hit = G.touches(g, G.live(g));
         if (hit) { taps.push([i, q, breaks]); return taps; }
       }
       turn(i);   // once round
-      let q = 0; while (c.m !== c.sol) { turn(i); q++; }
+      let q = 0; while (!G.stands(c)) { turn(i); q++; }
       if (q) taps.push([i, q, breaks]);
     }
     return null;
@@ -315,6 +317,11 @@ Given(/^I tap one of two linked tiles$/, async ({ env }) => {
 Given(/^both have turned a quarter turn clockwise$/, async ({ env }) => {
   const { cells } = (await state(env)).grid;
   for (const [i, before] of env.pair) expect(cells[i].m, `tile ${i}`).toBe(rot1(before));
+});
+
+/** One-way tiles, Neon city's special rule (README 12.11). */
+Given(/^this grid has one-way tiles$/, async ({ env }) => {
+  expect((await state(env)).grid.cells.some(c => c.out && c.path), 'a one-way tile on the route').toBe(true);
 });
 
 /** Best scores, one for each board (README 12.9); Network's has the plain name it had before the boards had their own. */

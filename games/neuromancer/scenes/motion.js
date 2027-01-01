@@ -5,7 +5,7 @@
    stops on a pause, and asks it two things the drawing decides: whether the light has reached the core (`arrived`), and whether black
    ICE's strike has been seen (`struckOut`). The sounds follow it too (`landings`, `joined`, `takeFewest`, `toCore`, `toLit`). It never changes the simulation's state.
    With reduced motion (still) tiles, couplings and light are where they belong at once. */
-import {DIRS, rotN} from '../sim/grid.js';
+import {DIRS, meets, passes, rotN} from '../sim/grid.js';
 import {LOOK} from '../tuning.js';
 import {clamp, hash} from './kit.js';
 
@@ -22,7 +22,8 @@ export function createMotion(turn, still) {
     /* tiles[cell]: kind (I, L, T, or null for black ICE); look (0..1, picks its picture); rot, quarter turns made; part, how far it is
        into the next one; lift, 0 at rest to 1 up; owed, turns still to make; busy, off its place; lit, how bright its own line makes it;
        lockAt and brokeAt, when it was locked and freed; frost, how far frost has grown on it, 0 to 1, and frostFrom, the cell it comes from;
-       refusedAt, when a tap or a hold on it was refused. */
+       refusedAt, when a tap or a hold on it was refused; out, the side a one-way tile lets the light out by, as its picture has it unturned, or
+       0; against, where the light comes to a one-way tile from the wrong side: the cell it comes from (-1 the entry point), or null. */
     tiles: [],
     /* links: every place where two parts can join: cells a and b (-1 the entry point, -2 the core), x and y in cells from the grid's
        corner, across (the line runs left to right), shut (0 open to 1 closed). */
@@ -76,7 +77,7 @@ export function createMotion(turn, still) {
       let rot = 0;
       if (kind) while (rotN(CANON[kind], rot) !== c.m) rot++;
       if (kind === 'I' && hash(i, number, 5) < .5) rot += 2;   // a straight looks the same to the rules either way up
-      return {kind, look: hash(i, number, 6), rot, part: 0, lift: 0, owed: 0, busy: false, lit: 0, lockAt: LONG_AGO, brokeAt: LONG_AGO, frost: 0, frostFrom: -1, refusedAt: LONG_AGO};
+      return {kind, look: hash(i, number, 6), rot, part: 0, lift: 0, owed: 0, busy: false, lit: 0, lockAt: LONG_AGO, brokeAt: LONG_AGO, frost: 0, frostFrom: -1, refusedAt: LONG_AGO, out: c.out && rotN(c.out, 4 - rot % 4), against: null};
     });
     m.links = [];
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
@@ -155,16 +156,20 @@ export function createMotion(turn, still) {
   function relight(s) {
     const {n, r0, cells} = s.grid, live = new Set(s.live), old = new Map(m.light), todo = [];
     m.light.clear();
+    for (const t of m.tiles) t.against = null;
     const add = (i, from, parent) => {
       const was = old.get(i), same = was && was.m === cells[i].m && was.from === from && !m.tiles[i].owed;
       m.light.set(i, {m: cells[i].m, from, parent, p: same ? was.p : 0, over: 0}); todo.push(i);
     };
     if (live.has(r0 * n)) add(r0 * n, 8, -1);
+    else if (cells[r0 * n].out === 8) m.tiles[r0 * n].against = -1;
     while (todo.length) {
       const i = todo.shift();
       for (const [bit, dr, dc] of DIRS) {
         const r = Math.floor(i / n) + dr, c = i % n + dc, j = r * n + c;
-        if (cells[i].m & bit && r >= 0 && r < n && c >= 0 && c < n && live.has(j) && !m.light.has(j) && cells[j].m & BACK[bit]) add(j, BACK[bit], i);
+        if (r < 0 || r >= n || c < 0 || c >= n || !meets(cells[i], bit, cells[j])) continue;
+        if (passes(cells[i], bit, cells[j])) { if (!m.light.has(j)) add(j, BACK[bit], i); }
+        else if (cells[j].out === BACK[bit] && !live.has(j)) m.tiles[j].against = i;
       }
     }
   }

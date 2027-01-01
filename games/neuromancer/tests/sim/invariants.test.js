@@ -3,22 +3,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {S, SEEDS, LEVELS, TICK, play, until, toEnd, solve, change, gridWith, lockedCell} from './helpers.js';
-import {live, rotN, solved, touches} from '../../sim/grid.js';
+import {live, rotN, solved, stands, touches} from '../../sim/grid.js';
 import {rng} from '../../sim/rng.js';
 
-const DEEP = 20;
+const DEEP = 20, BOARDS = ['network', ...Object.keys(S.SPECIALS)];
 
 /* A seeded player on one of the difficulties, quick or slow (some must hear the heartbeat): it mostly turns the next wrong path tile and sometimes any tile, presses locked tiles (the odd
    seeds let go or slide off some of them), and taps some cards away. */
 function playRun(seed, step) {
-  let s = S.newRun(seed, {difficulty: LEVELS[seed % LEVELS.length], board: seed % 2 ? 'foundry' : 'network'});
+  let s = S.newRun(seed, {difficulty: LEVELS[seed % LEVELS.length], board: BOARDS[seed % BOARDS.length]});
   const T = S.tuningOf(s), grids = Math.max(T.lockFrom, T.blackFrom, T.frostFrom) + 2;   // far enough for every ICE type
   const me = rng(seed ^ 0x9e3779b9), log = [], pace = 20 * (1 + seed % 6);
   const pick = () => {
     if (s.held) return seed % 2 && me() < 0.1 ? {type: me() < 0.5 ? 'release' : 'cancel'} : TICK;
     if (s.mode === 'card') return me() < 0.02 ? {type: 'goOn'} : TICK;
     if (s.tick % pace || me() < 0.4) return TICK;
-    const {path, cells} = s.grid, next = path.find(i => cells[i].m !== cells[i].sol);
+    const {path, cells} = s.grid, next = path.find(i => !stands(cells[i]));
     const cell = me() < 0.8 && next !== undefined ? next : Math.floor(me() * cells.length);
     return {type: cells[cell].lock ? 'press' : 'turn', cell};
   };
@@ -73,7 +73,7 @@ test('every event the simulation names happens, each on a state made for it', ()
 test('the same seed and actions give the same run', () => {
   for (const seed of SEEDS.slice(0, 5)) {
     const {log, last} = playRun(seed, (s, a) => S.step(s, a).state);
-    assert.deepEqual(log.reduce((s, a) => S.step(s, a).state, S.newRun(seed, {difficulty: last.difficulty, board: last.special ? 'foundry' : 'network'})), last);
+    assert.deepEqual(log.reduce((s, a) => S.step(s, a).state, S.newRun(seed, {difficulty: last.difficulty, board: BOARDS[seed % BOARDS.length]})), last);
   }
 });
 

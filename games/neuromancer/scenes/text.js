@@ -26,6 +26,11 @@ export const SPECIAL = {
     name: 'Linked tiles',
     help: 'Two tiles with the same number turn together. While one of them is locked, neither turns, so break the lock first.',
   },
+  oneWay: {
+    news: 'New: one-way tiles. Your line passes only the way the arrows point.',
+    name: 'One-way tiles',
+    help: 'Your line passes only the way the arrows point. If it comes from the other side, it stops there and the arrows turn orange. You lose nothing: turn the tile.',
+  },
 };
 
 export const CARD = {

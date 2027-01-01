@@ -6,6 +6,7 @@ import {TAU, clamp, col, coverAt, frac, hash, lamplight, lampOn, makeMap, noise,
 import {brushPictures} from '../brush.js';
 import {frostPictures} from '../frost.js';
 import {shardPictures} from '../shard.js';
+import {arrowPictures} from './arrow.js';
 import {shard} from './shard.js';
 
 export const RES = 200;    // points a cell the parts are made at
@@ -326,7 +327,7 @@ const map = (w, h, fn, dirt) => makeMap(RES, w, h, fn, {dirt});
 const redLight = (m, up, reach, power) => lamplight(m, RED_LIGHT, {at: [0, 0], up, reach, power});
 
 export const PARTS = [
-  brushPictures, shardPictures(shard, env),
+  brushPictures, shardPictures(shard, env), arrowPictures,
   ...KINDS.flatMap(kind => [true, false].map(board => function* (pics) {
     const m = yield* map(.98, .98, moduleOf(kind, board), .5), name = kind + (board ? ':board' : ':alloy');
     yield* quarters(pics, `module:${name}`, m, env);

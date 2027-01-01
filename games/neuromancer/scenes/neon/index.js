@@ -6,11 +6,14 @@
 import {TAU, clamp, hash, lerp, makeMap, noise, paint, sdBox, shade, sstep, wash} from '../kit.js';
 import {facing, holdColour, hot, lampOf, putTurned} from '../brush.js';
 import {pack, packParts, single} from '../studio.js';
-import {along, liveRuns, outsOf} from '../line.js';
+import {along, evenly, liveRuns, outsOf} from '../line.js';
 import {LOOK} from '../../tuning.js';
 import {AMBER, BEND, CYAN, FONT, LED, MAGENTA, PALE, PARTS, PIECES, RED, RES, caseOf, env, gaugeOf} from './parts.js';
+import {CHEVRONS} from './arrow.js';
 import {OVER, city, searchlight, tinted} from './city.js';
 
+const AMBER_SIGN = [255, 150, 30], SIGN_CYAN = [110, 236, 255], WHITE = [255, 255, 255];   // the arrows
+const SIDES_OF = {I: 5, L: 3};   // the sides an unturned tile opens to, as in motion.js
 const ICE = [150, 230, 255], PINK = [255, 70, 180], SIGN = 'N E O N  R O W';
 const GAUGE = 40;               // a unit of the gauge, in pixels
 const LAMP = 48;                // a cell the icebreakers' lamps are drawn for, in pixels
@@ -55,9 +58,11 @@ function signOn({c, w, h}, n, res) {
 /* ---- what is drawn when ---- */
 function scene(brush) {
   const ground = brush.layer(0), rest = brush.layer(10), lit = brush.layer(20), glass = brush.strips(30), haze = brush.strips(31), metal = brush.layer(35),
-    ice = brush.layer(40), ring = brush.strips(45), air = brush.layer(50), sparks = brush.layer(60), hud = brush.layer(70);
+    ice = brush.layer(40), ring = brush.strips(45), air = brush.layer(50), marks = brush.layer(55), sparks = brush.layer(60), hud = brush.layer(70);
   const text = (size, more) => brush.words(80, {size, font: FONT, weight: 600, shadow: 9, ...more});
   const words = {clock: text(16), number: text(14), arming: text(15)};
+  /* How far a module is up, 0 to 1, and where it and how large it is drawn for that; y: its tile's middle. */
+  const raised = (t, y, cs) => { const h = sstep(0, 1, t.lift); return {h, y: y - cs * .15 * h, scale: 1 + .12 * h}; };
   const quarter = Math.PI / 2, look = t => t.kind + (t.look < .5 ? ':board' : ':alloy');
   let grid = null, struck = [], eyes = [], watched = {cell: -1, at: -99};   // what is remembered of this grid: see begin()
   let current = 0;   // how far the data has run, in tiles: added up, as its speed changes
@@ -129,7 +134,7 @@ function scene(brush) {
       const surge = still ? 0 : clamp(1 - sinceCrack / 1.2), hum = still ? 1 : .95 + .05 * noise(now * 24, 0, 2), power = v.tiles.map((t, i) => strikes(t, i, v) * hum * dying);
       lit.begin(); glass.begin(); haze.begin(); metal.begin(); ice.begin(); ring.begin(); air.begin();
       lamps(v, power, dying, surge); tubes(v, power, dying, surge); fittings(v, dying); pulses(v, dt, dying, surge); vault(v, hum * dying, surge);
-      sentinels(v, dt); locked(v); lifted(v);
+      sentinels(v, dt); locked(v); lifted(v); oneWay(v);
       lit.end(); glass.end(); haze.end(); metal.end(); ice.end(); ring.end(); air.end();
       sparks.begin(); brush.sparks.draw(sparks, dt); sparks.end();
     },
@@ -304,12 +309,28 @@ function scene(brush) {
     const xs = [(-half - cx) / dx, (half - cx) / dx], ys = [(half - cy) / dy, (-half - cy) / dy], from = Math.max(xs[0], ys[0]), to = Math.min(xs[1], ys[1]);
     if (to > from) ice.stretch('glow', x + (cx + dx * (from + to) / 2) * cs, y + (cy + dy * (from + to) / 2) * cs, (to - from) * cs, .2 * cs, {rot, a: .26, add: true, col: [170, 230, 255]});
   }
+  /* One-way tiles: chevrons along the tube, the way the line may pass, turning with their module. Cyan, white once the line runs through, and orange where
+     it has come against them. */
+  function oneWay({tiles, X, Y, cs, now, still}) {
+    marks.begin();
+    tiles.forEach((t, i) => {
+      if (!t.out) return;
+      const {h, y, scale} = raised(t, Y(i), cs), rot = facing(t), c = Math.cos(rot), s = Math.sin(rot), from = [1, 2, 4, 8].find(b => b !== t.out && SIDES_OF[t.kind] & b);
+      const no = t.against === null || h > 0 ? 0 : t.against < 0 ? 1 : tiles[t.against].lit, on = t.lit, tone = no > .5 ? AMBER_SIGN : on > .5 ? WHITE : SIGN_CYAN;
+      CHEVRONS.forEach((u, k) => {
+        const [px, py, dx, dy] = evenly(from, t.out, BEND, u), x = X(i) + (px * c - py * s) * cs * scale, yy = y + (px * s + py * c) * cs * scale, way = {rot: rot + Math.atan2(dy, dx), scale};
+        const beat = still ? 1 : no > .5 ? .85 + .15 * Math.sin(now * 9) : .8 + .2 * Math.sin(now * 4 - k * 1.3);   // it runs along the arrow; stopped, all three blink at once
+        marks.put('chevronDark', x, yy, way); marks.put('chevronGlow', x, yy, {...way, col: tone, a: beat, add: true}); marks.put('chevron', x, yy, {...way, col: tone, a: beat});
+      });
+    });
+    marks.end();
+  }
   /* Modules in the air, over everything, each over the light of its well and thick enough to show its side. */
   function lifted({tiles, X, Y, cs}) {
     const up = tiles.map((t, i) => i).filter(i => tiles[i].busy), high = t => sstep(0, 1, t.lift);
     for (const i of up) air.glow(X(i), Y(i) + .06 * cs, cs * .85, CYAN, .5 * high(tiles[i]));
     for (const i of up) {
-      const t = tiles[i], x = X(i), h = high(t), y = Y(i) - cs * .15 * h, scale = 1 + .12 * h, rot = facing(t);
+      const t = tiles[i], x = X(i), {h, y, scale} = raised(t, Y(i), cs), rot = facing(t);
       air.put('shadow', x, Y(i) + cs * .1 * h, {a: .3 + .3 * h});
       for (let k = 0; k < 7; k++) air.put(k ? 'side' : 'sideLit', x, y + cs * .085 * h * (1 - k / 7), {rot, scale});
       module(air, t, x, y, scale);
