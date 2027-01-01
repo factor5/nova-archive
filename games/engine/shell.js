@@ -126,7 +126,7 @@ export async function open(g,opts){
     runCfg=Object.assign({},cfg);bestNow=bestFor(runCfg.difficulty);$('#gBest').textContent=bestNow;
     seedN=seed();bestAtStart=bestNow;bestCued=false;
     game=mod.default(view.ctx,{...view.extra,seed:seedN,canvas,layer,frame:frameFor(runN),reducedMotion,audio,settings:Object.assign({},runCfg),best:bestAtStart,
-      progress:!testRun()&&opts.progress?opts.progress():null,saveProgress:p=>!testRun()&&!!opts.saveProgress&&opts.saveProgress(p),toStart,choice,
+      progress:!testRun()&&opts.progress?opts.progress():null,saveProgress:p=>!testRun()&&!!opts.saveProgress&&opts.saveProgress(p),toStart:askLeave,choice,
       onScore:n=>{score=n;$('#gScore').textContent=n;if(!bestCued&&!testRun()&&bestAtStart>0&&n>bestAtStart){bestCued=true;ui.best()}},
       onGameOver:(n,reason,more)=>{score=n;over(reason,more||{})},test:TEST&&TEST.game||{}});
   }
@@ -160,11 +160,12 @@ export async function open(g,opts){
   /* How to play (README.md): only for a game with later notes ("helpMore"), so the others keep their start and pause screens. */
   const lines=l=>(l||[]).map(t=>`<p>${esc(t)}</p>`).join('');
   const howBtn=(meta.helpMore||[]).length?'<button type="button" class="gbtn ghost" data-g="howto">How to play</button>':'';
+  const runNotes=()=>`${hardness()?`<p class="gdiff">Difficulty: ${levelName(runCfg.difficulty)}</p>`:''}${testRun()?`<p class="gdiff gtest">${TESTNOTE}</p>`:''}`;
   function showStart(first=true){
     trail=[];
     if(game.menu){showMenu(first);return}
     panel.innerHTML=`<h2>${esc(g.title)}</h2>${meta.intro?`<p class="gintro">${esc(meta.intro)}</p>`:''}${lines(meta.help)}
-      ${hardness()?`<p class="gdiff">Difficulty: ${levelName(runCfg.difficulty)}</p>`:''}${testRun()?`<p class="gdiff gtest">${TESTNOTE}</p>`:''}
+      ${runNotes()}
       <div class="gacts"><button type="button" class="gbtn big" data-g="go">Start</button>${howBtn}${setBtn}${backBtn}</div>`;
     setPhase('start');dress('start',first);
   }
@@ -175,7 +176,7 @@ export async function open(g,opts){
   function showMenu(first=true){
     shown=trail.at(-1)||game.menu.start();
     panel.innerHTML=`<h2>${esc(shown.title||g.title)}</h2>${(shown.text||[]).map(t=>`<p class="gintro">${esc(t)}</p>`).join('')}
-      ${hardness()?`<p class="gdiff">Difficulty: ${levelName(runCfg.difficulty)}</p>`:''}${testRun()?`<p class="gdiff gtest">${TESTNOTE}</p>`:''}${shown.note?`<p>${esc(shown.note)}</p>`:''}
+      ${runNotes()}${shown.note?`<p>${esc(shown.note)}</p>`:''}
       <div class="gacts gmenu">${shown.items.map(item).join('')}${trail.length?'<button type="button" class="gbtn ghost" data-g="done">Back</button>'
         :`${howBtn}${setBtn}<button type="button" class="gbtn ghost" data-g="back">Leave the game</button>`}</div>`;
     setPhase('start');if(trail.length)root.dataset.panel='menu';
@@ -189,10 +190,11 @@ export async function open(g,opts){
   function toStart(){newGame();showStart()}
   /* Leaving a run that is not saved up to now asks first. */
   function askLeave(){
-    const loses=phase==='paused'&&game.menu.now().loses;
+    const loses=phase!=='over'&&game.menu.now().loses;
     if(!loses){toStart();return}
+    if(phase==='play')showPause();   // a button in the game's own HTML: "No" leads to the pause
     panel.innerHTML=`<h2>Go to the start screen?</h2><p>${esc(loses)}</p>
-      <div class="gacts"><button type="button" class="gbtn big" data-g="done">No, stay here</button><button type="button" class="gbtn ghost" data-g="tostart">Go to the start screen</button></div>`;
+      <div class="gacts"><button type="button" class="gbtn big" data-g="done">No, stay here</button><button type="button" class="gbtn ghost" data-g="leave">Go to the start screen</button></div>`;
     root.dataset.panel='ask';dress('menu',true);
     panel.querySelector('button').focus({preventScroll:true});
   }
@@ -219,7 +221,7 @@ export async function open(g,opts){
   }
   const changed=()=>defs.some(d=>cfg[d.id]!==runCfg[d.id]);
   function showPause(first=true){
-    const now=game.menu&&game.menu.now(),again=now&&now.again?now.again.label:'Restart';
+    const now=game.menu&&game.menu.now(),again=now?now.again.label:'Restart';
     panel.innerHTML=`<h2>Paused</h2>${now&&now.where?`<p>${esc(now.where)}</p>`:''}${changed()?`<p class="gnote">The new settings start with the next run. ${now?`Tap “${esc(again)}”`:'Restart'} to use them now.</p>`:''}
       <div class="gacts"><button type="button" class="gbtn big" data-g="resume">Resume</button><button type="button" class="gbtn${now?' ghost':''}" data-g="restart">${esc(again)}</button>${howBtn}${setBtn}${now?startBtn:backBtn}</div>`;
     if(now)panel.querySelector('.gacts').classList.add('gmenu');
@@ -318,7 +320,7 @@ export async function open(g,opts){
     ui.click();
     if(at==='howto')howtoDone();
     else if(at==='menu'){trail.pop();showMenu(false)}
-    else if(at==='ask')showPause(false);
+    else if(at==='ask'){showPause(false);deeper()}   // back has used up a step on its way to the question
     else settingsDone();
   };
   let ended=null;   // the last run's game-over screen: {reason, detail, steps, test, isNew}, drawn again when Settings closes
@@ -349,7 +351,7 @@ export async function open(g,opts){
     else if(a==='pause')pause();
     else if(a==='item')pickItem(+b.dataset.i);
     else if(a==='start'){ui.click();askLeave()}
-    else if(a==='tostart'){ui.click();toStart()}
+    else if(a==='leave'){ui.click();toStart()}
     else if(a==='restart'||a==='again'){newGame(game.menu?game.menu.now().again.choice:null);ui.start();play()}   // the new run's Start sound, not the last one's
     else if(a==='sound'){setSound(!audio.sound);refreshRow('sound')}
     else if(a==='settings'){ui.click();setFrom=phase;showSettings()}
