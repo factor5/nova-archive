@@ -1,7 +1,14 @@
 /* Wildward: the diary that tells the story (README section 24). The author read the pages before they
-   were built; two of the last lines in fate(), the `gentle` pages and the words of the offers are newer. A settler writes down what they see and does not understand it yet. Its first page is the start screen's `intro` (../game.json). DIARY: for each chapter a page before each of
+   were built; two of the last lines in fate(), the `gentle` pages and the words of the offers are newer. A settler writes down what they see and does not understand it yet. DIARY: for each chapter a page before each of
    its waves and one for its end. A page's title is its day; `gentle` is the page when less than half of the possible harm is done;
    `fire` is its first line, dark and gentle, when the people have burned a forest. */
+
+/* The first page, on the start screen or, with a saved game, where a new one begins (menu.js). */
+export const FIRST_PAGE = [
+  'We came down at dawn, twenty of us and one ship.',
+  'The valley is green and quiet. Old trails run through it from every side, and where they meet, the ground is flat and hard. We will build there.',
+  'I think we will be happy here.',
+];
 export const DIARY = [
   {pages: [
     {title: 'Day 3', page: ['Something big came down the trail last night. It walked along the fence and sniffed at the gate.', 'Nobody slept. We are putting up two lights, to see what is out there.']},

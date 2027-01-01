@@ -255,7 +255,8 @@ Every idea, numbered and in groups, is in [`IDEAS.md`](IDEAS.md): which are done
 | `scenes/creatures.js` | Paints and moves the creatures, their rings and lines, and the eaten meadows |
 | `scenes/tools.js` | Draws the lights, the siren, what they reach, the turret and its shots, the electric gate, and damaged gates |
 | `scenes/panel.js` | The HTML: the panel, the places to tap on the map, the preview's labels, the report and the key |
-| `scenes/cards.js` | The story's cards over the map: the diary's pages, the offers, the hints, which chapter to play |
+| `scenes/cards.js` | The story's cards over the map: the diary's pages, the offers, the hints |
+| `scenes/menu.js` | What the start screen offers: going on, a new game, a chapter (section 28) |
 | `scenes/diary.js` | The diary's words: a page before each wave and at the end of each chapter (section 24), and those of the offers |
 | `scenes/howto.js` | The pictures in How to play and on those cards |
 | `scenes/frame.js` | The frame's plant, animal and colours, in the mood of each wave |
@@ -299,6 +300,7 @@ There are no sounds of its own yet, the siren included (step 8).
 | The diary (2026-12-31) | Of the first message of a new game, "The town still stands", after choosing wave 1: "the message which is displayed is very confusing" | Section 25: plain messages at the start; **Start at wave** has an **Off**, and 1 really starts at wave 1 | #329 |
 | Messages at the start (2026-12-31) | Of the plan for step 5: "plan 5 is ok, go ahead" | Section 26, part 1: an offer between waves, harm, four offers | #331 |
 | Offers, part 1 (2026-12-31) | "what does the turrets do now?" Of the plan for part 2: "all yes, go ahead" | Section 27: four more offers, the turret at the gate that is attacked first | #332 |
+| Messages at the start, again (2027-01-01) | "I return to the game next day and want to start a new game, i see only the Start option in the beginning"; "the resume old game option is hidden one step further than expected"; "the lack of option to get back to the start screen"; "The pause -> back sequence throws me away from the game". Of the sketch: "the diary text on the first screen is also confusing […] Otherwise the navigation looks ok this way" | Section 28: every choice on the start screen, and one step back at a time | #331 |
 
 ## 15. Book and text
 
@@ -405,7 +407,7 @@ From the wayfinder map [Wildward in five chapters](https://github.com/factor5/no
 
 - A new chapter starts with whole gates, full meadows and all tools back in the player's hands, whether the player goes straight on or comes back another day.
 - A chapter is saved as soon as its last wave is over, so closing the game during the report loses nothing. Only the last chapter is saved together with its score, by **See the result**. Closing it in the middle of a chapter means playing that chapter from its start.
-- After a lost chapter, **Play again** goes straight into it. **Restart** on the pause screen asks which chapter to play, once there is more than one.
+- After a lost chapter, **Play again** goes straight into it. (Since section 28 both buttons say **Start chapter 2 again** and do the same.)
 - The start of a chapter that does not exist yet is saved too, so when the third one comes, whoever has finished the second goes on from there.
 - Every card's main answer is the large button under the map; other answers are on the card.
 - A run with **Start at wave** (also at 1, since section 25; **Off** is the normal game) is offered no saved chapter, starts with 20 people and saves nothing.
@@ -478,7 +480,7 @@ Nobody reads minds in it, and no name or person comes from the novel. The valley
 
 **As built** (the agent's choices, for the author to confirm or change):
 
-- The texts are in `scenes/diary.js`, the first page in `game.json` (`intro`). The start screen shows no rules any more; the three lines are in How to play.
+- The texts are in `scenes/diary.js`, the first page among them. The start screen shows no rules any more; the three lines are in How to play.
 - The last line of a chapter's page depends on whether people were lost. Two lines are new since the author read the texts, because the old ones would not have been true: "There are names on the wall now." (the first losses come in chapter 2) and "There are no new names on the wall." (nobody was lost in chapter 2, but somebody before).
 - The end of the last chapter comes between its last report and the result. That chapter is still saved only with the result (section 20), so its page says so.
 - **Got it** on a hint goes on to the wave, not back to the page.
@@ -488,7 +490,7 @@ Nobody reads minds in it, and no name or person comes from the novel. The valley
 
 ## 25. Messages at the start of a game: 2026-12-31
 
-From the author's note after the diary (playtest log, #329). The agent's choices, for the author to confirm or change:
+From the author's note after the diary (playtest log, #329). Section 28 has replaced the **Welcome back** card. The agent's choices, for the author to confirm or change:
 
 - **Whoever has played all the chapters** saw "The town still stands", the words of a won game, right after pressing Start, and then a second question. Now it is **Welcome back**, with **Play from the beginning** and **Play chapter 2 again**. It says at once what a new result replaces, so nothing more is asked.
 - **Whoever stopped between chapters** reads which chapter is next and how many people the town has. Going back to an earlier chapter still asks first.
@@ -552,3 +554,13 @@ From the author's note on the messages at the start (playtest log, #331), a sket
 - **Only the start screen closes the game,** with **Leave the game**.
 - **The arrow at the top left and the phone's back button** go one step back: from a wave to pause, from pause to the start screen, and from there out of the game.
 - **Only Wildward changes now.** The same navigation for all games is the next step, with a plan of its own.
+
+**As built** (the agent's choices, for the author to confirm or change):
+
+- **No, stay here** is the answer that goes back to the pause, not "Back", because the arrow on that question goes on to the start screen. So pressing back again and again always leads out of the game.
+- The question comes only if something would be lost: not before the first wave of a chapter, and not once the chapter is saved.
+- The pause screen says which chapter and wave it is. **Start chapter 2 again** stands in place of Restart, and on the game-over screen in place of Play again.
+- **Choose a chapter** says what happens to the saved game on its own screen, so a finished chapter asks nothing more either.
+- When all chapters have been played, there is no Continue, and after a won game the main button is **Start screen**.
+- A run with **Start at wave** has only **Start** and **Restart**, as if nothing were saved, and never asks.
+- The engine draws the menu and takes the steps back (`../engine/README.md`, The game's menu); `scenes/menu.js` says what is offered.

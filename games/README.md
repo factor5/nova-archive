@@ -44,7 +44,7 @@ One game per winner book is out of scope: 296 of the 1,329 books have at least o
   - **Last played first**, from the start; games not played yet follow in catalog order. A game counts as played when its game screen opens; kept on this device only, like best scores.
   - The tab shows to **everyone**. Beta games are marked "beta" and show only with the beta switch on.
   - The Library's "Books with a game" filter and the card's game icon **stay** as they are.
-  - **Leaving a game returns to where it was started**, the tab or the book page; a play address opened directly leaves to the book page. So the buttons say **Back**, not "Back to book".
+  - **Leaving a game returns to where it was started**, the tab or the book page; a play address opened directly leaves to the book page. So the buttons say **Back**, not "Back to book". In *Wildward* only the start screen leaves the game, and Back goes one step back (2027-01-01, `engine/README.md`, The game's menu).
   - Not now: filters on the tab, home screen shortcuts (section 11).
 - **Beta switch:** until the author approves a game, it is hidden for everyone. **"Show games (beta)"** on the About page shows games on that device (local storage, not synced). The About page offers the switch **only while some game is in beta**, so it disappears when every game is released and comes back by itself with the next game's rough build (decided 2026-11-29).
 - **Shell around every game:** start screen (title, intro line, how to play), pause, restart, score and best score, game-over screen (reason, score, tip), and an always visible **Back**. The game never traps the user.
@@ -86,12 +86,12 @@ games/<slug>/            one package per game: code, text, tuning, frame, docs, 
 | `games/<slug>/frame.css` | The game's decorative frame | On Play, if `frame` is set |
 
 - The engine finds a game's files relative to itself (`games/<slug>/…`), so the host page's location does not matter.
-- Route: `#play/<book id>` shows the book page with the game layer on top, so the phone's Back button closes the game.
+- Route: `#play/<book id>` shows the book page with the game layer on top, so the phone's Back button closes the game, or goes one step back in a game with a menu of its own (`engine/README.md`, The game's menu).
 
 ### 4.3 Game package contract
 In short (details in [`engine/README.md`](engine/README.md)):
 - `game.json`: identity and text: `slug`, `bookId`, `title`, `genre`, `blurb`, `status`, `scoreLabel`, `background`, `frame`, `intro`, `help`, `tips`, `renderer` (`"phaser"`, required, 4.1); optional `difficulty` and `settings` (4.8).
-- `game.js`: `export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMotion, audio, settings, best, progress, saveProgress, leave, onScore, onGameOver}) -> {destroy(), update?(dt), draw?(), phase?(p), state?(), sharedSounds?}`. `game` is the engine's `Phaser.Game`; `fit` is the 360-unit rule for a camera.
+- `game.js`: `export default function start(game, {Phaser, fit, seed, canvas, layer, reducedMotion, audio, settings, best, progress, saveProgress, toStart, choice, onScore, onGameOver}) -> {destroy(), update?(dt), draw?(), phase?(p), state?(), sharedSounds?, menu?}`. `game` is the engine's `Phaser.Game`; `fit` is the 360-unit rule for a camera.
 - Optional: `onGameOver`'s `steps` (the run's record) and the named exports `rows` (custom Settings rows) and `panel` (the game's own look for the panels).
 - `layer`: an empty element over the canvas for the game's own HTML, shown only while playing ([`engine/README.md`](engine/README.md), The HTML layer).
 - The **engine owns the loop**: `update(dt)` only while playing (steps of at most 1/30 s), `draw()` every frame. Pause needs nothing from the game.

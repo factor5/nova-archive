@@ -236,13 +236,26 @@ const story = second => ({ people: 20, chapters: [{ name: 'Arrival', waves: [one
 const card = env => layer(env, '.dzstory');
 Given(/^I am playing a "([^"]+)" story of two short chapters$/, async ({ env }, game) => { await startPlaying(env, game, 6, SEED, story(oneHerd)); });
 Given(/^I open the start screen of a "([^"]+)" story of two short chapters$/, async ({ env }, game) => { await openStart(env, game, 6, SEED, story(oneHerd)); });
-Given(/^the start screen tells the diary's first page and no rules$/, async ({ env }) => {
+Given(/^I open the start screen of "([^"]+)"$/, async ({ env }, game) => { await openStart(env, game); });
+Given(/^the start screen tells the diary's first page( and no rules)?$/, async ({ env }, only) => {
   await expect(env.page.locator('#gPanel .gintro')).toHaveText([/^We came down at dawn/, /trails/, /happy here/]);
-  await expect(env.page.locator('#gPanel p:not(.gintro)')).toHaveCount(0);
+  if (only) await expect(env.page.locator('#gPanel p:not(.gintro)')).toHaveCount(0);
 });
-Given(/^I am playing a "([^"]+)" story whose second chapter is lost$/, async ({ env, $testInfo }, game) => {
+Given(/^the start screen tells nothing of the diary$/, async ({ env }) => { await expect(env.page.locator('#gPanel .gintro')).toHaveCount(0); });
+/** The names of the game's own buttons, in their order, without the notes under them. */
+Given(/^the start screen offers "([^"]+)"$/, async ({ env }, names) => {
+  await phase(env, 'start');
+  await expect.poll(() => env.page.locator('#gPanel [data-g=item]').evaluateAll(all => all.map(b => (b.querySelector('b') ?? b).textContent).join(', '))).toBe(names);
+});
+Given(/^the game asks before it leaves the chapter, "([^"]+)"$/, async ({ env }, text) => {
+  await expect(env.page.locator('#gameRoot')).toHaveAttribute('data-panel', 'ask');
+  await expect(env.page.locator('#gPanel p')).toHaveText(text);
+});
+/** The answer comes with the page's popstate event, which the steps after it wait for by what they expect. */
+Given(/^I press the phone's back button$/, async ({ env }) => { await env.page.goBack(); });
+Given(/^I open the start screen of a "([^"]+)" story whose second chapter is lost$/, async ({ env, $testInfo }, game) => {
   $testInfo.slow();
-  await startPlaying(env, game, 8, SEED, story([0.5, 1.5, 2.5].map(at => ({ species: 'hunter', from: 'west', at }))));
+  await openStart(env, game, 8, SEED, story([0.5, 1.5, 2.5].map(at => ({ species: 'hunter', from: 'west', at }))));
 });
 Given(/^an earlier "Wildward" game has saved chapters that start with ([\d, ]+) people$/, async ({ env }, starts) => {
   const { slug, edition } = JSON.parse(readFileSync(new URL('../game.json', import.meta.url)));
@@ -255,11 +268,6 @@ Given(/^I tap "([^"]+)" on the card$/, async ({ env }, name) => { await card(env
 Given(/^I have only the tools "([^"]+)"$/, async ({ env }, names) => { await expect(layer(env, '.dztool:visible b')).toHaveText(names.split(', ')); });
 Given(/^(\d+) (?:people live|person lives) in the town$/, async ({ env }, n) => { await expect(layer(env, '[data-is=people]')).toHaveText(String(n)); });
 Given(/^more people live in the town than the (\d+) at the start$/, async ({ env }, n) => { expect((await state(env)).people).toBeGreaterThan(Number(n)); });
-Given(/^I play "[^"]+" again$/, async ({ env }) => {
-  await env.page.locator('#playBtn').click();
-  await env.page.locator('#gPanel button:text-is("Start")').click();
-  await phase(env, 'play');
-});
 
 // ---------------------------------------------------------------- a wave in two groups
 Given(/^I am playing a "([^"]+)" wave whose second group comes from the east$/, async ({ env }, game) => {

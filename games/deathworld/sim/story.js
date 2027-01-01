@@ -17,8 +17,6 @@ export function makeStory(chapters, saved, {people, arrive, least}, known = []) 
     finished: () => starts.length > chapters.length,
     /* Whether anybody was lost in the chapters before c. */
     lostBefore: c => starts.slice(1, c + 1).some((n, i) => n !== starts[i] + arrive),
-    /* Finishing chapter c again would replace what is saved after it. */
-    replaces: c => c + 1 < starts.length,
     /* What was picked and killed before chapter c. */
     before: c => ({picks: past.picks.slice(0, first[c]), kills: past.kills.slice(0, first[c])}),
     saved: () => ({starts: [...starts], ...past}),

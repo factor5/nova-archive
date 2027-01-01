@@ -64,7 +64,7 @@ export function hint(wave) {
 }
 /* A later group of the wave (README section 22): before it comes, and when it has. */
 export const SOON = 'More are coming!', MORE = 'The next group is here, and brings one more move.';
-const people = n => many(n, 'one person', 'people');
+export const people = n => many(n, 'one person', 'people');
 /* What happened just now, for the line under the map; null for what needs no words. */
 export function news({what, took}, record) {
   const who = record.species === 'hunter' ? 'A Hunter' : 'A panicked herd';
