@@ -11,7 +11,7 @@ const TUNE = {
   grazers: {walk: 20, run: 34, smell: 200, sight: 70, calms: 3, look: 60, eats: 6, patience: 40, pushes: 0.05, takes: 0.5},
   hunter: {walk: 24, run: 46, sight: 120, calms: 2, reach: 9, eats: 3, patience: 50, hits: 0.1, takes: 6},
   light: {reach: 120}, siren: {reach: 130, blasts: 3, panics: 4, backsOff: 4},
-  barricade: {closes: 1, lasts: 12, back: 2, near: 16},
+  barricade: {closes: 1, lasts: 12, back: 2, near: 16}, trap: {back: 2, cries: 150, near: 20, sniffs: 5},
 };
 const tuned = (over = {}) => Object.fromEntries(Object.entries(TUNE).map(([k, v]) => [k, typeof v === 'object' ? {...v, ...over[k]} : over[k] ?? v]));
 const herd = (from, at = 0, count = 5) => ({species: 'grazers', from, at, count}), hunter = (from, at = 0) => ({species: 'hunter', from, at});
@@ -305,7 +305,7 @@ test('the same waves and the same actions always play out the same', () => {
   const play = () => {
     const r = start([[herd('north'), herd('west', 2), hunter('east', 4), hunter('north', 9)], [hunter('west')]]);
     r.place('light1', 'e'); r.place('light2', 'i'); r.place('siren', 'h');
-    for (const [act, n] of [['start', 0], ['blast', 500], ['toggle', 300], ['blast', 400]]) { for (let i = 0; i < n; i++) r.step(); r[act]('light1'); }
+    for (const [act, n] of [['start', 0], ['blast', 500], ['toggle', 300], ['blast', 400]]) { for (let i = 0; i < n; i++) r.step(); r[act](act === 'blast' ? 'siren' : 'light1'); }
     until(r, ended);
     return [r.people, r.world.t, r.world.log, r.report, r.world.gates];
   };
@@ -329,7 +329,7 @@ test('with the tools in use every wave still ends, and no creature trembles', ()
         was[id] = {path, state, way, at: turned ? r.world.t : same ? p.at : -1, quick: turned ? quick : same && p.quick};
       }
     });
-    assert.ok(r.world.records.every(c => ['out', 'town', 'caught'].includes(c.end)), node);
+    assert.ok(r.world.records.every(c => ['out', 'town', 'caught', 'trapped'].includes(c.end)), node);
   });
 });
 
@@ -413,7 +413,7 @@ test('with the barricade closed anywhere, at any time, every wave still ends and
         assert.ok(t.at.filter(at => r.world.t - at < 1).length < 4, `${id} at ${r.world.t}, ${spot}, ${when}`);
       }
     });
-    assert.ok(r.world.records.every(c => ['out', 'town', 'caught'].includes(c.end)), spot);
+    assert.ok(r.world.records.every(c => ['out', 'town', 'caught', 'trapped'].includes(c.end)), spot);
   }));
 });
 
@@ -429,4 +429,69 @@ test('a herd at the closed barricade runs from the siren, also past it', () => {
   r.blast();
   until(r, r => c.mood === 'calm');
   assert.ok(Math.hypot(c.x - from.x, c.y - from.y) > 30, 'it has run');
+});
+
+/* ---------------------------------------------------------------- the trap and the second siren (README section 30) */
+test('the trap holds a Hunter until the wave is over, and comes back later', () => {
+  const r = start([[hunter('north'), hunter('north', 6)], [herd('north')], [herd('north')]], {tune: tuned({hunter: {hits: 0}})}), trap = r.tools.find(t => t.kind === 'trap');
+  r.place('trap', 'b');
+  r.start();
+  until(r, r => r.world.trap.held);
+  r.step();
+  assert.deepEqual([trap.held, one(r), r.place('trap', 'c')], ['hunter', undefined, false]);
+  until(r, r => one(r, 1) && Math.hypot(one(r, 1).y - MAP.nodes.h.y) < 5);   // the second one walks past it
+  until(r, ended);
+  assert.deepEqual(r.report.creatures.map(c => c.end), ['trapped', 'out']);
+  r.next();
+  assert.deepEqual([r.world.trap, trap.at, r.place('trap', 'b')], [null, null, false]);
+  r.start(); until(r, ended); r.next();
+  assert.equal(r.place('trap', 'b'), true);
+  r.start(); r.step(); r.place('trap', 'd');
+  until(r, ended);
+  assert.deepEqual([trap.at, r.world.trap.held], ['d', null]);   // not sprung: it stays
+});
+
+test('the trap takes one Grazer of a herd, and its cries hold up a Hunter for a while', () => {
+  const visit = node => {
+    const r = start([[herd('north', 0, 5), hunter('north', 24)]], {map: noMeadow, tune: tuned({hunter: {hits: 0.001, sight: 0}})});
+    if (node) r.place('trap', node);
+    r.start();
+    let sniffed = 0, came = null;
+    until(r, ended, r => { const h = one(r, 1); if (h?.state === 'sniffing') sniffed++; if (h?.state === 'attacking') came ??= r.world.t; });
+    return {sniffed: sniffed / 60, came, herd: r.report.creatures[0]};
+  };
+  const without = visit(null), trapped = visit('a');
+  assert.deepEqual([trapped.herd.trapped, trapped.herd.end, without.sniffed], [1, 'out', 0]);
+  assert.ok(Math.abs(trapped.sniffed - TUNE.trap.sniffs) < 0.1, String(trapped.sniffed));
+  assert.ok(trapped.came > without.came + TUNE.trap.sniffs - 1, JSON.stringify([trapped, without]));
+});
+
+test('a herd of one is gone once it is in the trap, and the wave still ends', () => {
+  const r = start([[herd('north', 0, 1)]]);
+  r.place('trap', 'a');
+  r.start();
+  until(r, ended);
+  assert.deepEqual([r.report.lost, r.report.creatures[0].end], [0, 'trapped']);
+});
+
+test('each siren has its own blasts, and sounds where it stands', () => {
+  const r = start([[hunter('north')]]), [one1, two] = ['siren', 'siren2'].map(id => r.tools.find(t => t.id === id));
+  r.place('siren', 'j'); r.place('siren2', 'a');
+  r.start();
+  until(r, r => one(r)?.y > 30);
+  r.blast('siren');
+  assert.notEqual(one(r).state, 'fleeing');
+  r.blast('siren2');
+  assert.deepEqual([one(r).state, one1.blasts, two.blasts], ['fleeing', 2, 2]);
+});
+
+test('with a trap anywhere every wave still ends, and no creature stays behind', () => {
+  for (const node of start([[]]).junctions) {
+    const r = start([[herd('north'), herd('west', 3), hunter('east', 4), hunter('west', 11), hunter('north', 20)]]);
+    r.place('trap', node); r.place('light1', node === 'e' ? 'b' : 'e'); r.place('barricade', 'bridge2');
+    r.start();
+    let i = 0;
+    until(r, ended, r => { if (++i === 700) r.close(); if (i === 1500) r.place('light2', 'f'); });
+    assert.ok(r.world.records.every(c => ['out', 'town', 'caught', 'trapped'].includes(c.end)), node);
+  }
 });

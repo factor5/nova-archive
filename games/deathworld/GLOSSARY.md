@@ -63,15 +63,23 @@ A tool that stands at a **junction** or in a **dead end**. Grazers that see it c
 _Avoid_: Lamp, beacon
 
 **Siren**:
-A tool that stands at a **junction**. Each blast (one sounding; three a wave, more by an **offer**) makes Grazers panic and run and Hunters back off for a moment.
+A tool that stands at a **junction**; there are two from wave 8, Siren and Siren 2. Each blast (one sounding; three a wave, more by an **offer**) makes Grazers panic and run and Hunters back off for a moment.
 _Avoid_: Horn (only the settlers call it that, in the offer "A second horn"), alarm
 
 **Barricade**:
 A tool that stands on a **bridge** or at the mouth of a **dead end**. Once a wave it can be closed: for a while nothing passes, and creatures that come to it look for another way. Used, it comes back two waves later.
 _Avoid_: Wall, barrier, gate
 
+**Trap**:
+A tool that stands at a **junction** and closes by itself on the first creature that steps in: a Hunter, or one Grazer of a herd. It holds it until the **wave** is over. Used, it comes back two waves later.
+_Avoid_: Cage, snare
+
+**Cries**:
+What a Grazer in the **trap** sounds like. Hunters that hear them and see no herd come and sniff at the trap for a while.
+_Avoid_: Bait, lure
+
 **Reach**:
-How far a **light** is seen or the **siren** is heard.
+How far a **light** is seen, or a **siren** or the **cries** are heard.
 _Avoid_: Range, radius
 
 **Wave**:
@@ -97,6 +105,10 @@ _Avoid_: Level, stage, act
 **Diary**:
 What a settler writes, and how the story is told: a page on the start screen, before each **wave** and at the end of each **chapter**.
 _Avoid_: Log, journal
+
+**Sam Strong**:
+The newcomer, who arrives in the **diary** before wave 7 and grew up with herds. "Sam" after the first page; the diary says "they".
+_Avoid_: The stranger, the herder
 
 **Hint**:
 A short explanation of what is new in a wave, behind a button on the **diary**'s page. (The line under the map that says what the wave after brings is also called a hint, in `scenes/text.js` and older sections.)

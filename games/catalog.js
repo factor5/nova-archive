@@ -6,7 +6,7 @@ export default [
   "bookId": "deathworld--harry-harrison",
   "title": "Wildward",
   "genre": "Reverse tower defence",
-  "blurb": "Protect a town by steering wild creatures, not by shooting them. An early look at a new game: the first two chapters of a story.",
+  "blurb": "Protect a town by steering wild creatures, not by shooting them. An early look at a new game: the first three chapters of a story.",
   "status": "beta",
   "renderer": "phaser",
   "scoreLabel": "People",
@@ -45,6 +45,18 @@ export default [
      [
       6,
       "6"
+     ],
+     [
+      7,
+      "7"
+     ],
+     [
+      8,
+      "8"
+     ],
+     [
+      9,
+      "9"
      ]
     ],
     "default": 0
@@ -62,6 +74,9 @@ export default [
    "The siren has three blasts a wave, more if the town builds for it. Grazers panic. Hunters run away and let go of a gate. Rock blocks the sound. From wave 4 a second group comes while the first is still here, so save a blast for it.",
    "The barricade comes in wave 5. Put it on a bridge or at the mouth of a dead end, and tap it during the wave: it closes for a while, and what comes to it turns round. Used, it comes back two waves later.",
    "A light may stand in a dead end. Once a herd is inside, close the barricade behind it, and no Hunter can reach it. A Hunter can be shut in too.",
+   "The trap comes in wave 7. Put it on a junction: it closes by itself on the first animal that steps in, and holds it until the wave is over. Used, it comes back two waves later.",
+   "Of a herd the trap takes one Grazer. Its cries draw the Hunters nearby, which sniff at the trap for a while and then go on.",
+   "The second siren comes in wave 8, with three blasts of its own.",
    "To move a tool, drag it: freely before a wave, twice during it, and once more when a later group comes or the town has built wheels. The game waits while you do.",
    "The ring round a creature is its patience. When it has run down, the creature leaves. Blue is calm, red is alarmed. The line shows where it is going.",
    "The marks: puffs, out of patience. A yellow !, it saw prey. Red dashes, it heard the siren. Lightning, a gate gave it a shock.",

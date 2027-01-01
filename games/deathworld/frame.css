@@ -47,7 +47,12 @@
 .game-deathworld .dztools{display:grid;grid-template-columns:repeat(max(3,var(--n,3)),minmax(0,1fr));gap:4px}   /* --n: how many tools the player has */
 .game-deathworld .dztool{display:grid;justify-items:center;padding:3px 1px 4px;font-size:12px;line-height:1.15;white-space:nowrap}
 .game-deathworld .dztool span{font-size:11px}
-.game-deathworld .dztool[data-busy]{opacity:1;border-color:rgb(255,104,72)}   /* the barricade while it is closed */
+@media (orientation:portrait) and (max-width:480px){   /* six tools in one row on a phone: smaller words, in the middle of their button */
+  .game-deathworld .dztools[data-six] .dztool{font-size:10.5px;padding-inline:0;justify-content:center}
+  .game-deathworld .dztools[data-six] .dztool b{letter-spacing:-.04em}
+  .game-deathworld .dztools[data-six] .dztool span{font-size:10px}
+}
+.game-deathworld .dztool[data-busy]{opacity:1;border-color:rgb(255,104,72)}   /* the barricade while it is closed, the trap while it is full */
 .game-deathworld .dzgo{min-height:44px;width:100%}
 .game-deathworld .dzgo:disabled{opacity:.45}
 
