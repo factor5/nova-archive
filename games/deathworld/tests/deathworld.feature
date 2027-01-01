@@ -15,6 +15,7 @@ Feature: Wildward (Deathworld)
   Scenario: The map, the panel and the key are on the screen, also after a restart
     Given I am playing "Wildward" from the Deathworld book page
     Then the whole map is on the screen beside or above the panel
+    And no button on the game screen lets me select its text
     When I tap "Key" under the map
     Then the key has a picture for "Grazers, Hunter, Its goal, Calm, Alarmed, Way in, Way out, Town gate, Dead end, Bridge, Meadow, Forest, Rock, Soft soil"
     When I tap "Close the key" under the map

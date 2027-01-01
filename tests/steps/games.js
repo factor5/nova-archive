@@ -634,3 +634,16 @@ Given(new RegExp(`^the card for the book of the ${TG} shows (no|a) game icon$`),
 Given(new RegExp(`^I tap the game icon on the card for the book of the ${TG}$`), async ({ env }, st) => {
   await (await card(env, BOOK_OF[testGame(st).title])).locator('.gico').click();
 });
+
+/** Selects all the text of each visible button, as a long press does, and looks at what the page would copy. */
+Given(/^no button on the game screen lets me select its text$/, async ({ env }) => {
+  const buttons = await env.page.locator(`${GAME} button:visible`).evaluateAll(all => all.map(b => {
+    const s = getSelection();
+    s.selectAllChildren(b);
+    const text = s.toString().trim();
+    s.removeAllRanges();
+    return [b.textContent.trim(), text];
+  }));
+  expect(buttons.length).toBeGreaterThan(1);
+  expect(buttons.filter(([, text]) => text)).toEqual([]);
+});
