@@ -25,7 +25,7 @@ Where creatures enter the map at its edge, and where they leave it. The spec and
 _Avoid_: Spawn, goal
 
 **Dead end**:
-A **path** that stops. Creatures enter one only if something draws them in.
+A **path** that stops. Creatures enter one only if something draws them in, such as a **light** that stands there. Its **mouth** is where its path begins.
 
 **Bridge**:
 The only kind of place where a **path** crosses water. The code says ford.
@@ -59,12 +59,16 @@ How long a creature stays on the map before it goes for a **way out**.
 _Avoid_: Timer, lifetime
 
 **Light**:
-A tool that stands at a **junction**. Grazers that see it come to it while it is on.
+A tool that stands at a **junction** or in a **dead end**. Grazers that see it come to it while it is on.
 _Avoid_: Lamp, beacon
 
 **Siren**:
 A tool that stands at a **junction**. Each blast (one sounding; three a wave, more by an **offer**) makes Grazers panic and run and Hunters back off for a moment.
 _Avoid_: Horn (only the settlers call it that, in the offer "A second horn"), alarm
+
+**Barricade**:
+A tool that stands on a **bridge** or at the mouth of a **dead end**. Once a wave it can be closed: for a while nothing passes, and creatures that come to it look for another way. Used, it comes back two waves later.
+_Avoid_: Wall, barrier, gate
 
 **Reach**:
 How far a **light** is seen or the **siren** is heard.

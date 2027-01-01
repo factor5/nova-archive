@@ -89,6 +89,7 @@ export const CREATURES = {
   hunter: {walk: 24, run: 44, sight: 120, calms: 2, reach: 9, eats: 4, patience: 45, hits: 0.08, takes: 5},
   light: {reach: 120},
   siren: {reach: 130, blasts: 3, panics: 4, backsOff: 5},
+  barricade: {closes: 1, lasts: 20, back: 2, near: 16},   // how long it takes to close and stays closed; back: in how many waves it comes back; near: how close creatures come to it
   turret: {aims: 5},   // how long it aims before each shot
   electric: {charges: 15},   // how long the electric gate takes to charge after a shock
 };
@@ -96,7 +97,7 @@ export const CREATURES = {
 const second = (...creatures) => creatures.map(c => ({...c, group: 1}));
 const herd = (count, from, at) => ({species: 'grazers', count, from, at}), hunter = (from, at) => ({species: 'hunter', from, at});
 /* The tools in the order in which they come, and the first wave, from 0, that has each (README section 20). */
-export const TOOLS = [{id: 'light1', kind: 'light', from: 0}, {id: 'light2', kind: 'light', from: 0}, {id: 'siren', kind: 'siren', from: 1}];
+export const TOOLS = [{id: 'light1', kind: 'light', from: 0}, {id: 'light2', kind: 'light', from: 0}, {id: 'siren', kind: 'siren', from: 1}, {id: 'barricade', kind: 'barricade', from: 4}];
 /* The chapters and their waves (README sections 8 and 20): who comes in, from where, and how many seconds after the wave starts. */
 export const CHAPTERS = [
   {name: 'Arrival', waves: [

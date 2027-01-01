@@ -116,7 +116,7 @@ A creature reacts only to what it can see, hear or smell, never to who caused it
 - **Recharge (decided):** a used barricade or trap comes back two waves later, each on its own clock.
 - **Every wave must be winnable with light and siren alone,** because you will not always have the other two.
 - **The player never kills directly,** as the trap only holds.
-- **The barricade takes a moment to close** and shows whether the whole group is inside.
+- **The barricade takes a moment to close** and shows whether the whole group is inside (section 29: the line under the map says who is).
 
 ### How creatures react
 
@@ -133,7 +133,7 @@ A creature with no other way waits, then turns back.
 
 **Light and siren as built** (`sim/run.js`, `sim/tools.js`, `sim/creatures.js`, 2026-12-29; what the table leaves open is the agent's choice, for the author to confirm or change):
 
-- **Placing:** the siren is placed at a junction too, and a junction holds one tool. Before a wave tools move freely; they stay where they are from wave to wave. "Move a tool" allows two moves in each wave (section 18) and one more with a later group (section 22), also for a tool that had no place yet.
+- **Placing:** the siren is placed at a junction too, and a junction holds one tool. Since section 29 a light may also stand in a dead end. Before a wave tools move freely; they stay where they are from wave to wave. "Move a tool" allows two moves in each wave (section 18) and one more with a later group (section 22), also for a tool that had no place yet.
 - **A light** draws every calm herd that has seen it, before any meadow, and the nearest one wins. The herd stays there until the light goes out, something frightens it or its patience ends.
 - **Seen once is enough:** a herd on its way to a light keeps going when trees come between. It forgets a light that goes out or is moved.
 - **Reach** is a circle. A forest blocks light, also for a herd that stands in it; a rock blocks sound. The other way round nothing is blocked.
@@ -243,7 +243,7 @@ Every idea, numbered and in groups, is in [`IDEAS.md`](IDEAS.md): which are done
 | Part | What |
 |---|---|
 | `sim/map.js` | The map as plain data, and the line each path follows. No drawing (`../README.md` 4.0) |
-| `sim/ways.js` | Places, distances and shortest routes along the paths |
+| `sim/ways.js` | Places, distances and shortest routes along the paths, also with one place shut |
 | `sim/creatures.js` | What the creatures want and do, and what they do to the gates, in fixed steps of 1/60 second |
 | `sim/tools.js` | How far a light and the siren reach, and what blocks them |
 | `sim/run.js` | One run: the waves, the people, and the player's tools |
@@ -253,7 +253,7 @@ Every idea, numbered and in groups, is in [`IDEAS.md`](IDEAS.md): which are done
 | `scenes/built.js` | Paints what people have built: the town, the bridges and the tools, in three ages |
 | `scenes/map.js` | The Phaser scene: places that picture, the tools and the creatures on it, upright or a quarter turn round |
 | `scenes/creatures.js` | Paints and moves the creatures, their rings and lines, and the eaten meadows |
-| `scenes/tools.js` | Draws the lights, the siren, what they reach, the turret and its shots, the electric gate, and damaged gates |
+| `scenes/tools.js` | Draws the lights, the siren, what they reach, the barricade and its time, the turret and its shots, the electric gate, and damaged gates |
 | `scenes/panel.js` | The HTML: the panel, the places to tap on the map, the preview's labels, the report and the key |
 | `scenes/cards.js` | The story's cards over the map: the diary's pages, the offers, the hints |
 | `scenes/menu.js` | What the start screen offers: going on, a new game, a chapter (section 28) |
@@ -274,11 +274,12 @@ There are no sounds of its own yet, the siren included (step 8).
 - **The map** (Node, `tests/sim/map.test.js`): the rules of section 3, such as a route to the town and a route past it from every way in, no single closed path that keeps the town safe, crossings of the river only at bridges, and no path through rock.
 - **The creatures** (Node, `tests/sim/creatures.test.js`, with numbers of its own, so tuning never breaks it): herds eat and leave, take fright and calm down; Hunters chase, catch one and leave, lose prey in a forest, and go for a gate without prey; everything leaves in the end; nothing jitters; the same group always plays out the same.
 - **The tools, the gates and the waves** (Node, `tests/sim/run.test.js`, also with numbers of its own): the phases of a run, herds come to lights and leave them, what blocks light and sound, the siren's blasts, a Hunter that lets go of a gate and runs past the siren, the reasons a creature shows, the moves in a wave, a herd that pushes against a gate only when driven, gates break and are mended by half, people are lost, meadows regrow, every wave ends, and the same actions always play out the same.
+- **The barricade** (Node, in `map.test.js` and `run.test.js`): its spots never shut a way in, a Hunter goes round it, it opens again and comes back later, a herd in a dead end is safe behind it, what is shut in waits and then leaves, and every wave still ends wherever and whenever it closes.
 - **The chapters** (Node, `tests/sim/story.test.js`, with numbers of its own): where chapters end, how many people start each, what finishing one again replaces, saved data that makes no sense, a chapter starts with whole gates and the tools it has by then, whether people were lost before a chapter, every tool has a hint, and the diary has a page for every wave and every chapter's end.
 - **The groups of a wave** (Node, `tests/sim/groups.test.js`, with numbers of its own): the order of the groups, what is still to come, when a later group is announced, and the moves it brings.
 - **The offers** (Node, `tests/sim/offers.test.js`, with numbers of its own): a wave waits for the pick, what each offer does and for how long, when harm counts and how many Hunters it brings, whom a turret shoots, what an electric gate does, a burnt forest, a new meadow, mended gates, and what is saved and forgotten.
 - **The words** (Node, `tests/sim/text.test.js`): the preview, the hint, the news and the report without compass names, and a picture for every line of How to play.
-- **Browser** (`tests/deathworld.feature`): GM-168 (`@smoke`) the map, the panel and the key reach the screen, also after a restart; GM-176 (`@smoke`) a light placed by tapping draws the herd and lets it go; GM-177 the siren's blasts and the two moves; GM-180 moving a tool by dragging it; GM-181 the speed button, only while it is held; GM-182 the pictures in How to play; GM-183 the town, the land, the tools and the frame change their look after a wave, and a new run starts with the first; GM-184 a test run that starts at a later wave, without the saved chapters; GM-185 the diary's pages and the hints behind them, tools one after another, a stop after a chapter and going on later; GM-186 choosing a finished chapter on the start screen, which says what that replaces; GM-193 a forest that the town burns is black on the map; GM-192 an offer between two waves, whose help and harm are still there after a break; GM-191 a new game beside a saved one; GM-194 the phone's back button, one step at a time; GM-195 from the pause to the start screen, with a question only if something would be lost; GM-187 a lost chapter starts again with its people; GM-190 the start screen is the diary's first page for a new player only, and its last page comes before the result; GM-188 the game waits while a tool is moved; GM-189 a second group stays announced at its way in until it has come; GM-178 a won run ends with its people as a new best score, whatever the first version had; GM-179 a lost run; GM-169 the phone turned on its side and back; GM-175 the creatures come in, a frightened herd runs, and they are drawn where the simulation has them, also on the phone's side.
+- **Browser** (`tests/deathworld.feature`): GM-168 (`@smoke`) the map, the panel and the key reach the screen, also after a restart; GM-176 (`@smoke`) a light placed by tapping draws the herd and lets it go; GM-177 the siren's blasts and the two moves; GM-180 moving a tool by dragging it; GM-181 the speed button, only while it is held; GM-182 the pictures in How to play; GM-183 the town, the land, the tools and the frame change their look after a wave, and a new run starts with the first; GM-184 a test run that starts at a later wave, without the saved chapters; GM-185 the diary's pages and the hints behind them, tools one after another, a stop after a chapter and going on later; GM-186 choosing a finished chapter on the start screen, which says what that replaces; GM-193 a forest that the town burns is black on the map; GM-192 an offer between two waves, whose help and harm are still there after a break; GM-191 a new game beside a saved one; GM-204 the barricade's places, a herd shut in a dead end, and a barricade that is used up; GM-194 the phone's back button, one step at a time; GM-195 from the pause to the start screen, with a question only if something would be lost; GM-187 a lost chapter starts again with its people; GM-190 the start screen is the diary's first page for a new player only, and its last page comes before the result; GM-188 the game waits while a tool is moved; GM-189 a second group stays announced at its way in until it has come; GM-178 a won run ends with its people as a new best score, whatever the first version had; GM-179 a lost run; GM-169 the phone turned on its side and back; GM-175 the creatures come in, a frightened herd runs, and they are drawn where the simulation has them, also on the phone's side.
 - What the looks and colours are has no tests, only that they change. The author judges them.
 
 ## 14. Playtest log
@@ -579,3 +580,16 @@ Step 6 of the plan, part 1 of 2. The author, of the plan, its four questions and
 - **The dead ends:** a light may stand inside one. A herd walks in, you close the barricade behind it, and it is safe from the Hunters for that time.
 - **All tools in one row** of buttons, so that the map stays as wide as it is: the picture above the name, short words, and two lines for the text above them. The author asked whether a second row makes the map narrower; it would.
 - **Part 2**, a pull request of its own after the author has played this one: chapter 3, "Fire", waves 7 to 9, with the trap in wave 7 and a second siren with its own three blasts in wave 8. The trap holds the first animal that steps in until the wave ends, and the cries of a caught Grazer draw Hunters. The author reads the new diary pages before they are built.
+
+**As built** (the agent's choices, for the author to confirm or change):
+
+- **It takes one second to close.** A ring round it then shows how much of its 20 seconds is left.
+- **A creature finds out when it comes to the barricade,** not before. So a Hunter that is on its way loses time: it walks up to it and turns round. Then it knows until the barricade opens.
+- **What is shut in a dead end** waits at the barricade or stays at its light, and its patience runs on. A Hunter can be shut in too. The line under the map says who is inside.
+- **A Hunter that cannot reach the herd it follows** gives it up, and if it sees no other, it goes for the town. A herd between the barricade and a Hunter stays where it is.
+- **Sound goes through it:** the siren works on both sides, and a herd still fears a Hunter it sees behind it.
+- **Once it has opened it is gone** and its button says in which wave it comes back. One that was not used stays where it stands. Moving it during a wave costs a move, as for every tool, and a closed one cannot be moved.
+- A chapter that starts, also again, gives it back.
+- **A tap means the nearest place,** because a dead end, its mouth and the next junction lie close together.
+- The buttons' short words moved "tap to switch it off" into the line above them. On a phone on its side there are up to four tools in a row.
+- **Balance, from test runs** of waves 5 and 6 with harmless offers and two lights that are never touched. In wave 6 the town loses 10 to 11 people without the barricade; one well timed on the right bridge, after 24 seconds, brings that to 3, and a badly timed one changes nothing or costs up to 2 more. In wave 5 it saves about one person at best, out of 3, and at a bad moment costs 2 to 3 more. A dead end without a light in it changes nothing. A player who chases every attack with the siren lost nobody in these runs with or without it, so they say nothing about that way of playing.

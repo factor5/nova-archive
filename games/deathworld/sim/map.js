@@ -34,6 +34,8 @@ export const MAP = {
   soil: {line: [[370, 316], [300, 326], [246, 346], [210, 396], [200, 449], [176, 510], [164, 570]], width: 32},
   /* The only places where a path crosses the river. */
   fords: [{x: 54, y: 262}, {x: 156, y: 232}, {x: 280, y: 239}],
+  /* Where the barricade may stand (README section 29), by id: on a bridge, the same points as the fords, or at the mouth of a dead end. */
+  spots: {bridge1: {x: 54, y: 262}, bridge2: {x: 156, y: 232}, bridge3: {x: 280, y: 239}, mouth1: {x: 54, y: 110}, mouth2: {x: 296, y: 184}},
 };
 
 /* A smooth line through the points (Catmull-Rom), `n` short steps between each pair. */

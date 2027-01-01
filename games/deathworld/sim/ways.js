@@ -1,8 +1,9 @@
 /* Wildward: how far and which way along the paths (README section 6). A place is {path, s}: a path's number and how far along
-   it, in map units. Paths are as map.js lists them; a route is a list of legs {path, from, to}. No Phaser and no page (DI-19). */
+   it, in map units. Paths are as map.js lists them; a route is a list of legs {path, from, to}. `shut`, if given, is a place that
+   nothing can pass: what has no way to it then is Infinity far. No Phaser and no page (DI-19). */
 import {pathLine} from './map.js';
 
-export function waysOf(map) {
+export function waysOf(map, shut = null) {
   const paths = map.paths.map(p => {
     const line = pathLine(map, p), at = [0];
     for (let i = 1; i < line.length; i++) at.push(at[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
@@ -13,10 +14,12 @@ export function waysOf(map) {
   /* For every two nodes the shortest way: how long it is, and the path it starts with. */
   const far = {}, first = {};
   for (const a of ids) { far[a] = {}; first[a] = {}; for (const b of ids) far[a][b] = a === b ? 0 : Infinity; }
-  paths.forEach((p, i) => { for (const [a, b] of [[p.from, p.to], [p.to, p.from]]) if (p.length < far[a][b]) { far[a][b] = p.length; first[a][b] = i; } });
+  paths.forEach((p, i) => { if (i !== shut?.path) for (const [a, b] of [[p.from, p.to], [p.to, p.from]]) if (p.length < far[a][b]) { far[a][b] = p.length; first[a][b] = i; } });
   for (const k of ids) for (const a of ids) for (const b of ids) if (far[a][k] + far[k][b] < far[a][b]) { far[a][b] = far[a][k] + far[k][b]; first[a][b] = first[a][k]; }
 
   const ends = ({path, s}) => [{node: paths[path].from, s: 0, d: s}, {node: paths[path].to, s: paths[path].length, d: paths[path].length - s}];
+
+  const beyond = ({path, s}, to) => path === shut?.path && (s < shut.s) !== (to < shut.s);   // the shut place lies between the place and s = to of its path
 
   const nodeAt = place => ends(place).find(e => e.d === 0)?.node;
 
@@ -30,8 +33,9 @@ export function waysOf(map) {
 
   /* The shortest way between two places: straight along their path, or out through one end and in through another. */
   function shortest(a, b) {
-    let best = {length: a.path === b.path ? Math.abs(a.s - b.s) : Infinity};
+    let best = {length: a.path === b.path && !beyond(a, b.s) ? Math.abs(a.s - b.s) : Infinity};
     for (const out of ends(a)) for (const into of ends(b)) {
+      if (beyond(a, out.s) || beyond(b, into.s)) continue;
       const length = out.d + far[out.node][into.node] + into.d;
       if (length < best.length) best = {length, out, into};
     }
@@ -56,7 +60,7 @@ export function waysOf(map) {
   const ofNode = id => { const path = paths.findIndex(p => p.from === id || p.to === id); return {path, s: paths[path].from === id ? 0 : paths[path].length}; };
 
   return {
-    paths, point, route, ofNode,
+    paths, point, route, ofNode, beyond,
     nodeAt,   // the node a place is at, if it is at one
     distance: (a, b) => shortest(a, b).length,
     /* The legs that leave a place, one for each way it can go: every path of a node, or both directions of a path. */

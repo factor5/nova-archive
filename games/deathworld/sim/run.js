@@ -11,20 +11,30 @@ import {creatures} from './creatures.js';
 export const groups = wave => [...new Set(wave.map(c => c.group ?? 0))].sort((a, b) => a - b).map(g => wave.filter(c => (c.group ?? 0) === g));
 const comes = group => Math.min(...group.map(c => c.at));
 
-const ALL = [{id: 'light1', kind: 'light', from: 0}, {id: 'light2', kind: 'light', from: 0}, {id: 'siren', kind: 'siren', from: 0}];
+const ALL = [{id: 'light1', kind: 'light', from: 0}, {id: 'light2', kind: 'light', from: 0}, {id: 'siren', kind: 'siren', from: 0}, {id: 'barricade', kind: 'barricade', from: 0}];
 
 export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = () => false, town = null} = {}) {
   const world = creatures(map, [], tune);
-  /* given: the player has it by now; at: the junction it stands at, or null; on: a light is switched on; blasts: left to the siren this wave. */
-  const tools = kit.map(({id, kind}) => ({id, kind, given: false, at: null}));
-  const run = {world, tools, junctions: Object.keys(map.nodes).filter(id => !map.nodes[id].kind), phase: 'prepare', wave: from, people: tune.people, moves: 0, won: false, report: null, group: 0, soon: false, creatures: [], offer: null, town};   // creatures: all of the wave; offer: two ids, while the town has not picked one; group: the latest of the wave's groups that has come; soon: the next one is about to
+  /* given: the player has it by now; at: the junction, dead end or spot (README section 29) it stands at, or null; on: a light is switched on; blasts: left to the siren this wave; used: the barricade closes, is closed or has been; back: the wave in which it can be placed again. */
+  const tools = kit.map(({id, kind}) => ({id, kind, given: false, at: null, used: false, back: 0}));
+  const named = (...kinds) => Object.keys(map.nodes).filter(id => kinds.includes(map.nodes[id].kind)), {ways} = world;
+  /* The barricade's spots: where each is on its path and on the map, and which way the path runs there. */
+  const spots = Object.fromEntries(Object.entries(map.spots ?? {}).map(([id, near]) => {
+    const at = ways.nearest(near), [a, b] = [-4, 4].map(d => ways.point({path: at.path, s: at.s + d}));
+    return [id, {...at, ...ways.point(at), turn: Math.atan2(b.y - a.y, b.x - a.x)}];
+  }));
+  const run = {world, tools, junctions: named(undefined), deadEnds: named('deadEnd'), spots, phase: 'prepare', wave: from, people: tune.people, moves: 0, won: false, report: null, group: 0, soon: false, creatures: [], offer: null, town};   // creatures: all of the wave; offer: two ids, while the town has not picked one; group: the latest of the wave's groups that has come; soon: the next one is about to
   let first = 0, before = run.people, began = 0, comesAt = [];   // the wave's first record, the people and the time when it began, and when each of its groups comes
   const tool = id => tools.find(t => t.id === id);
+  /* Where a tool may stand: the barricade on its spots, a light also in a dead end. */
+  const places = ({kind}) => kind === 'barricade' ? Object.keys(spots) : kind === 'light' ? [...run.junctions, ...run.deadEnds] : run.junctions;
+  /* Whether the player can still place or move it in this wave. */
+  const ready = t => t.given && !t.used && run.wave >= t.back;
 
   /* What a tool does to the creatures is the world's; a light in a new place is a new light to them. */
   function place(id, node) {
     const t = tool(id), moving = run.phase === 'wave';
-    if (!t.given || !run.junctions.includes(node) || tools.some(o => o.at === node) || !(run.phase === 'prepare' || (moving && run.moves > 0))) return false;
+    if (!ready(t) || !places(t).includes(node) || tools.some(o => o.at === node) || !(run.phase === 'prepare' || (moving && run.moves > 0))) return false;
     if (moving) run.moves--;
     t.at = node;
     if (t.kind === 'light') {
@@ -47,12 +57,21 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
     return true;
   }
 
+  function close() {
+    const t = tool('barricade');
+    if (run.phase !== 'wave' || !t?.at || t.used) return false;
+    t.used = true;
+    t.back = run.wave + tune.barricade.back;
+    world.close(spots[t.at]);
+    return true;
+  }
+
   function prepare(wave) {
     run.wave = wave;
     run.phase = 'prepare';
     run.group = 0;
     run.soon = false;
-    tools.forEach((t, i) => { t.given = kit[i].from <= wave; });
+    tools.forEach((t, i) => { t.given = kit[i].from <= wave; if (t.used) Object.assign(t, {used: false, at: null}); });
     supply();
   }
   /* What the town's picks change in the wave that is prepared. */
@@ -74,7 +93,7 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
   function enter(wave, people, then = town) {
     run.town = town = then;
     run.people = people;
-    for (const t of tools) { t.at = null; if (t.kind === 'light') { t.on = true; t.light = null; } }
+    for (const t of tools) { Object.assign(t, {at: null, used: false, back: 0}); if (t.kind === 'light') { t.on = true; t.light = null; } }
     world.renew();
     prepare(wave);
   }
@@ -105,6 +124,8 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
   function step() {
     if (run.phase !== 'wave') return;
     world.step();
+    const wall = tool('barricade');
+    if (wall?.used && !world.shut) wall.at = null;   // open again, and gone
     const left = (comesAt[run.group + 1] ?? Infinity) - world.t;
     if (left <= 0) { run.group++; run.moves += tune.more; }
     run.soon = left > 0 && left <= tune.warns;
@@ -116,5 +137,5 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
   }
 
   enter(from, tune.people);
-  return Object.assign(run, {place, pick, toggle, blast, enter, start, next, step, expected, after});
+  return Object.assign(run, {places, ready, place, pick, toggle, blast, close, enter, start, next, step, expected, after});
 }

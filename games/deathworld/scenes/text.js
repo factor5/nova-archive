@@ -37,6 +37,10 @@ export const HINTS = [
     ['follow', 'This time a Hunter may find no herd and go for the town. When it attacks a gate, drag the siren next to that gate and tap it.']]},
   {title: 'What is a second group?', lines: [
     ['later', 'More creatures come while the first are still here. Save a blast of the siren for them. You get one more move when they come.']]},
+  {title: 'How does the barricade work?', lines: [
+    ['barricade', 'Put it on a bridge or at the mouth of a dead end, and tap it during the wave. It closes for a while, then it opens again. You get it back two waves later.'],
+    ['hunter', 'Herds and Hunters that come to it look for another way.'],
+    ['deadEnd', 'A light may stand in a dead end. Once the herd is inside, close the barricade behind it.']]},
 ];
 /* Where each way in's label stands on the map, upright and on its side: the point of the map at the corner of the label that is
    nearest to the way in, and how much of its width and height the label lies to the left of and above that point. */
@@ -66,7 +70,9 @@ export function hint(wave) {
 export const SOON = 'More are coming!', MORE = 'The next group is here, and brings one more move.';
 export const people = n => many(n, 'one person', 'people');
 /* What happened just now, for the line under the map; null for what needs no words. */
-export function news({what, took}, record) {
+export function news({what, took, inside}, record) {
+  if (what === 'closed') return !inside ? 'The bridge is closed. What comes to it looks for another way.' : inside.length ? `The dead end is closed, with ${listed([...inside.includes('grazers') ? [many(inside.filter(s => s === 'grazers').length, 'a herd', 'herds')] : [], ...inside.includes('hunter') ? [many(inside.filter(s => s === 'hunter').length, 'a Hunter', 'Hunters')] : []])} inside.` : 'The dead end is closed, with nothing inside.';
+  if (what === 'opened') return 'The barricade has opened again.';
   const who = record.species === 'hunter' ? 'A Hunter' : 'A panicked herd';
   if (what === 'catch') return 'A Hunter caught a Grazer.';
   if (what === 'shot') return record.species === 'hunter' ? 'The turret shot a Hunter.' : 'The turret shot a Grazer.';

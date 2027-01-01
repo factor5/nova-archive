@@ -3,14 +3,15 @@
    It shows the run and turns taps into the run's own calls (sim/run.js); no rule is decided here. */
 import {MAP} from '../sim/map.js';
 import {KEY, LABEL, MORE, SOON, coming, comingBy, deeds, hint, news} from './text.js';
-import {toolPicture} from './built.js';
+import {pictured, toolPicture} from './built.js';
 import {portrait} from './creatures.js';
 import {makeCards} from './cards.js';
 import {KEY_SPAN, landAt} from '../tuning.js';
 
-const ICON = 34, SMALL = 22, HELD = 54;   // CSS pixels: a picture in the key and on a tool's button; one in a label; the tool in the player's hand
+const ICON = 30, SMALL = 22, HELD = 54;   // CSS pixels: a picture in the key and on a tool's button; one in a label; the tool in the player's hand
 const SLIP = 10, NEAR = 48;   // CSS pixels: a tap that moves farther is a drag; a held tool goes to a junction this near
-const NAME = {light1: 'Light 1', light2: 'Light 2', siren: 'Siren'};
+const NAME = {light1: 'Light 1', light2: 'Light 2', siren: 'Siren', barricade: 'Barricade'};
+const spans = t => t.kind === 'barricade' ? 44 : 32;   // how many of the map's units its picture shows
 const density = () => Math.min(2, window.devicePixelRatio || 1);
 /* Paints a small picture: `span` of the map's units across `size` CSS pixels. */
 function picture(cv, size, span, paint) {
@@ -25,10 +26,13 @@ function picture(cv, size, span, paint) {
    report's button or, with the diary, its last page's; told, town, harms, places, saves, keeps, toStart: see cards.js. */
 export function makePanel(layer, run, story, {look, done, told, town, harms, places, saves, keeps, toStart}) {
   const {waves} = story;
+  /* Every place where a tool may stand, and its name for a screen reader. */
+  const stands = Object.fromEntries([...run.junctions.map((id, i) => [id, {...MAP.nodes[id], label: `Junction ${i + 1}`}]), ...run.deadEnds.map((id, i) => [id, {...MAP.nodes[id], label: `Dead end ${i + 1}`}]),
+    ...Object.entries(run.spots).map(([id, {x, y}]) => [id, {x, y, label: id.replace('bridge', 'Bridge ').replace('mouth', 'Mouth of dead end ')}])]);
   const root = document.createElement('div');
   root.className = 'dz';
   root.innerHTML = `<div class="dzmap"></div>
-    <div class="dzon">${run.junctions.map((id, i) => `<button type="button" class="dzspot" data-node="${id}" aria-label="Junction ${i + 1}"></button>`).join('')}
+    <div class="dzon">${Object.entries(stands).map(([id, {label}]) => `<button type="button" class="dzspot" data-node="${id}" aria-label="${label}"></button>`).join('')}
       ${Object.keys(LABEL).map(id => `<div class="dzfrom" role="img" data-from="${id}"></div>`).join('')}<canvas class="dzheld" aria-hidden="true" hidden></canvas></div>
     <div class="dzpanel">
       <div class="dzhud"><span>Wave <b data-is="wave"></b> of ${waves.length}</span><span>People <b data-is="people"></b></span><button type="button" class="dzbtn dzfast" data-do="fast" aria-label="Double speed while held" aria-pressed="false"><svg viewBox="0 0 22 16" width="22" height="16" aria-hidden="true"><path d="M1 1l9 7-9 7zM12 1l9 7-9 7z" fill="currentColor"/></svg></button><button type="button" class="dzbtn" data-do="key">Key</button></div>
@@ -47,16 +51,17 @@ export function makePanel(layer, run, story, {look, done, told, town, harms, pla
   const cards = makeCards($('.dzstory'), run, story, {told, look, turned: () => side, town, harms, places, saves, keeps, toStart});
   const pictures = {};   // what each tool's button shows now
   const tool = id => run.tools.find(t => t.id === id);
-  const waiting = () => run.tools.find(t => t.given && !t.at);   // the next one that has no place yet
+  const waiting = () => run.tools.find(t => run.ready(t) && !t.at);   // the next one that has no place yet
 
-  /* Before a wave: choose a tool, then tap a junction; a tap on the chosen light switches it. During a wave a tap switches a light
-     or sounds the siren at once, unless the player is moving one. */
+  /* Before a wave: choose a tool, then tap a place for it; a tap on the chosen light switches it. During a wave a tap switches a light,
+     sounds the siren or closes the barricade at once, unless the player is moving one. */
   function tapTool(id) {
     const t = tool(id);
     if (run.phase === 'prepare') { if (chosen === id && t.kind === 'light') run.toggle(id); chosen = id; }
     else if (moving) chosen = chosen === id ? null : id;
     else if (t.kind === 'light') run.toggle(id);
-    else run.blast();
+    else if (t.kind === 'siren') run.blast();
+    else run.close();
   }
   function tapSpot(node) {
     const there = run.tools.find(t => t.at === node);
@@ -78,12 +83,14 @@ export function makePanel(layer, run, story, {look, done, told, town, harms, pla
 
   /* Dragging: a tool, from the map or from its button, goes to the junction it is let go on; anywhere else nothing changes. During
      a wave that is one of its moves, the same as with the large button. */
+  /* A dead end, its mouth and the next junction lie so close that their places overlap: the finger means the nearest. */
+  const under = e => { const far = s => { const b = s.getBoundingClientRect(); return Math.hypot(b.x + b.width / 2 - e.clientX, b.y + b.height / 2 - e.clientY); }; return all('.dzspot').filter(s => !s.disabled).reduce((a, b) => far(b) < far(a) ? b : a); };
   const picked = el => el.dataset.tool || run.tools.find(t => t.at && t.at === el.dataset.node)?.id;
   function letGo() { drag = null; $('.dzheld').hidden = true; }
   root.addEventListener('pointerdown', e => {
     dragged = false;
-    const b = e.target.closest('button'), id = b && !b.disabled && picked(b);
-    if (!id || !e.isPrimary || !['prepare', 'wave'].includes(run.phase)) return;
+    const on = e.target.closest('button'), b = on?.dataset.node ? under(e) : on, id = b && !b.disabled && picked(b);
+    if (!id || !run.ready(tool(id)) || !e.isPrimary || !['prepare', 'wave'].includes(run.phase)) return;
     drag = {id, x: e.clientX, y: e.clientY, held: false, node: null};
     b.setPointerCapture(e.pointerId);
   });
@@ -96,11 +103,11 @@ export function makePanel(layer, run, story, {look, done, told, town, harms, pla
       const t = tool(drag.id);
       drag.held = true;
       chosen = null; placed = null;
-      picture($('.dzheld'), HELD, 32, c => toolPicture(c, t.kind === 'siren' ? 'siren' : t.on ? 'light' : 'dark', look().age));
+      picture($('.dzheld'), HELD, spans(t), c => toolPicture(c, pictured(t), look().age));
     }
     const on = $('.dzon').getBoundingClientRect(), x = e.clientX - on.left, y = e.clientY - on.top;
     const far = s => Math.hypot(parseFloat(s.style.left) - x, parseFloat(s.style.top) - y);
-    const near = all('.dzspot').filter(s => !run.tools.some(t => t.at === s.dataset.node && t.id !== drag.id)).reduce((a, b) => far(b) < far(a) ? b : a);
+    const near = all('.dzspot').filter(s => run.places(tool(drag.id)).includes(s.dataset.node) && !run.tools.some(t => t.at === s.dataset.node && t.id !== drag.id)).reduce((a, b) => far(b) < far(a) ? b : a);
     const there = far(near) < NEAR && near.dataset.node !== tool(drag.id).at ? near : null, held = $('.dzheld');
     drag.node = there?.dataset.node ?? null;
     Object.assign(held.style, {left: there ? there.style.left : x + 'px', top: there ? there.style.top : y + 'px'});
@@ -139,7 +146,7 @@ export function makePanel(layer, run, story, {look, done, told, town, harms, pla
     if (!b || (dragged && e.detail)) { dragged = false; return; }   // the click that ends a drag is no tap; a key press (detail 0) is
     placed = null;
     if (b.dataset.tool) tapTool(b.dataset.tool);
-    else if (b.dataset.node) tapSpot(b.dataset.node);
+    else if (b.dataset.node) tapSpot(e.detail ? under(e).dataset.node : b.dataset.node);
     else if (b.dataset.do === 'key') key = !key;
     else if (b.dataset.do === 'go') go();
     else if (b.dataset.other) { cards.other(b.dataset.other); ready(); }
@@ -147,18 +154,24 @@ export function makePanel(layer, run, story, {look, done, told, town, harms, pla
   });
 
   const state = t => {
-    if (moving) return chosen === t.id ? 'Tap a junction' : 'Move this?';
-    if (!t.at) return run.phase === 'prepare' ? (chosen === t.id ? 'Tap a junction' : 'Not placed') : 'Not placed';
-    if (t.kind === 'light') return (t.on ? 'On' : 'Off') + (run.phase === 'prepare' && chosen === t.id ? ` (tap: ${t.on ? 'off' : 'on'})` : '');
-    return `${t.blasts} ${t.blasts === 1 ? 'blast' : 'blasts'} left`;
+    if (t.used && run.world.shut) return 'Closed';
+    if (!run.ready(t)) return t.back < waves.length ? `Wave ${t.back + 1}` : 'Used';
+    if (!t.at) return 'Not placed';
+    if (t.kind === 'light') return t.on ? 'On' : 'Off';
+    return t.kind === 'siren' ? `${t.blasts} ${t.blasts === 1 ? 'blast' : 'blasts'}` : 'Open';
   };
   function info() {
     const waits = held() ? 'The game waits. ' : '';
-    if (drag?.held) return `${waits}Let go on a junction with a ring. Anywhere else, it stays where it was.`;
+    if (drag?.held) return `${waits}Let go on a ring. Anywhere else, it stays where it was.`;
     if (cards.now()) return '';
-    if (run.phase === 'prepare') return run.after() ? `Then ${hint(run.after())}.` : 'This is the last wave.';
-    if (moving) return waits + (chosen ? 'Now tap the junction to move it to.' : 'Tap the tool that you want to move.');
-    if (run.phase === 'wave') return said || `${tool('siren').given ? 'Tap a light to switch it, or the siren to sound it.' : 'Tap a light to switch it.'}${run.moves ? ` Drag a tool to move it (${run.moves} left).` : ''}`;
+    if (run.phase === 'prepare') {
+      const t = chosen && tool(chosen), after = run.after() ? `Then ${hint(run.after())}.` : 'This is the last wave.';
+      if (!t || !run.ready(t)) return after;
+      if (t.kind === 'barricade') return t.at ? `Tap it during the wave to close it. ${after}` : 'The barricade goes on a bridge, or at the mouth of a dead end. Tap a ring.';
+      return !t.at ? `${after} Tap a ring to place ${NAME[t.id]}.` : t.kind === 'light' ? `${after} Tap ${NAME[t.id]} again to switch it ${t.on ? 'off' : 'on'}.` : after;
+    }
+    if (moving) return waits + (chosen ? 'Now tap the ring to move it to.' : 'Tap the tool that you want to move.');
+    if (run.phase === 'wave') return said || `${tool('barricade').given ? 'Tap a tool to use it.' : tool('siren').given ? 'Tap a light to switch it, or the siren to sound it.' : 'Tap a light to switch it.'}${run.moves ? ` Drag a tool to move it (${run.moves} left).` : ''}`;
     return '';
   }
   const GO = {prepare: () => `Start wave ${run.wave + 1}`, wave: () => moving ? 'Do not move' : run.moves ? `Move a tool (${run.moves} left)` : 'No moves left', report: () => !told && run.wave + 1 === waves.length ? 'See the result' : run.wave + 1 === waves.length || story.ends(run.wave) ? 'End the chapter' : 'Prepare the next wave', chapter: () => '', over: () => ''};
@@ -171,7 +184,7 @@ export function makePanel(layer, run, story, {look, done, told, town, harms, pla
     if (soon !== run.soon) { soon = run.soon; if (soon) said = SOON; }
     if (group !== run.group) { group = run.group; if (group) said = MORE; }
     const card = cards.now(), covered = key || !!card;
-    const now = JSON.stringify([card, run.expected().map(g => g.length), run.group, run.soon, run.phase, run.wave, run.people, run.moves, chosen, moving, key, fast, said, drag?.held, drag?.node, placed, run.tools.map(t => [t.at, t.on, t.blasts])]);
+    const now = JSON.stringify([card, run.expected().map(g => g.length), run.group, run.soon, run.phase, run.wave, run.people, run.moves, chosen, moving, key, fast, said, drag?.held, drag?.node, placed, run.tools.map(t => [t.at, t.on, t.blasts, t.used]), !!run.world.shut]);
     if (now === last) return;
     last = now;
     root.dataset.phase = run.phase;
@@ -180,20 +193,23 @@ export function makePanel(layer, run, story, {look, done, told, town, harms, pla
     const words = info();
     if ($('.dzinfo').innerHTML !== words) $('.dzinfo').innerHTML = words;
     $('.dzfast').setAttribute('aria-pressed', fast);
+    $('.dztools').style.setProperty('--n', run.tools.filter(t => t.given).length);
     for (const t of run.tools) {
       $(`[data-tool=${t.id}]`).hidden = !t.given;
-      const b = $(`[data-tool=${t.id}]`), what = t.kind === 'siren' ? 'siren' : t.on ? 'light' : 'dark', {age} = look();
+      const b = $(`[data-tool=${t.id}]`), what = pictured(t), {age} = look();
       b.querySelector('span').textContent = state(t);
       b.toggleAttribute('data-chosen', chosen === t.id);
-      b.disabled = covered || run.phase === 'report' || (run.phase === 'wave' && !moving && (!t.at || t.blasts === 0));
-      if (pictures[t.id] !== what + age) { pictures[t.id] = what + age; picture(b.querySelector('canvas'), ICON, 32, c => toolPicture(c, what, age)); }
+      b.toggleAttribute('data-busy', t.used && !!run.world.shut);
+      b.disabled = covered || run.phase === 'report' || !run.ready(t) || (run.phase === 'wave' && !moving && (!t.at || t.blasts === 0));
+      if (pictures[t.id] !== what + age) { pictures[t.id] = what + age; picture(b.querySelector('canvas'), ICON, spans(t), c => toolPicture(c, what, age)); }
     }
+    const placing = drag?.held ? tool(drag.id) : chosen && (run.phase === 'prepare' || moving) ? tool(chosen) : null, rings = placing && run.ready(placing) ? run.places(placing) : [];
     for (const s of all('.dzspot')) {
-      const there = run.tools.find(t => t.at === s.dataset.node), free = !there && !card && (drag?.held || (!!chosen && (run.phase === 'prepare' || moving)));
+      const there = run.tools.find(t => t.at === s.dataset.node), free = !there && !card && rings.includes(s.dataset.node);
       s.toggleAttribute('data-free', free);
       s.toggleAttribute('data-tool-here', !!there);
-      s.disabled = covered || run.phase === 'report' || !(free || there);
-      s.setAttribute('aria-label', `Junction ${run.junctions.indexOf(s.dataset.node) + 1}${there ? `: ${NAME[there.id]}` : ''}`);
+      s.disabled = covered || run.phase === 'report' || !(free || (there && run.ready(there)));
+      s.setAttribute('aria-label', `${stands[s.dataset.node].label}${there ? `: ${NAME[there.id]}` : ''}`);
     }
     $('.dzgo').textContent = card ? card.main[0] : GO[run.phase]();
     $('.dzgo').disabled = key || (!!card && !card.main[1]) || (run.phase === 'wave' && !run.moves);
@@ -246,7 +262,7 @@ export function makePanel(layer, run, story, {look, done, told, town, harms, pla
       const on = $('.dzon');
       Object.assign(on.style, {left: box.x + 'px', top: box.y + 'px', width: box.width + 'px', height: box.height + 'px'});
       const put = (el, x, y, dx, dy) => { el.style.left = (turned ? y : x) * k + 'px'; el.style.top = (turned ? MAP.width - x : y) * k + 'px'; el.style.transform = `translate(${-100 * dx}%, ${-100 * dy}%)`; };
-      for (const s of all('.dzspot')) { const n = MAP.nodes[s.dataset.node]; put(s, n.x, n.y, 0.5, 0.5); }
+      for (const s of all('.dzspot')) { const {x, y} = stands[s.dataset.node]; put(s, x, y, 0.5, 0.5); }
       for (const el of all('.dzfrom')) { const [x, y, dx, dy] = LABEL[el.dataset.from][turned ? 'turned' : 'upright']; put(el, x, y, dx, dy); }
     },
     /* The key's pictures are cut out of the painted map, turned as the map is, so they always match it. */

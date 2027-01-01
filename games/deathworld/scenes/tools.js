@@ -1,9 +1,9 @@
-/* Wildward: the player's tools and the gates on the map (README section 7): the lights and the siren where they stand, the
+/* Wildward: the player's tools and the gates on the map (README section 7): the lights, the siren and the barricade where they stand, the
    stretches of path they reach, a ring that runs out from the siren at a blast, the turret and its shots, the electric gate, and what is left of a damaged gate. It only reads
    the run (sim/run.js). */
 import {reaches} from '../sim/tools.js';
 import {C, CREATURES, TOOL} from '../tuning.js';
-import {toolPicture, turretPicture} from './built.js';
+import {pictured, toolPicture, turretPicture} from './built.js';
 
 const TAU = Math.PI * 2;
 const number = ([r, g, b]) => r << 16 | g << 8 | b;
@@ -39,6 +39,14 @@ export function drawTools(scene, run, map, land, name, showing) {
     for (const part of reached(kind, node)) { marks.lineStyle(width, colour, alpha); marks.beginPath(); part.forEach((p, i) => i ? marks.lineTo(p.x, p.y) : marks.moveTo(p.x, p.y)); marks.strokePath(); }
   }
 
+  /* Round the closed barricade, how much of its time is left; while it closes, the ring fills. */
+  function drawTime({x, y}) {
+    const {shut, t} = world;
+    if (!shut) return;
+    const left = t < shut.closes ? 1 - (shut.closes - t) / CREATURES.barricade.closes : (shut.opens - t) / CREATURES.barricade.lasts;
+    for (const [width, colour, share] of [[6, C.outline, 1], [3.4, t < shut.closes ? C.shock : C.siren, left]]) { marks.lineStyle(width, number(colour), 1); marks.beginPath(); marks.arc(x, y, 24, -TAU / 4, -TAU / 4 + TAU * share); marks.strokePath(); }
+  }
+
   /* It stands behind its gate, on the town's side. */
   function gunAt(id) { const g = map.nodes[id], t = map.town, far = Math.hypot(t.x - g.x, t.y - g.y); return {x: g.x + (t.x - g.x) / far * BEHIND, y: g.y + (t.y - g.y) / far * BEHIND}; }
   function drawGun(id, {turret, strength, shot}) {
@@ -72,7 +80,7 @@ export function drawTools(scene, run, map, land, name, showing) {
       images.splice(0).forEach(i => i?.destroy());
       for (const g of Object.values(guns)) g.destroy();
       paths = {};   // the land may have changed
-      for (const what of ['light', 'dark', 'siren', 'turret']) {
+      for (const what of ['light', 'dark', 'siren', 'barricade', 'barred', 'turret']) {
         const canvas = document.createElement('canvas'), c = canvas.getContext('2d'), key = `${name}-${what}`;
         canvas.width = canvas.height = Math.ceil(SIDE * LARGE * px);
         c.scale(px * LARGE, px * LARGE); c.translate(SIDE / 2, SIDE / 2);
@@ -88,11 +96,12 @@ export function drawTools(scene, run, map, land, name, showing) {
     draw() {
       marks.clear();
       run.tools.forEach((t, i) => {
-        const image = images[i], at = map.nodes[t.at], placing = showing(t), lit = t.kind === 'light' && t.on, colour = number(t.kind === 'light' ? C.lamp : C.siren);
+        const image = images[i], at = map.nodes[t.at] ?? run.spots[t.at], wall = t.kind === 'barricade', placing = showing(t), lit = t.kind === 'light' && t.on, colour = number(t.kind === 'light' ? C.lamp : C.siren);
         image.setVisible(!!at);
-        if (placing) { const {x, y} = map.nodes[placing], {reach} = CREATURES[t.kind]; marks.fillStyle(colour, 0.1).fillCircle(x, y, reach).lineStyle(1.6, colour, 0.7).strokeCircle(x, y, reach); glow(t.kind, placing, colour, 6, 0.75); }
+        if (placing && !wall) { const {x, y} = map.nodes[placing], {reach} = CREATURES[t.kind]; marks.fillStyle(colour, 0.1).fillCircle(x, y, reach).lineStyle(1.6, colour, 0.7).strokeCircle(x, y, reach); glow(t.kind, placing, colour, 6, 0.75); }
         if (!at) return;
-        image.setPosition(at.x, at.y).setTexture(`${name}-${t.kind === 'siren' ? 'siren' : lit ? 'light' : 'dark'}`).setDisplaySize(SIDE * LARGE, SIDE * LARGE).setRotation(-land.rotation);   // it stands upright, however the map lies
+        image.setPosition(at.x, at.y).setTexture(`${name}-${pictured(t)}`).setDisplaySize(SIDE * LARGE, SIDE * LARGE).setRotation(wall ? at.turn - Math.PI / 2 : -land.rotation);   // it stands upright, however the map lies; the barricade lies across its path
+        if (wall) return drawTime(at);
         if (lit && placing !== t.at) glow(t.kind, t.at, colour, 5, 0.4);
         if (t.kind !== 'siren') return;
         if (t.blasts < blasts[i]) rings.push({...at, from: world.t});

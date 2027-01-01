@@ -11,6 +11,7 @@ const TUNE = {
   grazers: {walk: 20, run: 34, smell: 200, sight: 70, calms: 3, look: 60, eats: 6, patience: 40, pushes: 0.05, takes: 0.5},
   hunter: {walk: 24, run: 46, sight: 120, calms: 2, reach: 9, eats: 3, patience: 50, hits: 0.1, takes: 6},
   light: {reach: 120}, siren: {reach: 130, blasts: 3, panics: 4, backsOff: 4},
+  barricade: {closes: 1, lasts: 12, back: 2, near: 16},
 };
 const tuned = (over = {}) => Object.fromEntries(Object.entries(TUNE).map(([k, v]) => [k, typeof v === 'object' ? {...v, ...over[k]} : over[k] ?? v]));
 const herd = (from, at = 0, count = 5) => ({species: 'grazers', from, at, count}), hunter = (from, at = 0) => ({species: 'hunter', from, at});
@@ -226,7 +227,7 @@ test('the siren has its blasts for one wave, and gets them back for the next', (
 
 test('tools go to free junctions only: at will before a wave, one move during it, none in the report', () => {
   const r = start([[herd('north')], [herd('north')]]);
-  assert.deepEqual([r.place('light1', 'a'), r.place('light1', 'b'), r.place('light2', 'b'), r.place('light2', 'northGate'), r.place('light2', 'hollow')], [true, true, false, false, false]);
+  assert.deepEqual([r.place('light1', 'a'), r.place('light1', 'b'), r.place('light2', 'b'), r.place('light2', 'northGate'), r.place('siren', 'hollow')], [true, true, false, false, false]);
   r.start();
   assert.deepEqual([r.place('light1', 'b'), r.place('light1', 'c'), r.place('light2', 'd')], [false, true, false]);
   assert.deepEqual(r.world.lights.map(l => l.node), ['c']);
@@ -330,4 +331,88 @@ test('with the tools in use every wave still ends, and no creature trembles', ()
     });
     assert.ok(r.world.records.every(c => ['out', 'town', 'caught'].includes(c.end)), node);
   });
+});
+
+/* ---------------------------------------------------------------- the barricade (README section 29) */
+const closes = (r, spot) => { r.place('barricade', spot); r.start(); };
+const shut = r => r.world.log.some(l => l.what === 'closed');
+
+test('a Hunter that comes to the closed barricade goes round over another bridge', () => {
+  const way = use => {
+    const r = start([[hunter('north')]], {tune: tuned({hunter: {hits: 0}, barricade: {lasts: 90}})}), crossed = new Set();
+    closes(r, 'bridge2');
+    if (use) r.close();
+    until(r, ended, r => { const c = one(r); if (c) for (const [id, s] of Object.entries(r.spots)) if (Math.hypot(c.x - s.x, c.y - s.y) < 3) crossed.add(id); });
+    return [...crossed];
+  };
+  assert.deepEqual(way(false).slice(0, 1), ['bridge2']);
+  assert.ok(!way(true).includes('bridge2') && way(true).length, String(way(true)));
+});
+
+test('the barricade takes a moment to close, opens again by itself, and is gone until it comes back', () => {
+  const r = start([[herd('north')], [herd('north')], [herd('north')]], {tune: tuned({barricade: {lasts: 3}})});
+  const wall = r.tools.find(t => t.kind === 'barricade');
+  assert.deepEqual([r.close(), r.place('barricade', 'a'), r.place('barricade', 'north'), r.place('light1', 'bridge1'), r.place('barricade', 'bridge1')], [false, false, false, false, true]);
+  r.start();
+  assert.equal(r.close(), true);
+  assert.deepEqual([r.close(), r.place('barricade', 'bridge2'), shut(r)], [false, false, false]);
+  until(r, shut);
+  until(r, r => !r.world.shut);
+  assert.deepEqual([wall.at, r.close(), r.place('barricade', 'bridge2')], [null, false, false]);
+  until(r, ended);
+  r.next();
+  assert.equal(r.place('barricade', 'bridge2'), false);
+  r.start();
+  until(r, ended);
+  r.next();
+  assert.equal(r.place('barricade', 'bridge2'), true);
+  r.start();
+  until(r, ended);
+  assert.equal(wall.at, 'bridge2');   // not used, so it stays where it is
+});
+
+test('a light in a dead end draws a herd in, and the barricade behind it keeps a Hunter out', () => {
+  for (const use of [true, false]) {
+    const r = start([[herd('north'), hunter('north', 14)]], {map: noMeadow, tune: tuned({grazers: {patience: 60}, hunter: {hits: 0}, barricade: {lasts: 90}})});
+    r.place('light1', 'hollow');
+    closes(r, 'mouth1');
+    until(r, r => one(r) && at(one(r), 'hollow'));
+    if (use) { r.close(); until(r, shut); assert.deepEqual(r.world.log.find(l => l.what === 'closed').inside, ['grazers']); }
+    until(r, r => !one(r, 1) && r.world.t > 20);
+    assert.equal(r.world.records[0].caught, use ? 0 : 1);
+  }
+});
+
+test('creatures shut in a dead end wait, and leave when it opens', () => {
+  const r = start([[herd('north', 0, 1), hunter('north', 12)]], {map: noMeadow, tune: tuned({grazers: {sight: 0}, hunter: {patience: 30}, barricade: {lasts: 25}})});
+  r.place('light1', 'hollow');
+  closes(r, 'mouth1');
+  until(r, r => one(r, 1) && Math.hypot(one(r, 1).x - MAP.nodes.hollow.x, one(r, 1).y - MAP.nodes.hollow.y) < 14);
+  r.close();
+  until(r, r => one(r, 1).state === 'waiting');
+  until(r, r => !r.world.shut, r => assert.ok(one(r, 1), 'it is still inside'));
+  assert.equal(one(r, 1).state, 'leaving');
+  until(r, ended);
+  assert.equal(r.people, 20);
+});
+
+test('with the barricade closed anywhere, at any time, every wave still ends and no creature trembles', () => {
+  const spots = Object.keys(MAP.spots);
+  spots.forEach((spot, n) => [3, 9, 15, 22].forEach(when => {
+    const r = start([[herd('north'), herd('west', 3), hunter('east', 4), hunter('west', 11), hunter('north', 14)]]), turns = {};
+    r.place('light1', n % 2 ? 'hollow' : 'gorge'); r.place('light2', r.junctions[(n * 3 + when) % 12]); r.place('siren', r.junctions[(n * 5 + when + 1) % 12]);
+    closes(r, spot);
+    let i = 0;
+    until(r, ended, r => {
+      if (++i === when * 60) r.close();
+      if (i === when * 60 + 300) r.blast();
+      for (const {id, path, legs: [leg]} of r.world.creatures) if (leg) {
+        const way = Math.sign(leg.to - leg.from), t = turns[id] ??= {path, way, at: []};
+        if (t.path === path && t.way !== way) t.at.push(r.world.t);
+        Object.assign(t, {path, way});
+        assert.ok(t.at.filter(at => r.world.t - at < 1).length < 4, `${id} at ${r.world.t}, ${spot}, ${when}`);
+      }
+    });
+    assert.ok(r.world.records.every(c => ['out', 'town', 'caught'].includes(c.end)), spot);
+  }));
 });
