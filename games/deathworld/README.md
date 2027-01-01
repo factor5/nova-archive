@@ -158,7 +158,7 @@ It chooses its goal in a fixed order:
 
 A Hunter differs in one step: with no prey to follow, its need becomes the town.
 
-- **All species share the same states:** travelling, drawn to something, eating, fleeing, fighting, attacking the town, leaving, and waiting when the barricade shuts them in (section 29). (Eating was added by the agent in step 3.)
+- **All species share the same states:** travelling, drawn to something, eating, fleeing, fighting, attacking the town, leaving, waiting when the barricade shuts them in (section 29), and sniffing, a Hunter at a trap with a Grazer in it (section 30). (Eating was added by the agent in step 3.)
 - **Moods so far:** calm and alarmed. A Hunter alarms Grazers. Prey in sight, and a gate it attacks, alarm a Hunter (the agent's choice, step 3). Enraged comes with the Guardians.
 - **A creature chooses again** only at a junction or when something important happens, so it does not jitter between two lures.
 - **The same map, waves and actions always give the same result.** Nothing is random once a wave starts.
@@ -179,7 +179,7 @@ A Hunter differs in one step: with no prey to follow, its need becomes the town.
 - **The key** names the creatures, the goal's line, the two moods, the terrain, the ways in and out, the gates and the dead ends, with pictures cut from the map itself. Since step 4 the button **Key** opens it over the map; a wave waits while it is open.
 - **Mood** is the colour of the ring round a herd or a Hunter: pale blue is calm, red is alarmed (step 3; the agent's choice, like the next two points).
 - **Patience** (section 16) is how much of that ring is left: it runs down like a clock from the top of the screen. A creature that is leaving has only a thin ring.
-- **Signs** (section 16) are small cartoon marks beside a creature's head for two seconds when it changes its mind: puffs of breath, it is out of patience; a yellow !, it saw prey; red dashes, it heard the siren; lightning, an electric gate gave it a shock (section 27). A Hunter that sees its herd again while it is still on its trail shows no new mark; one that had turned to the town again does.
+- **Signs** (section 16) are small cartoon marks beside a creature's head for two seconds when it changes its mind: puffs of breath, it is out of patience; a yellow !, it saw prey, or heard the cries from the trap (section 30); red dashes, it heard the siren; lightning, an electric gate gave it a shock (section 27). A Hunter that sees its herd again while it is still on its trail shows no new mark; one that had turned to the town again does.
 - **A herd at a light** stands round the lamp with its heads towards it, and grows restless in the last seconds of its patience.
 - **The goal** is a thin line in the same colour. It follows the paths the creature will take and ends in a dot at the goal. For a herd that runs, that is the next place where it chooses again.
 - **A meadow** turns brown as it is eaten. A Hunter that eats has its catch in front of it.
@@ -197,7 +197,7 @@ A Hunter differs in one step: with no prey to follow, its need becomes the town.
 
 ## 8. The waves
 
-The table is the first plan of 2026-12-29, for a game of six waves; since then the story has chapters (section 20) and waves 7 to 9 (section 30). Until Guardians and Burrowers are built, all waves use Grazers and Hunters (`tuning.js`, `CHAPTERS`; the agent's first guess). Waves 1 to 3 were built after the table, but section 21 changed the first two, and wave 4: in wave 1 a Hunter comes late, on the herd's own trail, and in wave 2 two herds and two Hunters. In wave 3 there is a herd on the map, only far from one of the Hunters. Waves 4 to 9 use Hunters and herds from two or three ways in; wave 5 has the most Hunters for each herd and wave 6 the most creatures. Since section 22 they have a second group.
+The table is the first plan of 2026-12-29, for a game of six waves; since then the story has chapters (section 20) and waves 7 to 9 (section 30). Until Guardians and Burrowers are built, all waves use Grazers and Hunters (`tuning.js`, `CHAPTERS`; the agent's first guess). Waves 1 to 3 were built after the table, but section 21 changed the first two, and wave 4: in wave 1 a Hunter comes late, on the herd's own trail, and in wave 2 two herds and two Hunters. In wave 3 there is a herd on the map, only far from one of the Hunters. Waves 4 to 9 use Hunters and herds from two or three ways in; of waves 4 to 6, wave 5 has the most Hunters for each herd and wave 6 the most creatures; wave 9 has the most of all. Since section 22 they have a second group.
 
 | Wave | New | What it asks of you |
 |---|---|---|
@@ -610,10 +610,11 @@ Step 6 of the plan, part 2 of 2. The plan itself was approved together with the 
 
 - **The trap stands on a junction** and closes by itself on the first animal that steps in, whatever that animal was doing. Until then it can be moved like every tool; a full one cannot. One that caught nothing stays where it is for the next wave.
 - **A caught Hunter does no harm in that wave** and does not keep the wave from ending. A herd walks on without the Grazer it lost. The report says so.
-- **The cries** carry a little farther than a siren, and rock stops them. A Hunter that sees no herd and follows no trail comes, also from a gate that it attacks. It sniffs beside the trap for about 8 seconds, gets nothing to eat, goes on, and no longer listens. So a trap with a Grazer in it costs each Hunter nearby some time and sometimes brings it to a better place; a badly placed one brings it to the town's side.
+- **The cries** carry a little farther than a siren, and rock stops them. A Hunter that sees no herd and follows no trail comes, also from a gate that it attacks, with the yellow ! by its head; one that has eaten, is out of patience or runs from a siren doesn't. It sniffs beside the trap for about 8 seconds, gets nothing to eat, goes on, and no longer listens. So a trap with a Grazer in it costs each Hunter nearby some time and sometimes brings it to a better place; a badly placed one brings it to the town's side.
 - **The second siren** is called Siren 2. An offer's extra blast is for the first one only.
 - **Two words on the buttons changed:** "Not placed" is now "To place", because six buttons stand in a row on a phone. With six the letters are a little smaller.
 - **No new offers** come before waves 7 to 9; what was picked before keeps working, and harm still brings more Hunters, up to three in a wave.
 - **The looks are spread** over nine waves: the darkest one is now wave 9, and waves 5 and 6 are a little lighter than before. The diary's pages for waves 4 to 6 were read again beside the new pictures and still fit.
 - **Wave 9 has no hint,** because nothing new comes in it.
-- **Balance, from test runs** with harmless picks and 17 pairs of places for the two lights, which are never touched: the town loses about 11, 16 and 15 people in waves 7, 8 and 9. With one siren that chases every attack about 3, 11 and 6; with two sirens 3, 4 and 4; with the trap and the barricade as well 2, 4 and 4. A well placed trap alone saves up to 7. With only harmful picks the turret and the electric gate still do much of the work: wave 9 costs such a town almost nobody, whatever else it does (the open question of section 27).
+- **Balance, from test runs** with harmless picks and 17 pairs of places for the two lights, which are never touched: the town loses about 11, 16 and 15 people in waves 7, 8 and 9. With one siren that chases every attack about 3, 11 and 6; with two sirens 3, 4 and 4; with the trap and the barricade as well 2, 4 and 4. The best place for the trap alone saves 3 to 7 people on average, and a bad one nobody. With only harmful picks and untouched lights the town loses about 7, 14 and 2: in wave 9 the turret and the electric gate still do most of the work (the open question of section 27).
+- **Best scores** of the game with six waves stay on the device and count beside the new ones.

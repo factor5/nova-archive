@@ -1,4 +1,4 @@
-/* Wildward: the player's tools and the gates on the map (README section 7): the lights, the siren and the barricade where they stand, the
+/* Wildward: the player's tools and the gates on the map (README section 7): the lights, the sirens, the barricade and the trap where they stand, the
    stretches of path they reach, a ring that runs out from the siren at a blast, the turret and its shots, the electric gate, and what is left of a damaged gate. It only reads
    the run (sim/run.js). */
 import {reaches} from '../sim/tools.js';

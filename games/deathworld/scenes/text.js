@@ -43,7 +43,7 @@ export const HINTS = [
     ['deadEnd', 'A light may stand in a dead end. Once the herd is inside, close the barricade behind it.']]},
   null,
   {title: 'How does the trap work?', lines: [
-    ['trap', 'Put it on a junction. It closes by itself on the first animal that steps in, and holds it until the wave is over. Then it is gone for two waves.'],
+    ['trap', 'Put it on a junction. It closes by itself on the first animal that steps in, and holds it until the wave is over. Used, it comes back two waves later.'],
     ['cry', 'Of a herd it takes one Grazer. Its cries draw the Hunters nearby: they sniff at the trap for a while, and then go on.']]},
   {title: 'What can I do with two sirens?', lines: [
     ['sirens', 'Each has its own three blasts. Put one near each gate, and you need no move to save it.'],
@@ -98,8 +98,8 @@ export function news({what, took, inside}, record) {
 export function deeds(r) {
   const did = [], hunter = r.species === 'hunter', gates = Object.keys(r.hurt).filter(g => !r.broke.includes(g)), some = n => n === 1 ? 'a gate' : 'both gates';
   if (hunter && r.caught) did.push('caught a Grazer');
-  if (!hunter && r.caught) did.push(r.end === 'caught' ? 'all caught' : `lost ${r.caught} to Hunters`);
-  if (!hunter && r.shot) did.push(r.end === 'shot' && !r.caught ? 'all shot' : `lost ${r.shot} to the turret`);
+  if (!hunter && r.caught) did.push(r.end === 'caught' && !r.trapped ? 'all caught' : `lost ${r.caught} to Hunters`);
+  if (!hunter && r.shot) did.push(r.end === 'shot' && !r.caught && !r.trapped ? 'all shot' : `lost ${r.shot} to the turret`);
   if (r.trapped) did.push(r.count === 1 || hunter ? 'was held in the trap' : 'lost 1 to the trap');
   if (gates.length) did.push(`${hunter ? 'attacked' : 'pushed against'} ${some(gates.length)}`);
   if (r.shocked) did.push('got a shock');

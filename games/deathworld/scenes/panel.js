@@ -59,7 +59,7 @@ export function makePanel(layer, run, story, {look, done, told, town, harms, pla
   function tapTool(id) {
     const t = tool(id);
     if (run.phase === 'prepare') { if (chosen === id && t.kind === 'light') run.toggle(id); chosen = id; }
-    else if (moving) chosen = chosen === id ? null : id;
+    else if (moving) { if (run.ready(t)) chosen = chosen === id ? null : id; }   // not the closed barricade or the full trap
     else if (t.kind === 'light') run.toggle(id);
     else if (t.kind === 'siren') run.blast(id);
     else if (t.kind === 'barricade') run.close();
@@ -172,7 +172,7 @@ export function makePanel(layer, run, story, {look, done, told, town, harms, pla
       const t = chosen && tool(chosen), after = run.after() ? `Then ${hint(run.after())}.` : 'This is the last wave.';
       if (!t || !run.ready(t)) return after;
       if (t.kind === 'barricade') return t.at ? `Tap it during the wave to close it. ${after}` : 'The barricade goes on a bridge, or at the mouth of a dead end. Tap a ring.';
-      if (t.kind === 'trap') return `${TRAP}${t.at ? '' : ' Tap a ring.'}`;
+      if (t.kind === 'trap') return t.at ? `It closes by itself. ${after}` : `${TRAP} Tap a ring.`;
       return !t.at ? `${after} Tap a ring to place ${NAME[t.id]}.` : t.kind === 'light' ? `${after} Tap ${NAME[t.id]} again to switch it ${t.on ? 'off' : 'on'}.` : after;
     }
     if (moving) return waits + (chosen ? 'Now tap the ring to move it to.' : 'Tap the tool that you want to move.');

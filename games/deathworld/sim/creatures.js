@@ -249,7 +249,7 @@ export function creatures(map, group, tune) {
   function listen(c) {
     const was = c.hears, {trap} = world;
     if (c.state === 'sniffing') c.sniff = Math.max(0, c.sniff - TICK);
-    c.hears = trap?.held === 'grazers' && c.sniff > 0 && !c.fed && c.patience > 0 && !c.startled && distance(c, ways.ofNode(trap.node)) < Infinity && (was || reaches(map, 'siren', map.nodes[trap.node], c, tune.trap.cries));
+    c.hears = trap?.held === 'grazers' && c.sniff > 0 && !c.fed && c.patience > 0 && !c.startled && distance(c, ways.ofNode(trap.node)) < Infinity && (c.goal?.kind === 'cry' || reaches(map, 'siren', map.nodes[trap.node], c, tune.trap.cries));
     if (c.hears && !was && !c.prey) show(c, 'prey');
     return c.hears !== was || (c.hears && c.goal?.kind === 'cry' && c.state !== 'sniffing' && atTrap(c));
   }
