@@ -253,3 +253,15 @@ Feature: Icebreaker (Neuromancer)
     Then the game over screen says "Best (Network): 5" for the best score
     When I go back out of the game
     Then the game panel shows "Best: 5"
+
+  @GM-209
+  Scenario: In Neon city the line runs along the arrows, and How to play explains one-way tiles
+    Given my Icebreaker theme is "neon"
+    And I am playing "Icebreaker" very fast with seed 7 from the Neuromancer book page
+    When I solve grids until grid 2
+    Then this grid has one-way tiles
+    When I solve the grid
+    Then grid 3 is under way
+    When I tap the game button "Pause"
+    And I tap the game button "How to play"
+    Then How to play also explains "One-way tiles", with a picture

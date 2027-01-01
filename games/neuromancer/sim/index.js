@@ -52,7 +52,7 @@ export const ACTION_TYPES = ['tick', 'turn', 'press', 'release', 'cancel', 'goOn
 export const EVENT_TYPES = ['gridStarted', 'turned', 'wentLive', 'cracked', 'armed', 'frosting', 'shaken', 'crept', 'broke', 'refused', 'heartbeat', 'ended'];
 export const MODES = ['play', 'live', 'card'];     // solving; the finished line shows; the grid card shows
 export const NEWS = {lock: 'lockFrom', shard: 'shardFrom', black: 'blackFrom', frost: 'frostFrom'};   // what a grid card can name as new, and the rule number that says from which grid
-export const SPECIALS = {foundry: 'linked'};        // the boards with a special rule (README 12.9); a grid card names it as new too, from tuning.specialFrom on
+export const SPECIALS = {foundry: 'linked', neon: 'oneWay'};   // the boards with a special rule (README 12.9); a grid card names it as new too, from tuning.specialFrom on
 export const PAYS = ['breaker', 'time'];           // what breaks a lock
 export const ENDS = ['time', 'black'];             // out of time; burned by black ICE
 export const LINES = 6;                            // grid card flavour lines; the card names one by index
@@ -70,7 +70,7 @@ function config(s, g) {
     black: more(T.blackFrom, T.blackEvery, T.blackMax),
     frost: g >= T.frostFrom,
     shard: g >= T.shardFrom && (g - T.shardFrom) % T.shardEvery === 0,
-    linked: s.special === 'linked' && g >= T.specialFrom ? T.linked[n] : 0,
+    ...(s.special && g >= T.specialFrom ? {[s.special]: T[s.special][n]} : {}),   // how many of its special tiles: the option of makeGrid has the rule's name
     pathMax: T.pathMax,
   };
 }
@@ -97,7 +97,7 @@ export function newRun(seed, {difficulty, board} = {}) {
     cores: 0,
     breakers: T.breakersStart,
     spare: 0,                        // time over the clock's limit, on its way to an icebreaker
-    grid: null,                      // {number, n, r0, r1, path, cells: [{m, sol, path, lock, black, shard, link}]} (grid.js)
+    grid: null,                      // {number, n, r0, r1, path, cells: [{m, sol, path, lock, black, shard, link, out, outSol}]} (grid.js)
     live: [],                        // the cells of the live line
     arming: 0,                       // until black ICE is armed; 0 when it is, or when the grid has none
     thaw: 0,                         // until frost starts on its next tile, on a grid that has it
@@ -181,7 +181,7 @@ function burned(s, line, ev) {
 function turn(s, cell, ev) {
   const {cells} = s.grid, turning = turnsWith(s.grid, cell);
   if (turning.some(i => cells[i].lock)) { ev.push({type: 'refused', cell}); return; }
-  for (const i of turning) { cells[i].m = rot1(cells[i].m); ev.push({type: 'turned', cell: i}); }
+  for (const i of turning) { cells[i].m = rot1(cells[i].m); cells[i].out = rot1(cells[i].out); ev.push({type: 'turned', cell: i}); }
   if (s.frost && turning.includes(s.frost.cell)) shake(s, ev);
   const line = live(s.grid);
   s.live = [...line];

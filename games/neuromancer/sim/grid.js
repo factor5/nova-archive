@@ -6,7 +6,8 @@
    to the core; black ICE is never on the path, and a locked tile on the path is locked the right way round, but for the `blocking`
    ones: those are locked the wrong way round, and never point at black ICE. A shard sits off the path, at the end of a short branch
    that can always be joined to it: the path tile where the branch leaves is a T. Linked tiles are two path tiles that turn together;
-   the same number of turns puts both where they belong. */
+   the same number of turns puts both where they belong. One-way tiles let the line through in one direction only; those on the path point
+   to the core once they stand right. */
 import {rng} from './rng.js';
 
 export const N=1,E=2,S=4,W=8;
@@ -37,17 +38,19 @@ function walk(R,n,r0,r1){
 }
 function dirTo(n,a,b){const d=b-a;return d===-n?N:d===1?E:d===n?S:W}
 
-/* opts: {n, locked, blocking, black, shard, linked, pathMax} -> {n, r0, r1, path, cells:[{m, sol, path, lock, black, shard, link}]}
+/* opts: {n, locked, blocking, black, shard, linked, oneWay, pathMax} -> {n, r0, r1, path,
+   cells:[{m, sol, path, lock, black, shard, link, out, outSol}]}
    blocking: how many of the locked tiles block the path, at most; shard: whether it has one; linked: how many pairs, at most; link: the
-   number of the pair a tile belongs to, or 0; sol: 0 off the path and its branch. */
-export function makeGrid(seed,{n,locked=0,blocking=0,black=0,shard=false,linked=0,pathMax=0.6}){
+   number of the pair a tile belongs to, or 0; oneWay: how many one-way tiles, at most; out: the side the line may leave such a tile by, as it stands
+   now, and outSol: once it stands right (0 for other tiles and off the path); sol: 0 off the path and its branch. */
+export function makeGrid(seed,{n,locked=0,blocking=0,black=0,shard=false,linked=0,oneWay=0,pathMax=0.6}){
   const R=rng(seed);
   let r0=0,r1=0,path=[];
   for(let i=0;i<60;i++){   // keep the route from snaking over the whole grid
     r0=Math.floor(R()*n);r1=Math.floor(R()*n);path=walk(R,n,r0,r1);
     if(path.length<=Math.ceil(n*n*pathMax))break;
   }
-  const cells=Array.from({length:n*n},()=>({m:0,sol:0,path:false,lock:false,black:false,shard:false,link:0}));
+  const cells=Array.from({length:n*n},()=>({m:0,sol:0,path:false,lock:false,black:false,shard:false,link:0,out:0,outSol:0}));
   path.forEach((ix,i)=>{
     const a=i===0?W:dirTo(n,ix,path[i-1]),b=i===path.length-1?E:dirTo(n,ix,path[i+1]);
     Object.assign(cells[ix],{sol:a|b,path:true});
@@ -69,7 +72,25 @@ export function makeGrid(seed,{n,locked=0,blocking=0,black=0,shard=false,linked=
     break;
   }
   for(let k=1;k<=linked;k++)link(R,g,k);
+  if(oneWay)addArrows(R,g,oneWay);
   return g;
+}
+
+/* Whether a path or branch tile stands as it belongs: its lines, and its arrow if it has one. */
+export const stands=c=>c.m===c.sol&&c.out===c.outSol;
+
+/* Make free straights and bends one-way, half of them or one more on the path, the others off it and its branch. No tile is turned for it,
+   and an arrow only ever stops the line, so the grid still starts neither solved nor touching black ICE. */
+function addArrows(R,g,count){
+  const {n,path,cells}=g,two=m=>DIRS.filter(([bit])=>m&bit).length===2;
+  const free=shuffle(R,cells.map((c,i)=>i).filter(i=>!cells[i].lock&&!cells[i].black&&!cells[i].shard&&two(cells[i].m)));
+  const on=free.filter(i=>cells[i].path).slice(0,Math.ceil(count/2)),off=free.filter(i=>!cells[i].sol).slice(0,count-on.length);
+  for(const i of on){
+    const c=cells[i],at=path.indexOf(i);
+    c.outSol=at===path.length-1?E:dirTo(n,i,path[at+1]);
+    c.out=rotN(c.outSol,pick(R,[0,1,2,3].filter(q=>rotN(c.sol,q)===c.m)));   // a straight may look right and point back
+  }
+  for(const i of off)cells[i].out=pick(R,DIRS.map(([bit])=>bit).filter(bit=>cells[i].m&bit));
 }
 
 /* The cells that turn when this one does: itself and the one linked to it. */
@@ -132,16 +153,20 @@ function addShard(R,g){
   }
 }
 
-/* The live network: every tile joined to the entry point through matching lines on both sides. */
+/* Whether two tiles' lines meet where tile a opens to side `bit` and b lies there; and whether the line also passes from a into b: it leaves a one-way tile
+   only by its `out` side, and never comes in by it. */
+export const meets=(a,bit,b)=>!!(a.m&bit&&b.m&OPP[bit]);
+export const passes=(a,bit,b)=>meets(a,bit,b)&&(!a.out||a.out===bit)&&b.out!==OPP[bit];
+/* The live network: every tile the line reaches from the entry point through matching lines on both sides, and never against an arrow. */
 export function live(g){
   const {n,cells}=g,start=g.r0*n,out=new Set();
-  if(cells[start].black||!(cells[start].m&W))return out;
+  if(cells[start].black||!(cells[start].m&W)||cells[start].out===W)return out;
   const todo=[start];out.add(start);
   while(todo.length){
     const i=todo.pop(),r=Math.floor(i/n),c=i%n;
     for(const [bit,dr,dc] of DIRS){
       const rr=r+dr,cc=c+dc,j=rr*n+cc;
-      if(!(cells[i].m&bit)||rr<0||rr>=n||cc<0||cc>=n||out.has(j)||cells[j].black||!(cells[j].m&OPP[bit]))continue;
+      if(rr<0||rr>=n||cc<0||cc>=n||out.has(j)||cells[j].black||!passes(cells[i],bit,cells[j]))continue;
       out.add(j);todo.push(j);
     }
   }

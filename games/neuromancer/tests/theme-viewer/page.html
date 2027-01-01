@@ -8,6 +8,7 @@
 <script type="module">
 import * as P from '../../../engine/vendor/phaser-4.3.0.mjs';
 import * as SIM from '../../sim/index.js';
+import {stands} from '../../sim/grid.js';
 import {LOOK} from '../../tuning.js';
 import {THEMES} from '../../scenes/themes.js';
 import {boardScene} from '../../scenes/board.js';
@@ -35,6 +36,8 @@ const STATES = {
   shardTurn: {grid: 5, run() { adv(2); act({type: 'turn', cell: cellWith(c => c.shard)}); until(() => motion.tiles.some(t => t.part > .4)); }},
   linked: {grid: 7, run() { adv(2); act({type: 'turn', cell: cellWith(c => c.link === 1)}); until(() => motion.tiles.some(t => t.part > .4)); }},
   refused: {grid: 7, run() { adv(2); const a = cellWith(c => c.link === 1); change(b => { b.grid.cells[a].lock = true; }); act({type: 'turn', cell: s.grid.cells.findLastIndex(c => c.link === 1)}); adv(.1, false); }},
+  oneWay: {grid: 7, run() { adv(2); const c = cellWith(c => c.outSol), k = s.grid.path.indexOf(c); solve(k + 1); adv(1.5, false); }},
+  against: {grid: 7, run() { adv(2); const c = cellWith(c => c.outSol), k = s.grid.path.indexOf(c); solve(k); change(b => { const x = b.grid.cells[c]; x.m = x.sol; x.out = x.sol & ~x.outSol; }); motion.start(s); adv(2, false); }},
   shard: {grid: 5, run() { adv(2); branch(); solve(); const cell = cellWith(c => c.shard); until(() => motion.tiles[cell].lit > .95); }},
   won: {grid: 5, run() { adv(1); branch(); solve(); until(() => motion.sinceCrack < 1); adv(.2); }},
   broke: {grid: 13, run() { adv(2); const cell = cellWith(c => c.lock); act({type: 'press', cell}); until(() => !s.grid.cells[cell].lock); adv(.15); }},
@@ -80,7 +83,7 @@ function adv(seconds, ticks = true) {
 function until(f) { for (let i = 0; !f(); i++) { if (i > 1200) throw new Error('the state was never reached'); adv(TICK); } }
 /* Turn the first so many tiles of the way to the core as they belong. */
 function solve(tiles = Infinity) {
-  s.grid.path.slice(0, tiles).forEach(cell => { if (s.grid.cells[cell].lock) change(b => { b.grid.cells[cell].lock = false; }); while (s.grid.cells[cell].m !== s.grid.cells[cell].sol) act({type: 'turn', cell}); });
+  s.grid.path.slice(0, tiles).forEach(cell => { if (s.grid.cells[cell].lock) change(b => { b.grid.cells[cell].lock = false; }); while (!stands(s.grid.cells[cell])) act({type: 'turn', cell}); });
 }
 /* Turn the tiles that lead to the shard, and its own. */
 function branch() { s.grid.cells.forEach((c, cell) => { if (c.sol && !c.path) while (s.grid.cells[cell].m !== c.sol) act({type: 'turn', cell}); }); }

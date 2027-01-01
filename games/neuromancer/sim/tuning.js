@@ -22,6 +22,7 @@ export default {
   // special rules, one for each board: first grid, and how many by the grid's size
   specialFrom:2,
   linked:{4:1, 5:1, 6:2},             // pairs of linked tiles
+  oneWay:{4:2, 5:3, 6:4},             // one-way tiles; the larger half of them on the path
 
   // icebreakers
   breakersStart:2, breakersMax:3,
