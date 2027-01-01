@@ -20,6 +20,16 @@ test('every theme, and the starter new ones are copied from, has what the shared
   }
 });
 
+/* board.js draws it on every second grid, from a picture of a fixed size: a part that runs past it would be cut off. */
+test('every theme has a shard of its own, which fits its picture', async () => {
+  const folders = [...Object.keys(THEMES).map(id => `../../scenes/${id}`), '../theme-starter'], EDGE = .3;
+  for (const folder of folders) {
+    const {shard} = await import(`${folder}/shard.js`), covered = (x, y) => { const o = {a: 0, h: 0}; shard(x, y, o); return o.a > 0; };
+    assert.ok(covered(0, 0), `${folder}: nothing in its middle`);
+    for (let k = -EDGE; k <= EDGE; k += .01) for (const [x, y] of [[k, EDGE], [k, -EDGE], [EDGE, k], [-EDGE, k]]) assert.ok(!covered(x, y), `${folder}: cut off at ${x}, ${y}`);
+  }
+});
+
 /* Only that the file is there: whether it still shows the theme as it is, nobody can tell but by looking (README 11.9). */
 test('every theme has its icon for the Board row', () => {
   for (const id of Object.keys(THEMES)) assert.ok(existsSync(new URL(`../../icons/${id}.webp`, import.meta.url)), `no icon for ${id}: node games/neuromancer/tests/theme-viewer/icons.mjs ${id}`);

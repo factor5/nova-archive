@@ -4,6 +4,8 @@
    pictures made from them, a few a step (PARTS). Light surfaces turn milky fast here, so the room's own light is very low. */
 import {TAU, bell, clamp, col, coverAt, frac, hash, lamplight, lampOn, lerp, makeMap, noise, paint, quarters, sdBox, shade, shadowOf, smin, sstep, stencil, swell, wireAt} from '../kit.js';
 import {brushPictures, clockFluid} from '../brush.js';
+import {shardPictures} from '../shard.js';
+import {shard} from './shard.js';
 import {VEIN, veinAt} from './vein.js';
 
 export const RES = 200;   // points a cell the parts are made at
@@ -305,7 +307,7 @@ const KINDS = ['I', 'L', 'T'];
 const map = (w, h, fn, dirt = 0, res = RES) => makeMap(res, w, h, fn, {dirt});
 const plain = (w, h, fn) => paint(RES, w, h, fn);
 export const PARTS = [
-  brushPictures,
+  brushPictures, shardPictures(shard, env),
   ...CELLS.map(v => function* (pics) { pics[`cell:${v}`] = yield* shade(yield* map(1, 1, cellOf(v)), env); pics[`sick:${v}`] = yield* plain(1, 1, sickOf(v)); pics[`dusk:${v}`] = yield* plain(1, 1, duskOf(v)); }),
   ...KINDS.map(kind => function* (pics) {
     const m = yield* map(1, 1, veinOf(kind, RES), .1);

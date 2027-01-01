@@ -3,6 +3,8 @@
    is smoothed over one point of the map, so a part is made for one RES. Then the pictures made from them, a few a step (PARTS). */
 import {TAU, clamp, col, coverAt, frac, lamplight, makeMap, noise, paint, quarters, rise, sdBox, sdHex, shade, sstep, stencil, wireD} from '../kit.js';
 import {brushPictures} from '../brush.js';
+import {shardPictures} from '../shard.js';
+import {shard} from './shard.js';
 
 export const RES = 200;    // points a cell the parts are made at
 export const BEND = .3;    // how round the corner of a bent line is, in cells
@@ -281,7 +283,7 @@ const marksOn = (kind, style) => stencil(1, 1, x => {
 const map = (w, h, fn) => makeMap(RES, w, h, fn);
 
 export const PARTS = [
-  brushPictures,
+  brushPictures, shardPictures(shard, env),
   ...KINDS.flatMap(kind => STYLES.map(style => function* (pics) {
     const m = yield* map(.98, .98, plate(kind, style, marksOn(kind, style)));
     yield* quarters(pics, `plate:${kind}:${style}`, m, env);

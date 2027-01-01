@@ -4,6 +4,8 @@
    part's middle. PARTS lists the generators that make every picture that does not depend on the screen or the grid. */
 import {TAU, bell, clamp, col, coverAt, frac, hash, lamplight, lampOn, lerp, makeMap, noise, paint, quarters, rise, sdBox, shade, shadowOf, soft, sstep, wireD} from '../kit.js';
 import {brushPictures} from '../brush.js';
+import {shardPictures} from '../shard.js';
+import {shard} from './shard.js';
 import {blockAt, tracksAt} from './circuits.js';
 
 export const FONT = '"SF Pro Display","Segoe UI",Roboto,system-ui,sans-serif';
@@ -281,7 +283,7 @@ function* lineLight(pics) {
 }
 
 export const PARTS = [
-  brushPictures, lineLight,
+  brushPictures, shardPictures(shard, env), lineLight,
   function* (pics) { yield* quarters(pics, 'carrier', yield* map(.96, .96, carrier, .2), env); },
   ...KINDS.flatMap(kind => LOOKS.map(look => function* (pics) {
     const m = yield* map(.96, .96, faceOf(kind, look));

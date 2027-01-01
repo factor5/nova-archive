@@ -2,8 +2,8 @@
    theme. This file knows the state (sim/) and the motion (motion.js) and tells the theme what there is to see; the theme never reads
    the rules. It draws nothing until the theme's pictures for this grid are made.
    A theme (scenes/foundry/, listed in themes.js) is {turn, shard, parts, sheets, scene}: turn is its {up, turn, down} in seconds,
-   shard the colour of a shard, which is drawn here, the same for every theme, and must differ from the live line; parts and
-   sheets say how its pictures are made (studio.js), and scene(brush) returns what draws them (brush.js):
+   shard the colour of its shard's light, not the live line's: the shard is drawn here, from the pictures `shard` and `shardShadow`
+   (shard.js); parts and sheets say how its pictures are made (studio.js), and scene(brush) returns what draws them (brush.js):
      ground(v)      the background, every frame
      rest(v)        every part at rest, only when one of them changes
      live(v, dt)    all that lights up or moves, every frame; dt stops with the run
@@ -13,7 +13,7 @@
 import * as S from '../sim/index.js';
 import * as W from './text.js';
 import {LOOK} from '../tuning.js';
-import {createBrush} from './brush.js';
+import {createBrush, facing, putTurned} from './brush.js';
 import {clamp} from './kit.js';
 
 const SHARDS = 65;   // their depth: over the tiles and the sparks, under the HUD
@@ -52,16 +52,17 @@ export function boardScene(Phaser, {key, theme, dpr, size, layout, get, motion, 
     }
   };
 
-  /* The grid's shard, over its tile: it breathes, shines once the line runs through it, and rises and fades as the core cracks if the
+  /* The grid's shard, on its tile and turning with it: it breathes, shines once the line runs through it, and rises and fades as the core cracks if the
      line has won it. */
   function drawShard(layer, {shard, tiles, X, Y, cs, now, still, sinceCrack}) {
     layer.begin();
     if (shard.cell >= 0) {
       const t = tiles[shard.cell], gone = shard.won ? still ? 1 : clamp(sinceCrack / .7) : 0, a = 1 - gone, lit = t.lit, beat = still ? .5 : .5 + .5 * Math.sin(now * 2.4);
       const x = X(shard.cell), y = Y(shard.cell) - (.1 * t.lift + .7 * gone) * cs, scale = 1 + .1 * t.lift + .6 * gone;
-      layer.glow(x, y, cs * (.36 + .05 * beat + .22 * lit) * scale, theme.shard, (.4 + .15 * beat + .35 * lit) * a);
-      layer.put('shard', x, y, {a, scale, col: theme.shard});
-      layer.put('shard', x, y, {a: (.12 + .1 * beat + .4 * lit) * a, scale, add: true});
+      layer.glow(x, y, cs * (.43 + .05 * beat + .25 * lit) * scale, theme.shard, (.45 + .2 * beat + .35 * lit) * a);
+      layer.put('shardShadow', x + .02 * cs, y + (.035 + .1 * t.lift + .7 * gone) * cs, {a: a * (1 - .6 * lit), rot: facing(t), scale});
+      putTurned(layer, 'shard', t, x, y, scale, 0, a);
+      layer.glow(x, y, cs * .3 * scale, theme.shard, (.06 + .08 * beat + .24 * lit) * a);
     }
     layer.end();
   }

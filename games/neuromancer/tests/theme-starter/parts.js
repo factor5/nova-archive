@@ -3,6 +3,8 @@
    depend on the screen or the grid. */
 import {bell, clamp, col, coverAt, lamplight, makeMap, paint, quarters, rise, sdBox, sdHex, sdSeg, shade, sstep, swell, wireD} from '../../scenes/kit.js';
 import {brushPictures} from '../../scenes/brush.js';
+import {shardPictures} from '../../scenes/shard.js';
+import {shard} from './shard.js';
 
 export const FONT = '"Segoe UI",system-ui,sans-serif';
 export const LIVE = [90, 190, 255], WHITE = [240, 250, 255], RED = [255, 44, 40];   // the live line, its middle, black ICE
@@ -61,7 +63,7 @@ export function gaugeOf(w, h, res) {   // the clock's slot above, three windows 
 /* The soft dark under a part, from its picture's own outline. */
 const shadow = (w, h, r) => paint(60, w + .3, h + .3, (x, y) => [0, 0, 0, .7 * sstep(.1, -.1, sdBox(x, y, w / 2, h / 2, r))]);
 export const PARTS = [
-  brushPictures,   // the brush's own: glow, line, streak, ring, ...
+  brushPictures, shardPictures(shard, env),   // the brush's own: glow, line, streak, ring, ...
   ...KINDS.map(kind => function* (pics) {
     const m = yield* map(1, 1, plateOf(kind));
     yield* quarters(pics, 'plate:' + kind, m, env);   // lit for each quarter turn: plate:I:0 to plate:I:3

@@ -5,6 +5,8 @@
    nearly black. */
 import {TAU, bell, clamp, col, coverAt, frac, lamplight, lampOn, lerp, makeMap, noise, paint, quarters, sdBox, sdHex, shade, shadowOf, soft, softened, sstep, swell, wireAt} from '../kit.js';
 import {brushPictures, veilGreys} from '../brush.js';
+import {shardPictures} from '../shard.js';
+import {shard} from './shard.js';
 import {FITTING, HUB, TUBE, find} from './hose.js';
 
 export const RES = 200;   // points a cell the parts are made at
@@ -285,7 +287,7 @@ const map = (w, h, fn, dirt = .2, res = RES) => makeMap(res, w, h, fn, {dirt});
 const plain = (w, h, fn) => paint(RES, w, h, fn);
 
 export const PARTS = [
-  brushPictures,
+  brushPictures, shardPictures(shard, env),
   ...TANKS.map(tank => function* (pics) { pics[`tank:${tank}`] = yield* shade(yield* map(1, 1, tankOf(tank)), env); }),
   ...KINDS.map(kind => function* (pics) {
     const m = yield* map(1, 1, hoseOf(kind), .15);

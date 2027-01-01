@@ -4,6 +4,8 @@
    Then the pictures made from them, a few a step (PARTS). A colour under .03 is what reads as black glass; brighter, it is grey steel. */
 import {TAU, bell, clamp, col, coverAt, frac, lamplight, lampOn, lerp, makeMap, noise, paint, quarters, rise, sdBox, shade, soft, sstep} from '../kit.js';
 import {brushPictures} from '../brush.js';
+import {shardPictures} from '../shard.js';
+import {shard} from './shard.js';
 
 export const RES = 200;      // points a cell the parts are made at
 export const RIM = .432;     // a rotor's radius
@@ -259,7 +261,7 @@ const pick = (x, y) => {
 const map = (w, h, fn, dirt = .15) => makeMap(RES, w, h, fn, {dirt});
 
 export const PARTS = [
-  brushPictures,
+  brushPictures, shardPictures(shard, env),
   ...['I', 'L', 'T'].flatMap(kind => [
     ...[true, false].map(blades => function* (pics) {
       const m = yield* map(.88, .88, rotorOf(kind, blades)), name = kind + (blades ? ':blades' : ':lens');

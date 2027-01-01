@@ -4,6 +4,8 @@
    the generators that make every picture that does not depend on the screen or the grid. */
 import {TAU, bell, clamp, col, coverAt, lamplight, lampOn, lerp, makeMap, noise, paint, quarters, sdBox, shade, shadowOf, smin, sstep, swell, wireD} from '../kit.js';
 import {brushPictures} from '../brush.js';
+import {shardPictures} from '../shard.js';
+import {shard} from './shard.js';
 import {blend, bricks, concrete, dim, holeRim, moss, rough, rust, sideOf, slabEdge, warped, wet, wornRim, wrap} from './stone.js';
 import {CLUMP, CORNERS, NESTS, ON, PATCHES, clumpLight, clumpOf, fansAt, gillLight, skin} from './fungus.js';
 import {WEB, frayEdge, halfOf, knotEdge, strand} from './threads.js';
@@ -212,7 +214,7 @@ function* clump(pics, name, fans, {dead = false, red = false, dark = .9} = {}) {
   if (!dead) pics[name + ':lit'] = yield* clumpLight(fans, RES, red);
 }
 export const PARTS = [
-  brushPictures,
+  brushPictures, shardPictures(shard, env),
   ...KINDS.flatMap(kind => EACH.map(slab => function* (pics) {
     const name = `${kind}:${slab}`, m = yield* map(1, 1, slabWith(kind, slab), .7);
     yield* quarters(pics, 'slab:' + name, m, env);

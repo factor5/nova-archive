@@ -4,6 +4,8 @@
    part's middle. PARTS lists the generators that make every picture that does not depend on the screen or the grid. */
 import {TAU, bell, canvasOf, clamp, cloud, col, coverAt, frac, hash, lamplight, lerp, makeMap, noise, paint, quarters, rise, sdBox, sdHex, shade, sstep, wireD} from '../kit.js';
 import {brushPictures, clockFluid} from '../brush.js';
+import {shardPictures} from '../shard.js';
+import {shard} from './shard.js';
 
 export const FONT = '"Avenir Next","Segoe UI",Roboto,system-ui,sans-serif';
 export const LINE = [[255, 178, 88], [255, 208, 140], [255, 248, 230]];   // the live line, Lamplight: its edge, its middle, its heart
@@ -296,7 +298,7 @@ const outline = (e, thin, wide, far, halo) => [255, 255, 255, .8 * Math.exp(-((e
 const glare = (x, y) => clamp((.42 - Math.abs(x)) / .04) * clamp((.23 - Math.abs(y)) / .04);   // nothing at a jet's picture's own sides
 
 export const PARTS = [
-  brushPictures,
+  brushPictures, shardPictures(shard, env),
   function* (pics) { pics.chassis = yield* shade(yield* map(.98, .98, chassis, .2), env); },   // the same from all four sides
   ...KINDS.flatMap(kind => LOOKS.map(look => function* (pics) {
     const name = kind + ':' + look, m = yield* map(.96, .96, deckOf(kind, look), .3);

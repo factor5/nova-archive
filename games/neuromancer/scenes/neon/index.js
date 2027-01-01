@@ -281,7 +281,7 @@ function scene(brush) {
   function locked({tiles, X, Y, cs, now, still, cells, held, breakers}) {
     const pieces = (x, y, u, a) => PIECES.forEach(([px, py], k) => {   // u: how far apart, 0 to 1
       const d = u * cs * (1.1 + hash(k, 4, 4)) * 2;
-      ice.put('shard:' + k, x + px * d, y + py * d + u * u * cs * .3, {a, rot: (hash(k, 5, 4) - .5) * 2.4 * u, scale: 1 - .25 * u});
+      ice.put('splinter:' + k, x + px * d, y + py * d + u * u * cs * .3, {a, rot: (hash(k, 5, 4) - .5) * 2.4 * u, scale: 1 - .25 * u});
     });
     tiles.forEach((t, i) => {
       const x = X(i), y = Y(i), h = held(i);
