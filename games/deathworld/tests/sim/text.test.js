@@ -38,3 +38,13 @@ test('the news and the report do not name a gate', () => {
   assert.deepEqual(deeds({...r, species: 'guardian', hurt: {}, broke: ['northGate'], took: 5, beat: 1, end: null}), {species: 'guardian', who: 'Guardian', heads: null, did: 'Chased off a Hunter, broke a gate and 5 people lost'});
   assert.equal(deeds({...r, hurt: {}, broke: [], took: 0, trapped: 1, end: 'trapped'}).did, 'Was held in the trap');
 });
+
+test('a Burrower is named in the preview, the news and the report', () => {
+  const burrower = {species: 'burrower', from: 'soil', at: 0};
+  assert.deepEqual(comingBy([herd('north'), burrower]).map(coming), ['Herd of 5', 'A Burrower']);
+  const r = {species: 'burrower', count: 1, from: 'soil', caught: 0, hurt: {northGate: 0.4}, broke: [], took: 0, end: 'out'};
+  assert.equal(news({what: 'broke', gate: 'northGate'}, r), 'A Burrower broke a gate!');
+  assert.deepEqual(deeds(r), {species: 'burrower', who: 'Burrower', heads: null, did: 'Weakened a gate and left'});
+  assert.equal(deeds({...r, hurt: {northGate: 1}, broke: ['northGate']}).did, 'Broke a gate and left');
+  assert.equal(deeds({...r, hurt: {}, driven: 2}).did, 'Was sent away by the siren and left');
+});

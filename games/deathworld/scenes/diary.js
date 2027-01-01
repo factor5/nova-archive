@@ -3,6 +3,7 @@
    its waves and one for its end. A page's title is its day; `gentle` is the page when less than half of the possible harm is done;
    `fire` is its first line, dark and gentle, when the people have burned a forest. */
 
+const SHAKING = 'The cups on the table were shaking this morning. Sam put a hand on the floor and said that something is coming, slowly, from below.';
 /* The first page, on the start screen or, with a saved game, where a new one begins (menu.js). */
 export const FIRST_PAGE = [
   'We came down at dawn, twenty of us and one ship.',
@@ -26,8 +27,8 @@ export const DIARY = [
   {pages: [
     {title: 'Day 92', page: ['The light on the trail was a person, alone and on foot. His name is Sam Strong, and he grew up with herds, far from here. No animal had touched him on the way.', 'We built a trap, and we are proud of it. What it catches is not hurt.', 'Sam walked round it twice and asked what it was for.']},
     {title: 'Day 105', page: ['We tried the trap last night. It caught one grazer. It cried until morning, and hunters came from every side.', '“That is not anger,” Sam said. Nobody asked what it was.', 'We have a second siren now, so that we don’t have to hear the crying.']},
-    {title: 'Day 119', page: ['Nothing is green any more. We burn the dry grass round the wall every evening, so that nothing can hide in it.', 'Sam swept the gate today. He didn’t throw the seeds in the fire. He put them in a pocket, one by one.'],
-      gentle: ['There is still some green by the river. Sam goes there every evening and comes back with mud on his boots.', 'Sam swept the gate today. He didn’t throw the seeds in the fire. He put them in a pocket, one by one.']},
+    {title: 'Day 119', page: [SHAKING, 'Nothing is green any more. We burn the dry grass round the wall every evening, so that nothing can hide in it.', 'Sam swept the gate today. He didn’t throw the seeds in the fire. He put them in a pocket, one by one.'],
+      gentle: [SHAKING, 'There is still some green by the river. Sam goes there every evening and comes back with mud on his boots.', 'Sam swept the gate today. He didn’t throw the seeds in the fire. He put them in a pocket, one by one.']},
   ], end: {title: 'Day 124', page: ['Sam spoke to all of us tonight. “They are not coming for you,” he said. “They want to get past you.”', 'Nobody wrote it down, so I do it here.', 'Later something called, far up the valley. It was very big. All the herds stood still and listened.']}},
 ];
 /* What the settlers can build between waves (README section 26): its picture (howto.js; what changes the land is shown on a small map instead), its name, what it does, and what the
