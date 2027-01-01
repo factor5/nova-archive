@@ -39,7 +39,7 @@
      ended {by, cores}                      by one of ENDS */
 import normal, {D} from './tuning.js';
 import {stream} from './rng.js';
-import {makeGrid, gridSeed, live, touches, solved, frostPick, turnsWith, rot1} from './grid.js';
+import {makeGrid, gridSeed, live, touches, solved, frostPick, turnsWith, turnCell} from './grid.js';
 
 export {normal as tuning};
 const RULES = Object.fromEntries(Object.entries(D).map(([level, own]) => [level, {...normal, ...own}]));
@@ -181,7 +181,7 @@ function burned(s, line, ev) {
 function turn(s, cell, ev) {
   const {cells} = s.grid, turning = turnsWith(s.grid, cell);
   if (turning.some(i => cells[i].lock)) { ev.push({type: 'refused', cell}); return; }
-  for (const i of turning) { cells[i].m = rot1(cells[i].m); cells[i].out = rot1(cells[i].out); ev.push({type: 'turned', cell: i}); }
+  for (const i of turning) { turnCell(cells[i]); ev.push({type: 'turned', cell: i}); }
   if (s.frost && turning.includes(s.frost.cell)) shake(s, ev);
   const line = live(s.grid);
   s.live = [...line];

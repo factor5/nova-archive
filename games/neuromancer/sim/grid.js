@@ -78,6 +78,8 @@ export function makeGrid(seed,{n,locked=0,blocking=0,black=0,shard=false,linked=
 
 /* Whether a path or branch tile stands as it belongs: its lines, and its arrow if it has one. */
 export const stands=c=>c.m===c.sol&&c.out===c.outSol;
+/* Turn a tile a quarter turn clockwise, its arrow with it. */
+export const turnCell=c=>{c.m=rot1(c.m);c.out=rot1(c.out)};
 
 /* Make free straights and bends one-way, half of them or one more on the path, the others off it and its branch. No tile is turned for it,
    and an arrow only ever stops the line, so the grid still starts neither solved nor touching black ICE. */

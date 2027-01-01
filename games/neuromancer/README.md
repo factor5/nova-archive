@@ -979,5 +979,5 @@ The author asked for "some sound change or addition to reflect the new additions
 **The build's own choices, for the author to confirm on the phone**
 - **Half of them are on the built-in route** (two of three on 5×5), the others off it, so that an arrow does not give the route away. Foundry's pairs are always on it.
 - **A straight can look right and point back:** then it takes two turns.
-- **Straights and bends only,** never a tile that is locked from the start, a T or the shard's. Frost can lock one.
+- **Straights and bends only,** never a tile that is locked from the start, a T, or on the way to the shard. Frost can lock one.
 - **No new sound** when the line stops at an arrow: the turn's own sounds, and the orange.

@@ -243,9 +243,9 @@ Given(/^I turn tiles so that the live line touches the black ICE$/, async ({ env
     const g = s.grid, taps = [];
     for (const i of g.path) {
       const c = g.cells[i];
-      if (c.lock && c.m === c.sol) continue;
+      if (c.lock && G.stands(c)) continue;
       const breaks = c.lock;   // a lock in the way
-      const turn = i => { for (const j of G.turnsWith(g, i)) { const t = g.cells[j]; t.m = G.rot1(t.m); t.out = G.rot1(t.out); } };
+      const turn = i => { for (const j of G.turnsWith(g, i)) G.turnCell(g.cells[j]); };
       for (let q = 1; q < 4; q++) {
         turn(i); const hit = G.touches(g, G.live(g));
         if (hit) { taps.push([i, q, breaks]); return taps; }
