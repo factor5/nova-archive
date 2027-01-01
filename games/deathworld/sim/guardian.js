@@ -6,12 +6,12 @@ import {reaches} from './tools.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-/* world, ways: see creatures.js; map(): the land as it is now; does: what it does to others: {beaten(hunter), happened(creature, what, more), busy() -> whether the wave still
-   has other creatures, tick}. The Guardian itself is {x, y, path, s, legs, mood: 'calm' | 'alarmed', state: 'home' | 'charging' | 'raging' | 'returning' | 'aside' | 'held',
-   anger: seconds of rage that are left, warned: seconds of light so far, hurt, fought: in this wave, target, sign, record}. */
-export function makeGuardian(world, ways, map, tune, {beaten, happened, busy, tick}) {
+/* world, ways: see creatures.js; map(): the land as it is now; does: what it does to others: {beaten(hunter), happened(creature, what, more), damage(creature, gate, most), flash(creature, gate), fire(creature, gate), busy() -> whether the wave still
+   has other creatures, tick}. The Guardian itself is {x, y, path, s, legs, mood: 'calm' | 'enraged', state: 'home' | 'charging' | 'raging' | 'returning' | 'aside' | 'held',
+   anger: seconds of rage that are left, warned: seconds of light so far, hurt, fought: in this wave, lies: beside the path, target, sign, record}. */
+export function makeGuardian(world, ways, map, tune, {beaten, happened, damage, flash, fire, busy, tick}) {
   const own = tune.guardian, {lair} = map(), home = {...ways.ofNode(lair.node), x: map().nodes[lair.node].x, y: map().nodes[lair.node].y};
-  const g = {species: 'guardian', hurt: false, fought: false};
+  const g = {species: 'guardian', hurt: false, fought: false, lies: false};
   const settle = () => Object.assign(g, {...home, was: {x: home.x, y: home.y}, legs: [], mood: 'calm', state: 'home', anger: 0, warned: 0, target: null, sign: null, met: new Set()});   // met: the herds it has scattered in this rage
   settle();
   const show = why => { g.sign = {why, t: world.t}; }, out = () => g.state === 'aside' || g.state === 'held';
@@ -19,7 +19,7 @@ export function makeGuardian(world, ways, map, tune, {beaten, happened, busy, ti
 
   function enrage() {
     if (out() || g.anger > 0) return;
-    Object.assign(g, {anger: own.rages, warned: 0, mood: 'alarmed', target: null, met: new Set()});
+    Object.assign(g, {anger: own.rages, warned: 0, mood: 'enraged', target: null, met: new Set()});
     show('rage');
     happened(g, 'enraged');
   }
@@ -28,7 +28,7 @@ export function makeGuardian(world, ways, map, tune, {beaten, happened, busy, ti
   /* Light on its place: it growls first, and the player has some seconds to switch the light off. */
   function watch() {
     if (g.anger > 0 || out()) return;
-    const lit = busy() && world.lights.some(l => l.on && g.near('light', l.node));
+    const lit = busy() && within(g) && world.lights.some(l => l.on && g.near('light', l.node));
     if (!lit) { g.warned = Math.max(0, g.warned - tick); return; }
     if (!g.warned) { show('growl'); happened(g, 'growl'); }
     g.warned += tick;
@@ -64,11 +64,7 @@ export function makeGuardian(world, ways, map, tune, {beaten, happened, busy, ti
   /* It breaks a gate as a Hunter does. An electric gate or a turret ends its rage; the turret hurts it too. */
   function ram(id) {
     const gate = world.gates[id];
-    if (world.t - gate.hit > 2 * tick) gate.aims = world.t;
-    const harm = Math.min(gate.strength, tick * own.hits);
-    gate.strength -= harm;
-    gate.hit = world.t;
-    g.record.hurt[id] = (g.record.hurt[id] || 0) + harm;
+    damage(g, id, tick * own.hits);
     if (gate.strength <= 0) {
       g.record.broke.push(id);
       g.record.took += own.takes;
@@ -76,13 +72,11 @@ export function makeGuardian(world, ways, map, tune, {beaten, happened, busy, ti
       happened(g, 'town', {gate: id, took: own.takes});
       calm();
     } else if (gate.electric && world.t >= gate.charged) {
-      Object.assign(gate, {charged: world.t + tune.electric.charges, shock: {x: g.x, y: g.y, t: world.t}});
-      g.record.shocked = (g.record.shocked ?? 0) + 1;
-      happened(g, 'shock', {gate: id});
+      flash(g, id);
       calm();
       show('shock');
     } else if (gate.turret && world.t - gate.aims >= tune.turret.aims) {
-      Object.assign(gate, {aims: world.t, shot: {x: g.x, y: g.y, t: world.t}});
+      fire(g, id);
       g.hurt = g.fought = true;
       happened(g, 'hit', {gate: id});
       calm();
@@ -99,7 +93,7 @@ export function makeGuardian(world, ways, map, tune, {beaten, happened, busy, ti
       g.s = leg.to;
       g.legs.shift();
       const node = ways.nodeAt(g);
-      if (node && world.trap?.node === node && !world.trap.held) {
+      if (g.state !== 'aside' && node && world.trap?.node === node && !world.trap.held) {
         world.trap.held = 'guardian';
         calm();
         Object.assign(g, {state: 'held', legs: []});
@@ -110,7 +104,7 @@ export function makeGuardian(world, ways, map, tune, {beaten, happened, busy, ti
     }
     Object.assign(g, ways.point(g));
   }
-  /* Driven aside, it goes home and then lies down beside the path. */
+  /* Driven aside, it goes home, past a trap too, and then lies down beside the path. */
   function yieldWay() {
     if (ways.distance(g, home) > 0 && !g.lies) { g.legs = ways.route(g, home); move(own.walk); return; }
     g.lies = true;

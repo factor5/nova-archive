@@ -91,7 +91,7 @@ A tool that stands on a **bridge** or at the mouth of a **dead end**. Once a wav
 _Avoid_: Wall, barrier, gate
 
 **Trap**:
-A tool that stands at a **junction** and closes by itself on the first creature that steps in: a Hunter, or one Grazer of a herd. It holds it until the **wave** is over. Used, it comes back two waves later.
+A tool that stands at a **junction** and closes by itself on the first creature that steps in: a Hunter, the Guardian, or one Grazer of a herd. It holds it until the **wave** is over. Used, it comes back two waves later.
 _Avoid_: Cage, snare
 
 **Cries**:
