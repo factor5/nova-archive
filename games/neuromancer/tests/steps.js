@@ -298,3 +298,22 @@ Given(/^the Board row shows only the names of the boards$/, async ({ env }) => {
   await expect(env.page.locator('.ibt img')).toHaveCount(0);
   for (const b of await env.page.locator('.ibt button').all()) await expect(b).toHaveText(/\w/);
 });
+
+/** How to play's list of what is what (README 12.7). */
+const explained = async page => {
+  const rows = page.locator('.gpanel .ibh');
+  await expect(rows.first()).toBeVisible();
+  for (const row of await rows.all()) { await expect(row.locator('b')).toHaveText(/\w/); await expect(row.locator('p')).toHaveText(/\w/); }
+  return rows;
+};
+Given(/^each thing in How to play has its name and a picture of the "(\w+)" board$/, async ({ env }, theme) => {
+  const rows = await explained(env.page);
+  for (const row of await rows.all()) await expect(row.locator('.ibh-pic')).toHaveCSS('background-image', new RegExp(`/help/${theme}\\.webp`));
+});
+Given(/^the pictures for How to play cannot be downloaded$/, async ({ env }) => {
+  await env.ctx.route(/\/games\/neuromancer\/help\/[\w-]+\.webp(\?.*)?$/, r => r.abort());
+});
+Given(/^each thing in How to play has its name and no picture$/, async ({ env }) => {
+  await explained(env.page);
+  await expect(env.page.locator('.ibh-pic')).toHaveCount(0);
+});

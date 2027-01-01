@@ -14,6 +14,7 @@ The third book game, and the last under the first cap of 3 (section 2 of [`../RE
 | Simulation | `sim/`: `index.js` (the rules), `grid.js` (generation, the live network, black ICE, where frost grows), `rng.js` |
 | Drawing | `scenes/` (11.7): the shared base, `network/`, `foundry/`, `neon/`, `glass/`, `biomech/`, `synapse/`, `coolant/`, `plague/`, `hollow/` and `station/` (the themes), `card.js` (the HTML grid card), `loading.js` (the loading bar), `text.js` (every word not in `game.json`) |
 | Settings | Difficulty (6.1), a text row; Board (11.4; the setting `theme`), a custom row in `themerow.js` |
+| How to play | `whatiswhat.js` (12.7); its pictures, `help/<theme>.webp` |
 | Input | `input.js` |
 | Tuning | `sim/tuning.js` (rule numbers), `tuning.js` (look and sound) |
 | Sound and vibration | `sounds.js` (what plays when) and `sounds/` (how it is made) (section 9) |
@@ -45,12 +46,8 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Cores" via `scor
 
 - **Blurb** (book page): "Turn the tiles, wire a line through the ICE to the core, and keep cracking before the poison in your blood wins."
 - **Intro** (start screen, from moment 1): "They repaired your nerves so you could jack in again, then left a slow poison in your blood as insurance. Crack their cores before it dissolves."
-- **How to play** (start screen):
-  - "Tap a tile to turn it (or click). Join the entry point to the core with one unbroken line, and the grid goes live."
-  - "The clock is the poison in your blood. Every cracked grid buys more time."
-  - "Press and hold a locked tile to spend an icebreaker on it. With none left, it costs 15 seconds of your clock."
-  - "Run your line through a shard before you reach the core to win an icebreaker."
-  - "Never let your line touch black ICE."
+- **Start screen** (`help`): how to turn tiles and join the line, what the core gives, and that the clock is the poison.
+- **How to play** (from the start and pause screens; those lines, then `helpMore`): a list of what is what, with a picture of each thing from the board in use (12.7).
 - **Grid card** (HTML over the canvas after each cracked grid; it stays 4 s, plus 3 s for each new thing it names, and a tap on it goes on sooner; the clock is stopped meanwhile): "+N s", one flavour line from moment 4, the icebreakers gained, and one line for any ICE type or shard that is new on the next grid. Flavour lines (in `scenes/text.js`):
   - "Something in the network is helping you. You don't know why."
   - "Your employer pays well and never shows a face."
@@ -255,6 +252,7 @@ The author asked for Easy, Normal and Hard "like for the Spice Run", so it is th
 | — | "sounds good. go ahead with step 1" (the always-on rules, 2026-12-31) | Icebreakers that matter (12.3, step 1): locks in the way, shards, buying with poison, time over the limit; Settings says Board. The build's own choices to confirm are in 12.4; the author plays it next | Icebreaker icebreakers PR |
 | — | "ok, i wiil, but i don't like how the shards look like. They just dont fit on these themes" (2026-12-31); of three looks on the real boards "i like option A", a part of the board, and "go ahead" to the ten sketches (2027-01-01) | Every board has a shard of its own in place of the one crystal (12.5); the rules are the same. The author looks at them on the phone next | Icebreaker shards PR |
 | — | "cool. merged" (the shards), "yes, while test, go ahead with the next step" (2027-01-01) | Frost in place of creeping ICE (12.6), faster after grid 13, and the best scores start again. The author asked for two more things, each to be planned and then built on its own: an info screen that says what is what, and sounds for the new things, such as taking a shard | Icebreaker frost PR |
+| — | "info screen A looks good to me too. You missed to explain how ice reakers are obtained in addition to getting a shard" (2027-01-01) | How to play as a list of what is what with pictures from the board in use, and every way to win an icebreaker in it (12.7) | Icebreaker How to play PR |
 
 ## 8. Game-specific tests
 In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, project `game-neuromancer`). The shared shell is covered by `tests/features/13-games.feature`, which drives this game as its beta example. No tests for tuning values.
@@ -274,6 +272,8 @@ In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, proj
 - GM-164: a theme other than the default plays through locked and black ICE to its strike without errors, with motion allowed, and plays its own sounds. A new theme adds a row to its examples; Network, the default, has GM-38, GM-160 and GM-161.
 - GM-165: opening the game fetches every theme's icon, without opening Settings.
 - GM-166: themes whose icons cannot be downloaded show their names and can be chosen.
+- GM-201: How to play, from the pause screen, has a name and a picture from the board in use for each thing.
+- GM-202: How to play without its pictures still has the names and words.
 - GM-41 (manual): the playtest checklist on the phone.
 
 **Node** (`tests/sim/*.test.js`, `node --test`, run by `tools/check.sh`; states are made by the real simulation, then given small named changes; rule numbers are read from `sim/tuning.js`):
@@ -281,12 +281,12 @@ In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, proj
 - `difficulty`: a run plays by its difficulty's numbers and keeps it, anything unknown plays Normal, and the grids can be solved on all three.
 - `solver`: a player that follows the rules, holds included, cracks grid after grid on every difficulty, breaking every lock in the way.
 - `start` (what a seed fixes), `turning`, `card` (a cracked core), `clock`, `black`, `frost` and `hold`: one file per rule area.
-- `text`: words for every flavour line, new thing on a grid card and way to end, a tip for every game-over heading, and the price of a lock in How to play as the rules have it.
+- `text`: words for every flavour line, new thing on a grid card and way to end, a tip for every game-over heading, and in How to play words for every thing it names, the price of a lock, and how icebreakers are won and how many there can be, as the rules have them.
 - `input`: which finger holds a tile, and that lifting it releases while the phone taking it away cancels (10.4).
 - `motion`: after any quick taps every tile is drawn the way the rules have it; a new grid starts still; with reduced motion tiles stand right at once; the core waits for the light, and black ICE strikes once the tiles have landed and the light has reached it. What the sounds follow: a tile joins the line as it lands, and the light's way to the core counts down to nothing.
 - `sounds`: every theme has a voice, with a sound for every moment, in every step, that can be heard and played, and its vibrations. Nothing on loudness, pitch or length.
 - `studio`: preparing the next grid's pictures never drops those of the grid in play; the parts are made once.
-- `themes`: the Board setting in `game.json` offers exactly the themes that exist, and each has its turn, its pictures and its icon file.
+- `themes`: the Board setting in `game.json` offers exactly the themes that exist, and each has its turn, its pictures, its icon file and its pictures for How to play.
 - `invariants`: a scripted player over 20 seeds, on every difficulty; after every action the state is valid. Every event the simulation names happens.
 
 ## 9. Sound and vibration
@@ -892,3 +892,15 @@ Frost takes the place of creeping ICE, which locked only tiles nobody needed.
 - **Its sound** is the lock's own, quieter and higher as it starts; only the lock itself vibrates. Shaking it off has no sound of its own yet, only the tile's turn.
 - **The short closing of a lock** (idea 91) is gone, since frost now shows it slowly; the Foundry keeps the snap of its brackets.
 - **With reduced motion** it still grows, as it is part of the rules, but its light is steady and there are no sparks.
+
+### 12.7 How to play: what is what (2027-01-01)
+The author asked for "some help/info screen, explaining what is what", and chose the first of three sketches: a list (A), over a whole board with numbers (B) and one thing at a time (C).
+- **A list on one page:** a picture, a name and a line or two for the line, the core, the poison, locked ICE, icebreakers, shards, black ICE and frost.
+- **The pictures come from the board in use,** in its panel's look.
+- **It says every way to get an icebreaker** (the author, on the sketch): the two at the start, shards, and time over the clock's limit.
+
+**As built**
+- **It is the engine's How to play** (`../engine/README.md`), on the start and pause screens, as in the other games. The words are `help` and `helpMore` in `game.json`; `whatiswhat.js` gives each its name and picture through the engine's hook for a panel's look.
+- **The start screen is shorter:** it keeps the line, the core and the poison, and no longer names the ICE, icebreakers or shards, which the grid cards name as they come.
+- **The pictures** are made from the game's own drawing by `node games/neuromancer/tests/theme-viewer/help.mjs [theme ...]`, from the repo's folder: one strip for each theme, about 35 KB. Run it for a new theme or when a theme's look changes, and look at the result.
+- **Only the chosen board's strip is fetched,** in the background as a run is made, and the service worker keeps it. Without it the names and words stay.

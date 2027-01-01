@@ -397,12 +397,16 @@ export default [
   ],
   "intro": "They repaired your nerves so you could jack in again, then left a slow poison in your blood as insurance. Crack their cores before it dissolves.",
   "help": [
-   "Tap a tile to turn it (or click). Join the entry point to the core with one unbroken line, and the grid goes live.",
-   "The clock is the poison in your blood. Every cracked grid buys more time.",
-   "Press and hold a locked tile to spend an icebreaker on it. With none left, it costs 15 seconds of your clock.",
+   "Tap a tile to turn it. Join the entry to the core with one unbroken line.",
+   "Reach the core to crack the grid. Every cracked grid buys more time.",
+   "The clock is the poison in your blood. When it runs out, the run is over."
+  ],
+  "helpMore": [
+   "A locked tile will not turn. Press and hold it to break it with an icebreaker. If you have none, it costs 15 seconds of your clock.",
+   "You start with 2 and can hold 3. Win more with shards, or with spare time: your clock stops at 99 seconds, and every 15 seconds over that make a new one.",
    "Run your line through a shard before you reach the core to win an icebreaker.",
-   "Frost spreads from a locked tile. Turn the tile it grows on before it locks, or break the lock it comes from.",
-   "Never let your line touch black ICE."
+   "If your line touches black ICE, the run ends at once. It pulses before it goes live.",
+   "Frost spreads from a locked tile and locks the tile it grows on. Turn that tile to shake it off, or break the lock it comes from."
   ],
   "tips": {
    "Out of time: the poison": "Tip: work backwards from the core. The last tiles near the entry usually fall into place.",

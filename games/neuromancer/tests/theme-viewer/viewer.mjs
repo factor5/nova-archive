@@ -1,4 +1,4 @@
-/* What shots.mjs and icons.mjs share: the test server and a browser for as long as they work, and page.html opened on one theme. */
+/* What shots.mjs, icons.mjs and help.mjs share: the test server and a browser for as long as they work, and page.html opened on one theme. */
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';

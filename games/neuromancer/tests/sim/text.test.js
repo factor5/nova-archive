@@ -5,8 +5,11 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {S} from './helpers.js';
 import * as W from '../../scenes/text.js';
+import {THINGS} from '../../whatiswhat.js';
 
-const {tips: TIPS, help: HELP} = JSON.parse(readFileSync(new URL('../../game.json', import.meta.url), 'utf8'));
+const {tips: TIPS, help, helpMore} = JSON.parse(readFileSync(new URL('../../game.json', import.meta.url), 'utf8')), HELP = [...help, ...helpMore];
+
+const at = thing => THINGS.findIndex(([id]) => id === thing);
 
 test('a flavour line for every line the grid card can name', () => {
   assert.equal(W.LINES.length, S.LINES);
@@ -23,5 +26,15 @@ test('a game-over heading for every way a run ends, each with its tip', () => {
 });
 
 test('How to play names the price of a lock in time as the rules have it', () => {
-  assert.ok(HELP.some(h => h.includes(`${S.tuning.breakerPrice} seconds`)));
+  assert.ok(HELP[at('lock')].includes(`${S.tuning.breakerPrice} seconds`));
+});
+
+test('How to play has words for every thing it names, in the same order', () => {
+  assert.equal(HELP.length, THINGS.length);
+  for (const [thing, word] of Object.entries({line: 'line', core: 'core', clock: 'clock', lock: 'locked', shard: 'shard', black: 'black ICE', frost: 'Frost'})) assert.ok(HELP[at(thing)].includes(word), thing);
+});
+
+test('How to play says how icebreakers are won and how many there can be, as the rules have it', () => {
+  const {breakersStart, breakersMax, clockMax, breakerPrice} = S.tuning, words = HELP[at('breakers')];
+  for (const part of [`start with ${breakersStart}`, `hold ${breakersMax}`, 'shards', `${clockMax} seconds`, `every ${breakerPrice} seconds`]) assert.ok(words.includes(part), part);
 });

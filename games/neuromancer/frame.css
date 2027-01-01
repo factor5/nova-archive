@@ -52,6 +52,12 @@
 .game-neuromancer .ibt .gbtn:not(:has(img)){justify-content:center}   /* no icon: the name alone, in the middle */
 .game-neuromancer .ibt img{display:block;width:100%;height:auto;aspect-ratio:3/2;border-radius:5px;box-shadow:0 0 0 1px #000,0 1px 3px #000a}
 
+/* How to play (whatiswhat.js): a picture of each thing, its name and the words */
+.game-neuromancer .ibh{display:flex;gap:12px;align-items:center;margin:12px 0;text-align:left}
+.game-neuromancer .ibh-pic{flex:none;align-self:flex-start;width:72px;height:72px;border-radius:8px;background:#0b0e11 0 0/auto 100%;box-shadow:0 0 0 1px #000,0 0 0 2px #ffffff22}
+.game-neuromancer .ibh b{font-family:var(--f-font);letter-spacing:.03em;color:var(--f-accent)}
+.game-neuromancer .gpanel .ibh p{margin:2px 0 0;font-size:14px;line-height:1.35}
+
 /* the loading bar: the gauge's lamp in its slot, in the middle of the empty play area */
 .game-neuromancer .ibl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
 .game-neuromancer .ibl[hidden]{display:none}
