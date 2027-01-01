@@ -1,6 +1,6 @@
 <!doctype html>
-<!-- One theme in one state, frozen: ?theme=coolant&state=strike; &cell=150 for tiles of that size. shots.mjs and icons.mjs
-     open it; scenes/THEMES.md says how to use it. The real rules, motion, studio and board, wired as in ../../game.js, but time passes only
+<!-- One theme in one state, frozen: ?theme=coolant&state=strike; &cell=150 for tiles of that size. shots.mjs, icons.mjs
+     and help.mjs open it; scenes/THEMES.md says how to use it. The real rules, motion, studio and board, wired as in ../../game.js, but time passes only
      when a state asks for it. -->
 <meta charset="utf-8"><title>Icebreaker theme viewer</title>
 <style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{width:100%;height:100%;display:block}</style>
@@ -65,7 +65,7 @@ const baked = Math.round(performance.now() - from);
 const game = new Phaser.Game({type: Phaser.WEBGL, canvas: document.getElementById('c'), parent: null, width: innerWidth * dpr(), height: innerHeight * dpr(), scale: {mode: Phaser.Scale.NONE}, audio: {noAudio: true}, banner: false, render: {preserveDrawingBuffer: true}});
 game.events.once('ready', () => {
   game.scene.add('b', boardScene(Phaser, {key: 'b', theme, dpr, size, layout, get: () => s, motion, pictures: () => set, reducedMotion: still}), true);
-  game.events.once('poststep', () => { state.run(); drawn(() => { window.viewer = {baked, still, layout: layout(), grid: s.grid, later: () => new Promise(done => { adv(.4, false); drawn(done); })}; }); });
+  game.events.once('poststep', () => { state.run(); drawn(() => { window.viewer = {baked, still, layout: layout(), grid: s.grid, frost: s.frost, later: () => new Promise(done => { adv(.4, false); drawn(done); })}; }); });
 });
 
 function drawn(then) { let k = 3; game.events.on('postrender', function wait() { if (--k <= 0) { game.events.off('postrender', wait); then(); } }); }

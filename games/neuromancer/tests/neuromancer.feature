@@ -204,3 +204,19 @@ Feature: Icebreaker (Neuromancer)
     Then the Board row shows only the names of the boards
     When I set "Board" to "Neon city"
     Then my Icebreaker theme is saved as "neon"
+
+  @GM-201
+  Scenario: How to play explains each thing with a picture from the board in use
+    Given I am playing "Icebreaker" from the Neuromancer book page
+    When I tap the game button "Pause"
+    And I tap the game button "How to play"
+    Then How to play says "Win more with shards, or with spare time"
+    And each thing in How to play has its name and a picture of the "network" board
+
+  @GM-202
+  Scenario: How to play without its pictures still explains each thing
+    Given the pictures for How to play cannot be downloaded
+    And I am playing "Icebreaker" from the Neuromancer book page
+    When I tap the game button "Pause"
+    And I tap the game button "How to play"
+    Then each thing in How to play has its name and no picture

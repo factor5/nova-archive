@@ -18,11 +18,14 @@ import {createMotion} from './scenes/motion.js';
 import {createStudio} from './scenes/studio.js';
 import {THEMES} from './scenes/themes.js';
 import {fetchIcons, themeRow} from './themerow.js';
+import {fetchPictures, whatIsWhat} from './whatiswhat.js';
 
 const KEY = 'ib-board';
 
 /* The settings row the game draws itself (games/engine/README.md, Settings). */
 export const rows = {theme: themeRow};
+/* The game's own look for a panel (games/engine/README.md, The panels' look): How to play, with the pictures of the run's board. */
+export function panel(el, {kind}) { if (kind === 'howto') whatIsWhat(el, el.closest('[data-look]').dataset.look); }
 
 /* Where an n x n grid sits in a w x h play area, in CSS pixels: its top left corner and the size of a cell (README 4.6). The case
    round the grid reaches half a cell past it above and below, and must fit under the HUD's lower edge (hud) too. */
@@ -44,7 +47,7 @@ export default function start(game, {Phaser, seed, settings, canvas, layer, fram
   const layout = () => { const {w, h} = size(); return layoutFor(w, h, s.grid.n); };
 
   const theme = THEMES[settings.theme];
-  fetchIcons(Object.keys(THEMES));
+  fetchIcons(Object.keys(THEMES)); fetchPictures(settings.theme);
   frame.set('look', settings.theme);   // the frame, panels and grid card in the theme's colours (frame.css)
 
   let s = S.newRun(seed, {difficulty: settings.difficulty});

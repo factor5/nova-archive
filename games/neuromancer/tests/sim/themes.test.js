@@ -31,6 +31,10 @@ test('every theme has a shard of its own, which fits its picture', async () => {
 });
 
 /* Only that the file is there: whether it still shows the theme as it is, nobody can tell but by looking (README 11.9). */
+test('every theme has its pictures for How to play', () => {
+  for (const id of Object.keys(THEMES)) assert.ok(existsSync(new URL(`../../help/${id}.webp`, import.meta.url)), `no pictures for ${id}: node games/neuromancer/tests/theme-viewer/help.mjs ${id}`);
+});
+
 test('every theme has its icon for the Board row', () => {
   for (const id of Object.keys(THEMES)) assert.ok(existsSync(new URL(`../../icons/${id}.webp`, import.meta.url)), `no icon for ${id}: node games/neuromancer/tests/theme-viewer/icons.mjs ${id}`);
 });
