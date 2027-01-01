@@ -210,7 +210,7 @@ Feature: Icebreaker (Neuromancer)
     Given I am playing "Icebreaker" from the Neuromancer book page
     When I tap the game button "Pause"
     And I tap the game button "How to play"
-    Then How to play says "Win more with shards, or with spare time"
+    Then How to play says "Win more with shards, or by cracking grids quickly"
     And each thing in How to play has its name and a picture of the "network" board
 
   @GM-202

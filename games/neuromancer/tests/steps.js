@@ -301,8 +301,8 @@ Given(/^the Board row shows only the names of the boards$/, async ({ env }) => {
 
 /** How to play's list of what is what (README 12.7). */
 const explained = async page => {
-  const rows = page.locator('.gpanel .ibh');
-  await expect(rows.first()).toBeVisible();
+  const rows = page.locator('.gpanel .ibh'), { THINGS } = await import('../whatiswhat.js');
+  await expect(rows).toHaveCount(THINGS.length);
   for (const row of await rows.all()) { await expect(row.locator('b')).toHaveText(/\w/); await expect(row.locator('p')).toHaveText(/\w/); }
   return rows;
 };
