@@ -495,3 +495,18 @@ test('with a trap anywhere every wave still ends, and no creature stays behind',
     assert.ok(r.world.records.every(c => ['out', 'town', 'caught', 'trapped'].includes(c.end)), node);
   }
 });
+
+test('a Hunter that followed a herd out of hearing does not come back to the cries', () => {
+  const r = start([[herd('north'), herd('east', 3), hunter('west', 4), hunter('north', 7), hunter('east', 9)]], {tune: tuned({hunter: {hits: 0, patience: 120}})});
+  r.place('trap', 'c'); r.place('light1', 'a');
+  r.start();
+  const drawn = new Set();
+  until(r, ended, r => {
+    for (const c of r.world.creatures) {
+      if (c.goal?.kind !== 'cry') { drawn.delete(c); continue; }
+      if (!drawn.has(c)) assert.ok(Math.hypot(c.x - MAP.nodes.c.x, c.y - MAP.nodes.c.y) < TUNE.trap.cries + 2, `from ${Math.round(c.x)}, ${Math.round(c.y)}`);
+      drawn.add(c);
+    }
+  });
+  assert.equal(r.world.trap.held, 'grazers');
+});

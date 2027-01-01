@@ -79,7 +79,7 @@ export default [
    "The second siren comes in wave 8, with three blasts of its own.",
    "To move a tool, drag it: freely before a wave, twice during it, and once more when a later group comes or the town has built wheels. The game waits while you do.",
    "The ring round a creature is its patience. When it has run down, the creature leaves. Blue is calm, red is alarmed. The line shows where it is going.",
-   "The marks: puffs, out of patience. A yellow !, it saw prey. Red dashes, it heard the siren. Lightning, a gate gave it a shock.",
+   "The marks: puffs, out of patience. A yellow !, it saw or heard prey. Red dashes, it heard the siren. Lightning, a gate gave it a shock.",
    "A gate flashes while it is attacked, and its ring shows what is left. Half of the damage is mended between waves.",
    "Hold the speed button and everything runs twice as fast. Nothing else changes.",
    "A good trick: feed the Hunters. Keep a herd at a light where they will find it. Each one catches a Grazer and leaves.",
