@@ -24,6 +24,8 @@ test('frost that starts, is shaken off or locks its tile has a sound for each', 
   const {snd, names} = table(t);
   snd.events([{type: 'frosting'}, {type: 'shaken'}, {type: 'crept'}]);
   assert.deepEqual(names(), ['frost', 'shake', 'creep']);
+  snd.events([{type: 'broke'}, {type: 'shaken'}]);
+  assert.deepEqual(names().slice(3), ['brk'], 'frost that goes with its lock');
 });
 
 test('a new icebreaker sounds after the crack, and after a best score passed with it; without one there is no such sound', t => {
@@ -33,6 +35,11 @@ test('a new icebreaker sounds after the crack, and after a best score passed wit
   const best = table(t);
   best.snd.shared.best(); best.snd.events([cracked(1)]); best.pass(LONG);
   assert.deepEqual(best.names(), ['crack', 'best', 'gain']);
+  const paused = table(t);
+  paused.snd.shared.best(); paused.snd.events([cracked(1)]); paused.pass(2 * LONG, () => ({playing: false, moving: false}));
+  assert.deepEqual(paused.names(), ['crack'], 'a pause holds them');
+  paused.pass(LONG);
+  assert.ok(paused.at('best') < paused.at('gain'));
   const none = table(t);
   none.snd.events([cracked(0)]); none.pass(LONG);
   assert.deepEqual(none.names(), ['crack']);

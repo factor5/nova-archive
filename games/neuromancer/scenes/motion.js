@@ -3,7 +3,7 @@
    The rules turn a tile at once; the drawing owes it a lift, its quarter turns and a drop. Quick taps add to what is owed, and the
    tile stays up until it has paid them all. The glue (game.js) feeds it the simulation's events and the seconds that pass in play, so it
    stops on a pause, and asks it two things the drawing decides: whether the light has reached the core (`arrived`), and whether black
-   ICE's strike has been seen (`struckOut`). The sounds follow it too (`landings`, `joined`, `takeFewest`, `toCore`). It never changes the simulation's state.
+   ICE's strike has been seen (`struckOut`). The sounds follow it too (`landings`, `joined`, `takeFewest`, `toCore`, `toLit`). It never changes the simulation's state.
    With reduced motion (still) tiles, couplings and light are where they belong at once. */
 import {DIRS, rotN} from '../sim/grid.js';
 import {LOOK} from '../tuning.js';

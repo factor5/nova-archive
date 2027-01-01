@@ -3,7 +3,7 @@
      room    its space, for the echo (kit.js, room); wet: how loud the echo is
      buzz    vibrations: ms, or [on, off, on, …]; beat(l) as the heart gets heavier, l 0 to 1
      make    a function for every sound in tuning.js's SOUND.loud, each returning its samples (kit.js). join and beat take how far they have
-             grown, 0 to 1; run and arm take their seconds */
+             grown, 0 to 1; run and arm take their seconds; shard is caught PULL seconds in (kit.js) */
 import {network} from './network.js';
 import {foundry} from './foundry.js';
 import {neon} from './neon.js';
