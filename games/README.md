@@ -44,10 +44,16 @@ One game per winner book is out of scope: 296 of the 1,329 books have at least o
   - **Last played first**, from the start; games not played yet follow in catalog order. A game counts as played when its game screen opens; kept on this device only, like best scores.
   - The tab shows to **everyone**. Beta games are marked "beta" and show only with the beta switch on.
   - The Library's "Books with a game" filter and the card's game icon **stay** as they are.
-  - **Leaving a game returns to where it was started**, the tab or the book page; a play address opened directly leaves to the book page. So the buttons say **Back**, not "Back to book". In *Wildward* only the start screen leaves the game, and Back goes one step back (2027-01-01, `engine/README.md`, The game's menu).
+  - **Leaving a game returns to where it was started**, the tab or the book page; a play address opened directly leaves to the book page. So the button says **Leave the game**, not "Back to book".
   - Not now: filters on the tab, home screen shortcuts (section 11).
 - **Beta switch:** until the author approves a game, it is hidden for everyone. **"Show games (beta)"** on the About page shows games on that device (local storage, not synced). The About page offers the switch **only while some game is in beta**, so it disappears when every game is released and comes back by itself with the next game's rough build (decided 2026-11-29).
-- **Shell around every game:** start screen (title, intro line, how to play), pause, restart, score and best score, game-over screen (reason, score, tip), and an always visible **Back**. The game never traps the user.
+- **Shell around every game:** start screen (title, intro line, how to play), pause, restart, score and best score, game-over screen (reason, score, tip), and an always visible arrow back. The game never traps the user.
+- **Back goes one step at a time in every game** (author's Q&A, 2027-01-01, after Wildward's menus, `deathworld/README.md` 28: "fix the navigation for all games", "yes all"):
+  - The pause and game-over screens have **Start screen**. Only the start screen closes the game, with **Leave the game**.
+  - The arrow in the top bar and the phone's back button go from play to the pause, from there to the start screen, and from there out of the game.
+  - **Leaving in the middle of a run asks first:** "Your run will end, and its score will not count." A game that saves its progress asks only if something would be lost.
+  - **Restart does not ask:** the button says what it does, and a question would slow down quick retries.
+  - Each game keeps its own look and its own start screen.
 - **Decorative frame:** every game has its own frame around the play area, in the spirit of its book (4.6). Not bare borders.
 - **Settings:** a **Settings** button on the start, pause and game-over screens opens one panel with sound and vibration for all games, plus the game's difficulty (Easy / Normal / Hard) and its own options when it has them (4.8, decided 2026-11-29).
 - **Pause:** automatic when the tab is hidden or the app goes to the background; manual pause button.
@@ -86,7 +92,7 @@ games/<slug>/            one package per game: code, text, tuning, frame, docs, 
 | `games/<slug>/frame.css` | The game's decorative frame | On Play, if `frame` is set |
 
 - The engine finds a game's files relative to itself (`games/<slug>/…`), so the host page's location does not matter.
-- Route: `#play/<book id>` shows the book page with the game layer on top, so the phone's Back button closes the game, or goes one step back in a game with a menu of its own (`engine/README.md`, The game's menu).
+- Route: `#play/<book id>` shows the book page with the game layer on top, so the phone's back button can stay inside it: it goes one step back (`engine/README.md`, One step back).
 
 ### 4.3 Game package contract
 In short (details in [`engine/README.md`](engine/README.md)):
@@ -251,7 +257,7 @@ Checklist for each playtest build:
 - Controls feel right.
 - The rules are understandable without explanation.
 - A run lasts 2 to 5 minutes.
-- Pause, background and resume work; Back always reachable.
+- Pause, background and resume work; the arrow back always reachable.
 - Portrait and landscape both usable.
 - Works offline after the first play.
 - Sound clear and balanced on the phone speaker; vibration noticeable but not too much.
