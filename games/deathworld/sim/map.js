@@ -22,6 +22,9 @@ const PATHS = [
   ['j', 'southwest', [38, 464]], ['j', 'westGate', [98, 474]], ['k', 'southeast', [324, 414]], ['l', 'northGate', [198, 418]],
 ].map(([from, to, ...via]) => ({from, to, via}));
 
+/* The only places where a path crosses the river. */
+const FORDS = [{x: 54, y: 262}, {x: 156, y: 232}, {x: 280, y: 239}];
+
 export const MAP = {
   width: 360, height: 560, nodes: NODES, paths: PATHS,
   town: {x: 192, y: 496, rx: 52, ry: 46},
@@ -32,10 +35,9 @@ export const MAP = {
   /* Bands: the line down their middle and their whole width. */
   river: {line: [[-10, 262], [54, 262], [104, 246], [156, 232], [216, 238], [280, 240], [326, 258], [370, 262]], width: 22},
   soil: {line: [[370, 316], [300, 326], [246, 346], [210, 396], [200, 449], [176, 510], [164, 570]], width: 32},
-  /* The only places where a path crosses the river. */
-  fords: [{x: 54, y: 262}, {x: 156, y: 232}, {x: 280, y: 239}],
-  /* Where the barricade may stand (README section 29), by id: on a bridge, the same points as the fords, or at the mouth of a dead end. */
-  spots: {bridge1: {x: 54, y: 262}, bridge2: {x: 156, y: 232}, bridge3: {x: 280, y: 239}, mouth1: {x: 54, y: 110}, mouth2: {x: 296, y: 184}},
+  fords: FORDS,
+  /* Where the barricade may stand (README section 29), by id: on a bridge or at the mouth of a dead end. */
+  spots: {bridge1: FORDS[0], bridge2: FORDS[1], bridge3: FORDS[2], mouth1: {x: 54, y: 110}, mouth2: {x: 296, y: 184}},
 };
 
 /* A smooth line through the points (Catmull-Rom), `n` short steps between each pair. */

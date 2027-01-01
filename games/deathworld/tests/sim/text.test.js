@@ -20,6 +20,13 @@ test('the preview and the hint tell what comes, and no compass names', () => {
   assert.equal(hint([hunter('east')]), 'a Hunter');
 });
 
+test('the news of a closed barricade tell who is inside', () => {
+  const says = inside => news({what: 'closed', inside});
+  assert.match(says(['hunter', 'grazers', 'grazers']), /with 2 herds and a Hunter inside/);
+  assert.match(says([]), /nothing inside/);
+  assert.match(says(null), /bridge is closed/);
+});
+
 test('the news and the report do not name a gate', () => {
   const r = {species: 'hunter', count: 1, from: 'north', caught: 0, hurt: {northGate: 0.4, westGate: 1}, broke: ['westGate'], took: 5, end: 'town'};
   assert.equal(news({what: 'broke', gate: 'westGate'}, r), 'A Hunter broke a gate!');

@@ -58,7 +58,7 @@ test('every way in has a route to the town and a route past it', () => {
 
 test('no single closed path keeps the town safe, wherever they come from', () => {
   for (const id of ids('entry')) for (const shut of MAP.paths) {
-    if (shut.from === id || shut.to === id) continue;   // its own first path: the barricade's rules decide that (build step 5)
+    if (shut.from === id || shut.to === id) continue;   // its own first path: the barricade never stands there
     assert.ok(some(reach(id, MAP.paths.filter(p => p !== shut)), 'gate'), `from ${id} with ${shut.from}-${shut.to} shut`);
   }
 });

@@ -69,9 +69,14 @@ export function hint(wave) {
 /* A later group of the wave (README section 22): before it comes, and when it has. */
 export const SOON = 'More are coming!', MORE = 'The next group is here, and brings one more move.';
 export const people = n => many(n, 'one person', 'people');
+/* The species that the barricade has shut in, in words. */
+function shutIn(inside) {
+  const herds = inside.filter(s => s === 'grazers').length, hunters = inside.length - herds;
+  return listed([...herds ? [many(herds, 'a herd', 'herds')] : [], ...hunters ? [many(hunters, 'a Hunter', 'Hunters')] : []]) || 'nothing';
+}
 /* What happened just now, for the line under the map; null for what needs no words. */
 export function news({what, took, inside}, record) {
-  if (what === 'closed') return !inside ? 'The bridge is closed. What comes to it looks for another way.' : inside.length ? `The dead end is closed, with ${listed([...inside.includes('grazers') ? [many(inside.filter(s => s === 'grazers').length, 'a herd', 'herds')] : [], ...inside.includes('hunter') ? [many(inside.filter(s => s === 'hunter').length, 'a Hunter', 'Hunters')] : []])} inside.` : 'The dead end is closed, with nothing inside.';
+  if (what === 'closed') return inside ? `The dead end is closed, with ${shutIn(inside)} inside.` : 'The bridge is closed. What comes to it looks for another way.';
   if (what === 'opened') return 'The barricade has opened again.';
   const who = record.species === 'hunter' ? 'A Hunter' : 'A panicked herd';
   if (what === 'catch') return 'A Hunter caught a Grazer.';

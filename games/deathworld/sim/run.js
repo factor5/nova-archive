@@ -124,8 +124,8 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
   function step() {
     if (run.phase !== 'wave') return;
     world.step();
-    const wall = tool('barricade');
-    if (wall?.used && !world.shut) wall.at = null;   // open again, and gone
+    const barricade = tool('barricade');
+    if (barricade?.used && !world.shut) barricade.at = null;   // open again, and gone
     const left = (comesAt[run.group + 1] ?? Infinity) - world.t;
     if (left <= 0) { run.group++; run.moves += tune.more; }
     run.soon = left > 0 && left <= tune.warns;
