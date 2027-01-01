@@ -539,3 +539,16 @@ Step 5 of the plan, part 2 of 2. The author, of the plan and its three questions
 - Games saved between the two parts go on with what they had picked, but with one turret at most, now at the left gate.
 - The line about the second horn (section 26) has new words, because the electric gate's line is close to the old ones.
 - **Balance, open for the author:** with only harmful picks the siren-chasing player now loses almost nobody in any wave, in spite of the extra Hunters. With only harmless ones it loses up to three people in wave 3 and up to five in wave 6. So in these two chapters the price of the strong picks is mostly the dark valley.
+
+## 28. Menus that go both ways: decisions of 2027-01-01
+
+From the author's note on the messages at the start (playtest log, #331), a sketch of the menus and the answer "yes, go ahead". It replaces the **Welcome back** card of section 25.
+
+- **Everything is on the start screen.** With a saved game it offers **Continue** (which chapter, how many people), **New game** and **Choose a chapter** at once, and a tap goes straight to the game. Nothing about the choice of a game lies over the map any more.
+- **No diary text on the start screen while a game is saved:** the author could not tell whether it belonged to the saved game or to a new one. Without a saved game the first page and **Start** stay there.
+- **New game** opens the diary's first page with **Start**. What happens to the saved game is said on that page, so there is no extra question.
+- **Pause leads to the start screen,** not out of the game, and so do **Stop here** after a chapter and the result.
+- **Leaving in the middle of a chapter** asks first: the chapter will start from its first wave again.
+- **Only the start screen closes the game,** with **Leave the game**.
+- **The arrow at the top left and the phone's back button** go one step back: from a wave to pause, from pause to the start screen, and from there out of the game.
+- **Only Wildward changes now.** The same navigation for all games is the next step, with a plan of its own.
