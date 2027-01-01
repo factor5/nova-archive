@@ -20,6 +20,11 @@ test('a line for every ICE type a grid card can name', () => {
   assert.deepEqual(Object.keys(W.NEWS), Object.keys(S.NEWS));
 });
 
+test('words for every special rule, on the grid card and in How to play', () => {
+  assert.deepEqual(Object.keys(W.SPECIAL), [...new Set(Object.values(S.SPECIALS))]);
+  for (const words of Object.values(W.SPECIAL)) for (const part of ['news', 'name', 'help']) assert.ok(words[part], part);
+});
+
 test('a game-over heading for every way a run ends, each with its tip', () => {
   assert.deepEqual(Object.keys(W.ENDED), S.ENDS);
   for (const by of S.ENDS) assert.ok(TIPS[W.ENDED[by]], by);

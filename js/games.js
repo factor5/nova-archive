@@ -21,15 +21,20 @@ const shown=g=>g.status==='released'||betaOn();
 export const gameFor=id=>GAMES.find(g=>g.bookId===id&&shown(g))||null;
 /* Best scores per game and difficulty: '<slug>' for Normal (as before difficulty existed), '<slug>@easy' and '<slug>@hard'.
    A game made anew under its old slug sets `edition` in game.json: its scores go under '<slug>#<edition>', so none of the old game's count.
-   Saved progress goes under the same name. */
+   Saved progress goes under the same name.
+   A game whose `bestPer` in game.json names a setting keeps them for each of its choices too: '<slug>/<choice>' and '<slug>/<choice>@hard',
+   but plain '<slug>' for the default choice, as before the game had them apart. */
 function bests(){try{const o=JSON.parse(localStorage.getItem(BEST)||'{}');return o&&typeof o==='object'?o:{}}catch(e){return {}}}
 function slot(slug){const g=GAMES.find(g=>g.slug===slug);return g&&g.edition?slug+'#'+g.edition:slug}
-function bestKey(slug,d){const key=slot(slug);return !d||d==='normal'?key:key+'@'+d}
-export const best=(slug,d)=>Math.max(0,Math.floor(+bests()[bestKey(slug,d)]||0));
-function saveBest(slug,n,d){if(n<=best(slug,d))return false;const o=bests();o[bestKey(slug,d)]=n;try{localStorage.setItem(BEST,JSON.stringify(o))}catch(e){}return true}
+function bestPer(slug){const g=GAMES.find(g=>g.slug===slug);return g&&g.bestPer?g.settings.find(s=>s.id===g.bestPer):null}
+function bestKey(slug,d,choice){const per=bestPer(slug),key=slot(slug)+(per&&choice!=null&&choice!==per.default?'/'+choice:'');return !d||d==='normal'?key:key+'@'+d}
+export const best=(slug,d,choice)=>Math.max(0,Math.floor(+bests()[bestKey(slug,d,choice)]||0));
+/* The highest of all choices: what the Games tab and the book page show. */
+const topBest=(slug,d)=>{const per=bestPer(slug);return per?Math.max(...per.options.map(([v])=>best(slug,d,v))):best(slug,d)};
+function saveBest(slug,n,d,choice){if(n<=best(slug,d,choice))return false;const o=bests();o[bestKey(slug,d,choice)]=n;try{localStorage.setItem(BEST,JSON.stringify(o))}catch(e){}return true}
 /* "Best: 12", or with other difficulties played "Best: Easy 20 · Normal 12 · Hard 5" (only those with a score). */
 function bestLine(slug){
-  const all=LEVELS.map(([d,l])=>[l,best(slug,d)]).filter(x=>x[1]);
+  const all=LEVELS.map(([d,l])=>[l,topBest(slug,d)]).filter(x=>x[1]);
   if(!all.length)return '';
   return all.length===1&&all[0][0]==='Normal'?'Best: '+all[0][1]:'Best: '+all.map(x=>x[0]+' '+x[1]).join(' · ');
 }
@@ -124,7 +129,7 @@ async function openNow(g,id){
   try{
     const shell=await import('../games/engine/shell.js');
     if(cur!==me)return;
-    const h=await shell.open(g,{best:d=>best(g.slug,d),saveBest:(n,d)=>saveBest(g.slug,n,d),back:()=>back(id),deeper:n=>{deeper(n);me.step=stepNow()},prefs:prefs(),savePrefs,
+    const h=await shell.open(g,{best:(d,choice)=>best(g.slug,d,choice),saveBest:(n,d,choice)=>saveBest(g.slug,n,d,choice),back:()=>back(id),deeper:n=>{deeper(n);me.step=stepNow()},prefs:prefs(),savePrefs,
       settings:settings(g.slug),saveSettings:s=>saveSettings(g.slug,s),progress:()=>progress(g.slug),saveProgress:p=>saveProgress(g.slug,p),playtest:playtestOn()});
     if(cur!==me){h.close();return}
     me.h=h;markPlayed(g.slug);

@@ -186,6 +186,7 @@ The values in this table go in `sim/tuning.js`, with Easy's and Hard's (6.1, `D`
 | Locks in the way | none on 4×4, one on 5×5, one or two on 6×6 |
 | Price of an icebreaker | 15 s: to buy one on the spot, or over the 99 s limit to fill one |
 | Shards | on grid 3 and every second grid after it, up to 3 tiles off the route |
+| Special tiles (12.9) | from grid 2; linked tiles: one pair on 4×4 and 5×5, two on 6×6 |
 | Hold to break | 0.5 s |
 | Grid card | 4 s, +3 s per new thing named; a tap goes on after 0.6 s (round 2; was 1.5 s, no tap) |
 
@@ -213,6 +214,7 @@ The author asked for Easy, Normal and Hard "like for the Spice Run", so it is th
 | | Easy | Normal | Hard |
 |---|---|---|---|
 | Clock at the start | 75 s | 60 s | 50 s |
+| The board's special tiles from grid | 3 | 2 | 1 |
 | Time per grid (4×4 / 5×5 / 6×6) | +13 / +24 / +32 s | +10 / +18 / +24 s | +8 / +14 / +18 s |
 | Locked ICE from grid | 4 | 3 | 2 |
 | Most locks in the way (4×4 / 5×5 / 6×6) | 0 / 1 / 1 | 0 / 1 / 2 | 1 / 1 / 3 |
@@ -254,6 +256,7 @@ The author asked for Easy, Normal and Hard "like for the Spice Run", so it is th
 | — | "cool. merged" (the shards), "yes, while test, go ahead with the next step" (2027-01-01) | Frost in place of creeping ICE (12.6), faster after grid 13, and the best scores start again. The author asked for two more things, each to be planned and then built on its own: an info screen that says what is what, and sounds for the new things, such as taking a shard | Icebreaker frost PR |
 | — | "info screen A looks good to me too. You missed to explain how ice reakers are obtained in addition to getting a shard" (2027-01-01) | How to play as a list of what is what with pictures from the board in use, and every way to win an icebreaker in it (12.7) | Icebreaker How to play PR |
 | — | "for the sounds i select B, the other sounds are ok" (2027-01-01, on samples for Network, Foundry and Biomech) | Sounds for taking a shard, a new icebreaker, frost starting and frost shaken off, in all ten voices (12.8) | Icebreaker shard and frost sounds PR |
+| — | "yes all, go ahead" (the special rules, 2027-01-01) | Foundry's linked tiles, the first special rule, and a best score for each board (12.9, 12.10) | Icebreaker linked tiles PR |
 
 ## 8. Game-specific tests
 In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, project `game-neuromancer`). The shared shell is covered by `tests/features/13-games.feature`, which drives this game as its beta example. No tests for tuning values.
@@ -275,12 +278,15 @@ In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, proj
 - GM-166: themes whose icons cannot be downloaded show their names and can be chosen.
 - GM-201: How to play, from the pause screen, has a name and a picture from the board in use for each thing.
 - GM-202: How to play without its pictures still has the names and words.
+- GM-206: in Foundry, on grid 2, a tap on a linked tile turns both of the pair, and How to play has a row and a picture for linked tiles.
+- GM-207: a best score on Foundry leaves Network's as it was; the top bar and the game-over screen show the run's board's, and the book page the highest.
 - GM-41 (manual): the playtest checklist on the phone.
 
 **Node** (`tests/sim/*.test.js`, `node --test`, run by `tools/check.sh`; states are made by the real simulation, then given small named changes; rule numbers are read from `sim/tuning.js`):
 - `grid`: 450 generated grids (every size, 4 locked and 4 black ICE each, the most on any difficulty) are solved by breaking the locks in the way (1 to 3) and turning their path tiles; no lock in the way points at black ICE, without them no locked path tile is the wrong way round, no black ICE on a path, none starts solved or touching black ICE. The line can always run through a shard to the core. Frost, run to exhaustion on 150 grids, always picks a tile beside a locked one, never black ICE or a locked tile. (These were GM-36 and GM-37 until 2026-12-26; both ids are retired.)
 - `difficulty`: a run plays by its difficulty's numbers and keeps it, anything unknown plays Normal, and the grids can be solved on all three.
 - `solver`: a player that follows the rules, holds included, cracks grid after grid on every difficulty, breaking every lock in the way.
+- `linked`: where a linked pair may be and that the same turns put both right, on 450 grids; from which grid, and only on a board with the rule; both turn, neither while one is locked, and a turn of one shakes frost off the other.
 - `start` (what a seed fixes), `turning`, `card` (a cracked core), `clock`, `black`, `frost` and `hold`: one file per rule area.
 - `text`: words for every flavour line, new thing on a grid card and way to end, a tip for every game-over heading, and in How to play words for every thing it names, the price of a lock, and how icebreakers are won and how many there can be, as the rules have them.
 - `input`: which finger holds a tile, and that lifting it releases while the phone taking it away cancels (10.4).
@@ -946,3 +952,16 @@ The author asked for "some sound change or addition to reflect the new additions
 - **Dark tiles (Black glass):** a tile opens when the live line is beside it, or when it is turned once, and stays open. Black ICE, locks and shards are never hidden.
 - **Each board has its own best score,** for each difficulty, as some boards will be harder than others.
 - **Order:** linked tiles first, with the best scores, in one pull request; the author plays them before the next rule is built.
+
+### 12.10 Linked tiles as built (2027-01-01)
+- **In the rules:** `SPECIALS` in `sim/index.js` says which board has which rule, `linked` in `sim/tuning.js` how many pairs. A pair starts turned out of place, and the same number of turns always puts both right, so every grid can still be solved.
+- **On the screen:** teal enamel plates with the pair's number, and corners round both tiles (`scenes/foundry/link.js`). They stay in place while the tiles turn under them.
+- **The first time:** the grid card before the first pair names them. On Hard they are there from grid 1, which has no card before it. How to play has a row for them while Foundry is the board.
+- **Best scores:** `"bestPer": "theme"` in `game.json` (`../engine/README.md`). The game-over screen names the board: "Best (Foundry, Hard)".
+
+**The build's own choices, for the author to confirm on the phone**
+- **Both tiles are always on the built-in route,** so the marks also tell where it runs. Most pairs are a straight and a bend: the straight looks right at every second turn, while the bend does not.
+- **Never beside black ICE,** nor the tile at the entry, so that a turn made for one tile does not point the other at black ICE.
+- **A tap while one of the two is locked** sounds the refusal, and both marks flash red.
+- **Frost** on one of the two is shaken off by turning either.
+- **The best score from before** the boards had their own counts for Network; the other nine start at 0. The Games tab and the book page show the highest of all boards.

@@ -1,5 +1,5 @@
 /* Icebreaker: every player-facing word that is not in game.json (README 10.2). The simulation names things by keys and numbers
-   (sim/index.js: LINES, NEWS, ENDS); the scenes, the HTML grid card and the glue read their words here. */
+   (sim/index.js: LINES, NEWS, SPECIALS, ENDS); the scenes, the HTML grid card and the glue read their words here. */
 
 /* Grid card lines, in our own words, from the approved plot moment 4 (README section 2); the simulation picks one by index. */
 export const LINES = [
@@ -17,6 +17,15 @@ export const NEWS = {
   shard: 'New: a shard. Run your line through it to win an icebreaker.',
   black: 'New: black ICE. Never let your line touch it.',
   frost: 'New: frost. It spreads from a locked tile. Turn the tile it grows on to shake it off.',
+};
+
+/* Each special rule: its line on the grid card, and its name and words in How to play on its board (README 12.9). */
+export const SPECIAL = {
+  linked: {
+    news: 'New: linked tiles. Two tiles with the same number turn together.',
+    name: 'Linked tiles',
+    help: 'Two tiles with the same number turn together. While one of them is locked, neither turns, so break the lock first.',
+  },
 };
 
 export const CARD = {

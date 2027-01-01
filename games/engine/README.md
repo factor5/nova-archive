@@ -20,7 +20,7 @@ h.close();
 h.stepBack();
 ```
 - `manifest`: the game's `game.json` (from the catalog).
-- `best(difficulty)`: the best score so far for that difficulty (`easy`, `normal` or `hard`; always `normal` for a game without difficulty). `saveBest(n, difficulty)`: store a new score, return `true` if it is a new best. `back()`: the player asked to leave.
+- `best(difficulty, choice)`: the best score so far for that difficulty (`easy`, `normal` or `hard`; always `normal` for a game without difficulty) and, in a game with `bestPer`, for the run's choice of that setting. `saveBest(n, difficulty, choice)`: store a new score, return `true` if it is a new best. `back()`: the player asked to leave.
 - `deeper(steps)`: optional (see One step back): called after a tap with the number of steps back there are to its start screen. The host makes the device's back button take them, with `h.stepBack()` for each.
 - `prefs`: the player's sound and vibration for all games, `{sound, vibrate}` (both `true` if missing). `savePrefs(prefs)`: called when the player changes one; the host stores it.
 - `settings`: this game's saved settings, `{difficulty, <option id>: value}` (may be empty). The engine keeps only values the game still offers and fills in defaults. `saveSettings(settings)`: called when the player changes one; the host stores it for this game.
@@ -39,6 +39,7 @@ A game lives in `games/<slug>/` (the slug is the folder name).
 | `title`, `genre`, `blurb` | yes | Shown by the host and on the game screen |
 | `status` | yes | `beta` or `released` (host decides what to show) |
 | `renderer` | yes | The renderer the game runs on. Allowed values: `"phaser"` (Phaser 4, see Phaser). No default (repo check DI-24; see One renderer, room for another) |
+| `bestPer` | no | The id of one of the game's settings whose choices each keep their own best score, for each difficulty (added 2027-01-01 for Icebreaker's boards). Scores from before count for the default choice; the Games tab and the book page show the highest. Not for a playtest setting |
 | `edition` | no | A number, for a game made anew under its old slug: the host then keeps its best scores and progress apart from the old game's |
 | `scoreLabel` | no | Label for the score ("Score" if missing) |
 | `background` | no | Canvas background colour |

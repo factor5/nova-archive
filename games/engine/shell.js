@@ -50,12 +50,12 @@ function cleanSettings(defs,saved){
 }
 
 /* g: the game's manifest (game.json).
-   opts: {best(difficulty) -> n, saveBest(n, difficulty) -> isNewBest, back(), deeper(steps), prefs: {sound, vibrate}, savePrefs(prefs), progress() -> object|null, saveProgress(progress) -> stored,
+   opts: {best(difficulty, choice) -> n, saveBest(n, difficulty, choice) -> isNewBest, back(), deeper(steps), prefs: {sound, vibrate}, savePrefs(prefs), progress() -> object|null, saveProgress(progress) -> stored,
           settings, saveSettings(settings), playtest}. Returns {close(), stepBack()}.
    playtest: the host's playtest tools are on, so settings marked "playtest" are offered. A run that starts with any of them away
    from its default is a test run: it saves no best score and says so on the start and game-over screens.
    prefs are the player's sound and vibration for all games (default: both on); settings are this game's difficulty and options.
-   The host stores both. Best scores are kept per difficulty. */
+   The host stores both. Best scores are kept per difficulty, and per choice of the setting that the manifest's bestPer names. */
 export async function open(g,opts){
   if(!Object.hasOwn(RENDERERS,g.renderer))throw new Error(`${g.slug}: unknown renderer "${g.renderer}"`);
   const renderer=RENDERERS[g.renderer];
@@ -88,7 +88,8 @@ export async function open(g,opts){
   const defs=settingDefs(meta,!!opts.playtest);
   const held=heldPlaytest(meta,!!opts.playtest,opts.settings);   // kept at each save, never given to the game
   let cfg=cleanSettings(defs,opts.settings),runCfg=cfg;   // cfg: the chosen settings; runCfg: the ones the current run started with
-  const bestFor=d=>Math.max(0,Math.floor(+(typeof opts.best==='function'?opts.best(d):opts.best)||0));
+  const bestChoice=()=>meta.bestPer?runCfg[meta.bestPer]:undefined;   // the run's choice that has a best score of its own
+  const bestFor=d=>Math.max(0,Math.floor(+(typeof opts.best==='function'?opts.best(d,bestChoice()):opts.best)||0));
   let game=null,phase='start',score=0,bestNow=0,closed=false,seedN=0,bestAtStart=0,bestCued=false,quietT=0;
   function savePrefs(){if(opts.savePrefs)opts.savePrefs({sound:audio.sound,vibrate:audio.vibration})}
   function soundBtn(){const b=$('[data-g=sound]');const on=audio.sound;b.innerHTML=on?ICON.on:ICON.off;
@@ -328,7 +329,7 @@ export async function open(g,opts){
   };
   let ended=null;   // the last run's game-over screen: {reason, detail, steps, test, isNew}, drawn again when Settings closes
   function over(reason,{detail,steps}){
-    const test=testRun(),isNew=!test&&opts.saveBest(score,runCfg.difficulty);
+    const test=testRun(),isNew=!test&&opts.saveBest(score,runCfg.difficulty,bestChoice());
     if(isNew){bestNow=score;$('#gBest').textContent=score;ui.newBest()}
     ended={reason,detail,steps,test,isNew};showOver();
   }
@@ -336,7 +337,8 @@ export async function open(g,opts){
   const stepsRow=({done,label})=>`<div class="gsteps" role="img" aria-label="${esc(label)}">${done.map(on=>`<i class="gstep"${on?' data-on':''}></i>`).join('')}</div>`;
   function showOver(first=true){
     const {reason,detail,steps,test,isNew}=ended;
-    const bl=hardness()?`Best (${levelName(runCfg.difficulty)})`:'Best';
+    const per=meta.bestPer&&defs.find(d=>d.id===meta.bestPer),of=[...(per?[per.options.find(([v])=>v===bestChoice())[1]]:[]),...(hardness()?[levelName(runCfg.difficulty)]:[])];
+    const bl=esc(of.length?`Best (${of.join(', ')})`:'Best');
     const again=game.menu?runNow().again:{label:'Play again'};   // a game with a menu may have nothing to play again: then the start screen comes first
     const line=detail?`<p class="gdetail">${esc(detail)}</p>`:'';
     const best=test?`<p><span class="gtest">${TESTNOTE}</span></p>`:`<p class="gbest"${isNew?' data-new':''}>${isNew?'New best score!':bl+': '+bestNow}</p>`;

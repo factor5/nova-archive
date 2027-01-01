@@ -19,6 +19,10 @@ export default {
   frostRest:3, frostGrow:4,           // seconds it rests, and seconds it grows
   frostFasterAfter:13, frostFasterEvery:3, frostFasterBy:0.4, frostLeast:2.4,   // after that grid it grows this much faster every so many grids, down to frostLeast
 
+  // special rules, one for each board: first grid, and how many by the grid's size
+  specialFrom:2,
+  linked:{4:1, 5:1, 6:2},             // pairs of linked tiles
+
   // icebreakers
   breakersStart:2, breakersMax:3,
   breakerPrice:15,                    // seconds of the clock that buy one, and seconds over clockMax that fill one
@@ -36,6 +40,6 @@ export default {
    icebreakers, their price and shards are the same on all three. */
 export const D={
   normal:{},
-  easy:{clockStart:75, timePer:{4:13, 5:24, 6:32}, lockFrom:4, blocking:{4:0, 5:1, 6:1}, blackFrom:7, blackMax:2, blackArm:2.5, frostFrom:10, frostRest:4, frostGrow:5, frostLeast:3},
-  hard:{clockStart:50, timePer:{4:8, 5:14, 6:18}, lockFrom:2, blocking:{4:1, 5:1, 6:3}, blackFrom:3, blackMax:4, blackArm:1, frostFrom:6, frostRest:2, frostGrow:3, frostLeast:1.8},
+  easy:{specialFrom:3, clockStart:75, timePer:{4:13, 5:24, 6:32}, lockFrom:4, blocking:{4:0, 5:1, 6:1}, blackFrom:7, blackMax:2, blackArm:2.5, frostFrom:10, frostRest:4, frostGrow:5, frostLeast:3},
+  hard:{specialFrom:1, clockStart:50, timePer:{4:8, 5:14, 6:18}, lockFrom:2, blocking:{4:1, 5:1, 6:3}, blackFrom:3, blackMax:4, blackArm:1, frostFrom:6, frostRest:2, frostGrow:3, frostLeast:1.8},
 };

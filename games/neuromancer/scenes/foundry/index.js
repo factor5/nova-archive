@@ -9,6 +9,7 @@ import {liveRuns} from '../line.js';
 import {LOOK} from '../../tuning.js';
 import {ARC, BEND, FONT, PARTS, RES, WHITE, caseOf, env, gaugeOf} from './parts.js';
 import {hall, tinted} from './hall.js';
+import {TEAL} from './link.js';
 
 const WARM = [255, 186, 104], RED = [255, 44, 40], ICE = [190, 225, 255];
 const GAUGE = 40;               // a unit of the gauge, in pixels
@@ -43,7 +44,7 @@ const sheets = ({W, H, D, n, cs, step}) => {
 /* ---- what is drawn when ---- */
 function scene(brush) {
   const ground = brush.layer(0), rest = brush.layer(10), lit = brush.layer(20), arc = brush.strips(30), ice = brush.layer(40), ring = brush.strips(45),
-    air = brush.layer(50), sparks = brush.layer(60), hud = brush.layer(70);
+    air = brush.layer(50), marks = brush.layer(55), sparks = brush.layer(60), hud = brush.layer(70);
   const text = (size, more) => brush.words(80, {size, font: FONT, ...more});
   const words = {clock: text(17), number: text(15), arming: text(15, {shadow: 8})};
   const quarter = Math.PI / 2, look = t => t.kind + ':' + (t.look < .42 ? 'yellow' : 'grey');
@@ -104,7 +105,7 @@ function scene(brush) {
       const dying = sinceStrike === null ? 1 : still ? 0 : clamp(1 - sinceStrike / .9) * (hash(Math.floor(now * 30), 1, 1) > .4 ? 1 : .2);
       const surge = still ? 1 : 1 + .8 * clamp(1 - sinceCrack / .8);
       lit.begin(); arc.begin(); ice.begin(); ring.begin(); air.begin();
-      lamps(v, flicker * dying, surge); machines(v, dt, flicker, surge); arcs(v, flicker * dying, surge); black(v, dt); locked(v); lifted(v);
+      lamps(v, flicker * dying, surge); machines(v, dt, flicker, surge); arcs(v, flicker * dying, surge); black(v, dt); locked(v); lifted(v); linked(v);
       lit.end(); arc.end(); ice.end(); ring.end(); air.end();
       sparks.begin(); brush.sparks.draw(sparks, dt); sparks.end();
     },
@@ -211,6 +212,21 @@ function scene(brush) {
         for (const [w, a] of [[.2, .16], [.12, .3], [.05, 1]]) ring.draw([points], w * .78 * cs, holdColour(breakers, [255, 196, 120], RED), a);
       }
     });
+  }
+  /* Linked tiles: the same number and corners on both, which stay in place while the tiles turn under them; lit as they turn, and red
+     when a tap was refused because one of the two is locked. */
+  function linked({tiles, cells, X, Y, cs, now, still}) {
+    marks.begin();
+    cells.forEach(({link}, i) => {
+      if (!link) return;
+      const x = X(i), y = Y(i), no = clamp(1 - (now - Math.max(...tiles.map((t, j) => cells[j].link === link ? t.refusedAt : -99))) / .5), sway = still ? 0 : Math.sin(now * 50) * .025 * no * cs;
+      CORNERS.forEach(([a, b], q) => { if (a < 0 || b > 0) marks.put('linkCorner:' + (q + 2) % 4, x + a * .4 * cs + sway, y + b * .4 * cs, {rot: ((q + 2) % 4) * quarter}); });
+      const px = x + .28 * cs + sway, py = y - .28 * cs;
+      marks.put('linkShadow', px + .015 * cs, py + .03 * cs, {a: .8}); marks.put('link:' + link, px, py);
+      const glow = Math.max(tiles[i].lift * .5, no);
+      if (glow) marks.glow(px, py, cs * .34, no ? RED : TEAL, glow);
+    });
+    marks.end();
   }
   /* Tiles in the air, over everything, with their open clamps under them. */
   function lifted({tiles, X, Y, cs}) {
