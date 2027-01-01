@@ -7,7 +7,7 @@ This folder is the game's self-contained package. General rules and the process 
 | Book | *Deathworld*, Harry Harrison (`deathworld--harry-harrison`; Hugo finalist 1961) |
 | Game | Wildward (the author's title, 2026-12-29; until then Deadly Zone, which is now only the name of the first version): reverse tower defence. You protect a town by steering wild creatures |
 | Slug | `deathworld` |
-| Status | `beta`: built in steps (sections 10 and 20): two chapters of three waves, saved after each |
+| Status | `beta`: built in steps (sections 10 and 20): three chapters of three waves, saved after each |
 | Renderer | Phaser 4 (`"renderer": "phaser"`) |
 
 This design was agreed with the author in a Q&A on 2026-12-29, starting from the author's design file on reverse tower defence. The author: "This is a new approach and game design that might be different from the old one." It takes no rules from the first version, a wave defence game, which is kept as it was, with its spec and playtest log, on the branch `archive/deadly-zone-first-version`.
@@ -18,9 +18,9 @@ Points marked **(decided)** came from the author or were answered one by one. Th
 
 ## 1. A game
 
-- One game is six short waves on one map; since 2026-12-30 they are the first two chapters of a longer story (section 20). The map stays the same for the whole game, and a new game brings a new map **(decided)**. Since section 27 the people can change two places on it: burn a forest and plant a meadow.
+- One game is nine waves on one map, the first three chapters of a longer story (sections 20 and 30); until chapter 3 came on 2027-01-01 it was six. The map stays the same for the whole game, and a new game brings a new map **(decided)**. Since section 27 the people can change two places on it: burn a forest and plant a meadow.
 - The town has people. Creatures that get in reduce them. At zero, the game is lost **(decided)**.
-- Surviving wave six wins. The score is the number of people left.
+- Surviving the last wave wins (wave nine for now). The score is the number of people left.
 - **Gates:** a gate takes some damage before it breaks, and half of the damage is mended between waves. Creatures get in only through a broken gate.
 - The town has no guns at first. Your tools and the creatures themselves are the defence; since section 26 the town can choose a turret, at a price.
 - Aim for about 45 seconds a wave, to stay close to 5 minutes a game with preparation.
@@ -40,7 +40,7 @@ A wave ends when every creature has left, died, been trapped or been shut in a d
 - A Hunter at a gate damages it steadily. A herd pushes against a gate, each Grazer a little, only while something drives it there: a Hunter that follows it, or the siren (section 18). Once a gate breaks, whoever broke it gets in, and others can follow through it for the rest of the wave. A broken gate is mended by half, like any other damage, so it stands again in the next wave.
 - Between waves each meadow gets back part of its grass.
 - The report says nothing about recharging: the barricade's button says when it comes back (section 29).
-- The run is lost at once when nobody is left. After wave six there is a report too, then the result.
+- The run is lost at once when nobody is left. After the last wave there is a report too, then the result.
 - Played by a script with these numbers: doing nothing loses the town in wave six, and a player who tries many plans for each wave can lose nobody. A wave lasts from half a minute to a little over a minute.
 
 ## 3. The map
@@ -109,9 +109,9 @@ A creature reacts only to what it can see, hear or smell, never to who caused it
 | Tool | What you have | How it works |
 |---|---|---|
 | **Light** | Two, every wave | Placed at a junction; switched on and off at any time |
-| **Siren** | One, with three blasts a wave (more by an offer, section 26) | A blast is heard nearby, except behind rock |
+| **Siren** | One, and a second one from wave 8 (section 30), each with three blasts a wave (more by an offer, section 26) | A blast is heard nearby, except behind rock |
 | **Barricade** | One at most, from wave 5 | Closes a bridge or a dead end for a while, then is gone **(decided)**; the details are in section 29 |
-| **Trap** | One at most | Catches the first animal that steps in, then is gone after the wave **(decided)**. It holds the animal until the wave ends, then lets it go |
+| **Trap** | One at most, from wave 7; the details are in section 30 | Catches the first animal that steps in, then is gone after the wave **(decided)**. It holds the animal until the wave ends, then lets it go |
 
 - **Recharge (decided):** a used barricade or trap comes back two waves later, each on its own clock.
 - **Every wave must be winnable with light and siren alone,** because you will not always have the other two.
@@ -195,9 +195,9 @@ A Hunter differs in one step: with no prey to follow, its need becomes the town.
 - **The report** shows a picture of each creature of the wave and says what it did.
 - **The frame** (section 19) has a plant and an animal in its top corners and takes its colours from the land; they grow darker with it.
 
-## 8. The six waves
+## 8. The waves
 
-This is the order for the full game. Until Guardians and Burrowers are built, all waves use Grazers and Hunters (`tuning.js`, `CHAPTERS`; the agent's first guess). Waves 1 to 3 were built after the table, but section 21 changed the first two, and wave 4: in wave 1 a Hunter comes late, on the herd's own trail, and in wave 2 two herds and two Hunters. In wave 3 there is a herd on the map, only far from one of the Hunters. Waves 4 to 6 use Hunters and herds from two or three ways in; wave 5 has the most Hunters for each herd and wave 6 the most creatures. Since section 22 these three have a second group.
+The table is the first plan of 2026-12-29, for a game of six waves; since then the story has chapters (section 20) and waves 7 to 9 (section 30). Until Guardians and Burrowers are built, all waves use Grazers and Hunters (`tuning.js`, `CHAPTERS`; the agent's first guess). Waves 1 to 3 were built after the table, but section 21 changed the first two, and wave 4: in wave 1 a Hunter comes late, on the herd's own trail, and in wave 2 two herds and two Hunters. In wave 3 there is a herd on the map, only far from one of the Hunters. Waves 4 to 9 use Hunters and herds from two or three ways in; wave 5 has the most Hunters for each herd and wave 6 the most creatures. Since section 22 they have a second group.
 
 | Wave | New | What it asks of you |
 |---|---|---|
@@ -253,7 +253,7 @@ Every idea, numbered and in groups, is in [`IDEAS.md`](IDEAS.md): which are done
 | `scenes/built.js` | Paints what people have built: the town, the bridges and the tools, in three ages |
 | `scenes/map.js` | The Phaser scene: places that picture, the tools and the creatures on it, upright or a quarter turn round |
 | `scenes/creatures.js` | Paints and moves the creatures, their rings and lines, and the eaten meadows |
-| `scenes/tools.js` | Draws the lights, the siren, what they reach, the barricade and its time, the turret and its shots, the electric gate, and damaged gates |
+| `scenes/tools.js` | Draws the lights, the sirens, what they reach, the barricade and its time, the trap and its cries, the turret and its shots, the electric gate, and damaged gates |
 | `scenes/panel.js` | The HTML: the panel, the places to tap on the map, the preview's labels, the report and the key |
 | `scenes/cards.js` | The story's cards over the map: the diary's pages, the offers, the hints |
 | `scenes/menu.js` | What the start screen offers: going on, a new game, a chapter (section 28) |
@@ -275,11 +275,12 @@ There are no sounds of its own yet, the siren included (step 8).
 - **The creatures** (Node, `tests/sim/creatures.test.js`, with numbers of its own, so tuning never breaks it): herds eat and leave, take fright and calm down; Hunters chase, catch one and leave, lose prey in a forest, and go for a gate without prey; everything leaves in the end; nothing jitters; the same group always plays out the same.
 - **The tools, the gates and the waves** (Node, `tests/sim/run.test.js`, also with numbers of its own): the phases of a run, herds come to lights and leave them, what blocks light and sound, the siren's blasts, a Hunter that lets go of a gate and runs past the siren, the reasons a creature shows, the moves in a wave, a herd that pushes against a gate only when driven, gates break and are mended by half, people are lost, meadows regrow, every wave ends, and the same actions always play out the same.
 - **The barricade** (Node, in `map.test.js` and `run.test.js`): its spots never shut a way in, a Hunter goes round it, it opens again and comes back later, a herd in a dead end is safe behind it, what is shut in waits and then leaves, and every wave still ends wherever and whenever it closes.
+- **The trap and the second siren** (Node, `run.test.js`): what the trap catches and holds, when it comes back, how long its cries hold up a Hunter, each siren sounds with its own blasts, and every wave still ends wherever the trap stands.
 - **The chapters** (Node, `tests/sim/story.test.js`, with numbers of its own): where chapters end, how many people start each, what finishing one again replaces, saved data that makes no sense, a chapter starts with whole gates and the tools it has by then, whether people were lost before a chapter, every tool has a hint, and the diary has a page for every wave and every chapter's end.
 - **The groups of a wave** (Node, `tests/sim/groups.test.js`, with numbers of its own): the order of the groups, what is still to come, when a later group is announced, and the moves it brings.
 - **The offers** (Node, `tests/sim/offers.test.js`, with numbers of its own): a wave waits for the pick, what each offer does and for how long, when harm counts and how many Hunters it brings, whom a turret shoots, what an electric gate does, a burnt forest, a new meadow, mended gates, and what is saved and forgotten.
 - **The words** (Node, `tests/sim/text.test.js`): the preview, the hint, the news and the report without compass names, and a picture for every line of How to play.
-- **Browser** (`tests/deathworld.feature`): GM-168 (`@smoke`) the map, the panel and the key reach the screen, also after a restart; GM-176 (`@smoke`) a light placed by tapping draws the herd and lets it go; GM-177 the siren's blasts and the two moves; GM-180 moving a tool by dragging it; GM-181 the speed button, only while it is held; GM-182 the pictures in How to play; GM-183 the town, the land, the tools and the frame change their look after a wave, and a new run starts with the first; GM-184 a test run that starts at a later wave, without the saved chapters; GM-185 the diary's pages and the hints behind them, tools one after another, a stop after a chapter and going on later; GM-186 choosing a finished chapter on the start screen, which says what that replaces; GM-193 a forest that the town burns is black on the map; GM-192 an offer between two waves, whose help and harm are still there after a break; GM-191 a new game beside a saved one; GM-204 the barricade's places, a herd shut in a dead end, and a barricade that is used up; GM-194 the phone's back button, one step at a time; GM-195 from the pause to the start screen, with a question only if something would be lost; GM-187 a lost chapter starts again with its people; GM-190 the start screen is the diary's first page for a new player only, and its last page comes before the result; GM-188 the game waits while a tool is moved; GM-189 a second group stays announced at its way in until it has come; GM-178 a won run ends with its people as a new best score, whatever the first version had; GM-179 a lost run; GM-169 the phone turned on its side and back; GM-175 the creatures come in, a frightened herd runs, and they are drawn where the simulation has them, also on the phone's side.
+- **Browser** (`tests/deathworld.feature`): GM-168 (`@smoke`) the map, the panel and the key reach the screen, also after a restart; GM-176 (`@smoke`) a light placed by tapping draws the herd and lets it go; GM-177 the siren's blasts and the two moves; GM-180 moving a tool by dragging it; GM-181 the speed button, only while it is held; GM-182 the pictures in How to play; GM-183 the town, the land, the tools and the frame change their look after a wave, and a new run starts with the first; GM-184 a test run that starts at a later wave, without the saved chapters; GM-185 the diary's pages and the hints behind them, tools one after another, a stop after a chapter and going on later; GM-186 choosing a finished chapter on the start screen, which says what that replaces; GM-193 a forest that the town burns is black on the map; GM-192 an offer between two waves, whose help and harm are still there after a break; GM-191 a new game beside a saved one; GM-204 the barricade's places, a herd shut in a dead end, and a barricade that is used up; GM-206 a Grazer in the trap, a Hunter that sniffs at it, and the second siren; GM-194 the phone's back button, one step at a time; GM-195 from the pause to the start screen, with a question only if something would be lost; GM-187 a lost chapter starts again with its people; GM-190 the start screen is the diary's first page for a new player only, and its last page comes before the result; GM-188 the game waits while a tool is moved; GM-189 a second group stays announced at its way in until it has come; GM-178 a won run ends with its people as a new best score, whatever the first version had; GM-179 a lost run; GM-169 the phone turned on its side and back; GM-175 the creatures come in, a frightened herd runs, and they are drawn where the simulation has them, also on the phone's side.
 - What the looks and colours are has no tests, only that they change. The author judges them.
 
 ## 14. Playtest log
@@ -302,6 +303,7 @@ There are no sounds of its own yet, the siren included (step 8).
 | Messages at the start (2026-12-31) | Of the plan for step 5: "plan 5 is ok, go ahead" | Section 26, part 1: an offer between waves, harm, four offers | #331 |
 | Offers, part 1 (2026-12-31) | "what does the turrets do now?" Of the plan for part 2: "all yes, go ahead" | Section 27: four more offers, the turret at the gate that is attacked first | #332 |
 | Messages at the start, again (2027-01-01) | "I return to the game next day and want to start a new game, i see only the Start option in the beginning"; "the resume old game option is hidden one step further than expected"; "the lack of option to get back to the start screen"; "The pause -> back sequence throws me away from the game". Of the sketch: "the diary text on the first screen is also confusing […] Otherwise the navigation looks ok this way" | Section 28: every choice on the start screen, and one step back at a time | #331 |
+| The barricade and the plan for chapter 3 (2027-01-01) | No notes on how the barricade plays yet. Of chapter 3: "go ahead"; "the newcommer name is Sam Strong" | Section 30: waves 7 to 9, the trap, the second siren | #342 |
 
 ## 15. Book and text
 
@@ -358,7 +360,7 @@ From a Q&A with the author. The author: "the town looks like some medieval fortr
 - The river is crossed by bridges, the author's word; until now they were fords with stepping stones. The code still says ford.
 - **Left out on purpose:** burnt forests and turrets, because a forest hides herds and blocks light, and a turret that never shoots would mislead; they come when they do something. The bright ending waits for the last chapter, so the land stays dark after wave 6. (Turrets came with section 26, burnt forests with section 27.)
 
-**For testing: Start at wave** (the author, 2026-12-30: "add some option to skip waves ahead for testing purposes") is a playtest setting (`../README.md` 4.8): with **Playtest tools in games** on, on the About page, Settings offers waves 1 to 6 for the next run, with all people and whole gates. Such a run saves no best score. A game with more waves needs more choices in `game.json`.
+**For testing: Start at wave** (the author, 2026-12-30: "add some option to skip waves ahead for testing purposes") is a playtest setting (`../README.md` 4.8): with **Playtest tools in games** on, on the About page, Settings offers every wave for the next run, with all people and whole gates. Such a run saves no best score. A game with more waves needs more choices in `game.json`.
 
 The colours, what stands where, and the length of the fade are first guesses.
 
@@ -392,7 +394,7 @@ From a Q&A with the author, for the first of the five chapters' steps that is bu
 
 ## 20. Chapters and saving: decisions of 2026-12-30
 
-From the wayfinder map [Wildward in five chapters](https://github.com/factor5/nova-archive/issues/313) and a plan the author approved with "yes all, go ahead". This is the third of its build steps. The story will have five chapters of three waves; for now it ends after the second.
+From the wayfinder map [Wildward in five chapters](https://github.com/factor5/nova-archive/issues/313) and a plan the author approved with "yes all, go ahead". This is the third of its build steps. The story will have five chapters of three waves; for now it ends after the third (section 30).
 
 - **Today's six waves become two chapters:** Arrival (waves 1 to 3) and Steel (waves 4 to 6).
 - **Tools come one at a time:** one light in wave 1, the siren in wave 2, the second light in wave 3 (since section 21 both lights are there from the start). A small card with a picture shows each new thing before its wave, and it stays in How to play (since section 24 it is a hint behind a button on the diary's page).
@@ -400,7 +402,7 @@ From the wayfinder map [Wildward in five chapters](https://github.com/factor5/no
 - **When the game is opened again** the player goes on where they stopped, or goes back to a finished chapter. The game says first what that would replace (since section 28 on the start screen).
 - **Losing everybody:** the chapter starts again with what the player had then.
 - **People:** 20 at the start, and 5 more arrive with each chapter. If fewer than 10 would be there, enough arrive to make 10.
-- **The look:** all six looks stay in these six waves for now, and are spread when chapters 3 and 4 come.
+- **The look:** all six looks stay in these six waves for now, and are spread when chapters 3 and 4 come (done for chapter 3, section 30).
 - **Waves 1 to 3** may be changed only to make them easier, if test runs show that they are too hard with fewer tools (section 21 made one exception).
 - **The best score** starts fresh (`edition` 3). It counts the people left at the end of the last chapter, until gentleness joins it.
 
@@ -487,7 +489,7 @@ Nobody reads minds in it, and no name or person comes from the novel. The valley
 - **Got it** on a hint goes on to the wave, not back to the page.
 - When the town is lost, the game over screen says "The next page is empty." before the wave it was lost in.
 - Waves 5 and 6 have no hint, because nothing new comes in them. A run with **Start at wave** shows the pages too.
-- The darkness in the texts follows the looks of these six waves. When the looks are spread over more chapters, the texts of waves 4 to 6 have to be read again.
+- The darkness in the texts follows the looks of these six waves. When the looks are spread over more chapters, the texts of waves 4 to 6 have to be read again (done for chapter 3, section 30).
 
 ## 25. Messages at the start of a game: 2026-12-31
 
@@ -588,7 +590,7 @@ Step 6 of the plan, part 1 of 2. The author, of the plan, its four questions and
 - **What is shut in a dead end** waits at the barricade or stays at its light, and its patience runs on. A Hunter can be shut in too. The line under the map says once who is inside, when it has closed.
 - **A Hunter that cannot reach the herd it follows** gives it up, and if it sees no other, it goes for the town. A herd between the barricade and a Hunter stays where it is; from the siren alone it runs, past it if that is the only way.
 - **Sound goes through it:** the siren works on both sides, and a herd still fears a Hunter it sees behind it.
-- **Once it has opened it is gone** and its button says in which wave it comes back. In this version, which ends with wave 6, it only says "Used", because the wave would be 7 or 8. One that was not used stays where it stands. Moving it during a wave costs a move, as for every tool, and a closed one cannot be moved.
+- **Once it has opened it is gone** and its button says in which wave it comes back. It says only "Used" when that wave is not in the game yet. One that was not used stays where it stands. Moving it during a wave costs a move, as for every tool, and a closed one cannot be moved.
 - A chapter that starts, also again, gives it back.
 - **A light may stand in a dead end from wave 1,** not only once there is a barricade.
 - **A tap means the nearest place,** because a dead end, its mouth and the next junction lie close together.
@@ -603,3 +605,15 @@ Step 6 of the plan, part 2 of 2. The plan itself was approved together with the 
 - **The trap comes in wave 7.** It holds the first animal that steps in until the wave ends, and then lets it go. Of a herd it takes one Grazer, whose cries draw Hunters. Used, it comes back two waves later (section 5).
 - **The second siren comes in wave 8,** as a tool of its own with its own three blasts.
 - **The newcomer is called Sam Strong.** They arrive in the diary before wave 7. What the animals feel, and how Sam looks, come in step 9.
+
+**As built** (the agent's choices, for the author to confirm or change):
+
+- **The trap stands on a junction** and closes by itself on the first animal that steps in, whatever that animal was doing. Until then it can be moved like every tool; a full one cannot. One that caught nothing stays where it is for the next wave.
+- **A caught Hunter does no harm in that wave** and does not keep the wave from ending. A herd walks on without the Grazer it lost. The report says so.
+- **The cries** carry a little farther than a siren, and rock stops them. A Hunter that sees no herd and follows no trail comes, also from a gate that it attacks. It sniffs beside the trap for about 8 seconds, gets nothing to eat, goes on, and no longer listens. So a trap with a Grazer in it costs each Hunter nearby some time and sometimes brings it to a better place; a badly placed one brings it to the town's side.
+- **The second siren** is called Siren 2. An offer's extra blast is for the first one only.
+- **Two words on the buttons changed:** "Not placed" is now "To place", because six buttons stand in a row on a phone. With six the letters are a little smaller.
+- **No new offers** come before waves 7 to 9; what was picked before keeps working, and harm still brings more Hunters, up to three in a wave.
+- **The looks are spread** over nine waves: the darkest one is now wave 9, and waves 5 and 6 are a little lighter than before. The diary's pages for waves 4 to 6 were read again beside the new pictures and still fit.
+- **Wave 9 has no hint,** because nothing new comes in it.
+- **Balance, from test runs** with harmless picks and 17 pairs of places for the two lights, which are never touched: the town loses about 11, 16 and 15 people in waves 7, 8 and 9. With one siren that chases every attack about 3, 11 and 6; with two sirens 3, 4 and 4; with the trap and the barricade as well 2, 4 and 4. A well placed trap alone saves up to 7. With only harmful picks the turret and the electric gate still do much of the work: wave 9 costs such a town almost nobody, whatever else it does (the open question of section 27).

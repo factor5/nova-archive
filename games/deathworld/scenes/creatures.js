@@ -26,6 +26,8 @@ const BODY = {
     for (const k of [-1, 1]) oval(c, 8.2, 1.5 * k, 0.9, 0.7, 'rgb(255,226,120)');
   }},
 };
+/* One animal as it stands in the trap (built.js). */
+export const animal = (c, species) => BODY[species].paint(c, C);
 /* Where the animals of a herd stand, from its middle; the first is the last to be caught. */
 const HERD = [[0, 0], [8, 3], [-7, 4.5], [1, -7.5], [-8, -4], [1, 8.5]];
 
@@ -141,7 +143,7 @@ export function drawCreatures(scene, world, size, land, name) {
         const short = Math.atan2(Math.sin(wish - (s.turn ?? wish)), Math.cos(wish - (s.turn ?? wish)));
         s.turn = s.turn === null ? wish : s.turn + short * Math.min(1, (t - s.t) * 9);
         s.t = t;
-        const cos = Math.cos(s.turn), sin = Math.sin(s.turn), busy = c.state === 'eating' || c.state === 'attacking';
+        const cos = Math.cos(s.turn), sin = Math.sin(s.turn), busy = ['eating', 'attacking', 'sniffing'].includes(c.state);
         if (s.meal) s.meal.setPosition(at.x + 13 * cos, at.y + 13 * sin).setRotation(s.turn + Math.PI / 2);   // the one it caught, in front of it
         s.bodies.forEach((b, i) => {
           const [x, y] = c.species === 'hunter' ? [0, 0] : HERD[i % HERD.length], beat = t * (moving ? 11 : busy ? 6 : 2) + i * 2.1;

@@ -46,8 +46,11 @@ export const LOOKS = [
   {land: [0.5, 0.7], age: 0, mood: [0, 0], middle: 'ship', modules: 4, blocks: 0, wall: 0.35, thick: 4, towers: 0},
   {land: [0.8, 1.3], age: 1, mood: [0, 1], middle: 'ship', modules: 0, blocks: 5, wall: 0.75, thick: 6, towers: 0},
   {land: [1.1, 1.9], age: 1, mood: [1, 1], middle: 'block', modules: 0, blocks: 6, wall: 1, thick: 8, towers: 0},
-  {land: [1.4, 2.5], age: 2, mood: [1, 2], middle: 'block', modules: 0, blocks: 8, wall: 1, thick: 10, towers: 3},
-  {land: [1.7, 3], age: 2, mood: [1, 2], middle: 'pad', modules: 0, blocks: 8, wall: 1, thick: 12, towers: 6},
+  {land: [1.3, 2.3], age: 2, mood: [1, 2], middle: 'block', modules: 0, blocks: 8, wall: 1, thick: 10, towers: 3},
+  {land: [1.5, 2.5], age: 2, mood: [1, 2], middle: 'pad', modules: 0, blocks: 8, wall: 1, thick: 11, towers: 4},
+  {land: [1.7, 2.7], age: 2, mood: [1, 2], middle: 'pad', modules: 0, blocks: 9, wall: 1, thick: 12, towers: 5},
+  {land: [1.9, 2.85], age: 2, mood: [1, 2], middle: 'pad', modules: 0, blocks: 9, wall: 1, thick: 13, towers: 6},
+  {land: [2.1, 3], age: 2, mood: [1, 2], middle: 'pad', modules: 0, blocks: 9, wall: 1, thick: 14, towers: 6},
 ];
 /* The look of wave `row`, from 0, when `share` of all harm so far is done, 0 to 1; gentle: less than half of it. */
 export function lookAt(row, share) {
@@ -90,6 +93,7 @@ export const CREATURES = {
   light: {reach: 120},
   siren: {reach: 130, blasts: 3, panics: 4, backsOff: 5},
   barricade: {closes: 1, lasts: 20, back: 2, near: 16},   // how long it takes to close and stays closed; back: in how many waves it comes back; near: how close creatures come to it
+  trap: {back: 2, cries: 150, near: 24, sniffs: 8},   // cries: how far a Grazer in it is heard; near, sniffs: how close a Hunter comes, and how long it stays
   turret: {aims: 5},   // how long it aims before each shot
   electric: {charges: 15},   // how long the electric gate takes to charge after a shock
 };
@@ -97,7 +101,8 @@ export const CREATURES = {
 const second = (...creatures) => creatures.map(c => ({...c, group: 1}));
 const herd = (count, from, at) => ({species: 'grazers', count, from, at}), hunter = (from, at) => ({species: 'hunter', from, at});
 /* The tools in the order in which they come, and the first wave, from 0, that has each (README section 20). */
-export const TOOLS = [{id: 'light1', kind: 'light', from: 0}, {id: 'light2', kind: 'light', from: 0}, {id: 'siren', kind: 'siren', from: 1}, {id: 'barricade', kind: 'barricade', from: 4}];
+export const TOOLS = [{id: 'light1', kind: 'light', from: 0}, {id: 'light2', kind: 'light', from: 0}, {id: 'siren', kind: 'siren', from: 1}, {id: 'barricade', kind: 'barricade', from: 4}, {id: 'trap', kind: 'trap', from: 6},
+  {id: 'siren2', kind: 'siren', from: 7}];
 /* The chapters and their waves (README sections 8 and 20): who comes in, from where, and how many seconds after the wave starts. */
 export const CHAPTERS = [
   {name: 'Arrival', waves: [
@@ -113,16 +118,26 @@ export const CHAPTERS = [
     [herd(6, 'north', 0.5), herd(5, 'west', 3), hunter('east', 4), hunter('west', 8), hunter('north', 11), hunter('east', 15),
       ...second(herd(5, 'east', 30), hunter('north', 33), hunter('east', 38))],
   ]},
+  {name: 'Fire', waves: [
+    [herd(5, 'west', 0.5), herd(4, 'north', 4), hunter('west', 5), hunter('north', 7), hunter('east', 9), hunter('north', 15),
+      ...second(herd(5, 'east', 30), hunter('north', 32), hunter('east', 34), hunter('west', 39))],
+    [herd(6, 'east', 0.5), hunter('west', 3), hunter('north', 5), hunter('east', 9), hunter('west', 15),
+      ...second(herd(5, 'north', 30), hunter('east', 33), hunter('west', 35), hunter('north', 43))],
+    [herd(6, 'north', 0.5), herd(5, 'east', 3), hunter('west', 4), hunter('north', 7), hunter('east', 9), hunter('west', 13),
+      ...second(herd(5, 'west', 30), herd(4, 'north', 32), hunter('east', 34), hunter('west', 37), hunter('north', 40), hunter('east', 46))],
+  ]},
 ];
 
 /* The offers between waves and the harm they do (README section 26, sim/offers.js). The extra Hunters and the one that a hunting party
    takes were picked by test runs: one more or fewer can make a wave harder or easier, depending on where it comes from.
    So were the two gates, the forest that burns and the new meadow. */
 export const OFFERS = {
-  before: [null, ['party', 'move'], ['turret', 'blast'], ['burn', 'plant'], ['electric', 'mend'], ['party', 'move']],
+  before: [null, ['party', 'move'], ['turret', 'blast'], ['burn', 'plant'], ['electric', 'mend'], ['party', 'move'], null, null, null],
   harmful: ['party', 'turret', 'burn', 'electric'], kill: 0.25, turret: 'westGate', electric: 'northGate',
   burn: 0, plant: {x: 205, y: 195, rx: 28, ry: 18},
   away: [null, 2, null, 6, null, 7],
   extra: [[], [], [hunter('east', 14)], [hunter('west', 18), hunter('east', 10)],
-    [hunter('east', 10), ...second(hunter('north', 46))], second(hunter('west', 46), hunter('north', 46))],
+    [hunter('east', 10), ...second(hunter('north', 46))], second(hunter('west', 46), hunter('north', 46)),
+    [hunter('east', 15), ...second(hunter('west', 42), hunter('north', 46))], [hunter('north', 12), ...second(hunter('west', 39), hunter('east', 46))],
+    [hunter('north', 15), ...second(hunter('west', 42), hunter('east', 42))]],
 };

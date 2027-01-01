@@ -3,7 +3,7 @@
 // {t, ran, shown, look, land, offer, built, forests, phase, wave, people, tools, shut, gates, creatures}: shown is the map's place on the page, {x, y, width, height, turned};
 // look counts the looks of the town and the land from 0 (LOOKS in tuning.js), and land is how dark the land is;
 // offer: the two ids to choose from, or null; built: {turret, electric}, the gate that has each, or null; forests: how many still stand;
-// shut: whether the barricade is closed now; phase is prepare, wave, report, chapter or over; tools lists {id, at, on, blasts}; creatures lists {id, species, count, mood, state, goal,
+// shut: whether the barricade is closed now; held: the species in the trap, or null; phase is prepare, wave, report, chapter or over; tools lists {id, at, on, blasts}; creatures lists {id, species, count, mood, state, goal,
 // x, y}, x and y in the map's units (sim/map.js). The panel, the key and the places to tap are HTML (scenes/panel.js). The test
 // options `waves` and `people` give a short run with every tool and no cards, `chapters` a short story, without offers unless
 // `offers` has them.
@@ -357,4 +357,24 @@ Given(/^the herd waits behind the barricade until it opens, and then leaves$/, a
   expect((await state(env)).shut).toBe(true);
   expect(await waitGame(env, () => !window.__gameState().shut), 'the barricade opens').toBe(true);
   expect(await waitGame(env, () => !['waiting', 'eating'].includes(window.__gameState().creatures[0]?.state)), 'it leaves').toBe(true);
+});
+
+// ---------------------------------------------------------------- the trap
+Given(/^I am playing a "([^"]+)" wave of one herd from the north, a Hunter long after it, and one more wave$/, async ({ env }, game) => {
+  const herd = { species: 'grazers', count: 5, from: 'north', at: 0.5 };
+  await startPlaying(env, game, 4, SEED, { people: 20, waves: [[herd, { species: 'hunter', from: 'north', at: 48 }], [herd]] });
+});
+Given(/^the herd has (\d+) Grazers left$/, async ({ env }, n) => { expect((await state(env)).creatures.find(c => c.species === 'grazers').count).toBe(Number(n)); });
+Given(/^the Hunter sniffs at the trap$/, async ({ env, $testInfo }) => {
+  $testInfo.slow();
+  expect(await waitGame(env, () => window.__gameState().creatures.some(c => c.state === 'sniffing'), null, 30000), 'it sniffs').toBe(true);
+  expect((await state(env)).held).toBe('grazers');
+});
+Given(/^the Hunter runs$/, async ({ env }) => {
+  expect(await waitGame(env, () => window.__gameState().creatures.some(c => c.species === 'hunter' && c.state === 'fleeing')), 'it runs').toBe(true);
+});
+Given(/^the report says that the herd lost one Grazer to the trap$/, async ({ env, $testInfo }) => {
+  $testInfo.slow();
+  expect(await waitGame(env, () => window.__gameState().phase === 'report', null, 30000), JSON.stringify(await state(env))).toBe(true);
+  await expect(layer(env, '.dzreport')).toContainText('Lost 1 to the trap and left');
 });

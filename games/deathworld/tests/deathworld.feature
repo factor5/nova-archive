@@ -3,8 +3,8 @@ Feature: Wildward (Deathworld)
   I want to play Wildward
   So that I can try to protect a town by steering wild creatures instead of shooting them
 
-  The game is built in steps (games/deathworld/README.md sections 10 and 20); so far two lights, from the second wave a siren and from the fifth a barricade
-  steer Grazers and Hunters through two chapters of three waves. The rules of the map, the creatures, the tools and the waves are tested in Node (tests/sim/); these
+  The game is built in steps (games/deathworld/README.md sections 10 and 20); so far two lights, from the second wave a siren, from the fifth a
+  barricade, from the seventh a trap and from the eighth a second siren steer Grazers and Hunters through three chapters of three waves. The rules of the map, the creatures, the tools and the waves are tested in Node (tests/sim/); these
   scenarios check that they reach the screen and that taps reach them.
 
   Background:
@@ -415,3 +415,22 @@ Feature: Wildward (Deathworld)
     When I tap the tool "Light 1"
     Then the herd waits behind the barricade until it opens, and then leaves
     And the tool "Barricade" says "Used"
+
+  @GM-206 @mobile
+  Scenario: The trap takes one Grazer of a herd, its cries hold up a Hunter, and the second siren has blasts of its own
+    Given I am playing a "Wildward" wave of one herd from the north, a Hunter long after it, and one more wave
+    When I place "Trap" on the junction "a"
+    Then the tool "Trap" says "Ready"
+    When I place "Siren 2" on the junction "b"
+    And I tap "Start wave 1" under the map
+    Then the line under the map says "A Grazer is in the trap. Its cries draw the Hunters nearby."
+    And the tool "Trap" says "Full"
+    And the herd has 4 Grazers left
+    And the Hunter sniffs at the trap
+    When I tap the tool "Siren 2"
+    Then the Hunter runs
+    And the tool "Siren 2" says "2 blasts"
+    And the tool "Siren" says "To place"
+    And the report says that the herd lost one Grazer to the trap
+    When I tap "Prepare the next wave" under the map
+    Then the tool "Trap" says "Used"

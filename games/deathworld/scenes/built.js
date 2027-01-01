@@ -1,6 +1,7 @@
 /* Wildward: what people have built (README sections 7 and 17): the town, the bridges, the tools and the turrets, painted in code. All of it
    grows with the town: `age` is 0 for what came with the ship, 1 for steel, 2 for the stronghold. Plain canvas work in the map's units. */
 import {C, PATH_WIDE, TOOL} from '../tuning.js';
+import {animal} from './creatures.js';
 
 const TAU = Math.PI * 2, INK = 'rgb(22,32,42)', SHADE = 'rgba(8,10,14,.5)', STEEL = ['#626d75', '#7f8b94', '#b4bfc6'], HULL = '#e6ebee', TRIM = '#ee8a3a';
 const css = ([r, g, b], a = 1) => `rgba(${r},${g},${b},${a})`;
@@ -138,9 +139,25 @@ function barricade(c, shut, age) {
   c.fillStyle = shut ? '#ffa24a' : STEEL[0]; c.fillRect(-wide, -0.8, 2 * wide, 2.6);
   for (const x of [-wide, wide]) { poly(c, six(x, 0, r + 1), INK); poly(c, six(x, 0, r - 0.4), STEEL[1]); glow(c, x, 0, 6, shut ? C.siren : C.shock, 0.7); oval(c, x, 0, 2.1, css(shut ? C.siren : C.shock)); }
 }
-/* what: 'light', 'dark' (a light that is off), 'siren', 'barricade' or 'barred' (one that is shut). */
+/* The trap: a ring on the ground with its bars folded out, or closed over the animal that it holds. */
+function trap(c, held, age) {
+  const ribs = [-1, -0.45, 0.45, 1], wide = 13 + age * 0.5, colour = held ? C.siren : C.shock;
+  oval(c, 1, 8, wide + 1.5, SHADE, 6.4);
+  for (const [w, f] of [[3.8, INK], [2, STEEL[2]]]) { c.strokeStyle = f; c.lineWidth = w; c.beginPath(); c.ellipse(0, 6, wide, 5.4, 0, 0, TAU); c.stroke(); }
+  if (held) { c.save(); c.translate(0, 3); if (held === 'hunter') c.scale(0.85, 0.85); else c.scale(1.35, 1.35); animal(c, held); c.restore(); }
+  c.lineCap = 'round';
+  for (const [w, f] of [[3.2, INK], [1.5, STEEL[2]]]) for (const k of ribs) {
+    c.strokeStyle = f; c.lineWidth = w; c.beginPath(); c.moveTo(k * wide, 6 + (1 - Math.abs(k)) * 4.6);
+    if (held) c.quadraticCurveTo(k * wide, -11, 0, -13.5); else c.lineTo(k * (wide + 5), 1 - (1 - Math.abs(k)) * 2);
+    c.stroke();
+  }
+  const [x, y] = held ? [0, -14] : [0, 11];
+  glow(c, x, y, 7, colour, 0.7); oval(c, x, y, 2.8, INK); oval(c, x, y, 1.9, css(colour));
+}
+/* what: 'light', 'dark' (a light that is off), 'siren', 'barricade', 'barred' (one that is shut), 'trap', 'trap-grazers' or 'trap-hunter' (with what it holds). */
 export function toolPicture(c, what, age) {
   if (what === 'barricade' || what === 'barred') return barricade(c, what === 'barred', age);
+  if (what.startsWith('trap')) return trap(c, what.split('-')[1], age);
   const lit = what === 'light';
   if (lit) { glow(c, 0, 5, TOOL * 1.5, C.lamp, 0.55); glow(c, 0, -8, TOOL * 1.05, C.lamp, 0.8); }
   stand(c, age);
@@ -155,4 +172,4 @@ export function toolPicture(c, what, age) {
   else { lamp(c, 0, -10.4, 5.6, lit); for (const x of [-7, 7]) lamp(c, x, -7, 2.6, lit); }
 }
 /* Which of those pictures shows a tool (sim/run.js) as it is now. */
-export const pictured = t => t.kind === 'light' ? (t.on ? 'light' : 'dark') : t.kind === 'barricade' ? (t.used ? 'barred' : 'barricade') : t.kind;
+export const pictured = t => t.kind === 'light' ? (t.on ? 'light' : 'dark') : t.kind === 'barricade' ? (t.used ? 'barred' : 'barricade') : t.held ? `trap-${t.held}` : t.kind;

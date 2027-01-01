@@ -10,8 +10,9 @@ import {KEY_SPAN, landAt} from '../tuning.js';
 
 const ICON = 30, SMALL = 22, HELD = 54;   // CSS pixels: a picture in the key and on a tool's button; one in a label; the tool in the player's hand
 const SLIP = 10, NEAR = 48;   // CSS pixels: a tap that moves farther is a drag; a held tool goes to a junction this near
-const NAME = {light1: 'Light 1', light2: 'Light 2', siren: 'Siren', barricade: 'Barricade'};
-const spans = t => t.kind === 'barricade' ? 44 : 32;   // how many of the map's units its picture shows
+const NAME = {light1: 'Light 1', light2: 'Light 2', siren: 'Siren', barricade: 'Barricade', trap: 'Trap', siren2: 'Siren 2'};
+const TRAP = 'The trap closes by itself on the first animal that steps in.';
+const spans = t => ({barricade: 44, trap: 40}[t.kind] ?? 32);   // how many of the map's units its picture shows
 const density = () => Math.min(2, window.devicePixelRatio || 1);
 /* Paints a small picture: `span` of the map's units across `size` CSS pixels. */
 function picture(cv, size, span, paint) {
@@ -60,8 +61,9 @@ export function makePanel(layer, run, story, {look, done, told, town, harms, pla
     if (run.phase === 'prepare') { if (chosen === id && t.kind === 'light') run.toggle(id); chosen = id; }
     else if (moving) chosen = chosen === id ? null : id;
     else if (t.kind === 'light') run.toggle(id);
-    else if (t.kind === 'siren') run.blast();
-    else run.close();
+    else if (t.kind === 'siren') run.blast(id);
+    else if (t.kind === 'barricade') run.close();
+    else if (run.ready(t)) said = TRAP;
   }
   function tapSpot(node) {
     const there = run.tools.find(t => t.at === node);
@@ -155,11 +157,12 @@ export function makePanel(layer, run, story, {look, done, told, town, harms, pla
   });
 
   const state = t => {
-    if (t.used && run.world.shut) return run.world.closed() ? 'Closed' : 'Closing';
+    if (t.kind === 'barricade' && t.used && run.world.shut) return run.world.closed() ? 'Closed' : 'Closing';
+    if (t.held) return 'Full';
     if (!run.ready(t)) return t.back < waves.length ? `Wave ${t.back + 1}` : 'Used';
-    if (!t.at) return 'Not placed';
+    if (!t.at) return 'To place';
     if (t.kind === 'light') return t.on ? 'On' : 'Off';
-    return t.kind === 'siren' ? `${t.blasts} ${t.blasts === 1 ? 'blast' : 'blasts'}` : 'Open';
+    return t.kind === 'siren' ? `${t.blasts} ${t.blasts === 1 ? 'blast' : 'blasts'}` : t.kind === 'trap' ? 'Ready' : 'Open';
   };
   function info() {
     const waits = held() ? 'The game waits. ' : '';
@@ -169,6 +172,7 @@ export function makePanel(layer, run, story, {look, done, told, town, harms, pla
       const t = chosen && tool(chosen), after = run.after() ? `Then ${hint(run.after())}.` : 'This is the last wave.';
       if (!t || !run.ready(t)) return after;
       if (t.kind === 'barricade') return t.at ? `Tap it during the wave to close it. ${after}` : 'The barricade goes on a bridge, or at the mouth of a dead end. Tap a ring.';
+      if (t.kind === 'trap') return `${TRAP}${t.at ? '' : ' Tap a ring.'}`;
       return !t.at ? `${after} Tap a ring to place ${NAME[t.id]}.` : t.kind === 'light' ? `${after} Tap ${NAME[t.id]} again to switch it ${t.on ? 'off' : 'on'}.` : after;
     }
     if (moving) return waits + (chosen ? 'Now tap the ring to move it to.' : 'Tap the tool that you want to move.');
@@ -185,7 +189,7 @@ export function makePanel(layer, run, story, {look, done, told, town, harms, pla
     if (soon !== run.soon) { soon = run.soon; if (soon) said = SOON; }
     if (group !== run.group) { group = run.group; if (group) said = MORE; }
     const card = cards.now(), covered = key || !!card;
-    const now = JSON.stringify([card, run.expected().map(g => g.length), run.group, run.soon, run.phase, run.wave, run.people, run.moves, chosen, moving, key, fast, said, drag?.held, drag?.node, placed, run.tools.map(t => [t.at, t.on, t.blasts, t.used]), !!run.world.shut, run.world.closed()]);
+    const now = JSON.stringify([card, run.expected().map(g => g.length), run.group, run.soon, run.phase, run.wave, run.people, run.moves, chosen, moving, key, fast, said, drag?.held, drag?.node, placed, run.tools.map(t => [t.at, t.on, t.blasts, t.used, t.held]), !!run.world.shut, run.world.closed()]);
     if (now === last) return;
     last = now;
     root.dataset.phase = run.phase;
@@ -194,13 +198,15 @@ export function makePanel(layer, run, story, {look, done, told, town, harms, pla
     const words = info();
     if ($('.dzinfo').innerHTML !== words) $('.dzinfo').innerHTML = words;
     $('.dzfast').setAttribute('aria-pressed', fast);
-    $('.dztools').style.setProperty('--n', run.tools.filter(t => t.given).length);
+    const n = run.tools.filter(t => t.given).length;
+    $('.dztools').style.setProperty('--n', n);
+    $('.dztools').toggleAttribute('data-six', n > 5);
     for (const t of run.tools) {
       $(`[data-tool=${t.id}]`).hidden = !t.given;
       const b = $(`[data-tool=${t.id}]`), what = pictured(t), {age} = look();
       b.querySelector('span').textContent = state(t);
       b.toggleAttribute('data-chosen', chosen === t.id);
-      b.toggleAttribute('data-busy', t.used && !!run.world.shut);
+      b.toggleAttribute('data-busy', (t.kind === 'barricade' && t.used && !!run.world.shut) || !!t.held);
       b.disabled = covered || run.phase === 'report' || !run.ready(t) || (run.phase === 'wave' && !moving && (!t.at || t.blasts === 0));
       if (pictures[t.id] !== what + age) { pictures[t.id] = what + age; picture(b.querySelector('canvas'), ICON, spans(t), c => toolPicture(c, what, age)); }
     }

@@ -32,4 +32,6 @@ test('the news and the report do not name a gate', () => {
   assert.equal(news({what: 'broke', gate: 'westGate'}, r), 'A Hunter broke a gate!');
   assert.deepEqual(deeds(r), {species: 'hunter', who: 'Hunter', heads: null, did: 'Attacked a gate, broke a gate and got in, 5 people lost'});
   assert.deepEqual(deeds({...r, species: 'grazers', count: 4, hurt: {}, broke: [], took: 0, end: 'out'}), {species: 'grazers', who: 'Herd of 4', heads: 4, did: 'Left unharmed'});
+  assert.equal(deeds({...r, species: 'grazers', count: 4, hurt: {}, broke: [], took: 0, trapped: 1, end: 'out'}).did, 'Lost 1 to the trap and left');
+  assert.equal(deeds({...r, hurt: {}, broke: [], took: 0, trapped: 1, end: 'trapped'}).did, 'Was held in the trap');
 });

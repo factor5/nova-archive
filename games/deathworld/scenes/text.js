@@ -25,7 +25,7 @@ export const KEY = [
 
 /* ---------------------------------------------------------------- waves */
 /* What is new in each of the first waves (README sections 20 and 24): the hint behind the button on its diary page (diary.js), each
-   line with its picture (howto.js). The title is also the button. */
+   line with its picture (howto.js); null for a wave with nothing new. The title is also the button. */
 export const HINTS = [
   {title: 'How do the lights work?', lines: [
     ['grazers', 'Grazers want meadows, and they come to your light.'],
@@ -41,6 +41,13 @@ export const HINTS = [
     ['barricade', 'Put it on a bridge or at the mouth of a dead end, and tap it during the wave. It closes for a while, then it opens again. You get it back two waves later.'],
     ['hunter', 'Herds and Hunters that come to it look for another way.'],
     ['deadEnd', 'A light may stand in a dead end. Once the herd is inside, close the barricade behind it.']]},
+  null,
+  {title: 'How does the trap work?', lines: [
+    ['trap', 'Put it on a junction. It closes by itself on the first animal that steps in, and holds it until the wave is over. Then it is gone for two waves.'],
+    ['cry', 'Of a herd it takes one Grazer. Its cries draw the Hunters nearby: they sniff at the trap for a while, and then go on.']]},
+  {title: 'What can I do with two sirens?', lines: [
+    ['sirens', 'Each has its own three blasts. Put one near each gate, and you need no move to save it.'],
+    ['siren', 'Or send a Hunter back and forth: each siren drives it away from where it stands.']]},
 ];
 /* Where each way in's label stands on the map, upright and on its side: the point of the map at the corner of the label that is
    nearest to the way in, and how much of its width and height the label lies to the left of and above that point. */
@@ -80,6 +87,7 @@ export function news({what, took, inside}, record) {
   if (what === 'opened') return 'The barricade has opened again.';
   const who = record.species === 'hunter' ? 'A Hunter' : 'A panicked herd';
   if (what === 'catch') return 'A Hunter caught a Grazer.';
+  if (what === 'trapped') return record.species === 'hunter' ? 'A Hunter is in the trap. It goes free when the wave is over.' : 'A Grazer is in the trap. Its cries draw the Hunters nearby.';
   if (what === 'shot') return record.species === 'hunter' ? 'The turret shot a Hunter.' : 'The turret shot a Grazer.';
   if (what === 'shock') return `The electric gate threw back ${record.species === 'hunter' ? 'a Hunter' : 'a herd'}.`;
   if (what === 'broke') return `${who} broke a gate!`;
@@ -92,6 +100,7 @@ export function deeds(r) {
   if (hunter && r.caught) did.push('caught a Grazer');
   if (!hunter && r.caught) did.push(r.end === 'caught' ? 'all caught' : `lost ${r.caught} to Hunters`);
   if (!hunter && r.shot) did.push(r.end === 'shot' && !r.caught ? 'all shot' : `lost ${r.shot} to the turret`);
+  if (r.trapped) did.push(r.count === 1 || hunter ? 'was held in the trap' : 'lost 1 to the trap');
   if (gates.length) did.push(`${hunter ? 'attacked' : 'pushed against'} ${some(gates.length)}`);
   if (r.shocked) did.push('got a shock');
   if (r.broke.length) did.push(`broke ${some(r.broke.length)}`);

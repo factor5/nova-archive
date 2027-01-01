@@ -21,6 +21,12 @@ const PAINT = {
     c.save(); c.translate(5, 7); c.scale(0.7, 0.7); portrait(c, 'grazers'); c.restore();
     c.save(); c.translate(-2, -7); c.scale(0.75, 0.75); PAINT.barricade(c); c.restore();
   },
+  trap: c => toolPicture(c, 'trap-hunter', look.age),
+  cry(c) {   // the trap with a Grazer in it, and its cries
+    c.lineWidth = 1.8; c.strokeStyle = css(C.sign); for (const r of [13, 16]) { c.beginPath(); c.arc(0, -2, r, -2.4, -0.7); c.stroke(); }
+    c.save(); c.translate(0, 3); c.scale(0.75, 0.75); toolPicture(c, 'trap-grazers', look.age); c.restore();
+  },
+  sirens(c) { for (const [x, y] of [[-8, -4], [8, 5]]) { c.save(); c.translate(x, y); c.scale(0.68, 0.68); PAINT.siren(c); c.restore(); } },
   move(c) {   // a light on its way to another junction
     c.save(); c.translate(-7, 7); c.scale(0.7, 0.7); toolPicture(c, 'light', look.age); c.restore();
     c.strokeStyle = '#fff'; c.lineWidth = 2; c.setLineDash([3, 3]); c.beginPath(); c.arc(10, -10, 5, 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
@@ -74,7 +80,7 @@ const PAINT = {
   speed(c) { c.fillStyle = css(C.lamp); c.strokeStyle = css(C.outline); c.lineWidth = 3; c.lineJoin = 'round'; for (const x of [-10, 1]) { c.beginPath(); c.moveTo(x, -8); c.lineTo(x + 10, 0); c.lineTo(x, 8); c.closePath(); c.stroke(); c.fill(); } },
 };
 /* The picture of each line of `helpMore`. */
-export const PICTURES = ['grazers', 'hunter', 'light', 'siren', 'barricade', 'deadEnd', 'move', 'ring', 'marks', 'gate', 'speed', 'feed', 'follow', 'leaf', 'turret', 'electric'];
+export const PICTURES = ['grazers', 'hunter', 'light', 'siren', 'barricade', 'deadEnd', 'trap', 'cry', 'sirens', 'move', 'ring', 'marks', 'gate', 'speed', 'feed', 'follow', 'leaf', 'turret', 'electric'];
 
 /* A canvas with one of them, in the look `now`; the story's cards (cards.js) show them too. */
 export function pictureOf(name, now) {
