@@ -618,3 +618,19 @@ Step 6 of the plan, part 2 of 2. The plan itself was approved together with the 
 - **Wave 9 has no hint,** because nothing new comes in it.
 - **Balance, from test runs** with harmless picks and 17 pairs of places for the two lights, which are never touched: the town loses about 11, 16 and 15 people in waves 7, 8 and 9. With one siren that chases every attack about 3, 11 and 6; with two sirens 3, 4 and 4; with the trap and the barricade as well 2, 4 and 4. The best place for the trap alone saves 3 to 7 people on average, and a bad one nobody. With only harmful picks and untouched lights the town loses about 7, 14 and 2: in wave 9 the turret and the electric gate still do most of the work (the open question of section 27).
 - **Best scores** of the game with six waves stay on the device and count beside the new ones.
+
+## 31. The Guardian: decisions of 2027-01-01
+
+Step 7 of the plan. The author read [the plan with three looks](https://claude.ai/artifact/P14gZyyFYfqL7FTUAgr9At), chose look A and answered "all yes, go ahead".
+
+- **One Guardian from wave 6 on,** just above the middle bridge. Its place is always marked and is part of the map's own data. A new chapter starts with a healthy one.
+- **A Hunter that enters** is beaten and runs off the map. Nobody dies, so it does no harm to the valley.
+- **The fight hurts the Guardian.** A hurt one limps and its place is marked with a broken line; the next Hunter drives it aside and walks on. It needs one quiet wave to recover.
+- **A herd that enters** runs away from it, as from a Hunter, and loses nobody.
+- **A light in its place** gives a warning first: it growls, with a mark by its head. If the light still shines after a few seconds, it is enraged. The siren enrages it at once.
+- **Enraged,** it leaves its place for about 20 seconds and attacks the nearest animal or gate. Then it goes home.
+- **The barricade** doesn't stop it. **The trap** can catch it.
+- **Wave 6 can be won without it.**
+- **The look:** a horned bull with plates.
+- **The diary** gets a new first paragraph before wave 6, with the hint "What lives by the middle bridge?".
+- **New maps** become step 12 of the plan: first two or three prebuilt ones, later a generator. One game keeps one map, and a new game brings a new one. The author asked that this is not forgotten.
