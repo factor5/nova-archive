@@ -278,7 +278,7 @@ In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, proj
 - GM-166: themes whose icons cannot be downloaded show their names and can be chosen.
 - GM-201: How to play, from the pause screen, has a name and a picture from the board in use for each thing.
 - GM-202: How to play without its pictures still has the names and words.
-- GM-206: in Foundry, on grid 2, a tap on a linked tile turns both of the pair, and How to play has a row and a picture for linked tiles.
+- GM-208: in Foundry, on grid 2, a tap on a linked tile turns both of the pair, and How to play has a row and a picture for linked tiles.
 - GM-207: a best score on Foundry leaves Network's as it was; the top bar and the game-over screen show the run's board's, and the book page the highest.
 - GM-41 (manual): the playtest checklist on the phone.
 
