@@ -407,8 +407,10 @@ Feature: Wildward (Deathworld)
     When I tap "Start wave 1" under the map
     Then the herd stands at the junction "hollow"
     When I tap the junction "mouth1"
-    Then the tool "Barricade" says "Closed"
-    And the line under the map says "The dead end is closed, with a herd inside."
+    Then the line under the map says "The dead end is closed, with a herd inside."
+    And the tool "Barricade" says "Closed"
+    When I tap the map at the junction "mouth1"
+    Then the tool "Light 1" says "On"
     When I tap the tool "Light 1"
     Then the herd waits behind the barricade until it opens, and then leaves
     And the tool "Barricade" says "Used"
