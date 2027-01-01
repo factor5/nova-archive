@@ -68,7 +68,7 @@ Creatures follow paths that meet at junctions **(decided)**. The first version u
 - A river crosses the whole map between the ways in and the town, with three bridges, so every route to the town uses one of them.
 - Two dead ends, both north of the river: a hollow in the northwest and a gorge in the east.
 - The soft soil runs from the east edge to the south edge, under the north gate and the town.
-- With any one path closed, every way in still has a route to the town. The one exception is a way in's own first path: closing it shuts that way in. Whether a barricade may stand there is for the author to decide at step 5.
+- With any one path closed, every way in still has a route to the town. The one exception is a way in's own first path: closing it shuts that way in. The barricade never stands there (section 29).
 
 ### Later: generated maps
 
@@ -110,10 +110,10 @@ A creature reacts only to what it can see, hear or smell, never to who caused it
 |---|---|---|
 | **Light** | Two, every wave | Placed at a junction; switched on and off at any time |
 | **Siren** | One, with three blasts a wave (more by an offer, section 26) | A blast is heard nearby, except behind rock |
-| **Barricade** | One at most | Closes a path for the rest of the wave, then is gone **(decided)** |
+| **Barricade** | One at most, from wave 5 | Closes a bridge or a dead end for a while, then is gone **(decided)**; the details are in section 29 |
 | **Trap** | One at most | Catches the first animal that steps in, then is gone after the wave **(decided)**. It holds the animal until the wave ends, then lets it go |
 
-- **Recharge (decided):** a used barricade or trap comes back after a few waves, each on its own clock. First guess: used in wave 2, back in wave 4.
+- **Recharge (decided):** a used barricade or trap comes back two waves later, each on its own clock.
 - **Every wave must be winnable with light and siren alone,** because you will not always have the other two.
 - **The player never kills directly,** as the trap only holds.
 - **The barricade takes a moment to close** and shows whether the whole group is inside.
@@ -566,3 +566,16 @@ From the author's note on the messages at the start (playtest log, #331), a sket
 - When all chapters have been played, there is no Continue, and after a won game the main button is **Start screen**.
 - A run with **Start at wave** has only **Start** and **Restart**, as if nothing were saved, and never asks.
 - The engine draws the menu and takes the steps back (`../engine/README.md`, The game's menu and One step back); `scenes/menu.js` says what is offered.
+
+## 29. The barricade: decisions of 2027-01-01
+
+Step 6 of the plan, part 1 of 2. The author, of the plan, its four questions and a sketch of the tools in one row: "yes all".
+
+- **From wave 5.** Before the wave you place it open. During the wave you tap it and it closes.
+- **Where:** only on the three bridges and at the mouths of the two dead ends. So it can never shut a way in, and there are five places to tap.
+- **How long:** about 20 seconds, then it opens again. This replaces "for the rest of the wave" (section 5): in rough test runs one bridge that was closed from the start could save everybody without any other tool.
+- **Herds and Hunters that meet it** look for another way.
+- **After you have used it,** it comes back two waves later.
+- **The dead ends:** a light may stand inside one. A herd walks in, you close the barricade behind it, and it is safe from the Hunters for that time.
+- **All tools in one row** of buttons, so that the map stays as wide as it is: the picture above the name, short words, and two lines for the text above them. The author asked whether a second row makes the map narrower; it would.
+- **Part 2**, a pull request of its own after the author has played this one: chapter 3, "Fire", waves 7 to 9, with the trap in wave 7 and a second siren with its own three blasts in wave 8. The trap holds the first animal that steps in until the wave ends, and the cries of a caught Grazer draw Hunters. The author reads the new diary pages before they are built.
