@@ -97,3 +97,23 @@ test('whatever the player does, every wave with Burrowers ends, and the same act
   };
   for (const at of [['h', 'k', 300], ['l', 'i', 500], ['k', 'l', 700], ['i', 'h', 400]]) assert.equal(play(...at), play(...at));
 });
+
+test('a gate that another breaks while it digs there is not its doing, and it digs on', () => {
+  const r = start([burrower()]);
+  r.start();
+  until(r, () => worm(r)?.state === 'gnawing');
+  r.world.gates.northGate.strength = 0;
+  until(r, ended);
+  assert.deepEqual([r.report.creatures[0].broke, told(r, 'broke')], [[], 0]);
+});
+
+test('the line of one that is driven back ends where it turns again', () => {
+  const r = start([burrower()]);
+  r.place('siren', 'k');
+  r.start();
+  until(r, () => worm(r) && dist(worm(r), nearby) < 60);
+  r.blast('siren');
+  const end = r.world.burrowers.way(worm(r)).at(-1);
+  until(r, () => worm(r).state === 'digging');
+  assert.ok(dist(worm(r), end) < 2, JSON.stringify([end, worm(r).x, worm(r).y]));
+});
