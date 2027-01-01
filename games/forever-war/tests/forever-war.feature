@@ -32,7 +32,7 @@ Feature: Long Tour (The Forever War)
     And I hold my ground until the run ends
     Then the game over screen shows the score and "Play again"
     And the game over heading reads "Killed in action" with a tip
-    When I tap the game button "Back"
+    When I go back out of the game
     Then the game panel shows the best score
 
   @GM-28 @mobile
@@ -136,7 +136,7 @@ Feature: Long Tour (The Forever War)
     And a stasis tour is clear, and fighting with the blade is fun rather than unfair
     And a run lasts 3 to 5 minutes
     And pause, going to the background and coming back work, also on the jump card and the upgrade choice
-    And "Back" is always reachable
+    And the arrow back is always reachable, and with the phone's back button it goes one step at a time
     And it works offline after the first play
     And the sounds are clear on the phone speaker, balanced, and the rifle is not tiring after a few runs
     And the vibrations are noticeable but not too much

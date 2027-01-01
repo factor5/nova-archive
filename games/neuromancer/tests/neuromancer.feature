@@ -20,7 +20,7 @@ Feature: Icebreaker (Neuromancer)
     When I wait for the clock to run out
     Then the game over screen shows the score and "Play again"
     And the run ends with the heading "Out of time: the poison" and a tip
-    When I tap the game button "Back"
+    When I go back out of the game
     Then the game panel shows the best score
 
   @GM-34 @mobile
@@ -120,7 +120,7 @@ Feature: Icebreaker (Neuromancer)
     And black ICE feels fair: the pulse gives enough warning
     And a run lasts 2 to 5 minutes
     And pause, going to the background and coming back work, also on the grid card
-    And "Back" is always reachable
+    And the arrow back is always reachable, and with the phone's back button it goes one step at a time
     And it works offline after the first play
     And the sounds are clear on the phone speaker and the tile click is not tiring
     And the heartbeat and its vibration are noticeable but not too much

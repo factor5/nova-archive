@@ -553,7 +553,7 @@ From the author's note on the messages at the start (playtest log, #331), a sket
 - **Leaving in the middle of a chapter** asks first: the chapter will start from its first wave again.
 - **Only the start screen closes the game,** with **Leave the game**.
 - **The arrow at the top left and the phone's back button** go one step back: from a wave to pause, from pause to the start screen, and from there out of the game.
-- **Only Wildward changes now.** The same navigation for all games is the next step, with a plan of its own.
+- **Only Wildward changes now.** The same navigation for all games is the next step, with a plan of its own. (Done the same day: `../README.md` 3.)
 
 **As built** (the agent's choices, for the author to confirm or change):
 

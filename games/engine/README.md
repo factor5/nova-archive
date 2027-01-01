@@ -21,7 +21,7 @@ h.stepBack();
 ```
 - `manifest`: the game's `game.json` (from the catalog).
 - `best(difficulty)`: the best score so far for that difficulty (`easy`, `normal` or `hard`; always `normal` for a game without difficulty). `saveBest(n, difficulty)`: store a new score, return `true` if it is a new best. `back()`: the player asked to leave.
-- `deeper(steps)`: optional, only for a game with a menu of its own (see The game's menu): called after a tap with the number of steps back there are to its start screen. The host makes the device's back button take them, with `h.stepBack()` for each.
+- `deeper(steps)`: optional (see One step back): called after a tap with the number of steps back there are to its start screen. The host makes the device's back button take them, with `h.stepBack()` for each.
 - `prefs`: the player's sound and vibration for all games, `{sound, vibrate}` (both `true` if missing). `savePrefs(prefs)`: called when the player changes one; the host stores it.
 - `settings`: this game's saved settings, `{difficulty, <option id>: value}` (may be empty). The engine keeps only values the game still offers and fills in defaults. `saveSettings(settings)`: called when the player changes one; the host stores it for this game.
 - `progress()`: what this game has saved with `saveProgress(progress)`, or `null`: a plain object that only the game reads. `saveProgress` returns `true` if it was stored.
@@ -67,7 +67,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, frame, re
 - `audio`: the sound and vibration service (below).
 - `settings`: the settings this run started with, `{difficulty, <option id>: value}` (`difficulty` is `normal` for a game without it). They do not change during a run: a change made while paused applies from the next run.
 - `progress`, `saveProgress(progress)`: for a story longer than one run (added for *Wildward*, 2026-12-30, `../deathworld/README.md` 20): what the game last saved, or `null`, and a call that saves a new plain object in its place and returns `true` if that worked. The game checks what it reads. A test run (see Settings) gets `null` and saves nothing. A new `edition` starts without progress.
-- `toStart()`: goes to the start screen, for a button in the game's own HTML; in a game with a menu it asks first if something would be lost.
+- `toStart()`: goes to the start screen, for a button in the game's own HTML; it asks first if something would be lost (see One step back).
 - `choice`: what the player picked on the game's own menu, or `null` (see The game's menu).
 - `menu`: optional, the game's own start menu (see The game's menu).
 - `phase(p)`: optional, called on every phase change (`start`, `play`, `paused`, `over`): start or fade the game's continuous sounds.
@@ -186,7 +186,7 @@ Added 2026-12-25 with Spice Run's parchment panels (the build's choice, for the 
 - If it throws, the panel stays as `frame.css` styles it, with a console warning.
 
 ## The game's menu
-Added 2027-01-01 for *Wildward* (`../deathworld/README.md` 28), whose player chooses between going on, a new game and a chapter. A game that returns `menu` from `start()` has the choices on its start screen, and can always be left one step at a time. The other games keep the start screen with one **Start**, and a **Back** that closes the game from everywhere; the same navigation for all of them is planned.
+Added 2027-01-01 for *Wildward* (`../deathworld/README.md` 28), whose player chooses between going on, a new game and a chapter. A game that returns `menu` from `start()` has the choices on its start screen. The other games keep the start screen with one **Start**.
 ```js
 menu: {
   start: () => ({title, text: [], note, items: [{label, note, choice}, {label, note, screen: {…}}]}),
@@ -195,7 +195,11 @@ menu: {
 ```
 - `start()`: the start screen. `title` (the game's if missing), `text` (paragraphs of the story, `.gintro`) and `note` (a plain line) are optional. Each item is a button, the first one the large one. One with a `choice` starts a run: the engine calls the game's `start()` again with that `choice`, which only the game reads. One with a `screen`, of the same form, opens it, with **Back**. Below the items the engine puts How to play, Settings and **Leave the game**.
 - `now()`: the run as it is. `where` is a line on the pause screen; `again` is the button there and on the game-over screen that plays it again, in place of Restart and Play again, or `null` once a finished run has nothing to play again (only on the game-over screen); `loses` says what would be lost by leaving now, or is empty. Then the engine asks before it goes to the start screen.
-- **One step back:** the arrow in the top bar and the device's back button go from a wave to the pause, from the pause (or the game-over screen) to the start screen, and from there out of the game. Settings, How to play and a screen of the menu close first. On the question, back goes on to the start screen, so pressing it again and again always leads out.
+
+## One step back
+Decided 2027-01-01, first for *Wildward*, then for every game (`../README.md` 3). Only the start screen closes the game, with **Leave the game**; the pause and game-over screens have **Start screen**.
+- The arrow in the top bar and the device's back button go from play to the pause, from the pause (or the game-over screen) to the start screen, and from there out of the game. Settings, How to play and a screen of the menu close first. On the question, back goes on to the start screen, so pressing it again and again always leads out.
+- **The question:** going from the pause to the start screen ends the run, so the engine asks first: "Your run will end, and its score will not count." (a test run: "Your run will end."). A game with a menu of its own gives its own words, or none when nothing would be lost (`loses`). Restart does not ask.
 - **The device's back button** works through the page's history: the host adds an entry for each step, always right after a tap, because Chrome's back button skips entries that a page adds without one.
 
 ## How to play
@@ -204,7 +208,7 @@ Decided 2026-12-25 in Spice Run's menus Q&A (`../dune/README.md` 10.12). A game 
 ## Settings
 Decided 2026-12-20 on the wayfinder map [Game settings panel](https://github.com/factor5/nova-archive/issues/162) ([ADR 0002](../../docs/adr/0002-settings-panel-game-rows-plug-in.md); design and build plan: `../README.md` section 4.8; diagrams: `../../docs/settings-panel-architecture.md`). Built by four pull requests (Settings data, panel layout, custom rows, Long Tour's Ship stepper); all four are built; Long Tour's Ship is the first real game's custom row.
 
-**Settings** on the start, pause and game-over screens opens a panel (`#gameRoot[data-panel=settings]`; the phase stays as it was). **Done** or Escape closes it, back to the screen that opened it, with focus on that screen's Settings button; nothing in the panel can block them. From the pause screen the run goes on unchanged and the pause screen says that the new settings start with the next run ("Restart to use them now"); from the start screen a change starts a fresh run, so the screen names the new difficulty; from the game-over screen Play again starts the run with it. Best scores are kept per difficulty; the start and game-over screens name the difficulty when it is not Normal.
+**Settings** on the start, pause and game-over screens opens a panel (`#gameRoot[data-panel=settings]`; the phase stays as it was). **Done** or Escape closes it, back to the screen that opened it, with focus on that screen's Settings button; nothing in the panel can block them. From the pause screen the run goes on unchanged and the pause screen says that the new settings start with the next run ("Tap “Restart” to use them now"); from the start screen a change starts a fresh run, so the screen names the new difficulty; from the game-over screen Play again starts the run with it. Best scores are kept per difficulty; the start and game-over screens name the difficulty when it is not Normal.
 
 **Panes.** The **shared settings** (Sound, Vibration if the device can vibrate, Difficulty if `difficulty`) fill the shared pane: first, the same in every game, never hidden, replaced or reordered by a game. The **game settings** (the game's `settings`, in their order) fill the game pane. The panes are stacked, shared first, a line between, and Done is at the bottom, upright and on its side alike. Every row has its label beside its choices, unless a custom row asks for it above; in the game pane each row takes the pane's whole width, one per line. The panel scrolls if it is too tall, as it may on a phone on its side; fitting an upright phone is the game's job (`../README.md` 4.8).
 
