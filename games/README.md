@@ -237,7 +237,7 @@ Each game is a folder `games/<slug>/`:
 - **Start time:** about 1 second from tapping Play. This is a soft target, not a hard requirement: report if it is far off, do not over-tune.
 - Touch only on the phone; keyboard also works on desktop.
 - Large touch targets for shell buttons.
-- **The text on buttons cannot be selected,** in no game and on no screen of it: a long press or a drag only presses the button (the author, 2027-01-01). One rule in `engine/shell.css` covers a game's own buttons too.
+- **The text on buttons cannot be selected** in any game, for example by a long press (the author, 2027-01-01). One rule in `engine/shell.css` covers a game's own buttons too.
 
 ## 9. Test plan and process
 
