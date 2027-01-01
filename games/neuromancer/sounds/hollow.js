@@ -1,5 +1,5 @@
 /* Icebreaker, the voice of Hollow: stone that grinds on stone, tearing roots and a drip in a very deep cave (README 9.2). What a voice is: index.js. */
-import {SR, TAU, bell, between, body, buf, creak, curve, deep, drive, dying, fall, flat, growl, hit, hold, hump, loop, noise, osc, put, swell} from './kit.js';
+import {PULL, SR, TAU, bell, between, body, buf, creak, curve, deep, drive, dying, fall, flat, growl, hit, hold, hump, loop, noise, osc, put, swell} from './kit.js';
 
 const stone = body([[1, 1, .075], [1.42, .8, .06], [2.13, .6, .04], [3.3, .3, .025]]);
 /* Stone on stone: it catches about rate times a second, never evenly. */
@@ -31,6 +31,10 @@ export const hollow = {
     strain() { const b = buf(.62); root(b, 0, .62, [24, 90], 1, swell(.5)); return b; },
     brk() { const b = buf(.8); root(b, 0, .42, [240, 60], 2.2, fall(2)); stone(b, 0, 240, .9, 2); deep(b, 0, [190, 52], .35, 1, 4); return b; },
     creep() { const b = buf(.36); root(b, 0, .32, [60, 130], 1, bell(.6)); return b; },
+    shard() { const b = buf(1.2); grind(b, 0, PULL, 1, swell(2), [300, 900], [20, 70]); deep(b, PULL, [180, 44], .5, 1.1, 4); stone(b, PULL, 185, .8, 2); return b; },
+    gain() { const b = buf(.7); stone(b, 0, 430, .7); stone(b, .1, 215, 1, 2); deep(b, .1, [150, 52], .3, .9); return b; },
+    frost() { const b = buf(1.1); root(b, 0, 1.05, [9, 26], 1, bell(.8)); return b; },
+    shake() { const b = buf(.3); stone(b, 0, 540, .8, .8); grind(b, 0, .16, 1.6, fall(3), 1800, 150); return b; },
     arm(d) { const b = buf(d); grind(b, 0, d, 1.1, swell(1.3), [280, 700], [12, 40]); growl(b, 0, d, {f: [36, 70], am: [9, 20], form: [260, 620], k: 3, air: .2, shake: .08, g: .5}); return b; },
     deny() { const b = buf(.14); stone(b, 0, 160, 1, 1.2); deep(b, 0, [150, 85], .12, .5); return b; },
     beat(l) { const b = buf(.6); beat(b, l); return b; },

@@ -98,13 +98,22 @@ for (const still of [false, true]) test(`a tile joins the line as it lands, and 
   t.act(turns.at(-1));
   assert.equal(t.s.mode, 'live');
   assert.ok(t.m.joined <= before, 'still in the air');
-  assert.equal(t.m.toCore, null);
+  assert.deepEqual([t.m.toCore, t.m.toLit(turns.at(-1).cell)], [null, null]);
   t.settle();
   assert.equal(t.m.landings, landings + 1);
   assert.equal(t.m.joined, t.s.live.length);
   assert.ok(t.m.takeFewest() < t.m.joined, 'it was seen in the air');
   for (let left = t.m.toCore; !t.m.arrived; left = t.m.toCore) { t.frames(1); assert.ok(t.m.toCore < left, `${t.m.toCore} after ${left}`); }
-  assert.equal(t.m.toCore, 0);
+  assert.deepEqual([t.m.toCore, t.m.toLit(turns.at(-1).cell)], [0, 0]);
+});
+
+test('the light takes the tiles of a line one after another, and never one that is off it', () => {
+  const t = table(S.newRun(SEEDS[0])), {path} = t.s.grid;
+  for (const turn of solution(t.s)) t.act(turn);
+  while (t.m.toCore === null) t.frames(1);
+  const times = path.map(cell => t.m.toLit(cell));
+  assert.ok(times.every((x, i) => !i || x >= times[i - 1]) && times.at(-1) <= t.m.toCore, String(times));
+  assert.equal(t.m.toLit(t.s.grid.cells.findIndex((c, i) => !t.s.live.includes(i))), null);
 });
 
 test('frost is drawn as far as the rules have it, from the locked tile, and goes when it is shaken off', () => {

@@ -95,6 +95,10 @@ Given(/^the grid card tells of the icebreaker I won$/, async ({ env }) => {
   await expect(env.page.locator('.ibc-gained')).toHaveText('+1 icebreaker');
 });
 
+Given(/^the new icebreaker sounds after the crack$/, async ({ env }) => {
+  expect(await waitGame(env, () => { const { log } = window.__gameAudio(); return log.includes('gain') && log.indexOf('crack') < log.indexOf('gain'); }), 'the sound of a new icebreaker').toBe(true);
+});
+
 Given(/^the core is cracked, the score is 1 and the clock has more time$/, async ({ env }) => {
   expect(await waitGame(env, () => window.__gameState().cores === 1), 'the core cracked').toBe(true);
   await expect(env.page.locator('#gScore')).toHaveText('1');

@@ -253,13 +253,14 @@ The author asked for Easy, Normal and Hard "like for the Spice Run", so it is th
 | — | "ok, i wiil, but i don't like how the shards look like. They just dont fit on these themes" (2026-12-31); of three looks on the real boards "i like option A", a part of the board, and "go ahead" to the ten sketches (2027-01-01) | Every board has a shard of its own in place of the one crystal (12.5); the rules are the same. The author looks at them on the phone next | Icebreaker shards PR |
 | — | "cool. merged" (the shards), "yes, while test, go ahead with the next step" (2027-01-01) | Frost in place of creeping ICE (12.6), faster after grid 13, and the best scores start again. The author asked for two more things, each to be planned and then built on its own: an info screen that says what is what, and sounds for the new things, such as taking a shard | Icebreaker frost PR |
 | — | "info screen A looks good to me too. You missed to explain how ice reakers are obtained in addition to getting a shard" (2027-01-01) | How to play as a list of what is what with pictures from the board in use, and every way to win an icebreaker in it (12.7) | Icebreaker How to play PR |
+| — | "for the sounds i select B, the other sounds are ok" (2027-01-01, on samples for Network, Foundry and Biomech) | Sounds for taking a shard, a new icebreaker, frost starting and frost shaken off, in all ten voices (12.8) | Icebreaker shard and frost sounds PR |
 
 ## 8. Game-specific tests
 In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, project `game-neuromancer`). The shared shell is covered by `tests/features/13-games.feature`, which drives this game as its beta example. No tests for tuning values.
 - GM-33: solving a grid (seed 7, scripted taps at the cells' centres) cracks the core, raises the score, adds time and starts grid 2; then the clock runs out, "Out of time: the poison" with its tip, and the best score is kept.
 - GM-34: tapping a tile turns it a quarter turn clockwise.
 - GM-35: on grid 3, a locked tile does not turn on a tap; press and hold unlocks it and spends one icebreaker.
-- GM-200: a line through the shard of grid 3 wins an icebreaker as the core cracks, and the grid card says so.
+- GM-200: a line through the shard of grid 3 wins an icebreaker as the core cracks, and the grid card says so; the shard, the crack and the icebreaker sound.
 - GM-38: with seed 10, on grid 5 once black ICE is armed, turning a live path tile into it ends the run with "Burned by black ICE" and its tip. The game-over screen and the crash wait until the black ICE has struck. The taps are planned in the page with the game's own `sim/grid.js`. This one and GM-161 allow motion, as the light and the strike take their time only then.
 - GM-39: turning the phone mid-run keeps the game going with the whole grid on the screen.
 - GM-40: a run in Network plays its key sounds and vibrates (only that each moment fires). The held and broken lock and the refusal are checked in GM-35 and the black ICE crash in GM-38; the sounds of frost have no browser test (it needs grid 8).
@@ -285,6 +286,7 @@ In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, proj
 - `input`: which finger holds a tile, and that lifting it releases while the phone taking it away cancels (10.4).
 - `motion`: after any quick taps every tile is drawn the way the rules have it; a new grid starts still; with reduced motion tiles stand right at once; the core waits for the light, and black ICE strikes once the tiles have landed and the light has reached it. What the sounds follow: a tile joins the line as it lands, and the light's way to the core counts down to nothing.
 - `sounds`: every theme has a voice, with a sound for every moment, in every step, that can be heard and played, and its vibrations. Nothing on loudness, pitch or length.
+- `moments`: which sound comes when, for the moments that wait for another one: frost, a new icebreaker after the crack, the shard as the light takes it.
 - `studio`: preparing the next grid's pictures never drops those of the grid in play; the parts are made once.
 - `themes`: the Board setting in `game.json` offers exactly the themes that exist, and each has its turn, its pictures, its icon file and its pictures for How to play.
 - `invariants`: a scripted player over 20 seeds, on every difficulty; after every action the state is valid. Every event the simulation names happens.
@@ -330,7 +332,9 @@ The first samples put about 14 small sounds and a long echo into one turn. The s
 | Grid cracked | The release of that build-up |
 | New grid arrives (new) | Its own sound |
 | Locked ICE held (new), then broken | It strains while held, then breaks |
-| Frost starts on a tile, then locks it | In the theme's material: the lock's sound, quieter and higher as it starts |
+| Frost starts on a tile, is shaken off, or locks it | In the theme's material: a quiet warning as it starts, a short dry sound as it falls off, and the lock's own sound (12.8) |
+| The light takes a shard | It is pulled in, and ends in a heavy catch (12.8) |
+| A new icebreaker, from a shard or from time | Two strikes of the theme's material, the second heavier, once the crack has sounded (12.8) |
 | Black ICE arms (new) | A rising growl, so the danger is heard |
 | Refused tap or hold | A short dead knock |
 | Last 10 s of the clock | A double heartbeat, faster and heavier towards zero |
@@ -852,7 +856,7 @@ Each step is its own pull request, played by the author on the phone before the 
 - **A shard while you hold three icebreakers** gives nothing, and time over the limit is lost then too.
 - **With less than 15 s left and no icebreaker,** a lock in the way can no longer be broken, so only another route helps.
 - **The grid card before grid 3 says** "New: a shard. Run your line through it to win an icebreaker."
-- **Winning a shard has no sound of its own:** it comes with the crack. The shard rises and fades.
+- **Winning a shard** had no sound of its own until 12.8. The shard rises and fades.
 - **Easy never has more than one lock in the way; Hard has one already on its 4×4 grid and up to three on 6×6.**
 
 ### 12.5 The shards (looks approved by the author from sketches, 2027-01-01)
@@ -889,7 +893,7 @@ Frost takes the place of creeping ICE, which locked only tiles nobody needed.
 - **The shard and its branch are not safe from it,** and it can lock a tile beside the shard that leads to black ICE.
 - **It can grow on a live tile beside black ICE,** where the turn that shakes it off may burn you. In a count of 378 solved 6×6 grids one turn was deadly on about 3% of the live tiles.
 - **Easy and Hard have their own limit** for how fast it gets.
-- **Its sound** is the lock's own, quieter and higher as it starts; only the lock itself vibrates. Shaking it off has no sound of its own yet, only the tile's turn.
+- **Its sounds** are its own since 12.8; only the lock itself vibrates.
 - **The short closing of a lock** (idea 91) is gone, since frost now shows it slowly; the Foundry keeps the snap of its brackets.
 - **With reduced motion** it still grows, as it is part of the rules, but its light is steady and there are no sparks.
 
@@ -904,3 +908,20 @@ The author asked for "some help/info screen, explaining what is what", and chose
 - **The start screen is shorter:** it keeps the line, the core and the poison, and no longer names the ICE, icebreakers or shards, which the grid cards name as they come.
 - **The pictures** are made from the game's own drawing by `node games/neuromancer/tests/theme-viewer/help.mjs [theme ...]`, from the repo's folder: one strip for each theme, about 35 KB. Run it for a new theme or when a theme's look changes, and look at the result.
 - **Only the chosen board's strip is fetched,** in the background as a run is made, and the service worker keeps it. Without it the names and words stay.
+
+### 12.8 Sounds for shards, icebreakers and frost (2027-01-01)
+The author asked for "some sound change or addition to reflect the new additions, like taking a shard for example", heard samples on Network, Foundry and Biomech, and chose: "for the sounds i select B, the other sounds are ok". B is the shard that is pulled in; A rang once.
+
+| Sound (`SOUND` in `tuning.js`) | When |
+|---|---|
+| `shard` | the light of a finished line takes the shard: half a second of pull, then a heavy catch |
+| `gain` | a new icebreaker, from a shard or from time over the clock's limit, once the crack has sounded |
+| `frost` | frost starts on a tile: quiet, a warning |
+| `shake` | frost is shaken off: short and dry |
+
+**The build's own choices, for the author to confirm on the phone**
+- **The other seven voices** have the same four sounds in their own material, made like the three the author heard.
+- **The catch comes as the light reaches the shard,** but not before the pull is over, and always before the crack. A shard that was lit before the line was finished is caught in the same way.
+- **A shard sounds also while you hold three icebreakers,** when it gives none; the sound of a new icebreaker is then left out.
+- **When the best score is passed at the same crack,** its sound goes first and the icebreaker's after it.
+- **No new vibrations:** the crack's own comes at the same time as the win.

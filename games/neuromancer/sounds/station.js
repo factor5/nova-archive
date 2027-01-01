@@ -1,5 +1,5 @@
 /* Icebreaker, the voice of Station: hull groans, airlock thuds and jets of air shut off at once, with almost no echo, as outside there is nothing (README 9.2). What a voice is: index.js. */
-import {TAU, bell, body, buf, deep, drive, dying, fall, filt, flat, growl, hold, hump, loop, noise, osc, put, swell} from './kit.js';
+import {PULL, TAU, bell, body, buf, deep, drive, dying, fall, filt, flat, growl, hold, hump, loop, noise, osc, put, swell} from './kit.js';
 
 const hatch = body([[1, 1, .09], [1.34, .7, .07], [2.2, .4, .04]]);
 const jet = (b, t, d, g, e, f = 4200) => noise(b, t, d, {type: 'hp', f, q: .6, g, e});
@@ -21,6 +21,10 @@ export const station = {
     strain() { const b = buf(.62); hull(b, 0, .62, [88, 150], 1, swell(.6)); return b; },
     brk() { const b = buf(.7); hatch(b, 0, 300, 1, 1.8); deep(b, 0, [200, 56], .3, .9, 4); jet(b, 0, .42, 1, gate, 2600); return b; },
     creep() { const b = buf(.45); hull(b, 0, .42, [131, 104], 1, fall(3)); return b; },
+    shard() { const b = buf(1.1); hull(b, 0, PULL, [66, 165], 1, swell(2)); deep(b, PULL, [190, 46], .45, 1.1, 4); hatch(b, PULL, 210, .8, 2); return b; },
+    gain() { const b = buf(.7); jet(b, 0, .07, .4, gate); hatch(b, .09, 250, 1, 1.5); deep(b, .09, [160, 56], .28, .8); return b; },
+    frost() { const b = buf(1.1); hull(b, 0, 1.05, [98, 131], 1, bell(1.2)); return b; },
+    shake() { const b = buf(.26); jet(b, 0, .14, .8, fall(3), 3200); hatch(b, 0, 420, .5, .6); return b; },
     arm(d) { const b = buf(d); growl(b, 0, d, {f: [44, 88], am: [4, 12], form: [240, 520], k: 2.5, air: 0, shake: .01}); jet(b, 0, d, .3, swell(1.4), 3000); return b; },
     deny() { const b = buf(.14); hatch(b, 0, 165, 1, 1.2); deep(b, 0, [160, 90], .12, .6); return b; },
     beat(l) { const b = buf(.55); beat(b, l); return b; },

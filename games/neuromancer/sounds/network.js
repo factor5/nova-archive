@@ -1,5 +1,5 @@
 /* Icebreaker, the voice of Network: relays and deep data pulses in a huge cold server hall (README 9.2). What a voice is: index.js. */
-import {bell, body, buf, deep, dying, fall, filt, flat, growl, hold, hump, loop, osc, swell} from './kit.js';
+import {PULL, bell, body, buf, deep, dying, fall, filt, flat, growl, hold, hump, loop, osc, swell} from './kit.js';
 
 const click = body([[1, 1, .03], [1.73, .4, .02]]), pulse = (b, t, d, f, i, g, a = .04) => osc(b, t, d, {f, g, e: hump(a, 5), fm: {r: 1, i: [i, .3]}});
 const beat = (b, l) => { deep(b, 0, [150, 50], .28, 1, 3 + 2 * l); deep(b, .19 - .05 * l, [140, 46], .28, .7, 3 + 2 * l); };
@@ -19,6 +19,10 @@ export const network = {
     strain() { const b = buf(.62); tone(b, .62, [82, 140], [400, 1300], swell(.7)); return b; },
     brk() { const b = buf(.9); deep(b, 0, [220, 52], .4, 1, 4); osc(b, 0, .5, {f: [760, 190], e: fall(6), fm: {r: 1.41, i: [3, .3]}, g: .5}); return b; },
     creep() { const b = buf(.5); osc(b, 0, .45, {f: [150, 128], e: fall(5), fm: {r: 1.41, i: [3, .4]}}); return b; },
+    shard() { const b = buf(1.1); osc(b, 0, PULL, {f: [90, 240], saw: true, e: swell(2)}); filt(b, 'lp', [500, 3600], .9); deep(b, PULL, [210, 50], .5, 1.1, 4); click(b, PULL, 430, .4); return b; },
+    gain() { const b = buf(.9); click(b, 0, 620, .8); osc(b, .07, .8, {f: 146, e: hump(.03, 5), fm: {r: 1, i: [3, .3]}}); deep(b, .07, [170, 60], .25, .5); return b; },
+    frost() { const b = buf(1.1); osc(b, 0, 1.1, {f: [128, 152], e: bell(1.2), fm: {r: 1.41, i: [.4, 3]}}); return b; },
+    shake() { const b = buf(.35); osc(b, 0, .3, {f: [420, 160], e: fall(7), fm: {r: 1.41, i: [3, .2]}}); return b; },
     arm(d) { const b = buf(d); growl(b, 0, d, {f: [48, 92], am: [7, 17], form: [260, 950], k: 2.5, air: 0, shake: .01}); return b; },
     deny() { const b = buf(.14); deep(b, 0, [190, 100], .12); return b; },
     beat(l) { const b = buf(.55); beat(b, l); return b; },

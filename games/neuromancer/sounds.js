@@ -8,7 +8,7 @@
    One idea per moment: what happens at once makes one sound, and a small vibration never breaks off a big one. */
 import {SOUND} from './tuning.js';
 import {VOICES} from './sounds/index.js';
-import {loudAt, stepsOf} from './sounds/kit.js';
+import {PULL, loudAt, stepsOf} from './sounds/kit.js';
 import {createPlayer} from './sounds/player.js';
 
 const SMALL = {lock: 1, join: 2};   // the small vibrations, and which goes first; every other one goes before them
@@ -20,7 +20,7 @@ export function sounds(audio, {theme, still, arming}) {
   const vary = () => 1 + (Math.random() * 2 - 1) * SOUND.vary;
   const lasting = {};                      // the sounds that last, while they do: strain, run, arm, bed
   let landings = 0, joined = null;         // as of the last frame; joined null: a new grid, whose first tiles joined on their own
-  let run = null;                          // the light's run: its step, its speed and its whole length (s)
+  let run = null;                          // the light's run: its step, its speed, its whole length (s), and whether it has the shard's sound
   let growling = false;                    // whether black ICE was arming
   let nextBeat = null;                     // the clock's seconds left at the next heartbeat
   let later = [];                          // what waits for a big moment to pass: {at, inPlay, fn}
@@ -35,7 +35,8 @@ export function sounds(audio, {theme, still, arming}) {
     audio.vibrate(as, list);
   }
   const both = name => { play(name); buzz(name); };
-  const wait = (seconds, inPlay, fn) => later.push({at: now() + seconds, inPlay, fn});
+  const wait = (seconds, inPlay, fn, what) => later.push({at: now() + seconds, inPlay, fn, what});
+  const bestDue = () => later.some(l => l.what === 'best');   // passing the best score sounds first, then a new icebreaker
 
   /* A sound that lasts as long as `on`. begin() starts it from where the game is by now, so it also comes back right after a pause, a wait
      for pictures or a time without sound. */
@@ -48,9 +49,10 @@ export function sounds(audio, {theme, still, arming}) {
     turned() { if (!still) play('release', {rate: vary()}); },   // with reduced motion a turn has only its thunk
     refused() { play('deny'); },
     broke() { both('brk'); },
-    frosting() { play('creep', {gain: SOUND.frostStart, rate: 1.25}); },   // a warning, and the full sound as it locks
+    frosting() { play('frost'); },   // a quiet warning
+    shaken() { play('shake'); },
     crept() { both('creep'); },
-    cracked() { both('crack'); },
+    cracked({gained}) { both('crack'); if (gained) wait(SOUND.gainAfter + (bestDue() ? SOUND.bestAfter : 0), true, () => play('gain')); },
     gridStarted() { joined = null; play('grid'); },
     ended(e) {
       ended = e.by; later = [];
@@ -61,7 +63,7 @@ export function sounds(audio, {theme, still, arming}) {
   return {
     events(list) { for (const e of list) FOR[e.type]?.(e); },
 
-    frame({playing, moving, landings: landed, joined: line, fewest, whole, held, toArmed, toCrack, low}) {
+    frame({playing, moving, landings: landed, joined: line, fewest, whole, held, toArmed, toCrack, toShard, low}) {
       if (!audio.sound) { player.hush(); for (const name in lasting) lasting[name] = null; }
 
       if (landed !== landings) { play('lock', {rate: vary()}); buzz('lock'); }
@@ -76,7 +78,12 @@ export function sounds(audio, {theme, still, arming}) {
       if (toCrack === null) run = null;
       else if (!run) {   // it builds up from here to just before the crack
         const d = Math.max(.1, toCrack - SOUND.breath), off = SOUND.runs.map(r => Math.abs(Math.log(r / d))), n = off.indexOf(Math.min(...off));
-        run = {n, rate: SOUND.runs[n] / d, whole: toCrack};
+        run = {n, rate: SOUND.runs[n] / d, whole: toCrack, shard: false};
+      }
+      if (run && !run.shard && toShard !== null) {   // caught as the light takes it, or as soon as it has been pulled in, and before the crack
+        const caught = Math.max(0, Math.min(Math.max(toShard, PULL), toCrack - SOUND.shardBefore));
+        run.shard = true;
+        wait(Math.max(0, caught - PULL), true, () => play('shard', {from: Math.max(0, PULL - caught)}));
       }
       sustain('run', moving && !!run, () => play('run', {n: run.n, rate: run.rate, from: (run.whole - toCrack) * run.rate}));
       if (toArmed !== null && !growling) { const p = voice.buzz.arm, k = arming * 1000 / p.reduce((a, b) => a + b, 0); buzz('arm', p.map(ms => ms * k)); }
@@ -102,7 +109,7 @@ export function sounds(audio, {theme, still, arming}) {
       start() { both('start'); },
       pause() { play('pause')?.stop(.05, SOUND.pauseCut); },
       resume() { play('resume'); },
-      best() { wait(SOUND.bestAfter, true, () => both('best')); },   // it comes with the crack, which has to sound first
+      best() { wait(SOUND.bestAfter, true, () => both('best'), 'best'); },   // it comes with the crack, which has to sound first
       newBest() { wait(SOUND.newBestAfter[ended], false, () => { play('newbest'); buzz('best', voice.buzz.best, 'newbest'); }); },
     },
     destroy() { later = []; player.destroy(); },
