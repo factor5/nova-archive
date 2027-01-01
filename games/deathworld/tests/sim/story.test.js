@@ -25,13 +25,11 @@ test('new people come with each chapter, and always enough for the least it star
   assert.deepEqual(story(null).won(0, 1).starts, [12, 8]);
 });
 
-test('finishing a chapter again replaces all that came after it, and the game says so before', () => {
+test('finishing a chapter again replaces all that came after it', () => {
   const s = story({starts: [12, 13, 14, 15]});
   assert.equal(s.finished(), true);
-  assert.deepEqual([0, 1, 2].map(s.replaces), [true, true, true]);
   assert.deepEqual(s.won(0, 12).starts, [12, 15]);
   assert.equal(s.finished(), false);
-  assert.deepEqual([0, 1].map(s.replaces), [true, false]);
 });
 
 test('saved data that makes no sense starts a new story', () => {

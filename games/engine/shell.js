@@ -50,8 +50,8 @@ function cleanSettings(defs,saved){
 }
 
 /* g: the game's manifest (game.json).
-   opts: {best(difficulty) -> n, saveBest(n, difficulty) -> isNewBest, back(), prefs: {sound, vibrate}, savePrefs(prefs), progress() -> object|null, saveProgress(progress) -> stored,
-          settings, saveSettings(settings), playtest}. Returns {close()}.
+   opts: {best(difficulty) -> n, saveBest(n, difficulty) -> isNewBest, back(), deeper(steps), prefs: {sound, vibrate}, savePrefs(prefs), progress() -> object|null, saveProgress(progress) -> stored,
+          settings, saveSettings(settings), playtest}. Returns {close(), stepBack()}.
    playtest: the host's playtest tools are on, so settings marked "playtest" are offered. A run that starts with any of them away
    from its default is a test run: it saves no best score and says so on the start and game-over screens.
    prefs are the player's sound and vibration for all games (default: both on); settings are this game's difficulty and options.
@@ -118,14 +118,15 @@ export async function open(g,opts){
   }});
   function clearFrame(){for(const m of marks)root.removeAttribute('data-'+m);marks.clear();strip.replaceChildren()}
 
-  function newGame(){
+  /* choice: what the player picked on the game's own menu (README.md, The game's menu), or null for a run that nobody picked. */
+  function newGame(choice=null){
     if(game)game.destroy();
     clearFrame();runN++;
     score=0;$('#gScore').textContent='0';
     runCfg=Object.assign({},cfg);bestNow=bestFor(runCfg.difficulty);$('#gBest').textContent=bestNow;
     seedN=seed();bestAtStart=bestNow;bestCued=false;
     game=mod.default(view.ctx,{...view.extra,seed:seedN,canvas,layer,frame:frameFor(runN),reducedMotion,audio,settings:Object.assign({},runCfg),best:bestAtStart,
-      progress:!testRun()&&opts.progress?opts.progress():null,saveProgress:p=>!testRun()&&!!opts.saveProgress&&opts.saveProgress(p),leave:()=>opts.back(),
+      progress:!testRun()&&opts.progress?opts.progress():null,saveProgress:p=>!testRun()&&!!opts.saveProgress&&opts.saveProgress(p),toStart,choice,
       onScore:n=>{score=n;$('#gScore').textContent=n;if(!bestCued&&!testRun()&&bestAtStart>0&&n>bestAtStart){bestCued=true;ui.best()}},
       onGameOver:(n,reason,more)=>{score=n;over(reason,more||{})},test:TEST&&TEST.game||{}});
   }
@@ -154,25 +155,74 @@ export async function open(g,opts){
     catch(e){console.warn(`The game's panel look failed on "${kind}":`,e)}
   }
   const backBtn='<button type="button" class="gbtn ghost" data-g="back">Back</button>';
+  const startBtn='<button type="button" class="gbtn ghost" data-g="start">Start screen</button>';
   const setBtn='<button type="button" class="gbtn ghost" data-g="settings">Settings</button>';
   /* How to play (README.md): only for a game with later notes ("helpMore"), so the others keep their start and pause screens. */
   const lines=l=>(l||[]).map(t=>`<p>${esc(t)}</p>`).join('');
   const howBtn=(meta.helpMore||[]).length?'<button type="button" class="gbtn ghost" data-g="howto">How to play</button>':'';
   function showStart(first=true){
+    trail=[];
+    if(game.menu){showMenu(first);return}
     panel.innerHTML=`<h2>${esc(g.title)}</h2>${meta.intro?`<p class="gintro">${esc(meta.intro)}</p>`:''}${lines(meta.help)}
       ${hardness()?`<p class="gdiff">Difficulty: ${levelName(runCfg.difficulty)}</p>`:''}${testRun()?`<p class="gdiff gtest">${TESTNOTE}</p>`:''}
       <div class="gacts"><button type="button" class="gbtn big" data-g="go">Start</button>${howBtn}${setBtn}${backBtn}</div>`;
     setPhase('start');dress('start',first);
   }
-  function play(){undress();setPhase('play')}
+  /* The game's menu (README.md, The game's menu): the start screen offers what the game's menu.start() lists, and an item may open a
+     screen of its own. trail: the screens opened from the start screen, the last one on top; shown: the one on the panel. */
+  let trail=[],shown=null;
+  const item=({label,note},i)=>`<button type="button" class="gbtn ${i?'ghost':'big'}" data-g="item" data-i="${i}">${note?`<b>${esc(label)}</b><span class="gwhat">${esc(note)}</span>`:esc(label)}</button>`;
+  function showMenu(first=true){
+    shown=trail.at(-1)||game.menu.start();
+    panel.innerHTML=`<h2>${esc(shown.title||g.title)}</h2>${(shown.text||[]).map(t=>`<p class="gintro">${esc(t)}</p>`).join('')}
+      ${hardness()?`<p class="gdiff">Difficulty: ${levelName(runCfg.difficulty)}</p>`:''}${testRun()?`<p class="gdiff gtest">${TESTNOTE}</p>`:''}${shown.note?`<p>${esc(shown.note)}</p>`:''}
+      <div class="gacts gmenu">${shown.items.map(item).join('')}${trail.length?'<button type="button" class="gbtn ghost" data-g="done">Back</button>'
+        :`${howBtn}${setBtn}<button type="button" class="gbtn ghost" data-g="back">Leave the game</button>`}</div>`;
+    setPhase('start');if(trail.length)root.dataset.panel='menu';
+    dress(trail.length?'menu':'start',first);deeper();
+  }
+  function pickItem(i){
+    const {screen,choice}=shown.items[i];
+    if(screen){ui.click();trail.push(screen);showMenu()}
+    else{newGame(choice);ui.start();play()}
+  }
+  function toStart(){newGame();showStart()}
+  /* Leaving a run that is not saved up to now asks first. */
+  function askLeave(){
+    const loses=phase==='paused'&&game.menu.now().loses;
+    if(!loses){toStart();return}
+    panel.innerHTML=`<h2>Go to the start screen?</h2><p>${esc(loses)}</p>
+      <div class="gacts"><button type="button" class="gbtn big" data-g="done">No, stay here</button><button type="button" class="gbtn ghost" data-g="tostart">Go to the start screen</button></div>`;
+    root.dataset.panel='ask';dress('menu',true);
+    panel.querySelector('button').focus({preventScroll:true});
+  }
+  /* One step back, for the arrow in the top bar and the device's own back button, in a game with a menu. On the question above it
+     goes on to the start screen, so pressing back again and again always leads out of the game. */
+  function stepBack(){
+    const at=root.dataset.panel;
+    if(at==='ask'){ui.click();toStart()}
+    else if(at)panelDone();
+    else if(phase==='play')pause();
+    else if(phase==='start'){ui.click();opts.back()}
+    else{ui.click();askLeave()}
+  }
+  /* Tells the host how many steps back there are from here to the start screen; the host makes the device's back button take them. */
+  function deeper(){
+    if(!game.menu||!opts.deeper)return;
+    const at=root.dataset.panel;
+    opts.deeper({start:0,over:1,paused:2,play:3}[phase]+(at==='menu'?trail.length:at==='settings'||at==='howto'?1:0));
+  }
+  function play(){undress();setPhase('play');deeper()}
   function pause(){
     if(phase!=='play')return;
     ui.pause();showPause();
   }
   const changed=()=>defs.some(d=>cfg[d.id]!==runCfg[d.id]);
   function showPause(first=true){
-    panel.innerHTML=`<h2>Paused</h2>${changed()?'<p class="gnote">The new settings start with the next run. Restart to use them now.</p>':''}
-      <div class="gacts"><button type="button" class="gbtn big" data-g="resume">Resume</button><button type="button" class="gbtn" data-g="restart">Restart</button>${howBtn}${setBtn}${backBtn}</div>`;
+    const now=game.menu&&game.menu.now(),again=now&&now.again?now.again.label:'Restart';
+    panel.innerHTML=`<h2>Paused</h2>${now&&now.where?`<p>${esc(now.where)}</p>`:''}${changed()?`<p class="gnote">The new settings start with the next run. ${now?`Tap “${esc(again)}”`:'Restart'} to use them now.</p>`:''}
+      <div class="gacts"><button type="button" class="gbtn big" data-g="resume">Resume</button><button type="button" class="gbtn${now?' ghost':''}" data-g="restart">${esc(again)}</button>${howBtn}${setBtn}${now?startBtn:backBtn}</div>`;
+    if(now)panel.querySelector('.gacts').classList.add('gmenu');
     setPhase('paused');dress('paused',first);
   }
   /* Settings panel, from the start, pause or game-over screen; the phase stays as it was (README.md, Settings). Two panes: the
@@ -230,7 +280,7 @@ export async function open(g,opts){
       gameDefs.length?`<div class="gpane ggame">${gameDefs.map(defRow).join('')}</div>`:''}</div>
       <div class="gacts"><button type="button" class="gbtn big" data-g="done">Done</button></div>`;
     root.dataset.panel='settings';
-    drawCustomRows();dress('settings',true);
+    drawCustomRows();dress('settings',true);deeper();
     const f=panel.querySelector('button');if(f)f.focus({preventScroll:true});
   }
   function setOne(key,v){
@@ -255,7 +305,7 @@ export async function open(g,opts){
     howScroll=panel.scrollTop;
     panel.innerHTML=`<h2>How to play</h2>${lines(meta.help)}${lines(meta.helpMore)}
       <div class="gacts"><button type="button" class="gbtn big" data-g="done">Done</button></div>`;
-    root.dataset.panel='howto';panel.scrollTop=0;dress('howto',true);
+    root.dataset.panel='howto';panel.scrollTop=0;dress('howto',true);deeper();
     panel.querySelector('button').focus({preventScroll:true});
   }
   function howtoDone(){
@@ -263,7 +313,14 @@ export async function open(g,opts){
     panel.scrollTop=howScroll;
     panel.querySelector('[data-g=howto]').focus({preventScroll:true});
   }
-  const panelDone=()=>{ui.click();if(root.dataset.panel==='howto')howtoDone();else settingsDone()};
+  const panelDone=()=>{
+    const at=root.dataset.panel;
+    ui.click();
+    if(at==='howto')howtoDone();
+    else if(at==='menu'){trail.pop();showMenu(false)}
+    else if(at==='ask')showPause(false);
+    else settingsDone();
+  };
   let ended=null;   // the last run's game-over screen: {reason, detail, steps, test, isNew}, drawn again when Settings closes
   function over(reason,{detail,steps}){
     const test=testRun(),isNew=!test&&opts.saveBest(score,runCfg.difficulty);
@@ -275,21 +332,25 @@ export async function open(g,opts){
   function showOver(first=true){
     const {reason,detail,steps,test,isNew}=ended;
     const bl=hardness()?`Best (${levelName(runCfg.difficulty)})`:'Best';
+    const again=game.menu?game.menu.now().again:{label:'Play again'};   // a game with a menu may have nothing to play again: then the start screen comes first
     const line=detail?`<p class="gdetail">${esc(detail)}</p>`:'';
     const best=test?`<p><span class="gtest">${TESTNOTE}</span></p>`:`<p class="gbest"${isNew?' data-new':''}>${isNew?'New best score!':bl+': '+bestNow}</p>`;
     panel.innerHTML=`<h2>${esc(reason||'Game over')}</h2><p class="gbig">${label}: <b id="gFinal">${score}</b></p>${steps?best+stepsRow(steps)+line:line+best}${meta.tips&&meta.tips[reason]?`<p class="gtip">${esc(meta.tips[reason])}</p>`:''}
-      <div class="gacts"><button type="button" class="gbtn big" data-g="again">Play again</button>${setBtn}${backBtn}</div>`;
+      <div class="gacts">${again?`<button type="button" class="gbtn big" data-g="again">${esc(again.label)}</button>`:startBtn.replace('ghost','big')}${setBtn}${!game.menu?backBtn:again?startBtn:''}</div>`;
     setPhase('over');dress('over',first,{reason:reason||'',isNew});
   }
 
   root.addEventListener('click',e=>{
     const b=e.target.closest('[data-g]');if(!b)return;
     const a=b.dataset.g;
-    if(a==='back'){ui.click();opts.back();return}
+    if(a==='back'){if(game.menu)stepBack();else{ui.click();opts.back()}return}
     if(a==='go'){ui.start();play()}
     else if(a==='resume'){ui.resume();play()}
     else if(a==='pause')pause();
-    else if(a==='restart'||a==='again'){newGame();ui.start();play()}   // the new run's Start sound, not the last one's
+    else if(a==='item')pickItem(+b.dataset.i);
+    else if(a==='start'){ui.click();askLeave()}
+    else if(a==='tostart'){ui.click();toStart()}
+    else if(a==='restart'||a==='again'){newGame(game.menu?game.menu.now().again.choice:null);ui.start();play()}   // the new run's Start sound, not the last one's
     else if(a==='sound'){setSound(!audio.sound);refreshRow('sound')}
     else if(a==='settings'){ui.click();setFrom=phase;showSettings()}
     else if(a==='howto'){ui.click();showHowto()}
@@ -303,7 +364,7 @@ export async function open(g,opts){
     if(e.key==='Escape'||e.key==='p'||e.key==='P'){if(phase==='play'){pause();e.preventDefault()}else if(phase==='paused'&&e.key!=='Escape'){ui.resume();play()}}
     else if((e.key==='m'||e.key==='M')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){unlock();setSound(!audio.sound);refreshRow('sound')}
   };
-  /* Escape closes Settings and How to play, read in the capture phase so a custom row cannot keep it (README.md, Settings). */
+  /* Escape closes Settings, How to play and the menu's own screens, read in the capture phase so a custom row cannot keep it (README.md, Settings). */
   const onEsc=e=>{if(e.key==='Escape'&&root.dataset.panel){panelDone();e.preventDefault();e.stopPropagation()}};
   const onHide=()=>{if(document.hidden)pause();runAudio()};
   const onBlur=()=>pause();
@@ -325,7 +386,7 @@ export async function open(g,opts){
 
   soundBtn();newGame();showStart();
 
-  return {close(){
+  return {stepBack,close(){
     if(closed)return;closed=true;
     document.removeEventListener('keydown',onEsc,true);
     document.removeEventListener('keydown',onKey);

@@ -96,6 +96,19 @@ export function gamesPage(bookOf){
    openNow moves it into the play address's history entry, where it survives a reload and the browser's Forward.
    A play address opened directly has no such mark and leaves to the book page. */
 let cur=null,fromApp=false;
+/* A game with a menu goes one step back with the device's back button, like its own arrow. For that the play address gets one more
+   history entry for each step between the game's start screen and where the player is (deeper, called by the engine after a tap);
+   going back from one of them takes one step in the game. Entries that are left over do no harm: leaving the game skips them all.
+   The entry knows its own number (history.state.step), so it survives a reload. */
+const stepNow=()=>history.state&&history.state.step||0;
+let leaving=false;
+function deeper(steps){for(let n=stepNow()+1;n<=steps;n++)history.pushState({...history.state,step:n},'')}
+window.addEventListener('popstate',()=>{
+  if(!cur||location.hash!==playHref(cur.id))return;   // another page: the router closes the game
+  const n=stepNow(),was=cur.step;cur.step=n;
+  if(leaving){if(!n)location.replace(bookHref(cur.id))}
+  else if(n<was&&cur.h)cur.h.stepBack();
+});
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-play]'))fromApp=true},true);
 export function syncGame(id){
   const g=id?gameFor(id):null;
@@ -105,12 +118,12 @@ export function syncGame(id){
   openNow(g,id);
 }
 async function openNow(g,id){
-  const me={g,id,h:null};cur=me;
+  const me={g,id,h:null,step:stepNow()};leaving=false;cur=me;
   if(fromApp){fromApp=false;history.replaceState({fromApp:true},'')}
   try{
     const shell=await import('../games/engine/shell.js');
     if(cur!==me)return;
-    const h=await shell.open(g,{best:d=>best(g.slug,d),saveBest:(n,d)=>saveBest(g.slug,n,d),back:()=>back(id),prefs:prefs(),savePrefs,
+    const h=await shell.open(g,{best:d=>best(g.slug,d),saveBest:(n,d)=>saveBest(g.slug,n,d),back:()=>back(id),deeper:n=>{deeper(n);me.step=stepNow()},prefs:prefs(),savePrefs,
       settings:settings(g.slug),saveSettings:s=>saveSettings(g.slug,s),progress:()=>progress(g.slug),saveProgress:p=>saveProgress(g.slug,p),playtest:playtestOn()});
     if(cur!==me){h.close();return}
     me.h=h;markPlayed(g.slug);
@@ -125,4 +138,10 @@ function closeNow(){
   const c=cur;cur=null;
   if(c&&c.h){c.h.close();const p=[...document.querySelectorAll('[data-play]')].find(a=>a.getAttribute('href')===playHref(c.id));if(p)p.focus({preventScroll:true})}
 }
-function back(id){if(history.state&&history.state.fromApp)history.back();else location.replace(bookHref(id))}
+function back(id){
+  if(leaving)return;
+  const n=stepNow();
+  if(history.state&&history.state.fromApp){leaving=true;history.go(-n-1)}
+  else if(n){leaving=true;history.go(-n)}   // first to the play address's own entry, which the book page then replaces
+  else location.replace(bookHref(id));
+}

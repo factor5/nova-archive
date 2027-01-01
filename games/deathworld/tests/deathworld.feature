@@ -20,7 +20,7 @@ Feature: Wildward (Deathworld)
     When I tap "Close the key" under the map
     Then the key is closed
     When I tap the game button "Pause"
-    And I tap the game button "Restart"
+    And I tap the game button "Start chapter 1 again"
     Then the game is running
     And the whole map is on the screen beside or above the panel
 
@@ -156,14 +156,15 @@ Feature: Wildward (Deathworld)
   Scenario: With the playtest tools on, a run can start at a later wave, as the town and the land look then
     Given the playtest tools are switched on
     And an earlier "Wildward" game has saved chapters that start with 20, 23 people
-    And I am playing "Wildward" from the Deathworld book page
-    When I tap the game button "Pause"
+    And I open the start screen of "Wildward"
+    When I tap the game button "Continue"
+    And I tap the game button "Pause"
     And I tap the game button "Settings"
     Then the settings offer only "Sound, Vibration, Start at wave"
     And the setting "Start at wave" is "Off"
     When I tap "5" in the setting "Start at wave"
     And I tap the game button "Done"
-    And I tap the game button "Restart"
+    And I tap the game button "Start chapter 2 again"
     Then the map looks as in wave 5
     And the card "Before the next night" lies over the map
     When I choose "Mended gates" of the two offers
@@ -197,26 +198,26 @@ Feature: Wildward (Deathworld)
     And the card says "We are all still here."
     And the card says "Your game is saved."
     When I tap "Stop here" on the card
+    Then the start screen offers "Continue, New game, Choose a chapter"
+    When I tap the game button "Leave the game"
     Then the game screen is closed
-    When I play "Wildward" again
-    Then the card "Welcome back" lies over the map
-    When I tap "Go on with chapter 2" under the map
+    When I tap Play
+    And I tap the game button "Continue"
     Then the card "Day 34" lies over the map
     And I have only the tools "Light 1, Light 2, Siren"
     And more people live in the town than the 20 at the start
 
   @GM-186 @mobile
-  Scenario: Going back to a finished chapter asks first
+  Scenario: A finished chapter can be played again from the start screen, which says first what that replaces
     Given an earlier "Wildward" game has saved chapters that start with 20, 23 people
-    And I am playing a "Wildward" story of two short chapters
-    Then the card "Welcome back" lies over the map
-    And 23 people live in the town
-    When I tap "Play chapter 1 again, with 20 people" on the card
-    Then the card "Play chapter 1 again?" lies over the map
-    When I tap "No, go back" on the card
-    Then the card "Welcome back" lies over the map
-    When I tap "Play chapter 1 again, with 20 people" on the card
-    And I tap "Yes, play chapter 1" under the map
+    And I open the start screen of a "Wildward" story of two short chapters
+    When I tap the game button "Choose a chapter"
+    Then the start screen offers "Chapter 2: Steel, Chapter 1: Arrival"
+    And the start screen says "Your saved game stays as it is until you finish a chapter again."
+    When I tap the game button "Back"
+    Then the start screen offers "Continue, New game, Choose a chapter"
+    When I tap the game button "Choose a chapter"
+    And I tap the game button "Chapter 1: Arrival"
     Then the card "Day 3" lies over the map
     And 20 people live in the town
     And the map looks as in wave 1
@@ -224,13 +225,13 @@ Feature: Wildward (Deathworld)
   @GM-187 @mobile
   Scenario: A lost chapter starts again with the people it had
     Given an earlier "Wildward" game has saved chapters that start with 20, 1 people
-    And I am playing a "Wildward" story whose second chapter is lost
-    When I tap "Go on with chapter 2" under the map
+    And I open the start screen of a "Wildward" story whose second chapter is lost
+    When I tap the game button "Continue"
     And I tap "Go on" under the map
     And I tap "Start wave 2" under the map
     Then the game is over with "The town is empty" and 0 people
     And the game over screen says "The next page is empty."
-    When I tap the game button "Play again"
+    When I tap the game button "Start chapter 2 again"
     Then the card "Day 34" lies over the map
     And 1 person lives in the town
 
@@ -268,12 +269,16 @@ Feature: Wildward (Deathworld)
     And no way in shows anything more
 
   @GM-190 @mobile
-  Scenario: The start screen is the diary's first page, and its last page comes before the result
-    Given an earlier "Wildward" game has saved chapters that start with 20, 23 people
-    And I open the start screen of a "Wildward" story of two short chapters
+  Scenario: The start screen is the diary's first page for a new player only, and its last page comes before the result
+    Given I open the start screen of a "Wildward" story of two short chapters
     Then the start screen tells the diary's first page and no rules
-    When I tap the game button "Start"
-    And I tap "Go on with chapter 2" under the map
+    And the start screen offers "Start"
+    Given an earlier "Wildward" game has saved chapters that start with 20, 23 people
+    When I tap the game button "Leave the game"
+    And I tap Play
+    Then the start screen tells nothing of the diary
+    And the start screen offers "Continue, New game, Choose a chapter"
+    When I tap the game button "Continue"
     And I tap "Go on" under the map
     And I tap "Start wave 2" under the map
     Then the report says "nobody lost" and lists 1 creature
@@ -282,14 +287,18 @@ Feature: Wildward (Deathworld)
     And the card says "There are no new names on the wall."
     When I tap "See the result" under the map
     Then the game is over with "The town still stands" and 23 people
+    When I tap the game button "Start screen"
+    Then the start screen offers "New game, Choose a chapter"
 
   @GM-191 @mobile
-  Scenario: Who has played all the chapters starts again with one tap, and reads first what that replaces
+  Scenario: A new game opens the diary's first page, and says there what happens to the saved one
     Given an earlier "Wildward" game has saved chapters that start with 20, 25, 30 people
-    And I am playing a "Wildward" story of two short chapters
-    Then the card "Welcome back" lies over the map
-    And the card says "Your saved game stays as it is until you finish a chapter again."
-    When I tap "Play from the beginning" under the map
+    And I open the start screen of a "Wildward" story of two short chapters
+    Then the start screen says "You have played all the chapters there are so far."
+    When I tap the game button "New game"
+    Then the start screen tells the diary's first page
+    And the start screen says "Your saved game stays as it is until you finish a chapter again."
+    When I tap the game button "Start"
     Then the card "Day 3" lies over the map
     And 20 people live in the town
 
@@ -312,8 +321,7 @@ Feature: Wildward (Deathworld)
     Then the report says "nobody lost" and lists 1 creature
     When I tap "End the chapter" under the map
     And I tap "Stop here" on the card
-    And I play "Wildward" again
-    And I tap "Go on with chapter 2" under the map
+    And I tap the game button "Continue"
     Then a turret stands at one gate
     And the valley is as dark as harm can make it
     And the way in "north" shows "5" and the way in "west" shows "1"
@@ -336,3 +344,49 @@ Feature: Wildward (Deathworld)
     And 3 forests stand
     When I tap "Go on" under the map
     Then the forest that burned is black and another one still green
+
+  @GM-194 @mobile
+  Scenario: The phone's back button goes one step back each time, from a wave to the pause, to the start screen and out of the game
+    Given an earlier "Wildward" game has saved chapters that start with 20, 23 people
+    And I open the start screen of a "Wildward" story of two short chapters
+    When I tap the game button "Choose a chapter"
+    And I press the phone's back button
+    Then the start screen offers "Continue, New game, Choose a chapter"
+    When I tap the game button "Continue"
+    And I tap "Go on" under the map
+    And I tap "Start wave 2" under the map
+    And I press the phone's back button
+    Then the game is paused
+    When I tap the game button "Resume"
+    Then the game is running
+    When I press the phone's back button
+    Then the game is paused
+    When I press the phone's back button
+    Then the game asks before it leaves the chapter, "Chapter 2 will start from its first wave again."
+    When I press the phone's back button
+    Then the start screen offers "Continue, New game, Choose a chapter"
+    When I press the phone's back button
+    Then the game screen is closed
+    And the book page shows the game "Wildward" with a Play button
+
+  @GM-195 @mobile
+  Scenario: The pause leads to the start screen, and asks first only when something would be lost
+    Given I open the start screen of a "Wildward" story of two short chapters
+    When I tap the game button "Start"
+    And I tap the game button "← Back"
+    Then the game is paused
+    When I tap the game button "Start screen"
+    Then the start screen offers "Start"
+    When I tap the game button "Start"
+    And I tap "Go on" under the map
+    And I tap "Start wave 1" under the map
+    And I tap the game button "Pause"
+    And I tap the game button "Start screen"
+    Then the game asks before it leaves the chapter, "Chapter 1 will start from its first wave again."
+    When I tap the game button "No, stay here"
+    Then the game is paused
+    When I tap the game button "Start screen"
+    And I tap the game button "Go to the start screen"
+    Then the start screen offers "Start"
+    When I tap the game button "← Back"
+    Then the game screen is closed
