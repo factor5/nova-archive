@@ -11,7 +11,7 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const inside = (p, o) => ((p.x - o.x) / o.rx) ** 2 + ((p.y - o.y) / o.ry) ** 2 < 1;
 
 /* The world of one run; it goes on from wave to wave. `send(group)` lets a group in; `lights` holds the lights that stand on the
-   map, [{node, on}], a new object for each new place; `blast(node)` sounds the siren there; `close(place)` closes the barricade there; `rest()` is the time between waves, `renew()` that between chapters, `reshape(map)` changes the land and `mend()` makes the gates whole.
+   map, [{node, on}], a new object for each new place; `blast(node)` sounds the siren there; `close(place)` closes the barricade there, `closed()` tells whether it is; `rest()` is the time between waves, `renew()` that between chapters, `reshape(map)` changes the land and `mend()` makes the gates whole.
    Every creature has a record of what it did: {id, species, count, from, caught, hurt: {gate: damage}, broke: [gates], took, end, shot: heads killed by a turret, shocked: how often by an electric gate}.
    group: [{species: 'grazers' | 'hunter', from: a way in, at: seconds, count: heads in a herd}].
    A creature's state is one of: travelling, drawn, eating, fleeing, attacking, leaving, waiting; its goal's kind: meadow, light, exit,
@@ -104,10 +104,11 @@ export function creatures(map, group, tune) {
       if (node && (kind === 'deadEnd' || kind === 'entry')) continue;
       if (kind === 'gate' && c.species === 'hunter') continue;
       if (waysFor(c).beyond({path: leg.path, s: leg.from}, leg.to)) continue;
-      const blocked = fear.some(f => f.path === leg.path && (f.s - leg.from) * forth > 0);
-      if ((node || (c.barred && c.path === world.shut.path)) && blocked && c.species === 'grazers') continue;
-      const ahead = ways.point({path: leg.path, s: leg.from + forth * Math.min(tune.grazers.look, Math.abs(leg.to - leg.from))});
-      const score = away(ahead) - (blocked ? 1e4 : 0);
+      const ahead = f => f.path === leg.path && (f.s - leg.from) * forth > 0, blocked = fear.some(ahead);
+      const cornered = c.barred && c.path === world.shut.path && fear.some(f => f !== c.heard && ahead(f));
+      if (((node && blocked) || cornered) && c.species === 'grazers') continue;
+      const there = ways.point({path: leg.path, s: leg.from + forth * Math.min(tune.grazers.look, Math.abs(leg.to - leg.from))});
+      const score = away(there) - (blocked ? 1e4 : 0);
       if (score > most) { most = score; best = leg; }
     }
     c.state = 'fleeing';
@@ -324,5 +325,5 @@ export function creatures(map, group, tune) {
     for (const m of meadows) m.grass = 1;
     for (const g of Object.values(world.gates)) Object.assign(g, {strength: 1, hit: -Infinity});
   }
-  return Object.assign(world, {step, send, blast, close, rest, renew, reshape, mend, over: () => !waiting.length && !world.creatures.length});
+  return Object.assign(world, {step, send, blast, close, closed, rest, renew, reshape, mend, over: () => !waiting.length && !world.creatures.length});
 }

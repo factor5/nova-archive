@@ -81,10 +81,11 @@ export function makePanel(layer, run, story, {look, done, told, town, harms, pla
   }
   function ready() { chosen = (waiting() || run.tools[0]).id; }   // a wave is about to be prepared
 
-  /* Dragging: a tool, from the map or from its button, goes to the junction it is let go on; anywhere else nothing changes. During
-     a wave that is one of its moves, the same as with the large button. */
   /* A dead end, its mouth and the next junction lie so close that their places overlap: the finger means the nearest. */
   const under = e => { const far = s => { const b = s.getBoundingClientRect(); return Math.hypot(b.x + b.width / 2 - e.clientX, b.y + b.height / 2 - e.clientY); }; return all('.dzspot').filter(s => !s.disabled).reduce((a, b) => far(b) < far(a) ? b : a); };
+
+  /* Dragging: a tool, from the map or from its button, goes to the junction it is let go on; anywhere else nothing changes. During
+     a wave that is one of its moves, the same as with the large button. */
   const picked = el => el.dataset.tool || run.tools.find(t => t.at && t.at === el.dataset.node)?.id;
   function letGo() { drag = null; $('.dzheld').hidden = true; }
   root.addEventListener('pointerdown', e => {
@@ -154,7 +155,7 @@ export function makePanel(layer, run, story, {look, done, told, town, harms, pla
   });
 
   const state = t => {
-    if (t.used && run.world.shut) return 'Closed';
+    if (t.used && run.world.shut) return run.world.closed() ? 'Closed' : 'Closing';
     if (!run.ready(t)) return t.back < waves.length ? `Wave ${t.back + 1}` : 'Used';
     if (!t.at) return 'Not placed';
     if (t.kind === 'light') return t.on ? 'On' : 'Off';
@@ -184,7 +185,7 @@ export function makePanel(layer, run, story, {look, done, told, town, harms, pla
     if (soon !== run.soon) { soon = run.soon; if (soon) said = SOON; }
     if (group !== run.group) { group = run.group; if (group) said = MORE; }
     const card = cards.now(), covered = key || !!card;
-    const now = JSON.stringify([card, run.expected().map(g => g.length), run.group, run.soon, run.phase, run.wave, run.people, run.moves, chosen, moving, key, fast, said, drag?.held, drag?.node, placed, run.tools.map(t => [t.at, t.on, t.blasts, t.used]), !!run.world.shut]);
+    const now = JSON.stringify([card, run.expected().map(g => g.length), run.group, run.soon, run.phase, run.wave, run.people, run.moves, chosen, moving, key, fast, said, drag?.held, drag?.node, placed, run.tools.map(t => [t.at, t.on, t.blasts, t.used]), !!run.world.shut, run.world.closed()]);
     if (now === last) return;
     last = now;
     root.dataset.phase = run.phase;
@@ -208,7 +209,7 @@ export function makePanel(layer, run, story, {look, done, told, town, harms, pla
       const there = run.tools.find(t => t.at === s.dataset.node), free = !there && !card && rings.includes(s.dataset.node);
       s.toggleAttribute('data-free', free);
       s.toggleAttribute('data-tool-here', !!there);
-      s.disabled = covered || run.phase === 'report' || !(free || (there && run.ready(there)));
+      s.disabled = covered || run.phase === 'report' || !(free || (there && (run.ready(there) || there.used)));   // a tap on the closed barricade does nothing, and must not reach the light behind it
       s.setAttribute('aria-label', `${stands[s.dataset.node].label}${there ? `: ${NAME[there.id]}` : ''}`);
     }
     $('.dzgo').textContent = card ? card.main[0] : GO[run.phase]();

@@ -96,12 +96,12 @@ export function drawTools(scene, run, map, land, name, showing) {
     draw() {
       marks.clear();
       run.tools.forEach((t, i) => {
-        const image = images[i], at = map.nodes[t.at] ?? run.spots[t.at], wall = t.kind === 'barricade', placing = showing(t), lit = t.kind === 'light' && t.on, colour = number(t.kind === 'light' ? C.lamp : C.siren);
+        const image = images[i], at = map.nodes[t.at] ?? run.spots[t.at], flat = t.kind === 'barricade', placing = showing(t), lit = t.kind === 'light' && t.on, colour = number(t.kind === 'light' ? C.lamp : C.siren);
         image.setVisible(!!at);
-        if (placing && !wall) { const {x, y} = map.nodes[placing], {reach} = CREATURES[t.kind]; marks.fillStyle(colour, 0.1).fillCircle(x, y, reach).lineStyle(1.6, colour, 0.7).strokeCircle(x, y, reach); glow(t.kind, placing, colour, 6, 0.75); }
+        if (placing && !flat) { const {x, y} = map.nodes[placing], {reach} = CREATURES[t.kind]; marks.fillStyle(colour, 0.1).fillCircle(x, y, reach).lineStyle(1.6, colour, 0.7).strokeCircle(x, y, reach); glow(t.kind, placing, colour, 6, 0.75); }
         if (!at) return;
-        image.setPosition(at.x, at.y).setTexture(`${name}-${pictured(t)}`).setDisplaySize(SIDE * LARGE, SIDE * LARGE).setRotation(wall ? at.turn - Math.PI / 2 : -land.rotation);   // it stands upright, however the map lies; the barricade lies across its path
-        if (wall) return drawTime(at);
+        image.setPosition(at.x, at.y).setTexture(`${name}-${pictured(t)}`).setDisplaySize(SIDE * LARGE, SIDE * LARGE).setRotation(flat ? at.turn - Math.PI / 2 : -land.rotation);   // it stands upright, however the map lies; the barricade lies across its path
+        if (flat) return drawTime(at);
         if (lit && placing !== t.at) glow(t.kind, t.at, colour, 5, 0.4);
         if (t.kind !== 'siren') return;
         if (t.blasts < blasts[i]) rings.push({...at, from: world.t});

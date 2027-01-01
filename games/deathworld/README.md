@@ -39,7 +39,7 @@ A wave ends when every creature has left, died, been trapped or been shut in a d
 - The town starts with 20 people. A Hunter that gets in costs 5, a herd one for every two Grazers; whatever gets in is gone from the map.
 - A Hunter at a gate damages it steadily. A herd pushes against a gate, each Grazer a little, only while something drives it there: a Hunter that follows it, or the siren (section 18). Once a gate breaks, whoever broke it gets in, and others can follow through it for the rest of the wave. A broken gate is mended by half, like any other damage, so it stands again in the next wave.
 - Between waves each meadow gets back part of its grass.
-- The report says nothing about recharging: no tool recharges before step 5.
+- The report says nothing about recharging: the barricade's button says when it comes back (section 29).
 - The run is lost at once when nobody is left. After wave six there is a report too, then the result.
 - Played by a script with these numbers: doing nothing loses the town in wave six, and a player who tries many plans for each wave can lose nobody. A wave lasts from half a minute to a little over a minute.
 
@@ -158,7 +158,7 @@ It chooses its goal in a fixed order:
 
 A Hunter differs in one step: with no prey to follow, its need becomes the town.
 
-- **All species share the same states:** travelling, drawn to something, eating, fleeing, fighting, attacking the town, leaving. (Eating was added by the agent in step 3.)
+- **All species share the same states:** travelling, drawn to something, eating, fleeing, fighting, attacking the town, leaving, and waiting when the barricade shuts them in (section 29). (Eating was added by the agent in step 3.)
 - **Moods so far:** calm and alarmed. A Hunter alarms Grazers. Prey in sight, and a gate it attacks, alarm a Hunter (the agent's choice, step 3). Enraged comes with the Guardians.
 - **A creature chooses again** only at a junction or when something important happens, so it does not jitter between two lures.
 - **The same map, waves and actions always give the same result.** Nothing is random once a wave starts.
@@ -184,12 +184,12 @@ A Hunter differs in one step: with no prey to follow, its need becomes the town.
 - **The goal** is a thin line in the same colour. It follows the paths the creature will take and ends in a dot at the goal. For a herd that runs, that is the next place where it chooses again.
 - **A meadow** turns brown as it is eaten. A Hunter that eats has its catch in front of it.
 - **On a phone on its side** the map lies a quarter turn round, with north to the left, so it stays large. The preview stands at the ways in on the map, so it fits both ways of holding the phone.
-- **The panel** (step 4; the agent's choice, like the points below) is below the map, or beside it on a wide screen: the wave, the people, the speed button and **Key**, one or two lines of text, the two lights and the siren, and one large button. It keeps its size, so the map never moves.
-- **Preview** (section 16): each way in that is used shows pictures and numbers of who comes from there, with a paler second row for the second group. During the wave each stays there until it has come in, and the ways in of the second group blink shortly before it comes (sections 22 and 23). The text gives only the hint for the wave after.
+- **The panel** (step 4; the agent's choice, like the points below) is below the map, or beside it on a wide screen: the wave, the people, the speed button and **Key**, one or two lines of text, the tools in one row, and one large button. It keeps its size, so the map never moves.
+- **Preview** (section 16): each way in that is used shows pictures and numbers of who comes from there, with a paler second row for the second group. During the wave each stays there until it has come in, and the ways in of the second group blink shortly before it comes (sections 22 and 23). The text gives only the hint for the wave after and what a tap does with the chosen tool.
 - **The speed button** (section 16; its place beside **Key** is the agent's choice) lights up while it is held and everything runs at double speed; on a keyboard, Space or Enter holds it.
 - **How to play** (section 16) has a picture beside each line, painted with the game's own drawing (`scenes/howto.js`).
-- **Placing:** tap a tool, then a junction with a dashed ring. The chosen tool shows its circle, as does the one just put down, and the paths it really reaches are bright. A tap on the chosen light switches it.
-- **Dragging** (the author chose it on 2026-12-29, after playing step 4) moves a tool: hold it, on the map or on its button, and let it go on a junction with a dashed ring. While it is held the wave stands still (section 21); near a free junction it snaps there and shows its reach. Let go anywhere else, nothing changes. Before a wave this works as often as wanted, during a wave twice, and once more with a later group (section 22), the same moves as the button "Move a tool", which stays for those who prefer tapping.
+- **Placing:** tap a tool, then a dashed ring: a junction, for a light also a dead end, and for the barricade a bridge or the mouth of a dead end. The chosen tool shows its circle, as does the one just put down, and the paths it really reaches are bright. A tap on the chosen light switches it.
+- **Dragging** (the author chose it on 2026-12-29, after playing step 4) moves a tool: hold it, on the map or on its button, and let it go on a dashed ring. While it is held the wave stands still (section 21); near a free ring it snaps there and shows its reach. Let go anywhere else, nothing changes. Before a wave this works as often as wanted, during a wave twice, and once more with a later group (section 22), the same moves as the button "Move a tool", which stays for those who prefer tapping.
 - **During a wave** a tap on a tool, on its button or on the map, switches a light or sounds the siren at once. The paths a burning light reaches glow faintly, and a ring runs out from the siren. The text tells of a catch, a broken gate and people lost.
 - **A damaged gate** has a ring that shows what is left of it, red below half; a broken one has a red cross. While it is attacked, it flashes.
 - **The report** shows a picture of each creature of the wave and says what it did.
@@ -583,13 +583,14 @@ Step 6 of the plan, part 1 of 2. The author, of the plan, its four questions and
 
 **As built** (the agent's choices, for the author to confirm or change):
 
-- **It takes one second to close.** A ring round it then shows how much of its 20 seconds is left.
+- **It takes one second to close,** and until then creatures still pass. A ring round it then shows how much of its 20 seconds is left.
 - **A creature finds out when it comes to the barricade,** not before. So a Hunter that is on its way loses time: it walks up to it and turns round. Then it knows until the barricade opens.
-- **What is shut in a dead end** waits at the barricade or stays at its light, and its patience runs on. A Hunter can be shut in too. The line under the map says who is inside.
-- **A Hunter that cannot reach the herd it follows** gives it up, and if it sees no other, it goes for the town. A herd between the barricade and a Hunter stays where it is.
+- **What is shut in a dead end** waits at the barricade or stays at its light, and its patience runs on. A Hunter can be shut in too. The line under the map says once who is inside, when it has closed.
+- **A Hunter that cannot reach the herd it follows** gives it up, and if it sees no other, it goes for the town. A herd between the barricade and a Hunter stays where it is; from the siren alone it runs, past it if that is the only way.
 - **Sound goes through it:** the siren works on both sides, and a herd still fears a Hunter it sees behind it.
-- **Once it has opened it is gone** and its button says in which wave it comes back. One that was not used stays where it stands. Moving it during a wave costs a move, as for every tool, and a closed one cannot be moved.
+- **Once it has opened it is gone** and its button says in which wave it comes back. In this version, which ends with wave 6, it only says "Used", because the wave would be 7 or 8. One that was not used stays where it stands. Moving it during a wave costs a move, as for every tool, and a closed one cannot be moved.
 - A chapter that starts, also again, gives it back.
+- **A light may stand in a dead end from wave 1,** not only once there is a barricade.
 - **A tap means the nearest place,** because a dead end, its mouth and the next junction lie close together.
 - The buttons' short words moved "tap to switch it off" into the line above them. On a phone on its side there are up to four tools in a row.
 - **Balance, from test runs** of waves 5 and 6 with harmless offers and two lights that are never touched. In wave 6 the town loses 10 to 11 people without the barricade; one well timed on the right bridge, after 24 seconds, brings that to 3, and a badly timed one changes nothing or costs up to 2 more. In wave 5 it saves about one person at best, out of 3, and at a bad moment costs 2 to 3 more. A dead end without a light in it changes nothing. A player who chases every attack with the siren lost nobody in these runs with or without it, so they say nothing about that way of playing.

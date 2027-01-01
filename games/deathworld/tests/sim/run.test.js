@@ -351,14 +351,14 @@ test('a Hunter that comes to the closed barricade goes round over another bridge
 
 test('the barricade takes a moment to close, opens again by itself, and is gone until it comes back', () => {
   const r = start([[herd('north')], [herd('north')], [herd('north')]], {tune: tuned({barricade: {lasts: 3}})});
-  const wall = r.tools.find(t => t.kind === 'barricade');
+  const barricade = r.tools.find(t => t.kind === 'barricade');
   assert.deepEqual([r.close(), r.place('barricade', 'a'), r.place('barricade', 'north'), r.place('light1', 'bridge1'), r.place('barricade', 'bridge1')], [false, false, false, false, true]);
   r.start();
   assert.equal(r.close(), true);
   assert.deepEqual([r.close(), r.place('barricade', 'bridge2'), shut(r)], [false, false, false]);
   until(r, shut);
   until(r, r => !r.world.shut);
-  assert.deepEqual([wall.at, r.close(), r.place('barricade', 'bridge2')], [null, false, false]);
+  assert.deepEqual([barricade.at, r.close(), r.place('barricade', 'bridge2')], [null, false, false]);
   until(r, ended);
   r.next();
   assert.equal(r.place('barricade', 'bridge2'), false);
@@ -368,7 +368,7 @@ test('the barricade takes a moment to close, opens again by itself, and is gone 
   assert.equal(r.place('barricade', 'bridge2'), true);
   r.start();
   until(r, ended);
-  assert.equal(wall.at, 'bridge2');   // not used, so it stays where it is
+  assert.equal(barricade.at, 'bridge2');   // not used, so it stays where it is
 });
 
 test('a light in a dead end draws a herd in, and the barricade behind it keeps a Hunter out', () => {
@@ -415,4 +415,18 @@ test('with the barricade closed anywhere, at any time, every wave still ends and
     });
     assert.ok(r.world.records.every(c => ['out', 'town', 'caught'].includes(c.end)), spot);
   }));
+});
+
+test('a herd at the closed barricade runs from the siren, also past it', () => {
+  const r = start([[herd('west')]], {map: {...MAP, meadow: [MAP.meadow[1]], forest: []}, tune: tuned({barricade: {lasts: 90}, light: {reach: 900}})});
+  r.place('siren', 'h');
+  closes(r, 'bridge2');
+  until(r, r => one(r)?.state === 'eating');
+  r.close();
+  r.place('light1', 'e');
+  until(r, r => one(r).path === r.spots.bridge2.path && one(r).barred);
+  const c = one(r), from = {x: c.x, y: c.y};
+  r.blast();
+  until(r, r => c.mood === 'calm');
+  assert.ok(Math.hypot(c.x - from.x, c.y - from.y) > 30, 'it has run');
 });
