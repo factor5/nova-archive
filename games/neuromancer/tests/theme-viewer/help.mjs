@@ -1,9 +1,10 @@
 /* The boards' pictures for How to play (README 12.7): ../../help/<theme>.webp, one strip with a square for each of THINGS
-   (../../whatiswhat.js). Run by hand from the repo's folder when a theme is new or its look has changed, then look at the result:
+   (../../whatiswhat.js), and one more for the board's special rule. Run by hand from the repo's folder when a theme is new or its look has changed, then look at the result:
      node games/neuromancer/tests/theme-viewer/help.mjs [theme ...]
    Without themes: all of them. It ends with 1 if a page has an error. */
 import {mkdirSync, writeFileSync} from 'node:fs';
 import {THEMES} from '../../scenes/themes.js';
+import {SPECIALS} from '../../sim/index.js';
 import {THINGS} from '../../whatiswhat.js';
 import {forEach, withBrowser, withViewer} from './viewer.mjs';
 
@@ -14,6 +15,10 @@ const SHOTS = [
   {state: 'frost', cell: CELL, width: 720, height: 800, of: ['lock', 'black', 'frost']},
   {state: 'frost', width: 330, height: 440, of: ['clock', 'breakers']},
 ];
+/* A special rule's own picture. */
+const SPECIAL_SHOTS = {linked: {state: 'part', cell: CELL, width: 620, height: 760, of: ['linked']}};
+const shotsOf = theme => SPECIALS[theme] ? [...SHOTS, SPECIAL_SHOTS[SPECIALS[theme]]] : SHOTS;
+const thingsOf = theme => [...THINGS.map(([thing]) => thing), ...(SPECIALS[theme] ? [SPECIALS[theme]] : [])];
 const themes = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(THEMES), unknown = themes.filter(t => !THEMES[t]);
 if (unknown.length) { console.error(`no such theme: ${unknown.join(', ')}; there are ${Object.keys(THEMES).join(', ')}`); process.exit(2); }
 const folder = new URL('../../help/', import.meta.url);
@@ -22,21 +27,21 @@ mkdirSync(folder, {recursive: true});
 const squares = Object.fromEntries(themes.map(t => [t, {}]));
 try {
   await withBrowser(async browser => {
-    await forEach(themes.flatMap(theme => SHOTS.map(shot => ({theme, ...shot}))), job => take(browser, job));
+    await forEach(themes.flatMap(theme => shotsOf(theme).map(shot => ({theme, ...shot, plain: SHOTS.includes(shot)}))), job => take(browser, job));
     const p = await browser.newPage();
     for (const theme of themes) {
-      const missing = THINGS.filter(([thing]) => !squares[theme][thing]);
-      if (missing.length) { process.exitCode = 1; console.error(`${theme}: no picture of ${missing.map(([thing]) => thing).join(', ')}`); continue; }
-      const strip = Buffer.from(await p.evaluate(joined, {list: THINGS.map(([thing]) => squares[theme][thing]), side: SIDE, quality: QUALITY}), 'base64');
+      const missing = thingsOf(theme).filter(thing => !squares[theme][thing]);
+      if (missing.length) { process.exitCode = 1; console.error(`${theme}: no picture of ${missing.join(', ')}`); continue; }
+      const strip = Buffer.from(await p.evaluate(joined, {list: thingsOf(theme).map(thing => squares[theme][thing]), side: SIDE, quality: QUALITY}), 'base64');
       writeFileSync(new URL(`${theme}.webp`, folder), strip);
       console.log(`${theme}: ${(strip.length / 1024).toFixed(1)} KB`);
     }
   });
 } catch (e) { process.exitCode = 1; console.error(e.message); }
 
-async function take(browser, {theme, state, cell, width, height, of}) {
+async function take(browser, {theme, state, cell, width, height, of, plain}) {
   try {
-    await withViewer(browser, {theme, state, ...(cell ? {cell} : {})}, {width, height, scale: 2}, async p => {
+    await withViewer(browser, {theme, state, ...(cell ? {cell} : {}), ...(plain ? {plain: 1} : {})}, {width, height, scale: 2}, async p => {
       const places = await p.evaluate(whereabouts);
       for (const thing of of) {
         const {x, y, w, h = w} = places[thing];
@@ -53,6 +58,7 @@ function whereabouts() {
   return {
     line: at(r0 * n, 1.7), core: at(r1 * n + n - 1, 1.5, .5), shard: at(cells.findIndex(c => c.shard), 1.2), lock: at(cells.findLastIndex(c => c.lock), 1.2),
     black: at(cells.findIndex(c => c.black), 1.2), frost: frost && at(frost.cell, 1.4, .2, .1),   // with some of the lock it comes from, on its right
+    linked: at(cells.findLastIndex(c => c.link === 1), 1.2),
     clock: {x: 44, y: 36, w: 84, h: 50}, breakers: {x: innerWidth - 44, y: 36, w: 84, h: 50},
   };
 }

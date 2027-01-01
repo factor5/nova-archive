@@ -5,6 +5,7 @@ import {TAU, clamp, col, coverAt, frac, lamplight, makeMap, noise, paint, quarte
 import {brushPictures} from '../brush.js';
 import {frostPictures} from '../frost.js';
 import {shardPictures} from '../shard.js';
+import {linkPictures} from './link.js';
 import {shard} from './shard.js';
 
 export const RES = 200;    // points a cell the parts are made at
@@ -284,7 +285,7 @@ const marksOn = (kind, style) => stencil(1, 1, x => {
 const map = (w, h, fn) => makeMap(RES, w, h, fn);
 
 export const PARTS = [
-  brushPictures, shardPictures(shard, env),
+  brushPictures, shardPictures(shard, env), linkPictures(FONT, env),
   ...KINDS.flatMap(kind => STYLES.map(style => function* (pics) {
     const m = yield* map(.98, .98, plate(kind, style, marksOn(kind, style)));
     yield* quarters(pics, `plate:${kind}:${style}`, m, env);

@@ -5,7 +5,8 @@
    Every grid is built from a solution path first (README.md 4.3): the path tiles are straights and bends that join the entry
    to the core; black ICE is never on the path, and a locked tile on the path is locked the right way round, but for the `blocking`
    ones: those are locked the wrong way round, and never point at black ICE. A shard sits off the path, at the end of a short branch
-   that can always be joined to it: the path tile where the branch leaves is a T. */
+   that can always be joined to it: the path tile where the branch leaves is a T. Linked tiles are two path tiles that turn together;
+   the same number of turns puts both where they belong. */
 import {rng} from './rng.js';
 
 export const N=1,E=2,S=4,W=8;
@@ -36,16 +37,17 @@ function walk(R,n,r0,r1){
 }
 function dirTo(n,a,b){const d=b-a;return d===-n?N:d===1?E:d===n?S:W}
 
-/* opts: {n, locked, blocking, black, shard, pathMax} -> {n, r0, r1, path, cells:[{m, sol, path, lock, black, shard}]}
-   blocking: how many of the locked tiles block the path, at most; shard: whether it has one; sol: 0 off the path and its branch. */
-export function makeGrid(seed,{n,locked=0,blocking=0,black=0,shard=false,pathMax=0.6}){
+/* opts: {n, locked, blocking, black, shard, linked, pathMax} -> {n, r0, r1, path, cells:[{m, sol, path, lock, black, shard, link}]}
+   blocking: how many of the locked tiles block the path, at most; shard: whether it has one; linked: how many pairs, at most; link: the
+   number of the pair a tile belongs to, or 0; sol: 0 off the path and its branch. */
+export function makeGrid(seed,{n,locked=0,blocking=0,black=0,shard=false,linked=0,pathMax=0.6}){
   const R=rng(seed);
   let r0=0,r1=0,path=[];
   for(let i=0;i<60;i++){   // keep the route from snaking over the whole grid
     r0=Math.floor(R()*n);r1=Math.floor(R()*n);path=walk(R,n,r0,r1);
     if(path.length<=Math.ceil(n*n*pathMax))break;
   }
-  const cells=Array.from({length:n*n},()=>({m:0,sol:0,path:false,lock:false,black:false,shard:false}));
+  const cells=Array.from({length:n*n},()=>({m:0,sol:0,path:false,lock:false,black:false,shard:false,link:0}));
   path.forEach((ix,i)=>{
     const a=i===0?W:dirTo(n,ix,path[i-1]),b=i===path.length-1?E:dirTo(n,ix,path[i+1]);
     Object.assign(cells[ix],{sol:a|b,path:true});
@@ -66,7 +68,28 @@ export function makeGrid(seed,{n,locked=0,blocking=0,black=0,shard=false,pathMax
     if(solved(g,lv)){const j=path.find(j=>!cells[j].lock&&lv.has(j))??loose[0];if(j===undefined)break;cells[j].m=rot1(cells[j].m);continue}
     break;
   }
+  for(let k=1;k<=linked;k++)link(R,g,k);
   return g;
+}
+
+/* The cells that turn when this one does: itself and the one linked to it. */
+export const turnsWith=({cells},i)=>cells[i].link?cells.flatMap((c,j)=>c.link===cells[i].link?[j]:[]):[i];
+
+/* Link two path tiles as pair k, if there are two that fit, and turn both the same way from where they belong. Never the entry's tile, a
+   locked one or one beside black ICE, where a turn made for the other tile could burn the line. A straight with another kind comes
+   first: it looks right every second turn, while the other does not. */
+function link(R,g,k){
+  const {n,path,cells}=g,free=shuffle(R,path.slice(1).filter(i=>!cells[i].lock&&!cells[i].link&&!beside(n,i).some(([,j])=>cells[j].black)));
+  const straight=i=>cells[i].sol===rotN(cells[i].sol,2),pairs=free.flatMap((a,x)=>free.slice(x+1).map(b=>[a,b])),mixed=([a,b])=>straight(a)!==straight(b);
+  for(const pair of [...pairs.filter(mixed),...pairs.filter(p=>!mixed(p))]){
+    const was=pair.map(i=>cells[i].m),turns=shuffle(R,mixed(pair)?[1,2]:straight(pair[0])?[1]:[1,2,3]);
+    for(const q of turns){
+      for(const i of pair)cells[i].m=rotN(cells[i].sol,q);
+      const lv=live(g);
+      if(!solved(g,lv)&&!touches(g,lv)){for(const i of pair)cells[i].link=k;return}
+    }
+    pair.forEach((i,x)=>{cells[i].m=was[x]});
+  }
 }
 
 const beside=(n,i)=>DIRS.flatMap(([bit,dr,dc])=>{const r=Math.floor(i/n)+dr,c=i%n+dc;return r>=0&&r<n&&c>=0&&c<n?[[bit,r*n+c]]:[]});   // [side, cell]

@@ -222,3 +222,34 @@ Feature: Icebreaker (Neuromancer)
     When I tap the game button "Pause"
     And I tap the game button "How to play"
     Then each thing in How to play has its name and no picture
+
+  @GM-206
+  Scenario: In Foundry linked tiles turn together, and How to play explains them
+    Given my Icebreaker theme is "foundry"
+    And I am playing "Icebreaker" fast with seed 7 from the Neuromancer book page
+    When I solve grids until grid 2
+    And I tap one of two linked tiles
+    Then both have turned a quarter turn clockwise
+    When I tap the game button "Pause"
+    And I tap the game button "How to play"
+    Then How to play also explains "Linked tiles", with a picture
+
+  @GM-207
+  Scenario: Each board keeps its own best score
+    Given my best score in Icebreaker on Network is 5
+    And my Icebreaker theme is "foundry"
+    And I am playing "Icebreaker" very fast with seed 7 from the Neuromancer book page
+    Then the top bar shows the best score 0
+    When I solve the grid
+    And grid 2 is under way
+    And I wait for the clock to run out
+    Then the game over screen says "New best score!" for the best score
+    When I tap the game button "Settings"
+    And I set "Board" to "Network"
+    And I tap the game button "Done"
+    And I tap the game button "Play again"
+    Then the top bar shows the best score 5
+    When I wait for the clock to run out
+    Then the game over screen says "Best (Network): 5" for the best score
+    When I go back out of the game
+    Then the game panel shows "Best: 5"

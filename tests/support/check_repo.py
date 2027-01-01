@@ -134,6 +134,9 @@ for d in glob.glob(P('games','*','game.json')) + glob.glob(P('tests','fixtures',
         vals = [o[0] for o in st.get('options', []) if isinstance(o, list) and o]
         ok('default' not in st or any(type(v) is type(st['default']) and v == st['default'] for v in vals),
            'DI-22 %s: the default of %s is not one of its choices' % (name, st.get('id')))
+    if 'bestPer' in g:   # DI-25 bestPer names a setting that is not for playtests and has a default, whose scores keep the plain name
+        ok(any(st.get('id') == g['bestPer'] and 'default' in st and not st.get('playtest') for st in g.get('settings', [])),
+           'DI-25 %s: bestPer names no setting with a default' % name)
 # DI-23 a setting marked "row": "custom" has a row in game.js's rows export, and rows has one only for settings marked custom
 # (games/engine/README.md, Settings). Node imports each game.js (with what it imports) and lists the keys of its rows.
 PKGS = glob.glob(P('games','*','game.json')) + glob.glob(P('tests','fixtures','games','*','game.json'))

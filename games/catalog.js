@@ -360,6 +360,7 @@ export default [
   "background": "#07090c",
   "frame": true,
   "difficulty": true,
+  "bestPer": "theme",
   "settings": [
    {
     "id": "theme",

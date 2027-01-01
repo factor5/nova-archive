@@ -46,9 +46,10 @@ async function waitGrid(env, g) {
 
 /** Turn every path tile to its solution, starting at the entry; a lock in the way is broken first. */
 async function solve(env) {
-  const s = await state(env);
-  for (const i of s.grid.path) {
-    const c = s.grid.cells[i];
+  const { path } = (await state(env)).grid;
+  for (const i of path) {
+    const s = await state(env), c = s.grid.cells[i];   // as it is by now: a linked tile turns with its other one
+    if (s.mode !== 'play') return;
     if (c.m === c.sol) continue;
     if (c.lock) { env.i = i; await hold(env); }
     await tap(env, s, i, tapsTo(c.m, c.sol));
@@ -242,12 +243,13 @@ Given(/^I turn tiles so that the live line touches the black ICE$/, async ({ env
       const c = g.cells[i];
       if (c.lock && c.m === c.sol) continue;
       const breaks = c.lock;   // a lock in the way
-      let m = c.m;
+      const turn = i => { for (const j of G.turnsWith(g, i)) g.cells[j].m = G.rot1(g.cells[j].m); };
       for (let q = 1; q < 4; q++) {
-        m = G.rot1(m); const old = c.m; c.m = m; const hit = G.touches(g, G.live(g)); c.m = old;
+        turn(i); const hit = G.touches(g, G.live(g));
         if (hit) { taps.push([i, q, breaks]); return taps; }
       }
-      let q = 0; while (c.m !== c.sol) { c.m = G.rot1(c.m); q++; }
+      turn(i);   // once round
+      let q = 0; while (c.m !== c.sol) { turn(i); q++; }
       if (q) taps.push([i, q, breaks]);
     }
     return null;
@@ -303,16 +305,40 @@ Given(/^the Board row shows only the names of the boards$/, async ({ env }) => {
   for (const b of await env.page.locator('.ibt button').all()) await expect(b).toHaveText(/\w/);
 });
 
+/** Linked tiles, Foundry's special rule (README 12.9). */
+Given(/^I tap one of two linked tiles$/, async ({ env }) => {
+  const s = await state(env), pair = s.grid.cells.flatMap((c, i) => c.link === 1 ? [i] : []);
+  expect(pair, 'a linked pair on this grid').toHaveLength(2);
+  env.pair = pair.map(i => [i, s.grid.cells[i].m]);
+  await tap(env, s, pair[0]);
+});
+Given(/^both have turned a quarter turn clockwise$/, async ({ env }) => {
+  const { cells } = (await state(env)).grid;
+  for (const [i, before] of env.pair) expect(cells[i].m, `tile ${i}`).toBe(rot1(before));
+});
+
+/** Best scores, one for each board (README 12.9); Network's has the plain name it had before the boards had their own. */
+Given(/^my best score in Icebreaker on Network is (\d+)$/, async ({ env }, n) => {
+  await env.page.evaluate(n => localStorage.setItem('nova-games-best', JSON.stringify({ 'neuromancer#2': n })), Number(n));
+});
+Given(/^the top bar shows the best score (\d+)$/, async ({ env }, n) => { await expect(env.page.locator('#gBest')).toHaveText(String(n)); });
+Given(/^the game over screen says "([^"]+)" for the best score$/, async ({ env }, words) => { await expect(env.page.locator('#gPanel .gbest')).toHaveText(words); });
+Given(/^the game panel shows "([^"]+)"$/, async ({ env }, words) => { await expect(env.page.locator('#bookBest')).toHaveText(words); });
+
 /** How to play's list of what is what (README 12.7). */
-const explained = async page => {
+const explained = async (page, special = 0) => {
   const rows = page.locator('.gpanel .ibh'), { THINGS } = await import('../whatiswhat.js');
-  await expect(rows).toHaveCount(THINGS.length);
+  await expect(rows).toHaveCount(THINGS.length + special);
   for (const row of await rows.all()) { await expect(row.locator('b')).toHaveText(/\w/); await expect(row.locator('p')).toHaveText(/\w/); }
   return rows;
 };
 Given(/^each thing in How to play has its name and a picture of the "(\w+)" board$/, async ({ env }, theme) => {
   const rows = await explained(env.page);
   for (const row of await rows.all()) await expect(row.locator('.ibh-pic')).toHaveCSS('background-image', new RegExp(`/help/${theme}\\.webp`));
+});
+Given(/^How to play also explains "([^"]+)", with a picture$/, async ({ env }, name) => {
+  const row = (await explained(env.page, 1)).filter({ has: env.page.locator('b', { hasText: name }) });
+  await expect(row.locator('.ibh-pic')).toHaveCSS('background-image', /\.webp/);
 });
 Given(/^the pictures for How to play cannot be downloaded$/, async ({ env }) => {
   await env.ctx.route(/\/games\/neuromancer\/help\/[\w-]+\.webp(\?.*)?$/, r => r.abort());

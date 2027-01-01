@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {S, SEEDS, LEVELS, TICK, play, until, toEnd, solve, change, gridWith, lockedCell} from './helpers.js';
-import {live, solved, touches} from '../../sim/grid.js';
+import {live, rotN, solved, touches} from '../../sim/grid.js';
 import {rng} from '../../sim/rng.js';
 
 const DEEP = 20;
@@ -11,7 +11,7 @@ const DEEP = 20;
 /* A seeded player on one of the difficulties, quick or slow (some must hear the heartbeat): it mostly turns the next wrong path tile and sometimes any tile, presses locked tiles (the odd
    seeds let go or slide off some of them), and taps some cards away. */
 function playRun(seed, step) {
-  let s = S.newRun(seed, {difficulty: LEVELS[seed % LEVELS.length]});
+  let s = S.newRun(seed, {difficulty: LEVELS[seed % LEVELS.length], board: seed % 2 ? 'foundry' : 'network'});
   const T = S.tuningOf(s), grids = Math.max(T.lockFrom, T.blackFrom, T.frostFrom) + 2;   // far enough for every ICE type
   const me = rng(seed ^ 0x9e3779b9), log = [], pace = 20 * (1 + seed % 6);
   const pick = () => {
@@ -52,6 +52,10 @@ test('invariants hold after every action', () => {
     }
     if (s.held) assert.ok(s.mode === 'play' && !s.end && s.grid.cells[s.held.cell].lock, 'only a locked tile in play is held');
     if (s.frost) assert.ok(s.mode === 'play' && !s.grid.cells[s.frost.cell].lock && s.grid.cells[s.frost.from].lock, 'frost grows from a locked tile onto a free one');
+    for (const c of s.grid.cells) if (c.link) {
+      const [a, b] = s.grid.cells.filter(x => x.link === c.link);
+      assert.ok([0, 1, 2, 3].some(q => [a, b].every(x => rotN(x.m, q) === x.sol)), 'a linked pair can always be put right');
+    }
     if (s.end) assert.ok(S.ENDS.includes(s.end.by), s.end.by);
     return s;
   });
@@ -69,7 +73,7 @@ test('every event the simulation names happens, each on a state made for it', ()
 test('the same seed and actions give the same run', () => {
   for (const seed of SEEDS.slice(0, 5)) {
     const {log, last} = playRun(seed, (s, a) => S.step(s, a).state);
-    assert.deepEqual(log.reduce((s, a) => S.step(s, a).state, S.newRun(seed, {difficulty: last.difficulty})), last);
+    assert.deepEqual(log.reduce((s, a) => S.step(s, a).state, S.newRun(seed, {difficulty: last.difficulty, board: last.special ? 'foundry' : 'network'})), last);
   }
 });
 

@@ -7,12 +7,12 @@ import {S, SEEDS, LEVELS, TICK, play, until, change, blockers, solution, withBre
 
 const GRIDS = 9;   // far enough for every grid size
 
-test('every grid can be cracked by breaking the locks in the way, on every difficulty', () => {
+test('every grid can be cracked by breaking the locks in the way, on every difficulty and with every special rule', () => {
   let broken = 0;
-  for (const difficulty of LEVELS) for (const seed of SEEDS.slice(0, 5)) {
-    let s = S.newRun(seed, {difficulty});
+  for (const board of [null, ...Object.keys(S.SPECIALS)]) for (const difficulty of LEVELS) for (const seed of SEEDS.slice(0, 5)) {
+    let s = S.newRun(seed, {difficulty, board});
     while (s.grid.number <= GRIDS) {
-      const at = `${difficulty}, seed ${seed}, grid ${s.grid.number}`, locks = blockers(s);
+      const at = `${board}, ${difficulty}, seed ${seed}, grid ${s.grid.number}`, locks = blockers(s);
       s = withBreakers(change(s, c => { c.arming = 1e9; c.clock = 1e9; }), locks.length);
       for (const cell of locks) s = until(play(s, {type: 'press', cell}, TICK).state, x => !x.held).state;
       assert.equal(s.breakers, 0, `${at}: one icebreaker for each`);
