@@ -254,7 +254,7 @@ Feature: Icebreaker (Neuromancer)
     When I go back out of the game
     Then the game panel shows "Best: 5"
 
-  @GM-209
+  @GM-211
   Scenario: In Neon city the line runs along the arrows, and How to play explains one-way tiles
     Given my Icebreaker theme is "neon"
     And I am playing "Icebreaker" very fast with seed 7 from the Neuromancer book page
