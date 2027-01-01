@@ -96,7 +96,7 @@ export function gamesPage(bookOf){
    openNow moves it into the play address's history entry, where it survives a reload and the browser's Forward.
    A play address opened directly has no such mark and leaves to the book page. */
 let cur=null,fromApp=false;
-/* A game with a menu goes one step back with the device's back button, like its own arrow. For that the play address gets one more
+/* The device's back button goes one step back in a game, like the arrow in its top bar. For that the play address gets one more
    history entry for each step between the game's start screen and where the player is (deeper, called by the engine after a tap);
    going back from one of them takes one step in the game. Entries that are left over do no harm: leaving the game skips them all.
    The entry knows its own number (history.state.step), so it survives a reload. */

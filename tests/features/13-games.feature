@@ -46,7 +46,7 @@ Feature: Book games: the shared game shell
     Then the address is the play address of the <status> test game
     And the game screen shows the <status> test game with a play area
     And the game screen has its decorative frame
-    And the game shows its start screen with "Start" and "Back"
+    And the game shows its start screen with "Start" and "Leave the game"
     When I tap the game button "Start"
     Then the game is running
     And the browser console shows no errors or unhandled rejections
@@ -57,19 +57,44 @@ Feature: Book games: the shared game shell
       | released |
 
   @GM-05 @smoke
-  Scenario: Back closes the game
+  Scenario: The arrow goes one step back each time, asks before it ends a run, and only the start screen closes the game
     Given I am playing the beta test game from its book page
     When I tap the game button "← Back"
+    Then the game is paused
+    When I tap the game button "← Back"
+    Then the game asks before it goes to the start screen, "Your run will end, and its score will not count."
+    When I tap the game button "No, stay here"
+    Then the game is paused
+    When I tap the game button "Start screen"
+    And I tap the game button "Go to the start screen"
+    Then the game shows its start screen with "Start" and "Leave the game"
+    When I tap the game button "Leave the game"
     Then the game screen is closed
     And the address is the book address of the beta test game
     And the page heading is the book of the beta test game
 
   @GM-06
-  Scenario: The browser Back button closes the game
+  Scenario: The phone's back button goes one step back each time, and out of the game at the end
     Given I am playing the beta test game from its book page
-    When I go back in the browser
+    When I press the phone's back button
+    Then the game is paused
+    When I press the phone's back button
+    Then the game asks before it goes to the start screen, "Your run will end, and its score will not count."
+    When I press the phone's back button
+    Then the game shows its start screen with "Start" and "Leave the game"
+    When I press the phone's back button
     Then the game screen is closed
     And the page heading is the book of the beta test game
+
+  @GM-203
+  Scenario: After a run the game goes back to the start screen without a question
+    Given I am playing the beta test game from its book page
+    When I press the key "X"
+    Then the game over screen shows the score and "Play again"
+    When I tap the game button "Start screen"
+    Then the game shows its start screen with "Start" and "Leave the game"
+    When I press the phone's back button
+    Then the game screen is closed
 
   @GM-07
   Scenario Outline: Pause, resume and restart in the <status> test game
@@ -161,7 +186,7 @@ Feature: Book games: the shared game shell
     When I tap the game button "Sound"
     Then the sound is off
     And the game makes no sound
-    When I tap the game button "← Back"
+    When I go back out of the game
     And I tap Play
     Then the sound is off
     When I press the key "M"
@@ -201,7 +226,7 @@ Feature: Book games: the shared game shell
     And I tap the game button "Settings"
     Then the setting "Vibration" is "On"
     When I set "Vibration" to "Off"
-    And I tap the game button "← Back"
+    And I go back out of the game
     And I tap Play
     And I tap the game button "Settings"
     Then the setting "Vibration" is "Off"
@@ -218,13 +243,13 @@ Feature: Book games: the shared game shell
     Then the game is paused
     When I tap the game button "Resume"
     Then the game is running
-    When I tap the game button "← Back"
+    When I go back out of the game
     And I tap Play
-    Then the game shows its start screen with "Start" and "Back"
+    Then the game shows its start screen with "Start" and "Leave the game"
     When I tap the game button "Settings"
     Then the setting "Sound" is "Off"
     When I press the key "Escape"
-    Then the game shows its start screen with "Start" and "Back"
+    Then the game shows its start screen with "Start" and "Leave the game"
 
   @GM-115
   Scenario: Escape and Done go back to the screen that opened Settings, with focus on its Settings button
@@ -241,11 +266,11 @@ Feature: Book games: the shared game shell
     And I tap the game button "Done"
     Then the game over screen shows the score and "Play again"
     And the game button "Settings" has focus
-    When I tap the game button "← Back"
+    When I go back out of the game
     And I tap Play
     And I tap the game button "Settings"
     And I tap the game button "Done"
-    Then the game shows its start screen with "Start" and "Back"
+    Then the game shows its start screen with "Start" and "Leave the game"
     And the game button "Settings" has focus
 
   @GM-143
@@ -258,7 +283,7 @@ Feature: Book games: the shared game shell
     Then How to play says "Tap the play area to score"
     And How to play says "A longer note"
     When I tap the game button "Done"
-    Then the game shows its start screen with "Start" and "Back"
+    Then the game shows its start screen with "Start" and "Leave the game"
     And the game button "How to play" has focus
     When I tap the game button "Start"
     And I tap the game button "Pause"
@@ -269,10 +294,10 @@ Feature: Book games: the shared game shell
     And the game button "How to play" has focus
     When I tap the game button "Resume"
     Then the game is running
-    When I tap the game button "← Back"
+    When I go back out of the game
     And I open the book page of the released test game
     And I tap Play
-    Then the game shows its start screen with "Start" and "Back"
+    Then the game shows its start screen with "Start" and "Leave the game"
     And there is no game button "How to play"
 
   @GM-120 @mobile
@@ -299,7 +324,7 @@ Feature: Book games: the shared game shell
     When I set "Difficulty" to "Hard"
     Then the saved settings of the released test game are '{"difficulty": "hard", "stage": 3}'
     When the released test game has the saved settings '{"stage": 9, "difficulty": "easy"}'
-    And I tap the game button "← Back"
+    And I go back out of the game
     And I tap Play
     And I tap the game button "Settings"
     And I set "Difficulty" to "Hard"
@@ -309,7 +334,7 @@ Feature: Book games: the shared game shell
   Scenario: A custom row shows the saved choice, saves a choice for the next run and ignores a value that is not listed
     Given I am playing the beta test game from its book page
     And the beta test game has the saved settings '{"pick": "b"}'
-    When I tap the game button "← Back"
+    When I go back out of the game
     And I tap Play
     And I tap the game button "Settings"
     Then the setting "Test pick" is a custom row
@@ -373,8 +398,8 @@ Feature: Book games: the shared game shell
     Given games (beta) are switched on
     When I open the "Games" tab
     And I tap Play on the card of the released test game
-    Then the game shows its start screen with "Start" and "Back"
-    When I tap the game button "← Back"
+    Then the game shows its start screen with "Start" and "Leave the game"
+    When I go back out of the game
     Then the game screen is closed
     And the "Games" tab is marked current
     And the Games tab lists the released test game, then the beta one
@@ -389,8 +414,8 @@ Feature: Book games: the shared game shell
   @GM-172
   Scenario: A play address opened directly goes back to the book page
     When I open the play address of the released test game
-    Then the game shows its start screen with "Start" and "Back"
-    When I tap the game button "← Back"
+    Then the game shows its start screen with "Start" and "Leave the game"
+    When I go back out of the game
     Then the game screen is closed
     And the address is the book address of the released test game
 
@@ -398,10 +423,10 @@ Feature: Book games: the shared game shell
   Scenario: A game started from the Games tab goes back to the tab after a reload too
     When I open the "Games" tab
     And I tap Play on the card of the released test game
-    Then the game shows its start screen with "Start" and "Back"
+    Then the game shows its start screen with "Start" and "Leave the game"
     When I reload the page
-    Then the game shows its start screen with "Start" and "Back"
-    When I tap the game button "← Back"
+    Then the game shows its start screen with "Start" and "Leave the game"
+    When I go back out of the game
     Then the game screen is closed
     And the "Games" tab is marked current
 

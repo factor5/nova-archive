@@ -362,11 +362,11 @@ Feature: Wildward (Deathworld)
     When I press the phone's back button
     Then the game is paused
     When I press the phone's back button
-    Then the game asks before it leaves the chapter, "Chapter 2 will start from its first wave again."
+    Then the game asks before it goes to the start screen, "Chapter 2 will start from its first wave again."
     When I tap the game button "No, stay here"
     Then the game is paused
     When I press the phone's back button
-    Then the game asks before it leaves the chapter, "Chapter 2 will start from its first wave again."
+    Then the game asks before it goes to the start screen, "Chapter 2 will start from its first wave again."
     When I press the phone's back button
     Then the start screen offers "Continue, New game, Choose a chapter"
     When I press the phone's back button
@@ -386,7 +386,7 @@ Feature: Wildward (Deathworld)
     And I tap "Start wave 1" under the map
     And I tap the game button "Pause"
     And I tap the game button "Start screen"
-    Then the game asks before it leaves the chapter, "Chapter 1 will start from its first wave again."
+    Then the game asks before it goes to the start screen, "Chapter 1 will start from its first wave again."
     When I tap the game button "No, stay here"
     Then the game is paused
     When I tap the game button "Start screen"

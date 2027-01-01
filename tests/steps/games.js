@@ -179,9 +179,9 @@ Given(/^the game screen shows "([^"]+)" with a play area$/, async ({ env }, titl
   expect(box && box.width > 100 && box.height > 100, JSON.stringify(box)).toBe(true);
 });
 
-Given(/^the game shows its start screen with "Start" and "Back"$/, async ({ env }) => {
+Given(/^the game shows its start screen with "Start" and "Leave the game"$/, async ({ env }) => {
   await phase(env, 'start');
-  for (const label of ['Start', 'Back']) await expect(env.page.locator('#gPanel button', { hasText: label })).toBeVisible();
+  for (const label of ['Start', 'Leave the game']) await expect(env.page.locator('#gPanel button', { hasText: label })).toBeVisible();
 });
 
 Given(/^I tap the game button "([^"]+)"$/, async ({ env }, b) => {
@@ -209,9 +209,21 @@ Given(/^the score is 0$/, async ({ env }) => { await expect(env.page.locator('#g
 
 Given(/^the game screen is closed$/, async ({ env }) => { await expect(env.page.locator(GAME)).toHaveCount(0); });
 
-Given(/^I go back in the browser$/, async ({ env }) => {
-  await env.page.goBack();
-  await env.page.locator('.bpage').waitFor({ timeout: T });
+/** From wherever the player is: the arrow goes one step back each time, and the one on the start screen closes the game. */
+Given(/^I go back out of the game$/, async ({ env }) => {
+  const game = env.page.locator(GAME), at = () => game.evaluate(el => [el.dataset.phase, el.dataset.panel ?? ''].join());
+  for (let was = await at(); was !== 'start,'; was = await at()) {
+    await game.locator('.gbar [data-g=back]').click();
+    await expect.poll(at).not.toBe(was);
+  }
+  await game.locator('.gbar [data-g=back]').click();
+  await expect(game).toHaveCount(0);
+});
+/** The answer comes with the page's popstate event, which the steps after it wait for by what they expect. */
+Given(/^I press the phone's back button$/, async ({ env }) => { await env.page.goBack(); });
+Given(/^the game asks before it goes to the start screen, "([^"]+)"$/, async ({ env }, text) => {
+  await expect(env.page.locator(GAME)).toHaveAttribute('data-panel', 'ask');
+  await expect(env.page.locator('#gPanel p')).toHaveText(text);
 });
 
 // ---------------------------------------------------------------- Games tab

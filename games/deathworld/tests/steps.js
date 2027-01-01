@@ -247,12 +247,6 @@ Given(/^the start screen offers "([^"]+)"$/, async ({ env }, names) => {
   await phase(env, 'start');
   await expect.poll(() => env.page.locator('#gPanel [data-g=item]').evaluateAll(all => all.map(b => (b.querySelector('b') ?? b).textContent).join(', '))).toBe(names);
 });
-Given(/^the game asks before it leaves the chapter, "([^"]+)"$/, async ({ env }, text) => {
-  await expect(env.page.locator('#gameRoot')).toHaveAttribute('data-panel', 'ask');
-  await expect(env.page.locator('#gPanel p')).toHaveText(text);
-});
-/** The answer comes with the page's popstate event, which the steps after it wait for by what they expect. */
-Given(/^I press the phone's back button$/, async ({ env }) => { await env.page.goBack(); });
 Given(/^I open the start screen of a "([^"]+)" story whose second chapter is lost$/, async ({ env, $testInfo }, game) => {
   $testInfo.slow();
   await openStart(env, game, 8, SEED, story([0.5, 1.5, 2.5].map(at => ({ species: 'hunter', from: 'west', at }))));

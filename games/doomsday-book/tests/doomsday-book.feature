@@ -46,7 +46,7 @@ Feature: The Weight of the Living (Doomsday Book)
     Then the reckoning shows
     When I continue past the reckoning
     Then the run ends with the heading "The net opens" and the living as the score
-    When I tap the game button "Back"
+    When I go back out of the game
     Then the game panel shows the best score
 
   @GM-104
