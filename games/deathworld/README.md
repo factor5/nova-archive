@@ -594,3 +594,12 @@ Step 6 of the plan, part 1 of 2. The author, of the plan, its four questions and
 - **A tap means the nearest place,** because a dead end, its mouth and the next junction lie close together.
 - The buttons' short words moved "tap to switch it off" into the line above them. On a phone on its side there are up to four tools in a row.
 - **Balance, from test runs** of waves 5 and 6 with harmless offers and two lights that are never touched. In wave 6 the town loses 10 to 11 people without the barricade; one well timed on the right bridge, after 24 seconds, brings that to 3, and a badly timed one changes nothing or costs up to 2 more. In wave 5 it saves about one person at best, out of 3, and at a bad moment costs 2 to 3 more. A dead end without a light in it changes nothing. A player who chases every attack with the siren lost nobody in these runs with or without it, so they say nothing about that way of playing.
+
+## 30. Chapter 3, "Fire": decisions of 2027-01-01
+
+Step 6 of the plan, part 2 of 2. The plan itself was approved together with the barricade (section 29). The author got the diary's pages to read ([the diary, chapter 3](https://claude.ai/artifact/Cfg61PHb4aTK8yrSGH7tWa)), named the newcomer and said "go ahead".
+
+- **Three more waves,** 7 to 9, each with two groups. Wave 9 uses everything; the Burrowers join it in step 8.
+- **The trap comes in wave 7.** It holds the first animal that steps in until the wave ends, and then lets it go. Of a herd it takes one Grazer, whose cries draw Hunters. Used, it comes back two waves later (section 5).
+- **The second siren comes in wave 8,** as a tool of its own with its own three blasts.
+- **The newcomer is called Sam Strong.** They arrive in the diary before wave 7. What the animals feel, and how Sam looks, come in step 9.
