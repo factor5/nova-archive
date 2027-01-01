@@ -323,7 +323,7 @@ export async function open(g,opts){
     ui.click();
     if(at==='howto')howtoDone();
     else if(at==='menu'){trail.pop();showMenu(false)}
-    else if(at==='ask'){showPause(false);deeper()}   // back has used up a step on its way to the question
+    else if(at==='ask'){showPause(false);deeper();panel.querySelector('[data-g=start]').focus({preventScroll:true})}   // back has used up a step on its way to the question
     else settingsDone();
   };
   let ended=null;   // the last run's game-over screen: {reason, detail, steps, test, isNew}, drawn again when Settings closes
@@ -366,10 +366,10 @@ export async function open(g,opts){
   const unlock=()=>audio.unlock();
   root.addEventListener('pointerdown',unlock,true);root.addEventListener('keydown',unlock,true);
   const onKey=e=>{
-    if(e.key==='Escape'||e.key==='p'||e.key==='P'){if(phase==='play'){pause();e.preventDefault()}else if(phase==='paused'&&e.key!=='Escape'){ui.resume();play()}}
+    if(e.key==='Escape'||e.key==='p'||e.key==='P'){if(phase==='play'){pause();e.preventDefault()}else if(phase==='paused'&&e.key!=='Escape'&&!root.dataset.panel){ui.resume();play()}}
     else if((e.key==='m'||e.key==='M')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){unlock();setSound(!audio.sound);refreshRow('sound')}
   };
-  /* Escape closes Settings, How to play and the menu's own screens, read in the capture phase so a custom row cannot keep it (README.md, Settings). */
+  /* Escape closes Settings, How to play, the menu's own screens and the question before a run is left, read in the capture phase so a custom row cannot keep it (README.md, Settings). */
   const onEsc=e=>{if(e.key==='Escape'&&root.dataset.panel){panelDone();e.preventDefault();e.stopPropagation()}};
   const onHide=()=>{if(document.hidden)pause();runAudio()};
   const onBlur=()=>pause();
