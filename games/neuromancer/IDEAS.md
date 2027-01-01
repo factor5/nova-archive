@@ -20,7 +20,7 @@ Every idea for Icebreaker, built or not, in one place: the ideas the agent draft
 Read from the code, from screenshots at phone size, and from 2,000 generated grids of each size and stage (2026-12-27). These are facts about the rules and the picture; how it feels is for the author to say. The themes (group I) have since changed the last three points: the picture is no longer flat, moving backgrounds fill the empty room (the cells are no larger), and the title is cut off only in Station on the narrowest phones.
 
 - **Icebreakers are never needed** (until 2026-12-31, `README.md` 12.4)**.** A locked tile on the built route is always locked the right way round, and more than half of the locked tiles are not on that route at all. Every grid can be cracked without breaking a lock.
-- **Creeping ICE never blocks the built route.** It only locks tiles that route does not use, so the last ICE to unlock does little harm, and even hints at where the route is not.
+- **Creeping ICE never blocked the built route** (until frost took its place, `README.md` 12.6). It only locked tiles that route does not use, so the last ICE to unlock does little harm, and even hints at where the route is not.
 - **Black ICE is often out of the way.** On grids 5 to 8 it is not beside the built route in more than 4 grids out of 10.
 - **The game stops growing at grid 13.** Size stops at grid 7, locked ICE at grid 12 and black ICE at grid 13; after that every grid is of the same kind.
 - **Fast play is not rewarded** (until 2026-12-31, `README.md` 12.4)**.** The clock holds 99 s at most, so a quick player's bonus is mostly thrown away (the card can say "+3 s" instead of "+18 s"), and the score counts only cores.
@@ -32,7 +32,7 @@ Read from the code, from screenshots at phone size, and from 2,000 generated gri
 ## Where the agent would start
 A proposal only; the author picks.
 
-1. **Make the ICE matter** (1, 2, 4, with 30 and 48): small rule changes that give icebreakers, locks and creeping ICE a real job. The biggest gain for the least work.
+1. **Make the ICE matter** (1, 2, 4, with 30 and 48): small rule changes that give icebreakers, locks and frost a real job. The biggest gain for the least work.
 2. **DONE** (as themes). **The new look's direction** (group I), as a prototype of three styles on one real grid, then the lines and tiles (J), the core (K) and the ICE (L) in the picked style.
 3. **A reason to take risks** (19, 26 to 28): something to be greedy about on each grid, and a score that shows good play.
 4. **A run with a shape** (35, 36, 38): systems, a choice of target and programs. The largest step, best decided after the first three have been played.
@@ -117,7 +117,7 @@ Each would unlock later in a run, or belong to one system (35). One at a time, e
 36. **M** **Choose the next target.** The grid card offers two grids: an easy one and a guarded one that pays more, each with small signs of its ICE.
 37. **M** **A guardian grid** at the end of each system: a larger core with its own rule, such as two locks that must both be live, or ICE that answers every few taps.
 38. **POSTPONED** **L** **Upgrades.** After a system, pick one of three programs for the rest of the run (39).
-39. **M** **What the programs could do:** turn tiles both ways; two seconds more before creeping ICE locks; see the next grid's ICE; the first black ICE touch forgiven; one tile already right on every grid; a larger clock; shards worth double. Comes with 38.
+39. **M** **What the programs could do:** turn tiles both ways; two seconds more before frost locks; see the next grid's ICE; the first black ICE touch forgiven; one tile already right on every grid; a larger clock; shards worth double. Comes with 38.
 40. **POSTPONED** **L** **An ending where the two AIs merge** (plot moment 5). After the last system, one final grid with two networks to join into one. Then the run is won, or goes on without an end.
 41. **POSTPONED** **L** **Hand-made grids.** A few set pieces, best used as guardian grids (37) or as an ICE type's first grid (48).
 42. **M** **Grid of the day.** One seed for everyone per date, with its own best score kept on the device.
@@ -188,7 +188,7 @@ Decided on 2026-12-27 (`README.md` section 11), first in a Q&A and then over thr
 88. **IN PART** **S** **Cracks that spread while you hold,** from your finger outward, until the block bursts. Built: the lock strains, cracks or opens while held, by the theme. Not built: cracks that spread from the finger.
 89. **DONE** **S** **The break:** chunks of ice slide off and melt, a cold mist, and the tile underneath is free. Built: the lock flies apart in pieces, by the theme; no melting or mist.
 90. **IN PART** **S** **No icebreaker left:** the ice only gives a dull flash and stays whole, so a refusal can be seen as well as heard. Built: the hold's ring has another colour when there is no icebreaker. Not built: the dull flash as it is refused.
-91. **DONE** **M** **Creeping ICE that grows:** frost feathers in from a tile's edge, instead of a white flash and a finished lock. Needed for 2 and 3. Built as a look: the lock grows or closes over the tile in up to a second. The slow growth you can answer is 2, not built.
+91. **DONE** **M** **Creeping ICE that grows:** frost feathers in from a tile's edge, instead of a white flash and a finished lock. Needed for 2 and 3. Built as a look: the lock grows or closes over the tile in up to a second. Since 2027-01-01 the slow growth you can answer (2) takes its place.
 92. **DONE** **M** **Black ICE as black glass:** a dark, sharp body with a red light moving deep inside, instead of a red square with a cross. Its spiked shape says danger without the colour. Built as each theme's own black ICE (a saw, a pyramid, a black hole); its light is mint in Plague, red elsewhere.
 93. **DONE** **S** **Arming you can read:** the red light gathers and the spikes push out as it arms, then it stays still and open. Built in every theme; once armed it keeps moving instead of staying still.
 94. **S** **Its reach shows.** The edges it can burn from glow faint red, and brighter when your live line is one tile away.
@@ -219,7 +219,7 @@ Decided on 2026-12-27 (`README.md` section 11), first in a Q&A and then over thr
 
 ### O. Frame, menus and game over
 115. **DONE** **M** **The frame redrawn soft:** dark glass with light inside its edge, instead of thin cyan lines and circuit corners. Built as each theme's own frame (`README.md` section 5).
-116. **S** **The frame answers the grid:** a wave of light when a core cracks, a cold edge when creeping ICE comes, red while black ICE arms.
+116. **S** **The frame answers the grid:** a wave of light when a core cracks, a cold edge when frost comes, red while black ICE arms.
 117. **S** **The frame gathers frost** as the run goes deeper.
 118. **IN PART** **S** **Panels as frosted glass** with soft edges and the grid's glow behind them. Built: panels in each theme's own material. Not built: the grid's glow showing through.
 119. **IN PART** **S** **Buttons with light in them** that press in, instead of flat cyan blocks. Built: buttons with light and depth in each theme's style. Not built: pressing in.

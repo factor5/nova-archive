@@ -2,7 +2,7 @@
    grid.test.js. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {S, SEEDS, FIRST, change, gridWith, toGrid, until, play, only, types} from './helpers.js';
+import {S, SEEDS, FIRST, change, gridWith, toGrid, until, play, only, types, solution, unblocked} from './helpers.js';
 import {DIRS} from '../../sim/grid.js';
 
 /* Plenty of time, so that the poison does not end the run first, and no black ICE for the turns to run into. */
@@ -47,7 +47,11 @@ test('with no locked tile on the grid there is none', () => {
   assert.deepEqual(types(until(s, x => x.tick === s.tick + 3 * s.thaw).events), []);
 });
 
-test('it is gone with a finished line and on the next grid', () => {
+test('a finished line stops it, and the next grid starts without it', () => {
+  const open = unblocked(start), turns = solution(open), last = turns.at(-1), late = play(open, ...turns.slice(0, -1)).state;
+  const one = {cell: late.grid.cells.findIndex((c, i) => i !== last.cell && !c.lock), from: last.cell, ticks: 0, of: 1e6};
+  const done = play(change(late, c => { c.frost = one; }), last);
+  assert.deepEqual([done.state.mode, done.state.frost], ['live', null]);
   const s = frosting(start).state, next = until(change(s, c => { c.mode = 'live'; c.modeTicks = 0; }), x => x.mode === 'play').state;
   assert.equal(next.frost, null);
 });
