@@ -3,7 +3,7 @@
 // {t, ran, shown, look, land, offer, built, forests, phase, wave, people, tools, shut, gates, creatures}: shown is the map's place on the page, {x, y, width, height, turned};
 // look counts the looks of the town and the land from 0 (LOOKS in tuning.js), and land is how dark the land is;
 // offer: the two ids to choose from, or null; built: {turret, electric}, the gate that has each, or null; forests: how many still stand;
-// shut: whether the barricade is closed now; held: the species in the trap, or null; phase is prepare, wave, report, chapter or over; tools lists {id, at, on, blasts}; creatures lists {id, species, count, mood, state, goal,
+// shut: whether the barricade is closed now; held: the species in the trap, or null; guardian: {state, hurt, warned, x, y}, or null; phase is prepare, wave, report, chapter or over; tools lists {id, at, on, blasts}; creatures lists {id, species, count, mood, state, goal,
 // x, y}, x and y in the map's units (sim/map.js). The panel, the key and the places to tap are HTML (scenes/panel.js). The test
 // options `waves` and `people` give a short run with every tool and no cards, `chapters` a short story, without offers unless
 // `offers` has them.
@@ -27,8 +27,8 @@ Given(/^the whole map is on the screen beside or above the panel$/, async ({ env
 
 /** The pictures are cut out of the painted map: one of a single colour means that nothing was painted there. */
 Given(/^the key has a picture for "([^"]+)"$/, async ({ env }, names) => {
-  await expect(key(env).locator('li')).toHaveText(names.split(', '));
-  for (const li of await key(env).locator('li').all()) await expect(li).toBeInViewport({ ratio: 0.99 });
+  await expect(key(env).locator('li:visible')).toHaveText(names.split(', '));
+  for (const li of await key(env).locator('li:visible').all()) await expect(li).toBeInViewport({ ratio: 0.99 });
   const colours = await key(env).locator('canvas').evaluateAll(all => all.map(cv =>
     new Set(new Uint32Array(cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data.buffer)).size));
   for (const n of colours) expect(n, JSON.stringify(colours)).toBeGreaterThan(20);
@@ -377,4 +377,17 @@ Given(/^the report says that the herd lost one Grazer to the trap$/, async ({ en
   $testInfo.slow();
   expect(await waitGame(env, () => window.__gameState().phase === 'report', null, 30000), JSON.stringify(await state(env))).toBe(true);
   await expect(layer(env, '.dzreport')).toContainText('Lost 1 to the trap and left');
+});
+
+// ---------------------------------------------------------------- the Guardian
+Given(/^I am playing a "([^"]+)" wave of a herd and a Hunter that passes the Guardian$/, async ({ env }, game) => {
+  await startPlaying(env, game, 4, SEED, { people: 20, guardian: 0, waves: [[{ species: 'grazers', count: 5, from: 'west', at: 0.5 }, { species: 'hunter', from: 'north', at: 4 }]] });
+});
+Given(/^the report also says "([^"]+)"$/, async ({ env }, text) => { await expect(layer(env, '.dzreport')).toContainText(text); });
+Given(/^the Guardian is quiet at home$/, async ({ env }) => {
+  expect(await waitGame(env, () => { const g = window.__gameState().guardian; return g.state === 'home' && !g.warned; }), JSON.stringify(await state(env))).toBe(true);
+});
+Given(/^the Guardian leaves its place$/, async ({ env }) => {
+  const { x, y } = MAP.nodes[MAP.lair.node];
+  expect(await waitGame(env, ([x, y, r]) => { const g = window.__gameState().guardian; return g.state === 'raging' && Math.hypot(g.x - x, g.y - y) > r; }, [x, y, MAP.lair.r]), JSON.stringify(await state(env))).toBe(true);
 });

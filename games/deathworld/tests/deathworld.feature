@@ -4,7 +4,7 @@ Feature: Wildward (Deathworld)
   So that I can try to protect a town by steering wild creatures instead of shooting them
 
   The game is built in steps (games/deathworld/README.md sections 10 and 20); so far two lights, from the second wave a siren, from the fifth a
-  barricade, from the seventh a trap and from the eighth a second siren steer Grazers and Hunters through three chapters of three waves. The rules of the map, the creatures, the tools and the waves are tested in Node (tests/sim/); these
+  barricade, from the seventh a trap and from the eighth a second siren steer Grazers and Hunters through three chapters of three waves, and from the sixth a Guardian lives on the map. The rules of the map, the creatures, the tools and the waves are tested in Node (tests/sim/); these
   scenarios check that they reach the screen and that taps reach them.
 
   Background:
@@ -434,3 +434,27 @@ Feature: Wildward (Deathworld)
     And the report says that the herd lost one Grazer to the trap
     When I tap "Prepare the next wave" under the map
     Then the tool "Trap" says "Used"
+
+  @GM-209 @mobile
+  Scenario: The Guardian chases off a Hunter that comes into its place, and is hurt by that
+    Given I am playing a "Wildward" wave of a herd and a Hunter that passes the Guardian
+    When I tap "Start wave 1" under the map
+    Then the line under the map says "The Guardian chased off a Hunter, and is hurt."
+    And the report says "nobody lost" and lists 3 creatures
+    And the report also says "Met the Guardian and left"
+    And the report also says "Chased off a Hunter"
+
+  @GM-210 @mobile
+  Scenario: A light on the Guardian makes it growl until the light is switched off, and the siren enrages it
+    Given I am playing a "Wildward" wave of a herd and a Hunter that passes the Guardian
+    When I tap the tool "Light 1"
+    And I tap the junction "h"
+    Then the line under the map says "Light 1 shines on the Guardian there, and annoys it."
+    When I place "Siren" on the junction "f"
+    And I tap "Start wave 1" under the map
+    Then the line under the map says "The Guardian growls at the light. Switch it off!"
+    When I tap the tool "Light 1"
+    Then the Guardian is quiet at home
+    When I tap the tool "Siren"
+    Then the line under the map says "The Guardian is enraged!"
+    And the Guardian leaves its place

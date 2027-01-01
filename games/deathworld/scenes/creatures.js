@@ -2,6 +2,7 @@
    mood, which runs down like a clock with its patience, a thin line along the paths to its goal, a sign when it changes its mind, and the meadows going bare as they are eaten. It only reads the simulation. */
 import {pathLine} from '../sim/map.js';
 import {C, CREATURES, MOOD, PATH_WIDE, RING, SHOWN} from '../tuning.js';
+import {guardianPicture} from './guardian.js';
 
 const TAU = Math.PI * 2;
 const css = ([r, g, b], a = 1) => `rgba(${r},${g},${b},${a})`, number = ([r, g, b]) => r << 16 | g << 8 | b;
@@ -27,7 +28,7 @@ const BODY = {
   }},
 };
 /* One animal as it stands in the trap (built.js). */
-export const animal = (c, species) => BODY[species].paint(c, C);
+export const animal = (c, species) => species === 'guardian' ? guardianPicture(c, species) : BODY[species].paint(c, C);
 /* Where the animals of a herd stand, from its middle; the first is the last to be caught. */
 const HERD = [[0, 0], [8, 3], [-7, 4.5], [1, -7.5], [-8, -4], [1, 8.5]];
 
@@ -55,6 +56,7 @@ export function portrait(c, what, colours = C) {
     for (const [w, colour] of [[4, css(DARK, 0.8)], [2, css(MOOD.calm)]]) curve(c, colour, w, [-12, 8], [-2, -6], [8, -6]);
     oval(c, 9, -6, 5, 5, css(DARK, 0.8)); oval(c, 9, -6, 3.6, 3.6, css(MOOD.calm));
   } else if (MOOD[what]) ring(c, 12, what);
+  else if (what === 'guardian') { c.save(); c.scale(0.66, 0.66); guardianPicture(c, what); c.restore(); }
   else if (what === 'hunter') BODY.hunter.paint(c, colours);
   else for (const [x, y] of HERD.slice(0, 5)) { c.save(); c.translate(x, y); BODY.grazers.paint(c, colours); c.restore(); }
 }

@@ -1,6 +1,6 @@
 /* Wildward: how far and which way along the paths (README section 6). A place is {path, s}: a path's number and how far along
    it, in map units. Paths are as map.js lists them; a route is a list of legs {path, from, to}. `shut`, if given, is a place that
-   nothing can pass: what has no way to it then is Infinity far. No Phaser and no page (DI-19). */
+   nothing can pass, or a list of them: what has no way to it then is Infinity far. No Phaser and no page (DI-19). */
 import {pathLine} from './map.js';
 
 export function waysOf(map, shut = null) {
@@ -9,17 +9,17 @@ export function waysOf(map, shut = null) {
     for (let i = 1; i < line.length; i++) at.push(at[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
     return {from: p.from, to: p.to, line, at, length: at.at(-1)};
   });
-  const ids = Object.keys(map.nodes);
+  const ids = Object.keys(map.nodes), bars = [shut ?? []].flat();
 
   /* For every two nodes the shortest way: how long it is, and the path it starts with. */
   const far = {}, first = {};
   for (const a of ids) { far[a] = {}; first[a] = {}; for (const b of ids) far[a][b] = a === b ? 0 : Infinity; }
-  paths.forEach((p, i) => { if (i !== shut?.path) for (const [a, b] of [[p.from, p.to], [p.to, p.from]]) if (p.length < far[a][b]) { far[a][b] = p.length; first[a][b] = i; } });
+  paths.forEach((p, i) => { if (!bars.some(b => b.path === i)) for (const [a, b] of [[p.from, p.to], [p.to, p.from]]) if (p.length < far[a][b]) { far[a][b] = p.length; first[a][b] = i; } });
   for (const k of ids) for (const a of ids) for (const b of ids) if (far[a][k] + far[k][b] < far[a][b]) { far[a][b] = far[a][k] + far[k][b]; first[a][b] = first[a][k]; }
 
   const ends = ({path, s}) => [{node: paths[path].from, s: 0, d: s}, {node: paths[path].to, s: paths[path].length, d: paths[path].length - s}];
 
-  const beyond = ({path, s}, to) => path === shut?.path && (s < shut.s) !== (to < shut.s);   // the shut place lies between the place and s = to of its path
+  const beyond = ({path, s}, to) => bars.some(b => path === b.path && (s < b.s) !== (to < b.s));   // the shut place lies between the place and s = to of its path
 
   const nodeAt = place => ends(place).find(e => e.d === 0)?.node;
 

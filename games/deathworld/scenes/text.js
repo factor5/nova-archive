@@ -9,6 +9,7 @@ const off = ({x, y}, dx, dy) => ({x: x + dx, y: y + dy});
 export const KEY = [
   {id: 'grazers', label: 'Grazers', show: 'grazers', ...path},
   {id: 'hunter', label: 'Hunter', show: 'hunter', ...path},
+  {id: 'guardian', label: 'Guardian', show: 'guardian', ...path},
   {id: 'goal', label: 'Its goal', show: 'goal', ...path},
   {id: 'calm', label: 'Calm', show: 'calm', ...path},
   {id: 'alarmed', label: 'Alarmed', show: 'alarmed', ...path},
@@ -41,7 +42,10 @@ export const HINTS = [
     ['barricade', 'Put it on a bridge or at the mouth of a dead end, and tap it during the wave. It closes for a while, then it opens again. You get it back two waves later.'],
     ['hunter', 'Herds and Hunters that come to it look for another way.'],
     ['deadEnd', 'A light may stand in a dead end. Once the herd is inside, close the barricade behind it.']]},
-  null,
+  {title: 'What lives by the middle bridge?', lines: [
+    ['guardian', 'A Guardian. It chases off the first Hunter that comes into its place, so you can lead one there.'],
+    ['hurt', 'The fight hurts it. The next Hunter drives it aside, and it needs one quiet wave to recover.'],
+    ['rage', 'Light on its place makes it growl: switch the light off in time. The siren enrages it at once, and then it goes for the nearest animal or gate.']]},
   {title: 'How does the trap work?', lines: [
     ['trap', 'Put it on a junction. It closes by itself on the first animal that steps in, and holds it until the wave is over. Used, it comes back two waves later.'],
     ['cry', 'Of a herd it takes one Grazer. Its cries draw the Hunters nearby: they sniff at the trap for a while, and then go on.']]},
@@ -85,27 +89,37 @@ function shutIn(inside) {
 export function news({what, took, inside}, record) {
   if (what === 'closed') return inside ? `The dead end is closed, with ${shutIn(inside)} inside.` : 'The bridge is closed. What comes to it looks for another way.';
   if (what === 'opened') return 'The barricade has opened again.';
-  const who = record.species === 'hunter' ? 'A Hunter' : 'A panicked herd';
+  if (what === 'growl') return 'The Guardian growls at the light. Switch it off!';
+  if (what === 'enraged') return 'The Guardian is enraged!';
+  if (what === 'beat') return 'The Guardian chased off a Hunter, and is hurt.';
+  if (what === 'aside') return 'A Hunter drove the hurt Guardian aside.';
+  if (what === 'hit') return 'The turret hit the Guardian, and it goes home.';
+  const who = {hunter: 'A Hunter', guardian: 'The Guardian'}[record.species] ?? 'A panicked herd';
   if (what === 'catch') return 'A Hunter caught a Grazer.';
+  if (what === 'trapped' && record.species === 'guardian') return 'The Guardian is in the trap until the wave is over.';
   if (what === 'trapped') return record.species === 'hunter' ? 'A Hunter is in the trap. It goes free when the wave is over.' : 'A Grazer is in the trap. Its cries draw the Hunters nearby.';
   if (what === 'shot') return record.species === 'hunter' ? 'The turret shot a Hunter.' : 'The turret shot a Grazer.';
-  if (what === 'shock') return `The electric gate threw back ${record.species === 'hunter' ? 'a Hunter' : 'a herd'}.`;
+  if (what === 'shock') return `The electric gate threw back ${{hunter: 'a Hunter', guardian: 'the Guardian'}[record.species] ?? 'a herd'}.`;
   if (what === 'broke') return `${who} broke a gate!`;
   if (what === 'town') return `${who} got into the town: ${people(took)} lost.`;
   return null;
 }
-/* One line of the report for each creature: {species, who, heads, did}; heads is null for a Hunter. */
+/* One line of the report for each creature: {species, who, heads, did}; heads is null for a Hunter and the Guardian. */
 export function deeds(r) {
-  const did = [], hunter = r.species === 'hunter', gates = Object.keys(r.hurt).filter(g => !r.broke.includes(g)), some = n => n === 1 ? 'a gate' : 'both gates';
+  const did = [], guardian = r.species === 'guardian', hunter = r.species === 'hunter' || guardian, gates = Object.keys(r.hurt).filter(g => !r.broke.includes(g)), some = n => n === 1 ? 'a gate' : 'both gates';
   if (hunter && r.caught) did.push('caught a Grazer');
   if (!hunter && r.caught) did.push(r.end === 'caught' && !r.trapped ? 'all caught' : `lost ${r.caught} to Hunters`);
   if (!hunter && r.shot) did.push(r.end === 'shot' && !r.caught && !r.trapped ? 'all shot' : `lost ${r.shot} to the turret`);
   if (r.trapped) did.push(r.count === 1 || hunter ? 'was held in the trap' : 'lost 1 to the trap');
+  if (r.beat) did.push('chased off a Hunter');
+  if (r.beaten) did.push('met the Guardian');
+  if (r.drove) did.push('drove the Guardian aside');
   if (gates.length) did.push(`${hunter ? 'attacked' : 'pushed against'} ${some(gates.length)}`);
   if (r.shocked) did.push('got a shock');
   if (r.broke.length) did.push(`broke ${some(r.broke.length)}`);
   if (hunter && r.shot) did.push('was shot');
+  if (guardian && r.took) did.push(`${people(r.took)} lost`);
   if (r.end === 'town') did.push(`got in, ${people(r.took)} lost`);
   if (r.end === 'out') did.push(did.length ? 'left' : hunter ? 'left hungry' : 'left unharmed');
-  return {species: r.species, who: hunter ? 'Hunter' : upper(herd(r.count)), heads: hunter ? null : r.count, did: upper(listed(did))};
+  return {species: r.species, who: guardian ? 'Guardian' : hunter ? 'Hunter' : upper(herd(r.count)), heads: hunter ? null : r.count, did: upper(listed(did))};
 }

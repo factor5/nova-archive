@@ -3,6 +3,7 @@
 import {MAP} from '../sim/map.js';
 import {C, KEY_SPAN, MOOD, RING} from '../tuning.js';
 import {mark, portrait} from './creatures.js';
+import {guardianMark, guardianPicture} from './guardian.js';
 import {toolPicture, turretPicture} from './built.js';
 import {paintMap} from './paint.js';
 import {KEY} from './text.js';
@@ -26,6 +27,9 @@ const PAINT = {
     c.lineWidth = 1.8; c.strokeStyle = css(C.sign); for (const r of [13, 16]) { c.beginPath(); c.arc(0, -2, r, -2.4, -0.7); c.stroke(); }
     c.save(); c.translate(0, 3); c.scale(0.75, 0.75); toolPicture(c, 'trap-grazers', look.age); c.restore();
   },
+  guardian: c => portrait(c, 'guardian'),
+  rage(c) { c.save(); c.scale(0.62, 0.62); c.translate(-4, 6); guardianPicture(c, 'guardian-angry'); c.restore(); c.save(); c.translate(9, -9); guardianMark(c, 'rage'); c.restore(); },
+  hurt(c) { c.save(); c.scale(0.66, 0.66); guardianPicture(c, 'guardian', true); c.restore(); },
   sirens(c) { for (const [x, y] of [[-8, -4], [8, 5]]) { c.save(); c.translate(x, y); c.scale(0.68, 0.68); PAINT.siren(c); c.restore(); } },
   move(c) {   // a light on its way to another junction
     c.save(); c.translate(-7, 7); c.scale(0.7, 0.7); toolPicture(c, 'light', look.age); c.restore();
@@ -80,7 +84,7 @@ const PAINT = {
   speed(c) { c.fillStyle = css(C.lamp); c.strokeStyle = css(C.outline); c.lineWidth = 3; c.lineJoin = 'round'; for (const x of [-10, 1]) { c.beginPath(); c.moveTo(x, -8); c.lineTo(x + 10, 0); c.lineTo(x, 8); c.closePath(); c.stroke(); c.fill(); } },
 };
 /* The picture of each line of `helpMore`. */
-export const PICTURES = ['grazers', 'hunter', 'light', 'siren', 'barricade', 'deadEnd', 'trap', 'cry', 'sirens', 'move', 'ring', 'marks', 'gate', 'speed', 'feed', 'follow', 'leaf', 'turret', 'electric'];
+export const PICTURES = ['grazers', 'hunter', 'light', 'siren', 'barricade', 'deadEnd', 'guardian', 'rage', 'trap', 'cry', 'sirens', 'move', 'ring', 'marks', 'gate', 'speed', 'feed', 'follow', 'leaf', 'turret', 'electric'];
 
 /* A canvas with one of them, in the look `now`; the story's cards (cards.js) show them too. */
 export function pictureOf(name, now) {

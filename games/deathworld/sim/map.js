@@ -36,6 +36,8 @@ export const MAP = {
   river: {line: [[-10, 262], [54, 262], [104, 246], [156, 232], [216, 238], [280, 240], [326, 258], [370, 262]], width: 22},
   soil: {line: [[370, 316], [300, 326], [246, 346], [210, 396], [200, 449], [176, 510], [164, 570]], width: 32},
   fords: FORDS,
+  /* Where the Guardian lives (README section 31): round which junction, how far that place goes, and where it lies when it was driven aside. */
+  lair: {node: 'e', r: 42, aside: {x: 126, y: 200}},
   /* Where the barricade may stand (README section 29), by id: on a bridge or at the mouth of a dead end. */
   spots: {bridge1: FORDS[0], bridge2: FORDS[1], bridge3: FORDS[2], mouth1: {x: 54, y: 110}, mouth2: {x: 296, y: 184}},
 };

@@ -144,7 +144,7 @@ function trap(c, held, age) {
   const ribs = [-1, -0.45, 0.45, 1], wide = 13 + age * 0.5, colour = held ? C.siren : C.shock;
   oval(c, 1, 8, wide + 1.5, SHADE, 6.4);
   for (const [w, f] of [[3.8, INK], [2, STEEL[2]]]) { c.strokeStyle = f; c.lineWidth = w; c.beginPath(); c.ellipse(0, 6, wide, 5.4, 0, 0, TAU); c.stroke(); }
-  if (held) { c.save(); c.translate(0, 3); if (held === 'hunter') c.scale(0.85, 0.85); else c.scale(1.35, 1.35); animal(c, held); c.restore(); }
+  if (held) { c.save(); c.translate(0, 3); const big = {hunter: 0.85, guardian: 0.6}[held] ?? 1.35; c.scale(big, big); animal(c, held); c.restore(); }
   c.lineCap = 'round';
   for (const [w, f] of [[3.2, INK], [1.5, STEEL[2]]]) for (const k of ribs) {
     c.strokeStyle = f; c.lineWidth = w; c.beginPath(); c.moveTo(k * wide, 6 + (1 - Math.abs(k)) * 4.6);
@@ -154,7 +154,7 @@ function trap(c, held, age) {
   const [x, y] = held ? [0, -14] : [0, 11];
   glow(c, x, y, 7, colour, 0.7); oval(c, x, y, 2.8, INK); oval(c, x, y, 1.9, css(colour));
 }
-/* what: 'light', 'dark' (a light that is off), 'siren', 'barricade', 'barred' (one that is shut), 'trap', 'trap-grazers' or 'trap-hunter' (with what it holds). */
+/* what: 'light', 'dark' (a light that is off), 'siren', 'barricade', 'barred' (one that is shut), 'trap', 'trap-grazers', 'trap-hunter' or 'trap-guardian' (with what it holds). */
 export function toolPicture(c, what, age) {
   if (what === 'barricade' || what === 'barred') return barricade(c, what === 'barred', age);
   if (what.startsWith('trap')) return trap(c, what.split('-')[1], age);

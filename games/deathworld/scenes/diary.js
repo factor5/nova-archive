@@ -20,7 +20,7 @@ export const DIARY = [
     {title: 'Day 58', page: ['The forest has turned black. Nobody knows why.', 'We built towers. The more we build, the more of them come.', 'Somebody said that the planet hates us. Nobody laughed.'],
       fire: ['The other forests have turned black too. We only burned one.', 'The other forests are losing their leaves. We only burned one.'],
       gentle: ['The forest by the river is losing its leaves. Nobody knows why.', 'We built towers. The more we build, the more of them come.', 'Somebody said that the planet hates us. Nobody laughed.']},
-    {title: 'Day 71', page: ['They should have moved on by now. They turn round, and then they try again.', 'I swept the gate this morning. Seeds again, a whole bucket. I threw them in the fire.']},
+    {title: 'Day 71', page: ['Something heavy lives by the middle bridge. I think it was here long before us. It leaves us alone, as long as we leave it alone.', 'They should have moved on by now. They turn round, and then they try again.', 'I swept the gate this morning. Seeds again, a whole bucket. I threw them in the fire.']},
   ], end: {title: 'Day 77', page: ['I told the new people that this valley was green once. They didn’t believe me, so I read them my first page.', 'Last night there was a light far up the trail. It was not one of ours.'],
     gentle: ['The new people asked if the valley was always this pale. I read them my first page, and they went quiet.', 'Last night there was a light far up the trail. It was not one of ours.']}},
   {pages: [
