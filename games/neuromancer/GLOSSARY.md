@@ -43,8 +43,16 @@ _Avoid_: Live for **black ICE** (say **armed**)
 ### The look
 
 **Board**:
-One of the ten looks of the whole game, such as Network or Foundry: its tiles, line, **ICE**, background, frame and effects. It does not change the rules. The default is Network. (The code still says theme.)
+One of the ten looks of the whole game, such as Network or Foundry: its tiles, line, **ICE**, background, frame and effects, and its one **special rule**. The default is Network. (The code still says theme.)
 _Avoid_: Theme, skin, style; board for a **grid**
+
+**Special rule**:
+What one **board** adds to the rules every board shares, such as Foundry's **linked tiles**.
+_Avoid_: Power, mode
+
+**Linked tiles**:
+Two **tiles** with the same number that turn together; while one of them is locked, neither turns. Foundry's **special rule**.
+_Avoid_: Paired, twin tiles
 
 ### ICE
 
