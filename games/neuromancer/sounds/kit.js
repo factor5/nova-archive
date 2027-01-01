@@ -5,6 +5,8 @@ import {SOUND} from '../tuning.js';
 
 export const SR = 44100;
 export const TAU = Math.PI * 2;
+/* Every voice's shard is pulled in for so long (s) before it is caught: sounds.js brings the catch to where the light takes it. */
+export const PULL = .5;
 
 /* The kit's own dice, set afresh for every sound, so a sound always comes out the same. */
 let dice = 1;

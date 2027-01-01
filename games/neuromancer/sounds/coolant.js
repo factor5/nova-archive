@@ -1,5 +1,5 @@
 /* Icebreaker, the voice of Coolant: pressure under water, hollow pipes that groan and waver, and ice that cracks with a falling chirp (README 9.2). What a voice is: index.js. */
-import {TAU, bell, body, buf, curve, deep, drive, dying, fall, filt, flutter, growl, hold, hump, loop, osc, swell, throb} from './kit.js';
+import {PULL, TAU, bell, body, buf, curve, deep, drive, dying, fall, filt, flutter, growl, hold, hump, loop, osc, swell, throb} from './kit.js';
 
 const pipe = body([[1, 1, .3], [3.02, .9, .22], [5.07, .6, .14], [7.1, .3, .09]]);   // only the odd overtones, as in a closed tube
 function groan(b, t, d, f, g, e, w = 5) {
@@ -24,6 +24,10 @@ export const coolant = {
     strain() { const b = buf(.62); groan(b, 0, .62, [165, 262], 1, swell(.6), 14); return b; },
     brk() { const b = buf(.8); ice(b, 0, 1.2, 7000, 260, .45); deep(b, 0, [200, 58], .3, .8, 4); return b; },
     creep() { const b = buf(.35); ice(b, 0, 1, 3800, 420, .3); return b; },
+    shard() { const b = buf(1.3); groan(b, 0, PULL, [98, 220], .9, swell(2), 9); deep(b, PULL, [190, 48], .45, 1.1, 4); pipe(b, PULL, 165, 1.1, 2); return b; },
+    gain() { const b = buf(.8); pipe(b, 0, 370, .7, .5); pipe(b, .1, 220, 1.2, 1.6); deep(b, .1, [160, 58], .28, .8); return b; },
+    frost() { const b = buf(1.1); groan(b, 0, 1.05, [262, 233], 1, bell(1.2), 9); return b; },
+    shake() { const b = buf(.3); ice(b, 0, 1, 5600, 700, .22); return b; },
     arm(d) { const b = buf(d); groan(b, 0, d, [62, 124], 1, swell(1.3), 9); return drive(throb(b, u => 6 + 14 * u, flutter(.35)), 3); },
     deny() { const b = buf(.16); deep(b, 0, [170, 95], .12); pipe(b, 0, 139, .5, .4); return b; },
     beat(l) { const b = buf(.6); beat(b, l); return b; },

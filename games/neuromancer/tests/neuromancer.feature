@@ -45,6 +45,8 @@ Feature: Icebreaker (Neuromancer)
     When I solve grids until grid 3
     And I join the shard to the line and solve the grid
     Then the grid card tells of the icebreaker I won
+    And the sound log includes "shard, crack"
+    And the new icebreaker sounds after the crack
 
   @GM-38
   Scenario: A live line that touches black ICE ends the run

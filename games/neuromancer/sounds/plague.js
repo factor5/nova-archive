@@ -1,5 +1,5 @@
 /* Icebreaker, the voice of Plague: wet and swarming, insect whines that slide about, a rasp of legs and a squelch (README 9.2). What a voice is: index.js. */
-import {TAU, bell, between, buf, curve, deep, drive, dying, fall, filt, flat, growl, hit, hold, hump, loop, noise, osc, put, swell, throb} from './kit.js';
+import {PULL, TAU, bell, between, buf, curve, deep, drive, dying, fall, filt, flat, growl, hit, hold, hump, loop, noise, osc, put, swell, throb} from './kit.js';
 
 /* n flies as one body: whines that wander, each on its own. */
 function swarm(b, t, d, f, g, e, n) {
@@ -28,6 +28,10 @@ export const plague = {
     strain() { const b = buf(.62); rasp(b, 0, .62, [28, 95], 1, swell(.5)); return b; },
     brk() { const b = buf(.7); noise(b, 0, .16, {f: [3200, 900], q: 1, g: 1.6, rough: 1, rate: 160, e: fall(3)}); squelch(b, .02, .5, [300, 1600], 2); deep(b, 0, [200, 62], .28, .8, 4); return b; },
     creep() { const b = buf(.4); rasp(b, 0, .36, 58, 1, bell(.5)); return b; },
+    shard() { const b = buf(1.1); swarm(b, 0, PULL, [120, 330], 1, swell(2), 5); deep(b, PULL, [180, 50], .4, 1.1, 4); squelch(b, PULL, .4, [300, 1500], 2.8); return b; },
+    gain() { const b = buf(.6); squelch(b, 0, .1, [900, 2100], 2); squelch(b, .1, .36, [330, 1300], 2.8); deep(b, .1, [160, 56], .28, .9); return b; },
+    frost() { const b = buf(1.1); rasp(b, 0, 1.05, [13, 32], 1, bell(.8)); return b; },
+    shake() { const b = buf(.26); rasp(b, 0, .22, [150, 60], 1, fall(3)); return b; },
     arm(d) { const b = buf(d); swarm(b, 0, d, [95, 235], .9, swell(1.3), 5); growl(b, 0, d, {f: [70, 140], am: [22, 46], form: [600, 1900], k: 3, air: .1, shake: .06, g: .5}); return b; },
     deny() { const b = buf(.14); deep(b, 0, [180, 95], .12); squelch(b, 0, .08, [420, 700], .8); return b; },
     beat(l) { const b = buf(.55); beat(b, l); return b; },

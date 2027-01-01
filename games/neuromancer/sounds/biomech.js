@@ -1,5 +1,5 @@
 /* Icebreaker, the voice of Biomech: cracking bone, stretched tendons and a huge slow breath (README 9.2). What a voice is: index.js. */
-import {BONE, bell, body, buf, creak, deep, dying, fall, filt, growl, hold, hump, loop, noise, swell} from './kit.js';
+import {BONE, PULL, bell, body, buf, creak, deep, dying, fall, filt, growl, hold, hump, loop, noise, swell} from './kit.js';
 
 const bone = body(BONE.slice(0, 4));
 const air = (b, t, d, f, g, e) => noise(b, t, d, {f, q: 1.3, g, e});
@@ -20,6 +20,10 @@ export const biomech = {
     strain() { const b = buf(.62); creak(b, 0, .62, {rate: [14, 48], tones: [260, 600], len: .04, e: swell(.5), wild: .3}); return b; },
     brk() { const b = buf(.6); bone(b, 0, 250, 1.4, 2); bone(b, .012, 540, .8); deep(b, 0, [200, 60], .28, .9, 4); return b; },
     creep() { const b = buf(.3); bone(b, 0, 420); bone(b, .11, 300, 1, 1.4); return b; },
+    shard() { const b = buf(1.1); air(b, 0, PULL, [300, 1700], 1, swell(2)); deep(b, PULL, [180, 46], .45, 1, 4); bone(b, PULL, 230, 1, 1.9); return b; },
+    gain() { const b = buf(.7); bone(b, 0, 330, .9, 1.4); bone(b, .1, 230, 1.2, 1.8); deep(b, .1, [150, 54], .28, .9); return b; },
+    frost() { const b = buf(1.1); creak(b, 0, 1, {rate: [7, 20], tones: [380, 720], len: .035, e: bell(.8), wild: .4}); return b; },
+    shake() { const b = buf(.3); bone(b, 0, 520, 1.1, 1.2); noise(b, 0, .12, {f: 1500, q: .9, g: .5}); return b; },
     arm(d) { const b = buf(d); growl(b, 0, d, {f: [40, 74], am: [10, 24], form: [280, 800], k: 3, air: .15, shake: .04}); return b; },
     deny() { const b = buf(.14); bone(b, 0, 190, 1, 1.2); return filt(b, 'lp', 900); },
     beat(l) { const b = buf(.55); beat(b, l); return b; },

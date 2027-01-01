@@ -1,5 +1,5 @@
 /* Icebreaker, the voice of Foundry: heavy steel, clamps, hydraulics and an electric arc in a long hall (README 9.2). What a voice is: index.js. */
-import {PLATE, body, buf, creak, deep, dying, fall, filt, flat, growl, hit, hold, hump, loop, noise, osc, swell} from './kit.js';
+import {PLATE, PULL, bell, body, buf, creak, deep, dying, fall, filt, flat, growl, hit, hold, hump, loop, noise, osc, swell} from './kit.js';
 
 const steel = body(PLATE.slice(0, 5)), clack = body([[1, 1, .05], [1.51, .6, .035], [2.76, .3, .02]]);
 const beat = (b, l) => { for (const [t, g] of [[0, 1], [.2 - .05 * l, .7]]) { deep(b, t, [175, 54], .26, g, 3 + 2 * l); clack(b, t, 140, g * (.2 + .3 * l), 2); } };
@@ -18,6 +18,10 @@ export const foundry = {
     strain() { const b = buf(.62); creak(b, 0, .62, {rate: [22, 60], tones: [290, 640], len: .06, e: swell(.6), wild: .15}); return b; },
     brk() { const b = buf(1); deep(b, 0, [220, 58], .3, .9, 4); hit(b, 0, 440, PLATE.slice(0, 6), {g: .7, len: .6}); return b; },
     creep() { const b = buf(.4); steel(b, 0, 262, 1, .3); return b; },
+    shard() { const b = buf(1.4); osc(b, 0, PULL, {f: [98, 196], saw: true, e: swell(2), shake: .03}); filt(b, 'lp', [400, 4200], 1.1); deep(b, PULL, [220, 50], .4, 1, 4); steel(b, PULL, 165, .6, .8); return b; },
+    gain() { const b = buf(.8); clack(b, 0, 330, .8, 1.4); steel(b, .09, 196, 1, .6); deep(b, .09, [190, 62], .25, .8); return b; },
+    frost() { const b = buf(1.1); creak(b, 0, 1, {rate: [9, 26], tones: [520, 890], len: .09, e: bell(.8), wild: .35}); return b; },
+    shake() { const b = buf(.4); hit(b, 0, 560, PLATE.slice(0, 4), {g: 1, len: .25}); noise(b, 0, .16, {f: [3200, 1400], q: .8, g: .6}); return b; },
     arm(d) { const b = buf(d); growl(b, 0, d, {f: [55, 110], am: [6, 22], form: [340, 1500], k: 2.5, air: .1, shake: .01}); return b; },
     deny() { const b = buf(.14); deep(b, 0, [180, 90], .12); clack(b, 0, 215, .4, .7); return b; },
     beat(l) { const b = buf(.6); beat(b, l); return b; },

@@ -1,5 +1,5 @@
 /* Icebreaker, the voice of Neon city: buzzing high voltage, glass tubes and thunder far over the city (README 9.2). What a voice is: index.js. */
-import {bell, body, buf, curve, deep, drive, dying, fall, filt, flat, growl, hit, hold, hump, loop, noise, osc, put, swell} from './kit.js';
+import {PULL, bell, body, buf, curve, deep, drive, dying, fall, filt, flat, growl, hit, hold, hump, loop, noise, osc, put, swell} from './kit.js';
 
 const tube = body([[1, 1, .09], [2.71, .6, .06], [5.15, .35, .035]]);
 /* The mains buzz: 120 times a second. */
@@ -25,6 +25,10 @@ export const neon = {
     strain() { const b = buf(.62); volt(b, 0, .62, 1, swell(.6), [900, 5200], [120, 176]); return b; },
     brk() { const b = buf(.9); hit(b, 0, 1250, [[1, 1, .5], [1.53, .8, .4], [2.41, .7, .3], [3.67, .5, .2], [5.2, .4, .12]], {g: .8}); noise(b, 0, .12, {type: 'hp', f: 2200, g: .8, e: fall(5)}); deep(b, 0, [200, 60], .28, .7, 4); return b; },
     creep() { const b = buf(.4); volt(b, 0, .36, 1, fall(3), [3800, 500]); return b; },
+    shard() { const b = buf(1.1); volt(b, 0, PULL, .8, swell(2), [900, 4600], [60, 180]); deep(b, PULL, [200, 50], .45, 1.1, 4); tube(b, PULL, 620, .6, 2); return b; },
+    gain() { const b = buf(.8); tube(b, 0, 980, .8, 1.4); volt(b, .09, .5, .7, fall(3), 2600); deep(b, .09, [170, 60], .25, .8); return b; },
+    frost() { const b = buf(1.1); volt(b, 0, 1, 1, bell(1.2), [700, 2400], [90, 120]); return b; },
+    shake() { const b = buf(.3); tube(b, 0, 1450); volt(b, 0, .16, .4, fall(4), [4200, 900]); return b; },
     arm(d) { const b = buf(d); growl(b, 0, d, {f: [60, 120], am: [8, 26], form: [700, 2600], k: 3, air: 0, shake: .005}); return b; },
     deny() { const b = buf(.14); deep(b, 0, [190, 95], .12); volt(b, 0, .09, .3, fall(3), 1200); return b; },
     beat(l) { const b = buf(.55); beat(b, l); return b; },

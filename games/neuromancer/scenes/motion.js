@@ -50,13 +50,15 @@ export function createMotion(turn, still) {
     /* The fewest it joined since the last call: with reduced motion a tile lands before anyone sees it in the air. */
     takeFewest() { const n = Math.min(fewest, m.joined); fewest = Infinity; return n; },
     /* On a finished line, the seconds until the core is lit; null while a tile on the way there is in the air. */
-    get toCore() {
+    get toCore() { const left = m.toLit(m.links.at(-1).a); return left === null ? null : left + (1 - m.core) * LOOK.coreSeconds; },
+    /* The seconds until the light has run across a tile; null while it, or a tile on the way there, is in the air or off the line. */
+    toLit(cell) {
       let left = 0;
-      for (let i = m.links.at(-1).a; i >= 0; i = m.light.get(i).parent) {
+      for (let i = cell; i >= 0; i = m.light.get(i).parent) {
         if (!m.light.has(i) || away(i)) return null;
         left += 1 - m.light.get(i).p;
       }
-      return left / LOOK.lightSpeed + (1 - m.core) * LOOK.coreSeconds;
+      return left / LOOK.lightSpeed;
     },
     /* The moments since the last call, for the sparks: {type: landed | joined | crept | broke | cracked | struck, cell or link}. crept: frost has locked
        the tile, or falls off it. */

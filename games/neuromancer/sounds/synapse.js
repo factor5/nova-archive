@@ -1,5 +1,5 @@
 /* Icebreaker, the voice of Synapse: muffled, inside a skull, nerve snaps and a pressure that swells up only to stop dead; after the hardest blows the ears ring (README 9.2). What a voice is: index.js. */
-import {TAU, buf, curve, deep, dying, fall, filt, flat, growl, hit, hold, hump, loop, noise, osc, put} from './kit.js';
+import {PULL, TAU, bell, buf, curve, deep, dying, fall, filt, flat, growl, hit, hold, hump, loop, noise, osc, put} from './kit.js';
 
 const muffle = (b, f, q) => filt(b, 'lp', f, q);
 function press(b, t, d, f, g, e) {
@@ -27,6 +27,10 @@ export const synapse = {
     strain() { const b = buf(.62); press(b, 0, .62, [130, 232], 1, up(.7)); return b; },
     brk() { const b = buf(.8); blow(b, 0, [210, 70], .35, 1, 5, 900, 1.3); snap(b, 0, 1.4, 900); ears(b, 0, .8, .07); return b; },
     creep() { const b = buf(.36); press(b, 0, .3, [165, 139], 1, up(1)); snap(b, .29, .5); return b; },
+    shard() { const b = buf(1.1); press(b, 0, PULL, [98, 262], .9, up(2)); blow(b, PULL, [180, 54], .5, 1.1, 5, 760); return b; },
+    gain() { const b = buf(.6); snap(b, 0, 1, 420); blow(b, .1, [170, 66], .35, 1, 4, 820); return b; },
+    frost() { const b = buf(1.1); press(b, 0, 1.05, [123, 165], 1, bell(1.2)); return b; },
+    shake() { const b = buf(.2); snap(b, 0, 1, 700); snap(b, .05, .6, 400); return b; },
     arm(d) { const b = buf(d); growl(b, 0, d, {f: [52, 104], am: [5, 13], form: [240, 560], k: 2.5, air: 0, shake: .03}); return muffle(b, 760, 1.4); },
     deny() { const b = buf(.14); deep(b, 0, [160, 100], .12, 1, 2.5); return muffle(b, 480, 1); },
     beat(l) { const b = buf(.6); beat(b, l); return b; },
