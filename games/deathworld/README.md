@@ -183,7 +183,7 @@ A Hunter differs in one step: with no prey to follow, its need becomes the town.
 - **Signs** (section 16) are small cartoon marks beside a creature's head for two seconds when it changes its mind: puffs of breath, it is out of patience; a yellow !, it saw prey, or heard the cries from the trap (section 30); red dashes, it heard the siren; lightning, an electric gate gave it a shock (section 27). A Hunter that sees its herd again while it is still on its trail shows no new mark; one that had turned to the town again does.
 - **A herd at a light** stands round the lamp with its heads towards it, and grows restless in the last seconds of its patience.
 - **The Guardian** (section 31) has trampled ground with claw marks round it and an amber line round that, broken while it is hurt. A red arc on that line grows while a light annoys it. Its marks are two zigzags for the growl and a red cross for rage.
-- **The goal** is a thin line in the same colour. It follows the paths the creature will take and ends in a dot at the goal. For a herd that runs, that is the next place where it chooses again.
+- **The goal** is a thin line in the same colour, also for the Guardian when it goes for something. It follows the paths the creature will take and ends in a dot at the goal. For a herd that runs, that is the next place where it chooses again.
 - **A meadow** turns brown as it is eaten. A Hunter that eats has its catch in front of it.
 - **On a phone on its side** the map lies a quarter turn round, with north to the left, so it stays large. The preview stands at the ways in on the map, so it fits both ways of holding the phone.
 - **The panel** (step 4; the agent's choice, like the points below) is below the map, or beside it on a wide screen: the wave, the people, the speed button and **Key**, one or two lines of text, the tools in one row, and one large button. It keeps its size, so the map never moves.
@@ -245,7 +245,7 @@ Every idea, numbered and in groups, is in [`IDEAS.md`](IDEAS.md): which are done
 | Part | What |
 |---|---|
 | `sim/map.js` | The map as plain data, and the line each path follows. No drawing (`../README.md` 4.0) |
-| `sim/ways.js` | Places, distances and shortest routes along the paths, also with one place shut |
+| `sim/ways.js` | Places, distances and shortest routes along the paths, also with places shut |
 | `sim/creatures.js` | What the creatures want and do, and what they do to the gates, in fixed steps of 1/60 second |
 | `sim/guardian.js` | The Guardian: when it fights, growls, rages, yields and rests (section 31) |
 | `sim/tools.js` | How far a light and the siren reach, and what blocks them |
@@ -644,10 +644,11 @@ Step 7 of the plan. The author read [the plan with three looks](https://claude.a
 **As built** (the agent's choices, for the author to confirm or change):
 
 - **Its place** is a circle round the junction above the middle bridge. Tools may stand on that junction, the trap too.
-- **Light** annoys it when it reaches that junction, so a forest in between protects it. It growls for 6 seconds before it is enraged; a red arc round its place shows how close it is. With the light off it calms down as slowly as it got angry. While a tool is being placed, the line under the map says if it would reach the Guardian.
+- **Light** annoys it when it reaches that junction, so a forest in between protects it. It growls for 6 seconds before it is enraged; a red arc round its place shows how close it is. With the light off it calms down as slowly as it got angry. When a light or a siren is put down before a wave, or held over a ring, the line under the map says if it reaches the Guardian. It growls only while it is at its place; a light that stays on enrages it again after it comes home.
 - **A beaten Hunter** is gone for the rest of the wave. The Guardian also fights Hunters that are already leaving or running from a siren.
-- **Driven aside,** it lies beside the path until the wave ends and does nothing.
+- **Driven aside,** it walks past a trap, lies beside the path until the wave ends and does nothing.
 - **A herd** that met it goes round its place for the rest of that wave, if there is a way round.
-- **Enraged,** it scatters each herd once and chases off Hunters. It rams a gate like a Hunter; if the gate breaks, 5 people are lost and it goes home. The electric gate and the turret end its rage, and the turret hurts it too. This counts as no harm.
+- **One quiet wave** is a wave without a fight and without a shot from the turret.
+- **Enraged,** it scatters each herd once. A Hunter it reaches is a fight like any other: the first is chased off, and the next one drives it aside and ends its rage. It rams a gate like a Hunter; if the gate breaks, 5 people are lost and it goes home. The electric gate and the turret end its rage, and the turret hurts it too. This counts as no harm.
 - **The wave waits** until its rage is over. Once all other animals are gone, a light no longer annoys it.
-- **Balance, from test runs** with harmless picks and 33 pairs of places for the two lights, which are never touched. People lost on average without and with the Guardian: wave 6 9 and 12, wave 7 11 and 11, wave 8 16 and 12, wave 9 15 and 15. So lights that are left burning near it cost people in wave 6. With one siren that chases every attack: wave 6 1 and 2, wave 7 3 and 0, wave 8 12 and 4, wave 9 6 and 10. Wave 6 can be won without using it.
+- **Balance, from test runs** with harmless picks and 33 pairs of places for the two lights, which are never touched. People lost on average without and with the Guardian: wave 6 9 and 10, wave 7 11 and 8, wave 8 16 and 12, wave 9 15 and 15. With one siren that chases every attack, and lights switched off when it growls: wave 6 1 and 2, wave 7 3 and 0, wave 8 12 and 4, wave 9 6 and 10. Wave 6 can be won without using it.

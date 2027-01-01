@@ -131,7 +131,7 @@ export function creatures(map, group, tune) {
   function lookOut(c) {
     const known = new Set(c.seen), {sight} = tune.grazers;
     const near = hunters().filter(h => dist(h, c) < sight * (known.has(h.id) ? tune.keep : 1)), g = world.guardian;
-    if (g?.scares(c, known.has(g.id))) { near.push(g); if (!g.anger) c.wary = true; }
+    if (g?.scares(c, known.has(g.id))) { near.push(g); if (!g.anger) goRound(c); }
     c.seen = near.map(h => h.id);
     if (near.length) { c.fear = [...near.map(({x, y, path, s}) => ({x, y, path, s})), ...c.startled > 0 ? [c.heard] : []]; c.upset = Math.max(c.startled, tune.grazers.calms); }
     const met = near.some(h => {
@@ -200,13 +200,9 @@ export function creatures(map, group, tune) {
     if (!gate || c.legs.length || c.state !== (herd ? 'fleeing' : 'attacking')) return;
     if (herd && !driven(c)) { if (!c.seen.length) c.upset = 0; return; }
     if (gate.strength > 0) {
-      if (world.t - gate.hit > 2 * TICK) gate.aims = world.t;   // nothing was at the gate just before
-      const harm = Math.min(gate.strength, TICK * (herd ? tune.grazers.pushes * c.count : tune.hunter.hits));
-      gate.strength -= harm;
-      gate.hit = world.t;
-      c.record.hurt[id] = (c.record.hurt[id] || 0) + harm;
-      if (gate.strength > 0 && gate.electric && world.t >= gate.charged) return shock(c, id, gate);
-      if (gate.strength > 0) { if (gate.turret && world.t - gate.aims >= tune.turret.aims && !(herd && hunters().some(h => h.state === 'attacking' && !h.legs.length && ways.nodeAt(h) === id))) shoot(c, id, gate); return; }
+      damage(c, id, TICK * (herd ? tune.grazers.pushes * c.count : tune.hunter.hits));
+      if (gate.strength > 0 && gate.electric && world.t >= gate.charged) return shock(c, id);
+      if (gate.strength > 0) { if (gate.turret && world.t - gate.aims >= tune.turret.aims && !(herd && hunters().some(h => h.state === 'attacking' && !h.legs.length && ways.nodeAt(h) === id))) shoot(c, id); return; }
       c.record.broke.push(id);
       happened(c, 'broke', {gate: id});
     }
@@ -216,22 +212,35 @@ export function creatures(map, group, tune) {
     happened(c, 'town', {gate: id, took: c.record.took});
   }
 
-  /* An electric gate throws back one creature or herd, and then has to charge again. */
-  function shock(c, id, gate) {
-    gate.charged = world.t + tune.electric.charges;
-    gate.shock = {x: c.x, y: c.y, t: world.t};
+  function damage(c, id, most) {
+    const gate = world.gates[id], harm = Math.min(gate.strength, most);
+    if (world.t - gate.hit > 2 * TICK) gate.aims = world.t;   // nothing was at the gate just before
+    gate.strength -= harm;
+    gate.hit = world.t;
+    c.record.hurt[id] = (c.record.hurt[id] || 0) + harm;
+  }
+  /* The flash of an electric gate, which then has to charge again, and the shot of a turret. */
+  function flash(c, id) {
+    Object.assign(world.gates[id], {charged: world.t + tune.electric.charges, shock: {x: c.x, y: c.y, t: world.t}});
     c.record.shocked = (c.record.shocked ?? 0) + 1;
     happened(c, 'shock', {gate: id});
+  }
+  function fire(c, id) {
+    Object.assign(world.gates[id], {aims: world.t, shot: {x: c.x, y: c.y, t: world.t}});
+    c.record.shot = (c.record.shot ?? 0) + 1;
+  }
+
+  /* An electric gate throws back one creature or herd. */
+  function shock(c, id) {
+    flash(c, id);
     startle(c, {x: c.x, y: c.y, path: c.path, s: c.s}, 'shock');
   }
 
   /* The turret at a gate kills what does harm there: a Hunter first, or else one Grazer of a herd. */
-  function shoot(c, id, gate) {
-    gate.aims = world.t;
-    gate.shot = {x: c.x, y: c.y, t: world.t};
+  function shoot(c, id) {
+    fire(c, id);
     world.kills++;
     c.count--;
-    c.record.shot = (c.record.shot ?? 0) + 1;
     happened(c, 'shot', {gate: id});
     if (!c.count) { c.gone = true; c.record.end = 'shot'; }
   }
@@ -297,16 +306,21 @@ export function creatures(map, group, tune) {
     Object.assign(c, ways.point(c));
   }
 
+  /* From now on it goes round the Guardian's place, unless it stands in the middle of that, or there is no way round. */
+  function goRound(c) {
+    c.wary = true;
+    c.wary = exits.some(e => distance(c, e) < Infinity);
+  }
   /* The Guardian has beaten a Hunter: it runs off the map. */
   function beaten(c) {
-    Object.assign(c, {beaten: true, fed: true, busy: 0, startled: 0, prey: null, trail: null, wary: true});
-    if (!exits.some(e => distance(c, e) < Infinity)) c.wary = false;   // it stands in the middle of that place
+    Object.assign(c, {beaten: true, fed: true, busy: 0, startled: 0, prey: null, trail: null, });
+    goRound(c);
     c.record.beaten = 1;
     choose(c);
   }
   function guard(on) {
     if (!on) world.guardian = null;
-    else world.guardian ??= makeGuardian(world, ways, () => map, tune, {beaten, happened, busy: () => waiting.length + world.creatures.length > 0, tick: TICK});
+    else world.guardian ??= makeGuardian(world, ways, () => map, tune, {beaten, happened, damage, flash, fire, busy: () => waiting.length + world.creatures.length > 0, tick: TICK});
   }
 
   function step() {
