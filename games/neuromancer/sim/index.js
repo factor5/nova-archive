@@ -179,10 +179,10 @@ function burned(s, line, ev) {
 }
 
 function turn(s, cell, ev) {
-  const {cells} = s.grid, both = turnsWith(s.grid, cell);
-  if (both.some(i => cells[i].lock)) { ev.push({type: 'refused', cell}); return; }
-  for (const i of both) { cells[i].m = rot1(cells[i].m); ev.push({type: 'turned', cell: i}); }
-  if (s.frost && both.includes(s.frost.cell)) shake(s, ev);
+  const {cells} = s.grid, turning = turnsWith(s.grid, cell);
+  if (turning.some(i => cells[i].lock)) { ev.push({type: 'refused', cell}); return; }
+  for (const i of turning) { cells[i].m = rot1(cells[i].m); ev.push({type: 'turned', cell: i}); }
+  if (s.frost && turning.includes(s.frost.cell)) shake(s, ev);
   const line = live(s.grid);
   s.live = [...line];
   if (burned(s, line, ev)) return;   // black ICE first, then a finished line

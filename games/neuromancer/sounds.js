@@ -64,7 +64,8 @@ export function sounds(audio, {theme, still, arming}) {
   return {
     events(list) {
       const broke = list.some(e => e.type === 'broke');
-      for (const e of list) if (!(broke && e.type === 'shaken')) FOR[e.type]?.(e);   // the frost goes with its lock, in the lock's sound
+      const turn = list.find(e => e.type === 'turned');   // linked tiles turn together, with one sound
+      for (const e of list) if (!(broke && e.type === 'shaken') && (e.type !== 'turned' || e === turn)) FOR[e.type]?.(e);   // the frost goes with its lock, in the lock's sound
     },
 
     frame({playing, moving, landings: landed, joined: line, fewest, whole, held, toArmed, toCrack, toShard, low}) {

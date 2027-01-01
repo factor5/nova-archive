@@ -61,7 +61,7 @@ export default function start(game, {Phaser, fit, seed, canvas, layer, frame, re
 - `layer`: an empty element over the canvas for the game's own HTML (see The HTML layer).
 - `frame`: `{strip, set(name, value)}`, the frame's strip and marks, for a frame that reacts to play (see The frame's strip and marks).
 - `seed`: use it for all randomness, so tests can repeat a run.
-- `best`: the best score for this run's difficulty when the run started (`0` if none), for a game that shows it in its own HUD; the engine's top bar shows it too.
+- `best`: the best score for this run's difficulty (and choice, with `bestPer`) when the run started (`0` if none), for a game that shows it in its own HUD; the engine's top bar shows it too.
 - `onScore(n)`: report the running score. `onGameOver(score, reason, {detail, steps})`: end the run; `reason` is shown as the heading and picks the tip; `detail` (optional) is one line shown under the score, for example "Reached level 3"; `steps` (optional) is the run's record (see The run's record).
 - `update(dt)`: optional, called only while playing, in steps of at most 1/30 s. Use `dt` for all movement (screens may run at 144 Hz).
 - `draw()`: optional, called every frame after the render, also while paused.
@@ -181,7 +181,7 @@ Decided 2026-12-25 in Spice Run's menus Q&A (`../dune/README.md` 10.12). `onGame
 
 ## The panels' look
 Added 2026-12-25 with Spice Run's parchment panels (the build's choice, for the author to confirm: the Q&A decided the look and hooks for the record and the best score). The engine draws every panel, and `frame.css` styles it; a game that also paints one (Spice Run's parchment) exports `panel(el, {kind, first, reason, isNew, reducedMotion})` from `game.js`. The engine calls it each time it has drawn a panel, visible and at its size:
-- `el`: the panel (`.gpanel`). The game may add its own canvases to it, to its buttons, and beside it in `.gstage` (`aria-hidden`, `pointer-events: none`), and classes and data attributes of its own. It never changes the words, the buttons or where they sit. One exception (2027-01-01, for Icebreaker, `../neuromancer/README.md` 12.7): in How to play it may put a name and a picture beside each line, the lines keeping their words and their order.
+- `el`: the panel (`.gpanel`). The game may add its own canvases to it, to its buttons, and beside it in `.gstage` (`aria-hidden`, `pointer-events: none`), and classes and data attributes of its own. It never changes the words, the buttons or where they sit. One exception (2027-01-01, for Icebreaker, `../neuromancer/README.md` 12.7): in How to play it may put a name and a picture beside each line, the lines keeping their words and their order, and add a line of its own among them for what only the chosen board has (`../neuromancer/README.md` 12.10).
 - `kind`: `start`, `paused`, `settings`, `howto`, `menu` (a screen that the start menu opened, or the question before a run is left) or `over`; `first`: `false` when the player comes back to a screen from Settings or How to play; for `over` also `reason` (as given to `onGameOver`) and `isNew` (a new best score).
 - It may return a cleanup, called before the next panel is dressed, when play starts and when the game closes: remove what was added beside the panel and the classes set on it (its content the engine replaces itself).
 - If it throws, the panel stays as `frame.css` styles it, with a console warning.

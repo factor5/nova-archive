@@ -411,7 +411,7 @@ Icebreaker moves to Phaser 4 in the three layers of the other games ([ADR 0001](
 - **Known cost:** the first open downloads about 409 KB (gzipped) of engine instead of 69 KB, unless a Phaser game was opened on that device before.
 
 ### 10.2 Layers and files
-- **`sim/`:** pure and seeded, with no Phaser, page or engine (DI-19). `newRun(seed, {difficulty}) → state`, `step(state, action) → {state, events}`, `canDo(state, action)`. `grid.js` moves here as `sim/grid.js`. Rule numbers are in `sim/tuning.js`.
+- **`sim/`:** pure and seeded, with no Phaser, page or engine (DI-19). `newRun(seed, {difficulty, board}) → state`, `step(state, action) → {state, events}`, `canDo(state, action)`. `grid.js` moves here as `sim/grid.js`. Rule numbers are in `sim/tuning.js`.
 - **`scenes/`:** Phaser presentation: the grid, the HUD and the HTML grid card (files: 11.7). Scenes draw the state and play events and never work out rules. Every player-facing word that is not in `game.json` is in `scenes/text.js`.
 - **`game.js`** (glue): the only file that knows all layers: the tick accumulator, the layout (shared by the drawing and the hit test), actions to `step`, events to the scenes and `sounds.js`, score and game over to the engine.
 - **`input.js`**, **`sounds.js`**, **`tuning.js`** (package root): the game's own input (nothing is shared with another game), sounds driven by events and by what goes on (`goingOn`), and look and sound values only (such as `LOOK` and `SOUND`).
@@ -484,7 +484,7 @@ Two more, Network and Station, are described in 11.8.
 - **Soft gradients,** nothing that looks drawn. Today's scanlines go.
 
 ### 11.4 The theme setting
-- One of the game's own settings in the Settings panel (`../README.md` 4.8): **a choice of look only**, one of the built themes. It changes no rule, so there is one best score for all themes.
+- One of the game's own settings in the Settings panel (`../README.md` 4.8): one of the built themes. Until 2027-01-01 it was a choice of look only, with one best score for all; now each brings its special rule and has its own best score (12.9).
 - **A block of buttons, three to a line** (a custom row), each with the theme's icon over its name (11.9), so every theme is in view and one tap away. Not a stepper with a picture like Long Tour's Ship: a true picture of a theme needs all its preparation (11.5). Nine themes fill the block; the tenth, Station, stands alone on a fourth line (11.8).
 - **Network is the default** (decided 2026-12-28, 11.8; before that, Foundry).
 - It follows the panel's rules: kept on the device, and a change takes effect from the next run.
@@ -567,7 +567,7 @@ The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked 
 | `shard.js` | What the themes' shards share: their size, their pictures, the light inside them. Each theme has its own in its folder's `shard.js` (12.5) |
 | `themes.js` | The list of themes, by the ids the setting uses |
 | `network/` | A theme: `circuits.js` (where the tracks and blocks on a wafer lie), `parts.js` (wafers in three layers, fibres, ICE, case, gauge), `mainboard.js` (the background), `index.js` (what is drawn when) |
-| `foundry/` | A theme: `parts.js` (tiles, ICE, case, gauge), `hall.js` (the background), `index.js` (what is drawn when) |
+| `foundry/` | A theme: `parts.js` (tiles, ICE, case, gauge), `hall.js` (the background), `link.js` (the marks of linked tiles, 12.10), `index.js` (what is drawn when) |
 | `neon/` | A theme: `parts.js` (modules, tubes, ICE, case, gauge), `city.js` (the background), `index.js` (what is drawn when) |
 | `glass/` | A theme: `parts.js` (rotors, prisms, ICE, case, gauge), `plain.js` (the background), `index.js` (what is drawn when) |
 | `biomech/` | A theme: `parts.js` (plates, spine, ICE, case, gauge), `hall.js` (the background), `index.js` (what is drawn when) |
@@ -788,7 +788,7 @@ The other line colours that were tried (Turquoise and Gold; Aurora and Sunrise) 
 - **If an icon cannot be downloaded,** its button shows only the theme's name. The author: "we can show the old colored buttons or simple labels"; the build took the labels, as the strips would need their colours back in all ten themes.
 
 ## 12. The campaign and the new rules (in discussion)
-**Status: the approach was agreed with the author on 2026-12-31. The always-on rules are built (12.4, 12.6); the special rules and the campaign are not.** The numbers are ideas in [`IDEAS.md`](IDEAS.md). "Board" is the author's word for a theme ([`GLOSSARY.md`](GLOSSARY.md)); the sections above still say theme.
+**Status: the approach was agreed with the author on 2026-12-31. The always-on rules are built (12.4, 12.6), and the first special rule, Foundry's linked tiles (12.10); the other nine and the campaign are not.** The numbers are ideas in [`IDEAS.md`](IDEAS.md). "Board" is the author's word for a theme ([`GLOSSARY.md`](GLOSSARY.md)); the sections above still say theme.
 
 **Agreed:** a small set of rules that always holds, and one special rule for each board. "It's an interesting approach. I like it." The reason: many ideas in groups A to E overlap, and all of them together "will make the game too complex". The author also wants a story for a campaign that links all ten boards.
 
@@ -961,7 +961,9 @@ The author asked for "some sound change or addition to reflect the new additions
 
 **The build's own choices, for the author to confirm on the phone**
 - **Both tiles are always on the built-in route,** so the marks also tell where it runs. Most pairs are a straight and a bend: the straight looks right at every second turn, while the bend does not.
-- **Never beside black ICE,** nor the tile at the entry, so that a turn made for one tile does not point the other at black ICE.
-- **A tap while one of the two is locked** sounds the refusal, and both marks flash red.
+- **Never beside black ICE,** nor the tile at the entry, so that a turn made for one tile does not point the other at black ICE. On a few crowded 6×6 grids (up to about 4 in 100, deep in a run on Hard) there is then room for only one pair, rarely for none.
+- **Never locked from the start:** only frost can lock one of a pair, from grid 10, 8 or 6 on Easy, Normal and Hard.
+- **A tap while one of the two is locked** sounds the refusal, and both marks flash red; so they do when a hold on the locked one is refused.
+- **Both turn with one sound,** the same as a single tile's.
 - **Frost** on one of the two is shaken off by turning either.
 - **The best score from before** the boards had their own counts for Network; the other nine start at 0. The Games tab and the book page show the highest of all boards.
