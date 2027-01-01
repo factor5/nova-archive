@@ -652,3 +652,17 @@ Step 7 of the plan. The author read [the plan with three looks](https://claude.a
 - **Enraged,** it scatters each herd once. A Hunter it reaches is a fight like any other: the first is chased off, and the next one drives it aside and ends its rage. It rams a gate like a Hunter; if the gate breaks, 5 people are lost and it goes home. The electric gate and the turret end its rage, and the turret hurts it too. This counts as no harm.
 - **The wave waits** until its rage is over. Once all other animals are gone, a light no longer annoys it.
 - **Balance, from test runs** with harmless picks and 33 pairs of places for the two lights, which are never touched. People lost on average without and with the Guardian: wave 6 9 and 10, wave 7 11 and 8, wave 8 16 and 12, wave 9 15 and 15. With one siren that chases every attack, and lights switched off when it growls: wave 6 1 and 2, wave 7 3 and 0, wave 8 12 and 4, wave 9 6 and 10. Wave 6 can be won without using it.
+
+## 32. The Burrowers: decisions of 2027-01-01
+
+Step 8 of the plan. The author read [the plan with three looks](https://claude.ai/artifact/LtTpzhhe9AJ6UAjzhLZbY4) and answered "Go with look B. All yes".
+
+- **Two Burrowers in wave 9,** one with each group, if the test runs agree that the wave can be won with lights and sirens alone. Otherwise one is taken away.
+- **You always see it:** a mound of earth moves along the soft soil, with a line to where it is going. The preview shows it at its way in, the east edge.
+- **At the north gate** it stops and digs, and its head comes out. The gate loses strength slowly. After a while it digs on under the town and leaves at the south edge.
+- **Nobody is lost to it.** If the gate breaks, Hunters can walk in.
+- **The siren** sends it back the way it came for a stretch, and then it tries again. A second blast sends it away for good.
+- **Herds** run from the shaking ground. Hunters and the Guardian don't care.
+- **Nothing else reaches it:** no light, barricade, trap, turret or electric gate.
+- **The look:** a great worm with a ring of teeth.
+- **The diary** gets a new first paragraph before wave 9, with the hint "What is under the soft soil?".
