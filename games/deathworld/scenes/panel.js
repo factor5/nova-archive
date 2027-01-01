@@ -170,6 +170,8 @@ export function makePanel(layer, run, story, {look, done, told, town, harms, pla
     if (cards.now()) return '';
     if (run.phase === 'prepare') {
       const t = chosen && tool(chosen), after = run.after() ? `Then ${hint(run.after())}.` : 'This is the last wave.';
+      const g = run.world.guardian, put = placed ? tool(placed) : t;
+      if (g && put?.at && ['light', 'siren'].includes(put.kind) && (put.on ?? true) && g.near(put.kind, put.at)) return put.kind === 'light' ? `${NAME[put.id]} shines on the Guardian there, and annoys it.` : `The Guardian hears ${NAME[put.id]} there, and a blast enrages it.`;
       if (!t || !run.ready(t)) return after;
       if (t.kind === 'barricade') return t.at ? `Tap it during the wave to close it. ${after}` : 'The barricade goes on a bridge, or at the mouth of a dead end. Tap a ring.';
       if (t.kind === 'trap') return t.at ? `It closes by itself. ${after}` : `${TRAP} Tap a ring.`;
@@ -189,7 +191,7 @@ export function makePanel(layer, run, story, {look, done, told, town, harms, pla
     if (soon !== run.soon) { soon = run.soon; if (soon) said = SOON; }
     if (group !== run.group) { group = run.group; if (group) said = MORE; }
     const card = cards.now(), covered = key || !!card;
-    const now = JSON.stringify([card, run.expected().map(g => g.length), run.group, run.soon, run.phase, run.wave, run.people, run.moves, chosen, moving, key, fast, said, drag?.held, drag?.node, placed, run.tools.map(t => [t.at, t.on, t.blasts, t.used, t.held]), !!run.world.shut, run.world.closed()]);
+    const now = JSON.stringify([card, run.expected().map(g => g.length), run.group, run.soon, run.phase, run.wave, run.people, run.moves, chosen, moving, key, fast, said, drag?.held, drag?.node, placed, run.tools.map(t => [t.at, t.on, t.blasts, t.used, t.held]), !!run.world.shut, run.world.closed(), !!run.world.guardian]);
     if (now === last) return;
     last = now;
     root.dataset.phase = run.phase;
@@ -222,6 +224,8 @@ export function makePanel(layer, run, story, {look, done, told, town, harms, pla
     $('.dzgo').disabled = key || (!!card && !card.main[1]) || (run.phase === 'wave' && !run.moves);
     labels();
     $('.dzkeys').hidden = !key;
+    $('[data-key=guardian]').parentElement.hidden = !run.world.guardian;
+    $(`[data-node=${MAP.lair.node}]`).toggleAttribute('data-guardian', !!run.world.guardian);   // the ring goes round it
     $('.dzreport').hidden = run.phase !== 'report' || covered;
     $('.dzstory').hidden = !card || key;
     if (card) cards.draw(card);

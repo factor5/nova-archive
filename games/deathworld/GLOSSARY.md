@@ -43,8 +43,28 @@ _Avoid_: Prey (only for what a **Hunter** follows), cattle
 An animal that wants Grazers and, with none to follow, the **town**.
 _Avoid_: Predator, enemy
 
+**Guardian**:
+A horned animal with plates that lives on the map and is no part of a **wave**. It chases off the first Hunter that comes into its **place**, and is hurt by that.
+_Avoid_: Bull, boss
+
+**Place** (of the Guardian):
+The marked circle that it defends. The spec also says territory; the code says lair.
+_Avoid_: Nest, zone
+
+**Growl**:
+The Guardian's warning that a **light** reaches its place.
+_Avoid_: Roar
+
+**Enraged**:
+The Guardian after too much light or a siren's blast: for a while it goes for the nearest animal or **gate**.
+_Avoid_: Furious (that is the planet), angry
+
+**Hurt**, **aside**:
+After a fight the Guardian is hurt; the next Hunter then drives it aside, off the path, until the wave ends. One wave without a fight heals it.
+_Avoid_: Wounded, beaten
+
 **Mood**:
-How upset a creature is: calm or alarmed.
+How upset a creature is: calm or alarmed, and for the Guardian also **enraged**.
 _Avoid_: Anger, state
 
 **Mood of the planet**:

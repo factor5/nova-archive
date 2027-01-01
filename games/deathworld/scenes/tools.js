@@ -85,7 +85,7 @@ export function drawTools(scene, run, map, land, name, showing) {
       images.splice(0).forEach(i => i?.destroy());
       for (const g of Object.values(guns)) g.destroy();
       paths = {};   // the land may have changed
-      for (const what of ['light', 'dark', 'siren', 'barricade', 'barred', 'trap', 'trap-grazers', 'trap-hunter', 'turret']) {
+      for (const what of ['light', 'dark', 'siren', 'barricade', 'barred', 'trap', 'trap-grazers', 'trap-hunter', 'trap-guardian', 'turret']) {
         const canvas = document.createElement('canvas'), c = canvas.getContext('2d'), key = `${name}-${what}`;
         canvas.width = canvas.height = Math.ceil(SIDE * LARGE * px);
         c.scale(px * LARGE, px * LARGE); c.translate(SIDE / 2, SIDE / 2);

@@ -4,6 +4,7 @@
    always play out the same. No Phaser and no page (DI-19); every number comes in as `tune` (../tuning.js, CREATURES). */
 import {waysOf} from './ways.js';
 import {reaches} from './tools.js';
+import {makeGuardian} from './guardian.js';
 
 export const TICK = 1 / 60;   // seconds; the simulation always moves in steps of this size
 
@@ -11,8 +12,8 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const inside = (p, o) => ((p.x - o.x) / o.rx) ** 2 + ((p.y - o.y) / o.ry) ** 2 < 1;
 
 /* The world of one run; it goes on from wave to wave. `send(group)` lets a group in; `lights` holds the lights that stand on the
-   map, [{node, on}], a new object for each new place; `blast(node)` sounds the siren there; `trap`, {node, held: the species it holds or null}, is the trap that stands on the map (README section 30); `close(place)` closes the barricade there, `closed()` tells whether it is; `rest()` is the time between waves, `renew()` that between chapters, `reshape(map)` changes the land and `mend()` makes the gates whole.
-   Every creature has a record of what it did: {id, species, count, from, caught, hurt: {gate: damage}, broke: [gates], took, end, shot: heads killed by a turret, shocked: how often by an electric gate}.
+   map, [{node, on}], a new object for each new place; `blast(node)` sounds the siren there; `trap`, {node, held: the species it holds or null}, is the trap that stands on the map (README section 30); `close(place)` closes the barricade there, `closed()` tells whether it is; `rest()` is the time between waves, `renew()` that between chapters, `guard(on)` lets the Guardian in or out (`guardian`, guardian.js, or null), `reshape(map)` changes the land and `mend()` makes the gates whole.
+   Every creature has a record of what it did: {id, species, count, from, caught, hurt: {gate: damage}, broke: [gates], took, end, shot: heads killed by a turret, shocked: how often by an electric gate, beaten: by the Guardian, drove: it has driven the Guardian aside}.
    group: [{species: 'grazers' | 'hunter', from: a way in, at: seconds, count: heads in a herd}].
    A creature's state is one of: travelling, drawn, eating, fleeing, attacking, leaving, waiting, sniffing (a Hunter at that trap); its goal's kind: meadow, light, exit,
    prey, trail (where prey was last seen), cry (the trap with a Grazer in it), gate, away. With no way to where it wants to go, it is waiting.
@@ -25,7 +26,7 @@ export function creatures(map, group, tune) {
   const exits = places('exit'), gates = places('gate');
   const meadows = map.meadow.map(m => ({x: m.x, y: m.y, place: ways.nearest(m), grass: 1}));   // grass: 1 is a full meadow, 0 an empty one
   const waiting = [];
-  const world = {t: 0, map, ways, meadows, creatures: [], log: [], records: [], lights: [], trap: null, shut: null, gates: Object.fromEntries(gates.map(g => [ways.nodeAt(g), {strength: 1, hit: -Infinity, turret: false, aims: 0, shot: null, electric: false, charged: 0, shock: null}])), kills: 0};   // shut: {path, s, closes, opens}: the barricade, when it is closed and when it opens again; strength: 1 is whole, 0 broken; hit: when it was last damaged; turret: whether it has one; aims: since when it aims; shot: its last, {x, y, t}; electric: whether it gives shocks; charged: when it can give the next; shock: its last, {x, y, t}; kills: by turrets in this wave
+  const world = {t: 0, map, ways, meadows, creatures: [], log: [], records: [], lights: [], guardian: null, trap: null, shut: null, gates: Object.fromEntries(gates.map(g => [ways.nodeAt(g), {strength: 1, hit: -Infinity, turret: false, aims: 0, shot: null, electric: false, charged: 0, shock: null}])), kills: 0};   // shut: {path, s, closes, opens}: the barricade, when it is closed and when it opens again; strength: 1 is whole, 0 broken; hit: when it was last damaged; turret: whether it has one; aims: since when it aims; shot: its last, {x, y, t}; electric: whether it gives shocks; charged: when it can give the next; shock: its last, {x, y, t}; kills: by turrets in this wave
   function send(group) {
     const first = world.records.length;
     group.forEach(({species, from, count = 1, at}, i) => {
@@ -33,11 +34,16 @@ export function creatures(map, group, tune) {
       waiting.push({species, from, count, id: first + i, at: world.t + at});
     });
     waiting.sort((a, b) => a.at - b.at || a.id - b.id);
+    const g = world.guardian;
+    if (g) { g.id = world.records.length; world.records.push(g.record = {id: g.id, species: g.species, count: 1, from: null, caught: 0, hurt: {}, broke: [], took: 0, end: null}); }
   }
   const herds = () => world.creatures.filter(c => c.species === 'grazers' && !c.gone), hunters = () => world.creatures.filter(c => c.species === 'hunter' && !c.gone);
   let around = ways;   // the ways with the barricade closed
   const closed = () => !!world.shut && world.t >= world.shut.closes;
-  const waysFor = c => c.barred ? around : ways, distance = (c, to) => waysFor(c).distance(c, to);
+  /* A herd that has met the Guardian goes round its place, and so does a Hunter that it has beaten. */
+  const doors = map.lair ? ways.waysOn(ways.ofNode(map.lair.node)).map(l => ({path: l.path, s: l.from + Math.sign(l.to - l.from)})) : [], clear = waysOf(map, doors);
+  let clearAround = clear;   // with the barricade closed too
+  const waysFor = c => c.wary ? (c.barred ? clearAround : clear) : c.barred ? around : ways, distance = (c, to) => waysFor(c).distance(c, to);
   const closest = (c, list) => list.reduce((best, p) => !best || distance(c, p) < distance(c, best) ? p : best, null);
   const hidden = c => map.forest.some(f => !f.burnt && inside(c, f));
   const happened = (c, what, more) => world.log.push({t: world.t, id: c.id, what, ...more});
@@ -46,7 +52,7 @@ export function creatures(map, group, tune) {
     const start = ways.ofNode(from), c = {
       id, species, count, ...start, ...ways.point(start), mood: 'calm', state: 'travelling', goal: null, legs: [],
       patience: tune[species].patience, upset: 0, startled: 0,   // seconds left of each; startled: by the siren or a shock
-      record: world.records[id], sign: null, tired: false, barred: false, shocked: false, fear: [],   // barred: it has come to the closed barricade; fear: what it runs from, as last seen or heard
+      record: world.records[id], sign: null, tired: false, barred: false, wary: false, beaten: false, shocked: false, fear: [],   // barred: it has come to the closed barricade; wary, beaten: see waysFor; fear: what it runs from, as last seen or heard
       // a herd: the meadows it has smelled, the lights it has seen and the one it follows, the Hunters it sees; it has turned round on this path
       smelled: new Set(), lights: new Set(), lure: null, seen: [], turned: false,
       prey: null, trail: null, fed: false, busy: 0, hears: false, sniff: tune.trap?.sniffs ?? 0,   // a Hunter: its herd, where it last saw one, a catch made, seconds left to eat it, whether the cries from the trap draw it, seconds left to spend there
@@ -124,7 +130,8 @@ export function creatures(map, group, tune) {
   /* What a herd sees: Hunters nearby. One it already fears it keeps seeing a little farther off, so that nothing flickers. */
   function lookOut(c) {
     const known = new Set(c.seen), {sight} = tune.grazers;
-    const near = hunters().filter(h => dist(h, c) < sight * (known.has(h.id) ? tune.keep : 1));
+    const near = hunters().filter(h => dist(h, c) < sight * (known.has(h.id) ? tune.keep : 1)), g = world.guardian;
+    if (g?.scares(c, known.has(g.id))) { near.push(g); if (!g.anger) c.wary = true; }
     c.seen = near.map(h => h.id);
     if (near.length) { c.fear = [...near.map(({x, y, path, s}) => ({x, y, path, s})), ...c.startled > 0 ? [c.heard] : []]; c.upset = Math.max(c.startled, tune.grazers.calms); }
     const met = near.some(h => {
@@ -150,6 +157,7 @@ export function creatures(map, group, tune) {
   function blast(node) {
     const from = {...map.nodes[node], ...ways.ofNode(node)};
     for (const c of world.creatures) if (reaches(map, 'siren', from, c, tune.siren.reach)) startle(c, from, 'siren');
+    world.guardian?.hears(from);
   }
   /* It runs from there, whatever it was doing, for as long as from the siren. why: 'siren' or 'shock'. */
   function startle(c, from, why) {
@@ -168,6 +176,7 @@ export function creatures(map, group, tune) {
   function close({path, s}) {
     world.shut = {path, s, closes: world.t + tune.barricade.closes, opens: world.t + tune.barricade.closes + tune.barricade.lasts};
     around = waysOf(map, world.shut);
+    clearAround = waysOf(map, [...doors, world.shut]);
   }
   function open() {
     world.shut = null;
@@ -181,8 +190,8 @@ export function creatures(map, group, tune) {
   /* The closed barricade stands between the two. */
   const apart = (a, b) => closed() && a.path === b.path && around.beyond(a, b.s);
 
-  /* A herd is driven while a Hunter follows it or the siren's fright lasts. */
-  const driven = c => c.startled > 0 || hunters().some(h => h.prey === c);
+  /* A herd is driven while a Hunter or the enraged Guardian follows it or the siren's fright lasts. */
+  const driven = c => c.startled > 0 || world.guardian?.drives(c) || hunters().some(h => h.prey === c);
 
   /* At a gate: a Hunter attacks it, and a herd that is driven there pushes against it. Once it is broken they get in, which costs
      people. A herd that nothing drives leaves the gate alone, and turns back as soon as it sees no Hunter. */
@@ -263,7 +272,7 @@ export function creatures(map, group, tune) {
   }
 
   function move(c) {
-    const own = tune[c.species], run = c.state === 'fleeing' || c.goal?.kind === 'prey' || c.goal?.kind === 'trail';
+    const own = tune[c.species], run = c.beaten || c.state === 'fleeing' || c.goal?.kind === 'prey' || c.goal?.kind === 'trail';
     let left = (run ? own.run : own.walk) * TICK;
     while (left > 0 && c.legs.length) {
       const leg = c.legs[0], d = leg.to - leg.from;
@@ -286,6 +295,18 @@ export function creatures(map, group, tune) {
       choose(c);
     }
     Object.assign(c, ways.point(c));
+  }
+
+  /* The Guardian has beaten a Hunter: it runs off the map. */
+  function beaten(c) {
+    Object.assign(c, {beaten: true, fed: true, busy: 0, startled: 0, prey: null, trail: null, wary: true});
+    if (!exits.some(e => distance(c, e) < Infinity)) c.wary = false;   // it stands in the middle of that place
+    c.record.beaten = 1;
+    choose(c);
+  }
+  function guard(on) {
+    if (!on) world.guardian = null;
+    else world.guardian ??= makeGuardian(world, ways, () => map, tune, {beaten, happened, busy: () => waiting.length + world.creatures.length > 0, tick: TICK});
   }
 
   function step() {
@@ -311,6 +332,7 @@ export function creatures(map, group, tune) {
       move(c);
       if (!c.gone) atGate(c);
     }
+    world.guardian?.step();
     for (const h of hunters()) if (!h.fed && h.patience > 0 && !h.startled) {
       const herd = herds().find(g => dist(g, h) < tune.hunter.reach && !apart(g, h));
       if (!herd) continue;
@@ -328,6 +350,7 @@ export function creatures(map, group, tune) {
   /* Between two waves the meadows regrow a little and half of the damage to each gate is mended. */
   function rest() {
     open();
+    world.guardian?.rest();
     for (const m of meadows) m.grass = Math.min(1, m.grass + tune.regrows);
     for (const g of Object.values(world.gates)) Object.assign(g, {strength: g.strength + (1 - g.strength) / 2, hit: -Infinity});
   }
@@ -345,9 +368,10 @@ export function creatures(map, group, tune) {
   /* Before a chapter: no light, and all meadows and gates are as on the first day. */
   function renew() {
     open();
+    guard(false);
     world.lights = [];
     for (const m of meadows) m.grass = 1;
     for (const g of Object.values(world.gates)) Object.assign(g, {strength: 1, hit: -Infinity});
   }
-  return Object.assign(world, {step, send, blast, close, closed, rest, renew, reshape, mend, over: () => !waiting.length && !world.creatures.length});
+  return Object.assign(world, {step, send, guard, blast, close, closed, rest, renew, reshape, mend, over: () => !waiting.length && !world.creatures.length && !(world.guardian?.anger > 0)});
 }
