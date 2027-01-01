@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {S, SEEDS, LEVELS, TICK, change, play, until, toCard, toGrid, types, only} from './helpers.js';
 import * as G from '../../sim/grid.js';
+import {PAIRS as PLATES} from '../../scenes/foundry/link.js';
 
 const GRIDS = 150, PAIRS = 2;
 const run = (seed = SEEDS[0], difficulty = 'normal') => S.newRun(seed, {difficulty, board: 'foundry'});
@@ -71,4 +72,8 @@ test('turning one shakes frost off the other', () => {
   const {state, events} = play(frosty, {type: 'turn', cell: b});
   assert.deepEqual([state.frost, only(events, 'shaken')], [null, [{type: 'shaken', cell: a}]]);
   assert.ok(types(play(state, TICK).events).every(t => t !== 'crept'));
+});
+
+test('there is a plate to draw for every pair a grid can have', () => {
+  for (const difficulty of LEVELS) for (const pairs of Object.values(S.tuningOf(run(1, difficulty)).linked)) assert.ok(pairs <= PLATES.length, difficulty);
 });

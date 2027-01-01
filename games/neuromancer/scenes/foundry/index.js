@@ -214,12 +214,12 @@ function scene(brush) {
     });
   }
   /* Linked tiles: the same number and corners on both, which stay in place while the tiles turn under them; lit as they turn, and red
-     when a tap was refused because one of the two is locked. */
+     when a tap or a hold on either was refused. */
   function linked({tiles, cells, X, Y, cs, now, still}) {
     marks.begin();
     cells.forEach(({link}, i) => {
       if (!link) return;
-      const x = X(i), y = Y(i), no = clamp(1 - (now - Math.max(...tiles.map((t, j) => cells[j].link === link ? t.refusedAt : -99))) / .5), sway = still ? 0 : Math.sin(now * 50) * .025 * no * cs;
+      const x = X(i), y = Y(i), no = clamp(1 - (now - Math.max(...tiles.map((t, j) => cells[j].link === link ? t.refusedAt : -Infinity))) / .5), sway = still ? 0 : Math.sin(now * 50) * .025 * no * cs;
       CORNERS.forEach(([a, b], q) => { if (a < 0 || b > 0) marks.put('linkCorner:' + (q + 2) % 4, x + a * .4 * cs + sway, y + b * .4 * cs, {rot: ((q + 2) % 4) * quarter}); });
       const px = x + .28 * cs + sway, py = y - .28 * cs;
       marks.put('linkShadow', px + .015 * cs, py + .03 * cs, {a: .8}); marks.put('link:' + link, px, py);
