@@ -250,6 +250,7 @@ The author asked for Easy, Normal and Hard "like for the Spice Run", so it is th
 | — | Network, Foundry and Biomech approved as sound samples: "much better now" (2026-12-29) | The themes' own sounds and vibration, pull request 2 (9.1): these three in the game, the other seven sound as before. The build's own choices to confirm are in 9.2; the author plays it next | Icebreaker first three sounds PR |
 | — | The other seven themes' samples: "i have doubts for some, but lets continue. I will see how it comes in practice" (2026-12-29) | The themes' own sounds and vibration, pull request 3 (9.1): Neon city, Black glass, Synapse, Coolant, Plague, Hollow and Station as sampled, so every theme has its own; the first three sound as before. The author plays it next and says which are in doubt | Icebreaker last seven sounds PR |
 | — | "sounds good. go ahead with step 1" (the always-on rules, 2026-12-31) | Icebreakers that matter (12.3, step 1): locks in the way, shards, buying with poison, time over the limit; Settings says Board. The build's own choices to confirm are in 12.4; the author plays it next | Icebreaker icebreakers PR |
+| — | "ok, i wiil, but i don't like how the shards look like. They just dont fit on these themes" (2026-12-31); of three looks on the real boards "i like option A", a part of the board, and "go ahead" to the ten sketches (2027-01-01) | Every board has a shard of its own in place of the one crystal (12.5); the rules are the same. The author looks at them on the phone next | Icebreaker shards PR |
 
 ## 8. Game-specific tests
 In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, project `game-neuromancer`). The shared shell is covered by `tests/features/13-games.feature`, which drives this game as its beta example. No tests for tuning values.
@@ -548,6 +549,7 @@ The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked 
 | `studio.js` | Makes a theme's pictures a little every frame and keeps them for the next run; what depends on the screen or the grid is made again only when that changes |
 | `brush.js` | What a theme draws with, on Phaser: pictures, also bent ones and round ones lying flat, glows, soft lines, also ones that change colour along the way, words, sparks, in pools; a veil that darkens in rings round a point |
 | `board.js` | The Phaser scene: works out what there is to see and calls the theme. What a theme must supply is written at its top |
+| `shard.js` | What the themes' shards share: their size, their pictures, the light inside them. Each theme has its own in its folder's `shard.js` (12.5) |
 | `themes.js` | The list of themes, by the ids the setting uses |
 | `network/` | A theme: `circuits.js` (where the tracks and blocks on a wafer lie), `parts.js` (wafers in three layers, fibres, ICE, case, gauge), `mainboard.js` (the background), `index.js` (what is drawn when) |
 | `foundry/` | A theme: `parts.js` (tiles, ICE, case, gauge), `hall.js` (the background), `index.js` (what is drawn when) |
@@ -832,12 +834,12 @@ The other line colours that were tried (Turquoise and Gold; Aurora and Sunrise) 
 
 ### 12.3 Build plan of the always-on rules (go-ahead for step 1: 2026-12-31)
 Each step is its own pull request, played by the author on the phone before the next.
-1. **Icebreakers that matter** (built, 12.4)**:** blocking locks, shards, buying with poison, time over the limit. Creeping ICE stays as it is. The shard is one simple picture in each board's colours; a shard drawn for each board waits until the rule has passed the playtest. Settings says "Board" instead of "Theme".
+1. **Icebreakers that matter** (built, 12.4)**:** blocking locks, shards, buying with poison, time over the limit. Creeping ICE stays as it is. The shard was one simple crystal in each board's colours; since 2027-01-01 each board has its own (12.5). Settings says "Board" instead of "Theme".
 2. **Frost,** the faster frost after grid 13, and the best scores starting again.
 
 ### 12.4 Step 1 as built (2026-12-31)
 - **A lock in the way** stands the wrong way round on the built-in route and never points at black ICE. There may be another route round it.
-- **A shard** sits at the end of a branch of up to 3 tiles that can always be joined to the route, on tiles that are never locked. The route's tile where the branch leaves is a T. `board.js` draws it, over the tile, in the theme's `shard` colour.
+- **A shard** sits at the end of a branch of up to 3 tiles that can always be joined to the route, on tiles that are never locked. The route's tile where the branch leaves is a T. `board.js` draws it, on the tile (12.5).
 - **The HUD's next icebreaker** glows more as time over the limit fills it.
 
 **The build's own choices, for the author to confirm on the phone**
@@ -845,6 +847,26 @@ Each step is its own pull request, played by the author on the phone before the 
 - **A shard while you hold three icebreakers** gives nothing, and time over the limit is lost then too.
 - **With less than 15 s left and no icebreaker,** a lock in the way can no longer be broken, so only another route helps.
 - **The grid card before grid 3 says** "New: a shard. Run your line through it to win an icebreaker."
-- **Winning a shard has no sound of its own:** it comes with the crack. The crystal rises and fades.
+- **Winning a shard has no sound of its own:** it comes with the crack. The shard rises and fades.
 - **Creeping ICE leaves the shard and its branch alone too.** It can still lock a tile beside the shard that leads to black ICE, so look before you join it.
 - **Easy never has more than one lock in the way; Hard has one already on its 4×4 grid and up to three on 6×6.**
+
+### 12.5 The shards (looks approved by the author from sketches, 2027-01-01)
+A shard is a thing out of the board's own world, in its materials and its light, that the player wins and takes along. The author chose this over a shard set into the tile and one of light only.
+
+| Board | Its shard |
+|---|---|
+| Network | a processor of its own, gold pins round a lit grid of cells |
+| Foundry | a fuse: a glass tube between brass caps, its wire aglow |
+| Neon city | a coil of neon tube between two caps on a dark plate |
+| Black glass | an orb of black glass in a steel ring, light caught in it |
+| Synapse | a cluster of bubbles full of light in one thin skin |
+| Coolant | a sealed cartridge: a chrome nut with a window on mint fluid |
+| Plague | a strand of clean genes, wound |
+| Hollow | a lump of amber that the roots have kept, a beetle in it |
+| Station | a small probe: a body in gold foil, two wings of solar cells, a lamp |
+| Biomech | a pearl held by claws of bone |
+
+- **The same on every board,** so the player knows a shard by it: its place in the middle of the tile, its light that breathes, brighter once the line runs through it, and how it lifts off and fades as the core cracks.
+- **It turns with its tile,** the light on it staying at the top left.
+- **Changed from the sketches:** Coolant's fluid fills its window, as a level would stand on its side once the tile turns; Hollow's beetle is larger and the roots leave it free, as it was hard to see.

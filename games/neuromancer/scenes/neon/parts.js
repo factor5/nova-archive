@@ -4,6 +4,8 @@
    few a step (PARTS). Dark metal needs a dark room with few strong lights (env), or it looks milky. */
 import {TAU, clamp, col, coverAt, frac, hash, lamplight, lampOn, makeMap, noise, paint, quarters, rise, sdBox, sdHex, shade, sstep, wireD} from '../kit.js';
 import {brushPictures} from '../brush.js';
+import {shardPictures} from '../shard.js';
+import {shard} from './shard.js';
 
 export const RES = 200;    // points a cell the parts are made at
 export const BEND = .5;    // a bent line is a full quarter circle
@@ -214,7 +216,7 @@ function pieceAt(x, y) {
   PIECES.forEach(([px, py], i) => { const d = Math.hypot(wx - px, wy - py); if (d < near) { next = near; near = d; piece = i; } else if (d < next) next = d; });
   return [piece, next - near];
 }
-const shard = k => (x, y) => {
+const splinter = k => (x, y) => {
   const [piece, w] = pieceAt(x, y);
   if (piece !== k) return [0, 0, 0, 0];
   const p = cryo(x, y), r = Math.exp(-w / .02);
@@ -323,7 +325,7 @@ const map = (w, h, fn, dirt) => makeMap(RES, w, h, fn, {dirt});
 const redLight = (m, up, reach, power) => lamplight(m, RED_LIGHT, {at: [0, 0], up, reach, power});
 
 export const PARTS = [
-  brushPictures,
+  brushPictures, shardPictures(shard, env),
   ...KINDS.flatMap(kind => [true, false].map(board => function* (pics) {
     const m = yield* map(.98, .98, moduleOf(kind, board), .5), name = kind + (board ? ':board' : ':alloy');
     yield* quarters(pics, `module:${name}`, m, env);
@@ -351,7 +353,7 @@ export const PARTS = [
   },
   function* (pics) { pics.cryo = yield* paint(RES, 1, 1, cryo); },
   function* (pics) { pics.cracks = yield* paint(RES, 1, 1, cracks); },
-  ...PIECES.map((_, k) => function* (pics) { pics[`shard:${k}`] = yield* paint(110, 1, 1, shard(k)); }),
+  ...PIECES.map((_, k) => function* (pics) { pics[`splinter:${k}`] = yield* paint(110, 1, 1, splinter(k)); }),
   function* (pics) { const m = yield* map(.62, 1.06, jack, .4); pics.jack = yield* shade(m, env); pics.jackLit = yield* lamplight(m, MAGENTA_LIGHT, {at: [-.05, 0], up: .3, reach: .18, power: 1.7}); },
   function* (pics) { const m = yield* map(.72, 1.1, vault, .4); pics.vault = yield* shade(m, env); pics.vaultLit = yield* lamplight(m, MAGENTA_LIGHT, {at: [0, 0], up: .34, reach: .24, power: 2.2}); },
   function* (pics) { const m = yield* map(.42, .42, leaf, .3); pics['leaf:0'] = yield* shade(m, env); pics['leaf:2'] = yield* shade(m, env, {q: 2}); },

@@ -302,7 +302,7 @@ function scene(brush) {
         const u = (now - t.brokeAt) / .55, k = 1 - (1 - u) ** 2;
         SHARDS.forEach(([sx, sy], s) => {
           const a = s ? Math.atan2(sy, sx) : 1, far = cs * k * (.3 + .35 * hash(s, 1, 71));
-          ice.put('shard:' + s, x + Math.cos(a) * far, y + Math.sin(a) * far + cs * .2 * u * u, {a: (1 - u) ** 1.1, rot: (hash(s, 2, 71) - .5) * 1.1 * k, scale: 1 - .15 * u});
+          ice.put('splinter:' + s, x + Math.cos(a) * far, y + Math.sin(a) * far + cs * .2 * u * u, {a: (1 - u) ** 1.1, rot: (hash(s, 2, 71) - .5) * 1.1 * k, scale: 1 - .15 * u});
         });
       }
       if (h > 0) putHold(ice, x, y, cs, h, holdColour(breakers, HOLD, [235, 235, 235]));

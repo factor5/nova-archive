@@ -27,13 +27,6 @@ export function* brushPictures(pics) {
   pics.line = yield* white(.5, 2, 32, (x, y) => sstep(1, .3, Math.abs(y)));   // across a strip; its middle half is the line's width
   pics.streak = yield* white(2, 2, 32, (x, y) => sstep(1, 0, Math.abs(y)) * sstep(-1, .7, x) * sstep(1, .8, x));   // a spark, its head to the right
   pics.ring = yield* white(2, 2, 128, (x, y) => { const d = Math.hypot(x, y); return sstep(.76, .94, d) * sstep(1, .95, d); });
-  /* A shard: a slim crystal, its left facets in the light, a bright ridge between them. */
-  pics.shard = yield* paint(160, .4, .62, (x, y) => {
-    const u = Math.abs(x) / .155, v = Math.abs(y) / .27, d = u + v, waist = y + .06 - .14 * u;
-    if (d > 1.08) return [0, 0, 0, 0];
-    const facet = (x < 0 ? .78 : .42) + (waist < 0 ? .2 : -.08), ridge = .5 * sstep(.15, 0, u) + .3 * sstep(.022, 0, Math.abs(waist)) + .4 * sstep(.8, .98, d), light = 255 * clamp(facet + ridge + .12 * (1 - v));
-    return [light, light, light, .94 * sstep(1.06, .97, d)];
-  });
   const round = d => sstep(1, .5, d);
   pics.tubeEnd = yield* white(1, 2, 32, (x, y) => round(Math.hypot(x - .5, y)));
   pics.tubeMid = yield* white(.25, 2, 32, (x, y) => round(Math.abs(y)));
@@ -47,18 +40,18 @@ export function* clockFluid() {
 }
 /* The greys from black to white, left to right: what a veil() is drawn with. */
 export function* veilGreys() { return yield* paint(1, 256, 4, x => { const v = x + 127.5; return [v, v, v, 1]; }); }
-export const BRUSH_PICTURES = ['glow', 'line', 'streak', 'ring', 'shard', 'tubeEnd', 'tubeMid'];
+export const BRUSH_PICTURES = ['glow', 'line', 'streak', 'ring', 'tubeEnd', 'tubeMid'];
 
 /* A quarter turn on its way: a little too far, and back. */
 export const eased = u => (u < .5 ? 2 * u * u : 1 - (2 - 2 * u) ** 2 / 2) + .035 * Math.sin(clamp((u - .6) / .4) * Math.PI);
 /** How far tile t is turned as drawn, in radians. */
 export const facing = t => (t.rot % 4 + (t.part ? eased(t.part) : 0)) * Math.PI / 2;
 /** Tile t's picture `name` (kit.js `quarters`) as it turns: the next quarter's light fades in over this one's. askew: radians
-    it is out of line by, as it shakes. */
-export function putTurned(layer, name, t, x, y, scale = 1, askew = 0) {
+    it is out of line by, as it shakes. a: how much of it shows. */
+export function putTurned(layer, name, t, x, y, scale = 1, askew = 0, a = 1) {
   const q = t.rot % 4, rot = facing(t) + askew;
-  layer.put(`${name}:${q}`, x, y, {rot, scale});
-  if (t.part) layer.put(`${name}:${(q + 1) % 4}`, x, y, {rot, scale, a: eased(t.part)});
+  layer.put(`${name}:${q}`, x, y, {rot, scale, a});
+  if (t.part) layer.put(`${name}:${(q + 1) % 4}`, x, y, {rot, scale, a: a * eased(t.part)});
 }
 
 /** The same for a tile that is wrung round like flesh, on a bent() layer: its middle goes first and the rim follows. */

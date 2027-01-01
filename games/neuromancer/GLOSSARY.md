@@ -73,7 +73,7 @@ _Avoid_: Spreading ICE
 _Avoid_: Blocker, wall
 
 **Shard**:
-A crystal on a **tile** off the short route; a line that runs through it as the **core** cracks wins an **icebreaker**.
+A thing out of the **board**'s own world (a chip, a fuse, a pearl) on a **tile** off the short route; a line that runs through it as the **core** cracks wins an **icebreaker**.
 _Avoid_: Coin, gem, pickup
 
 **Icebreaker**:

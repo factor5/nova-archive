@@ -4,6 +4,8 @@
    pictures made from them, a few a step (PARTS). A plate must be much darker than the spine, or its ribs swallow the line. */
 import {TAU, bell, clamp, col, coverAt, frac, hash, lamplight, lampOn, lerp, makeMap, noise, paint, quarters, sdBox, sdSeg, shade, smin, soft, sstep, swell, wireD} from '../kit.js';
 import {brushPictures, clockFluid} from '../brush.js';
+import {shardPictures} from '../shard.js';
+import {shard} from './shard.js';
 
 export const RES = 200;    // points a cell the parts are made at
 export const BEND = .5;    // a bent line is a full quarter circle
@@ -303,7 +305,7 @@ function bead(x, y) {
 const map = (w, h, fn, dirt = .5) => makeMap(RES, w, h, fn, {dirt});
 
 export const PARTS = [
-  brushPictures,
+  brushPictures, shardPictures(shard, env),
   ...['I', 'L', 'T'].flatMap(kind => [
     ...[true, false].map(ribbed => function* (pics) {
       const m = yield* map(1, 1, plateOf(kind, ribbed), .8), name = kind + (ribbed ? ':ribs' : ':pores');

@@ -5,6 +5,8 @@
    to blue goes grey, so a dark brown picture (dusk) goes over a cell before its own light. */
 import {TAU, bell, clamp, col, coverAt, frac, hash, lamplight, lampOn, lerp, makeMap, noise, paint, quarters, sdBox, shade, shadowOf, soft, smin, sstep, swell, wireAt} from '../kit.js';
 import {brushPictures, clockFluid} from '../brush.js';
+import {shardPictures} from '../shard.js';
+import {shard} from './shard.js';
 import {fibreAt, find, leadOf, neuronOf} from './neuron.js';
 
 export const RES = 200;   // points a cell the parts are made at
@@ -270,7 +272,7 @@ function* nervePictures(pics, name, neuron, res, dirt) {
 }
 
 export const PARTS = [
-  brushPictures,
+  brushPictures, shardPictures(shard, env),
   ...LOOKS.map(look => function* (pics) {
     pics[`cell:${look}`] = yield* shade(yield* map(1, 1, cellOf(look, RES), .4), env);
     pics[`dusk:${look}`] = yield* plain(1, 1, (x, y) => [44, 12, 2, .74 * sstep(0, -.05, cellEdge(look, x, y))]);
@@ -306,7 +308,7 @@ export const PARTS = [
     pics.jointLit = yield* plain(.24, .24, jointLit);
   },
   function* (pics) { pics.ice = yield* shade(yield* map(1, 1, iceOf(), 0), env); pics.cracks = yield* plain(1, 1, cracks); },
-  ...SHARDS.map((_, k) => function* (pics) { pics[`shard:${k}`] = yield* shade(yield* map(1, 1, iceOf(k), 0, LOW), env); }),
+  ...SHARDS.map((_, k) => function* (pics) { pics[`splinter:${k}`] = yield* shade(yield* map(1, 1, iceOf(k), 0, LOW), env); }),
   function* (pics) { pics.pit = yield* shade(yield* map(1, 1, pit, .4), env); },
   function* (pics) { pics.husk = yield* shade(yield* map(.6, .6, husk, .3), env); pics.splits = yield* plain(.6, .6, splits); },
   ...Array.from({length: CLAWS}, (_, k) => function* (pics) { pics[`claw:${k}`] = yield* shade(yield* map(.8, .8, clawAt(k * TAU / CLAWS), .1), env); }),
