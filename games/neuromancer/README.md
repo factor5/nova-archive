@@ -792,7 +792,7 @@ The other line colours that were tried (Turquoise and Gold; Aurora and Sunrise) 
 
 | Board | Special rule |
 |---|---|
-| Network | none, the basics |
+| Network | crossing tiles (12); until 2027-01-01 none |
 | Foundry | linked tiles (13) |
 | Neon city | one-way tiles (11) |
 | Black glass | dark tiles (15) |
@@ -804,7 +804,7 @@ The other line colours that were tried (Turquoise and Gold; Aurora and Sunrise) 
 | Station | two entry points (21) |
 
 - **The campaign:** a board is a system of 4 or 5 grids (35), the last one a guardian grid (37) with the trace (8). Station ends with the merge (40).
-- **The endless run** stays a mode of its own, with the always-on rules only, and keeps growing after grid 13 (30).
+- **The endless run** stays a mode of its own and keeps growing after grid 13 (30). Each board brings its special rule there too (the author, 2027-01-01, 12.9; the proposal had the always-on rules only).
 
 ### 12.1 The story of the campaign
 **Decided in the author's Q&A, 2026-12-31.** One story over the ten boards, in the order they have in Settings. The outline is approved; the words of the pages and lines are not written yet and need the author's approval.
@@ -927,3 +927,22 @@ The author asked for "some sound change or addition to reflect the new additions
 - **Breaking the lock that frost comes from** has only the lock's sound: the frost goes with it.
 - **Tapping the grid card away early** lets the icebreaker's sound come just after the next grid's.
 - **No new vibrations:** the crack's own comes at the same time as the win.
+
+### 12.9 The special rules (decided 2027-01-01)
+**Decided in the author's Q&A, 2027-01-01,** on sketches of the first three rules on their boards.
+- **Always on:** a board's special rule holds wherever the board is played, in the endless run as in the campaign. The author: "I didn't expect those to be present only during the campaign". No playtest setting.
+- **Every board has one,** Network too: crossing tiles (12), where two lines pass over each other without touching. Chosen over restless tiles (16) and a hub open to all four sides, as the gentlest. It still needs a check that good grids can be made with it, and a sketch before it is built.
+- **They come before the first locks:** from grid 3 on Easy, 2 on Normal and 1 on Hard.
+- **How many** grows with the grid (first guesses for the playtest):
+
+| Grid | Linked tiles | One-way tiles | Dark tiles |
+|---|---|---|---|
+| 4×4 | 1 pair | 2 | 3 |
+| 5×5 | 1 pair | 3 | 6 |
+| 6×6 | 2 pairs | 4 | 9 |
+
+- **Linked tiles (Foundry):** two tiles with the same number and coloured corners turn together (look A; B was a drive shaft between them). While one of the two is locked, neither turns.
+- **One-way tiles (Neon city):** the line stops at an arrow that points against it, and nothing is lost.
+- **Dark tiles (Black glass):** a tile opens when the live line is beside it, or when it is turned once, and stays open. Black ICE, locks and shards are never hidden.
+- **Each board has its own best score,** for each difficulty, as some boards will be harder than others.
+- **Order:** linked tiles first, with the best scores, in one pull request; the author plays them before the next rule is built.
