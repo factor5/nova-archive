@@ -137,8 +137,11 @@ export const touches=(g,lv)=>touching(g,lv).length>0;
 /* Solved: the core's tile is live and opens to the core. */
 export function solved(g,lv){const i=g.r1*g.n+g.n-1;return lv.has(i)&&!!(g.cells[i].m&E)}
 
-/* Creeping ICE: a random tile that is not on the solution path or a shard's branch, not locked and not black ICE; -1 if there is none. */
-export function creepPick(g,R){
-  const c=g.cells.map((x,i)=>i).filter(i=>!g.cells[i].sol&&!g.cells[i].lock&&!g.cells[i].black);
-  return c.length?pick(R,c):-1;
+/* Where frost grows next: {cell, from}, a random tile that is neither locked nor black ICE, and a locked one beside it; null if there is none. */
+export function frostPick({n,cells},random){
+  const next=cells.flatMap((c,cell)=>{
+    const from=c.lock||c.black?[]:beside(n,cell).map(([,j])=>j).filter(j=>cells[j].lock);
+    return from.length?[{cell,from:from[0]}]:[];
+  });
+  return next.length?pick(random,next):null;
 }

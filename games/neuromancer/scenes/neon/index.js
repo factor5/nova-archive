@@ -286,13 +286,9 @@ function scene(brush) {
     tiles.forEach((t, i) => {
       const x = X(i), y = Y(i), h = held(i);
       if (cells[i].lock) {
-        const u = still ? 1 : clamp((now - t.lockAt) / .3);
-        if (u < 1) pieces(x, y, (1 - u) ** 2, u);
-        else {
-          const shake = h && !still ? (hash(Math.floor(now * 40), i, 1) - .5) * cs * .035 * h : 0;
-          ice.put('cryo', x + shake, y); if (h) ice.put('cracks', x + shake, y, {a: .25 + .75 * h});
-          if (!still) glint(x, y, cs, (now * .22 + hash(i, 1, 9)) % 1 / .3);
-        }
+        const shake = h && !still ? (hash(Math.floor(now * 40), i, 1) - .5) * cs * .035 * h : 0;
+        ice.put('cryo', x + shake, y); if (h) ice.put('cracks', x + shake, y, {a: .25 + .75 * h});
+        if (!still) glint(x, y, cs, (now * .22 + hash(i, 1, 9)) % 1 / .3);
       } else if (!still && now - t.brokeAt < .5) { const u = (now - t.brokeAt) / .5; pieces(x, y, 1 - (1 - u) ** 2, (1 - u) ** 1.5); }
       if (h > 0) {   // how far the hold has come; amber if there is nothing to pay with
         const points = [];
@@ -321,4 +317,4 @@ function scene(brush) {
   }
 }
 
-export const neon = {turn: LOOK.turn.neon, shard: [90, 232, 255], parts: [...PARTS, searchlight], sheets, scene};
+export const neon = {turn: LOOK.turn.neon, shard: [90, 232, 255], ice: ICE, parts: [...PARTS, searchlight], sheets, scene};

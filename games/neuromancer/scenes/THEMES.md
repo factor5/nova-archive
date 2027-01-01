@@ -22,6 +22,8 @@ Then wire it in, and look at it before changing any picture:
 |---|---|
 | `tuning.js`, `LOOK.turn` | its `{up, turn, down}`, 0.625 s in all (11.3); then `turn: LOOK.turn.attic` in its `index.js` |
 | its `shard.js` | its shard: one thing out of the theme's own world that the player would want to win, in its materials and with a light in it, readable at 56 px a tile and within .3 of the tile's middle. It turns with its tile, so it has no top or bottom. `shardPictures` (`shard.js`) makes its pictures, `board.js` draws them |
+| its `parts.js`, the last of `PARTS` | `frostPictures` (`frost.js`): name the pictures its locked ICE is made of, and frost grows as that ICE over a tile, from the locked one beside it |
+| its `index.js`, `ice` | the colour of its locked ICE, for the light at the edge of frost |
 | its `index.js`, `shard` | the colour of the shard's light; not the live line's, and easy to see on the tiles |
 | `scenes/themes.js` | the import and its place in `THEMES` |
 | `game.json`, setting `theme` | `["attic", "Attic"]`, in the same place |

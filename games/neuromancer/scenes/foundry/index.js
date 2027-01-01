@@ -197,10 +197,10 @@ function scene(brush) {
   /* Locked ICE: a striped clamp and frost; it shakes while held, and flies apart when it breaks. */
   function locked({tiles, X, Y, cs, now, still, cells, held, breakers}) {
     tiles.forEach((t, i) => {
-      const x = X(i), y = Y(i), h = held(i), frost = 'frost:' + i % 3;
+      const x = X(i), y = Y(i), h = held(i), frost = 'rime:' + i % 3;
       if (cells[i].lock) {
-        const u = still ? 1 : clamp((now - t.lockAt) / .16), grown = still ? 1 : sstep(.1, 1, now - t.lockAt), shake = h && !still ? (hash(Math.floor(now * 40), i, 1) - .5) * cs * .03 * h : 0;
-        ice.put(frost, x, y, {a: grown * (1 - .6 * h)}); ice.put('bracket', x + shake, y, {scale: lerp(1.5, 1, u * u) + .05 * h, a: u});
+        const u = still ? 1 : clamp((now - t.lockAt) / .16), shake = h && !still ? (hash(Math.floor(now * 40), i, 1) - .5) * cs * .03 * h : 0;
+        ice.put(frost, x, y, {a: 1 - .6 * h}); ice.put('bracket', x + shake, y, {scale: lerp(1.5, 1, u * u) + .05 * h, a: u});
       } else if (!still && now - t.brokeAt < .4) {
         const u = (now - t.brokeAt) / .4, a = (1 - u) ** 2;
         ice.put('bracket', x, y, {scale: 1 + .5 * u, a, rot: .15 * u}); ice.put(frost, x, y, {scale: 1 + .15 * u, a});
@@ -223,4 +223,4 @@ function scene(brush) {
   }
 }
 
-export const foundry = {turn: LOOK.turn.foundry, shard: [255, 190, 80], parts: PARTS, sheets, scene};
+export const foundry = {turn: LOOK.turn.foundry, shard: [255, 190, 80], ice: ICE, parts: PARTS, sheets, scene};

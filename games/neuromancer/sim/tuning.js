@@ -15,7 +15,9 @@ export default {
   blocking:{4:0, 5:1, 6:2},           // up to this many of the locks block the way, by the grid's size
   blackFrom:5, blackEvery:4, blackMax:3,
   blackArm:1.5,                       // black ICE pulses this long at the start of a grid before it is armed
-  creepFrom:8, creepEvery:6,          // creeping ICE locks one tile every creepEvery seconds
+  frostFrom:8,                        // frost: it rests, then grows on a tile beside a locked one and locks it unless it is turned in time
+  frostRest:3, frostGrow:4,           // seconds it rests, and seconds it grows
+  frostFasterAfter:13, frostFasterEvery:3, frostFasterBy:0.4, frostLeast:2.4,   // after that grid it grows this much faster every so many grids, down to frostLeast
 
   // icebreakers
   breakersStart:2, breakersMax:3,
@@ -34,6 +36,6 @@ export default {
    icebreakers, their price and shards are the same on all three. */
 export const D={
   normal:{},
-  easy:{clockStart:75, timePer:{4:13, 5:24, 6:32}, lockFrom:4, blocking:{4:0, 5:1, 6:1}, blackFrom:7, blackMax:2, blackArm:2.5, creepFrom:10, creepEvery:8},
-  hard:{clockStart:50, timePer:{4:8, 5:14, 6:18}, lockFrom:2, blocking:{4:1, 5:1, 6:3}, blackFrom:3, blackMax:4, blackArm:1, creepFrom:6, creepEvery:4},
+  easy:{clockStart:75, timePer:{4:13, 5:24, 6:32}, lockFrom:4, blocking:{4:0, 5:1, 6:1}, blackFrom:7, blackMax:2, blackArm:2.5, frostFrom:10, frostRest:4, frostGrow:5, frostLeast:3},
+  hard:{clockStart:50, timePer:{4:8, 5:14, 6:18}, lockFrom:2, blocking:{4:1, 5:1, 6:3}, blackFrom:3, blackMax:4, blackArm:1, frostFrom:6, frostRest:2, frostGrow:3, frostLeast:1.8},
 };

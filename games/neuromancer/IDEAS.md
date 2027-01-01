@@ -71,8 +71,8 @@ A proposal only; the author picks.
 The ICE that is already in the game, given a real job. Each keeps the rule that a grid can always be cracked, but "always" may now cost something.
 
 1. **DONE** **M** **Locks that are in the way.** Some locked tiles on the route are locked the wrong way round, so you must spend an icebreaker or find a way round. A grid never needs more icebreakers than you hold, or else has a second route without them.
-2. **PICKED** **M** **Creeping ICE that can hurt you.** Frost starts to grow on a tile and takes a few seconds to lock it; turning the tile in that time shakes it off. It may pick any tile, also one you need, because you can always answer it.
-3. **PICKED** **M** **Creeping ICE that spreads.** It grows from a locked tile to the ones beside it instead of appearing anywhere, so you can see where it is going, and breaking its source stops it.
+2. **DONE** (`README.md` 12.6) **M** **Creeping ICE that can hurt you.** Frost starts to grow on a tile and takes a few seconds to lock it; turning the tile in that time shakes it off. It may pick any tile, also one you need, because you can always answer it.
+3. **DONE** (`README.md` 12.6) **M** **Creeping ICE that spreads.** It grows from a locked tile to the ones beside it instead of appearing anywhere, so you can see where it is going, and breaking its source stops it.
 5. **M** **The slow icebreaker** (plot moment 3). You plant it on a tile and go on working while it eats outward, dissolving the ICE beside it one cell at a time over several seconds. Planting it early and in the right place is the skill.
 6. **S** **Icebreakers worth keeping.** Each one still held when a core cracks pays a little time or score, so using one always costs something.
 7. **S** **Icebreakers you earn.** Given for a quick or clean crack, or picked up on the grid (19), instead of one every 5 cores. Partly built as 19, which took the place of the one every 5 cores.
@@ -106,7 +106,7 @@ Each would unlock later in a run, or belong to one system (35). One at a time, e
 27. **S** **Streaks.** Cores cracked quickly one after another raise a multiplier; a slow grid lets it drop.
 28. **DONE** **S** **No time thrown away.** Time over the 99 s limit turns into score, or fills a new icebreaker.
 29. **S** **A bonus that shrinks** a little with every grid, so a good run still ends (the lever named in `README.md` section 6).
-30. **PICKED** **S** **Keep growing after grid 13:** more ICE, new pairs of ICE types, or quicker creeping, instead of the same kind of grid for ever.
+30. **DONE** (faster frost, `README.md` 12.6) **S** **Keep growing after grid 13:** more ICE, new pairs of ICE types, or quicker creeping, instead of the same kind of grid for ever.
 31. **S** **Black ICE that wounds first.** The first touch burns away an icebreaker or a good part of the clock; only touching it with nothing left ends the run. Perhaps on Easy only (44).
 32. **M** **Jack out.** Every few grids you may leave with what you have, or go on for a higher multiplier and risk losing part of it. Changes what losing means.
 33. **DONE** **S** **Buy with blood.** Give up 15 s of the clock for one icebreaker, any time.

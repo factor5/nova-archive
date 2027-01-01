@@ -4,6 +4,7 @@
    part's middle. PARTS lists the generators that make every picture that does not depend on the screen or the grid. */
 import {TAU, bell, canvasOf, clamp, cloud, col, coverAt, frac, hash, lamplight, lerp, makeMap, noise, paint, quarters, rise, sdBox, sdHex, shade, sstep, wireD} from '../kit.js';
 import {brushPictures, clockFluid} from '../brush.js';
+import {frostPictures} from '../frost.js';
 import {shardPictures} from '../shard.js';
 import {shard} from './shard.js';
 
@@ -357,4 +358,5 @@ export const PARTS = [
     });
     pics.fluid = yield* clockFluid();
   },
+  frostPictures(RES, PLATES.flatMap(([x, y], k) => [{name: 'plate:' + k % 3, x, y}, {name: 'rim', x, y, a: .3}])),
 ];

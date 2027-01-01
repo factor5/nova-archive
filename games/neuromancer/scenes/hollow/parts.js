@@ -4,6 +4,7 @@
    the generators that make every picture that does not depend on the screen or the grid. */
 import {TAU, bell, clamp, col, coverAt, lamplight, lampOn, lerp, makeMap, noise, paint, quarters, sdBox, shade, shadowOf, smin, sstep, swell, wireD} from '../kit.js';
 import {brushPictures} from '../brush.js';
+import {frostPictures} from '../frost.js';
 import {shardPictures} from '../shard.js';
 import {shard} from './shard.js';
 import {blend, bricks, concrete, dim, holeRim, moss, rough, rust, sideOf, slabEdge, warped, wet, wornRim, wrap} from './stone.js';
@@ -239,4 +240,5 @@ export const PARTS = [
     pics.drain = yield* shade(yield* map(1, .9, inWall(drain, .78, .9), .6), env); pics.drainLit = yield* plain(1, .9, drainLit);
     pics.den = yield* shade(yield* map(1, 1, inWall(den, .8, 1), .6), env); pics.breaker = yield* shade(yield* map(.56, .56, valve, 0), env);
   },
+  frostPictures(RES, CORNERS.flatMap((_, k) => [{name: `shell:${k}:shadow`, x: .025, y: .04}, {name: 'shell:' + k}])),
 ];

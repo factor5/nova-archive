@@ -5,6 +5,7 @@
    to blue goes grey, so a dark brown picture (dusk) goes over a cell before its own light. */
 import {TAU, bell, clamp, col, coverAt, frac, hash, lamplight, lampOn, lerp, makeMap, noise, paint, quarters, sdBox, shade, shadowOf, soft, smin, sstep, swell, wireAt} from '../kit.js';
 import {brushPictures, clockFluid} from '../brush.js';
+import {frostPictures} from '../frost.js';
 import {shardPictures} from '../shard.js';
 import {shard} from './shard.js';
 import {fibreAt, find, leadOf, neuronOf} from './neuron.js';
@@ -329,4 +330,5 @@ export const PARTS = [
     pics.pick = yield* plain(.5, .5, pick);
     pics.fluid = yield* clockFluid();
   },
+  frostPictures(RES, [{name: 'ice'}]),
 ];

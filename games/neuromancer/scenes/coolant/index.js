@@ -265,11 +265,11 @@ function scene(brush) {
     tiles.forEach((t, i) => {
       const x = X(i), y = Y(i), h = held(i);
       if (cells[i].lock) {
-        const u = still ? 1 : sstep(0, 1, (now - t.lockAt) / .4), strain = h && !still ? (hash(Math.floor(now * 40), i, 1) - .5) * cs * .03 * h : 0;
-        ice.put('rime', x, y, {a: u});
+        const strain = h && !still ? (hash(Math.floor(now * 40), i, 1) - .5) * cs * .03 * h : 0;
+        ice.put('rime', x, y);
         for (let q = 0; q < 4; q++) {
-          const rot = q * QUARTER, way = rot + 2.5 * QUARTER, far = cs * .3 * (1 - u), px = x + strain + Math.cos(way) * far, py = y + Math.sin(way) * far;
-          ice.put('spikes:shadow', px + cs * .015, py + cs * .03, {rot, a: u}); ice.put('spikes:' + q, px, py, {rot, a: u});
+          const rot = q * QUARTER;
+          ice.put('spikes:shadow', x + strain + cs * .015, y + cs * .03, {rot}); ice.put('spikes:' + q, x + strain, y, {rot});
         }
         ice.put('cracks', x + strain, y, {a: sstep(0, .75, h)});
       } else if (!still && now - t.brokeAt < .6) {
@@ -290,4 +290,4 @@ function scene(brush) {
   }
 }
 
-export const coolant = {turn: LOOK.turn.coolant, shard: [110, 255, 214], parts: PARTS, sheets, scene};
+export const coolant = {turn: LOOK.turn.coolant, shard: [110, 255, 214], ice: FROST, parts: PARTS, sheets, scene};

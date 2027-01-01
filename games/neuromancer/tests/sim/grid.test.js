@@ -1,4 +1,4 @@
-/* The generated grids and creeping ICE's pick (README.md 4.3 and 4.5), straight on sim/grid.js. These were the browser scenarios
+/* The generated grids and frost's pick (README.md 4.3 and 4.5), straight on sim/grid.js. These were the browser scenarios
    GM-36 and GM-37 until 2026-12-26: the same checks on the same grids. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -64,16 +64,17 @@ test('the line can always run through the shard to the core without touching bla
   assert.ok(shards > 0, 'no grid has one');
 });
 
-test('creeping ICE never picks a path tile, a shard or its branch, black ICE or a locked tile, until nothing else is left', () => {
+test('frost picks a tile beside a locked one, never black ICE or a locked tile, until nothing more can be reached', () => {
   for (let seed = 1; seed <= GRIDS; seed++) {
     const g = G.makeGrid(G.gridSeed(seed, 7), {n: 6, ...ICE}), R = rng(seed);
     let picks = 0;
-    for (let i; (i = G.creepPick(g, R)) >= 0; picks++) {
-      const c = g.cells[i];
-      assert.ok(!c.sol && !c.black && !c.lock, `seed ${seed}: picked tile ${i}`);
+    for (let next; (next = G.frostPick(g, R)); picks++) {
+      const c = g.cells[next.cell];
+      assert.ok(!c.black && !c.lock && g.cells[next.from].lock, `seed ${seed}: picked tile ${next.cell}`);
+      assert.ok(sides(g, next.cell).some(x => x.cell === g.cells[next.from]), `seed ${seed}: ${next.from} is not beside ${next.cell}`);
       c.lock = true;
     }
     assert.ok(picks > 0, `seed ${seed}: nothing picked`);
-    assert.ok(g.cells.every(c => c.sol || c.black || c.lock), `seed ${seed}: stopped early`);
   }
+  assert.equal(G.frostPick(G.makeGrid(1, {n: 4}), rng(1)), null, 'no locked tile, no frost');
 });

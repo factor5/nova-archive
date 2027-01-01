@@ -4,6 +4,7 @@
    pictures made from them, a few a step (PARTS). A plate must be much darker than the spine, or its ribs swallow the line. */
 import {TAU, bell, clamp, col, coverAt, frac, hash, lamplight, lampOn, lerp, makeMap, noise, paint, quarters, sdBox, sdSeg, shade, smin, soft, sstep, swell, wireD} from '../kit.js';
 import {brushPictures, clockFluid} from '../brush.js';
+import {frostPictures} from '../frost.js';
 import {shardPictures} from '../shard.js';
 import {shard} from './shard.js';
 
@@ -351,4 +352,5 @@ export const PARTS = [
     pics.pick = yield* shade(yield* map(.5, .5, pick, 0), env);
     pics.fluid = yield* clockFluid();
   },
+  frostPictures(RES, [{name: 'film'}, ...[0, 1, 2, 3].map(q => ({name: 'shell:' + q, x: SHELL * Math.SQRT2 * Math.cos((q + .5) * TAU / 4), y: SHELL * Math.SQRT2 * Math.sin((q + .5) * TAU / 4), rot: q * TAU / 4}))]),
 ];

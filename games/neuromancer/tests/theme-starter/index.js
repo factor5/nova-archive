@@ -164,12 +164,12 @@ function scene(brush) {
     tiles.forEach((t, i) => {
       const x = X(i), y = Y(i), h = held(i);
       if (cells[i].lock) {
-        const u = still ? 1 : sstep(0, 1, (now - t.lockAt) / .4), strain = h && !still ? (hash(Math.floor(now * 40), i, 1) - .5) * cs * .03 * h : 0;
-        ice.put('lid', x + strain, y, {a: .85 * u, scale: lerp(1.3, 1, u)}); ice.put('cracks', x + strain, y, {a: sstep(0, .75, h)});
+        const strain = h && !still ? (hash(Math.floor(now * 40), i, 1) - .5) * cs * .03 * h : 0;
+        ice.put('lid', x + strain, y, {a: .85}); ice.put('cracks', x + strain, y, {a: sstep(0, .75, h)});
       } else if (!still && now - t.brokeAt < .5) { const u = (now - t.brokeAt) / .5; ice.put('lid', x, y, {a: .85 * (1 - u) ** 2, scale: 1 + .3 * u}); }
       if (h > 0) putHold(ice, x, y, cs, h, holdColour(breakers, LIVE, NO_BREAKER));
     });
   }
 }
 
-export const starter = {turn: {up: .165, turn: .31, down: .15}, shard: [255, 210, 120], parts: PARTS, sheets, scene};   // a real theme's turn is in tuning.js: LOOK.turn
+export const starter = {turn: {up: .165, turn: .31, down: .15}, shard: [255, 210, 120], ice: PALE, parts: PARTS, sheets, scene};   // a real theme's turn is in tuning.js: LOOK.turn

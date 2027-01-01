@@ -8,6 +8,7 @@ export const LOOK={
   lightSpeed:9,                             // tiles a second the light runs along the live line
   darkSpeed:7,                              // how fast a part goes dark once its light is cut (shares of full light a second)
   coreSeconds:.2,                           // the core lights up once the light has reached it
+  shakeSeconds:.25,                         // frost that is shaken off is gone after this long
   strikeSeconds:1.1,                        // black ICE's strike shows this long before the game-over screen
   depthGrids:13,                            // the background is violet from about this grid on (blue at grid 1)
   depthSeconds:1.5                          // it changes by its small step over this long
@@ -21,6 +22,7 @@ export const SOUND={
   // how loud each sound is on a phone's speaker, the same in every theme: the turn stays small, the big moments hit; [first step, last]
   loud:{release:.05,lock:.11,join:[.1,.2],run:.2,crack:.36,grid:.17,strain:.13,brk:.3,creep:.1,arm:.22,deny:.09,beat:[.13,.198],bed:.035,
     burn:.42,dead:.26,click:.06,start:.24,pause:.1,resume:.1,best:.2,newbest:.28},
+  frostStart:.55,                                                // frost that starts to grow is this loud against the sound of it locking
   // how much of it the theme's space sends back, 0 to 1 (1 where nothing is said): only the big moments
   echo:{release:0,lock:.12,join:.3,deny:0,creep:.25,strain:.1,click:0,pause:.3,resume:.3,beat:.15,bed:0,run:.3},
   steps:{release:3,lock:5,creep:2,deny:2,join:6,beat:10},        // how many of each are made: small differences, or steps that grow

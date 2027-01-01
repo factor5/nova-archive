@@ -325,7 +325,7 @@ function scene(brush) {
         });
         if (t.kind) ice.put(`fibres:${t.kind}:${t.rot % 4}`, x, y, {rot: facingOf(t), a: .78 * a * (1 - t.lit) * clamp(1 - 3 * open)});
       };
-      if (cells[i].lock) { const u = still ? 1 : clamp((now - t.lockAt) / .4); draw((1 - u) ** 2, u, o.h); ice.glow(x, y, cs * .5, ICE, .4 * o.h); } else { const u = since / .6; draw(1 - (1 - u) ** 2, (1 - u) ** 1.5, 1); ice.glow(x, y, cs * .7, ICE, .8 * (1 - u) ** 3); }
+      if (cells[i].lock) { draw(0, 1, o.h); ice.glow(x, y, cs * .5, ICE, .4 * o.h); } else { const u = since / .6; draw(1 - (1 - u) ** 2, (1 - u) ** 1.5, 1); ice.glow(x, y, cs * .7, ICE, .8 * (1 - u) ** 3); }
       if (h > 0) putHold(ice, x, y, cs, h, holdColour(breakers, ICE, NO_BREAKER));
     });
   }
@@ -369,4 +369,4 @@ function scene(brush) {
   }
 }
 
-export const network = {turn: LOOK.turn.network, shard: [255, 186, 84], parts: PARTS, sheets, scene};
+export const network = {turn: LOOK.turn.network, shard: [255, 186, 84], ice: ICE, parts: PARTS, sheets, scene};

@@ -27,14 +27,16 @@
                                             ran through a shard, the keys of what is new on the next grid, which flavour line (0 to
                                             LINES - 1)
      armed                                  black ICE is armed
-     crept {cell}                           creeping ICE locked a tile
+     frosting {cell, from}                  frost starts to grow on a tile, from the locked one beside it
+     shaken {cell}                          that frost is gone before it locked: its tile turned, or its source broke
+     crept {cell}                           frost has locked its tile
      broke {cell, paid}                     a lock dissolved, paid for by one of PAYS
      refused {cell}                         a hold let go too early, or with nothing left to pay with
      heartbeat {left}                       each second of the clock's last ones: the seconds left
      ended {by, cores}                      by one of ENDS */
 import normal, {D} from './tuning.js';
 import {stream} from './rng.js';
-import {makeGrid, gridSeed, live, touches, solved, creepPick, rot1} from './grid.js';
+import {makeGrid, gridSeed, live, touches, solved, frostPick, rot1} from './grid.js';
 
 export {normal as tuning};
 const RULES = Object.fromEntries(Object.entries(D).map(([level, own]) => [level, {...normal, ...own}]));
@@ -44,9 +46,9 @@ const RATE = 60;                // ticks in a second
 export const TICK = 1 / RATE;   // the simulation moves only in fixed ticks of this many seconds (README 10.3)
 export const seconds = ticks => ticks / RATE;
 export const ACTION_TYPES = ['tick', 'turn', 'press', 'release', 'cancel', 'goOn'];
-export const EVENT_TYPES = ['gridStarted', 'turned', 'wentLive', 'cracked', 'armed', 'crept', 'broke', 'refused', 'heartbeat', 'ended'];
+export const EVENT_TYPES = ['gridStarted', 'turned', 'wentLive', 'cracked', 'armed', 'frosting', 'shaken', 'crept', 'broke', 'refused', 'heartbeat', 'ended'];
 export const MODES = ['play', 'live', 'card'];     // solving; the finished line shows; the grid card shows
-export const NEWS = {lock: 'lockFrom', shard: 'shardFrom', black: 'blackFrom', creep: 'creepFrom'};   // what a grid card can name as new, and the rule number that says from which grid
+export const NEWS = {lock: 'lockFrom', shard: 'shardFrom', black: 'blackFrom', frost: 'frostFrom'};   // what a grid card can name as new, and the rule number that says from which grid
 export const PAYS = ['breaker', 'time'];           // what breaks a lock
 export const ENDS = ['time', 'black'];             // out of time; burned by black ICE
 export const LINES = 6;                            // grid card flavour lines; the card names one by index
@@ -62,7 +64,7 @@ function config(s, g) {
     n, blocking: T.blocking[n],
     locked: more(T.lockFrom, T.lockEvery, T.lockMax),
     black: more(T.blackFrom, T.blackEvery, T.blackMax),
-    creep: g >= T.creepFrom,
+    frost: g >= T.frostFrom,
     shard: g >= T.shardFrom && (g - T.shardFrom) % T.shardEvery === 0,
     pathMax: T.pathMax,
   };
@@ -81,7 +83,7 @@ export function newRun(seed, {difficulty} = {}) {
   const s = {
     difficulty,
     seed,                            // each grid has its own stream, made from this and its number (gridSeed)
-    rng: seed >>> 0,                 // the run's stream: creeping ICE and the card lines share it
+    rng: seed >>> 0,                 // the run's stream: frost and the card lines share it
     tick: 0,
     mode: 'play', modeTicks: 0,      // modeTicks: how long this mode has lasted
     clock: ticksFor(T.clockStart),   // the poison: what is left
@@ -92,7 +94,8 @@ export function newRun(seed, {difficulty} = {}) {
     grid: null,                      // {number, n, r0, r1, path, cells: [{m, sol, path, lock, black, shard}]} (grid.js)
     live: [],                        // the cells of the live line
     arming: 0,                       // until black ICE is armed; 0 when it is, or when the grid has none
-    creeping: 0,                     // until creeping ICE locks its next tile, on a grid that has it
+    thaw: 0,                         // until frost starts on its next tile, on a grid that has it
+    frost: null,                     // the tile it grows on: {cell, from: the locked tile it comes from, ticks: for how long, of: how long it takes}
     held: null,                      // the tile being held: {cell, ticks}
     card: null,                      // the last grid card: {added, gained, shard, news, line, ticks, endedBy}; ticks: how long it stays;
                                      // endedBy: 'tap' or 'time', null while it shows
@@ -147,7 +150,7 @@ function startGrid(s, number) {
   s.grid = {number, ...makeGrid(gridSeed(s.seed, number), conf)};
   s.live = [...live(s.grid)];
   s.arming = conf.black ? ticksFor(T.blackArm) : 0;
-  s.creeping = ticksFor(T.creepEvery);
+  s.thaw = ticksFor(T.frostRest); s.frost = null;
   setMode(s, 'play');
 }
 
@@ -173,10 +176,11 @@ function turn(s, cell, ev) {
   const c = s.grid.cells[cell];
   c.m = rot1(c.m);
   ev.push({type: 'turned', cell});
+  if (s.frost && s.frost.cell === cell) shake(s, ev);
   const line = live(s.grid);
   s.live = [...line];
   if (burned(s, line, ev)) return;   // black ICE first, then a finished line
-  if (solved(s.grid, line)) { setMode(s, 'live'); ev.push({type: 'wentLive'}); }
+  if (solved(s.grid, line)) { s.frost = null; setMode(s, 'live'); ev.push({type: 'wentLive'}); }
 }
 
 function crack(s, ev) {
@@ -208,7 +212,7 @@ function tick(s, ev) {
     ev.push({type: 'armed'});
     if (burned(s, live(s.grid), ev)) return;
   }
-  if (config(s, s.grid.number).creep && --s.creeping <= 0) creep(s, ev);
+  if (config(s, s.grid.number).frost) frost(s, ev);
   if (s.held) hold(s, ev);
 }
 
@@ -219,13 +223,29 @@ function heartbeat(s, ev) {
   ev.push({type: 'heartbeat', left});
 }
 
-function creep(s, ev) {
-  s.creeping = ticksFor(tuningOf(s).creepEvery);
-  const cell = creepPick(s.grid, stream(s));
-  if (cell < 0) return;
-  s.grid.cells[cell].lock = true;
-  ev.push({type: 'crept', cell});
+/* How long frost takes to lock a tile on grid number g, in seconds: less and less deep in a run, down to a limit. */
+function frostTime(T, g) {
+  const faster = g > T.frostFasterAfter ? Math.ceil((g - T.frostFasterAfter) / T.frostFasterEvery) : 0;
+  return Math.max(T.frostLeast, T.frostGrow - faster * T.frostFasterBy);
 }
+/* Frost grows on one tile at a time; then it rests. */
+function frost(s, ev) {
+  const T = tuningOf(s);
+  if (!s.frost) {
+    if (--s.thaw > 0) return;
+    s.thaw = ticksFor(T.frostRest);
+    const next = frostPick(s.grid, stream(s));
+    if (!next) return;
+    s.frost = {...next, ticks: 0, of: ticksFor(frostTime(T, s.grid.number))};
+    ev.push({type: 'frosting', ...next});
+  } else if (++s.frost.ticks >= s.frost.of) {
+    const {cell} = s.frost;
+    s.frost = null;
+    s.grid.cells[cell].lock = true;
+    ev.push({type: 'crept', cell});
+  }
+}
+function shake(s, ev) { ev.push({type: 'shaken', cell: s.frost.cell}); s.frost = null; }
 
 function hold(s, ev) {
   const {cell} = s.held;
@@ -236,4 +256,5 @@ function hold(s, ev) {
   if (paid === 'breaker') s.breakers--; else s.clock -= ticksFor(tuningOf(s).breakerPrice);
   s.grid.cells[cell].lock = false;
   ev.push({type: 'broke', cell, paid});
+  if (s.frost && s.frost.from === cell) shake(s, ev);
 }

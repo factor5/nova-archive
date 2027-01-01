@@ -333,6 +333,7 @@ export default [
  },
  {
   "slug": "neuromancer",
+  "edition": 2,
   "bookId": "neuromancer--william-gibson",
   "title": "Icebreaker",
   "genre": "Timed routing puzzle",
@@ -400,6 +401,7 @@ export default [
    "The clock is the poison in your blood. Every cracked grid buys more time.",
    "Press and hold a locked tile to spend an icebreaker on it. With none left, it costs 15 seconds of your clock.",
    "Run your line through a shard before you reach the core to win an icebreaker.",
+   "Frost spreads from a locked tile. Turn the tile it grows on before it locks, or break the lock it comes from.",
    "Never let your line touch black ICE."
   ],
   "tips": {

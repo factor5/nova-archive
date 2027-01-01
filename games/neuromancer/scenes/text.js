@@ -16,7 +16,7 @@ export const NEWS = {
   lock: 'New: locked ICE. Press and hold to break it.',
   shard: 'New: a shard. Run your line through it to win an icebreaker.',
   black: 'New: black ICE. Never let your line touch it.',
-  creep: 'New: creeping ICE. It locks more tiles while you work.',
+  frost: 'New: frost. It spreads from a locked tile. Turn the tile it grows on to shake it off.',
 };
 
 export const CARD = {

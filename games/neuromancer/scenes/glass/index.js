@@ -262,15 +262,11 @@ function scene(brush) {
     tiles.forEach((t, i) => {
       const x = X(i), y = Y(i), h = held(i);
       if (cells[i].lock) {
-        const u = still ? 1 : clamp((now - t.lockAt) / .32);
-        if (u < 1) panes(x, y, (1 - u) ** 2, u);
-        else {
-          const shake = h && !still ? (hash(Math.floor(now * 40), i, 1) - .5) * cs * .03 * h : 0, a = still ? 1 : h ? (hash(Math.floor(now * 30), i, 2) < h * .55 ? .4 : 1) : .93 + .07 * Math.sin(now * 2.1 + i);
-          ice.put('cage', x + shake, y, {a}); ice.put('cageHot', x + shake, y, {a: h * a, add: true});
-          if (!still) {   // a glint that runs out along one of its edges after another
-            const at = now * .9 + i, way = (Math.floor(at) % 8 + .5) * TAU / 8, r = lerp(.2, .465, frac(at)) * cs;
-            ice.glow(x + Math.cos(way) * r, y + Math.sin(way) * r, cs * .1, [220, 248, 255], .8 * Math.sin(frac(at) * Math.PI));
-          }
+        const shake = h && !still ? (hash(Math.floor(now * 40), i, 1) - .5) * cs * .03 * h : 0, a = still ? 1 : h ? (hash(Math.floor(now * 30), i, 2) < h * .55 ? .4 : 1) : .93 + .07 * Math.sin(now * 2.1 + i);
+        ice.put('cage', x + shake, y, {a}); ice.put('cageHot', x + shake, y, {a: h * a, add: true});
+        if (!still) {   // a glint that runs out along one of its edges after another
+          const at = now * .9 + i, way = (Math.floor(at) % 8 + .5) * TAU / 8, r = lerp(.2, .465, frac(at)) * cs;
+          ice.glow(x + Math.cos(way) * r, y + Math.sin(way) * r, cs * .1, [220, 248, 255], .8 * Math.sin(frac(at) * Math.PI));
         }
       } else if (!still && now - t.brokeAt < .5) { const u = (now - t.brokeAt) / .5; panes(x, y, 1 - (1 - u) ** 2, (1 - u) ** 1.4); }
       if (h > 0) holding(x, y, cs, h, holdColour(breakers, ICE, [235, 240, 245]));
@@ -302,4 +298,4 @@ function scene(brush) {
   }
 }
 
-export const glass = {turn: LOOK.turn.glass, shard: [120, 225, 255], parts: [...PARTS, floorLine], sheets, scene};
+export const glass = {turn: LOOK.turn.glass, shard: [120, 225, 255], ice: ICE, parts: [...PARTS, floorLine], sheets, scene};

@@ -4,6 +4,7 @@
    part's middle. PARTS lists the generators that make every picture that does not depend on the screen or the grid. */
 import {TAU, bell, clamp, col, coverAt, frac, hash, lamplight, lampOn, lerp, makeMap, noise, paint, quarters, rise, sdBox, shade, shadowOf, soft, sstep, wireD} from '../kit.js';
 import {brushPictures} from '../brush.js';
+import {frostPictures} from '../frost.js';
 import {shardPictures} from '../shard.js';
 import {shard} from './shard.js';
 import {blockAt, tracksAt} from './circuits.js';
@@ -329,4 +330,5 @@ export const PARTS = [
     for (const [name, way] of [['orbit:on', 1], ['orbit:back', -1]]) pics[name] = yield* paint(RES, 1, 1, orbitOf(way));
     pics.breaker = yield* paint(RES, .5, .5, breaker);
   },
+  frostPictures(RES, [{name: 'frost'}, ...RINGS.flatMap((_, k) => [{name: 'ring:' + k}, {name: 'marks:' + k, a: .5}])]),
 ];

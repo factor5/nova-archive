@@ -11,7 +11,7 @@ The third book game, and the last under the first cap of 3 (section 2 of [`../RE
 | Status | released (passed the success test, 2026-11-29, after two playtest rounds) |
 | Identity and text | `game.json` |
 | Glue | `game.js` (the simulation, the scenes, the input, the sounds and the engine; the grid's layout) |
-| Simulation | `sim/`: `index.js` (the rules), `grid.js` (generation, the live network, black ICE, creeping ICE), `rng.js` |
+| Simulation | `sim/`: `index.js` (the rules), `grid.js` (generation, the live network, black ICE, where frost grows), `rng.js` |
 | Drawing | `scenes/` (11.7): the shared base, `network/`, `foundry/`, `neon/`, `glass/`, `biomech/`, `synapse/`, `coolant/`, `plague/`, `hollow/` and `station/` (the themes), `card.js` (the HTML grid card), `loading.js` (the loading bar), `text.js` (every word not in `game.json`) |
 | Settings | Difficulty (6.1), a text row; Board (11.4; the setting `theme`), a custom row in `themerow.js` |
 | Input | `input.js` |
@@ -89,7 +89,7 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Cores" via `scor
 1. **Bigger grids** (4.3).
 2. **Locked ICE:** a tile that cannot be turned (drawn with a frost outline).
 3. **Black ICE:** a deadly cell. It pulses before it goes live, so the rule reads without explanation.
-4. **Creeping ICE:** every few seconds it locks one more tile, which rewards speed. **It only ever locks tiles that are not on the grid's built-in solution path or a shard's branch**, so it never closes the way: what can is a lock in the way (12.2), for a player with no icebreaker and less than 15 s left.
+4. **Frost** (12.6; creeping ICE until 2027-01-01): it grows from a locked tile onto one beside it for a few seconds, then locks it. Turning that tile shakes it off; breaking the lock it comes from stops it. It can take any tile but black ICE, also one of the route, so it rewards speed and attention: you can always answer it.
 
 **Icebreakers:** a few charges per run (4.2), shown in the canvas; more come from shards and from time over the clock's limit (12.2). Each type is easy to cut if it plays badly.
 
@@ -182,8 +182,8 @@ The values in this table go in `sim/tuning.js`, with Easy's and Hard's (6.1, `D`
 | Run clock | 60 s at start, at most 99 s |
 | Time per grid | +10 s (4×4), +18 s (5×5), +24 s (6×6) (round 1; was +8, +11, +14) |
 | Grid size | grids 1–2: 4×4; grids 3–6: 5×5; grid 7 on: 6×6 |
-| Unlocks | locked ICE from grid 3, black ICE from grid 5, creeping ICE from grid 8 |
-| Creeping ICE | locks one tile every 6 s |
+| Unlocks | locked ICE from grid 3, black ICE from grid 5, frost from grid 8 |
+| Frost | rests 3 s, then grows for 4 s; after grid 13 it grows 0.4 s faster every 3 grids, down to 2.4 s |
 | Black ICE | pulses 1.5 s before going live |
 | Icebreakers | 2 at the start, at most 3 held |
 | Locks in the way | none on 4×4, one on 5×5, one or two on 6×6 |
@@ -204,6 +204,8 @@ Those first values sat at the short end of the 2 to 5 minute target, and the fir
 
 With the always-on rules (12.2, step 1) a simulated solver that takes every shard and ignores black and creeping ICE (14 runs each, 2026-12-31) gives on Normal: quick about 3 min (11 grids), medium about 2 min 30 s (6), slow about 2 min (4). Without the locks in the way the quick one got past 20 grids and the medium one to 14. On Hard: quick about 1 min 30 s (6 grids), medium the same (4), slow about 1 min 10 s (2). Bots, not players: first guesses for the playtest.
 
+With frost (12.6) the same solver, which never shakes it off and breaks the route tiles it locks, gives on Normal: quick about 2 min 30 s (9 grids), medium about 2 min 25 s (6), slow about 2 min (4) (14 runs each, 2027-01-01). A player who shakes it off should last longer.
+
 ### 6.1 Difficulty (decided 2026-12-28 in the author's Q&A)
 The author asked for Easy, Normal and Hard "like for the Spice Run", so it is the engine's shared setting (`../README.md` 4.8): in Settings, from the next run, with a best score for each. The author's answers:
 - **It changes time and ICE:** the clock, and how early and how much ICE appears. Not the grid sizes: bigger grids sooner could make Hard's first minutes too steep.
@@ -220,8 +222,9 @@ The author asked for Easy, Normal and Hard "like for the Spice Run", so it is th
 | Black ICE from grid | 7 | 5 | 3 |
 | Most black ICE on a grid | 2 | 3 | 4 |
 | Black ICE pulses before going live | 2.5 s | 1.5 s | 1 s |
-| Creeping ICE from grid | 10 | 8 | 6 |
-| Creeping ICE locks a tile every | 8 s | 6 s | 4 s |
+| Frost from grid | 10 | 8 | 6 |
+| Frost rests / grows | 4 / 5 s | 3 / 4 s | 2 / 3 s |
+| Frost grows at least | 3 s | 2.4 s | 1.8 s |
 
 ## 7. Playtest log
 | Round | Feedback | Change | PR |
@@ -251,6 +254,7 @@ The author asked for Easy, Normal and Hard "like for the Spice Run", so it is th
 | — | The other seven themes' samples: "i have doubts for some, but lets continue. I will see how it comes in practice" (2026-12-29) | The themes' own sounds and vibration, pull request 3 (9.1): Neon city, Black glass, Synapse, Coolant, Plague, Hollow and Station as sampled, so every theme has its own; the first three sound as before. The author plays it next and says which are in doubt | Icebreaker last seven sounds PR |
 | — | "sounds good. go ahead with step 1" (the always-on rules, 2026-12-31) | Icebreakers that matter (12.3, step 1): locks in the way, shards, buying with poison, time over the limit; Settings says Board. The build's own choices to confirm are in 12.4; the author plays it next | Icebreaker icebreakers PR |
 | — | "ok, i wiil, but i don't like how the shards look like. They just dont fit on these themes" (2026-12-31); of three looks on the real boards "i like option A", a part of the board, and "go ahead" to the ten sketches (2027-01-01) | Every board has a shard of its own in place of the one crystal (12.5); the rules are the same. The author looks at them on the phone next | Icebreaker shards PR |
+| — | "cool. merged" (the shards), "yes, while test, go ahead with the next step" (2027-01-01) | Frost in place of creeping ICE (12.6), faster after grid 13, and the best scores start again. The author asked for two more things, each to be planned and then built on its own: an info screen that says what is what, and sounds for the new things, such as taking a shard | Icebreaker frost PR |
 
 ## 8. Game-specific tests
 In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, project `game-neuromancer`). The shared shell is covered by `tests/features/13-games.feature`, which drives this game as its beta example. No tests for tuning values.
@@ -260,7 +264,7 @@ In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, proj
 - GM-200: a line through the shard of grid 3 wins an icebreaker as the core cracks, and the grid card says so.
 - GM-38: with seed 10, on grid 5 once black ICE is armed, turning a live path tile into it ends the run with "Burned by black ICE" and its tip. The game-over screen and the crash wait until the black ICE has struck. The taps are planned in the page with the game's own `sim/grid.js`. This one and GM-161 allow motion, as the light and the strike take their time only then.
 - GM-39: turning the phone mid-run keeps the game going with the whole grid on the screen.
-- GM-40: a run in Network plays its key sounds and vibrates (only that each moment fires). The held and broken lock and the refusal are checked in GM-35 and the black ICE crash in GM-38; the creeping ICE sound has no browser test (it needs grid 8).
+- GM-40: a run in Network plays its key sounds and vibrates (only that each moment fires). The held and broken lock and the refusal are checked in GM-35 and the black ICE crash in GM-38; the sounds of frost have no browser test (it needs grid 8).
 - GM-43: with the real catalog, the About page offers the beta switch only while a game is in beta, and Icebreaker shows without it.
 - GM-42: tapping the grid card starts the next grid (the game records whether a card ended by a tap or by time).
 - GM-160: starting before the theme's pictures are made shows a loading bar that grows while the clock stands still; then the bar goes and the clock runs. The test option `bakeMs` (milliseconds of work a frame, 0 for one step) keeps the pictures from being ready.
@@ -273,10 +277,10 @@ In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, proj
 - GM-41 (manual): the playtest checklist on the phone.
 
 **Node** (`tests/sim/*.test.js`, `node --test`, run by `tools/check.sh`; states are made by the real simulation, then given small named changes; rule numbers are read from `sim/tuning.js`):
-- `grid`: 450 generated grids (every size, 4 locked and 4 black ICE each, the most on any difficulty) are solved by breaking the locks in the way (1 to 3) and turning their path tiles; no lock in the way points at black ICE, without them no locked path tile is the wrong way round, no black ICE on a path, none starts solved or touching black ICE. The line can always run through a shard to the core. Creeping ICE, run to exhaustion on 150 grids, never picks a path tile, a shard or its branch, black ICE or a locked tile. (These were GM-36 and GM-37 until 2026-12-26; both ids are retired.)
+- `grid`: 450 generated grids (every size, 4 locked and 4 black ICE each, the most on any difficulty) are solved by breaking the locks in the way (1 to 3) and turning their path tiles; no lock in the way points at black ICE, without them no locked path tile is the wrong way round, no black ICE on a path, none starts solved or touching black ICE. The line can always run through a shard to the core. Frost, run to exhaustion on 150 grids, always picks a tile beside a locked one, never black ICE or a locked tile. (These were GM-36 and GM-37 until 2026-12-26; both ids are retired.)
 - `difficulty`: a run plays by its difficulty's numbers and keeps it, anything unknown plays Normal, and the grids can be solved on all three.
 - `solver`: a player that follows the rules, holds included, cracks grid after grid on every difficulty, breaking every lock in the way.
-- `start` (what a seed fixes), `turning`, `card` (a cracked core), `clock`, `black`, `creeping` and `hold`: one file per rule area.
+- `start` (what a seed fixes), `turning`, `card` (a cracked core), `clock`, `black`, `frost` and `hold`: one file per rule area.
 - `text`: words for every flavour line, new thing on a grid card and way to end, a tip for every game-over heading, and the price of a lock in How to play as the rules have it.
 - `input`: which finger holds a tile, and that lifting it releases while the phone taking it away cancels (10.4).
 - `motion`: after any quick taps every tile is drawn the way the rules have it; a new grid starts still; with reduced motion tiles stand right at once; the core waits for the light, and black ICE strikes once the tiles have landed and the light has reached it. What the sounds follow: a tile joins the line as it lands, and the light's way to the core counts down to nothing.
@@ -326,7 +330,7 @@ The first samples put about 14 small sounds and a long echo into one turn. The s
 | Grid cracked | The release of that build-up |
 | New grid arrives (new) | Its own sound |
 | Locked ICE held (new), then broken | It strains while held, then breaks |
-| Creeping ICE locks a tile | In the theme's material |
+| Frost starts on a tile, then locks it | In the theme's material: the lock's sound, quieter and higher as it starts |
 | Black ICE arms (new) | A rising growl, so the danger is heard |
 | Refused tap or hold | A short dead knock |
 | Last 10 s of the clock | A double heartbeat, faster and heavier towards zero |
@@ -404,14 +408,14 @@ Icebreaker moves to Phaser 4 in the three layers of the other games ([ADR 0001](
 
 ### 10.3 Time and randomness
 - The simulation moves in fixed ticks of 1/60 s and never gets a `dt`; every timer in its state is a whole number of ticks (`seconds(ticks)` turns it into seconds). Pause and the test hook's `speed` change only how much time reaches the accumulator.
-- A seed gives the same grids, creeping ICE picks and card lines as before the move, for the same play: each grid keeps its own stream (`gridSeed`), and creeping ICE and the card lines keep sharing the run's stream, in the same order.
+- A seed gives the same grids, frost and card lines for the same play: each grid keeps its own stream (`gridSeed`), and frost and the card lines keep sharing the run's stream, in the same order.
 
 ### 10.4 State, actions and events
 - **Actions:** `tick`; `turn {cell}`; `press {cell}`, `release` and `cancel` for press and hold; `goOn` on the grid card. The glue sends one only when `canDo` allows it; `step` throws otherwise. There is no `resize`: the rules know cells, never pixels.
 - **Press and hold is a rule in the simulation:** it counts the 0.5 s in ticks. As today: letting go early is refused with a sound, as is holding with neither an icebreaker nor 15 s left; sliding off the tile or pausing cancels silently; while a tile is held other taps are ignored.
 - **An interrupted hold cancels silently** (the author, 2026-12-26): when the phone takes the touch away (`pointercancel`, for example a system gesture), the glue sends `cancel`, not `release`. This is a small, deliberate change from the KAPLAY game, which plays the refusal sound there; no icebreaker is spent either way.
-- **State** is plain data: the difficulty, `mode` (`play`, `live`, `card`), the grid with its number and tiles, the live line, the clock, cores, icebreakers, the time over the limit on its way to one, the arming and creeping timers, the held tile, the card, the random stream, and after death `end: {by}`.
-- **Events** are one-off moments, in the past tense, carrying cells, keys and numbers, never words: a grid started, a tile turned, the line went live, a core cracked (time added, icebreakers gained, whether the line ran through a shard, what is new, which line), black ICE armed, creeping ICE locked a tile, a lock broke (paid with an icebreaker or with time), a hold was refused, a heartbeat, the run ended.
+- **State** is plain data: the difficulty, `mode` (`play`, `live`, `card`), the grid with its number and tiles, the live line, the clock, cores, icebreakers, the time over the limit on its way to one, the arming timer, the frost and the time until the next, the held tile, the card, the random stream, and after death `end: {by}`.
+- **Events** are one-off moments, in the past tense, carrying cells, keys and numbers, never words: a grid started, a tile turned, the line went live, a core cracked (time added, icebreakers gained, whether the line ran through a shard, what is new, which line), black ICE armed, frost started on a tile, was shaken off or locked it, a lock broke (paid with an icebreaker or with time), a hold was refused, a heartbeat, the run ended.
 - **Not in the simulation:** the turning tiles, the path of the light and every effect belong to the scenes. `scenes/motion.js` moves them with the seconds the engine gives the glue in play, so they stop on a pause; the glue hands it each event as it happens, so a pause loses none. The glue asks it two things: whether the light has reached the core, before the `live` mode's ticks go on, and whether black ICE's strike has been seen, before it tells the engine that the run is over (11.5). The sounds follow it too: the tiles that land, those that have joined the line, and the light's way to the core (9.2).
 
 ### 10.5 Input
@@ -549,6 +553,7 @@ The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked 
 | `studio.js` | Makes a theme's pictures a little every frame and keeps them for the next run; what depends on the screen or the grid is made again only when that changes |
 | `brush.js` | What a theme draws with, on Phaser: pictures, also bent ones and round ones lying flat, glows, soft lines, also ones that change colour along the way, words, sparks, in pools; a veil that darkens in rings round a point |
 | `board.js` | The Phaser scene: works out what there is to see and calls the theme. What a theme must supply is written at its top |
+| `frost.js` | Frost as it grows over a tile: pictures of each theme's own locked ICE, from each side, and how they are drawn |
 | `shard.js` | What the themes' shards share: their size, their pictures, the light inside them. Each theme has its own in its folder's `shard.js` (12.5) |
 | `themes.js` | The list of themes, by the ids the setting uses |
 | `network/` | A theme: `circuits.js` (where the tracks and blocks on a wafer lie), `parts.js` (wafers in three layers, fibres, ICE, case, gauge), `mainboard.js` (the background), `index.js` (what is drawn when) |
@@ -773,7 +778,7 @@ The other line colours that were tried (Turquoise and Gold; Aurora and Sunrise) 
 - **If an icon cannot be downloaded,** its button shows only the theme's name. The author: "we can show the old colored buttons or simple labels"; the build took the labels, as the strips would need their colours back in all ten themes.
 
 ## 12. The campaign and the new rules (in discussion)
-**Status: the approach was agreed with the author on 2026-12-31. Of the always-on rules, step 1 is built (12.4); the rest is not.** The numbers are ideas in [`IDEAS.md`](IDEAS.md). "Board" is the author's word for a theme ([`GLOSSARY.md`](GLOSSARY.md)); the sections above still say theme.
+**Status: the approach was agreed with the author on 2026-12-31. The always-on rules are built (12.4, 12.6); the special rules and the campaign are not.** The numbers are ideas in [`IDEAS.md`](IDEAS.md). "Board" is the author's word for a theme ([`GLOSSARY.md`](GLOSSARY.md)); the sections above still say theme.
 
 **Agreed:** a small set of rules that always holds, and one special rule for each board. "It's an interesting approach. I like it." The reason: many ideas in groups A to E overlap, and all of them together "will make the game too complex". The author also wants a story for a campaign that links all ten boards.
 
@@ -820,7 +825,7 @@ The other line colours that were tried (Turquoise and Gold; Aurora and Sunrise) 
 - **Unlocking:** in the campaign each board opens the next. The endless run keeps all ten boards free to pick.
 
 ### 12.2 The always-on rules
-**Decided in the author's Q&A, 2026-12-31; frost, the faster frost and the new start of the best scores are step 2 (12.3), not built.** The numbers are first guesses for the playtest.
+**Decided in the author's Q&A, 2026-12-31; built in two steps (12.3).** The numbers are first guesses for the playtest.
 - **Built first, in the endless run,** so the author can play them before ten boards depend on them. The campaign comes after.
 - **Locks that block the way (1):** one on a 5×5 grid, up to two on a 6×6. The other locks are harmless, and nothing tells them apart but looking for the route.
 - **Frost (2, 3):** it grows from a locked tile onto a neighbour for a few seconds, then locks it. Turning that tile shakes it off; breaking the source stops it. It can take any tile, also on the live line.
@@ -832,10 +837,10 @@ The other line colours that were tried (Turquoise and Gold; Aurora and Sunrise) 
 - **Easy and Hard** also change how many locks block the way and how fast frost grows, not the 15 s price.
 - **Best scores start again,** as the new rules make the old ones hard to compare.
 
-### 12.3 Build plan of the always-on rules (go-ahead for step 1: 2026-12-31)
+### 12.3 Build plan of the always-on rules (go-ahead for step 1: 2026-12-31, for step 2: 2027-01-01)
 Each step is its own pull request, played by the author on the phone before the next.
-1. **Icebreakers that matter** (built, 12.4)**:** blocking locks, shards, buying with poison, time over the limit. Creeping ICE stays as it is. The shard was one simple crystal in each board's colours; since 2027-01-01 each board has its own (12.5). Settings says "Board" instead of "Theme".
-2. **Frost,** the faster frost after grid 13, and the best scores starting again.
+1. **Icebreakers that matter** (built, 12.4)**:** blocking locks, shards, buying with poison, time over the limit. Creeping ICE stayed until step 2. The shard was one simple crystal in each board's colours; since 2027-01-01 each board has its own (12.5). Settings says "Board" instead of "Theme".
+2. **Frost** (built, 12.6)**,** the faster frost after grid 13, and the best scores starting again.
 
 ### 12.4 Step 1 as built (2026-12-31)
 - **A lock in the way** stands the wrong way round on the built-in route and never points at black ICE. There may be another route round it.
@@ -848,7 +853,6 @@ Each step is its own pull request, played by the author on the phone before the 
 - **With less than 15 s left and no icebreaker,** a lock in the way can no longer be broken, so only another route helps.
 - **The grid card before grid 3 says** "New: a shard. Run your line through it to win an icebreaker."
 - **Winning a shard has no sound of its own:** it comes with the crack. The shard rises and fades.
-- **Creeping ICE leaves the shard and its branch alone too.** It can still lock a tile beside the shard that leads to black ICE, so look before you join it.
 - **Easy never has more than one lock in the way; Hard has one already on its 4×4 grid and up to three on 6×6.**
 
 ### 12.5 The shards (looks approved by the author from sketches, 2027-01-01)
@@ -870,3 +874,18 @@ A shard is a thing out of the board's own world, in its materials and its light,
 - **The same on every board,** so the player knows a shard by it: its place in the middle of the tile, its light that breathes, brighter once the line runs through it, and how it lifts off and fades as the core cracks.
 - **It turns with its tile,** the light on it staying at the top left.
 - **Changed from the sketches:** Coolant's fluid fills its window, as a level would stand on its side once the tile turns; Hollow's beetle is larger and the roots leave it free, as it was hard to see.
+
+### 12.6 Step 2 as built: frost (2027-01-01)
+Frost takes the place of creeping ICE, which locked only tiles nobody needed.
+- **It rests, then grows on one tile** beside a locked one, picked at random; after a few seconds that tile is locked, and frost can go on from there. Each board shows it as its own locked ICE growing over the tile from the side it comes from, with a light at the edge that beats faster as the time runs out.
+- **Turning the tile shakes it off.** That turns the tile out of place if it was right, so sometimes it is better to let it lock: a tile that stands right still carries the line.
+- **Breaking the lock it comes from stops it.** With no locked tile on the grid there is no frost.
+- **After grid 13** it grows faster, down to a limit (section 6).
+- **Best scores start again:** `"edition": 2` in `game.json`. The old ones stay on the device but are not shown.
+
+**The build's own choices, for the author to confirm on the phone**
+- **It starts on the grids where creeping ICE did:** 10, 8 and 6 on Easy, Normal and Hard; its times are first guesses.
+- **One tile at a time,** and after it is shaken off or has locked a tile it rests before the next.
+- **The shard and its branch are not safe from it.**
+- **Easy and Hard have their own limit** for how fast it gets.
+- **Its sound** is the lock's own, quieter and higher as it starts; only the lock itself vibrates.

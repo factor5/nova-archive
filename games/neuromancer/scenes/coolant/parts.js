@@ -5,6 +5,7 @@
    nearly black. */
 import {TAU, bell, clamp, col, coverAt, frac, lamplight, lampOn, lerp, makeMap, noise, paint, quarters, sdBox, sdHex, shade, shadowOf, soft, softened, sstep, swell, wireAt} from '../kit.js';
 import {brushPictures, veilGreys} from '../brush.js';
+import {frostPictures} from '../frost.js';
 import {shardPictures} from '../shard.js';
 import {shard} from './shard.js';
 import {FITTING, HUB, TUBE, find} from './hose.js';
@@ -338,4 +339,5 @@ export const PARTS = [
     pics.poison = yield* paint(64, 4, 1, rodOf([47, 127, 224], [159, 210, 255], [4, 34, 94])); pics.poisonLow = yield* paint(64, 4, 1, rodOf([255, 154, 42], [255, 224, 168], [90, 40, 0]));
     pics.greys = yield* veilGreys();
   },
+  frostPictures(RES, [{name: 'rime'}, ...[0, 1, 2, 3].flatMap(q => [{name: 'spikes:shadow', x: .015, y: .03, rot: q * TAU / 4}, {name: 'spikes:' + q, rot: q * TAU / 4}])]),
 ];
