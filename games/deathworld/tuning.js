@@ -65,6 +65,8 @@ export const MOOD = {calm: [150, 246, 255], alarmed: [255, 62, 74]};
 export const PATH_WIDE = 10;
 /* The creatures' size: the ring round a herd or a Hunter, half its width. */
 export const RING = {grazers: 15, hunter: 13};
+/* The Guardian: how wide its picture is, and half the width of its ring. */
+export const GUARD = {size: 44, ring: 21};
 /* What a creature shows of its patience and its reasons: how long a sign stands above it, and how long before its patience ends a
    herd at a light grows restless, in seconds; a sign's width; how far from the lamp a herd stands. */
 export const SHOWN = {sign: 2, restless: 5, wide: 16, round: 17};
@@ -94,6 +96,8 @@ export const CREATURES = {
   siren: {reach: 130, blasts: 3, panics: 4, backsOff: 5},
   barricade: {closes: 1, lasts: 20, back: 2, near: 16},   // how long it takes to close and stays closed; back: in how many waves it comes back; near: how close creatures come to it
   trap: {back: 2, cries: 150, near: 24, sniffs: 8},   // cries: how far a Grazer in it is heard; near, sniffs: how close a Hunter comes, and how long it stays
+  /* warns: how long it growls at a light before it is enraged; rages: how long that lasts; reach: how near it must come to strike; hits, takes: as for a Hunter. */
+  guardian: {walk: 22, run: 52, warns: 6, rages: 20, reach: 12, hits: 0.06, takes: 5},
   turret: {aims: 5},   // how long it aims before each shot
   electric: {charges: 15},   // how long the electric gate takes to charge after a shock
 };
@@ -103,6 +107,8 @@ const herd = (count, from, at) => ({species: 'grazers', count, from, at}), hunte
 /* The tools in the order in which they come, and the first wave, from 0, that has each (README section 20). */
 export const TOOLS = [{id: 'light1', kind: 'light', from: 0}, {id: 'light2', kind: 'light', from: 0}, {id: 'siren', kind: 'siren', from: 1}, {id: 'barricade', kind: 'barricade', from: 4}, {id: 'trap', kind: 'trap', from: 6},
   {id: 'siren2', kind: 'siren', from: 7}];
+/* The first wave, from 0, with the Guardian (README section 31). */
+export const GUARDIAN = 5;
 /* The chapters and their waves (README sections 8 and 20): who comes in, from where, and how many seconds after the wave starts. */
 export const CHAPTERS = [
   {name: 'Arrival', waves: [

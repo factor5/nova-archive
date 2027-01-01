@@ -4,7 +4,7 @@
    and the steps change anything, so the same calls at the same steps always give the same run. No Phaser and no page (DI-19);
    every number comes in: waves (../tuning.js, CHAPTERS), tune (CREATURES), tools (TOOLS: from is the first wave with that tool),
    from, the wave it starts with (0 is the first), ends(wave), whether a chapter ends there, and town (sim/offers.js), what the
-   people have picked, or null for a run without offers. */
+   people have picked, or null for a run without offers; guardian: the first wave with the Guardian. */
 import {creatures} from './creatures.js';
 
 /* The wave's groups, in the order in which they come (README section 22): a creature without `group` is in the first. */
@@ -13,7 +13,7 @@ const comes = group => Math.min(...group.map(c => c.at));
 
 const ALL = [{id: 'light1', kind: 'light', from: 0}, {id: 'light2', kind: 'light', from: 0}, {id: 'siren', kind: 'siren', from: 0}, {id: 'barricade', kind: 'barricade', from: 0}, {id: 'trap', kind: 'trap', from: 0}, {id: 'siren2', kind: 'siren', from: 0}];
 
-export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = () => false, town = null} = {}) {
+export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = () => false, town = null, guardian = Infinity} = {}) {
   const world = creatures(map, [], tune);
   /* given: the player has it by now; at: the junction, dead end or spot (README section 29) it stands at, or null; on: a light is switched on; blasts: left to the siren this wave; used: the barricade closes, is closed or has been, or the trap has caught something; held: its species; back: the wave in which it can be placed again. */
   const tools = kit.map(({id, kind}) => ({id, kind, given: false, at: null, used: false, held: null, back: 0}));
@@ -72,6 +72,7 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
     run.phase = 'prepare';
     run.group = 0;
     run.soon = false;
+    world.guard(wave >= guardian);
     tools.forEach((t, i) => { t.given = kit[i].from <= wave; if (t.used) { if (t.held) world.trap = null; Object.assign(t, {used: false, held: null, at: null}); } });
     supply();
   }
@@ -132,7 +133,7 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
     const left = (comesAt[run.group + 1] ?? Infinity) - world.t;
     if (left <= 0) { run.group++; run.moves += tune.more; }
     run.soon = left > 0 && left <= tune.warns;
-    const wave = world.records.slice(first);
+    const wave = world.records.slice(first).filter(r => r.species !== 'guardian' || r.beat || r.trapped || r.took || Object.keys(r.hurt).length);   // the Guardian only if it did something
     run.people = Math.max(0, before - wave.reduce((sum, r) => sum + r.took, 0));
     town?.killed(run.wave, world.kills);
     if (!run.people) run.phase = 'over';

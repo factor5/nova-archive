@@ -3,6 +3,7 @@
    (north to the left), so it fills a phone on its side too. */
 import {paintMap} from './paint.js';
 import {drawCreatures} from './creatures.js';
+import {drawGuardian} from './guardian.js';
 import {drawTools} from './tools.js';
 import {FADE, landAt} from '../tuning.js';
 
@@ -23,10 +24,11 @@ export function mapScene(Phaser, view) {
       this.texture = `dz${runs++}`;
       this.land = this.add.container(0, 0);   // the map and all on it, in the map's units; it lies on its side as one
       this.tools = drawTools(this, view.run, view.map, this.land, this.texture, view.showing);
+      this.guardian = drawGuardian(this, view.run.world, this.land, this.texture);
       this.creatures = drawCreatures(this, view.run.world, view.map, this.land, this.texture);
       const layout = () => this.layout();
       this.scale.on('resize', layout);
-      const wipe = () => { this.scale.off('resize', layout); this.creatures.destroy(); this.tools.destroy(); for (const land of [this.old, this.now]) this.drop(land); };
+      const wipe = () => { this.scale.off('resize', layout); this.creatures.destroy(); this.guardian.destroy(); this.tools.destroy(); for (const land of [this.old, this.now]) this.drop(land); };
       this.events.once('shutdown', wipe);
       this.events.once('destroy', wipe);
       this.layout();
@@ -62,6 +64,7 @@ export function mapScene(Phaser, view) {
       this.old = slowly ? this.now : this.drop(this.now);
       if (!slowly) add();   // the creatures' meadows go right above the picture that lies there
       this.creatures.paint(world.map, this.px, landAt(look.land));
+      this.guardian.paint(this.px);
       this.tools.paint(this.px, look.age);
       if (slowly) {
         add();
@@ -73,7 +76,7 @@ export function mapScene(Phaser, view) {
 
     update() {
       if (this.now && (view.look() !== view.lookShown || view.run.world.map !== this.landShown)) { this.show(true); view.painted(this.now.paint, view.shown.turned); }
-      this.tools.draw(); this.creatures.draw(view.between());
+      this.tools.draw(); this.guardian.draw(view.between()); this.creatures.draw(view.between());
     }
   };
 }
