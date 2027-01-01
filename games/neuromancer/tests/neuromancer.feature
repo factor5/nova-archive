@@ -223,7 +223,7 @@ Feature: Icebreaker (Neuromancer)
     And I tap the game button "How to play"
     Then each thing in How to play has its name and no picture
 
-  @GM-206
+  @GM-208
   Scenario: In Foundry linked tiles turn together, and How to play explains them
     Given my Icebreaker theme is "foundry"
     And I am playing "Icebreaker" fast with seed 7 from the Neuromancer book page
