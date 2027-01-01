@@ -111,6 +111,7 @@ export default function start(game, {Phaser, fit, canvas, layer, settings, progr
       forests: run.world.map.forest.filter(f => !f.burnt).length, phase: run.phase, wave: run.wave + 1, people: run.people,
       tools: run.tools.filter(t => t.given).map(({id, at, on, blasts}) => ({id, at, on, blasts})), shut: run.world.closed(), held: run.world.trap?.held ?? null, guardian: run.world.guardian && {state: run.world.guardian.state, hurt: run.world.guardian.hurt, warned: run.world.guardian.warned > 0, x: run.world.guardian.x, y: run.world.guardian.y},
       gates: Object.fromEntries(Object.entries(run.world.gates).map(([id, g]) => [id, g.strength])),
+      burrowers: run.world.burrowers.all.map(({state, x, y}) => ({state, x, y})),
       creatures: run.world.creatures.map(c => ({id: c.id, species: c.species, count: c.count, mood: c.mood, state: c.state, goal: c.goal?.kind ?? null, x: c.x, y: c.y})),
     }),
     destroy() {

@@ -79,6 +79,8 @@ export default [
    "The trap comes in wave 7. Put it on a junction: it closes by itself on the first animal that steps in, and holds it until the wave is over. Used, it comes back two waves later.",
    "Of a herd the trap takes one Grazer. Its cries draw the Hunters nearby, which sniff at the trap for a while and then go on.",
    "The second siren comes in wave 8, with three blasts of its own.",
+   "Burrowers come in wave 9. They dig under the soft soil to the gate, and weaken it from below. Nobody is lost to them, but Hunters walk in through a broken gate. Herds run from the shaking ground.",
+   "Only the siren reaches a Burrower. The first blast that it hears drives it back for a while, the second sends it away.",
    "To move a tool, drag it: freely before a wave, twice during it, and once more when a later group comes or the town has built wheels. The game waits while you do.",
    "The ring round a creature is its patience. When it has run down, the creature leaves. Blue is calm, red is alarmed. The line shows where it is going.",
    "The marks: puffs, out of patience. A yellow !, it saw or heard prey. Red dashes, it heard the siren. Lightning, a gate gave it a shock.",

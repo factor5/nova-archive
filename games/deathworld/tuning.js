@@ -67,6 +67,8 @@ export const PATH_WIDE = 10;
 export const RING = {grazers: 15, hunter: 13};
 /* The Guardian: how wide its picture is, and half the width of its ring. */
 export const GUARD = {size: 44, ring: 21};
+/* A Burrower: how wide the worm's picture and its mound are, how many mounds it leaves behind, and how far apart. */
+export const WORM = {size: 46, mound: 32, trail: 5, apart: 11};
 /* What a creature shows of its patience and its reasons: how long a sign stands above it, and how long before its patience ends a
    herd at a light grows restless, in seconds; a sign's width; how far from the lamp a herd stands. */
 export const SHOWN = {sign: 2, restless: 5, wide: 16, round: 17};
@@ -98,12 +100,14 @@ export const CREATURES = {
   trap: {back: 2, cries: 150, near: 24, sniffs: 8},   // cries: how far a Grazer in it is heard; near, sniffs: how close a Hunter comes, and how long it stays
   /* warns: how long it growls at a light before it is enraged; rages: how long that lasts; reach: how near it must come to strike; hits, takes: as for a Hunter. */
   guardian: {walk: 22, run: 52, warns: 6, rages: 20, reach: 12, hits: 0.06, takes: 5},
+  /* shakes: how far herds feel it dig; before: how far in front of the gate it stops; gnaws, hits: how long it digs there, and what that does to the gate in a second; backs: how long a blast drives it back. */
+  burrower: {walk: 14, run: 28, shakes: 48, before: 44, gnaws: 14, hits: 0.08, backs: 4},
   turret: {aims: 5},   // how long it aims before each shot
   electric: {charges: 15},   // how long the electric gate takes to charge after a shock
 };
 /* Creatures of a wave's second group (README section 22); the first is group 0. */
 const second = (...creatures) => creatures.map(c => ({...c, group: 1}));
-const herd = (count, from, at) => ({species: 'grazers', count, from, at}), hunter = (from, at) => ({species: 'hunter', from, at});
+const herd = (count, from, at) => ({species: 'grazers', count, from, at}), hunter = (from, at) => ({species: 'hunter', from, at}), burrower = at => ({species: 'burrower', from: 'soil', at});
 /* The tools in the order in which they come, and the first wave, from 0, that has each (README section 20). */
 export const TOOLS = [{id: 'light1', kind: 'light', from: 0}, {id: 'light2', kind: 'light', from: 0}, {id: 'siren', kind: 'siren', from: 1}, {id: 'barricade', kind: 'barricade', from: 4}, {id: 'trap', kind: 'trap', from: 6},
   {id: 'siren2', kind: 'siren', from: 7}];
@@ -129,8 +133,8 @@ export const CHAPTERS = [
       ...second(herd(5, 'east', 30), hunter('north', 32), hunter('east', 34), hunter('west', 39))],
     [herd(6, 'east', 0.5), hunter('west', 3), hunter('north', 5), hunter('east', 9), hunter('west', 15),
       ...second(herd(5, 'north', 30), hunter('east', 33), hunter('west', 35), hunter('north', 43))],
-    [herd(6, 'north', 0.5), herd(5, 'east', 3), hunter('west', 4), hunter('north', 7), hunter('east', 9), hunter('west', 13),
-      ...second(herd(5, 'west', 30), herd(4, 'north', 32), hunter('east', 34), hunter('west', 37), hunter('north', 40), hunter('east', 46))],
+    [herd(6, 'north', 0.5), herd(5, 'east', 3), hunter('west', 4), hunter('north', 7), hunter('east', 9), hunter('west', 13), burrower(3),
+      ...second(herd(5, 'west', 30), herd(4, 'north', 32), hunter('east', 34), hunter('west', 37), hunter('north', 40), hunter('east', 46), burrower(31))],
   ]},
 ];
 

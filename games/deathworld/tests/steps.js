@@ -3,7 +3,7 @@
 // {t, ran, shown, look, land, offer, built, forests, phase, wave, people, tools, shut, gates, creatures}: shown is the map's place on the page, {x, y, width, height, turned};
 // look counts the looks of the town and the land from 0 (LOOKS in tuning.js), and land is how dark the land is;
 // offer: the two ids to choose from, or null; built: {turret, electric}, the gate that has each, or null; forests: how many still stand;
-// shut: whether the barricade is closed now; held: the species in the trap, or null; guardian: {state, hurt, warned, x, y}, or null; phase is prepare, wave, report, chapter or over; tools lists {id, at, on, blasts}; creatures lists {id, species, count, mood, state, goal,
+// shut: whether the barricade is closed now; held: the species in the trap, or null; guardian: {state, hurt, warned, x, y}, or null; burrowers: [{state, x, y}]; phase is prepare, wave, report, chapter or over; tools lists {id, at, on, blasts}; creatures lists {id, species, count, mood, state, goal,
 // x, y}, x and y in the map's units (sim/map.js). The panel, the key and the places to tap are HTML (scenes/panel.js). The test
 // options `waves` and `people` give a short run with every tool and no cards, `chapters` a short story, without offers unless
 // `offers` has them.
@@ -390,4 +390,14 @@ Given(/^the Guardian is quiet at home$/, async ({ env }) => {
 Given(/^the Guardian leaves its place$/, async ({ env }) => {
   const { x, y } = MAP.nodes[MAP.lair.node];
   expect(await waitGame(env, ([x, y, r]) => { const g = window.__gameState().guardian; return g.state === 'raging' && Math.hypot(g.x - x, g.y - y) > r; }, [x, y, MAP.lair.r]), JSON.stringify(await state(env))).toBe(true);
+});
+
+// ---------------------------------------------------------------- the Burrowers
+Given(/^I am playing a "([^"]+)" wave of a herd and a Burrower$/, async ({ env }, game) => {
+  await startPlaying(env, game, 4, SEED, { people: 20, waves: [[{ species: 'grazers', count: 5, from: 'north', at: 0.5 }, { species: 'burrower', from: 'soil', at: 1 }]] });
+});
+Given(/^the map shows "([^"]+)" at the edge of the soft soil$/, async ({ env }, text) => { await expect(layer(env, '.dzfrom[data-from=soil]')).toHaveText(text); });
+Given(/^the Burrower comes near the siren$/, async ({ env }) => {
+  const near = ({ x, y }) => window.__gameState().burrowers.some(c => c.state === 'digging' && Math.hypot(c.x - x, c.y - y) < 70);
+  expect(await waitGame(env, near, MAP.nodes.k), JSON.stringify(await state(env))).toBe(true);
 });

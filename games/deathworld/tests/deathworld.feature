@@ -4,7 +4,7 @@ Feature: Wildward (Deathworld)
   So that I can try to protect a town by steering wild creatures instead of shooting them
 
   The game is built in steps (games/deathworld/README.md sections 10 and 20); so far two lights, from the second wave a siren, from the fifth a
-  barricade, from the seventh a trap and from the eighth a second siren steer Grazers and Hunters through three chapters of three waves, and from the sixth a Guardian lives on the map. The rules of the map, the creatures, the tools and the waves are tested in Node (tests/sim/); these
+  barricade, from the seventh a trap and from the eighth a second siren steer Grazers and Hunters through three chapters of three waves, from the sixth a Guardian lives on the map, and in the ninth two Burrowers dig under it. The rules of the map, the creatures, the tools and the waves are tested in Node (tests/sim/); these
   scenarios check that they reach the screen and that taps reach them.
 
   Background:
@@ -458,3 +458,27 @@ Feature: Wildward (Deathworld)
     When I tap the tool "Siren"
     Then the line under the map says "The Guardian is enraged!"
     And the Guardian leaves its place
+
+  @GM-212 @mobile
+  Scenario: A Burrower is announced at the soft soil, digs at the gate and is shown in the report
+    Given I am playing a "Wildward" wave of a herd and a Burrower
+    Then the map shows "1" at the edge of the soft soil
+    When I tap "Start wave 1" under the map
+    Then the line under the map says "A Burrower digs under the soft soil."
+    And the line under the map says "A Burrower digs at the gate. Sound the siren!"
+    And the report says "nobody lost" and lists 2 creatures
+    And the report also says "a gate and left"
+
+  @GM-213 @mobile
+  Scenario: The siren drives a Burrower back once, and the second blast sends it away before it reaches the gate
+    Given I am playing a "Wildward" wave of a herd and a Burrower
+    When I place "Siren" on the junction "k"
+    And I tap "Start wave 1" under the map
+    And the Burrower comes near the siren
+    And I tap the tool "Siren"
+    Then the line under the map says "The Burrower turns back, but it will try again."
+    When the Burrower comes near the siren
+    And I tap the tool "Siren"
+    Then the line under the map says "The Burrower gives up and leaves."
+    And the report says "nobody lost" and lists 2 creatures
+    And the report also says "Was sent away by the siren and left"
