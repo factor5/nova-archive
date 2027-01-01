@@ -128,4 +128,4 @@ The author invokes with a map (its name, issue number or URL). A ticket is **opt
 
 When the frontier and **Not yet specified** are both empty, the way is clear. In a final session, on a new branch from `origin/main`, write the destination: gather the decisions from the tickets into the target file (for a game, `games/<slug>/README.md` or `levels-spec.md`, as current-state reference text with the date, linking the map issue for the reasons) and commit it as `docs: <Game or area> <topic> decisions from the author's Q&A (wayfinder <map title>)`. Close the map once that commit is on `main`. The build then starts with `/implement` in its own PR.
 
-If a push is rejected or a conflict appears, stop and ask the author (CLAUDE.md: never force-push, never a merge commit).
+If `main` has moved, rebase your own branch and push it as CLAUDE.md says ("Git and pull requests"). If a decision itself conflicts, or the push is refused, stop and ask the author.

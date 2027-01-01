@@ -171,4 +171,4 @@ Nothing is agreed beyond level 10. A new level starts with the author's Q&A (`/g
 - **Reaching a level in a test:** the engine's test hook `window.__gameTest.game` reaches the game as `test`; Spice Run reads `test.level` (the level to start at) and `test.tuning` (overrides for the rule values in `sim/tuning.js`; a key not there throws). Level tests use one spice per level and a still worm, so they check the wiring, not the tuning. See `../engine/README.md`.
 - New text only from approved plot moments, in our own words, approved by the author before it ships (`../README.md` 5.3).
 - Every change from a playtest goes in the playtest log with its PR number.
-- Each PR from a new branch; never force-push; if a push is rejected, stop and ask.
+- Each PR from a new branch; pushes and conflicts as in `CLAUDE.md`, "Git and pull requests".

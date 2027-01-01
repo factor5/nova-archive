@@ -6,7 +6,8 @@ Read before you change an area: `README.md` (app), `tools/README.md` (data), `te
 
 ## Git and pull requests
 - **Every task starts on a new, descriptively named branch from the latest `origin/main`** (`git fetch origin main && git switch -c <name> origin/main`), even when the session names a fixed branch such as `ccr-…`: that branch may hold old, already-merged commits. Skill: `/new-task`.
-- `main` is linear and merges by rebase or squash only; merged branches are deleted automatically. Never push to `main`, never force-push, never add a merge commit. **If a push is rejected, stop and ask the author.**
+- `main` is linear and merges by rebase or squash only; merged branches are deleted automatically. Never push to `main`, never add a merge commit.
+- **When `main` has moved and your pull request conflicts** (mostly the version number), fix it on the same branch and pull request, without asking: `git fetch origin main && git rebase origin/main`, run `tools/bump.py` again if `main` took your number, run the checks, then `git push --force-with-lease origin <your branch>`. Only your own task branch, never anyone else's, and never plain `--force`. **If that push is refused, or the branch holds commits you didn't make, stop and ask the author.**
 - One change per pull request. Open a PR only when the author asks.
 - Commit subjects: `<Area or game>: <what changed>` (`Spice Run: level 8 storm waves`), `docs: …` for docs only, `tests: …` for tests only, and `Bump app version to N (<why>)` for a bump on its own. Write the decision or reason, not "update file".
 
@@ -33,4 +34,4 @@ Read before you change an area: `README.md` (app), `tools/README.md` (data), `te
 `tools/check.sh` passes (`tools/check.sh fast` for docs-only changes). It runs exactly what CI runs on a pull request: facts, repo checks, fixed-wait ratchet, version bump and commit checks against `origin/main`, then the smoke and regression scenarios the change can affect (`tools/affected.py`; `tools/check.sh full` runs all, as CI does on `main`). Report failures as they are, with the output; never skip, disable or weaken a test or check to get green. Skill: `/ship`.
 
 ## Enforced by `.claude/settings.json`
-Hooks block force pushes, pushes to `main`, commits on `main`, merge commits and hand edits to generated files; the Stop hook will not let a session finish while `tools/check.sh fast` fails. If a hook blocks something the task really needs, ask the author; don't work around it.
+Hooks block force pushes (except `--force-with-lease` to the branch you are on), pushes to `main`, commits on `main`, merge commits and hand edits to generated files; the Stop hook will not let a session finish while `tools/check.sh fast` fails. If a hook blocks something the task really needs, ask the author; don't work around it.

@@ -2,7 +2,7 @@
 """PreToolUse hook for Bash: enforce the git rules in CLAUDE.md before a command runs.
 
 Blocks (exit 2, reason on stderr, which Claude sees):
-- force pushes of any kind, and pushes to main,
+- pushes to main, remote branch deletions, and force pushes, except --force-with-lease to the branch you are on,
 - commits made while on main,
 - merges that would create a merge commit (main is linear, PRs merge by rebase).
 """
@@ -27,10 +27,13 @@ for part in re.split(r'&&|\|\||;|\||\n', cmd):
     if i >= len(words): continue
     sub, args = words[i], words[i + 1:]
     if sub == 'push':
-        if any(a in ('-f', '--force', '--force-if-includes', '--mirror', '--delete', '-d') or a.startswith('--force-with-lease') for a in args) \
-           or any(a.startswith('+') for a in args if not a.startswith('-')):
-            block('no force pushes or remote branch deletions; if a push is rejected, stop and ask the author.')
         refs = [a for a in args if not a.startswith('-')][1:]
+        if any(a in ('--force', '--mirror', '--delete', '--prune', '--all', '--branches') or re.match(r'-[a-zA-Z]*[fd]', a) for a in args) \
+           or any(r.startswith(('+', ':')) for r in refs):
+            block('no plain force pushes or remote branch deletions; after a rebase use git push --force-with-lease origin <your branch>.')
+        # the branch is named in full: HEAD could be another branch by the time a longer command gets here
+        if any(a.startswith('--force-with-lease') for a in args) and (branch in ('', 'main') or refs != [branch]):
+            block('--force-with-lease only to the task branch you are on, by its name, in a command of its own: git push --force-with-lease origin <your branch>.')
         if any(r.split(':')[-1] in ('main', 'refs/heads/main') for r in refs) or (not refs and branch == 'main'):
             block('never push to main; push a new branch and open a pull request.')
     elif sub == 'commit' and branch == 'main':
