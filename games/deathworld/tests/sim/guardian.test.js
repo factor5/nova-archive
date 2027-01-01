@@ -80,7 +80,7 @@ test('the siren enrages it: it goes for the nearest animal or gate, for a while,
   r.start();
   until(r, () => r.world.t > 32);   // nobody is near, so the gates are the nearest
   r.blast('siren');
-  assert.deepEqual([g(r).state !== 'home' || g(r).anger > 0, g(r).mood], [true, 'alarmed']);
+  assert.deepEqual([g(r).state !== 'home' || g(r).anger > 0, g(r).mood], [true, 'enraged']);
   let far = 0;
   const began = r.world.t;
   until(r, () => !g(r).anger, r => { far = Math.max(far, dist(g(r), HOME)); });
@@ -111,6 +111,23 @@ test('the trap holds it until the wave is over', () => {
   assert.equal(r.report.creatures[1].beaten, undefined);
   r.next();
   assert.equal(g(r).state, 'home');
+});
+
+test('on its way aside it walks past the trap', () => {
+  const r = start([[hunter('north'), hunter('north', 12)]], {map: ONE_WAY, tune: harmless});
+  r.start();
+  until(r, () => g(r).state === 'aside');
+  assert.ok(r.place('trap', MAP.lair.node));
+  until(r, () => g(r).lies);
+  assert.notEqual(r.world.trap.held, 'guardian');
+});
+
+test('a herd that stands in the middle of its place still gets away from there', () => {
+  const r = start([[herd('west')]]);
+  r.place('light1', MAP.lair.node);
+  r.start();
+  until(r, ended);
+  assert.equal(r.report.creatures[0].end, 'out');
 });
 
 test('whatever the player does, every wave with it ends, and the same actions play out the same', () => {

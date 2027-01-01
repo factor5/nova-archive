@@ -106,20 +106,20 @@ export function news({what, took, inside}, record) {
 }
 /* One line of the report for each creature: {species, who, heads, did}; heads is null for a Hunter and the Guardian. */
 export function deeds(r) {
-  const did = [], guardian = r.species === 'guardian', hunter = r.species === 'hunter' || guardian, gates = Object.keys(r.hurt).filter(g => !r.broke.includes(g)), some = n => n === 1 ? 'a gate' : 'both gates';
-  if (hunter && r.caught) did.push('caught a Grazer');
-  if (!hunter && r.caught) did.push(r.end === 'caught' && !r.trapped ? 'all caught' : `lost ${r.caught} to Hunters`);
-  if (!hunter && r.shot) did.push(r.end === 'shot' && !r.caught && !r.trapped ? 'all shot' : `lost ${r.shot} to the turret`);
-  if (r.trapped) did.push(r.count === 1 || hunter ? 'was held in the trap' : 'lost 1 to the trap');
+  const did = [], guardian = r.species === 'guardian', single = r.species === 'hunter' || guardian, gates = Object.keys(r.hurt).filter(g => !r.broke.includes(g)), some = n => n === 1 ? 'a gate' : 'both gates';
+  if (single && r.caught) did.push('caught a Grazer');
+  if (!single && r.caught) did.push(r.end === 'caught' && !r.trapped ? 'all caught' : `lost ${r.caught} to Hunters`);
+  if (!single && r.shot) did.push(r.end === 'shot' && !r.caught && !r.trapped ? 'all shot' : `lost ${r.shot} to the turret`);
+  if (r.trapped) did.push(r.count === 1 || single ? 'was held in the trap' : 'lost 1 to the trap');
   if (r.beat) did.push('chased off a Hunter');
   if (r.beaten) did.push('met the Guardian');
   if (r.drove) did.push('drove the Guardian aside');
-  if (gates.length) did.push(`${hunter ? 'attacked' : 'pushed against'} ${some(gates.length)}`);
+  if (gates.length) did.push(`${single ? 'attacked' : 'pushed against'} ${some(gates.length)}`);
   if (r.shocked) did.push('got a shock');
   if (r.broke.length) did.push(`broke ${some(r.broke.length)}`);
-  if (hunter && r.shot) did.push('was shot');
+  if (single && r.shot) did.push(guardian ? 'was hit by the turret' : 'was shot');
   if (guardian && r.took) did.push(`${people(r.took)} lost`);
   if (r.end === 'town') did.push(`got in, ${people(r.took)} lost`);
-  if (r.end === 'out') did.push(did.length ? 'left' : hunter ? 'left hungry' : 'left unharmed');
-  return {species: r.species, who: guardian ? 'Guardian' : hunter ? 'Hunter' : upper(herd(r.count)), heads: hunter ? null : r.count, did: upper(listed(did))};
+  if (r.end === 'out') did.push(did.length ? 'left' : single ? 'left hungry' : 'left unharmed');
+  return {species: r.species, who: guardian ? 'Guardian' : single ? 'Hunter' : upper(herd(r.count)), heads: single ? null : r.count, did: upper(listed(did))};
 }

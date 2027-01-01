@@ -164,14 +164,20 @@ export function makePanel(layer, run, story, {look, done, told, town, harms, pla
     if (t.kind === 'light') return t.on ? 'On' : 'Off';
     return t.kind === 'siren' ? `${t.blasts} ${t.blasts === 1 ? 'blast' : 'blasts'}` : t.kind === 'trap' ? 'Ready' : 'Open';
   };
+  /* What the Guardian thinks of a light or a siren at that junction, or null. */
+  function disturbs(id, node) {
+    const g = run.world.guardian, {kind, on} = tool(id);
+    if (!g || !MAP.nodes[node] || !(kind === 'light' ? on : kind === 'siren') || !g.near(kind, node)) return null;
+    return kind === 'light' ? `${NAME[id]} shines on the Guardian there, and annoys it.` : `The Guardian hears ${NAME[id]} there, and a blast enrages it.`;
+  }
   function info() {
     const waits = held() ? 'The game waits. ' : '';
-    if (drag?.held) return `${waits}Let go on a ring. Anywhere else, it stays where it was.`;
+    if (drag?.held) return `${waits}${drag.node && disturbs(drag.id, drag.node) || 'Let go on a ring. Anywhere else, it stays where it was.'}`;
     if (cards.now()) return '';
     if (run.phase === 'prepare') {
       const t = chosen && tool(chosen), after = run.after() ? `Then ${hint(run.after())}.` : 'This is the last wave.';
-      const g = run.world.guardian, put = placed ? tool(placed) : t;
-      if (g && put?.at && ['light', 'siren'].includes(put.kind) && (put.on ?? true) && g.near(put.kind, put.at)) return put.kind === 'light' ? `${NAME[put.id]} shines on the Guardian there, and annoys it.` : `The Guardian hears ${NAME[put.id]} there, and a blast enrages it.`;
+      const put = placed ? tool(placed) : t, warning = put?.at && disturbs(put.id, put.at);
+      if (warning) return warning;
       if (!t || !run.ready(t)) return after;
       if (t.kind === 'barricade') return t.at ? `Tap it during the wave to close it. ${after}` : 'The barricade goes on a bridge, or at the mouth of a dead end. Tap a ring.';
       if (t.kind === 'trap') return t.at ? `It closes by itself. ${after}` : `${TRAP} Tap a ring.`;
