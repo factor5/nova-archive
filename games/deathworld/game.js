@@ -91,7 +91,8 @@ export default function start(game, {Phaser, fit, canvas, layer, settings, progr
         return {
           where: `${named ? `Chapter ${c + 1}, wave` : 'Wave'} ${run.wave + 1}`,
           again: run.won ? null : named ? {label: `Start chapter ${c + 1} again`, choice: {chapter: c, saved: story.saved()}} : {label: 'Restart', choice: null},
-          loses: !named || fresh || (kept === c && saved) ? '' : `Chapter ${c + 1} will start from its first wave again.`,
+          loses: !named ? '' : kept >= 0 && !saved ? 'This device cannot save the game, so it will be lost.'
+            : fresh || kept === c ? '' : `Chapter ${c + 1} will start from its first wave again.`,
         };
       },
     },
