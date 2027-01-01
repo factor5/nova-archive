@@ -402,10 +402,10 @@ export default [
    "The clock is the poison in your blood. When it runs out, the run is over."
   ],
   "helpMore": [
-   "A locked tile will not turn. Press and hold it to break it with an icebreaker. If you have none, it costs 15 seconds of your clock.",
-   "You start with 2 and can hold 3. Win more with shards, or with spare time: your clock stops at 99 seconds, and every 15 seconds over that make a new one.",
+   "A locked tile will not turn. Press and hold it to break it with an icebreaker. If you have none, it costs 15 seconds of your clock, so you need more than that left.",
+   "You start with 2 and can hold 3. Win more with shards, or by cracking grids quickly: the clock holds at most 99 seconds, and every 15 seconds you win over that make a new one. While you hold 3, you win no more.",
    "Run your line through a shard before you reach the core to win an icebreaker.",
-   "If your line touches black ICE, the run ends at once. It pulses before it goes live.",
+   "A tile of black ICE can't be turned or broken. At first it only pulses. Once it is armed, the run ends if your line touches it.",
    "Frost spreads from a locked tile and locks the tile it grows on. Turn that tile to shake it off, or break the lock it comes from."
   ],
   "tips": {

@@ -36,5 +36,5 @@ test('How to play has words for every thing it names, in the same order', () => 
 
 test('How to play says how icebreakers are won and how many there can be, as the rules have it', () => {
   const {breakersStart, breakersMax, clockMax, breakerPrice} = S.tuning, words = HELP[at('breakers')];
-  for (const part of [`start with ${breakersStart}`, `hold ${breakersMax}`, 'shards', `${clockMax} seconds`, `every ${breakerPrice} seconds`]) assert.ok(words.includes(part), part);
+  for (const part of [`While you hold ${breakersMax}`, `start with ${breakersStart}`, `hold ${breakersMax}`, 'shards', `${clockMax} seconds`, `every ${breakerPrice} seconds`]) assert.ok(words.includes(part), part);
 });
