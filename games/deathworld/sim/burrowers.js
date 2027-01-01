@@ -27,9 +27,12 @@ export function makeBurrowers(world, map, tune, {happened, damage, tick}) {
   function step(c) {
     c.was = {x: c.x, y: c.y};
     if (c.state === 'gnawing') {
-      damage(c, gate.id, tick * own.hits, true);
-      c.gnaws = Math.max(0, c.gnaws - tick);
-      if (world.gates[gate.id].strength <= 0) { c.record.broke.push(gate.id); happened(c, 'broke', {gate: gate.id}); c.gnaws = 0; }
+      const up = () => world.gates[gate.id].strength > 0;
+      c.gnaws = up() ? Math.max(0, c.gnaws - tick) : 0;   // another may have broken it
+      if (up()) {
+        damage(c, gate.id, tick * own.hits, true);
+        if (!up()) { c.record.broke.push(gate.id); happened(c, 'broke', {gate: gate.id}); c.gnaws = 0; }
+      }
       if (!c.gnaws) c.state = 'digging';
       return;
     }
@@ -69,9 +72,9 @@ export function makeBurrowers(world, map, tune, {happened, damage, tick}) {
     },
     /* Those whose digging a herd there feels; known: ids of what it ran from just before. */
     felt: (herd, known) => all.filter(c => dist(c, herd) < own.shakes * (known.has(c.id) ? tune.keep : 1)),
-    /* Where it is going, for drawing: the points from there to the gate, past it, or back. */
+    /* Where it is going, for drawing: the points from there to the gate, past it, back to where it will turn again, or off the map. */
     way(c) {
-      const to = c.state === 'driven' || c.state === 'leaving' ? 0 : gate && c.gnaws ? gate.s : long, [a, b] = [Math.min(c.s, to), Math.max(c.s, to)];
+      const to = c.state === 'leaving' ? 0 : c.state === 'driven' ? Math.max(0, c.s - c.back * own.run) : gate && c.gnaws ? gate.s : long, [a, b] = [Math.min(c.s, to), Math.max(c.s, to)];
       const way = [at(a), ...line.filter(p => p.s > a && p.s < b), at(b)];
       return to < c.s ? way.reverse() : way;
     },
