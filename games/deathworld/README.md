@@ -604,7 +604,7 @@ Step 6 of the plan, part 2 of 2. The plan itself was approved together with the 
 - **Three more waves,** 7 to 9, each with two groups. Wave 9 uses everything; the Burrowers join it in step 8.
 - **The trap comes in wave 7.** It holds the first animal that steps in until the wave ends, and then lets it go. Of a herd it takes one Grazer, whose cries draw Hunters. Used, it comes back two waves later (section 5).
 - **The second siren comes in wave 8,** as a tool of its own with its own three blasts.
-- **The newcomer is called Sam Strong.** They arrive in the diary before wave 7. What the animals feel, and how Sam looks, come in step 9.
+- **The newcomer is called Sam Strong,** short for Samuel, a man. He arrives in the diary before wave 7. What the animals feel, and how Sam looks, come in step 9.
 
 **As built** (the agent's choices, for the author to confirm or change):
 
