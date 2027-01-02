@@ -133,7 +133,8 @@
   .game-deathworld .dzoffer>.dzplace{width:70px;height:auto}
   .game-deathworld .dzpanel{align-content:center;overflow:auto}
   .game-deathworld .dzinfo{height:6.5em}
-  .game-deathworld .dzhud{gap:7px;font-size:13px}
+  .game-deathworld .dzhud{display:grid;grid:auto auto/auto-flow auto;justify-content:start;gap:0 8px;font-size:13px}   /* the people stand below the wave, so that the buttons fit beside both */
+  .game-deathworld .dzhud button{grid-row:1/3;align-self:center}
   .game-deathworld .dzhud button,.game-deathworld .dzhud .dzfast{padding:0 8px}
   .game-deathworld .dztools{grid-template-columns:repeat(clamp(3,var(--n,3),4),minmax(0,1fr))}   /* the panel is narrow, and the map lies beside it */
   .game-deathworld .dztool b{letter-spacing:-.03em}
@@ -145,6 +146,5 @@
   .game-deathworld[data-phase=start]:not([data-panel]) .gacts .big{grid-column:1/-1}
   .game-deathworld .dzinfo{height:4.8em}
   .game-deathworld .gc.tr{width:66px;height:66px}   /* beside the panel's first row, which leaves it its place */
-  .game-deathworld .dzhud{display:grid;grid:auto auto/auto-flow auto;justify-content:start;gap:0 8px;padding-right:60px;font-size:13px}
-  .game-deathworld .dzhud button{grid-row:1/3;align-self:center}
+  .game-deathworld .dzhud{padding-right:60px}
 }
