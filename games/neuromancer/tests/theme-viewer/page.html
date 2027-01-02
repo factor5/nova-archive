@@ -39,7 +39,7 @@ const STATES = {
   oneWay: {grid: 7, rule: 'oneWay', run() { adv(2); const c = cellWith(c => c.outSol), k = s.grid.path.indexOf(c); solve(k + 1); adv(1.5, false); }},
   against: {grid: 7, rule: 'oneWay', run() { adv(2); const c = cellWith(c => c.outSol), k = s.grid.path.indexOf(c); solve(k); change(b => { const x = b.grid.cells[c]; x.m = x.sol; x.out = x.sol & ~x.outSol; }); motion.start(s); adv(2, false); }},
   dark: {grid: 7, rule: 'dark', run() { adv(2); solve(2); adv(1.5, false); }},
-  opening: {grid: 7, rule: 'dark', run() { adv(2); act({type: 'turn', cell: cellWith(c => c.dark)}); until(() => motion.tiles.some(t => t.dark && t.dark < .55)); }},
+  opening: {grid: 7, rule: 'dark', run() { adv(2); act({type: 'turn', cell: cellWith(c => c.dark)}); until(() => motion.tiles.some(t => t.shutter && t.shutter < .55)); }},
   shard: {grid: 5, run() { adv(2); branch(); solve(); const cell = cellWith(c => c.shard); until(() => motion.tiles[cell].lit > .95); }},
   won: {grid: 5, run() { adv(1); branch(); solve(); until(() => motion.sinceCrack < 1); adv(.2); }},
   broke: {grid: 13, run() { adv(2); const cell = cellWith(c => c.lock); act({type: 'press', cell}); until(() => !s.grid.cells[cell].lock); adv(.15); }},

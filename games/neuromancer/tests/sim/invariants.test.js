@@ -2,8 +2,8 @@
    the no-change check every DEEP-th tick, to keep the suite quick). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {S, SEEDS, LEVELS, TICK, play, until, toEnd, solve, change, gridWith, lockedCell, toGrid} from './helpers.js';
-import {live, opens, rotN, solved, stands, touches} from '../../sim/grid.js';
+import {S, SEEDS, LEVELS, TICK, play, until, toEnd, solve, change, gridWith, lockedCell} from './helpers.js';
+import {live, openedBy, rotN, solved, stands, touches} from '../../sim/grid.js';
 import {rng} from '../../sim/rng.js';
 
 const DEEP = 20, BOARDS = ['network', ...Object.keys(S.SPECIALS)];
@@ -52,7 +52,7 @@ test('invariants hold after every action', () => {
     }
     if (s.held) assert.ok(s.mode === 'play' && !s.end && s.grid.cells[s.held.cell].lock, 'only a locked tile in play is held');
     if (s.frost) assert.ok(s.mode === 'play' && !s.grid.cells[s.frost.cell].lock && s.grid.cells[s.frost.from].lock, 'frost grows from a locked tile onto a free one');
-    if (!s.end) assert.deepEqual(opens(s.grid, line), [], 'no tile beside the live line is dark');
+    if (!s.end) assert.deepEqual(openedBy(s.grid, line), [], 'no tile beside the live line is dark');
     for (const c of s.grid.cells) assert.ok(!(c.dark && (c.lock || c.black || c.shard)), 'locks, black ICE and shards are never hidden');
     for (const c of s.grid.cells) if (c.link) {
       const [a, b] = s.grid.cells.filter(x => x.link === c.link);
@@ -67,8 +67,7 @@ test('every event the simulation names happens, each on a state made for it', ()
   const s = S.newRun(SEEDS[0]), lock = change(gridWith('lock'), c => { c.breakers = 1; });
   const held = play(lock, {type: 'press', cell: lockedCell(lock)}).state;
   const line = solve(s), frost = until(change(gridWith('frost'), c => { c.clock = 1e6; }), x => x.frost);
-  const glass = toGrid(S.newRun(SEEDS[0], {board: 'glass'}), S.tuning.specialFrom);
-  const seen = [play(glass, {type: 'turn', cell: glass.grid.cells.findIndex(c => c.dark)}), line, until(line.state, x => x.grid.number === 2), toEnd(s), play(held, {type: 'release'}), until(held, x => !x.held),
+  const seen = [line, until(line.state, x => x.grid.number === 2), toEnd(s), play(held, {type: 'release'}), until(held, x => !x.held),
     until(gridWith('black'), x => x.arming === 0), frost, until(frost.state, x => !x.frost), play(frost.state, {type: 'turn', cell: frost.state.frost.cell})];
   assert.deepEqual([...new Set(seen.flatMap(r => r.events.map(e => e.type)))].sort(), [...S.EVENT_TYPES].sort());
 });

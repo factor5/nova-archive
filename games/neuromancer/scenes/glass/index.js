@@ -291,7 +291,7 @@ function scene(brush) {
   }
   /* Dark tiles: a shutter under the rotor's own latches, which opens from its middle. */
   function dark({tiles, X, Y, cs}) {
-    tiles.forEach((t, i) => { if (t.dark) { putShutter(shut, X(i), Y(i), t.dark); latches(shut, X(i), Y(i), cs, sstep(0, 1, t.lift)); } });
+    tiles.forEach((t, i) => { if (t.shutter) { putShutter(shut, X(i), Y(i), t.shutter); latches(shut, X(i), Y(i), cs, sstep(0, 1, t.lift)); } });
   }
   /* The cracked core sends a wave of rings through the rotors that are not on the line. */
   function wave({tiles, light, X, Y, cs, n, x0, core, still, sinceCrack}) {

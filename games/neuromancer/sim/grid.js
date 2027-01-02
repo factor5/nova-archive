@@ -7,8 +7,8 @@
    ones: those are locked the wrong way round, and never point at black ICE. A shard sits off the path, at the end of a short branch
    that can always be joined to it: the path tile where the branch leaves is a T. Linked tiles are two path tiles that turn together;
    the same number of turns puts both where they belong. One-way tiles let the line through in one direction only; those on the path point
-   to the core once they stand right. A dark tile hides its lines until it opens; it never points at black ICE, so what is hidden never burns
-   the line. */
+   to the core once they stand right. A dark tile hides its lines until it opens; it never points at
+   black ICE itself, though the line can run through it to an open tile that does. */
 import {rng} from './rng.js';
 
 export const N=1,E=2,S=4,W=8;
@@ -43,7 +43,8 @@ function dirTo(n,a,b){const d=b-a;return d===-n?N:d===1?E:d===n?S:W}
    cells:[{m, sol, path, lock, black, shard, link, out, outSol, dark}]}
    blocking: how many of the locked tiles block the path, at most; shard: whether it has one; linked: how many pairs, at most; link: the
    number of the pair a tile belongs to, or 0; oneWay: how many one-way tiles, at most; out: the side the line may leave such a tile by, as it stands
-   now, and outSol: once it stands right (0 for other tiles and off the path); dark: how many dark tiles, at most, and whether a tile is one; sol: 0 off the path and its branch. */
+   now, and outSol: once it stands right (0 for other tiles and off the path); dark, the option: how many dark tiles, at most; dark, of a cell: whether
+   it is one still; sol: 0 off the path and its branch. */
 export function makeGrid(seed,{n,locked=0,blocking=0,black=0,shard=false,linked=0,oneWay=0,dark=0,pathMax=0.6}){
   const R=rng(seed);
   let r0=0,r1=0,path=[];
@@ -83,12 +84,17 @@ export const stands=c=>c.m===c.sol&&c.out===c.outSol;
 /* Turn a tile a quarter turn clockwise, its arrow with it. */
 export const turnCell=c=>{c.m=rot1(c.m);c.out=rot1(c.out)};
 
+/* Take count of the free tiles, half of them or one more on the path and the rest off it, so that a rule's tiles do not give the path away: [on, off]. */
+function halves(cells,free,count){
+  const on=free.filter(i=>cells[i].path).slice(0,Math.ceil(count/2));
+  return [on,free.filter(i=>!cells[i].path).slice(0,count-on.length)];
+}
 /* Make free straights and bends one-way, half of them or one more on the path, the others off it and its branch. No tile is turned for it,
    and an arrow only ever stops the line, so the grid still starts neither solved nor touching black ICE. */
 function addArrows(R,g,count){
   const {n,path,cells}=g,two=m=>DIRS.filter(([bit])=>m&bit).length===2;
-  const free=shuffle(R,cells.map((c,i)=>i).filter(i=>!cells[i].lock&&!cells[i].black&&!cells[i].shard&&two(cells[i].m)));
-  const on=free.filter(i=>cells[i].path).slice(0,Math.ceil(count/2)),off=free.filter(i=>!cells[i].sol).slice(0,count-on.length);
+  const free=shuffle(R,cells.map((c,i)=>i).filter(i=>!cells[i].lock&&!cells[i].black&&!cells[i].shard&&two(cells[i].m))).filter(i=>cells[i].path||!cells[i].sol);
+  const [on,off]=halves(cells,free,count);
   for(const i of on){
     const c=cells[i],at=path.indexOf(i);
     c.outSol=at===path.length-1?E:dirTo(n,i,path[at+1]);
@@ -98,16 +104,15 @@ function addArrows(R,g,count){
 }
 
 /* Make free tiles dark, half of them or one more on the path, the others off it. Never the entry's tile, which the line is always beside, nor
-   one that would open at once; nor one that points at black ICE: the line could run through it into what the player cannot see. */
+   one that would open at once; nor one that points at black ICE. */
 function darken(R,g,count){
   const {n,path,cells}=g,lv=live(g);
   const free=shuffle(R,cells.map((c,i)=>i).filter(i=>{const c=cells[i];return i!==path[0]&&!c.lock&&!c.black&&!c.shard&&!pointsAtBlack(g,i,c.m)&&!inSight(n,i,lv)}));
-  const on=free.filter(i=>cells[i].path).slice(0,Math.ceil(count/2)),off=free.filter(i=>!cells[i].path).slice(0,count-on.length);
-  for(const i of [...on,...off])cells[i].dark=true;
+  for(const i of halves(cells,free,count).flat())cells[i].dark=true;
 }
 const inSight=(n,i,lv)=>lv.has(i)||beside(n,i).some(([,j])=>lv.has(j));   // on the live line lv, or beside it
 /* The dark tiles that the live line lv opens. */
-export const opens=({n,cells},lv)=>cells.flatMap((c,i)=>c.dark&&inSight(n,i,lv)?[i]:[]);
+export const openedBy=({n,cells},lv)=>cells.flatMap((c,i)=>c.dark&&inSight(n,i,lv)?[i]:[]);
 
 /* The cells that turn when this one does: itself and the one linked to it. */
 export const turnsWith=({cells},i)=>cells[i].link?cells.flatMap((c,j)=>c.link===cells[i].link?[j]:[]):[i];
@@ -129,7 +134,7 @@ function link(R,g,k){
   }
 }
 
-const beside=(n,i)=>DIRS.flatMap(([bit,dr,dc])=>{const r=Math.floor(i/n)+dr,c=i%n+dc;return r>=0&&r<n&&c>=0&&c<n?[[bit,r*n+c]]:[]});   // [side, cell]
+export const beside=(n,i)=>DIRS.flatMap(([bit,dr,dc])=>{const r=Math.floor(i/n)+dr,c=i%n+dc;return r>=0&&r<n&&c>=0&&c<n?[[bit,r*n+c]]:[]});   // [side, cell]
 const pointsAtBlack=({n,cells},i,m)=>beside(n,i).some(([bit,j])=>m&bit&&cells[j].black);
 
 /* The path tiles that are locked the wrong way round, 1 to most of them: Map cell -> how it stands. */
