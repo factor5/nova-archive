@@ -267,7 +267,7 @@ In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, proj
 - GM-34: tapping a tile turns it a quarter turn clockwise.
 - GM-35: on grid 3, a locked tile does not turn on a tap; press and hold unlocks it and spends one icebreaker.
 - GM-200: a line through the shard of grid 3 wins an icebreaker as the core cracks, and the grid card says so; the shard, the crack and the icebreaker sound.
-- GM-38: with seed 10, on grid 5 once black ICE is armed, turning a live path tile into it ends the run with "Burned by black ICE" and its tip. The game-over screen and the crash wait until the black ICE has struck. The taps are planned in the page with the game's own `sim/grid.js`. This one and GM-161 allow motion, as the light and the strike take their time only then.
+- GM-38: with seed 33, on grid 5 once black ICE is armed, turning a live path tile into it ends the run with "Burned by black ICE" and its tip. The game-over screen and the crash wait until the black ICE has struck. The taps are planned in the page with the game's own `sim/grid.js`. This one and GM-161 allow motion, as the light and the strike take their time only then.
 - GM-39: turning the phone mid-run keeps the game going with the whole grid on the screen.
 - GM-40: a run in Network plays its key sounds and vibrates (only that each moment fires). The held and broken lock and the refusal are checked in GM-35 and the black ICE crash in GM-38; the sounds of frost have no browser test (it needs grid 8).
 - GM-43: with the real catalog, the About page offers the beta switch only while a game is in beta, and Icebreaker shows without it.
@@ -1003,7 +1003,7 @@ The author asked for "some sound change or addition to reflect the new additions
 - **Half of them are on the built-in route** (two of three on 4×4), the others off it, as with the arrows.
 - **Never pointing at black ICE itself,** but it can lie beside it. The line can still run through a tile as it opens, and on through an open tile that points at black ICE: one turn then ends the run. It is rare. The open tile shows the danger, and turning the dark one first shows how it lies.
 - **Never the tile at the entry,** nor one the line would open at once, so they are all still dark as the grid starts. On a few crowded grids there are fewer than in the table, very rarely none.
-- **Frost passes them by,** as a lock is never hidden: the one exception to 12.2, where it can take any tile. Once open, a tile can freeze like any other.
+- **Frost passes them by,** as a lock is never hidden: an exception to 12.2, where it can take any tile. Once open, a tile can freeze like any other.
 - **The first tap turns and opens** in one.
 - **No new sound** as one opens: the turn's own sounds.
 
@@ -1013,6 +1013,7 @@ The author asked for "some sound change or addition to reflect the new additions
 - **The first time:** as with the other rules, the grid card before the first one names it (on Hard there is none), and How to play has a row for it while Network is the board.
 
 **The build's own choices, for the author to confirm on the phone**
+- **The route gets longer than the sketch's check said** (one to four tiles, 12.9): on average it has 2 more steps on 4×4, 4 on 5×5 and 5 or 6 on 6×6 than Network's routes before, the crossing counted twice. Not everything on it has to be turned, and a shorter way counts too.
 - **Never at the edge of the grid,** where one of its lanes would lead nowhere.
 - **It tells where the route runs,** as Foundry's pairs do. A shorter way that uses only one lane, or none, also counts.
 - **The bridge always runs from left to right.** It makes no difference to the line.

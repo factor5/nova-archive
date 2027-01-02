@@ -48,7 +48,7 @@ export function createMotion(turn, still) {
     get sinceStrike() { return struckAt > LONG_AGO ? now - struckAt : null; },   // null until black ICE strikes
     pointing: cell => rotN(CANON[m.tiles[cell].kind], m.tiles[cell].rot),        // the sides the drawn tile opens to
     start, event, advance,
-    /* How many tiles the live line joins by now: a tile in the air, and all that hangs on it, has not joined yet. */
+    /* How many tiles the live line joins by now, a crossing once for each lane, as in the grid's path: a tile in the air, and all that hangs on it, has not joined yet. */
     get joined() {
       const cut = new Set();
       for (const [key, o] of m.light) if (away(o.cell) || cut.has(o.parent)) cut.add(key);   // the cells before come first
@@ -62,7 +62,7 @@ export function createMotion(turn, still) {
     toLit(cell) {
       let left = 0;
       for (let i = cell; i >= 0; i = m.light.get(i).parent) {
-        if (!m.light.has(i) || away(i)) return null;
+        if (!m.light.has(i) || away(m.light.get(i).cell)) return null;
         left += 1 - m.light.get(i).p;
       }
       return left / LOOK.lightSpeed;

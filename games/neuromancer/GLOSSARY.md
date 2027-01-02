@@ -25,7 +25,7 @@ _Avoid_: Level screen, popup
 ### The grid
 
 **Tile**:
-One cell with a piece of line on it that a tap turns a quarter turn.
+One cell with a piece of line on it that a tap turns a quarter turn (a **crossing tile** never turns).
 _Avoid_: Block, node
 
 **Entry point**:
@@ -63,7 +63,7 @@ A **tile** under a shutter that hides which way its line goes. It opens when the
 _Avoid_: Closed, hidden, blind tile
 
 **Crossing tile**:
-A **tile** with two **lanes**, one over the other on a bridge, that never join: the line runs straight on, and can use both. It is screwed down, so it never turns, locks or freezes. Network's **special rule**.
+A **tile** with two lanes, one over the other on a bridge, that never join: the line runs straight on, and can use both. It is screwed down, so it never turns, locks or freezes. Network's **special rule**.
 _Avoid_: Bridge (only the part that carries the upper lane), hub, junction
 
 ### ICE
