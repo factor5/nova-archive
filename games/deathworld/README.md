@@ -684,3 +684,36 @@ Step 8 of the plan. The author read [the plan with three looks](https://claude.a
 - **The turret** doesn't aim sooner because a Burrower is at its gate, and the electric gate keeps its charge.
 - **The words:** the line under the map says when one starts, digs at the gate, turns back and gives up. The report says what each did.
 - **Balance, from test runs** of wave 9 with harmless picks and 22 pairs of places for the two lights, which are switched off only when the Guardian growls. Of 20 people the town loses all with the lights alone, with and without the Burrowers. With one siren that chases every attack it loses 5 without them and 7 with them; with two sirens 5 and 7. A player who sounds two sirens at Hunters only and lets the Burrowers dig loses 13. With only harmful picks it loses 9 with the lights alone, nobody with a siren, and 13 if the siren leaves the Burrowers alone.
+
+## 33. Sam and the feelings: decisions of 2027-01-02
+
+Step 9 of the plan. The author read [the plan with three looks](https://claude.ai/artifact/69GmV9wjmaoK58jXR4tUK4) and answered "yes all, go with option B". It is built in two pull requests, so that each part can be played.
+
+- **The story stays in the diary,** with Sam's picture and one sentence after a wave. There are no talking scenes.
+- **The look:** a wanderer with a green hood, a red scarf and a pack on his back.
+
+**Part 1, Sam, in chapter 3:**
+
+- **His picture** stands on the diary's pages that speak of him.
+- **On the map** he is a small figure beside the north gate from wave 7. Nothing attacks him, and the player can't move him yet; in chapter 5 he becomes a tool.
+- **After each wave** the report ends with his picture and one sentence, by what happened in that wave. If several fit, he says the highest one:
+
+| What happened | What Sam says |
+|---|---|
+| A turret shot an animal | "They were not angry when they came. They are now." |
+| The siren sounded | "It hurts their ears. They didn't know where to run." |
+| A Grazer was in the trap | "It called the others all night." |
+| The Guardian was enraged | "The big one only wants to be left alone." |
+| A herd rested at a light | "The herd by the light was calm. It only wanted to rest." |
+| None of these | "They were not looking at us. They were looking past us." |
+
+**Part 2, the feelings, in waves 10 and 11:**
+
+- **Red waves** run out from the siren at each blast, and from the turret and the electric gate when they fire.
+- **Each animal they reach glows red,** with a small mark of anger by its head, for about 15 seconds.
+- **Fear and anger look different** from wave 10: a frightened animal has a yellow ring, and red is only for anger.
+- **Anger has a price.** An angry animal that comes to a gate does more harm there, and an angry herd pushes against the gate even when nothing follows it. The siren still turns animals round, so it helps now and costs later.
+- **Lights, the barricade and the trap** send out no red waves.
+- **Three groups** come in each wave. Test runs must show that both waves can be won, and that few blasts at the right moment do better than many.
+- **The diary** gets the pages of day 131 (wave 10, with the hint "What are the red waves?"), day 140 (wave 11) and day 146 (after wave 11, until step 10 replaces it), with the words of the plan.
+- **Until step 10 is built,** the story stops after wave 11.
