@@ -30,7 +30,8 @@ test('a game-over heading for every way a run ends, each with its tip', () => {
   for (const by of S.ENDS) assert.ok(TIPS[W.ENDED[by]], by);
 });
 
-test('How to play names the price of a lock in time as the rules have it', () => {
+test('How to play names the price of a lock, and of a set tile, in time as the rules have it', () => {
+  assert.ok(W.SPECIAL.brittle.help.includes(`${S.tuning.breakerPrice} seconds`));
   assert.ok(HELP[at('lock')].includes(`${S.tuning.breakerPrice} seconds`));
 });
 

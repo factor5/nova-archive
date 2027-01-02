@@ -67,7 +67,7 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Cores" via `scor
 
 ### 4.2 Controls
 - **Tap a tile** (or click): it turns 90° clockwise. Nothing else is needed to play.
-- **Press and hold a locked tile** (0.5 s): spends one icebreaker and dissolves the lock; with none left it spends 15 s of the clock, shown by a yellow-green ring in every board (12.2). A plain tap always means "turn", never "break".
+- **Press and hold a locked tile** (0.5 s): spends one icebreaker and dissolves the lock; with none left it spends 15 s of the clock, shown by a yellow-green ring in every board (12.2). A plain tap always means "turn", never "break". In Biomech a tile that has set takes the same hold (12.14).
 - No joystick, no dragging.
 
 ### 4.3 Grids
@@ -437,8 +437,8 @@ Icebreaker moves to Phaser 4 in the three layers of the other games ([ADR 0001](
 - **Press and hold is a rule in the simulation:** it counts the 0.5 s in ticks. As today: letting go early is refused with a sound, as is holding with neither an icebreaker nor 15 s left; sliding off the tile or pausing cancels silently; while a tile is held other taps are ignored.
 - **An interrupted hold cancels silently** (the author, 2026-12-26): when the phone takes the touch away (`pointercancel`, for example a system gesture), the glue sends `cancel`, not `release`. This is a small, deliberate change from the KAPLAY game, which plays the refusal sound there; no icebreaker is spent either way.
 - **State** is plain data: the difficulty, `mode` (`play`, `live`, `card`), the grid with its number and tiles, the live line, the clock, cores, icebreakers, the time over the limit on its way to one, the arming timer, the frost and the time until the next, the held tile, the card, the random stream, and after death `end: {by}`.
-- **Events** are one-off moments, in the past tense, carrying cells, keys and numbers, never words: a grid started, a tile turned, the line went live, a core cracked (time added, icebreakers gained, whether the line ran through a shard, what is new, which line), black ICE armed, frost started on a tile, was shaken off or locked it, a lock broke (paid with an icebreaker or with time), a hold was refused, a heartbeat, the run ended.
-- **Not in the simulation:** the turning tiles, the path of the light and every effect belong to the scenes. `scenes/motion.js` moves them with the seconds the engine gives the glue in play, so they stop on a pause; the glue hands it each event as it happens, so a pause loses none. The glue asks it two things: whether the light has reached the core, before the `live` mode's ticks go on, and whether black ICE's strike has been seen, before it tells the engine that the run is over (11.5). The sounds follow it too: the tiles that land, those that have joined the line, and the light's way to the core and to the shard (9.2, 12.8).
+- **Events** are one-off moments, in the past tense, carrying cells, keys and numbers, never words: a grid started, a tile turned, the line went live, a core cracked (time added, icebreakers gained, whether the line ran through a shard, what is new, which line), black ICE armed, frost started on a tile, was shaken off or locked it, a lock broke (paid with an icebreaker or with time), a brittle tile set or was freed (paid the same way), a hold was refused, a heartbeat, the run ended.
+- **Not in the simulation:** the turning tiles, the path of the light and every effect belong to the scenes. `scenes/motion.js` moves them with the seconds the engine gives the glue in play, so they stop on a pause; the glue hands it each event as it happens, so a pause loses none. The glue asks it two things: whether the light has reached the core, before the `live` mode's ticks go on, and whether black ICE's strike has been seen, before it tells the engine that the run is over (11.5). The sounds follow it too: the tiles that land, those that turn to stone, those that have joined the line, and the light's way to the core and to the shard (9.2, 12.8).
 
 ### 10.5 Input
 The canvas's own pointer events with pointer capture, in CSS pixels; Phaser input is not used. `destroy()` removes every listener.
@@ -800,7 +800,7 @@ The other line colours that were tried (Turquoise and Gold; Aurora and Sunrise) 
 - **If an icon cannot be downloaded,** its button shows only the theme's name. The author: "we can show the old colored buttons or simple labels"; the build took the labels, as the strips would need their colours back in all ten themes.
 
 ## 12. The campaign and the new rules (in discussion)
-**Status: the approach was agreed with the author on 2026-12-31. The always-on rules are built (12.4, 12.6), and the first special rules, Foundry's linked tiles (12.10), Neon city's one-way tiles (12.11), Black glass's dark tiles (12.12) Network's crossing tiles (12.13) and Biomech's brittle tiles (12.14); the rules of Synapse and Coolant are decided (12.9) but not built, and the other three and the campaign still need their Q&A.** The numbers are ideas in [`IDEAS.md`](IDEAS.md). "Board" is the author's word for a theme ([`GLOSSARY.md`](GLOSSARY.md)); the sections above still say theme.
+**Status: the approach was agreed with the author on 2026-12-31. The always-on rules are built (12.4, 12.6), and the first special rules, Foundry's linked tiles (12.10), Neon city's one-way tiles (12.11), Black glass's dark tiles (12.12), Network's crossing tiles (12.13) and Biomech's brittle tiles (12.14); the rules of Synapse and Coolant are decided (12.9) but not built, and the other three and the campaign still need their Q&A.** The numbers are ideas in [`IDEAS.md`](IDEAS.md). "Board" is the author's word for a theme ([`GLOSSARY.md`](GLOSSARY.md)); the sections above still say theme.
 
 **Agreed:** a small set of rules that always holds, and one special rule for each board. "It's an interesting approach. I like it." The reason: many ideas in groups A to E overlap, and all of them together "will make the game too complex". The author also wants a story for a campaign that links all ten boards.
 
@@ -1040,5 +1040,5 @@ The author asked for "some sound change or addition to reflect the new additions
 - **Never the first or last tile of the route,** as there is no way round those.
 - **Half of them are on the built-in route** (two of three on 5×5), the others off it. Never a tile that is locked from the start, or the shard's.
 - **A tap on a set tile** sounds the refusal, as on a lock.
-- **Its sounds:** setting sounds like frost that locks a tile, and coming free like a lock that breaks.
+- **Its sounds:** turning to stone sounds like frost that locks a tile, as the stone starts to grow, and coming free like a lock that breaks.
 - **A turn too many costs:** tiles only turn clockwise, so once the right way is passed it takes three more turns to come back. Then the tile has to be freed, or gone round.

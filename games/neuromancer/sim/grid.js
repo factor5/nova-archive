@@ -107,7 +107,7 @@ export function makeGrid(seed,{n,locked=0,blocking=0,black=0,shard=false,linked=
   return g;
 }
 
-const turnable=c=>!c.lock&&!c.cross;
+const turnable=c=>!c.lock&&!c.cross,plain=c=>!c.lock&&!c.black&&!c.shard;   // plain: free to get a rule of its own
 /* Whether a path or branch tile stands as it belongs: its lines, and its arrow if it has one. */
 export const stands=c=>c.m===c.sol&&c.out===c.outSol;
 /* Turn a tile a quarter turn clockwise, its arrow with it. */
@@ -122,7 +122,7 @@ function halves(cells,free,count){
    and an arrow only ever stops the line, so the grid still starts neither solved nor touching black ICE. */
 function addArrows(R,g,count){
   const {n,path,cells}=g,two=m=>DIRS.filter(([bit])=>m&bit).length===2;
-  const free=shuffle(R,cells.map((c,i)=>i).filter(i=>!cells[i].lock&&!cells[i].black&&!cells[i].shard&&two(cells[i].m))).filter(i=>cells[i].path||!cells[i].sol);
+  const free=shuffle(R,cells.map((c,i)=>i).filter(i=>plain(cells[i])&&two(cells[i].m))).filter(i=>cells[i].path||!cells[i].sol);
   const [on,off]=halves(cells,free,count);
   for(const i of on){
     const c=cells[i],at=path.indexOf(i);
@@ -136,7 +136,7 @@ function addArrows(R,g,count){
    one that would open at once; nor one that points at black ICE. */
 function darken(R,g,count){
   const {n,path,cells}=g,lv=live(g);
-  const free=shuffle(R,cells.map((c,i)=>i).filter(i=>{const c=cells[i];return i!==path[0]&&!c.lock&&!c.black&&!c.shard&&!pointsAtBlack(g,i,c.m)&&!inSight(n,i,lv)}));
+  const free=shuffle(R,cells.map((c,i)=>i).filter(i=>{const c=cells[i];return i!==path[0]&&plain(c)&&!pointsAtBlack(g,i,c.m)&&!inSight(n,i,lv)}));
   for(const i of halves(cells,free,count).flat())cells[i].dark=true;
 }
 const inSight=(n,i,lv)=>lv.has(i)||beside(n,i).some(([,j])=>lv.has(j));   // on the live line lv, or beside it
@@ -148,11 +148,13 @@ export const TURNS=3;
 /* Make free tiles brittle, half of them or one more on the path, the others off it. Never the first or last tile of the path, which there is no way round. */
 function weaken(R,g,count){
   const {path,cells}=g,ends=[path[0],path.at(-1)];
-  const free=shuffle(R,cells.map((c,i)=>i).filter(i=>!cells[i].lock&&!cells[i].black&&!cells[i].shard&&!ends.includes(i)));
+  const free=shuffle(R,cells.map((c,i)=>i).filter(i=>plain(cells[i])&&!ends.includes(i)));
   for(const i of halves(cells,free,count).flat())cells[i].left=TURNS;
 }
 /* Whether a brittle tile has used up its turns. */
 export const isSet=c=>c.left===0;
+/* Whether a tile takes a hold, which costs, and no turn. */
+export const needsHold=c=>c.lock||isSet(c);
 
 /* The cells that turn when this one does: itself and the one linked to it. */
 export const turnsWith=({cells},i)=>cells[i].link?cells.flatMap((c,j)=>c.link===cells[i].link?[j]:[]):[i];

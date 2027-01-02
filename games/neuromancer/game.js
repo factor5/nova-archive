@@ -70,7 +70,7 @@ export default function start(game, {Phaser, seed, settings, canvas, layer, fram
 
   const card = createCard(layer, {onGoOn: () => { if (playing) act({type: 'goOn'}); }}), loading = createLoading(layer);
   const input = makeInput(canvas, (x, y) => cellAt(layout(), s.grid.n, x, y), {
-    touch: cell => playing && !!pictures() && !act({type: 'turn', cell}) && act({type: 'press', cell}),   // a tap turns a tile; a locked one is held
+    touch: cell => playing && !!pictures() && !act({type: 'turn', cell}) && act({type: 'press', cell}),   // a tap turns a tile; a locked or set one is held
     slide: cell => { if (s.held && cell !== s.held.cell) act({type: 'cancel'}); },
     release: () => act({type: 'release'}),
     cancel: () => act({type: 'cancel'}),
@@ -111,7 +111,7 @@ export default function start(game, {Phaser, seed, settings, canvas, layer, fram
     const shard = s.mode === 'live' ? s.live.find(i => s.grid.cells[i].shard) : undefined;   // on the finished line
     return {
       playing, moving: playing && !!pictures(),   // moving: the game's time runs; it also waits for pictures
-      landings: motion.landings, joined: motion.joined, fewest: motion.takeFewest(), whole: s.grid.path.length,
+      landings: motion.landings, stones: motion.stones, joined: motion.joined, fewest: motion.takeFewest(), whole: s.grid.path.length,
       held: !!s.held, toArmed: solving && s.arming > 0 ? S.seconds(s.arming) : null,
       toCrack: core === null ? null : Math.max(0, core + T.liveSeconds - S.seconds(s.modeTicks)),
       toShard: shard === undefined ? null : motion.toLit(shard),

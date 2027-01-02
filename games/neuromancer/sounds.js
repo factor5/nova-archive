@@ -19,7 +19,7 @@ export function sounds(audio, {theme, still, arming}) {
   const voice = VOICES[theme], player = createPlayer(audio, voice, arming), play = player.play;
   const vary = () => 1 + (Math.random() * 2 - 1) * SOUND.vary;
   const lasting = {};                      // the sounds that last, while they do: strain, run, arm, bed
-  let landings = 0, joined = null;         // as of the last frame; joined null: a new grid, whose first tiles joined on their own
+  let landings = 0, stones = 0, joined = null;         // as of the last frame; joined null: a new grid, whose first tiles joined on their own
   let run = null;                          // the light's run: its step, its speed, its whole length (s), and whether it has the shard's sound
   let growling = false;                    // whether black ICE was arming
   let nextBeat = null;                     // the clock's seconds left at the next heartbeat
@@ -53,7 +53,6 @@ export function sounds(audio, {theme, still, arming}) {
     frosting() { play('frost'); },   // a quiet warning
     shaken() { play('shake'); },
     crept() { both('creep'); },
-    set() { both('creep'); },        // as frost does: the tile no longer turns
     freed() { both('brk'); },
     cracked({gained}) { both('crack'); if (gained) wait('gain', SOUND.gainAfter + (bestDue() ? SOUND.bestAfter : 0), true, () => play('gain')); },   // a best score first
     gridStarted() { joined = null; play('grid'); },
@@ -70,11 +69,13 @@ export function sounds(audio, {theme, still, arming}) {
       for (const e of list) if (!(broke && e.type === 'shaken') && (e.type !== 'turned' || e === turn)) FOR[e.type]?.(e);   // the frost goes with its lock, in the lock's sound
     },
 
-    frame({playing, moving, landings: landed, joined: line, fewest, whole, held, toArmed, toCrack, toShard, low}) {
+    frame({playing, moving, landings: landed, stones: stoned, joined: line, fewest, whole, held, toArmed, toCrack, toShard, low}) {
       if (!audio.sound) { player.hush(); for (const name in lasting) lasting[name] = null; }
 
       if (landed !== landings) { play('lock', {rate: vary()}); buzz('lock'); }
       landings = landed;
+      if (stoned !== stones) both('creep');   // a brittle tile turns to stone: it no longer turns, as when frost locks one
+      stones = stoned;
       if (joined !== null && line > Math.min(joined, fewest)) {   // fuller and heavier with every tile: the nearest step, brought to its own loudness
         const u = Math.min(1, line / whole), top = stepsOf('join') - 1, n = Math.round(u * top);
         play('join', {n, gain: loudAt('join', u) / loudAt('join', n / top)}); buzz('join');

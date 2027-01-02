@@ -101,5 +101,5 @@ A thing out of the **board**'s own world (a chip, a fuse, a pearl) on a **tile**
 _Avoid_: Coin, gem, pickup
 
 **Icebreaker**:
-A charge spent by pressing and holding a locked **tile**, or bought there with 15 seconds of **poison**; also the game's title.
+A charge spent by pressing and holding a locked or **set** **tile**, or bought there with 15 seconds of **poison**; also the game's title.
 _Avoid_: Key, bomb, virus

@@ -42,7 +42,7 @@
      ended {by, cores}                      by one of ENDS */
 import normal, {D} from './tuning.js';
 import {stream} from './rng.js';
-import {makeGrid, gridSeed, live, touches, solved, frostPick, turnsWith, turnCell, openedBy, isSet, TURNS} from './grid.js';
+import {makeGrid, gridSeed, live, touches, solved, frostPick, turnsWith, turnCell, openedBy, isSet, needsHold, TURNS} from './grid.js';
 
 export {normal as tuning};
 const RULES = Object.fromEntries(Object.entries(D).map(([level, own]) => [level, {...normal, ...own}]));
@@ -56,7 +56,7 @@ export const EVENT_TYPES = ['gridStarted', 'turned', 'wentLive', 'cracked', 'arm
 export const MODES = ['play', 'live', 'card'];     // solving; the finished line shows; the grid card shows
 export const NEWS = {lock: 'lockFrom', shard: 'shardFrom', black: 'blackFrom', frost: 'frostFrom'};   // what a grid card can name as new, and the rule number that says from which grid
 export const SPECIALS = {foundry: 'linked', neon: 'oneWay', glass: 'dark', network: 'crossing', biomech: 'brittle'};   // the boards with a special rule (README 12.9); a grid card names it as new too, from tuning.specialFrom on
-export const PAYS = ['breaker', 'time'];           // what breaks a lock
+export const PAYS = ['breaker', 'time'];           // what breaks a lock, or frees a set tile
 export const ENDS = ['time', 'black'];             // out of time; burned by black ICE
 export const LINES = 6;                            // grid card flavour lines; the card names one by index
 
@@ -78,7 +78,7 @@ function config(s, g) {
   };
 }
 
-/* What would pay for breaking a lock now: one of PAYS, or null. The clock never pays with its last seconds. */
+/* What would pay for breaking a lock, or freeing a set tile, now: one of PAYS, or null. The clock never pays with its last seconds. */
 export const pays = s => s.breakers > 0 ? 'breaker' : s.clock > ticksFor(tuningOf(s).breakerPrice) ? 'time' : null;
 
 /* How many tiles across grid number g of a run is, so the drawing can prepare the next one. */
@@ -124,7 +124,7 @@ function why(s, a) {
       if (s.mode !== 'play') return 'mode';
       if (s.held) return 'held';
       const c = Number.isInteger(a.cell) ? s.grid.cells[a.cell] : null;
-      return !c || c.black || c.cross || (c.lock || isSet(c)) !== (a.type === 'press') ? 'cell' : null;
+      return !c || c.black || c.cross || needsHold(c) !== (a.type === 'press') ? 'cell' : null;
     }
     case 'release':
     case 'cancel': return s.held ? null : 'held';
@@ -185,7 +185,7 @@ function turn(s, cell, ev) {
   const {cells} = s.grid, turning = turnsWith(s.grid, cell);
   if (turning.some(i => cells[i].lock)) { ev.push({type: 'refused', cell}); return; }
   for (const i of turning) { turnCell(cells[i]); ev.push({type: 'turned', cell: i}); }
-  if (cells[cell].left && --cells[cell].left === 0) ev.push({type: 'set', cell});
+  for (const i of turning) if (cells[i].left && --cells[i].left === 0) ev.push({type: 'set', cell: i});
   if (s.frost && turning.includes(s.frost.cell)) shake(s, ev);
   const line = live(s.grid);
   s.live = [...line];

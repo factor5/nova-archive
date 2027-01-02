@@ -3,7 +3,7 @@
    The rules turn a tile at once; the drawing owes it a lift, its quarter turns and a drop. Quick taps add to what is owed, and the
    tile stays up until it has paid them all. The glue (game.js) feeds it the simulation's events and the seconds that pass in play, so it
    stops on a pause, and asks it two things the drawing decides: whether the light has reached the core (`arrived`), and whether black
-   ICE's strike has been seen (`struckOut`). The sounds follow it too (`landings`, `joined`, `takeFewest`, `toCore`, `toLit`). It never changes the simulation's state.
+   ICE's strike has been seen (`struckOut`). The sounds follow it too (`landings`, `stones`, `joined`, `takeFewest`, `toCore`, `toLit`). It never changes the simulation's state.
    With reduced motion (still) tiles, couplings and light are where they belong at once. */
 import {DIRS, isSet, laneOf, meets, passes, rotN, sidesFrom} from '../sim/grid.js';
 import {LOOK} from '../tuning.js';
@@ -38,6 +38,7 @@ export function createMotion(turn, still) {
     core: 0,       // how far the core has lit up, 0..1
     stirred: 0,    // goes up whenever a part leaves or takes its place, so what rests is drawn again only then
     landings: 0,   // goes up whenever a tile comes to rest after its turns
+    stones: 0,     // goes up whenever a brittle tile starts to turn to stone
     get now() { return now; },
     get settled() { return m.tiles.every(t => !t.busy && !t.owed); },
     get arrived() { return m.core >= 1; },
@@ -116,7 +117,7 @@ export function createMotion(turn, still) {
     m.tiles.forEach((t, i) => { if (t.owed || t.busy) turnTile(t, i, dt); });
     frostOver(s, dt);
     m.tiles.forEach((t, i) => { if (t.shutter && !s.grid.cells[i].dark) t.shutter = still ? 0 : Math.max(0, t.shutter - dt / LOOK.openSeconds); });
-    m.tiles.forEach((t, i) => { const stone = isSet(s.grid.cells[i]) && !away(i), step = still ? 1 : dt / LOOK.setSeconds; t.set = clamp(t.set + (stone ? step : -step)); });
+    m.tiles.forEach((t, i) => { const stone = isSet(s.grid.cells[i]) && !away(i), step = still ? 1 : dt / LOOK.setSeconds; if (stone && t.set === 0) m.stones++; t.set = clamp(t.set + (stone ? step : -step)); });
     for (const l of m.links) couple(l, s.grid.cells, dt);
     runLight(s, dt);
     // black ICE strikes once every tile has landed and the light has run up to it
