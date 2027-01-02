@@ -17,8 +17,8 @@ export const RES = 176;      // points a cell in the parts' maps: enough for the
 export const BEND = .34;     // the radius of a bent line's corner
 export const GAP = .037;     // from one fibre to the next
 export const RINGS = [[.395, .052], [.285, .045], [.183, .04]];   // the cipher rings of locked ICE: radius, half their width
-const KINDS = ['I', 'L', 'T'];
-const LOOKS = ['die', 'tracks'];   // the two kinds of circuits
+const KINDS = ['I', 'L', 'T', 'X'];
+const LOOKS = ['die', 'tracks'];   // the two kinds of circuits; a crossing tile (X) is a metal plate instead
 const HALF = .46, CUT = .82;       // a wafer's half side, and where its corners are cut off
 const CARRIER = .02, FACE = .07, LINE = .1;   // how high the three layers lie on one another
 
@@ -55,14 +55,25 @@ const carrier = (x, y, o) => {
 /* The circuits: the middle layer, with a groove for the line. o.pd, the distance from the line, is what lamplight() lights it by. */
 const faceOf = (kind, look) => (x, y, o) => {
   const e = sdCut(x, y, HALF - .022, CUT - .04), d = wireD(kind, x, y, BEND);
-  o.pd = d;
+  o.pd = kind === 'X' ? Math.abs(x) : d;   // a crossing's lanes light up one by one, so its lamp is a straight's, turned for the other
   if (!cover(o, e)) return;
   o.h = CARRIER + rise(e, .012, FACE - CARRIER);
   if (e > -.03) { metal(o, .17, .24); return; }
   if (d < .128) { o.h = FACE - .034 * clamp((.128 - d) / .016); col(o, .008, .012, .028, .4, .45); return; }
   if (d < .14) { o.h = FACE + .008; metal(o, .2, .22); return; }
-  (look === 'tracks' ? tracks : die)(x, y, o);
+  ({tracks, die, plate})[look](x, y, o);
 };
+/* The metal of a crossing tile: a screw in every corner, each in a groove, as it is fixed. */
+const ofScrew = (x, y) => [Math.abs(x) - .31, Math.abs(y) - .31];
+const inGroove = (x, y) => { const e = Math.max(...ofScrew(x, y).map(Math.abs)); return e > .105 && e < .117; };
+function plate(x, y, o) {
+  const [sx, sy] = ofScrew(x, y), r = Math.hypot(sx, sy);
+  metal(o, .1 + .02 * noise(x * 3, y * 60, 6), .3);
+  if (inGroove(x, y)) { o.h -= .012; metal(o, .04, .5); }
+  if (r >= .062) return;
+  o.h += rise(r - .062, .016, .024); metal(o, .24, .2);
+  if (Math.abs(sx - sy) < .011 && r < .045) { o.h -= .02; metal(o, .03, .5); }
+}
 function tracks(x, y, o) {   // fine tracks over a field of contacts
   const t = tracksAt(x, y), b = blockAt(y, x), h = hash(b.id, 3, 84), dot = sstep(.34, .2, Math.hypot(field(x, .04), field(y, .04)));
   col(o, .008 + .014 * h, .02 + .014 * h, .06 + .03 * h, .5, .26);
@@ -79,15 +90,17 @@ function die(x, y, o) {   // a processor's floor plan, which shines in several c
 /* How brightly the circuits themselves light up at a point when they wake, 0 to 1. */
 function waking(kind, look, x, y) {
   if (wireD(kind, x, y, BEND) < .14 || sdCut(x, y, HALF - .022, CUT - .04) > -.03) return 0;
+  if (look === 'plate') return .7 * inGroove(x, y);
   if (look === 'tracks') return tracksAt(x, y);
   const b = blockAt(x, y);
   return b.e < .012 ? .25 : .75 * hash(b.id, 9, 82) ** 2 * (frac(b.across / .026) < .5 ? 1 : .55);
 }
-/* The fibres: the highest layer, a ribbon of five in a clamp at every end, and in a T a hub where it parts. */
+/* The fibres: the highest layer, a ribbon of five in a clamp at every end, in a T a hub where it parts, and in a crossing a bridge that
+   carries the ribbon from left to right over the other one. */
 const fibresOf = kind => (x, y, o) => {
   const d = wireD(kind, x, y, BEND), m = Math.max(Math.abs(x), Math.abs(y)), hub = kind === 'T' ? sdHub(x, y) : 9;
   o.pd = d; o.a = 0;
-  if (m > .485) return;
+  if (m > .485 || (kind === 'X' && bridge(x, y, m, o))) return;
   if (hub < .004) {
     const r = Math.hypot(x, y);
     cover(o, hub); o.h = LINE + rise(hub, .018, .035); metal(o, .2, .24);
@@ -97,18 +110,33 @@ const fibresOf = kind => (x, y, o) => {
     const e = Math.max(d - .122, m - .474, .4 - m);
     cover(o, e); o.h = LINE + rise(e, .014, .034); metal(o, .24, .22);
     if (Math.abs(m - .437) < .007) { o.h -= .014; metal(o, .05, .5); }
-  } else if (d <= .1) {
-    const f = offFibre(d), r = GAP / 2, c = sstep(r, r * .45, f);
-    cover(o, d - .097); o.h = LINE - .03 + 1.5 * Math.sqrt(Math.max(0, r * r - f * f));
-    col(o, .008 + .13 * c, .014 + .25 * c, .035 + .44 * c, .1, .1); lampOn(o, [90, 150, 255], .05 * c * c);
-  }
+  } else if (d <= .1) glass(o, d, LINE);
 };
+function glass(o, d, h) {   // the fibres themselves, d across the ribbon
+  const f = offFibre(d), r = GAP / 2, c = sstep(r, r * .45, f);
+  cover(o, d - .097); o.h = h - .03 + 1.5 * Math.sqrt(Math.max(0, r * r - f * f));
+  col(o, .008 + .13 * c, .014 + .25 * c, .035 + .44 * c, .1, .1); lampOn(o, [90, 150, 255], .05 * c * c);
+}
+/* The bridge of a crossing and the ribbon on it, between two rails; whether this point is part of them. */
+const onRail = (x, y) => Math.abs(x) < .25 && Math.abs(y) > .1 && Math.abs(y) < .145;
+function bridge(x, y, m, o) {
+  const ax = Math.abs(x), ay = Math.abs(y), up = LINE + .05 * sstep(.27, .17, ax);
+  if (onRail(x, y)) {
+    const e = Math.max(ay - .145, ax - .25);
+    cover(o, e); o.h = up + rise(e, .012, .034); metal(o, .26, .22);
+    if (Math.abs(ay - .122) < .005) { o.h -= .012; metal(o, .06, .5); }
+    return true;
+  }
+  if (ay > .1 || inClamp(m)) return false;
+  glass(o, ay, up);
+  return true;
+}
 const inClamp = m => m > .4 && m < .474;
-/* Leave of a map of fibres only its metal, which goes back over the light: the clamps and the hub. */
+/* Leave of a map of fibres only its metal, which goes back over the light: the clamps, the hub and the bridge's rails. */
 function metalOnly(m, kind) {
   for (let j = 0, i = 0; j < m.H; j++) for (let k = 0; k < m.W; k++, i++) {
     const x = (k + .5 - m.W / 2) / m.res, y = (j + .5 - m.H / 2) / m.res;
-    if (!inClamp(Math.max(Math.abs(x), Math.abs(y))) && !(kind === 'T' && sdHub(x, y) < .004)) m.a[i] = 0;
+    if (!inClamp(Math.max(Math.abs(x), Math.abs(y))) && !(kind === 'T' && sdHub(x, y) < .004) && !(kind === 'X' && onRail(x, y))) m.a[i] = 0;
   }
 }
 /* The plug that closes over the joint between two wafers, drawn for a line left to right. */
@@ -283,21 +311,26 @@ function* lineLight(pics) {
   pics.cell = yield* paint(64, 1, 1, (x, y) => [255, 255, 255, sstep(.06, -.06, sdBox(x, y, .42, .42, .2))]);   // of the clock, stretched
 }
 
+/* A wafer's picture for every way round it can lie; a crossing tile never turns. */
+function* turned(pics, kind, name, m) {
+  if (kind === 'X') pics[name + ':0'] = yield* shade(m, env); else yield* quarters(pics, name, m, env);
+}
+
 export const PARTS = [
   brushPictures, shardPictures(shard, env), lineLight,
   function* (pics) { yield* quarters(pics, 'carrier', yield* map(.96, .96, carrier, .2), env); },
-  ...KINDS.flatMap(kind => LOOKS.map(look => function* (pics) {
+  ...KINDS.flatMap(kind => (kind === 'X' ? ['plate'] : LOOKS).map(look => function* (pics) {
     const m = yield* map(.96, .96, faceOf(kind, look));
-    yield* quarters(pics, `face:${kind}:${look}`, m, env);
+    yield* turned(pics, kind, `face:${kind}:${look}`, m);
     pics[`lamp:${kind}:${look}`] = yield* lamplight(m, [1.15, 1.15, 1.15], {up: .1, reach: .15, power: 2});
     pics[`wake:${kind}:${look}`] = yield* paint(RES, .96, .96, (x, y) => { const l = waking(kind, look, x, y); return [90 + 90 * l, 190, 255, l]; });
   })),
   ...KINDS.map(kind => function* (pics) {
     const m = yield* map(.98, .98, fibresOf(kind), .05);
-    yield* quarters(pics, 'fibres:' + kind, m, env);
+    yield* turned(pics, kind, 'fibres:' + kind, m);
     pics['cast:' + kind] = yield* shadowOf(m, .8, .05);
     metalOnly(m, kind);
-    yield* quarters(pics, 'clamps:' + kind, m, env);
+    yield* turned(pics, kind, 'clamps:' + kind, m);
     // the line's light on what lies beside it
     pics['spill:' + kind] = yield* paint(50, 2, 2, (x, y) => {
       const out = Math.max(0, Math.abs(x) - .5, Math.abs(y) - .5), d = Math.hypot(wireD(kind, clamp(x, -.5, .5), clamp(y, -.5, .5), BEND) * .85, out);

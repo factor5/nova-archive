@@ -67,10 +67,10 @@ function scene(brush) {
   const words = {clock: text(17), number: text(14), arming: text(15, 700)};
   // How far everything has come whose speed changes: added up from dt, never the time times a speed.
   let flow = .4, spin = .6, glitch = 3.2, hum = 3, seen = null, heat = 0;
-  let grid = null, woke = [], landed = [], places = [], locks = [];   // of this grid: when each wafer's light arrived, when it last landed, its place along the line, and its cipher rings {spun, h}: see begin()
+  let grid = null, woke = [], landed = [], places = [], locks = [];   // of this grid: when each wafer's light arrived, when it last landed, its place along the line (a crossing's second lane after all the wafers, as in motion.js's light), and its cipher rings {spun, h}: see begin()
 
   function begin({tiles, now}) { grid = tiles; woke = tiles.map(() => now - 9); landed = tiles.map(() => now - 9); places = tiles.map(() => 0); locks = tiles.map(() => ({spun: 0, h: 0})); }
-  const look = t => t.kind + (t.look < .5 ? ':tracks' : ':die');
+  const look = t => t.kind === 'X' ? 'X:plate' : t.kind + (t.look < .5 ? ':tracks' : ':die');
   const facingOf = t => t.rot % 4 * QUARTER;
 
   function plug(layer, l, {x0, y0, cs}, on = 1) {
@@ -142,8 +142,8 @@ function scene(brush) {
       if (!still) { flow += sinceStrike === null ? dt * (2.1 + 6 * surge) : 0; spin += dt * (.5 + 2.6 * core.lit * dying + 7 * surge); glitch += dt * (.9 + 4.6 * heat + 5 * burst); }
       tiles.forEach((t, i) => { if (t.lit < .05) woke[i] = now; if (t.busy) landed[i] = now; });
       const steps = new Map();
-      for (const [i, o] of light) steps.set(i, o.parent >= 0 ? steps.get(o.parent) + 1 : 0);
-      for (const [i, step] of steps) places[i] = step;   // kept while the light of a cut line fades, so its colour does not jump
+      for (const [key, o] of light) steps.set(key, o.parent >= 0 ? steps.get(o.parent) + 1 : 0);
+      for (const [key, step] of steps) places[key] = step;   // kept while the light of a cut line fades, so its colour does not jump
       const layers = [lit, ribbon, fibres, aura, data, metal, ice, air];
       for (const l of layers) l.begin();
       rack(v); wafers(v, dying, surge); line(v, steps, dying, surge); fittings(v, dying); port(v, dying); quantum(v, dying, surge);
@@ -176,14 +176,14 @@ function scene(brush) {
       const moments = {
         landed() { for (let k = 0; k < 8; k++) { const a = (k + .5) * TAU / 8; spray(X(c) + Math.cos(a) * cs * .46, Y(c) + Math.sin(a) * cs * .46, 2, {speed: 85, col: FIBRES[k % 5], life: .26, size: .6, dir: a, fan: .9, fall: 0}); } },
         joined() {
-          const {a, b, x, y} = e.link, on = light.has(b) && (a < 0 || light.has(a));
+          const {a, b, x, y} = e.link, lane = i => tiles[i]?.lanes && !e.link.across ? i + n * n : i, on = light.has(lane(b)) && (a < 0 || light.has(lane(a)));
           for (const side of [0, 1]) spray(x0 + x * cs, y0 + y * cs, on ? 6 : 2, {speed: 130, col: on ? FIBRES[side ? 1 : 3] : SKY, life: .28, size: .7, dir: side * Math.PI + (e.link.across ? QUARTER : 0), fan: .7, fall: 0});
         },
         crept() { spray(X(c), Y(c), 14, {speed: 110, col: ICE, fall: 0}); },
         broke() { spray(X(c), Y(c), 40, {speed: 240, col: ICE, life: .55, fall: 0}); },
         cracked() {
           FIBRES.forEach((col, k) => spray(x0 + (n + ENDS) * cs, core.y, 12, {speed: 200 + 40 * k, col, life: .9, fall: 0}));
-          for (const i of light.keys()) spray(X(i), Y(i), 3, {speed: 90, col: FIBRES[i % 5], life: .6, fall: 0});
+          for (const {cell} of light.values()) spray(X(cell), Y(cell), 3, {speed: 90, col: FIBRES[cell % 5], life: .6, fall: 0});
         },
         struck() { tiles.forEach((t, i) => { if (!t.kind) spray(X(i), Y(i), 46, {speed: 280, col: [255, 50, 34], life: .8, size: 1.2, fall: 0}); }); },
       };
@@ -205,21 +205,25 @@ function scene(brush) {
     }
   }
   /* The wafers at rest: lit by their line in its colours, their circuits awake for a moment as the light arrives and as they land. */
-  function wafers({tiles, X, Y, now, still}, dying, surge) {
+  function wafers({tiles, X, Y, n, now, still}, dying, surge) {
     tiles.forEach((t, i) => {
       if (!t.kind || t.busy) return;
       const x = X(i), y = Y(i), rot = facingOf(t), wake = a => lit.put('wake:' + look(t), x, y, {rot, a, add: true}), since = (now - landed[i]) / .5;
       if (t.lit > 0) {
-        const a = t.lit * dying, col = mixed(LAMPS, frac((places[i] * .34 - (still ? 0 : now * .5)) / 3) * 3);
-        lit.put('lamp:' + look(t), x, y, {rot, a: a * (.72 + .28 * surge), add: true, col}); lit.put('spill:' + t.kind, x, y, {rot, a: a * (.55 + .3 * surge), add: true, col});
-        wake(a * clamp(.2 + .8 * (still ? 0 : Math.exp(-(now - woke[i]) * 4)) + .5 * surge));
+        const glow = (spill, much, place, rot) => {
+          const a = much * dying, col = mixed(LAMPS, frac((place * .34 - (still ? 0 : now * .5)) / 3) * 3);
+          lit.put('lamp:' + look(t), x, y, {rot, a: a * (.72 + .28 * surge), add: true, col}); lit.put('spill:' + spill, x, y, {rot, a: a * (.55 + .3 * surge), add: true, col});
+        };
+        if (t.lanes) t.lanes.forEach((on, k) => { if (on > 0) glow('I', on, places[i + k * n * n], k ? 0 : QUARTER); });   // each lane lights its own sides only
+        else glow(t.kind, t.lit, places[i], rot);
+        wake(t.lit * dying * clamp(.2 + .8 * (still ? 0 : Math.exp(-(now - woke[i]) * 4)) + .5 * surge));
       } else if (!still) wake(.22 * Math.max(0, Math.sin(now * .7 + t.look * 40)) ** 12);
       if (!still && since < 1) wake((1 - since) ** 1.5);
     });
   }
   /* The light in the fibres. Each has its own colour, which wanders slowly through its neighbours', and packets of data at a speed of its
      own that run to the core. */
-  function line({light, X, Y, x0, y0, cs, n, now, still, entry, core}, steps, dying, surge) {
+  function line({tiles, light, X, Y, x0, y0, cs, n, now, still, entry, core}, steps, dying, surge) {
     if (!light.size || dying <= 0) return;
     const shift = still ? 0 : now * .7, all = [], middle = [], packets = FIBRES.map(() => []);
     const colourAt = (k, x, y) => {   // where on the spectrum fibre k is at this point: back and forth between its ends, so it never jumps
@@ -229,8 +233,9 @@ function scene(brush) {
     const straight = (xa, xb, y) => FIBRES.forEach((_, k) => { const at = y + (k - 2) * GAP * cs, run = [xa, xb].map(x => [x, at, colourAt(k, x, at)]); all.push(run); if (k === 2) middle.push(run); });
     straight(x0 - .1 * cs, x0, entry.y);
     if (core.lit > 0) straight(x0 + n * cs, x0 + (n + .1) * cs, core.y);
-    for (const [i, o] of light) {
-      const outs = outsOf(o), step = steps.get(i), legs = outs.length === 1 ? [[o.from, outs[0], 0, 1]] : [[o.from, across(o.from), 0, .5], ...outs.map(b => [across(b), b, .5, 1])];
+    for (const [key, o] of light) {
+      const i = o.cell, outs = outsOf(o), step = steps.get(key), under = tiles[i].kind === 'X' && (o.from === 1 || o.from === 4);   // the lane from top to bottom runs under the bridge
+      const legs = under ? [[o.from, outs[0], 0, .35], [o.from, outs[0], .65, 1]] : outs.length === 1 ? [[o.from, outs[0], 0, 1]] : [[o.from, across(o.from), 0, .5], ...outs.map(b => [across(b), b, .5, 1])];
       for (const [a, b, start, stop] of legs) {
         const end = Math.min(stop, o.p), each = across(a) === b ? 6 : 14;
         if (end - start < .002) continue;
@@ -263,14 +268,14 @@ function scene(brush) {
   }
   /* The metal in front of the light: the clamps, the hub of a T with its lens, and the plugs. */
   function fittings(v, dying) {
-    const {tiles, links, X, Y, x0, y0, cs, core} = v, share = i => i === -1 ? 1 : i === -2 ? core.lit : tiles[i].lit;
+    const {tiles, links, X, Y, x0, y0, cs, core} = v, share = (i, across) => i === -1 ? 1 : i === -2 ? core.lit : tiles[i].lanes ? tiles[i].lanes[+!across] : tiles[i].lit;
     tiles.forEach((t, i) => {
       if (!t.lit || !t.kind || t.busy) return;
       metal.put(`clamps:${t.kind}:${t.rot % 4}`, X(i), Y(i), {rot: facingOf(t), a: t.lit});
       if (t.kind === 'T') { metal.glow(X(i), Y(i), cs * .12, FIBRES[1], .9 * t.lit * dying); metal.glow(X(i), Y(i), cs * .05, WHITE, .9 * t.lit * dying); }
     });
     for (const l of links) {
-      const on = Math.min(share(l.a), share(l.b));
+      const on = Math.min(share(l.a, l.across), share(l.b, l.across));
       if (on <= 0 || l.shut <= 0) continue;
       plug(metal, l, v, on); metal.glow(x0 + l.x * cs, y0 + l.y * cs, cs * (l.across ? .05 : .17), FIBRES[2], .85 * dying * l.shut * on, cs * (l.across ? .17 : .05));
     }
