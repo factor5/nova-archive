@@ -9,6 +9,7 @@ import {pack, packParts, single} from '../studio.js';
 import {liveRuns, outsOf} from '../line.js';
 import {LOOK} from '../../tuning.js';
 import {AMBER, BEND, CYAN, FACES, FONT, ICE, PALE, PANE, PARTS, RED, RES, RIM, caseOf, env, gaugeOf} from './parts.js';
+import {putShutter} from './iris.js';
 import {LANE, airOf, fades, floorLine, floorOf, plain, tinted} from './plain.js';
 
 const SIGN = [...'BLACK VAULT'].join('\u2009\u200a');
@@ -63,7 +64,7 @@ function sheenOn({c}, W) {
 /* ---- what is drawn when ---- */
 function scene(brush) {
   const ground = brush.layer(0), rest = brush.layer(10), lit = brush.layer(20), prism = brush.strips(30), haze = brush.strips(31), tower = brush.layer(35),
-    ice = brush.layer(40), ring = brush.strips(45), sunk = brush.layer(50), sparks = brush.layer(60), hud = brush.layer(70);
+    ice = brush.layer(40), ring = brush.strips(45), sunk = brush.layer(50), shut = brush.layer(52), sparks = brush.layer(60), hud = brush.layer(70);
   const text = (size, weight = 400) => brush.words(80, {size, font: FONT, weight, shadow: 7});
   const words = {clock: text(17), number: text(14), arming: text(15, 600)};
   const look = t => t.kind + (t.look < .5 ? ':blades' : ':lens');
@@ -130,10 +131,10 @@ function scene(brush) {
       if (v.tiles !== grid) begin(v);
       const {now, still, sinceStrike, sinceCrack} = v;
       const dying = sinceStrike === null ? 1 : still ? 0 : clamp(1 - sinceStrike / 1.1) * (hash(Math.floor(now * 22), 1, 1) > .4 ? 1 : .2), surge = still ? 0 : clamp(1 - sinceCrack / 1.3);
-      lit.begin(); prism.begin(); haze.begin(); tower.begin(); ice.begin(); ring.begin(); sunk.begin();
+      lit.begin(); prism.begin(); haze.begin(); tower.begin(); ice.begin(); ring.begin(); sunk.begin(); shut.begin();
       if (!still) shafts(v);
-      lamps(v, dt, dying, surge); gate(v, dying); line(v, dying, surge); locks(v); beacon(v, dt, dying, surge); pyramids(v, dt); cages(v); turning(v); wave(v);
-      lit.end(); prism.end(); haze.end(); tower.end(); ice.end(); ring.end(); sunk.end();
+      lamps(v, dt, dying, surge); gate(v, dying); line(v, dying, surge); locks(v); beacon(v, dt, dying, surge); pyramids(v, dt); cages(v); turning(v); wave(v); dark(v);
+      lit.end(); prism.end(); haze.end(); tower.end(); ice.end(); ring.end(); sunk.end(); shut.end();
       sparks.begin(); brush.sparks.draw(sparks, dt); sparks.end();
     },
 
@@ -287,6 +288,10 @@ function scene(brush) {
       sunk.put('ringLit', x, y, {a: .75 * h, add: true}); rotor(sunk, t, x, y, 1 - .085 * h); sunk.put('deep', x, y, {a: .75 * h});
       sunk.put('comets', x, y, {rot: facing(t) * 2, a: h, add: true}); latches(sunk, x, y, cs, h);
     });
+  }
+  /* Dark tiles: a shutter under the rotor's own latches, which opens from its middle. */
+  function dark({tiles, X, Y, cs}) {
+    tiles.forEach((t, i) => { if (t.dark) { putShutter(shut, X(i), Y(i), t.dark); latches(shut, X(i), Y(i), cs, sstep(0, 1, t.lift)); } });
   }
   /* The cracked core sends a wave of rings through the rotors that are not on the line. */
   function wave({tiles, light, X, Y, cs, n, x0, core, still, sinceCrack}) {

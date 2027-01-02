@@ -7,7 +7,8 @@
    ones: those are locked the wrong way round, and never point at black ICE. A shard sits off the path, at the end of a short branch
    that can always be joined to it: the path tile where the branch leaves is a T. Linked tiles are two path tiles that turn together;
    the same number of turns puts both where they belong. One-way tiles let the line through in one direction only; those on the path point
-   to the core once they stand right. */
+   to the core once they stand right. A dark tile hides its lines until it opens; it never points at black ICE, so what is hidden never burns
+   the line. */
 import {rng} from './rng.js';
 
 export const N=1,E=2,S=4,W=8;
@@ -38,19 +39,19 @@ function walk(R,n,r0,r1){
 }
 function dirTo(n,a,b){const d=b-a;return d===-n?N:d===1?E:d===n?S:W}
 
-/* opts: {n, locked, blocking, black, shard, linked, oneWay, pathMax} -> {n, r0, r1, path,
-   cells:[{m, sol, path, lock, black, shard, link, out, outSol}]}
+/* opts: {n, locked, blocking, black, shard, linked, oneWay, dark, pathMax} -> {n, r0, r1, path,
+   cells:[{m, sol, path, lock, black, shard, link, out, outSol, dark}]}
    blocking: how many of the locked tiles block the path, at most; shard: whether it has one; linked: how many pairs, at most; link: the
    number of the pair a tile belongs to, or 0; oneWay: how many one-way tiles, at most; out: the side the line may leave such a tile by, as it stands
-   now, and outSol: once it stands right (0 for other tiles and off the path); sol: 0 off the path and its branch. */
-export function makeGrid(seed,{n,locked=0,blocking=0,black=0,shard=false,linked=0,oneWay=0,pathMax=0.6}){
+   now, and outSol: once it stands right (0 for other tiles and off the path); dark: how many dark tiles, at most, and whether a tile is one; sol: 0 off the path and its branch. */
+export function makeGrid(seed,{n,locked=0,blocking=0,black=0,shard=false,linked=0,oneWay=0,dark=0,pathMax=0.6}){
   const R=rng(seed);
   let r0=0,r1=0,path=[];
   for(let i=0;i<60;i++){   // keep the route from snaking over the whole grid
     r0=Math.floor(R()*n);r1=Math.floor(R()*n);path=walk(R,n,r0,r1);
     if(path.length<=Math.ceil(n*n*pathMax))break;
   }
-  const cells=Array.from({length:n*n},()=>({m:0,sol:0,path:false,lock:false,black:false,shard:false,link:0,out:0,outSol:0}));
+  const cells=Array.from({length:n*n},()=>({m:0,sol:0,path:false,lock:false,black:false,shard:false,link:0,out:0,outSol:0,dark:false}));
   path.forEach((ix,i)=>{
     const a=i===0?W:dirTo(n,ix,path[i-1]),b=i===path.length-1?E:dirTo(n,ix,path[i+1]);
     Object.assign(cells[ix],{sol:a|b,path:true});
@@ -73,6 +74,7 @@ export function makeGrid(seed,{n,locked=0,blocking=0,black=0,shard=false,linked=
   }
   for(let k=1;k<=linked;k++)link(R,g,k);
   if(oneWay)addArrows(R,g,oneWay);
+  if(dark)darken(R,g,dark);
   return g;
 }
 
@@ -94,6 +96,18 @@ function addArrows(R,g,count){
   }
   for(const i of off)cells[i].out=pick(R,DIRS.map(([bit])=>bit).filter(bit=>cells[i].m&bit));
 }
+
+/* Make free tiles dark, half of them or one more on the path, the others off it. Never the entry's tile, which the line is always beside, nor
+   one that would open at once; nor one that points at black ICE: the line could run through it into what the player cannot see. */
+function darken(R,g,count){
+  const {n,path,cells}=g,lv=live(g);
+  const free=shuffle(R,cells.map((c,i)=>i).filter(i=>{const c=cells[i];return i!==path[0]&&!c.lock&&!c.black&&!c.shard&&!pointsAtBlack(g,i,c.m)&&!inSight(n,i,lv)}));
+  const on=free.filter(i=>cells[i].path).slice(0,Math.ceil(count/2)),off=free.filter(i=>!cells[i].path).slice(0,count-on.length);
+  for(const i of [...on,...off])cells[i].dark=true;
+}
+const inSight=(n,i,lv)=>lv.has(i)||beside(n,i).some(([,j])=>lv.has(j));   // on the live line lv, or beside it
+/* The dark tiles that the live line lv opens. */
+export const opens=({n,cells},lv)=>cells.flatMap((c,i)=>c.dark&&inSight(n,i,lv)?[i]:[]);
 
 /* The cells that turn when this one does: itself and the one linked to it. */
 export const turnsWith=({cells},i)=>cells[i].link?cells.flatMap((c,j)=>c.link===cells[i].link?[j]:[]):[i];
@@ -187,10 +201,10 @@ export const touches=(g,lv)=>touching(g,lv).length>0;
 /* Solved: the core's tile is live and opens to the core. */
 export function solved(g,lv){const i=g.r1*g.n+g.n-1;return lv.has(i)&&!!(g.cells[i].m&E)}
 
-/* Where frost grows next: {cell, from}, a random tile that is neither locked nor black ICE, and a locked one beside it; null if there is none. */
+/* Where frost grows next: {cell, from}, a random tile that is neither locked, dark nor black ICE, and a locked one beside it; null if there is none. */
 export function frostPick({n,cells},random){
   const next=cells.flatMap((c,cell)=>{
-    const from=c.lock||c.black?[]:beside(n,cell).map(([,j])=>j).filter(j=>cells[j].lock);
+    const from=c.lock||c.black||c.dark?[]:beside(n,cell).map(([,j])=>j).filter(j=>cells[j].lock);
     return from.length?[{cell,from:from[0]}]:[];
   });
   return next.length?pick(random,next):null;

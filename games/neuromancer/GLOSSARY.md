@@ -58,6 +58,10 @@ _Avoid_: Paired, twin tiles
 A **tile** with an arrow that the line can only follow; against it the line stops. The arrow turns with its tile. Neon city's **special rule**.
 _Avoid_: Diode, valve
 
+**Dark tile**:
+A **tile** under a shutter that hides which way its line goes. It opens when the line comes beside it, or when it is turned, and stays open. Black glass's **special rule**.
+_Avoid_: Closed, hidden, blind tile
+
 ### ICE
 
 **ICE**:
