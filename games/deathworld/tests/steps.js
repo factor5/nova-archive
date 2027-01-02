@@ -5,7 +5,7 @@
 // offer: the two ids to choose from, or null; built: {turret, electric}, the gate that has each, or null; forests: how many still stand;
 // shut: whether the barricade is closed now; held: the species in the trap, or null; guardian: {state, hurt, warned, x, y}, or null; burrowers: [{state, x, y}]; sam: whether Sam has come to the town; phase is prepare, wave, report, chapter or over; tools lists {id, at, on, blasts}; creatures lists {id, species, count, mood, state, goal,
 // x, y}, x and y in the map's units (sim/map.js). The panel, the key and the places to tap are HTML (scenes/panel.js). The test
-// options `waves` and `people` give a short run with every tool and no cards, `chapters` a short story, without offers unless
+// options `waves` and `people` give a short run with every tool and no cards, `guardian` and `sam` the first wave that has them, `chapters` a short story, without offers unless
 // `offers` has them.
 import { readFileSync } from 'node:fs';
 import { expect } from '@playwright/test';

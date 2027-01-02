@@ -184,7 +184,7 @@ A Hunter differs in one step: with no prey to follow, its need becomes the town.
 - **A herd at a light** stands round the lamp with its heads towards it, and grows restless in the last seconds of its patience.
 - **The Guardian** (section 31) has trampled ground with claw marks round it and an amber line round that, broken while it is hurt. A red arc on that line grows while a light annoys it. Its marks are two zigzags for the growl and a red cross for rage.
 - **A Burrower** (section 32) is a mound of earth with smaller ones behind it, and at the gate its head comes out. Amber rings run out from it as far as herds feel the ground shake. In the preview it stands where the soft soil meets the edge of the map, and the key names it in the waves that have one.
-- **Sam** (section 33) stands beside the north gate from wave 7 and turns towards the nearest animal. The key names him from then on.
+- **Sam** (section 33) stands beside the north gate from wave 7 and turns towards the nearest animal, but not to the Guardian while it is quiet. The key names him from then on.
 - **The goal** is a thin line in the same colour, also for the Guardian when it goes for something and for a Burrower under the soil. It follows the paths the creature will take and ends in a dot at the goal. For a herd that runs, that is the next place where it chooses again.
 - **A meadow** turns brown as it is eaten. A Hunter that eats has its catch in front of it.
 - **On a phone on its side** the map lies a quarter turn round, with north to the left, so it stays large. The preview stands at the ways in on the map, so it fits both ways of holding the phone.
@@ -267,7 +267,7 @@ Every idea, numbered and in groups, is in [`IDEAS.md`](IDEAS.md): which are done
 | `scenes/panel.js` | The HTML: the panel, the places to tap on the map, the preview's labels, the report and the key |
 | `scenes/cards.js` | The story's cards over the map: the diary's pages, the offers, the hints |
 | `scenes/menu.js` | What the start screen offers: going on, a new game, a chapter (section 28) |
-| `scenes/diary.js` | The diary's words: a page before each wave and at the end of each chapter (section 24), and those of the offers |
+| `scenes/diary.js` | The diary's words: a page before each wave and at the end of each chapter (section 24), what Sam says after a wave, and the words of the offers |
 | `scenes/howto.js` | The pictures in How to play and on those cards |
 | `scenes/frame.js` | The frame's plant, animal and colours, in the mood of each wave |
 | `scenes/text.js` | The words of the preview, the news, the report, the hints and the key, and where on the map each of the key's pictures is cut |
@@ -725,8 +725,8 @@ Step 9 of the plan. The author read [the plan with three looks](https://claude.a
 
 **Part 1 as built** (the agent's choices, for the author to confirm or change):
 
-- **He stands a few steps left of the north gate** and turns towards the nearest animal, also to a Burrower under the soil. On the map his greens are lighter than in his picture, because the land of chapter 3 is dark.
-- **Nothing touches him:** he is only drawn, and no rule of the simulation knows him.
-- **"A herd rested at a light"** means that it reached the lamp, however short it stayed. The electric gate is not in the table, so Sam does not speak of it.
+- **He stands a few steps left of the north gate** and turns towards the nearest animal, also to a Burrower under the soil, and to the Guardian only while it is enraged. On the map his greens are lighter than in his picture, because the land of chapter 3 is dark.
+- **Nothing touches him:** he only watches, and no animal notices him.
+- **When a sentence counts:** a herd rested if it reached the lamp, however short it stayed, and left the map in the end. The siren counts if at least one animal heard it. A turret that hits the Guardian does not count as shooting an animal, because the Guardian was enraged before. The electric gate is not in the table, so Sam does not speak of it.
 - **The diary's hints** show no picture of him, only the pages that name him.
 - **A long report** now scrolls below the frame's corners on an upright phone; before, the plant covered its title.

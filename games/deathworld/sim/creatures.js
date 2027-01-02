@@ -156,12 +156,13 @@ export function creatures(map, group, tune) {
   }
 
   /* The siren sounds at a junction: herds that hear it panic and run from it; every Hunter backs off, also from
-     its meal or on its way out. */
+     its meal or on its way out. Returns whether any animal heard it. */
   function blast(node) {
-    const from = {...map.nodes[node], ...ways.ofNode(node)};
-    for (const c of world.creatures) if (reaches(map, 'siren', from, c, tune.siren.reach)) startle(c, from, 'siren');
+    const from = {...map.nodes[node], ...ways.ofNode(node)}, told = world.log.length, heard = world.creatures.filter(c => reaches(map, 'siren', from, c, tune.siren.reach));
+    for (const c of heard) startle(c, from, 'siren');
     world.guardian?.hears(from);
     burrowers.hear(from);
+    return heard.length > 0 || world.log.length > told;   // the Guardian and the Burrowers are in the log
   }
   /* It runs from there, whatever it was doing, for as long as from the siren. why: 'siren' or 'shock'. */
   function startle(c, from, why) {

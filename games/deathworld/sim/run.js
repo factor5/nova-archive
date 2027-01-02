@@ -25,7 +25,7 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
     return [id, {...at, ...ways.point(at), turn: Math.atan2(b.y - a.y, b.x - a.x)}];
   }));
   const run = {world, tools, junctions: named(undefined), deadEnds: named('deadEnd'), spots, phase: 'prepare', wave: from, people: tune.people, moves: 0, won: false, report: null, group: 0, soon: false, creatures: [], offer: null, town};   // creatures: all of the wave; offer: two ids, while the town has not picked one; group: the latest of the wave's groups that has come; soon: the next one is about to
-  let first = 0, before = run.people, began = 0, comesAt = [], blew = false;   // the wave's first record, the people and the time when it began, when each of its groups comes, and whether a siren has sounded in it
+  let first = 0, before = run.people, began = 0, comesAt = [], blew = false;   // the wave's first record, the people and the time when it began, when each of its groups comes, and whether an animal has heard a siren in it
   const tool = id => tools.find(t => t.id === id);
   /* Where a tool may stand: the barricade on its spots, a light also in a dead end. */
   const places = ({kind}) => kind === 'barricade' ? Object.keys(spots) : kind === 'light' ? [...run.junctions, ...run.deadEnds] : run.junctions;
@@ -55,8 +55,7 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
     const t = tool(id);
     if (run.phase !== 'wave' || !t?.at || !t.blasts) return false;
     t.blasts--;
-    blew = true;
-    world.blast(t.at);
+    blew = world.blast(t.at) || blew;
     return true;
   }
 
@@ -129,8 +128,8 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
   const expected = () => groups(run.creatures).map(g => run.phase === 'prepare' ? g : run.phase === 'wave' ? g.filter(c => began + c.at > world.t) : []);
   /* What Sam saw (sam.js) in the wave with these records. */
   const witnessed = wave => seen({
-    shot: wave.some(r => r.shot), siren: blew, cries: wave.some(r => r.species === 'grazers' && r.trapped),
-    raged: world.log.some(l => l.what === 'enraged' && l.t >= began), rested: wave.some(r => r.rested),
+    shot: wave.some(r => r.shot && r.species !== 'guardian'), siren: blew, cries: wave.some(r => r.species === 'grazers' && r.trapped),
+    raged: world.log.some(l => l.what === 'enraged' && l.t >= began), rested: wave.some(r => r.rested && r.end === 'out'),
   });
   function step() {
     if (run.phase !== 'wave') return;
