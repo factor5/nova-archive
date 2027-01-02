@@ -38,6 +38,8 @@ export const MAP = {
   fords: FORDS,
   /* Where the Guardian lives (README section 31): round which junction, how far that place goes, and where it lies when it was driven aside. */
   lair: {node: 'e', r: 42, aside: {x: 126, y: 200}},
+  /* Where Sam stands from his first wave on (README section 33): outside the town, beside a gate. */
+  sam: {x: 168, y: 433},
   /* Where the barricade may stand (README section 29), by id: on a bridge or at the mouth of a dead end. */
   spots: {bridge1: FORDS[0], bridge2: FORDS[1], bridge3: FORDS[2], mouth1: {x: 54, y: 110}, mouth2: {x: 296, y: 184}},
 };

@@ -4,7 +4,7 @@ Feature: Wildward (Deathworld)
   So that I can try to protect a town by steering wild creatures instead of shooting them
 
   The game is built in steps (games/deathworld/README.md sections 10 and 20); so far two lights, from the second wave a siren, from the fifth a
-  barricade, from the seventh a trap and from the eighth a second siren steer Grazers and Hunters through three chapters of three waves, from the sixth a Guardian lives on the map, and in the ninth two Burrowers dig under it. The rules of the map, the creatures, the tools and the waves are tested in Node (tests/sim/); these
+  barricade, from the seventh a trap and from the eighth a second siren steer Grazers and Hunters through three chapters of three waves, from the sixth a Guardian lives on the map, and in the ninth two Burrowers dig under it. From the seventh wave Sam watches and says what the animals felt. The rules of the map, the creatures, the tools and the waves are tested in Node (tests/sim/); these
   scenarios check that they reach the screen and that taps reach them.
 
   Background:
@@ -482,3 +482,29 @@ Feature: Wildward (Deathworld)
     Then the line under the map says "The Burrower gives up and leaves."
     And the report says "nobody lost" and lists 2 creatures
     And the report also says "Was sent away by the siren and left"
+
+  @GM-214 @mobile
+  Scenario: Sam stands beside the gate and says after the wave what the animals felt
+    Given I am playing a "Wildward" wave of a herd, with Sam in the town
+    Then Sam stands beside the gate
+    When I place "Siren" on the junction "a"
+    And I tap "Start wave 1" under the map
+    And I sound the siren when the herd is on the map
+    Then the report says "nobody lost" and lists 1 creature
+    And Sam says under the report "It hurts their ears."
+
+  @GM-215 @mobile
+  Scenario: The diary shows Sam's picture on the page on which he arrives, and not before
+    Given the playtest tools are switched on
+    And I open the start screen of "Wildward"
+    When I tap the game button "Settings"
+    And I tap "6" in the setting "Start at wave"
+    And I tap the game button "Done"
+    And I tap the game button "Start"
+    Then the diary's page "Day 71" is open without Sam's picture, and Sam is not in the town
+    When I tap the game button "Pause"
+    And I tap the game button "Settings"
+    And I tap "7" in the setting "Start at wave"
+    And I tap the game button "Done"
+    And I tap the game button "Restart"
+    Then the diary's page "Day 92" is open with Sam's picture, and Sam is in the town

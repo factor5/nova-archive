@@ -6,6 +6,8 @@ import {KEY, LABEL, MORE, SOON, coming, comingBy, deeds, hint, news} from './tex
 import {pictured, toolPicture} from './built.js';
 import {portrait} from './creatures.js';
 import {makeCards} from './cards.js';
+import {samPicture} from './sam.js';
+import {SAYS} from './diary.js';
 import {KEY_SPAN, landAt} from '../tuning.js';
 
 const ICON = 30, SMALL = 22, HELD = 54;   // CSS pixels: a picture in the key and on a tool's button; one in a label; the tool in the player's hand
@@ -23,9 +25,9 @@ function picture(cv, size, span, paint) {
   paint(c);
 }
 
-/* run; story (sim/story.js); look(): the look (lookAt, ../tuning.js) that the map has; done(): the run has ended by the last
+/* run; story (sim/story.js); look(): the look (lookAt, ../tuning.js) that the map has; sam(): whether Sam is there; done(): the run has ended by the last
    report's button or, with the diary, its last page's; told, town, harms, places, saves, keeps, toStart: see cards.js. */
-export function makePanel(layer, run, story, {look, done, told, town, harms, places, saves, keeps, toStart}) {
+export function makePanel(layer, run, story, {look, sam, done, told, town, harms, places, saves, keeps, toStart}) {
   const {waves} = story;
   /* Every place where a tool may stand, and its name for a screen reader. */
   const stands = Object.fromEntries([...run.junctions.map((id, i) => [id, {...MAP.nodes[id], label: `Junction ${i + 1}`}]), ...run.deadEnds.map((id, i) => [id, {...MAP.nodes[id], label: `Dead end ${i + 1}`}]),
@@ -231,6 +233,7 @@ export function makePanel(layer, run, story, {look, done, told, town, harms, pla
     labels();
     $('.dzkeys').hidden = !key;
     $('[data-key=guardian]').parentElement.hidden = !run.world.guardian;
+    $('[data-key=sam]').parentElement.hidden = !sam();
     $('[data-key=burrower]').parentElement.hidden = !run.creatures.some(c => c.species === 'burrower');
     $(`[data-node=${MAP.lair.node}]`).toggleAttribute('data-guardian', !!run.world.guardian);   // the ring goes round it
     $('.dzreport').hidden = run.phase !== 'report' || covered;
@@ -256,10 +259,11 @@ export function makePanel(layer, run, story, {look, done, told, town, harms, pla
     }
   }
   function report() {
-    const {lost, creatures} = run.report;
+    const {lost, creatures, seen: saw} = run.report;
     $('.dzreport').innerHTML = `<h3>Wave ${run.wave + 1}: ${lost ? `${lost} ${lost === 1 ? 'person' : 'people'} lost` : 'nobody lost'}</h3>
-      <ul>${creatures.map(deeds).map(d => `<li><span role="img" aria-label="${d.who}"><canvas data-show="${d.species}"></canvas>${d.heads ?? ''}</span> ${d.did}</li>`).join('')}</ul>`;
-    for (const cv of all('.dzreport canvas')) picture(cv, SMALL + 4, 28, c => portrait(c, cv.dataset.show));
+      <ul>${creatures.map(deeds).map(d => `<li><span role="img" aria-label="${d.who}"><canvas data-show="${d.species}"></canvas>${d.heads ?? ''}</span> ${d.did}</li>`).join('')}</ul>${sam() ? `<p class="dzsays">“${SAYS[saw]}”</p>` : ''}`;
+    $('.dzsays')?.prepend(samPicture(56));
+    for (const cv of all('.dzreport [data-show]')) picture(cv, SMALL + 4, 28, c => portrait(c, cv.dataset.show));
   }
 
   return {

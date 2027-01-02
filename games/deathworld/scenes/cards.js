@@ -1,6 +1,7 @@
 /* Wildward: the story's cards over the map (README sections 20, 24 and 26): the diary's page before a wave and at the end of a chapter, an
    offer of two things to build (section 26), and a hint to what is new. Each has one main answer, which is the panel's large button, and may have others on the card itself. */
 import {mapOf, pictureOf} from './howto.js';
+import {samPicture} from './sam.js';
 import {HINTS, people} from './text.js';
 import {DIARY, FIRED, HARMS, OFFER, fate, worn} from './diary.js';
 
@@ -52,8 +53,10 @@ export function makeCards(el, run, story, {told, look, turned, town, harms, plac
     if (is === shown) return;
     shown = is;
     others = card.others ?? (card.options ?? []).map(({id}) => ['', () => { liked = id; }]);
-    el.innerHTML = `${card.part ? `<p class="dzpart">${card.part}</p>` : ''}<h3${card.page ? ' class="dzday"' : ''}>${card.title}</h3>${(card.page ?? []).map(l => `<p class="dzpage">${l}</p>`).join('')}${card.lines.map(l => `<p class="dzline">${Array.isArray(l) ? l[1] : l}</p>`).join('')}
+    const head = `${card.part ? `<p class="dzpart">${card.part}</p>` : ''}<h3${card.page ? ' class="dzday"' : ''}>${card.title}</h3>`, sam = card.page?.some(l => /\bSam\b/.test(l));   // the page speaks of him
+    el.innerHTML = `${sam ? `<div class="dzmet"><div>${head}</div></div>` : head}${(card.page ?? []).map(l => `<p class="dzpage">${l}</p>`).join('')}${card.lines.map(l => `<p class="dzline">${Array.isArray(l) ? l[1] : l}</p>`).join('')}
       ${(card.options ?? []).map(({id, chosen}, i) => `<button type="button" class="gbtn ghost dzoffer" data-other="${i}" aria-pressed="${chosen}"><b>${OFFER[id].name}</b><span>${OFFER[id].does}${id === 'mend' ? ` ${worn(Math.min(...Object.values(run.world.gates).map(g => g.strength)))}` : ''}</span>${harms(id) ? `<span class="dzharm">${HARMS}</span>` : ''}</button>`).join('')}${(card.others ?? []).map(([label, , small], i) => `<button type="button" class="gbtn ghost${small ? ' dzsmall' : ''}" data-other="${i}">${label}</button>`).join('')}`;
+    if (sam) el.querySelector('.dzmet').append(samPicture(72));
     card.lines.forEach((l, i) => {
       if (!Array.isArray(l)) return;
       const p = el.querySelectorAll('.dzline')[i];
