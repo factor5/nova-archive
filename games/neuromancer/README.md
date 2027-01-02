@@ -965,6 +965,14 @@ The author asked for "some sound change or addition to reflect the new additions
   - One in every grid, whatever its size, always on the route: the built-in route crosses itself there.
   - It never lies next to black ICE.
   - The route gets one to four tiles longer. The seconds won for a grid stay as they are until the author has played it.
+- **Brittle tiles (Biomech),** decided 2027-01-02 ("all yes") on sketches, as are the next two:
+  - A brittle tile can be turned three times; then it sets like stone.
+  - A set tile is freed like a lock, by holding it, for one icebreaker or 15 seconds, and then has three new turns. Every grid can be solved without freeing one.
+  - Look B: three bone spikes, and every turn breaks one off, so the turns left can be counted at a glance (A was cracks that grow).
+  - Two on 4×4, three on 5×5 and four on 6×6, about half of them on the route. Frost leaves them alone, as shaking it off would cost a turn.
+- **Two cores (Synapse):** two brains on the right, at least two rows apart, on every grid. The line has to join both at the same moment, so it branches. The seconds won for a grid stay as they are until the author has played it.
+- **A gate and its key (Coolant):** the gate opens once the line has touched its key, an orange hand wheel, and stays open after that. It is always on the last tile before the core, one on every grid: in the middle of the route there was a way round it on 18 to 43 of 100 grids.
+- **Their order:** Biomech, Synapse, Coolant, each in a pull request of its own.
 - **Each board has its own best score,** for each difficulty, as some boards will be harder than others.
 - **Order:** linked tiles first, with the best scores, in one pull request; the author plays them before the next rule is built.
 
