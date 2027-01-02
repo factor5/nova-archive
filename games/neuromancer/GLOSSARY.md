@@ -33,7 +33,7 @@ Where the line enters the **grid**, on its left edge.
 _Avoid_: Start, source
 
 **Core**:
-The data core at the right edge that the line must reach; reaching it cracks the core and clears the **grid**.
+The data core at the right edge that the line must reach; reaching it cracks the core and clears the **grid**. Where there are **two cores**, one alone does neither.
 _Avoid_: Goal, exit
 
 **Live**:
@@ -69,6 +69,10 @@ _Avoid_: Bridge (only the part that carries the upper lane), hub, junction
 **Brittle tile**, **set**:
 A **tile** that can be turned three times, with a **spike** for every turn left; then it is set, like stone, and only a hold that costs an **icebreaker** or 15 seconds frees it. Biomech's **special rule**.
 _Avoid_: Stuck, frozen, **locked** (that is **ICE**)
+
+**Two cores**:
+A **grid** with two **cores** on its right edge; the line must split and reach both at once. Cracking them counts as one. Synapse's **special rule**.
+_Avoid_: Brains (only how Synapse draws them), double core
 
 ### ICE
 

@@ -72,7 +72,7 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Cores" via `scor
 
 ### 4.3 Grids
 - Tiles: straight, bend and T-junction lines, an **entry point** on one edge and a **data core** inside or on the opposite side.
-- When one unbroken line joins the entry to the core, the grid **goes live** (the light runs along the whole line to the core) and is cleared by itself, then the grid card shows and the next grid starts. No Submit button.
+- When one unbroken line joins the entry to the core (in Synapse to both cores, 12.15), the grid **goes live** (the light runs along the whole line to the core) and is cleared by itself, then the grid card shows and the next grid starts. No Submit button.
 - **Always solvable:** each grid is generated from a solution path first, then the tiles are scrambled. Black ICE is never placed on the solution path. Some locks on it stand the wrong way round and have to be broken (12.2).
 - Size grows with the run (4×4, then 5×5, then 6×6) and never goes past 6×6, so cells stay large enough for a thumb in portrait.
 
@@ -186,7 +186,7 @@ The values in this table go in `sim/tuning.js`, with Easy's and Hard's (6.1, `D`
 | Locks in the way | none on 4×4, one on 5×5, one or two on 6×6 |
 | Price of an icebreaker | 15 s: to buy one on the spot, or over the 99 s limit to fill one |
 | Shards | on grid 3 and every second grid after it, up to 3 tiles off the route |
-| Special tiles (12.9) | from grid 2; linked tiles: one pair on 4×4 and 5×5, two on 6×6; one-way tiles: two, three and four; dark tiles: three, six and nine; a crossing tile: one on every grid; brittle tiles: two, three and four |
+| Special tiles (12.9) | from grid 2; linked tiles: one pair on 4×4 and 5×5, two on 6×6; one-way tiles: two, three and four; dark tiles: three, six and nine; a crossing tile: one on every grid; brittle tiles: two, three and four; two cores on every grid |
 | Hold to break | 0.5 s |
 | Grid card | 4 s, +3 s per new thing named; a tap goes on after 0.6 s (round 2; was 1.5 s, no tap) |
 
@@ -261,6 +261,7 @@ The author asked for Easy, Normal and Hard "like for the Spice Run", so it is th
 | — | "go ahead" (2027-01-02, with Neon city's one-way tiles merged) | Black glass's dark tiles, the third special rule (12.12) | Icebreaker dark tiles PR |
 | — | "yes all" (Network's crossing tiles, 2027-01-02) | Network's crossing tile, the fourth special rule (12.13) | Icebreaker crossing tiles PR |
 | — | "all yes, go ahead" (Biomech, Synapse and Coolant, 2027-01-02) | Biomech's brittle tiles, the fifth special rule (12.14) | Icebreaker brittle tiles PR |
+| — | The same "all yes, go ahead" (2027-01-02, with Biomech's brittle tiles merged) | Synapse's two cores, the sixth special rule (12.15) | Icebreaker two cores PR |
 
 ## 8. Game-specific tests
 In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, project `game-neuromancer`). The shared shell is covered by `tests/features/13-games.feature`, which drives this game as its beta example. No tests for tuning values.
@@ -288,6 +289,7 @@ In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, proj
 - GM-216: in Black glass, on grid 2, a tap on a dark tile turns and opens it, the grid is solved, and How to play has a row and a picture for dark tiles.
 - GM-218: on Network the route of grid 2 runs twice through a crossing tile, the grid is solved, and How to play has a row and a picture for it.
 - GM-221: in Biomech, on grid 2, a brittle tile sets after its last turn, a hold frees it for one icebreaker, the grid is solved, and How to play has a row and a picture for brittle tiles.
+- GM-222: in Synapse, on grid 2, a line that reaches one of the two cores does not crack the grid, one that reaches both does, and How to play has a row and a picture for two cores.
 - GM-41 (manual): the playtest checklist on the phone.
 
 **Node** (`tests/sim/*.test.js`, `node --test`, run by `tools/check.sh`; states are made by the real simulation, then given small named changes; rule numbers are read from `sim/tuning.js`):
@@ -299,6 +301,7 @@ In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, proj
 - `dark`: dark tiles on 450 grids: free, out of the line's sight and never pointing at black ICE, with the same grid under them as without; one opens as it is turned or as the line comes beside it, and stays open; frost passes them by; the drawing hides a dark tile's couplings too.
 - `crossing`: a crossing tile on 450 grids: one on each, twice on the route, never locked nor beside black ICE, and every grid can be solved; the line runs straight over it and its lanes never join; it takes no tap, hold or frost; the light runs along each lane in its turn.
 - `brittle`: brittle tiles on 450 grids: free, never an end of the route, with the same grid under them as without, and none needs more turns than it has; one sets with its last turn, and a hold frees it for an icebreaker or time; frost passes them by; the drawing turns a tile to stone only once it has landed.
+- `twocores`: 450 grids with two cores: always two, at least two rows apart, and the route splits and reaches both; one alone is not enough, whichever it is; each lights up by its own line, and the crack waits for the light at both.
 - `start` (what a seed fixes), `turning`, `card` (a cracked core), `clock`, `black`, `frost` and `hold`: one file per rule area.
 - `text`: words for every flavour line, new thing on a grid card and way to end, a tip for every game-over heading, and in How to play words for every thing it names, the price of a lock, and how icebreakers are won and how many there can be, as the rules have them.
 - `input`: which finger holds a tile, and that lifting it releases while the phone taking it away cancels (10.4).
@@ -800,7 +803,7 @@ The other line colours that were tried (Turquoise and Gold; Aurora and Sunrise) 
 - **If an icon cannot be downloaded,** its button shows only the theme's name. The author: "we can show the old colored buttons or simple labels"; the build took the labels, as the strips would need their colours back in all ten themes.
 
 ## 12. The campaign and the new rules (in discussion)
-**Status: the approach was agreed with the author on 2026-12-31. The always-on rules are built (12.4, 12.6), and the first special rules, Foundry's linked tiles (12.10), Neon city's one-way tiles (12.11), Black glass's dark tiles (12.12), Network's crossing tiles (12.13) and Biomech's brittle tiles (12.14); the rules of Synapse and Coolant are decided (12.9) but not built, and the other three and the campaign still need their Q&A.** The numbers are ideas in [`IDEAS.md`](IDEAS.md). "Board" is the author's word for a theme ([`GLOSSARY.md`](GLOSSARY.md)); the sections above still say theme.
+**Status: the approach was agreed with the author on 2026-12-31. The always-on rules are built (12.4, 12.6), and the first special rules, Foundry's linked tiles (12.10), Neon city's one-way tiles (12.11), Black glass's dark tiles (12.12), Network's crossing tiles (12.13), Biomech's brittle tiles (12.14) and Synapse's two cores (12.15); Coolant's rule is decided (12.9) but not built, and the other three and the campaign still need their Q&A.** The numbers are ideas in [`IDEAS.md`](IDEAS.md). "Board" is the author's word for a theme ([`GLOSSARY.md`](GLOSSARY.md)); the sections above still say theme.
 
 **Agreed:** a small set of rules that always holds, and one special rule for each board. "It's an interesting approach. I like it." The reason: many ideas in groups A to E overlap, and all of them together "will make the game too complex". The author also wants a story for a campaign that links all ten boards.
 
@@ -1042,3 +1045,15 @@ The author asked for "some sound change or addition to reflect the new additions
 - **A tap on a set tile** sounds the refusal, as on a lock.
 - **Its sounds:** turning to stone sounds like frost that locks a tile, as the stone starts to grow, and coming free like a lock that breaks.
 - **A turn too many costs:** tiles only turn clockwise, so once the right way is passed it takes three more turns to come back. Then the tile has to be freed, or gone round.
+
+### 12.15 Two cores as built (2027-01-02)
+- **In the rules:** a grid's `r2` is the row of its second core, or null. The way to it branches off the route by the shortest way through the tiles beside it, and the tile where it leaves is a T. Checked on 1,500 grids of each size: a second core always fits. The grid cracks when the tiles beside both cores are on the live line and open to them.
+- **On the screen:** two brains in the right side of the case. Each lights up as soon as the line reaches it and goes dark when it is cut off. Both burst as the grid cracks.
+- **The first time:** as with the other rules, the grid card before the first ones names them (on Hard there is none), and How to play has a row for them while Synapse is the board.
+
+**The build's own choices, for the author to confirm on the phone**
+- **Two cores count as one** in the score, and win the time of one grid, as decided in 12.9.
+- **One grid in four needs no extra tile:** the route already runs past the second core, and a T there reaches it. On the others the branch is one to five tiles long. Both ways together cover no more of the grid than one route does on the other boards.
+- **A lock can stand in the way of either core,** no more of them than on the other boards, and black ICE never does.
+- **Lighting the first brain has no sound of its own,** only the line's.
+- **The line never has to split twice at one tile:** a shard's branch leaves the route somewhere else.

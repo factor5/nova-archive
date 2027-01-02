@@ -45,6 +45,8 @@ const STATES = {
   brittle: {grid: 7, rule: 'brittle', run() { adv(2); use(1, 1); use(2, 2); adv(1.5, false); }},
   set: {grid: 7, rule: 'brittle', run() { adv(2); use(1, 3); use(2, 2); adv(1.5, false); }},
   free: {grid: 7, rule: 'brittle', run() { adv(2); const cell = use(1, 3); adv(1.5, false); act({type: 'press', cell}); adv(.35); }},
+  oneAwake: {grid: 3, rule: 'twoCores', run() { adv(2); for (let k = 1; motion.cores.every(c => c.lit < 1); k++) { solve(k); adv(1.5, false); } }},
+  twoCores: {grid: 5, rule: 'twoCores', run() { solve(); adv(3, false); }},
   shard: {grid: 5, run() { adv(2); branch(); solve(); const cell = cellWith(c => c.shard); until(() => motion.tiles[cell].lit > .95); }},
   won: {grid: 5, run() { adv(1); branch(); solve(); until(() => motion.sinceCrack < 1); adv(.2); }},
   broke: {grid: 13, run() { adv(2); const cell = cellWith(c => c.lock); act({type: 'press', cell}); until(() => !s.grid.cells[cell].lock); adv(.15); }},

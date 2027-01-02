@@ -73,7 +73,7 @@ test('the core waits until the light has run the whole line', () => {
   assert.ok(!t.m.arrived);
   for (let i = 0; !t.m.arrived; i++) {
     assert.ok(i < 1e4, 'the light never arrives');
-    if (t.m.light.get(last).p < 1) assert.equal(t.m.core, 0);
+    if (t.m.light.get(last).p < 1) assert.equal(t.m.cores[0].lit, 0);
     t.frames(1);
   }
 });

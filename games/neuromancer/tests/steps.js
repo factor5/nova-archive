@@ -361,6 +361,18 @@ Given(/^that tile can be turned again and one icebreaker is spent$/, async ({ en
   expect((await state(env)).grid.cells[env.i].m).toBe(rot1(m));
 });
 
+/** Two cores, Synapse's special rule (README 12.15): the route's tiles come in order, so its first part ends at the first core. */
+Given(/^my line reaches only the first of two cores$/, async ({ env }) => {
+  const s = await state(env), { cells, path, n, r1, r2 } = s.grid, first = r1 * n + n - 1;
+  expect(r2, 'a second core on this grid').not.toBeNull();
+  for (const i of path.slice(0, path.indexOf(first) + 1)) await tap(env, s, i, tapsTo(cells[i]));
+  expect((await state(env)).live, 'the line at the first core').toContain(first);
+});
+Given(/^the grid is not cracked$/, async ({ env }) => {
+  const s = await state(env);
+  expect([s.mode, s.cores, s.grid.number]).toEqual(['play', s.grid.number - 1, s.grid.number]);
+});
+
 /** Best scores, one for each board (README 12.9); Network's has the plain name it had before the boards had their own. */
 Given(/^my best score in Icebreaker on Network is (\d+)$/, async ({ env }, n) => {
   await env.page.evaluate(n => localStorage.setItem('nova-games-best', JSON.stringify({ 'neuromancer#2': n })), Number(n));

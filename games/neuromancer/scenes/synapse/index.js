@@ -131,7 +131,7 @@ function scene(brush) {
       const heat = v.tiles.map((t, i) => t.kind && !t.busy ? Math.max(t.lit * dying, waveOf(i, v)) : 0), settle = v.tiles.map((t, i) => settleOf(t, i, v));
       for (const l of [flowing, lit, ice]) l.begin();
       v.tiles.forEach((t, i) => { if (settle[i] > .01) nerve(flowing, t, v.X(i), v.Y(i), v.cs, 1 + .07 * settle[i]); });
-      turning(v); fires(v, heat, settle, dying, surge); impulses(v, dying); eye(v, dt, dying); brain(v, dying, surge); holds(v);
+      turning(v); fires(v, heat, settle, dying, surge); impulses(v, dying); eye(v, dt, dying); v.cores.forEach((core, i) => brain(core, i, v, dying, surge)); holds(v);
       deadCells(v); frozen(v);
       for (const l of [flowing, lit, ice]) l.end();
       sparks.begin(); brush.sparks.draw(sparks, dt); sparks.end();
@@ -155,14 +155,14 @@ function scene(brush) {
     },
 
     /* The moments that throw sparks and splinters, and a neuron that takes hold. */
-    moment(e, {X, Y, cs, n, x0, y0, now, tiles, light, core}) {
+    moment(e, {X, Y, cs, n, x0, y0, now, tiles, light, cores}) {
       const {spray} = brush.sparks, c = e.cell;
       const moments = {
         landed() { settled[c] = now; },
         joined() { const {a, b, x, y} = e.link; if (light.has(b) && (a < 0 || light.has(a))) spray(x0 + x * cs, y0 + y * cs, 7, {speed: 85, col: LIVE, life: .35, size: .9, fall: 0}); },
         crept() { spray(X(c), Y(c), 8, {speed: 70, col: FROST, fall: 60}); },
         broke() { spray(X(c), Y(c), 24, {speed: 190, col: FROST, life: .5}); },
-        cracked() { spray(x0 + (n + ENDS) * cs, core.y, 28, {speed: 220, col: LIVE, life: .8, fall: 0}); },
+        cracked() { for (const {y} of cores) spray(x0 + (n + ENDS) * cs, y, 28, {speed: 220, col: LIVE, life: .8, fall: 0}); },
         struck() { tiles.forEach((t, i) => { if (!t.kind) spray(X(i), Y(i), 40, {speed: 240, col: [255, 36, 40], life: .8, size: 1.3, fall: 60}); }); },
       };
       if (moments[e.type]) moments[e.type]();
@@ -181,10 +181,10 @@ function scene(brush) {
       }
     }
   }
-  /* How strongly a neuron fires by itself: when the core cracks they all do, one after another, outwards from the brain. */
-  function waveOf(i, {X, Y, cs, n, x0, core, still, sinceCrack}) {
+  /* How strongly a neuron fires by itself: when the core cracks they all do, one after another, outwards from the brains. */
+  function waveOf(i, {X, Y, cs, n, x0, cores, still, sinceCrack}) {
     if (still || sinceCrack > 1.9) return 0;
-    const far = Math.hypot(X(i) - x0 - (n + ENDS) * cs, Y(i) - core.y) / cs / (n + 1), u = (sinceCrack - far * .85) / .6;
+    const far = Math.min(...cores.map(({y}) => Math.hypot(X(i) - x0 - (n + ENDS) * cs, Y(i) - y))) / cs / (n + 1), u = (sinceCrack - far * .85) / .6;
     return u > 0 && u < 1 ? Math.sin(u ** .6 * Math.PI) : 0;
   }
   /* How much larger a neuron is for a moment as it takes hold. */
@@ -211,7 +211,7 @@ function scene(brush) {
     flowing.put(`${name}:shadow`, x + cs * .022, y + cs * .04, o); flowing.put(`${name}:${q}`, x, y, o);
   }
   /* Neurons on fire, their light on the cells, the nerves at both ends and the synapses between. */
-  function fires({tiles, links, X, Y, cs, n, x0, y0, now, still, entry, core}, heat, settle, dying, surge) {
+  function fires({tiles, links, X, Y, cs, n, x0, y0, now, still, entry, cores}, heat, settle, dying, surge) {
     const beat = still ? .5 : .5 + .5 * Math.sin(now * 5), xIn = x0 - ENDS * cs, xOut = x0 + (n + ENDS) * cs;
     tiles.forEach((t, i) => {
       const a = heat[i], q = t.rot % 4;
@@ -220,7 +220,7 @@ function scene(brush) {
       lit.put('spill:' + t.kind, X(i), Y(i), {rot: q * QUARTER, a: a * (.6 + .4 * surge), add: true});
     });
     lit.put('leadIn', xIn, entry.y); lit.put('leadInLit', xIn, entry.y, {a: dying});
-    lit.put('leadOut', xOut, core.y); lit.put('leadOutLit', xOut, core.y, {a: core.lit * dying});
+    for (const core of cores) { lit.put('leadOut', xOut, core.y); lit.put('leadOutLit', xOut, core.y, {a: core.lit * dying}); }
     tiles.forEach((t, i) => { if (heat[i] > 0) lit.put('fire:' + t.kind, X(i), Y(i), {rot: t.rot % 4 * QUARTER, a: heat[i], scale: 1 + .05 * settle[i]}); });
     for (const l of links) { const a = Math.min(l.a < 0 ? dying : heat[l.a], l.b < 0 ? dying : heat[l.b]); if (a > 0) joint(lit, l, {x0, y0, cs}, a); }
   }
@@ -257,12 +257,12 @@ function scene(brush) {
     lit.put('lid', x, y); lit.put('shut', x, y, {a: blink});
     lit.glow(x + .3 * cs, y, cs * .22, LIVE, .4 * dying); lit.glow(x, y, cs * .5, BLUE, .16 * (1 - blink));
   }
-  /* The core: a brain asleep, a thought now and then, and all of it alight when the line arrives. */
-  function brain({cs, n, x0, now, still, core, sinceCrack}, dying, surge) {
+  /* A core, number i: a brain asleep, a thought now and then, and all of it alight when the line arrives. */
+  function brain(core, i, {cs, n, x0, now, still, sinceCrack}, dying, surge) {
     const x = x0 + (n + ENDS) * cs, y = core.y, on = core.lit * dying, scale = 1 + .04 * on + (still ? 0 : .01 * Math.sin(now * 1.4) + .14 * Math.sin(clamp(sinceCrack / .5) * Math.PI));
     lit.put('brain', x, y, {scale}); lit.put('brainLit', x, y, {scale, a: on, add: true}); lit.put('thought', x, y, {scale, a: on * (still ? 1 : .88 + .12 * Math.sin(now * 9))});
     if (!still) for (let k = 0; k < 3; k++) {
-      const u = now * .45 + k / 3, a = hash(k, Math.floor(u), 61) * TAU, r = .2 * hash(k, Math.floor(u), 62) * cs;
+      const u = now * .45 + k / 3, a = hash(k + 3 * i, Math.floor(u), 61) * TAU, r = .2 * hash(k + 3 * i, Math.floor(u), 62) * cs;
       lit.glow(x + Math.cos(a) * r, y + Math.sin(a) * r, cs * .1, [130, 190, 255], .6 * (1 - on) * Math.sin(frac(u) * Math.PI) ** 4);
     }
     lit.glow(x, y, cs * .6, BLUE, .12 * (1 - on)); lit.glow(x, y, cs * (.6 + .5 * surge), LIVE, .52 * on); lit.glow(x, y, cs * .2, PALE, .3 * on + .5 * surge);

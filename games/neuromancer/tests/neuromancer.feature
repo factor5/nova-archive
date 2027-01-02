@@ -167,7 +167,7 @@ Feature: Icebreaker (Neuromancer)
   Scenario Outline: Every other theme plays through locked and black ICE to its end without errors
     Given motion is allowed
     And my Icebreaker theme is "<theme>"
-    And I am playing "Icebreaker" very fast with seed 10 from the Neuromancer book page
+    And I am playing "Icebreaker" very fast with seed 4 from the Neuromancer book page
     Then the game wears the theme "<theme>"
     When I solve grids until grid 3
     And I press and hold a locked tile
@@ -304,3 +304,16 @@ Feature: Icebreaker (Neuromancer)
     When I tap the game button "Pause"
     And I tap the game button "How to play"
     Then How to play also explains "Brittle tiles", with a picture
+
+  @GM-222
+  Scenario: In Synapse the line has to reach two cores at once, and How to play explains them
+    Given my Icebreaker theme is "synapse"
+    And I am playing "Icebreaker" very fast with seed 7 from the Neuromancer book page
+    When I solve grids until grid 2
+    And my line reaches only the first of two cores
+    Then the grid is not cracked
+    When I solve the grid
+    Then grid 3 is under way
+    When I tap the game button "Pause"
+    And I tap the game button "How to play"
+    Then How to play also explains "Two cores", with a picture
