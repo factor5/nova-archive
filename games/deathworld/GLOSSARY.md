@@ -63,6 +63,25 @@ _Avoid_: Furious (that is the planet), angry
 A great worm that digs along the **soft soil** and weakens the **gate** above it. On the map it is a mound of earth; only at the gate its head comes out.
 _Avoid_: Worm (only to describe its look), digger
 
+**Giant**:
+The oldest animal of the valley, a walking hill with a forest on its back. It comes in wave 12, nothing stops it, and it only wants to get past.
+_Avoid_: Boss, turtle, monster
+
+**Turn**:
+The moment in wave 12 when a **gate** has broken and the player can put the weapons down.
+_Avoid_: Surrender, giving up
+
+**Weapons**:
+All that the **town** uses against the animals: the tools, turrets and electric gates. Only used for the turn.
+
+**Calm wave**:
+What runs out from the **town** at the turn. Each animal that it reaches stops, is no longer angry, and leaves.
+_Avoid_: Blue wave, shock wave
+
+**Dark ending**:
+What comes when the player does not take the turn: the last people leave in the ship. It always leads back to that moment.
+_Avoid_: Game over, defeat
+
 **Hurt**, **aside**:
 After a fight the Guardian is hurt; the next Hunter then drives it aside, off the path, until the wave ends. One wave without a fight heals it.
 _Avoid_: Wounded, beaten
@@ -115,7 +134,7 @@ How far a **light** is seen, or a **siren** or the **cries** are heard.
 _Avoid_: Range, radius
 
 **Wave**:
-The creatures that come in between a preview (what is coming) and a report (what happened), in one or more **groups**. Three make a **chapter**; the fourth has two so far.
+The creatures that come in between a preview (what is coming) and a report (what happened), in one or more **groups**. Three make a **chapter**.
 _Avoid_: Level, round
 
 **Group**:
