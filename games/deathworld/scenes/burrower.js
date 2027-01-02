@@ -55,7 +55,8 @@ export function drawBurrowers(scene, world, land, name) {
         let s = shown.get(c.id);
         if (!s) shown.set(c.id, s = {trail: Array.from({length: WORM.trail + 1}, () => image('mound', WORM.mound)), head: image('worm', WORM.size), shut: image('worm-shut', WORM.size), past: []});
         const at = {x: c.was.x + (c.x - c.was.x) * between, y: c.was.y + (c.y - c.was.y) * between}, gnaws = c.state === 'gnawing', back = c.state === 'driven' || c.state === 'leaving';
-        const way = burrowers.way(c), end = way.at(-1), next = way.find(p => Math.hypot(p.x - at.x, p.y - at.y) > 3) ?? end, mood = number(MOOD[gnaws || back ? 'alarmed' : 'calm']);
+        const way = burrowers.way(c), end = way.at(-1), next = way.find(p => Math.hypot(p.x - at.x, p.y - at.y) > 3) ?? end, shows = world.anger.shows(c), mood = number(MOOD[shows]);
+        if (shows === 'angry') for (const [far, alpha] of [[22, 0.2], [16, 0.35]]) marks.fillStyle(mood, alpha).fillCircle(at.x, at.y, far + Math.sin(t * 8));   // it glows, also through the ground
         // the shaking ground: rings that run out to where herds feel it
         for (const d of [0, 0.5]) { const f = (t * 0.7 + d) % 1; marks.lineStyle(2.4 * (1 - f) + 0.5, number(C.in), 0.75 * (1 - f)).strokeCircle(at.x, at.y, 12 + (CREATURES.burrower.shakes - 12) * f); }
         if (!gnaws) for (const [w, colour, alpha] of [[3.4, 0x0c0e0a, 0.55], [1.7, mood, 0.95]]) {   // where it is going, as for every creature (creatures.js)

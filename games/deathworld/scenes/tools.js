@@ -1,8 +1,8 @@
 /* Wildward: the player's tools and the gates on the map (README section 7): the lights, the sirens, the barricade and the trap where they stand, the
-   stretches of path they reach, a ring that runs out from the siren at a blast, the turret and its shots, the electric gate, and what is left of a damaged gate. It only reads
+   stretches of path they reach, a ring that runs out from the siren at a blast, the red waves (section 33), the turret and its shots, the electric gate, and what is left of a damaged gate. It only reads
    the run (sim/run.js). */
 import {reaches} from '../sim/tools.js';
-import {C, CREATURES, TOOL} from '../tuning.js';
+import {C, CREATURES, MOOD, RED_WAVE, TOOL} from '../tuning.js';
 import {pictured, toolPicture, turretPicture} from './built.js';
 
 const TAU = Math.PI * 2;
@@ -50,6 +50,14 @@ export function drawTools(scene, run, map, land, name, showing) {
   /* What the Grazer in the trap sounds like: small rings, one after another. */
   function drawCries({x, y}) {
     for (const late of [0, 0.5]) { const f = (world.t / 1.6 + late) % 1; marks.lineStyle(2.4, number(C.sign), 0.9 * (1 - f)).strokeCircle(x, y, 18 + 26 * f); }
+  }
+
+  /* A red wave: some rings one after another, as far as it reaches. */
+  function drawRed({x, y, reach, t}) {
+    for (let i = 0; i < RED_WAVE.rings; i++) {
+      const f = (world.t - t - i * RED_WAVE.apart) / RED_WAVE.runs;
+      if (f > 0 && f < 1) shots.lineStyle(6 * (1 - f) + 1.5, number(MOOD.angry), 0.95 - f * 0.6).strokeCircle(x, y, reach * f);
+    }
   }
 
   /* It stands behind its gate, on the town's side. */
@@ -110,12 +118,13 @@ export function drawTools(scene, run, map, land, name, showing) {
         if (trap) return t.held === 'grazers' && run.phase === 'wave' && drawCries(at);
         if (lit && placing !== t.at) glow(t.kind, t.at, colour, 5, 0.4);
         if (t.kind !== 'siren') return;
-        if (t.blasts < blasts[i]) rings.push({...at, from: world.t});
+        if (t.blasts < blasts[i] && !world.feels) rings.push({...at, from: world.t});
         blasts[i] = t.blasts;
       });
       rings = run.phase === 'wave' ? rings.filter(r => world.t - r.from < 0.9) : [];
       for (const r of rings) { const f = (world.t - r.from) / 0.9; marks.lineStyle(5 * (1 - f) + 1, number(C.siren), 1 - f * 0.7).strokeCircle(r.x, r.y, CREATURES.siren.reach * f); }
       shots.clear();
+      if (run.phase === 'wave') for (const w of world.waves) drawRed(w);
       land.bringToTop(shots);
       for (const [id, gate] of Object.entries(world.gates)) { drawGun(id, gate); drawElectric(id, gate); }
       for (const [id, {strength, hit}] of Object.entries(world.gates)) if (strength < 1) {

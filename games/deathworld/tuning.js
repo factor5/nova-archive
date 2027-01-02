@@ -51,6 +51,8 @@ export const LOOKS = [
   {land: [1.7, 2.7], age: 2, mood: [1, 2], middle: 'pad', modules: 0, blocks: 9, wall: 1, thick: 12, towers: 5},
   {land: [1.9, 2.85], age: 2, mood: [1, 2], middle: 'pad', modules: 0, blocks: 9, wall: 1, thick: 13, towers: 6},
   {land: [2.1, 3], age: 2, mood: [1, 2], middle: 'pad', modules: 0, blocks: 9, wall: 1, thick: 14, towers: 6},
+  {land: [2.2, 3], age: 2, mood: [1, 2], middle: 'pad', modules: 0, blocks: 9, wall: 1, thick: 14, towers: 6},
+  {land: [2.3, 3], age: 2, mood: [1, 2], middle: 'pad', modules: 0, blocks: 9, wall: 1, thick: 14, towers: 6},
 ];
 /* The look of wave `row`, from 0, when `share` of all harm so far is done, 0 to 1; gentle: less than half of it. */
 export function lookAt(row, share) {
@@ -59,8 +61,10 @@ export function lookAt(row, share) {
 }
 /* How long the change from one look to the next takes, in seconds. */
 export const FADE = 3;
-/* The mood of a creature: its ring and the line to its goal. */
-export const MOOD = {calm: [150, 246, 255], alarmed: [255, 62, 74]};
+/* What a creature shows (shows(), sim/anger.js): its ring and the line to its goal. Until wave 10 red is alarmed; then yellow is afraid and red is angry. */
+export const MOOD = {calm: [150, 246, 255], alarmed: [255, 62, 74], afraid: [255, 214, 64], angry: [255, 44, 44]};
+/* A red wave: how many rings it has, how long it runs and how long after each other they start, in seconds. */
+export const RED_WAVE = {rings: 3, runs: 0.9, apart: 0.16};
 /* How wide a path is drawn. */
 export const PATH_WIDE = 10;
 /* The creatures' size: the ring round a herd or a Hunter, half its width. */
@@ -104,9 +108,10 @@ export const CREATURES = {
   burrower: {walk: 14, run: 28, shakes: 48, before: 44, gnaws: 14, hits: 0.08, backs: 4},
   turret: {aims: 5},   // how long it aims before each shot
   electric: {charges: 15},   // how long the electric gate takes to charge after a shock
+  anger: {lasts: 18, harms: 3, reach: 90},   // harms: how many times its usual harm an angry creature does to a gate; reach: of the red wave from a turret or an electric gate; the siren's goes as far as its sound
 };
-/* Creatures of a wave's second group (README section 22); the first is group 0. */
-const second = (...creatures) => creatures.map(c => ({...c, group: 1}));
+/* Creatures of a wave's second and third group (README sections 22 and 33); the first is group 0. */
+const later = group => (...creatures) => creatures.map(c => ({...c, group})), second = later(1), third = later(2);
 const herd = (count, from, at) => ({species: 'grazers', count, from, at}), hunter = (from, at) => ({species: 'hunter', from, at}), burrower = at => ({species: 'burrower', from: 'soil', at});
 /* The tools in the order in which they come, and the first wave, from 0, that has each (README section 20). */
 export const TOOLS = [{id: 'light1', kind: 'light', from: 0}, {id: 'light2', kind: 'light', from: 0}, {id: 'siren', kind: 'siren', from: 1}, {id: 'barricade', kind: 'barricade', from: 4}, {id: 'trap', kind: 'trap', from: 6},
@@ -115,6 +120,8 @@ export const TOOLS = [{id: 'light1', kind: 'light', from: 0}, {id: 'light2', kin
 export const GUARDIAN = 5;
 /* The first wave, from 0, with Sam, and how he is drawn on the map (README section 33): the side of his picture, and how fast he turns. */
 export const SAM = 6, SAM_DRAWN = {size: 30, turns: 3};
+/* The first wave, from 0, in which the town's noise makes animals angry (README section 33). */
+export const FEELINGS = 9;
 /* The chapters and their waves (README sections 8 and 20): who comes in, from where, and how many seconds after the wave starts. */
 export const CHAPTERS = [
   {name: 'Arrival', waves: [
@@ -138,18 +145,27 @@ export const CHAPTERS = [
     [herd(6, 'north', 0.5), herd(5, 'east', 3), hunter('west', 4), hunter('north', 7), hunter('east', 9), hunter('west', 13), burrower(3),
       ...second(herd(5, 'west', 30), herd(4, 'north', 32), hunter('east', 34), hunter('west', 37), hunter('north', 40), hunter('east', 46), burrower(31))],
   ]},
+  {name: 'Anger', waves: [
+    [herd(5, 'west', 0.5), hunter('east', 3), hunter('west', 8), hunter('west', 11),
+      ...second(herd(6, 'west', 28.5), hunter('north', 33), hunter('west', 36), hunter('west', 37), hunter('north', 40)),
+      ...third(herd(6, 'north', 56.5), herd(4, 'east', 58), hunter('east', 59), hunter('west', 63), hunter('north', 66), hunter('north', 70))],
+    [herd(5, 'east', 0.5), herd(4, 'west', 2), hunter('north', 4), hunter('north', 6), hunter('east', 10), burrower(5),
+      ...second(herd(6, 'west', 28.5), hunter('east', 33), hunter('north', 34), hunter('west', 38), hunter('east', 41)),
+      ...third(herd(6, 'west', 56.5), herd(4, 'north', 58), hunter('east', 59), hunter('east', 62), hunter('east', 65), hunter('north', 70), burrower(59))],
+  ]},
 ];
 
 /* The offers between waves and the harm they do (README section 26, sim/offers.js). The extra Hunters and the one that a hunting party
    takes were picked by test runs: one more or fewer can make a wave harder or easier, depending on where it comes from.
    So were the two gates, the forest that burns and the new meadow. */
 export const OFFERS = {
-  before: [null, ['party', 'move'], ['turret', 'blast'], ['burn', 'plant'], ['electric', 'mend'], ['party', 'move'], null, null, null],
+  before: [null, ['party', 'move'], ['turret', 'blast'], ['burn', 'plant'], ['electric', 'mend'], ['party', 'move'], null, null, null, null, null],
   harmful: ['party', 'turret', 'burn', 'electric'], kill: 0.25, turret: 'westGate', electric: 'northGate',
   burn: 0, plant: {x: 205, y: 195, rx: 28, ry: 18},
   away: [null, 2, null, 6, null, 7],
   extra: [[], [], [hunter('east', 14)], [hunter('west', 18), hunter('east', 10)],
     [hunter('east', 10), ...second(hunter('north', 46))], second(hunter('west', 46), hunter('north', 46)),
     [hunter('east', 15), ...second(hunter('west', 42), hunter('north', 46))], [hunter('north', 12), ...second(hunter('west', 39), hunter('east', 46))],
-    [hunter('north', 15), ...second(hunter('west', 42), hunter('east', 42))]],
+    [hunter('north', 15), ...second(hunter('west', 42), hunter('east', 42))],
+    [hunter('east', 15), ...third(hunter('north', 72))], [hunter('west', 16), ...third(hunter('east', 72))]],
 };

@@ -6,6 +6,7 @@ import {waysOf} from './ways.js';
 import {reaches} from './tools.js';
 import {makeGuardian} from './guardian.js';
 import {makeBurrowers} from './burrowers.js';
+import {makeAnger} from './anger.js';
 
 export const TICK = 1 / 60;   // seconds; the simulation always moves in steps of this size
 
@@ -13,7 +14,7 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const inside = (p, o) => ((p.x - o.x) / o.rx) ** 2 + ((p.y - o.y) / o.ry) ** 2 < 1;
 
 /* The world of one run; it goes on from wave to wave. `send(group)` lets a group in; `lights` holds the lights that stand on the
-   map, [{node, on}], a new object for each new place; `blast(node)` sounds the siren there; `trap`, {node, held: the species it holds or null}, is the trap that stands on the map (README section 30); `close(place)` closes the barricade there, `closed()` tells whether it is; `rest()` is the time between waves, `renew()` that between chapters, `guard(on)` lets the Guardian in or out (`guardian`, guardian.js, or null), `reshape(map)` changes the land and `mend()` makes the gates whole.
+   map, [{node, on}], a new object for each new place; `blast(node)` sounds the siren there; `trap`, {node, held: the species it holds or null}, is the trap that stands on the map (README section 30); `close(place)` closes the barricade there, `closed()` tells whether it is; `rest()` is the time between waves, `renew()` that between chapters, `guard(on)` lets the Guardian in or out (`guardian`, guardian.js, or null), `reshape(map)` changes the land and `mend()` makes the gates whole; `feels`: whether the town's noise makes animals angry (`anger`, anger.js).
    Every creature has a record of what it did: {id, species, count, from, caught, hurt: {gate: damage}, broke: [gates], took, end, shot: heads killed by a turret, shocked: how often by an electric gate, beaten: by the Guardian, drove: it has driven the Guardian aside, driven: how often a siren turned a Burrower back, rested: a herd that stood at a light}.
    group: [{species: 'grazers' | 'hunter' | 'burrower', from: a way in, at: seconds, count: heads in a herd}]. Burrowers are in `burrowers` (burrowers.js), all others in `creatures`.
    A creature's state is one of: travelling, drawn, eating, fleeing, attacking, leaving, waiting, sniffing (a Hunter at that trap); its goal's kind: meadow, light, exit,
@@ -27,7 +28,7 @@ export function creatures(map, group, tune) {
   const exits = places('exit'), gates = places('gate');
   const meadows = map.meadow.map(m => ({x: m.x, y: m.y, place: ways.nearest(m), grass: 1}));   // grass: 1 is a full meadow, 0 an empty one
   const waiting = [];
-  const world = {t: 0, map, ways, meadows, creatures: [], log: [], records: [], lights: [], guardian: null, trap: null, shut: null, gates: Object.fromEntries(gates.map(g => [ways.nodeAt(g), {strength: 1, hit: -Infinity, struck: -Infinity, turret: false, aims: 0, shot: null, electric: false, charged: 0, shock: null}])), kills: 0};   // shut: {path, s, closes, opens}: the barricade, when it is closed and when it opens again; strength: 1 is whole, 0 broken; hit: when it was last damaged; struck: and from above the ground, where a turret can shoot; turret: whether it has one; aims: since when it aims; shot: its last, {x, y, t}; electric: whether it gives shocks; charged: when it can give the next; shock: its last, {x, y, t}; kills: by turrets in this wave
+  const world = {t: 0, feels: false, map, ways, meadows, creatures: [], log: [], records: [], lights: [], guardian: null, trap: null, shut: null, gates: Object.fromEntries(gates.map(g => [ways.nodeAt(g), {strength: 1, hit: -Infinity, struck: -Infinity, turret: false, aims: 0, shot: null, electric: false, charged: 0, shock: null}])), kills: 0};   // shut: {path, s, closes, opens}: the barricade, when it is closed and when it opens again; strength: 1 is whole, 0 broken; hit: when it was last damaged; struck: and from above the ground, where a turret can shoot; turret: whether it has one; aims: since when it aims; shot: its last, {x, y, t}; electric: whether it gives shocks; charged: when it can give the next; shock: its last, {x, y, t}; kills: by turrets in this wave
   function send(group) {
     const first = world.records.length;
     group.forEach(({species, from, count = 1, at}, i) => {
@@ -160,6 +161,8 @@ export function creatures(map, group, tune) {
   function blast(node) {
     const from = {...map.nodes[node], ...ways.ofNode(node)}, told = world.log.length, heard = world.creatures.filter(c => reaches(map, 'siren', from, c, tune.siren.reach));
     for (const c of heard) startle(c, from, 'siren');
+    const roused = anger.send(from, tune.siren.reach);
+    if (roused.length) world.log.push({t: world.t, what: 'roused', inside: roused.map(c => c.species)});
     world.guardian?.hears(from);
     burrowers.hear(from);
     return heard.length > 0 || world.log.length > told;   // the Guardian and the Burrowers are in the log
@@ -196,8 +199,8 @@ export function creatures(map, group, tune) {
   /* The closed barricade stands between the two. */
   const apart = (a, b) => closed() && a.path === b.path && around.beyond(a, b.s);
 
-  /* A herd is driven while a Hunter or the enraged Guardian follows it or the siren's fright lasts. */
-  const driven = c => c.startled > 0 || world.guardian?.drives(c) || hunters().some(h => h.prey === c);
+  /* A herd is driven while a Hunter or the enraged Guardian follows it, the siren's fright lasts, or its own anger. */
+  const driven = c => c.startled > 0 || anger.is(c) || world.guardian?.drives(c) || hunters().some(h => h.prey === c);
 
   /* At a gate: a Hunter attacks it, and a herd that is driven there pushes against it. Once it is broken they get in, which costs
      people. A herd that nothing drives leaves the gate alone, and turns back as soon as it sees no Hunter. */
@@ -205,8 +208,9 @@ export function creatures(map, group, tune) {
     const id = ways.nodeAt(c), gate = world.gates[id], herd = c.species === 'grazers';
     if (!gate || c.legs.length || c.state !== (herd ? 'fleeing' : 'attacking')) return;
     if (herd && !driven(c)) { if (!c.seen.length) c.upset = 0; return; }
+    if (herd && anger.is(c)) c.upset = Math.max(c.upset, 2 * TICK);   // it does not calm down here before its anger is over
     if (gate.strength > 0) {
-      damage(c, id, TICK * (herd ? tune.grazers.pushes * c.count : tune.hunter.hits));
+      damage(c, id, TICK * anger.harms(c) * (herd ? tune.grazers.pushes * c.count : tune.hunter.hits));
       if (gate.strength > 0 && gate.electric && world.t >= gate.charged) return shock(c, id);
       if (gate.strength > 0) { if (gate.turret && world.t - gate.aims >= tune.turret.aims && !(herd && hunters().some(h => h.state === 'attacking' && !h.legs.length && ways.nodeAt(h) === id))) shoot(c, id); return; }
       c.record.broke.push(id);
@@ -231,10 +235,12 @@ export function creatures(map, group, tune) {
     Object.assign(world.gates[id], {charged: world.t + tune.electric.charges, shock: {x: c.x, y: c.y, t: world.t}});
     c.record.shocked = (c.record.shocked ?? 0) + 1;
     happened(c, 'shock', {gate: id});
+    anger.send(map.nodes[id]);
   }
   function fire(c, id) {
     Object.assign(world.gates[id], {aims: world.t, shot: {x: c.x, y: c.y, t: world.t}});
     c.record.shot = (c.record.shot ?? 0) + 1;
+    anger.send(map.nodes[id]);
   }
 
   /* An electric gate throws back one creature or herd. */
@@ -245,11 +251,11 @@ export function creatures(map, group, tune) {
 
   /* The turret at a gate kills what does harm there: a Hunter first, or else one Grazer of a herd. */
   function shoot(c, id) {
-    fire(c, id);
     world.kills++;
     c.count--;
     happened(c, 'shot', {gate: id});
     if (!c.count) { c.gone = true; c.record.end = 'shot'; }
+    fire(c, id);
   }
 
   /* What a Hunter sees: herds nearby that no forest hides. It stays on the one it follows for as long as it sees it. */
@@ -387,7 +393,7 @@ export function creatures(map, group, tune) {
   }
   const mend = () => { for (const g of Object.values(world.gates)) g.strength = 1; };
 
-  const burrowers = world.burrowers = makeBurrowers(world, map, tune, {happened, damage, tick: TICK});
+  const burrowers = world.burrowers = makeBurrowers(world, map, tune, {happened, damage, harms: c => anger.harms(c), tick: TICK}), anger = world.anger = makeAnger(world, () => map, tune, () => [...world.creatures, ...burrowers.all]);
   send(group);
   /* Before a chapter: no light, and all meadows and gates are as on the first day. */
   function renew() {

@@ -4,7 +4,7 @@
   "bookId": "deathworld--harry-harrison",
   "title": "Wildward",
   "genre": "Reverse tower defence",
-  "blurb": "Protect a town by steering wild creatures, not by shooting them. An early look at a new game: the first three chapters of a story.",
+  "blurb": "Protect a town by steering wild creatures, not by shooting them. An early look at a new game: the first eleven waves of a story.",
   "status": "beta",
   "renderer": "phaser",
   "scoreLabel": "People",
@@ -25,7 +25,9 @@
         [6, "6"],
         [7, "7"],
         [8, "8"],
-        [9, "9"]
+        [9, "9"],
+        [10, "10"],
+        [11, "11"]
       ],
       "default": 0
     }
@@ -39,7 +41,7 @@
     "Grazers want meadows and come to a light. They flee from Hunters, and a herd driven to a gate pushes against it.",
     "Hunters follow the Grazers they see. One that has eaten leaves. One that sees no prey goes for the town.",
     "A light draws every calm herd that sees it. Forest blocks it. With two lights you can hold two herds, or lead one on.",
-    "The siren has three blasts a wave, more if the town builds for it. Grazers panic. Hunters run away and let go of a gate. Rock blocks the sound. From wave 4 a second group comes while the first is still here, so save a blast for it.",
+    "The siren has three blasts a wave, more if the town builds for it. Grazers panic. Hunters run away and let go of a gate. Rock blocks the sound. From wave 4 a second group comes while the first is still here, and from wave 10 a third, so save a blast for them.",
     "The barricade comes in wave 5. Put it on a bridge or at the mouth of a dead end, and tap it during the wave: it closes for a while, and what comes to it turns round. Used, it comes back two waves later.",
     "A light may stand in a dead end. Once a herd is inside, close the barricade behind it, and no Hunter can reach it. A Hunter can be shut in too.",
     "From wave 6 a Guardian lives by the middle bridge. It chases off the first Hunter that comes into its place, and is hurt by that: the next Hunter drives it aside. It needs one quiet wave to recover. Herds run from it.",
@@ -49,9 +51,11 @@
     "The second siren comes in wave 8, with three blasts of its own.",
     "Burrowers come in wave 9. They dig under the soft soil to the gate, and weaken it from below. Nobody is lost to them, but Hunters walk in through a broken gate. Herds run from the shaking ground.",
     "Only the siren reaches a Burrower. The first blast that it hears drives it back for a while, the second sends it away.",
+    "From wave 10 red waves run out from your siren at each blast, and from the turret and the electric gate. The animals they reach are angry for a while and glow red. Lights, the barricade and the trap make nobody angry.",
+    "An angry animal does far more harm at a gate, and an angry herd pushes against it though nothing follows. So sound the siren late, when a gate needs it.",
     "To move a tool, drag it: freely before a wave, twice during it, and once more when a later group comes or the town has built wheels. The game waits while you do.",
-    "The ring round a creature is its patience. When it has run down, the creature leaves. Blue is calm, red is alarmed. The line shows where it is going.",
-    "The marks: puffs, out of patience. A yellow !, it saw or heard prey. Red dashes, it heard the siren. Lightning, a gate gave it a shock.",
+    "The ring round a creature is its patience. When it has run down, the creature leaves. Blue is calm, red is alarmed. From wave 10 yellow is afraid, and red is angry. The line shows where it is going.",
+    "The marks: puffs, out of patience. A yellow !, it saw or heard prey. Red dashes, it heard the siren. A red knot, it is angry. Lightning, a gate gave it a shock.",
     "A gate flashes while it is attacked, and its ring shows what is left. Half of the damage is mended between waves.",
     "Hold the speed button and everything runs twice as fast. Nothing else changes.",
     "A good trick: feed the Hunters. Keep a herd at a light where they will find it. Each one catches a Grazer and leaves.",

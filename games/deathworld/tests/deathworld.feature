@@ -4,7 +4,7 @@ Feature: Wildward (Deathworld)
   So that I can try to protect a town by steering wild creatures instead of shooting them
 
   The game is built in steps (games/deathworld/README.md sections 10 and 20); so far two lights, from the second wave a siren, from the fifth a
-  barricade, from the seventh a trap and from the eighth a second siren steer Grazers and Hunters through three chapters of three waves, from the sixth a Guardian lives on the map, and in the ninth two Burrowers dig under it. From the seventh wave Sam watches and says what the animals felt. The rules of the map, the creatures, the tools and the waves are tested in Node (tests/sim/); these
+  barricade, from the seventh a trap and from the eighth a second siren steer Grazers and Hunters through the first eleven waves of a story, from the sixth a Guardian lives on the map, and in the ninth two Burrowers dig under it. From the seventh wave Sam watches and says what the animals felt, and from the tenth red waves from the town's own tools make animals angry. The rules of the map, the creatures, the tools and the waves are tested in Node (tests/sim/); these
   scenarios check that they reach the screen and that taps reach them.
 
   Background:
@@ -509,3 +509,14 @@ Feature: Wildward (Deathworld)
     And I tap the game button "Done"
     And I tap the game button "Restart"
     Then the diary's page "Day 92" is open with Sam's picture, and Sam is in the town
+
+  @GM-217 @mobile
+  Scenario: The siren sends out a red wave that makes the herd angry, and the key tells fear from anger
+    Given I am playing a "Wildward" wave of a herd, with red waves
+    Then the key shows "Calm, Afraid, Angry" of the moods
+    When I place "Siren" on the junction "a"
+    And I tap "Start wave 1" under the map
+    And I sound the siren when the herd is on the map
+    Then the herd is angry, after one red wave
+    And the line under the map says "The red wave made a herd angry."
+    And the herd calms down again

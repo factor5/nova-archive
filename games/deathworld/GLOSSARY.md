@@ -68,8 +68,16 @@ After a fight the Guardian is hurt; the next Hunter then drives it aside, off th
 _Avoid_: Wounded, beaten
 
 **Mood**:
-How upset a creature is: calm or alarmed, and for the Guardian also **enraged**.
-_Avoid_: Anger, state
+How upset a creature is: calm or alarmed, and for the Guardian also **enraged**. From wave 10 the map shows alarm as fear, and **anger** apart from it.
+_Avoid_: State
+
+**Red wave**:
+What runs out from a **siren** at each blast, and from a turret and an electric gate when they fire, from wave 10 on. It makes the creatures that it reaches **angry**.
+_Avoid_: Shock wave, sound
+
+**Angry**:
+A creature that a **red wave** has reached, for a while: it does more harm at a **gate**. Not the same as alarmed, which is fear, nor **enraged**, which is only the Guardian.
+_Avoid_: Furious, mad
 
 **Mood of the planet**:
 How the frame's plant and animal look: peaceful, wary or furious. It follows the waves and the **harm**, not any one creature.
