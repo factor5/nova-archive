@@ -352,10 +352,10 @@ Given(/^the top bar shows the best score (\d+)$/, async ({ env }, n) => { await 
 Given(/^the game over screen says "([^"]+)" for the best score$/, async ({ env }, words) => { await expect(env.page.locator('#gPanel .gbest')).toHaveText(words); });
 Given(/^the game panel shows "([^"]+)"$/, async ({ env }, words) => { await expect(env.page.locator('#bookBest')).toHaveText(words); });
 
-/** How to play's list of what is what (README 12.7). */
-const explained = async (page, special = 0) => {
+/** How to play's list of what is what (README 12.7): a row for each thing, and one for the special rule of the board (every board the scenarios use here has one). */
+const explained = async page => {
   const rows = page.locator('.gpanel .ibh'), { THINGS } = await import('../whatiswhat.js');
-  await expect(rows).toHaveCount(THINGS.length + special);
+  await expect(rows).toHaveCount(THINGS.length + 1);
   for (const row of await rows.all()) { await expect(row.locator('b')).toHaveText(/\w/); await expect(row.locator('p')).toHaveText(/\w/); }
   return rows;
 };
@@ -364,7 +364,7 @@ Given(/^each thing in How to play has its name and a picture of the "(\w+)" boar
   for (const row of await rows.all()) await expect(row.locator('.ibh-pic')).toHaveCSS('background-image', new RegExp(`/help/${theme}\\.webp`));
 });
 Given(/^How to play also explains "([^"]+)", with a picture$/, async ({ env }, name) => {
-  const row = (await explained(env.page, 1)).filter({ has: env.page.locator('b', { hasText: name }) });
+  const row = (await explained(env.page)).filter({ has: env.page.locator('b', { hasText: name }) });
   await expect(row.locator('.ibh-pic')).toHaveCSS('background-image', /\.webp/);
 });
 Given(/^the pictures for How to play cannot be downloaded$/, async ({ env }) => {
