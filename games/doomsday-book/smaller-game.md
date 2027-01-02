@@ -26,17 +26,24 @@ One habit gets most of the way. Examine and burying never helped in the ways tri
 | Q6 | **An afraid home flees the next evening**, so there is one day to win it back. |
 | Q7 | **The start varies:** some homes trusting, some wary, different in every run: "i dont want to always start from one and a same state". |
 | Q8 | **Trust falls when a known sick person is left untreated that day**, and no longer when someone dies. |
+| Q9 | **Quarantine costs trust only for a home with no known sick.** A home with a sick person the historian knows about accepts it. |
+| Q10 | **A small set of hand-made maps**, for example four, with the families placed in different homes each run. |
+| Q12 | **A face shows what its home remembers:** one of three expressions (warm, doubtful, frightened) and one line about what the historian did. |
+| Q13 | **Three new faces:** Maud (East Row, a widow bringing up the children with her brother), Simon (West Row, a young carpenter and new father), Alys (Brook End, the midwife). Any name used in the novel is changed. |
+| Q14 | **When a face dies, another adult of the home speaks for it**, with the same trust and memory; if only children are left, the eldest. |
 
 What stays: hours, walking, medicine, the plague's course, and four actions: Tend, Move to the Sick-house, Quarantine, Bury.
 
 ## 3. What the simulation showed (200 to 300 villages each)
 Robots show whether choices are balanced, never whether the game is fun; that is for the author's playtests.
 
+**How far to trust these numbers:** each robot follows one hand-written habit, about a dozen in all, and the averages are compared over the same villages. Gaps under about half a villager are close to chance and mean "about equal". No robot searches for the best possible play, so a clever plan nobody wrote down can still be missed.
+
 - **Hiding works only with a mixed start** (Q7). Visiting "?" homes after treating patients raised the living from 12.9 to 17.0; visiting all of them first dropped it to 12.4. When every home starts trusting, visiting gained nothing.
 - **Free quarantine breaks the game:** locking up everyone on day 1 was then the best plan in 92% of villages.
 - **Q8 creates the choice between the sickest patient and the family about to leave.** When a death lowered trust, both ways of playing saved 17.0. With Q8 they save 15.5 and 15.7, and family first is better in 30% of villages and worse in 22%.
 
-### Quarantine (Q9, open)
+### Quarantine (Q9)
 All with Q7 and Q8. "With quarantine" treats the sickest, then quarantines homes with sick people, then moves patients and visits.
 
 | Price in trust | With quarantine | Without | Lock up everyone |
@@ -45,7 +52,7 @@ All with Q7 and Q8. "With quarantine" treats the sickest, then quarantines homes
 | Only for a wary or afraid home | 14.6 | 15.5 | 13.3 |
 | **Only for a home with no known sick** | **15.8** | 15.5 | 12.4 |
 
-### Maps (Q10, open)
+### Maps (Q10)
 The author's wish: "a dynamic village map. This could bring more options. A dynamic or predefined set with maps." With the last quarantine price above, sickest first, then family first:
 
 | Map | Sickest first | Family first |
@@ -73,9 +80,13 @@ Three tempers were tried: **forgiving** (lets the first neglect pass), **grudgin
 Family first does about as well as reading the faces in most of these, so tempers add rules to learn and little to decide.
 
 ## 4. Still to discuss
-- Q9, Q10 and Q11 above (Q9 and Q10 were put to the author on 2027-01-02 and not answered in words; later tests assume the recommended answers).
-- The eight faces: who the three new ones are, how a face shows what its home remembers, and what happens when the face dies.
+- Q11: whether the faces have different tempers (the author on 2027-01-02: "not sure").
 - What Osric, Joan and Walter mean to the village without their jobs.
 - The steward's chest under the new trust rule.
 - Balance: numbers of doses, hours and starting cases, and whether the game is now too hard.
 - Which of the open ideas in [`improvement-ideas.md`](improvement-ideas.md) and [`POSTPONED.md`](POSTPONED.md) no longer apply.
+
+## 5. Plan so far
+1. Settle what is left in section 4.
+2. Check the three new names against the novel, then sketch the eight faces with their three expressions, in two or three styles side by side, for the author to choose.
+3. Write the build plan for the author's approval. No code before that.
