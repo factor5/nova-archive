@@ -37,11 +37,7 @@ What stays: hours, walking, medicine, the plague's course, and four actions: Ten
 ## 3. What the simulation showed (200 to 300 villages each)
 Robots show whether choices are balanced, never whether the game is fun; that is for the author's playtests.
 
-**How far to trust these numbers:** each robot follows one hand-written habit, about a dozen in all, and the averages are compared over the same villages. Gaps under about half a villager are close to chance and mean "about equal". No robot searches for the best possible play, so a clever plan nobody wrote down can still be missed.
-
-- **Hiding works only with a mixed start** (Q7). Visiting "?" homes after treating patients raised the living from 12.9 to 17.0; visiting all of them first dropped it to 12.4. When every home starts trusting, visiting gained nothing.
-- **Free quarantine breaks the game:** locking up everyone on day 1 was then the best plan in 92% of villages.
-- **Q8 creates the choice between the sickest patient and the family about to leave.** When a death lowered trust, both ways of playing saved 17.0. With Q8 they save 15.5 and 15.7, and family first is better in 30% of villages and worse in 22%.
+**How far to trust these numbers:** the tables in this section come from about a dozen hand-written habits. Gaps under about half a villager are close to chance and mean "about equal". Stronger robots (section 4) later overturned two of the conclusions here: quarantine with the Q9 price, and tempers. The method for all games is in [`../evaluating-a-game.md`](../evaluating-a-game.md).
 
 ### Quarantine (Q9)
 All with Q7 and Q8. "With quarantine" treats the sickest, then quarantines homes with sick people, then moves patients and visits.
@@ -77,16 +73,46 @@ Three tempers were tried: **forgiving** (lets the first neglect pass), **grudgin
 | Half followers | 14.9 | 15.4 |
 | Half forgiving | 16.8 | 17.1 |
 
-Family first does about as well as reading the faces in most of these, so tempers add rules to learn and little to decide.
+Among these simple habits tempers decide little. A robot that looks ahead gets more out of them (section 4).
 
-## 4. Still to discuss
-- Q11: whether the faces have different tempers (the author on 2027-01-02: "not sure").
+## 4. What the stronger robots found (2027-01-02)
+One robot **learns** its own habit over thousands of villages, and one **looks ahead**, guessing what it can't see. Averages of 1,500 new villages for habits, 200 for looking ahead.
+
+**A trick under Q9.** The learning robot saved 21.9 of 24, against 19.1 for the best hand-written habit. It locks up 6 of the 8 homes early, half of them healthy and mostly trusting ones, then visits them every day. A trusting home only turns wary, and a locked home costs nothing after that. The look-ahead robot saved 23.0 and everybody in 65% of villages. Rules tried against it, each learned again:
+
+| Quarantine rule | Learned habit |
+|---|---|
+| Q9 as decided: any home, and a home with no known sick loses trust | 21.9 |
+| At most two homes at a time | 21.0 |
+| A locked healthy home loses trust every evening | 19.0 (never uses quarantine) |
+| **Only a home with a known sick person can be quarantined** | **19.5** (locks 4.7 homes, no trick found) |
+| No quarantine at all | 19.1 |
+
+**With "only a home with a known sick person":**
+- Visiting is the most valuable action: never visiting drops the learned habit from 19.5 to 13.6. Never quarantining costs 1.4, and never using the Sick-house 0.8.
+- Looking ahead saves 21.2, which is 1.4 (margin 0.3) more than the learned habit on the same villages, so thinking pays.
+- **Burying was never worth its hours** for any strong robot.
+- **Too easy:** the look-ahead robot saves everybody in 33% of villages. With one more hidden sick person at the start, the learned habit saves 17.6, and everybody in only 1%; "sickest first" saves 15.3, and quarantine and the Sick-house each become worth more than a villager.
+- **Trust is still light:** the learned habit loses almost nothing (0.2) if it ignores trust when choosing whom to treat. Hiding carries the trust rule; the fear of a family leaving does little.
+
+**Tempers matter to a strong player.** The look-ahead robot that knows the tempers, against the same robot believing everyone is alike:
+
+| Village | Knows | Doesn't | Difference |
+|---|---|---|---|
+| Two forgiving, two grudging, two followers, two plain | 20.3 | 19.6 | 0.7 (margin 0.4) |
+| Half grudging | 20.4 | 19.3 | 1.2 (margin 0.4) |
+
+## 5. Still to discuss
+- Quarantine again: only for a home with a known sick person? It would replace Q9.
+- One more hidden sick person at the start?
+- Whether Bury stays an action or Edwin's work alone.
+- Q11: whether the faces have different tempers (the author on 2027-01-02: "not sure"). Perhaps grudging alone, the one that matters most.
 - What Osric, Joan and Walter mean to the village without their jobs.
 - The steward's chest under the new trust rule.
 - Balance: numbers of doses, hours and starting cases, and whether the game is now too hard.
 - Which of the open ideas in [`improvement-ideas.md`](improvement-ideas.md) and [`POSTPONED.md`](POSTPONED.md) no longer apply.
 
-## 5. Plan so far
-1. Settle what is left in section 4.
+## 6. Plan so far
+1. Settle what is left in section 5.
 2. Check the three new names against the novel, then sketch the eight faces with their three expressions, in two or three styles side by side, for the author to choose.
 3. Write the build plan for the author's approval. No code before that.

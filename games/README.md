@@ -253,6 +253,8 @@ Each game is a folder `games/<slug>/`:
 - Decided 2026-12-13: games stop sharing test state. Built: each game's own project and steps, CI per game, and the shell scenarios on test-only games (`tests/README.md`, "Separation between games").
 
 ### 9.2 Manual playtest (author, on the phone)
+
+Before a playtest, robot players can show whether a game's choices are real: the method for all games is in [`evaluating-a-game.md`](evaluating-a-game.md).
 Checklist for each playtest build:
 - Starts quickly and plays smoothly.
 - Controls feel right.
