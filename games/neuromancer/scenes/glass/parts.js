@@ -7,6 +7,7 @@ import {brushPictures} from '../brush.js';
 import {frostPictures} from '../frost.js';
 import {shardPictures} from '../shard.js';
 import {shard} from './shard.js';
+import {shutters} from './iris.js';
 
 export const RES = 200;      // points a cell the parts are made at
 export const RIM = .432;     // a rotor's radius
@@ -302,5 +303,6 @@ export const PARTS = [
     pics.pick = yield* paint(RES, .5, .5, pick);
     pics.fuse = yield* paint(64, 4, 1, (x, y) => [255, 255, 255, (.13 + .87 * (x / 4 + .5)) * clamp(.95 * soft(y, .16) + .5 * sstep(1, 0, Math.abs(y) * 2))]);   // the clock's light, brightest at its end
   },
+  ...shutters(RES, env),
   frostPictures(RES, [{name: 'cage'}]),
 ];

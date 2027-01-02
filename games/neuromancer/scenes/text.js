@@ -31,6 +31,11 @@ export const SPECIAL = {
     name: 'One-way tiles',
     help: 'Your line passes only the way the arrows point. If it comes from the other side, it stops there and the arrows turn orange. You lose nothing: turn the tile.',
   },
+  dark: {
+    news: 'New: dark tiles. Each opens when your line comes beside it, or when you turn it.',
+    name: 'Dark tiles',
+    help: 'A dark tile hides which way its line goes. It opens when your line comes beside it, or when you turn it once, and then it stays open. Black ICE, locks and shards are never hidden.',
+  },
 };
 
 export const CARD = {

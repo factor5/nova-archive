@@ -324,6 +324,19 @@ Given(/^this grid has one-way tiles$/, async ({ env }) => {
   expect((await state(env)).grid.cells.some(c => c.out && c.path), 'a one-way tile on the route').toBe(true);
 });
 
+/** Dark tiles, Black glass's special rule (README 12.12). */
+Given(/^I tap a dark tile$/, async ({ env }) => {
+  const s = await state(env);
+  env.i = s.grid.cells.findIndex(c => c.dark);
+  expect(env.i, 'a dark tile on this grid').toBeGreaterThanOrEqual(0);
+  env.before = s.grid.cells[env.i].m;
+  await tap(env, s, env.i);
+});
+Given(/^that tile has turned and is open$/, async ({ env }) => {
+  const { m, dark } = (await state(env)).grid.cells[env.i];
+  expect([m, dark]).toEqual([rot1(env.before), false]);
+});
+
 /** Best scores, one for each board (README 12.9); Network's has the plain name it had before the boards had their own. */
 Given(/^my best score in Icebreaker on Network is (\d+)$/, async ({ env }, n) => {
   await env.page.evaluate(n => localStorage.setItem('nova-games-best', JSON.stringify({ 'neuromancer#2': n })), Number(n));
