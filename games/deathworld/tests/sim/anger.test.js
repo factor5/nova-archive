@@ -70,13 +70,13 @@ test('an angry herd pushes against the gate though nothing follows it, and leave
 test('a turret and an electric gate send red waves too; a light, the barricade and the trap send none', () => {
   for (const gates of [{turret: true}, {electric: true}]) {
     const r = begin([hunter('north'), hunter('north', 1)], {gates});
-    assert.ok(until(r, () => r.world.waves.length));
+    assert.ok(until(r, () => r.world.redWaves.length));
     assert.ok(r.world.creatures.some(c => r.world.anger.shows(c) === 'angry'), JSON.stringify(gates));
   }
   const r = begin([herd('north'), hunter('north', 20)], {place: {light1: 'a', trap: 'b', barricade: 'bridge1'}});
   until(r, () => { if (r.world.t > 10) r.close(); return false; });
   assert.ok(r.world.log.some(l => l.what === 'closed') && r.world.log.some(l => l.what === 'trapped'));
-  assert.equal(r.world.waves.length, 0);
+  assert.equal(r.world.redWaves.length, 0);
 });
 test('a Burrower that hears the siren is angry when it comes back to the gate', () => {
   const r = begin([worm], {place: {siren: 'l'}}), w = () => r.world.burrowers.all[0];
@@ -93,7 +93,7 @@ test('before the first wave with feelings nothing grows angry, and red still mea
   assert.ok(until(r, () => shows(r) === 'alarmed'));
   sound(r);
   assert.equal(shows(r), 'alarmed');
-  assert.equal(r.world.waves.length, 0);
+  assert.equal(r.world.redWaves.length, 0);
 });
 test('with feelings, a Hunter that attacks is calm, and a herd that runs from a Hunter is afraid', () => {
   const r = begin([hunter('north')]);
@@ -107,7 +107,7 @@ test('every wave still ends, and red waves of one wave are gone in the next', ()
   const r = begin([herd('north'), herd('west', 2), hunter('east', 3), hunter('west', 9), worm], {place: {light1: 'a', siren: 'l', siren2: 'j'}, gates: {electric: true}, guardian: 0});
   assert.equal(until(r, () => { if (Math.round(r.world.t * 60) % 400 === 0) sound(r); return false; }, 400), false);
   assert.equal(r.phase, 'report');
-  assert.ok(r.world.waves.length);
+  assert.ok(r.world.redWaves.length);
   r.next(); r.start();
-  assert.equal(r.world.waves.length, 0);
+  assert.equal(r.world.redWaves.length, 0);
 });

@@ -233,7 +233,7 @@ export function makePanel(layer, run, story, {look, sam, done, told, town, harms
     labels();
     $('.dzkeys').hidden = !key;
     $('[data-key=guardian]').parentElement.hidden = !run.world.guardian;
-    for (const id of ['alarmed', 'afraid', 'angry']) $(`[data-key=${id}]`).parentElement.hidden = run.world.feels === (id === 'alarmed');
+    for (const [id, from] of [['alarmed', false], ['afraid', true], ['angry', true]]) $(`[data-key=${id}]`).parentElement.hidden = run.world.feels !== from;
     $('[data-key=sam]').parentElement.hidden = !sam();
     $('[data-key=burrower]').parentElement.hidden = !run.creatures.some(c => c.species === 'burrower');
     $(`[data-node=${MAP.lair.node}]`).toggleAttribute('data-guardian', !!run.world.guardian);   // the ring goes round it

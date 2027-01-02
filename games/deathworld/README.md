@@ -37,7 +37,7 @@ A wave ends when every creature has left, died, been trapped or been shut in a d
 **As built** (`sim/run.js`, `tuning.js`, 2026-12-29; what the spec leaves open is the agent's choice, for the author to confirm or change after playing; every number is a first guess):
 
 - The town starts with 20 people. A Hunter that gets in costs 5, a herd one for every two Grazers; whatever gets in is gone from the map.
-- A Hunter at a gate damages it steadily. A herd pushes against a gate, each Grazer a little, only while something drives it there: a Hunter that follows it, or the siren (section 18). Once a gate breaks, whoever broke it gets in, and others can follow through it for the rest of the wave. A broken gate is mended by half, like any other damage, so it stands again in the next wave.
+- A Hunter at a gate damages it steadily. A herd pushes against a gate, each Grazer a little, only while something drives it there: a Hunter that follows it, the siren (section 18), or from wave 10 its own anger (section 33). Once a gate breaks, whoever broke it gets in, and others can follow through it for the rest of the wave. A broken gate is mended by half, like any other damage, so it stands again in the next wave.
 - Between waves each meadow gets back part of its grass.
 - The report says nothing about recharging: the barricade's button says when it comes back (section 29).
 - The run is lost at once when nobody is left. After the last wave there is a report too, then the result.
@@ -177,10 +177,10 @@ A Hunter differs in one step: with no prey to follow, its need becomes the town.
 - The whole map is always on the screen, with nothing to scroll.
 - **The look** (section 17) changes from wave to wave: the land darkens, and the town, its bridges and its tools grow.
 - Paths are the brightest lines on the map and stay clear of trees and rocks. Orange arrows mark the ways in, pale blue arrows the ways out, and both gates glow. A dead end stops in a round clearing closed off by rocks.
-- **The key** names the creatures, the goal's line, the two moods, the terrain, the ways in and out, the gates and the dead ends, with pictures cut from the map itself. Since step 4 the button **Key** opens it over the map; a wave waits while it is open.
+- **The key** names the creatures, the goal's line, the moods, the terrain, the ways in and out, the gates and the dead ends, with pictures cut from the map itself. Since step 4 the button **Key** opens it over the map; a wave waits while it is open.
 - **Mood** is the colour of the ring round a herd or a Hunter: pale blue is calm, red is alarmed, and from wave 10 yellow is afraid and red is angry (section 33) (step 3; the agent's choice, like the next two points).
 - **Patience** (section 16) is how much of that ring is left: it runs down like a clock from the top of the screen. A creature that is leaving has only a thin ring.
-- **Signs** (section 16) are small cartoon marks beside a creature's head for two seconds when it changes its mind: puffs of breath, it is out of patience; a yellow !, it saw prey, or heard the cries from the trap (section 30); red dashes, it heard the siren; lightning, an electric gate gave it a shock (section 27). A Hunter that sees its herd again while it is still on its trail shows no new mark; one that had turned to the town again does.
+- **Signs** (section 16) are small cartoon marks beside a creature's head for two seconds when it changes its mind: puffs of breath, it is out of patience; a yellow !, it saw prey, or heard the cries from the trap (section 30); red dashes, it heard the siren; lightning, an electric gate gave it a shock (section 27). From wave 10 a red knot stands there for as long as the creature is angry (section 33). A Hunter that sees its herd again while it is still on its trail shows no new mark; one that had turned to the town again does.
 - **A herd at a light** stands round the lamp with its heads towards it, and grows restless in the last seconds of its patience.
 - **The Guardian** (section 31) has trampled ground with claw marks round it and an amber line round that, broken while it is hurt. A red arc on that line grows while a light annoys it. Its marks are two zigzags for the growl and a red cross for rage.
 - **A Burrower** (section 32) is a mound of earth with smaller ones behind it, and at the gate its head comes out. Amber rings run out from it as far as herds feel the ground shake. In the preview it stands where the soft soil meets the edge of the map, and the key names it in the waves that have one.
@@ -189,7 +189,7 @@ A Hunter differs in one step: with no prey to follow, its need becomes the town.
 - **A meadow** turns brown as it is eaten. A Hunter that eats has its catch in front of it.
 - **On a phone on its side** the map lies a quarter turn round, with north to the left, so it stays large. The preview stands at the ways in on the map, so it fits both ways of holding the phone.
 - **The panel** (step 4; the agent's choice, like the points below) is below the map, or beside it on a wide screen: the wave, the people, the speed button and **Key**, one or two lines of text, the tools in one row, and one large button. It keeps its size, so the map never moves.
-- **Preview** (section 16): each way in that is used shows pictures and numbers of who comes from there, with a paler second row for the second group. During the wave each stays there until it has come in, and the ways in of the second group blink shortly before it comes (sections 22 and 23). The text gives only the hint for the wave after and what a tap does with the chosen tool.
+- **Preview** (section 16): each way in that is used shows pictures and numbers of who comes from there, with a paler row for each later group. During the wave each stays there until it has come in, and the ways in of a later group blink shortly before it comes (sections 22 and 23). The text gives only the hint for the wave after and what a tap does with the chosen tool.
 - **The speed button** (section 16; its place beside **Key** is the agent's choice) lights up while it is held and everything runs at double speed; on a keyboard, Space or Enter holds it.
 - **How to play** (section 16) has a picture beside each line, painted with the game's own drawing (`scenes/howto.js`).
 - **Placing:** tap a tool, then a dashed ring: a junction, for a light also a dead end, and for the barricade a bridge or the mouth of a dead end. The chosen tool shows its circle, as does the one just put down, and the paths it really reaches are bright. A tap on the chosen light switches it.
@@ -201,7 +201,7 @@ A Hunter differs in one step: with no prey to follow, its need becomes the town.
 
 ## 8. The waves
 
-The table is the first plan of 2026-12-29, for a game of six waves; since then the story has chapters (section 20) waves 7 to 9 (section 30), and waves 10 and 11 (section 33). All waves use Grazers and Hunters, from wave 6 a Guardian lives on the map (section 31), and wave 9 has two Burrowers (section 32) (`tuning.js`, `CHAPTERS`; the agent's first guess). Waves 1 to 3 were built after the table, but section 21 changed the first two, and wave 4: in wave 1 a Hunter comes late, on the herd's own trail, and in wave 2 two herds and two Hunters. In wave 3 there is a herd on the map, only far from one of the Hunters. Waves 4 to 9 use Hunters and herds from two or three ways in; of waves 4 to 6, wave 5 has the most Hunters for each herd and wave 6 the most creatures; of waves 7 to 9, wave 9 has the most. Since section 22 they have a second group, and waves 10 and 11 have a third.
+The table is the first plan of 2026-12-29, for a game of six waves; since then the story has chapters (section 20), waves 7 to 9 (section 30), and waves 10 and 11 (section 33). All waves use Grazers and Hunters, from wave 6 a Guardian lives on the map (section 31), and waves 9 and 11 have two Burrowers (section 32) (`tuning.js`, `CHAPTERS`; the agent's first guess). Waves 1 to 3 were built after the table, but section 21 changed the first two, and wave 4: in wave 1 a Hunter comes late, on the herd's own trail, and in wave 2 two herds and two Hunters. In wave 3 there is a herd on the map, only far from one of the Hunters. Waves 4 to 9 use Hunters and herds from two or three ways in; of waves 4 to 6, wave 5 has the most Hunters for each herd and wave 6 the most creatures; of waves 7 to 9, wave 9 has the most. Since section 22 they have a second group, and waves 10 and 11 have a third.
 
 | Wave | New | What it asks of you |
 |---|---|---|
@@ -413,7 +413,7 @@ From a Q&A with the author, for the first of the five chapters' steps that is bu
 
 ## 20. Chapters and saving: decisions of 2026-12-30
 
-From the wayfinder map [Wildward in five chapters](https://github.com/factor5/nova-archive/issues/313) and a plan the author approved with "yes all, go ahead". This is the third of its build steps. The story will have five chapters of three waves; for now it ends after the third (section 30).
+From the wayfinder map [Wildward in five chapters](https://github.com/factor5/nova-archive/issues/313) and a plan the author approved with "yes all, go ahead". This is the third of its build steps. The story will have five chapters of three waves; for now it ends after wave 11, the second of chapter 4 (section 33).
 
 - **Today's six waves become two chapters:** Arrival (waves 1 to 3) and Steel (waves 4 to 6).
 - **Tools come one at a time:** one light in wave 1, the siren in wave 2, the second light in wave 3 (since section 21 both lights are there from the start). A small card with a picture shows each new thing before its wave, and it stays in How to play (since section 24 it is a hint behind a button on the diary's page).
@@ -736,12 +736,13 @@ Step 9 of the plan. The author read [the plan with three looks](https://claude.a
 
 **Part 2 as built** (the agent's choices, for the author to confirm or change):
 
-- **Anger lasts 18 seconds,** not 15: a Hunter that the siren turned back needs about 14 to be at the gate again, and with 15 the price was almost never paid. An angry animal does three times its usual harm.
+- **Anger lasts 18 seconds,** not 15: a Hunter that the siren turned back needs about 14 to be at the gate again, and with 15 the price was almost never paid. An angry animal does three times its usual harm. So a whole angry herd that runs to a gate can break it alone.
 - **The siren's red wave** goes as far as its sound, and rock stops it. The one from a turret or an electric gate starts at that gate and goes a little less far.
-- **Burrowers** grow angry too, and glow through the ground. **The Guardian** does not: the siren enrages it, as before.
-- **A Hunter that hunts or attacks is blue** from wave 10, because it is only hungry. Yellow is for one that runs from the siren, a shock or the Guardian. Waves 1 to 9 keep the red ring for both.
-- **While an animal is angry,** its mark of anger stands for all its other marks. The line under the map says whom the siren's wave made angry.
-- **The third group** comes about a minute after the start and brings one more move, like the second. Where three groups come from the same side, its label is smaller, so that it covers no junction. On a phone on its side, the label of the Burrowers stood outside the map, already in wave 9; now it is on it.
+- **Burrowers** grow angry too, and glow through the ground. **The Guardian** does not: the siren enrages it, as before. Its ring is red while it growls or rages, and from wave 10 blue when it only chases a Hunter from its place.
+- **A Hunter that hunts or attacks is blue** from wave 10, because it is only hungry. Yellow is for a herd that runs from a Hunter, the Guardian or a Burrower, and for a Hunter that the Guardian has beaten. What runs from the siren or a shock is red at once, because the same wave made it angry. Waves 1 to 9 keep the red ring for everything.
+- **While an animal is angry,** its mark of anger stands for all its other marks. The line under the map says whom the siren's wave made angry, unless the blast also enraged the Guardian or turned a Burrower back, which is said instead.
+- **The third group** comes about a minute after the start and brings one more move, like the second. Where three groups come from the same side, its label is smaller, so that it covers no junction. On a phone on its side, the label of the Burrowers stood outside the map, already in wave 9; now it is on it. There the label of the way in on the left has moved too, off the bridge.
+- **The chapter** is called "Anger", as in the first draft of the five names.
 - **Harm** brings up to three more Hunters in chapter 4, as in chapter 3; for now two. There are no new offers.
 - **The land** of a gentle town gets a little darker in these two waves; a harmful one was at its darkest in wave 9 already.
 - **Test runs,** with 24 people and 11 places for the lights, by a player that only switches lights and sounds the sirens:

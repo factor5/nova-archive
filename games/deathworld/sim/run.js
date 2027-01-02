@@ -106,7 +106,7 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
     if (run.phase !== 'prepare' || run.offer) return false;
     run.phase = 'wave';
     world.kills = 0;
-    world.waves.length = 0;
+    world.redWaves.length = 0;
     run.moves = tune.moves + (town?.moves(run.wave) ?? 0);
     first = world.records.length;
     before = run.people;

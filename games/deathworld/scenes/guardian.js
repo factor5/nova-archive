@@ -78,13 +78,14 @@ export function drawGuardian(scene, world, land, name) {
       const to = g.target && Math.hypot(g.target.x - g.x, g.target.y - g.y) < 30 ? g.target : world.ways.trace(g.legs).find(p => Math.hypot(p.x - g.x, p.y - g.y) > 3);
       const wish = to ? Math.atan2(to.y - g.y, to.x - g.x) : turn, short = Math.atan2(Math.sin(wish - turn), Math.cos(wish - turn));
       turn += short * Math.min(1, Math.max(0, t - last) * 8); last = t;
+      const roused = g.anger > 0 || g.warned > 0, mood = number(MOOD[world.feels ? roused ? 'angry' : 'calm' : roused || g.target ? 'alarmed' : 'calm']);   // from wave 10 red is only for anger
       const way = g.target && g.legs.length ? [at, ...world.ways.trace(g.legs).slice(1)] : [], end = way.at(-1);   // what it goes for, as for every creature (creatures.js)
-      for (const [w, colour, alpha] of [[3.4, 0x0c0e0a, 0.55], [1.7, number(MOOD.alarmed), 0.95]]) if (end) {
+      for (const [w, colour, alpha] of [[3.4, 0x0c0e0a, 0.55], [1.7, mood, 0.95]]) if (end) {
         lines.lineStyle(w, colour, alpha).beginPath(); way.forEach((p, i) => i ? lines.lineTo(p.x, p.y) : lines.moveTo(p.x, p.y)); lines.strokePath();
         lines.fillStyle(colour, 1).fillCircle(end.x, end.y, w + 1.8);
       }
       const limp = g.hurt && moving ? Math.abs(Math.sin(t * 5)) * 2.4 : 0, beat = Math.sin(t * (g.anger > 0 ? 16 : moving ? 10 : 1.6));
-      const image = images[g.anger > 0 ? 'guardian-angry' : g.hurt ? 'guardian-hurt' : 'guardian'], angry = !!g.target || g.anger > 0 || g.warned > 0, mood = number(MOOD[angry ? 'alarmed' : 'calm']);
+      const image = images[g.anger > 0 ? 'guardian-angry' : g.hurt ? 'guardian-hurt' : 'guardian'];
       if (g.state !== 'aside') for (const [w, colour, alpha] of [[3.4, 0x0c0e0a, 0.8], [1.8, mood, 1]]) rings.lineStyle(w, colour, alpha).strokeCircle(at.x, at.y, GUARD.ring);
       image.setVisible(true).setAlpha(g.state === 'aside' ? 0.75 : 1).setPosition(at.x - Math.sin(turn) * limp, at.y + Math.cos(turn) * limp).setRotation(turn + beat * (moving ? 0.06 : 0.015)).setDisplaySize(GUARD.size * (1 + beat * 0.012), GUARD.size * (1 - beat * 0.012));
       const why = g.sign?.why, age = g.sign ? t - g.sign.t : Infinity, mark = images[`guardian-${why}`];

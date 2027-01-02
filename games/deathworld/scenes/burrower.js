@@ -54,7 +54,7 @@ export function drawBurrowers(scene, world, land, name) {
       for (const c of burrowers.all) {
         let s = shown.get(c.id);
         if (!s) shown.set(c.id, s = {trail: Array.from({length: WORM.trail + 1}, () => image('mound', WORM.mound)), head: image('worm', WORM.size), shut: image('worm-shut', WORM.size), past: []});
-        const at = {x: c.was.x + (c.x - c.was.x) * between, y: c.was.y + (c.y - c.was.y) * between}, gnaws = c.state === 'gnawing', back = c.state === 'driven' || c.state === 'leaving';
+        const at = {x: c.was.x + (c.x - c.was.x) * between, y: c.was.y + (c.y - c.was.y) * between}, gnaws = c.state === 'gnawing';
         const way = burrowers.way(c), end = way.at(-1), next = way.find(p => Math.hypot(p.x - at.x, p.y - at.y) > 3) ?? end, shows = world.anger.shows(c), mood = number(MOOD[shows]);
         if (shows === 'angry') for (const [far, alpha] of [[22, 0.2], [16, 0.35]]) marks.fillStyle(mood, alpha).fillCircle(at.x, at.y, far + Math.sin(t * 8));   // it glows, also through the ground
         // the shaking ground: rings that run out to where herds feel it

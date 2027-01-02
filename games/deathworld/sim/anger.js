@@ -4,11 +4,11 @@
    as tune.anger (../tuning.js, CREATURES). */
 import {reaches} from './tools.js';
 
-/* world: see creatures.js; it has `feels`, whether there are red waves, and gets `waves`, those of this wave, [{x, y, reach, t}].
+/* world: see creatures.js; it has `feels`, whether there are red waves, and gets `redWaves`, those of the wave that is played, [{x, y, reach, t}].
    map(): the land as it is now; all(): every creature that can grow angry. A creature has `angry`, the time until which it is that, and `roused`, since when. */
 export function makeAnger(world, map, tune, all) {
   const own = tune.anger, is = c => c.angry > world.t;
-  world.waves = [];
+  world.redWaves = [];
   return {
     is,
     /* How many times its usual harm it does to a gate. */
@@ -16,7 +16,7 @@ export function makeAnger(world, map, tune, all) {
     /* A red wave runs out from there. Gives the creatures that it reaches. */
     send({x, y}, reach = own?.reach) {
       if (!world.feels) return [];
-      world.waves.push({x, y, reach, t: world.t});
+      world.redWaves.push({x, y, reach, t: world.t});
       const reached = all().filter(c => !c.gone && reaches(map(), 'siren', {x, y}, c, reach));
       for (const c of reached) { if (!is(c)) c.roused = world.t; c.angry = world.t + own.lasts; }
       return reached;
@@ -24,10 +24,9 @@ export function makeAnger(world, map, tune, all) {
     /* What a creature shows. Before there are red waves, red means alarmed, whatever the reason; from then on fear and anger differ, and a Hunter that only hunts is calm. */
     shows(c) {
       if (is(c)) return 'angry';
-      const back = c.state === 'driven' || c.state === 'leaving';
-      if (!world.feels) return c.species === 'burrower' ? (back || c.state === 'gnawing' ? 'alarmed' : 'calm') : c.mood;
-      const afraid = {burrower: back, hunter: c.startled > 0 || c.beaten}[c.species] ?? c.mood === 'alarmed';
-      return afraid ? 'afraid' : 'calm';
+      const flees = {burrower: c.state === 'driven' || c.state === 'leaving', hunter: c.startled > 0 || c.beaten}[c.species] ?? c.mood === 'alarmed';
+      if (world.feels) return flees ? 'afraid' : 'calm';
+      return flees || c.mood === 'alarmed' || c.state === 'gnawing' ? 'alarmed' : 'calm';
     },
   };
 }

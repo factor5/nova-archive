@@ -14,7 +14,7 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const inside = (p, o) => ((p.x - o.x) / o.rx) ** 2 + ((p.y - o.y) / o.ry) ** 2 < 1;
 
 /* The world of one run; it goes on from wave to wave. `send(group)` lets a group in; `lights` holds the lights that stand on the
-   map, [{node, on}], a new object for each new place; `blast(node)` sounds the siren there; `trap`, {node, held: the species it holds or null}, is the trap that stands on the map (README section 30); `close(place)` closes the barricade there, `closed()` tells whether it is; `rest()` is the time between waves, `renew()` that between chapters, `guard(on)` lets the Guardian in or out (`guardian`, guardian.js, or null), `reshape(map)` changes the land and `mend()` makes the gates whole; `feels`: whether the town's noise makes animals angry (`anger`, anger.js).
+   map, [{node, on}], a new object for each new place; `blast(node)` sounds the siren there; `trap`, {node, held: the species it holds or null}, is the trap that stands on the map (README section 30); `close(place)` closes the barricade there, `closed()` tells whether it is; `rest()` is the time between waves, `renew()` that between chapters, `guard(on)` lets the Guardian in or out (`guardian`, guardian.js, or null), `reshape(map)` changes the land and `mend()` makes the gates whole; `feels`: whether the town's noise makes animals angry, by `redWaves` (`anger`, anger.js).
    Every creature has a record of what it did: {id, species, count, from, caught, hurt: {gate: damage}, broke: [gates], took, end, shot: heads killed by a turret, shocked: how often by an electric gate, beaten: by the Guardian, drove: it has driven the Guardian aside, driven: how often a siren turned a Burrower back, rested: a herd that stood at a light}.
    group: [{species: 'grazers' | 'hunter' | 'burrower', from: a way in, at: seconds, count: heads in a herd}]. Burrowers are in `burrowers` (burrowers.js), all others in `creatures`.
    A creature's state is one of: travelling, drawn, eating, fleeing, attacking, leaving, waiting, sniffing (a Hunter at that trap); its goal's kind: meadow, light, exit,
@@ -162,7 +162,7 @@ export function creatures(map, group, tune) {
     const from = {...map.nodes[node], ...ways.ofNode(node)}, told = world.log.length, heard = world.creatures.filter(c => reaches(map, 'siren', from, c, tune.siren.reach));
     for (const c of heard) startle(c, from, 'siren');
     const roused = anger.send(from, tune.siren.reach);
-    if (roused.length) world.log.push({t: world.t, what: 'roused', inside: roused.map(c => c.species)});
+    if (roused.length) world.log.push({t: world.t, what: 'roused', who: roused.map(c => c.species)});
     world.guardian?.hears(from);
     burrowers.hear(from);
     return heard.length > 0 || world.log.length > told;   // the Guardian and the Burrowers are in the log
