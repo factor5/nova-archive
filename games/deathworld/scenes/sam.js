@@ -69,9 +69,9 @@ export function drawSam(scene, world, map, land, name, here) {
       land.addAt(image = scene.add.image(x, y, key).setDisplaySize(SAM_DRAWN.size, SAM_DRAWN.size).setRotation(turn).setVisible(here()), 1);   // right above the map, under everything else
     },
     draw() {
-      const far = a => Math.hypot(a.x - x, a.y - y), near = [...world.creatures, ...world.burrowers.all, ...world.guardian?.state === 'raging' ? [world.guardian] : []].reduce((a, b) => !a || far(b) < far(a) ? b : a, null);
+      const far = a => Math.hypot(a.x - x, a.y - y), near = [...world.creatures, ...world.burrowers.all, ...world.guardian?.state === 'raging' ? [world.guardian] : [], ...world.giant ? [world.giant] : []].reduce((a, b) => !a || far(b) < far(a) ? b : a, null);
       const to = near ? Math.atan2(near.y - y, near.x - x) : -Math.PI / 2, off = Math.atan2(Math.sin(to - turn), Math.cos(to - turn));
-      turn += off * Math.min(1, (world.t - last) * SAM_DRAWN.turns);
+      turn += off * Math.min(1, Math.max(0, world.t - last) * SAM_DRAWN.turns);
       last = world.t;
       image.setVisible(here()).setRotation(turn);
     },

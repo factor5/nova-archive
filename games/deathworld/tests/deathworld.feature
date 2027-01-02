@@ -4,7 +4,7 @@ Feature: Wildward (Deathworld)
   So that I can try to protect a town by steering wild creatures instead of shooting them
 
   The game is built in steps (games/deathworld/README.md sections 10 and 20); so far two lights, from the second wave a siren, from the fifth a
-  barricade, from the seventh a trap and from the eighth a second siren steer Grazers and Hunters through the first eleven waves of a story, from the sixth a Guardian lives on the map, and in the ninth and the eleventh two Burrowers dig under it. From the seventh wave Sam watches and says what the animals felt, and from the tenth red waves from the town's own tools make animals angry. The rules of the map, the creatures, the tools and the waves are tested in Node (tests/sim/); these
+  barricade, from the seventh a trap and from the eighth a second siren steer Grazers and Hunters through the first twelve waves of a story, from the sixth a Guardian lives on the map, and in the ninth and the eleventh two Burrowers dig under it. From the seventh wave Sam watches and says what the animals felt, and from the tenth red waves from the town's own tools make animals angry. The rules of the map, the creatures, the tools and the waves are tested in Node (tests/sim/); these
   scenarios check that they reach the screen and that taps reach them.
 
   Background:
@@ -520,3 +520,31 @@ Feature: Wildward (Deathworld)
     Then the herd is angry, after one red wave
     And the line under the map says "The red wave made a herd angry."
     And the herd calms down again
+
+  @GM-219 @mobile
+  Scenario: The giant breaks the gate, the weapons go down, and everything leaves without another person lost
+    Given I am playing a "Wildward" wave of a herd and the giant, with Sam in the town
+    Then the way in "north" announces something very big
+    When I tap "Start wave 1" under the map
+    Then the line under the map says "The ground shakes. Something very big is on the trail."
+    And the giant stands in the gate
+    And the line under the map says "The gate is broken. Sam looks up at you."
+    When I put the weapons down
+    Then the line under the map says "It is quiet."
+    And no tool can be used
+    And the report comes without another person lost
+    And the report also says "Broke a gate and went back up the valley"
+    And Sam says under the report "It only wanted to get past."
+
+  @GM-220 @mobile
+  Scenario: Who waits too long sees the dark ending, and goes back to the moment of the turn
+    Given I am playing a "Wildward" wave of a herd and the giant, with Sam in the town
+    When I tap "Start wave 1" under the map
+    And I note how many people there are when the turn is offered
+    Then the card says "The ship was made for twenty."
+    And the valley is black
+    When I tap "Go back to that night" under the map
+    Then as many people are there as I noted
+    And the valley is not black
+    When I put the weapons down
+    Then the report comes without another person lost

@@ -29,6 +29,7 @@ const PAINT = {
   },
   guardian: c => portrait(c, 'guardian'),
   burrower: c => portrait(c, 'burrower'),
+  shadow: c => portrait(c, 'shadow'),
   turnsBack(c) {   // the siren, and a worm that goes the other way
     c.save(); c.translate(6, 5); c.scale(-0.56, 0.56); portrait(c, 'burrower'); c.restore();
     c.save(); c.translate(9, -8); c.scale(0.6, 0.6); toolPicture(c, 'siren', look.age); c.restore();
@@ -94,7 +95,7 @@ const PAINT = {
   speed(c) { c.fillStyle = css(C.lamp); c.strokeStyle = css(C.outline); c.lineWidth = 3; c.lineJoin = 'round'; for (const x of [-10, 1]) { c.beginPath(); c.moveTo(x, -8); c.lineTo(x + 10, 0); c.lineTo(x, 8); c.closePath(); c.stroke(); c.fill(); } },
 };
 /* The picture of each line of `helpMore`. */
-export const PICTURES = ['grazers', 'hunter', 'light', 'siren', 'barricade', 'deadEnd', 'guardian', 'rage', 'trap', 'cry', 'sirens', 'burrower', 'turnsBack', 'redWave', 'angry', 'move', 'ring', 'marks', 'gate', 'speed', 'feed', 'follow', 'leaf', 'turret', 'electric'];
+export const PICTURES = ['grazers', 'hunter', 'light', 'siren', 'barricade', 'deadEnd', 'guardian', 'rage', 'trap', 'cry', 'sirens', 'burrower', 'turnsBack', 'redWave', 'angry', 'shadow', 'move', 'ring', 'marks', 'gate', 'speed', 'feed', 'follow', 'leaf', 'turret', 'electric'];
 
 /* A canvas with one of them, in the look `now`; the story's cards (cards.js) show them too. */
 export function pictureOf(name, now) {

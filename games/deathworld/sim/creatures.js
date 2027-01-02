@@ -7,6 +7,8 @@ import {reaches} from './tools.js';
 import {makeGuardian} from './guardian.js';
 import {makeBurrowers} from './burrowers.js';
 import {makeAnger} from './anger.js';
+import {makeGiant} from './giant.js';
+import {makePeace} from './peace.js';
 
 export const TICK = 1 / 60;   // seconds; the simulation always moves in steps of this size
 
@@ -15,8 +17,9 @@ const inside = (p, o) => ((p.x - o.x) / o.rx) ** 2 + ((p.y - o.y) / o.ry) ** 2 <
 
 /* The world of one run; it goes on from wave to wave. `send(group)` lets a group in; `lights` holds the lights that stand on the
    map, [{node, on}], a new object for each new place; `blast(node)` sounds the siren there; `trap`, {node, held: the species it holds or null}, is the trap that stands on the map (README section 30); `close(place)` closes the barricade there, `closed()` tells whether it is; `rest()` is the time between waves, `renew()` that between chapters, `guard(on)` lets the Guardian in or out (`guardian`, guardian.js, or null), `reshape(map)` changes the land and `mend()` makes the gates whole; `feels`: whether the town's noise makes animals angry, by `redWaves` (`anger`, anger.js).
-   Every creature has a record of what it did: {id, species, count, from, caught, hurt: {gate: damage}, broke: [gates], took, end, shot: heads killed by a turret, shocked: how often by an electric gate, beaten: by the Guardian, drove: it has driven the Guardian aside, driven: how often a siren turned a Burrower back, rested: a herd that stood at a light}.
-   group: [{species: 'grazers' | 'hunter' | 'burrower', from: a way in, at: seconds, count: heads in a herd}]. Burrowers are in `burrowers` (burrowers.js), all others in `creatures`.
+   `giant` (giant.js) is null until it comes in; `lay()` puts the town's weapons down: `peace` (peace.js). `keep()` gives what is to be known to play a wave again from its start, and `back(kept)` goes back there.
+   Every creature has a record of what it did: {id, species, count, from, caught, hurt: {gate: damage}, broke: [gates], took, end, shot: heads killed by a turret, shocked: how often by an electric gate, beaten: by the Guardian, drove: it has driven the Guardian aside, driven: how often a siren turned a Burrower back, rested: a herd that stood at a light, stayed: it never came, because of the turn}.
+   group: [{species: 'grazers' | 'hunter' | 'burrower' | 'giant', from: a way in, at: seconds, count: heads in a herd}]. Burrowers are in `burrowers` (burrowers.js), all others in `creatures`.
    A creature's state is one of: travelling, drawn, eating, fleeing, attacking, leaving, waiting, sniffing (a Hunter at that trap); its goal's kind: meadow, light, exit,
    prey, trail (where prey was last seen), cry (the trap with a Grazer in it), gate, away. With no way to where it wants to go, it is waiting.
    The barricade (README section 29), `shut`, closes one place of a path for a while. A creature finds out when it comes to it; then it
@@ -28,7 +31,7 @@ export function creatures(map, group, tune) {
   const exits = places('exit'), gates = places('gate');
   const meadows = map.meadow.map(m => ({x: m.x, y: m.y, place: ways.nearest(m), grass: 1}));   // grass: 1 is a full meadow, 0 an empty one
   const waiting = [];
-  const world = {t: 0, feels: false, map, ways, meadows, creatures: [], log: [], records: [], lights: [], guardian: null, trap: null, shut: null, gates: Object.fromEntries(gates.map(g => [ways.nodeAt(g), {strength: 1, hit: -Infinity, struck: -Infinity, turret: false, aims: 0, shot: null, electric: false, charged: 0, shock: null}])), kills: 0};   // shut: {path, s, closes, opens}: the barricade, when it is closed and when it opens again; strength: 1 is whole, 0 broken; hit: when it was last damaged; struck: and from above the ground, where a turret can shoot; turret: whether it has one; aims: since when it aims; shot: its last, {x, y, t}; electric: whether it gives shocks; charged: when it can give the next; shock: its last, {x, y, t}; kills: by turrets in this wave
+  const world = {t: 0, feels: false, map, ways, meadows, creatures: [], log: [], records: [], lights: [], guardian: null, giant: null, peace: null, trap: null, shut: null, gates: Object.fromEntries(gates.map(g => [ways.nodeAt(g), {strength: 1, hit: -Infinity, struck: -Infinity, turret: false, aims: 0, shot: null, electric: false, charged: 0, shock: null}])), kills: 0};   // shut: {path, s, closes, opens}: the barricade, when it is closed and when it opens again; strength: 1 is whole, 0 broken; hit: when it was last damaged; struck: and from above the ground, where a turret can shoot; turret: whether it has one; aims: since when it aims; shot: its last, {x, y, t}; electric: whether it gives shocks; charged: when it can give the next; shock: its last, {x, y, t}; kills: by turrets in this wave
   function send(group) {
     const first = world.records.length;
     group.forEach(({species, from, count = 1, at}, i) => {
@@ -52,6 +55,7 @@ export function creatures(map, group, tune) {
 
   function arrive({species, from, count, id}) {
     if (species === 'burrower') return world.burrowers.arrive({species, id});
+    if (species === 'giant') { world.giant = makeGiant(world, ways, map, tune, id, {happened, crush, tick: TICK}); return happened(world.giant, 'giant'); }
     const start = ways.ofNode(from), c = {
       id, species, count, ...start, ...ways.point(start), mood: 'calm', state: 'travelling', goal: null, legs: [],
       patience: tune[species].patience, upset: 0, startled: 0,   // seconds left of each; startled: by the siren or a shock
@@ -136,6 +140,7 @@ export function creatures(map, group, tune) {
     const near = hunters().filter(h => dist(h, c) < sight * (known.has(h.id) ? tune.keep : 1)), g = world.guardian;
     if (g?.scares(c, known.has(g.id))) { near.push(g); if (!g.anger) goRound(c); }
     near.push(...burrowers.felt(c, known));
+    if (world.giant?.scares(c, known.has(world.giant.id))) near.push(world.giant);
     c.seen = near.map(h => h.id);
     if (near.length) { c.fear = [...near.map(({x, y, path, s}) => ({x, y, path, s})), ...c.startled > 0 ? [c.heard] : []]; c.upset = Math.max(c.startled, tune.grazers.calms); }
     const met = near.some(h => {
@@ -154,6 +159,22 @@ export function creatures(map, group, tune) {
     const far = l => distance(c, ways.ofNode(l.node));
     c.lure = c.patience > 0 ? [...c.lights].filter(l => far(l) < Infinity).reduce((best, l) => !best || far(l) < far(best) ? l : best, null) : null;
     return c.lure !== was;
+  }
+
+  /* A Hunter near the giant runs from it, whatever it was doing, for as long as it is near. */
+  function dread(c) {
+    if (!world.giant?.scares(c, c.startled > 0)) return;
+    const {x, y, path, s} = world.giant, fresh = !c.startled;
+    c.startled = Math.max(c.startled, 1);
+    if (!fresh) return;
+    Object.assign(c, {heard: {x, y, path, s}, fear: [{x, y, path, s}], shocked: false, prey: null, trail: null, busy: 0});
+    choose(c);
+  }
+  /* The giant walks over the closed barricade or the trap, which is broken then; what the trap held is free, but not seen again. */
+  function crush(what) {
+    if (what === 'barricade') open();
+    else { if (world.trap.held === 'guardian') world.guardian.flees(); world.trap = null; }
+    world.log.push({t: world.t, what: 'crushed', tool: what});
   }
 
   /* The siren sounds at a junction: herds that hear it panic and run from it; every Hunter backs off, also from
@@ -199,8 +220,8 @@ export function creatures(map, group, tune) {
   /* The closed barricade stands between the two. */
   const apart = (a, b) => closed() && a.path === b.path && around.beyond(a, b.s);
 
-  /* A herd is driven while a Hunter or the enraged Guardian follows it, the siren's fright lasts, or its own anger. */
-  const driven = c => c.startled > 0 || anger.is(c) || world.guardian?.drives(c) || hunters().some(h => h.prey === c);
+  /* A herd is driven while a Hunter or the enraged Guardian follows it, the giant is near, the siren's fright lasts, or its own anger. */
+  const driven = c => c.startled > 0 || anger.is(c) || world.giant?.scares(c) || world.guardian?.drives(c) || hunters().some(h => h.prey === c);
 
   /* At a gate: a Hunter attacks it, and a herd that is driven there pushes against it. Once it is broken they get in, which costs
      people. A herd that nothing drives leaves the gate alone, and turns back as soon as it sees no Hunter. */
@@ -312,7 +333,7 @@ export function creatures(map, group, tune) {
       c.legs.shift();
       c.turned = false;
       const node = ways.nodeAt(c), kind = map.nodes[node]?.kind;
-      if (node && world.trap?.node === node && !world.trap.held) { caught(c); if (c.gone) break; }
+      if (node && world.trap?.node === node && !world.trap.held && !world.peace) { caught(c); if (c.gone) break; }
       if (kind === 'exit') { c.gone = true; c.record.end = 'out'; happened(c, 'out'); break; }
       choose(c);
     }
@@ -343,6 +364,8 @@ export function creatures(map, group, tune) {
     while (waiting.length && waiting[0].at <= world.t) arrive(waiting.shift());
     for (const c of world.creatures) {
       c.was = {x: c.x, y: c.y};
+      if (world.peace) { if (!peace.holds(c)) move(c); continue; }
+      if (c.species === 'hunter') dread(c);
       let news = c.species === 'grazers' ? [lookOut(c), lookAtLights(c) && c.mood === 'calm'].some(Boolean) : [lookFor(c), listen(c)].some(Boolean);
       const {mood, patience, busy, startled} = c;
       c.mood = c.upset > 0 ? 'alarmed' : 'calm';
@@ -362,7 +385,8 @@ export function creatures(map, group, tune) {
     }
     world.guardian?.step();
     burrowers.step();
-    for (const h of hunters()) if (!h.fed && h.patience > 0 && !h.startled) {
+    if (world.giant) { world.giant.step(); if (world.giant.gone) { world.giant.record.end = 'out'; world.giant = null; } }
+    if (!world.peace) for (const h of hunters()) if (!h.fed && h.patience > 0 && !h.startled) {
       const herd = herds().find(g => dist(g, h) < tune.hunter.reach && !apart(g, h));
       if (!herd) continue;
       herd.count--;
@@ -393,15 +417,42 @@ export function creatures(map, group, tune) {
   }
   const mend = () => { for (const g of Object.values(world.gates)) g.strength = 1; };
 
-  const burrowers = world.burrowers = makeBurrowers(world, map, tune, {happened, damage, harms: c => anger.harms(c), tick: TICK}), anger = world.anger = makeAnger(world, () => map, tune, () => [...world.creatures, ...burrowers.all]);
+  const burrowers = world.burrowers = makeBurrowers(world, map, tune, {happened, damage, harms: c => anger.harms(c), tick: TICK}), anger = world.anger = makeAnger(world, () => map, tune, () => [...world.creatures, ...burrowers.all, ...world.giant ? [world.giant] : []]), peace = makePeace(world, tune, {leave, tick: TICK});
   send(group);
+  /* Nothing is on the map or on its way any more. */
+  function empty() {
+    open();
+    waiting.length = world.creatures.length = burrowers.all.length = world.redWaves.length = 0;
+    world.giant = world.peace = null;
+  }
+  /* The town's weapons go down. What has not come in yet stays away, only the giant still comes, and at once. */
+  function lay() {
+    open();
+    world.peace = {x: map.town.x, y: map.town.y, t: world.t};
+    const big = waiting.filter(c => c.species === 'giant');
+    for (const c of waiting) if (c.species !== 'giant') world.records[c.id].stayed = true;
+    waiting.length = 0;
+    big.forEach(arrive);
+    world.guardian?.calms();
+  }
+  const keep = () => ({t: world.t, records: world.records.length, log: world.log.length, grass: meadows.map(m => m.grass), gates: Object.fromEntries(Object.entries(world.gates).map(([id, g]) => [id, {...g}])), hurt: world.guardian?.hurt});
+  function back({t, records, log, grass, gates, hurt}) {
+    empty();
+    world.t = t;
+    world.records.length = records;
+    world.log.length = log;
+    meadows.forEach((m, i) => { m.grass = grass[i]; });
+    for (const [id, g] of Object.entries(gates)) Object.assign(world.gates[id], g);
+    if (world.guardian) { world.guardian.rest(); world.guardian.hurt = hurt; }
+  }
+
   /* Before a chapter: no light, and all meadows and gates are as on the first day. */
   function renew() {
-    open();
+    empty();
     guard(false);
     world.lights = [];
     for (const m of meadows) m.grass = 1;
     for (const g of Object.values(world.gates)) Object.assign(g, {strength: 1, hit: -Infinity, struck: -Infinity});
   }
-  return Object.assign(world, {step, send, guard, blast, close, closed, rest, renew, reshape, mend, over: () => !waiting.length && !world.creatures.length && !burrowers.all.length && !(world.guardian?.anger > 0)});
+  return Object.assign(world, {step, send, guard, blast, close, closed, rest, renew, reshape, mend, clear: empty, lay, keep, back, over: () => !waiting.length && !world.giant && !world.creatures.length && !burrowers.all.length && !(world.guardian?.anger > 0)});
 }

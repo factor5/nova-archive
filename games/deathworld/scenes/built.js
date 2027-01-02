@@ -50,7 +50,7 @@ export function town(c, map, look) {
   if (look.middle === 'pad') {
     oval(c, t.x, t.y, 15, INK); oval(c, t.x, t.y, 13.6, STEEL[0]);
     c.strokeStyle = '#ffc46a'; c.lineWidth = 1.2; c.beginPath(); c.arc(t.x, t.y, 11.5, 0, TAU); c.stroke();
-    ship(c, t.x, t.y, 0.55, -0.5);
+    if (!look.gone) ship(c, t.x, t.y, 0.55, -0.5);
   } else if (look.middle === 'ship') ship(c, t.x, t.y, look.age ? 0.75 : 1, 0.3);
   else block(c, t.x, t.y, 13, 1);
 
@@ -76,6 +76,7 @@ export function town(c, map, look) {
       for (const x of [-14, 14]) { const r = 6 + look.age; poly(c, six(x, 0, r), INK); poly(c, six(x, 0, r - 1.6), STEEL[2]); oval(c, x, 0, 2, css(C.gate)); }
     });
   }
+  if (look.gone) { c.save(); c.globalCompositeOperation = 'source-atop'; oval(c, t.x, t.y, t.rx + 26, 'rgba(8,8,13,.84)', t.ry + 26); c.restore(); }   // no light is on
 }
 
 /* --- a bridge, from above, its middle at (0, 0), lying along x over a river `wide` across --------------------------------------- */

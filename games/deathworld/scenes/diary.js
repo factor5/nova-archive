@@ -33,10 +33,12 @@ export const DIARY = [
   {pages: [
     {title: 'Day 131', page: ['The call came again last night, closer. They arrive in three groups now, one behind the other, and the trails are never empty.', 'Sam took me up on the wall. “Don’t watch the siren,” he said. “Watch them.” When it sounded, I saw them change.', 'I have sounded it every night for months.']},
     {title: 'Day 140', page: ['Everything that lives in this valley is on the trails now. Not even Sam has seen them walk together before.', 'I asked him if they hate us. “Switch something off,” he said, “and see.” Nobody dared.']},
-  ], end: {title: 'Day 146', page: ['It is very quiet tonight. Even the herds stand still. Something big is on its way.']}},
+    {title: 'Day 152', page: ['We felt it before we heard it. The water in the bucket made rings all day.', 'The herds don’t graze any more. They run south, and the town stands in their way.', 'Everybody has a place on the wall tonight. Sam didn’t take his. He is down at the gate, and he has nothing in his hands.']},
+  ], end: {title: 'Day 153', page: ['We switched everything off. I have never heard it so quiet here.', 'They stood in front of the broken gate and looked at us, and we looked at them. Then they went round the town, very carefully, and were gone.', 'There are seeds all over the square. Nobody swept them up.']}},
 ];
 /* What Sam says after a wave, by what he saw in it (sim/sam.js). The author has read these. */
 export const SAYS = {
+  turn: 'Did you see? It only wanted to get past.',
   shot: 'They were not angry when they came. They are now.',
   siren: 'It hurts their ears. They didn’t know where to run.',
   cries: 'It called the others all night.',
@@ -66,5 +68,7 @@ export const fate = (chapter, lost, before) => {
   if (before) return 'There are more names on the wall.';
   return chapter ? 'There are names on the wall now.' : 'Not all of us are here to meet them. I wrote the names on the wall.';
 };
+/* The dark ending (README section 34): the page has no day. */
+export const DARK = {page: ['The ship was made for twenty. Most of the seats were empty.', 'From above, the valley is black from one end to the other. I looked for the place where we came down, and I couldn’t find it.', 'Sam stayed.'], button: 'Go back to that night'};
 /* When the town is lost. */
 export const EMPTY = 'The next page is empty.';

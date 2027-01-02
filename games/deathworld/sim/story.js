@@ -9,6 +9,9 @@ export function makeStory(chapters, saved, {people, arrive, least}, known = []) 
   const list = (all, fits) => good && Array.isArray(all) && all.every(fits) ? all : [];
   let past = {picks: list(saved?.picks, p => p === null || known.includes(p)), kills: list(saved?.kills, n => Number.isInteger(n) && n >= 0)};
   const first = chapters.map((_, i) => chapters.slice(0, i).reduce((n, c) => n + c.waves.length, 0));   // each chapter's first wave, from 0
+  /* A chapter that has got another wave since it was finished is not finished any more. Games from before the offers, which have no kills, only know chapters that stayed as they were. */
+  const played = past.kills.length, all = chapters.reduce((n, c) => n + c.waves.length, 0);
+  while (played && starts.length > 1 && (first[starts.length - 1] ?? all) > played) starts.pop();
   return {
     chapters, first, starts,
     waves: chapters.flatMap(c => c.waves),

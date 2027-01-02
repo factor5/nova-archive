@@ -26,6 +26,7 @@ export function makeBurrowers(world, map, tune, {happened, damage, harms, tick})
 
   function step(c) {
     c.was = {x: c.x, y: c.y};
+    if (world.peace && c.state !== 'leaving') { c.state = 'leaving'; c.angry = 0; }   // it harms nothing any more
     if (c.state === 'gnawing') {
       const up = () => world.gates[gate.id].strength > 0;
       c.gnaws = up() ? Math.max(0, c.gnaws - tick) : 0;   // another may have broken it

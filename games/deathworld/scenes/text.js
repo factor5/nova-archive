@@ -11,6 +11,7 @@ export const KEY = [
   {id: 'hunter', label: 'Hunter', show: 'hunter', ...path},
   {id: 'guardian', label: 'Guardian', show: 'guardian', ...path},
   {id: 'burrower', label: 'Burrower', show: 'burrower', ...path},
+  {id: 'giant', label: 'Giant', show: 'giant', ...path},
   {id: 'sam', label: 'Sam', show: 'sam', ...path},
   {id: 'goal', label: 'Its goal', show: 'goal', ...path},
   {id: 'calm', label: 'Calm', show: 'calm', ...path},
@@ -64,6 +65,10 @@ export const HINTS = [
     ['angry', 'An angry animal does far more harm at a gate. An angry herd pushes against it though nothing follows, and can break it alone.'],
     ['siren', 'The siren still turns them round. Sound it late, when the gate needs it, and not at every animal you see.']]},
   null,
+  {title: 'What is coming?', lines: [
+    ['shadow', 'Something very big. It comes down the trail behind the third group, and everything runs from it.'],
+    ['siren', 'No tool stops it. A siren makes it angry, and then it walks faster.'],
+    ['gate', 'Hold out as long as you can. When a gate breaks, look at the large button.']]},
 ];
 /* Where each way in's label stands on the map, upright and on its side: the point of the map at the corner of the label that is
    nearest to the way in, and how much of its width and height the label lies to the left of and above that point. */
@@ -77,13 +82,13 @@ const listed = all => all.length < 2 ? all.join('') : `${all.slice(0, -1).join('
 const herd = n => `herd of ${n}`, many = (n, one, more) => n === 1 ? one : `${n} ${more}`;
 const upper = s => s[0].toUpperCase() + s.slice(1);
 
-/* A wave, or what is still to come of one of its groups, by way in: [{from, herds: [heads, …], hunters, burrowers}]. */
+/* A wave, or what is still to come of one of its groups, by way in: [{from, herds: [heads, …], hunters, burrowers, giant: whether it is among them}]. */
 export const comingBy = wave => Object.keys(LABEL).map(from => {
   const here = wave.filter(c => c.from === from);
-  return {from, herds: here.filter(c => c.species === 'grazers').map(c => c.count), hunters: here.filter(c => c.species === 'hunter').length, burrowers: here.filter(c => c.species === 'burrower').length};
-}).filter(w => w.herds.length || w.hunters || w.burrowers);
+  return {from, herds: here.filter(c => c.species === 'grazers').map(c => c.count), hunters: here.filter(c => c.species === 'hunter').length, burrowers: here.filter(c => c.species === 'burrower').length, giant: here.some(c => c.species === 'giant')};
+}).filter(w => w.herds.length || w.hunters || w.burrowers || w.giant);
 /* One way in's label in words, for a screen reader. */
-export const coming = ({herds, hunters, burrowers}) => upper(listed([...herds.map(herd), ...hunters ? [many(hunters, 'a Hunter', 'Hunters')] : [], ...burrowers ? [many(burrowers, 'a Burrower', 'Burrowers')] : []]));
+export const coming = ({herds, hunters, burrowers, giant}) => upper(listed([...herds.map(herd), ...hunters ? [many(hunters, 'a Hunter', 'Hunters')] : [], ...burrowers ? [many(burrowers, 'a Burrower', 'Burrowers')] : [], ...giant ? ['something very big'] : []]));
 /* Of the wave after it only what there is most of. */
 export function hint(wave) {
   const hunters = wave.filter(c => c.species === 'hunter').length, herds = wave.filter(c => c.species === 'grazers').length, most = Math.max(hunters, herds);
@@ -95,14 +100,19 @@ export const SOON = 'More are coming!', MORE = 'The next group is here, and brin
 export const people = n => many(n, 'one person', 'people');
 /* Creatures by their species, in words. */
 function listing(all) {
-  const [herds, hunters, burrowers] = ['grazers', 'hunter', 'burrower'].map(species => all.filter(s => s === species).length);
-  return listed([...herds ? [many(herds, 'a herd', 'herds')] : [], ...hunters ? [many(hunters, 'a Hunter', 'Hunters')] : [], ...burrowers ? [many(burrowers, 'a Burrower', 'Burrowers')] : []]) || 'nothing';
+  const [herds, hunters, burrowers, giant] = ['grazers', 'hunter', 'burrower', 'giant'].map(species => all.filter(s => s === species).length);
+  return listed([...herds ? [many(herds, 'a herd', 'herds')] : [], ...hunters ? [many(hunters, 'a Hunter', 'Hunters')] : [], ...burrowers ? [many(burrowers, 'a Burrower', 'Burrowers')] : [], ...giant ? ['the giant'] : []]) || 'nothing';
 }
+/* The turn (README section 34): its button, the line under the map while that is there, and the one after it. */
+export const TURN = {button: 'Put the weapons down', offered: 'The gate is broken. Sam looks up at you.', quiet: 'It is quiet.'};
 /* What happened just now, for the line under the map; null for what needs no words. */
-export function news({what, took, inside, who: reached}, record) {
+export function news({what, took, inside, tool, who: reached}, record) {
   if (what === 'closed') return inside ? `The dead end is closed, with ${listing(inside)} inside.` : 'The bridge is closed. What comes to it looks for another way.';
   if (what === 'opened') return 'The barricade has opened again.';
   if (what === 'roused') return `The red wave made ${listing(reached)} angry.`;
+  if (what === 'giant') return 'The ground shakes. Something very big is on the trail.';
+  if (what === 'crushed') return `The giant walked over the ${tool}.`;
+  if (what === 'runs') return 'The Guardian runs from the giant.';
   if (what === 'growl') return 'The Guardian growls at the light. Switch it off!';
   if (what === 'enraged') return 'The Guardian is enraged!';
   if (what === 'beat') return 'The Guardian chased off a Hunter, and is hurt.';
@@ -112,7 +122,8 @@ export function news({what, took, inside, who: reached}, record) {
   if (what === 'gnaws') return 'A Burrower digs at the gate. Sound the siren!';
   if (what === 'driven') return 'The Burrower turns back, but it will try again.';
   if (what === 'gives up') return 'The Burrower gives up and leaves.';
-  const who = {hunter: 'A Hunter', guardian: 'The Guardian', burrower: 'A Burrower'}[record.species] ?? 'A panicked herd';
+  const who = {hunter: 'A Hunter', guardian: 'The Guardian', burrower: 'A Burrower', giant: 'The giant'}[record.species] ?? 'A panicked herd';
+  if (what === 'bows') return null;
   if (what === 'catch') return 'A Hunter caught a Grazer.';
   if (what === 'trapped' && record.species === 'guardian') return 'The Guardian is in the trap until the wave is over.';
   if (what === 'trapped') return record.species === 'hunter' ? 'A Hunter is in the trap. It goes free when the wave is over.' : 'A Grazer is in the trap. Its cries draw the Hunters nearby.';
@@ -124,6 +135,7 @@ export function news({what, took, inside, who: reached}, record) {
 }
 /* One line of the report for each creature: {species, who, heads, did}; heads is null for all but a herd. */
 export function deeds(r) {
+  if (r.species === 'giant') return {species: 'giant', who: 'Giant', heads: null, did: `${upper(listed([...r.broke.length ? ['broke a gate'] : r.took ? ['leaned on a broken gate'] : [], ...r.end === 'out' ? ['went back up the valley'] : []]))}${r.took ? `, ${people(r.took)} lost` : ''}`};
   const did = [], guardian = r.species === 'guardian', burrower = r.species === 'burrower', single = r.species !== 'grazers', gates = Object.keys(r.hurt).filter(g => !r.broke.includes(g)), some = n => n === 1 ? 'a gate' : 'both gates';
   if (single && r.caught) did.push('caught a Grazer');
   if (!single && r.caught) did.push(r.end === 'caught' && !r.trapped ? 'all caught' : `lost ${r.caught} to Hunters`);

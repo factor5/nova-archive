@@ -12,7 +12,7 @@ import {dressHowTo} from './scenes/howto.js';
 import {EMPTY} from './scenes/diary.js';
 import {startMenu} from './scenes/menu.js';
 import {makeTown} from './sim/offers.js';
-import {CHAPTERS, CREATURES, FEELINGS, GUARDIAN, LOOKS, OFFERS, SAM, TOOLS, lookAt} from './tuning.js';
+import {CHAPTERS, CREATURES, FEELINGS, GUARDIAN, LOOKS, OFFERS, SAM, TOOLS, leftBehind, lookAt} from './tuning.js';
 
 const FIRST = lookAt(0, 0);
 let look = () => FIRST;   // the look that the latest run shows; the first before any run
@@ -60,7 +60,8 @@ export default function start(game, {Phaser, fit, canvas, layer, settings, progr
   let shown = null;
   look = () => {
     const wave = run.wave + (['report', 'chapter'].includes(run.phase) ? 1 : 0), row = Math.min(LOOKS.length, waves.length, wave + 1) - 1, share = run.town?.share(wave) ?? 1;   // after the last wave the land still shows its harm
-    if (shown?.row !== row || shown.share !== share) shown = {...lookAt(row, share), share};   // the same object until something changes
+    const gone = run.phase === 'fled';
+    if (shown?.row !== row || shown.share !== share || !!shown.gone !== gone) { shown = {...lookAt(row, share), share}; if (gone) shown = leftBehind(shown); }   // the same object until something changes
     return shown;
   };
   const root = canvas.closest('.game');
@@ -112,6 +113,7 @@ export default function start(game, {Phaser, fit, canvas, layer, settings, progr
       forests: run.world.map.forest.filter(f => !f.burnt).length, phase: run.phase, wave: run.wave + 1, people: run.people,
       tools: run.tools.filter(t => t.given).map(({id, at, on, blasts}) => ({id, at, on, blasts})), shut: run.world.closed(), held: run.world.trap?.held ?? null, guardian: run.world.guardian && {state: run.world.guardian.state, hurt: run.world.guardian.hurt, warned: run.world.guardian.warned > 0, x: run.world.guardian.x, y: run.world.guardian.y},
       gates: Object.fromEntries(Object.entries(run.world.gates).map(([id, g]) => [id, g.strength])),
+      giant: run.world.giant && {state: run.world.giant.state, x: run.world.giant.x, y: run.world.giant.y}, turn: run.turn !== null, quiet: run.down !== null,
       burrowers: run.world.burrowers.all.map(({state, x, y}) => ({state, x, y})),
       creatures: run.world.creatures.map(c => ({id: c.id, species: c.species, count: c.count, mood: c.mood, shows: run.world.anger.shows(c), state: c.state, goal: c.goal?.kind ?? null, x: c.x, y: c.y})),
     }),

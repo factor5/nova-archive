@@ -59,3 +59,12 @@ test('a Burrower is named in the preview, the news and the report', () => {
   assert.equal(deeds({...r, hurt: {northGate: 1}, broke: ['northGate']}).did, 'Broke a gate and left');
   assert.equal(deeds({...r, hurt: {}, driven: 2}).did, 'Was sent away by the siren and left');
 });
+
+test('the giant is not named before it comes, and then in the news and the report', () => {
+  assert.deepEqual(comingBy([herd('north'), {species: 'giant', from: 'north', at: 9}]).map(coming), ['Herd of 5 and something very big']);
+  const r = {species: 'giant', count: 1, from: 'north', caught: 0, hurt: {}, broke: ['northGate'], took: 2, end: 'out'};
+  assert.equal(news({what: 'broke', gate: 'northGate'}, r), 'The giant broke a gate!');
+  assert.match(news({what: 'roused', who: ['giant']}), /made the giant angry/);
+  assert.equal(deeds(r).did, 'Broke a gate and went back up the valley, 2 people lost');
+  assert.equal(deeds({...r, broke: [], took: 0}).did, 'Went back up the valley');
+});

@@ -3,7 +3,7 @@
 import {mapOf, pictureOf} from './howto.js';
 import {samPicture} from './sam.js';
 import {HINTS, people} from './text.js';
-import {DIARY, FIRED, HARMS, OFFER, fate, worn} from './diary.js';
+import {DARK, DIARY, FIRED, HARMS, OFFER, fate, worn} from './diary.js';
 
 /* el: the card's element; run (sim/run.js); story (sim/story.js); told: whether the diary is shown; look(): the look (lookAt, ../tuning.js)
    that the map has; town(c): the town (sim/offers.js) as chapter c starts, or null; harms(id): whether an offer does harm; places: {id: the oval of the land that an offer changes}; turned(): whether the map lies on its side; saves(): whether the chapter's end is saved; keeps: whether this run saves at all; toStart(): goes to the start screen; asks first if something would be lost. */
@@ -28,6 +28,7 @@ export function makeCards(el, run, story, {told, look, turned, town, harms, plac
      main: [label, what it does], others: the same, and true for a small button, options: [{id, chosen, turned: the way its small map lies}] of an offer}; all but title, lines and main may be left
      out. A main without something to do is not ready yet. */
   function now() {
+    if (run.phase === 'fled') return {title: '', page: DARK.page, lines: [], main: [DARK.button, () => run.back()]};
     if (run.phase === 'chapter') {
       const c = story.of(run.wave), next = story.starts[c + 1];
       return ending(c, [`${left()} ${next - run.people} more arrive, so the next chapter starts with ${next}.`, ...saves() ? ['Your game is saved.'] : []],
@@ -53,7 +54,7 @@ export function makeCards(el, run, story, {told, look, turned, town, harms, plac
     if (is === shown) return;
     shown = is;
     others = card.others ?? (card.options ?? []).map(({id}) => ['', () => { liked = id; }]);
-    const head = `${card.part ? `<p class="dzpart">${card.part}</p>` : ''}<h3${card.page ? ' class="dzday"' : ''}>${card.title}</h3>`, sam = card.page?.some(l => /\bSam\b/.test(l));   // the page speaks of him
+    const head = `${card.part ? `<p class="dzpart">${card.part}</p>` : ''}${card.title ? `<h3${card.page ? ' class="dzday"' : ''}>${card.title}</h3>` : ''}`, sam = run.phase !== 'fled' && card.page?.some(l => /\bSam\b/.test(l));   // the page speaks of him
     el.innerHTML = `${sam ? `<div class="dzmet"><div>${head}</div></div>` : head}${(card.page ?? []).map(l => `<p class="dzpage">${l}</p>`).join('')}${card.lines.map(l => `<p class="dzline">${Array.isArray(l) ? l[1] : l}</p>`).join('')}
       ${(card.options ?? []).map(({id, chosen}, i) => `<button type="button" class="gbtn ghost dzoffer" data-other="${i}" aria-pressed="${chosen}"><b>${OFFER[id].name}</b><span>${OFFER[id].does}${id === 'mend' ? ` ${worn(Math.min(...Object.values(run.world.gates).map(g => g.strength)))}` : ''}</span>${harms(id) ? `<span class="dzharm">${HARMS}</span>` : ''}</button>`).join('')}${(card.others ?? []).map(([label, , small], i) => `<button type="button" class="gbtn ghost${small ? ' dzsmall' : ''}" data-other="${i}">${label}</button>`).join('')}`;
     if (sam) el.querySelector('.dzmet').append(samPicture(72));
