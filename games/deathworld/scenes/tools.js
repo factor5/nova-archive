@@ -124,7 +124,7 @@ export function drawTools(scene, run, map, land, name, showing) {
       rings = run.phase === 'wave' ? rings.filter(r => world.t - r.from < 0.9) : [];
       for (const r of rings) { const f = (world.t - r.from) / 0.9; marks.lineStyle(5 * (1 - f) + 1, number(C.siren), 1 - f * 0.7).strokeCircle(r.x, r.y, CREATURES.siren.reach * f); }
       shots.clear();
-      if (run.phase === 'wave') for (const w of world.waves) drawRed(w);
+      if (run.phase === 'wave') for (const w of world.redWaves) drawRed(w);
       land.bringToTop(shots);
       for (const [id, gate] of Object.entries(world.gates)) { drawGun(id, gate); drawElectric(id, gate); }
       for (const [id, {strength, hit}] of Object.entries(world.gates)) if (strength < 1) {

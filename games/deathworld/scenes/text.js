@@ -61,7 +61,7 @@ export const HINTS = [
     ['turnsBack', 'Only the siren reaches them. The first blast that one hears drives it back for a while, the second sends it away.']]},
   {title: 'What are the red waves?', lines: [
     ['redWave', 'They run out from your siren at each blast, and from the turret and the electric gate. The animals they reach are angry for a while: they glow red. Yellow is only fear.'],
-    ['angry', 'An angry animal does far more harm at a gate, and an angry herd pushes against it though nothing follows.'],
+    ['angry', 'An angry animal does far more harm at a gate. An angry herd pushes against it though nothing follows, and can break it alone.'],
     ['siren', 'The siren still turns them round. Sound it late, when the gate needs it, and not at every animal you see.']]},
   null,
 ];
@@ -94,15 +94,15 @@ export function hint(wave) {
 export const SOON = 'More are coming!', MORE = 'The next group is here, and brings one more move.';
 export const people = n => many(n, 'one person', 'people');
 /* Creatures by their species, in words. */
-function listing(inside) {
-  const [herds, hunters, burrowers] = ['grazers', 'hunter', 'burrower'].map(species => inside.filter(s => s === species).length);
+function listing(all) {
+  const [herds, hunters, burrowers] = ['grazers', 'hunter', 'burrower'].map(species => all.filter(s => s === species).length);
   return listed([...herds ? [many(herds, 'a herd', 'herds')] : [], ...hunters ? [many(hunters, 'a Hunter', 'Hunters')] : [], ...burrowers ? [many(burrowers, 'a Burrower', 'Burrowers')] : []]) || 'nothing';
 }
 /* What happened just now, for the line under the map; null for what needs no words. */
-export function news({what, took, inside}, record) {
+export function news({what, took, inside, who: reached}, record) {
   if (what === 'closed') return inside ? `The dead end is closed, with ${listing(inside)} inside.` : 'The bridge is closed. What comes to it looks for another way.';
   if (what === 'opened') return 'The barricade has opened again.';
-  if (what === 'roused') return `The red wave made ${listing(inside)} angry.`;
+  if (what === 'roused') return `The red wave made ${listing(reached)} angry.`;
   if (what === 'growl') return 'The Guardian growls at the light. Switch it off!';
   if (what === 'enraged') return 'The Guardian is enraged!';
   if (what === 'beat') return 'The Guardian chased off a Hunter, and is hurt.';

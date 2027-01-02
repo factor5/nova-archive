@@ -4,7 +4,7 @@ Feature: Wildward (Deathworld)
   So that I can try to protect a town by steering wild creatures instead of shooting them
 
   The game is built in steps (games/deathworld/README.md sections 10 and 20); so far two lights, from the second wave a siren, from the fifth a
-  barricade, from the seventh a trap and from the eighth a second siren steer Grazers and Hunters through the first eleven waves of a story, from the sixth a Guardian lives on the map, and in the ninth two Burrowers dig under it. From the seventh wave Sam watches and says what the animals felt, and from the tenth red waves from the town's own tools make animals angry. The rules of the map, the creatures, the tools and the waves are tested in Node (tests/sim/); these
+  barricade, from the seventh a trap and from the eighth a second siren steer Grazers and Hunters through the first eleven waves of a story, from the sixth a Guardian lives on the map, and in the ninth and the eleventh two Burrowers dig under it. From the seventh wave Sam watches and says what the animals felt, and from the tenth red waves from the town's own tools make animals angry. The rules of the map, the creatures, the tools and the waves are tested in Node (tests/sim/); these
   scenarios check that they reach the screen and that taps reach them.
 
   Background:

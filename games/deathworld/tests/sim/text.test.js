@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {PICTURES} from '../../scenes/howto.js';
-import {coming, comingBy, deeds, hint, news} from '../../scenes/text.js';
+import {LABEL, coming, comingBy, deeds, hint, news} from '../../scenes/text.js';
+import {MAP} from '../../sim/map.js';
 
 const herd = (from, count = 5) => ({species: 'grazers', from, count, at: 0}), hunter = from => ({species: 'hunter', from, at: 0});
 
@@ -19,6 +20,16 @@ test('the preview and the hint tell what comes, and no compass names', () => {
   assert.equal(hint([herd('west'), herd('north'), hunter('east')]), 'a few herds');
   assert.equal(hint([hunter('east')]), 'a Hunter');
 });
+
+test('the label of each way in lies on the map, upright and on its side', () => {
+  const room = 40;   // a label needs at least as much between its corner and the edge of the map
+  for (const [from, {upright, turned}] of Object.entries(LABEL)) for (const [how, [x, y, dx, dy]] of Object.entries({upright, turned})) {
+    const [across, down, wide, high] = how === 'turned' ? [y, MAP.width - x, MAP.height, MAP.width] : [x, y, MAP.width, MAP.height];
+    assert.ok((dx ? across : wide - across) > room && (dy ? down : high - down) > room, `${from}, ${how}`);
+  }
+});
+
+test('the news of a red wave tell who is angry', () => assert.match(news({what: 'roused', who: ['hunter', 'grazers', 'burrower']}), /made a herd, a Hunter and a Burrower angry/));
 
 test('the news of a closed barricade tell who is inside', () => {
   const says = inside => news({what: 'closed', inside});

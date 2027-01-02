@@ -35,7 +35,7 @@
   "help": [
     "Every creature wants something. Steer them past the town with light and sound.",
     "Before each wave, place your tools on the junctions. During it, tap a light to switch it, or the siren to sound it.",
-    "Three waves make a chapter, and the game is saved after each one. Your score is the number of people left at the end."
+    "A chapter has three waves, the last one so far two, and the game is saved after each chapter. Your score is the number of people left at the end."
   ],
   "helpMore": [
     "Grazers want meadows and come to a light. They flee from Hunters, and a herd driven to a gate pushes against it.",
@@ -55,7 +55,7 @@
     "An angry animal does far more harm at a gate, and an angry herd pushes against it though nothing follows. So sound the siren late, when a gate needs it.",
     "To move a tool, drag it: freely before a wave, twice during it, and once more when a later group comes or the town has built wheels. The game waits while you do.",
     "The ring round a creature is its patience. When it has run down, the creature leaves. Blue is calm, red is alarmed. From wave 10 yellow is afraid, and red is angry. The line shows where it is going.",
-    "The marks: puffs, out of patience. A yellow !, it saw or heard prey. Red dashes, it heard the siren. A red knot, it is angry. Lightning, a gate gave it a shock.",
+    "The marks: puffs, out of patience. A yellow !, it saw or heard prey. Red dashes, it heard the siren. From wave 10 a red knot, it is angry, in place of all others. Lightning, a gate gave it a shock.",
     "A gate flashes while it is attacked, and its ring shows what is left. Half of the damage is mended between waves.",
     "Hold the speed button and everything runs twice as fast. Nothing else changes.",
     "A good trick: feed the Hunters. Keep a herd at a light where they will find it. Each one catches a Grazer and leaves.",

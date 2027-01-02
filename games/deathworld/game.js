@@ -108,7 +108,7 @@ export default function start(game, {Phaser, fit, canvas, layer, settings, progr
     },
     phase(p) { if (p === 'play') layout(); else ui.drop(); },
     state: () => ({   // for the tests
-      t: played, sam: sam(), waves: run.world.waves.length, ran: run.world.t, shown: view.shown, look: view.lookShown?.row, land: view.lookShown?.land, offer: run.offer, built: Object.fromEntries(['turret', 'electric'].map(what => [what, Object.keys(run.world.gates).find(id => run.world.gates[id][what]) ?? null])),
+      t: played, sam: sam(), redWaves: run.world.redWaves.length, ran: run.world.t, shown: view.shown, look: view.lookShown?.row, land: view.lookShown?.land, offer: run.offer, built: Object.fromEntries(['turret', 'electric'].map(what => [what, Object.keys(run.world.gates).find(id => run.world.gates[id][what]) ?? null])),
       forests: run.world.map.forest.filter(f => !f.burnt).length, phase: run.phase, wave: run.wave + 1, people: run.people,
       tools: run.tools.filter(t => t.given).map(({id, at, on, blasts}) => ({id, at, on, blasts})), shut: run.world.closed(), held: run.world.trap?.held ?? null, guardian: run.world.guardian && {state: run.world.guardian.state, hurt: run.world.guardian.hurt, warned: run.world.guardian.warned > 0, x: run.world.guardian.x, y: run.world.guardian.y},
       gates: Object.fromEntries(Object.entries(run.world.gates).map(([id, g]) => [id, g.strength])),
