@@ -66,6 +66,10 @@ _Avoid_: Closed, hidden, blind tile
 A **tile** with two lanes, one over the other on a bridge, that never join: the line runs straight on, and can use both. It is screwed down, so it never turns, locks or freezes. Network's **special rule**.
 _Avoid_: Bridge (only the part that carries the upper lane), hub, junction
 
+**Brittle tile**, **set**:
+A **tile** that can be turned three times, with a **spike** for every turn left; then it is set, like stone, and only a hold that costs an **icebreaker** or 15 seconds frees it. Biomech's **special rule**.
+_Avoid_: Stuck, frozen, **locked** (that is **ICE**)
+
 ### ICE
 
 **ICE**:

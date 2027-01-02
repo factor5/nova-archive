@@ -7,6 +7,7 @@ import {brushPictures, clockFluid} from '../brush.js';
 import {frostPictures} from '../frost.js';
 import {shardPictures} from '../shard.js';
 import {shard} from './shard.js';
+import {brittlePictures} from './brittle.js';
 
 export const RES = 200;    // points a cell the parts are made at
 export const BEND = .5;    // a bent line is a full quarter circle
@@ -306,7 +307,7 @@ function bead(x, y) {
 const map = (w, h, fn, dirt = .5) => makeMap(RES, w, h, fn, {dirt});
 
 export const PARTS = [
-  brushPictures, shardPictures(shard, env),
+  brushPictures, shardPictures(shard, env), brittlePictures(env),
   ...['I', 'L', 'T'].flatMap(kind => [
     ...[true, false].map(ribbed => function* (pics) {
       const m = yield* map(1, 1, plateOf(kind, ribbed), .8), name = kind + (ribbed ? ':ribs' : ':pores');

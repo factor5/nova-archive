@@ -53,6 +53,8 @@ export function sounds(audio, {theme, still, arming}) {
     frosting() { play('frost'); },   // a quiet warning
     shaken() { play('shake'); },
     crept() { both('creep'); },
+    set() { both('creep'); },        // as frost does: the tile no longer turns
+    freed() { both('brk'); },
     cracked({gained}) { both('crack'); if (gained) wait('gain', SOUND.gainAfter + (bestDue() ? SOUND.bestAfter : 0), true, () => play('gain')); },   // a best score first
     gridStarted() { joined = null; play('grid'); },
     ended(e) {

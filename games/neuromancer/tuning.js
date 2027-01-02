@@ -10,6 +10,7 @@ export const LOOK={
   coreSeconds:.2,                           // the core lights up once the light has reached it
   shakeSeconds:.25,                         // frost that is shaken off is gone after this long
   openSeconds:.3,                           // a dark tile opens
+  setSeconds:.35,                           // a brittle tile turns to stone once it has landed, or comes free
   strikeSeconds:1.1,                        // black ICE's strike shows this long before the game-over screen
   depthGrids:13,                            // the background is violet from about this grid on (blue at grid 1)
   depthSeconds:1.5                          // it changes by its small step over this long

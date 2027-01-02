@@ -25,6 +25,7 @@ export default {
   oneWay:{4:2, 5:3, 6:4},             // one-way tiles; the larger half of them on the path
   dark:{4:3, 5:6, 6:9},               // dark tiles; the larger half of them on the path
   crossing:{4:1, 5:1, 6:1},           // 1 for a crossing tile, 0 for none
+  brittle:{4:2, 5:3, 6:4},            // brittle tiles; the larger half of them on the path
 
   // icebreakers
   breakersStart:2, breakersMax:3,

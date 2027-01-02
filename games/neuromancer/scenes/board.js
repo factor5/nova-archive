@@ -8,7 +8,7 @@
      rest(v)        every part at rest, only when one of them changes
      live(v, dt)    all that lights up or moves, every frame; dt stops with the run
      hud(v)         the clock, the grid's number, the icebreakers held and the warning while black ICE arms, every frame
-     moment(e, v)   something happened: landed, joined, crept, broke, cracked or struck (motion.js); never with reduced motion
+     moment(e, v)   something happened: landed, joined, crept, broke, snapped, freed, cracked or struck (motion.js); never with reduced motion
    v is the view, worked out in viewOf below. */
 import * as S from '../sim/index.js';
 import * as W from './text.js';

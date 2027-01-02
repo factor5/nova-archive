@@ -10,9 +10,10 @@
 
    Actions (README 10.4); a cell is an index into grid.cells, row by row:
      {type: 'tick'}            one fixed tick of TICK seconds
-     {type: 'turn', cell}      in play, a tile that is neither locked, a crossing nor black ICE, while no tile is held. Linked
-                               tiles turn together; while one of them is locked the turn is refused
-     {type: 'press', cell}     in play, a locked tile, while no tile is held: starts holding it; held long enough it spends an
+     {type: 'turn', cell}      in play, a tile that is neither locked, set, a crossing nor black ICE, while no tile is held.
+                               Linked tiles turn together; while one of them is locked the turn is refused. A brittle tile
+                               has grid.js's TURNS turns, then it is set
+     {type: 'press', cell}     in play, a locked or set tile, while no tile is held: starts holding it; held long enough it spends an
                                icebreaker, or with none left tuning.breakerPrice seconds of the clock
      {type: 'release'}         while a tile is held: let go too early, which is refused
      {type: 'cancel'}          while a tile is held: let go without a refusal (slid off the tile, paused)
@@ -33,13 +34,15 @@
      shaken {cell}                          that frost is gone before it locked: its tile turned, or its source broke
      crept {cell}                           frost has locked its tile
      broke {cell, paid}                     a lock dissolved, paid for by one of PAYS
+     set {cell}                             a brittle tile has used its last turn
+     freed {cell, paid}                     a set tile turns again, paid for like a lock
      refused {cell}                         a hold let go too early, or with nothing left to pay with; or a linked tile tapped while
                                             the other is locked
      heartbeat {left}                       each second of the clock's last ones: the seconds left
      ended {by, cores}                      by one of ENDS */
 import normal, {D} from './tuning.js';
 import {stream} from './rng.js';
-import {makeGrid, gridSeed, live, touches, solved, frostPick, turnsWith, turnCell, openedBy} from './grid.js';
+import {makeGrid, gridSeed, live, touches, solved, frostPick, turnsWith, turnCell, openedBy, isSet, TURNS} from './grid.js';
 
 export {normal as tuning};
 const RULES = Object.fromEntries(Object.entries(D).map(([level, own]) => [level, {...normal, ...own}]));
@@ -49,10 +52,10 @@ const RATE = 60;                // ticks in a second
 export const TICK = 1 / RATE;   // the simulation moves only in fixed ticks of this many seconds (README 10.3)
 export const seconds = ticks => ticks / RATE;
 export const ACTION_TYPES = ['tick', 'turn', 'press', 'release', 'cancel', 'goOn'];
-export const EVENT_TYPES = ['gridStarted', 'turned', 'wentLive', 'cracked', 'armed', 'frosting', 'shaken', 'crept', 'broke', 'refused', 'heartbeat', 'ended'];
+export const EVENT_TYPES = ['gridStarted', 'turned', 'wentLive', 'cracked', 'armed', 'frosting', 'shaken', 'crept', 'broke', 'set', 'freed', 'refused', 'heartbeat', 'ended'];
 export const MODES = ['play', 'live', 'card'];     // solving; the finished line shows; the grid card shows
 export const NEWS = {lock: 'lockFrom', shard: 'shardFrom', black: 'blackFrom', frost: 'frostFrom'};   // what a grid card can name as new, and the rule number that says from which grid
-export const SPECIALS = {foundry: 'linked', neon: 'oneWay', glass: 'dark', network: 'crossing'};   // the boards with a special rule (README 12.9); a grid card names it as new too, from tuning.specialFrom on
+export const SPECIALS = {foundry: 'linked', neon: 'oneWay', glass: 'dark', network: 'crossing', biomech: 'brittle'};   // the boards with a special rule (README 12.9); a grid card names it as new too, from tuning.specialFrom on
 export const PAYS = ['breaker', 'time'];           // what breaks a lock
 export const ENDS = ['time', 'black'];             // out of time; burned by black ICE
 export const LINES = 6;                            // grid card flavour lines; the card names one by index
@@ -97,7 +100,7 @@ export function newRun(seed, {difficulty, board} = {}) {
     cores: 0,
     breakers: T.breakersStart,
     spare: 0,                        // time over the clock's limit, on its way to an icebreaker
-    grid: null,                      // {number, n, r0, r1, path, cells: [{m, sol, path, lock, black, shard, link, out, outSol, dark, cross}]} (grid.js); path holds a crossing twice
+    grid: null,                      // {number, n, r0, r1, path, cells: [{m, sol, path, lock, black, shard, link, out, outSol, dark, cross, left}]} (grid.js); path holds a crossing twice
     live: [],                        // the cells of the live line
     arming: 0,                       // until black ICE is armed; 0 when it is, or when the grid has none
     thaw: 0,                         // until frost starts on its next tile, on a grid that has it
@@ -121,7 +124,7 @@ function why(s, a) {
       if (s.mode !== 'play') return 'mode';
       if (s.held) return 'held';
       const c = Number.isInteger(a.cell) ? s.grid.cells[a.cell] : null;
-      return !c || c.black || c.cross || c.lock !== (a.type === 'press') ? 'cell' : null;
+      return !c || c.black || c.cross || (c.lock || isSet(c)) !== (a.type === 'press') ? 'cell' : null;
     }
     case 'release':
     case 'cancel': return s.held ? null : 'held';
@@ -182,6 +185,7 @@ function turn(s, cell, ev) {
   const {cells} = s.grid, turning = turnsWith(s.grid, cell);
   if (turning.some(i => cells[i].lock)) { ev.push({type: 'refused', cell}); return; }
   for (const i of turning) { turnCell(cells[i]); ev.push({type: 'turned', cell: i}); }
+  if (cells[cell].left && --cells[cell].left === 0) ev.push({type: 'set', cell});
   if (s.frost && turning.includes(s.frost.cell)) shake(s, ev);
   const line = live(s.grid);
   s.live = [...line];
@@ -262,7 +266,9 @@ function hold(s, ev) {
   s.held = null;
   if (!paid) { ev.push({type: 'refused', cell}); return; }
   if (paid === 'breaker') s.breakers--; else s.clock -= ticksFor(tuningOf(s).breakerPrice);
-  s.grid.cells[cell].lock = false;
+  const c = s.grid.cells[cell];
+  if (isSet(c)) { c.left = TURNS; ev.push({type: 'freed', cell, paid}); return; }
+  c.lock = false;
   ev.push({type: 'broke', cell, paid});
   if (s.frost && s.frost.from === cell) shake(s, ev);
 }

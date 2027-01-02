@@ -41,6 +41,11 @@ export const SPECIAL = {
     name: 'Crossing tile',
     help: 'Two lanes cross here and never touch: your line can only run straight on, and it may use both lanes. The tile is screwed down, so it never turns, locks or freezes. Black ICE is never beside it.',
   },
+  brittle: {
+    news: 'New: brittle tiles. Each has three turns, one for every spike, then it sets like stone.',
+    name: 'Brittle tiles',
+    help: 'A brittle tile can be turned three times, and every turn breaks off one of its spikes. Then it sets like stone. Press and hold to free it, for an icebreaker or 15 seconds like a lock, and it has three new turns. Frost never grows on it.',
+  },
 };
 
 export const CARD = {
