@@ -167,7 +167,7 @@ Feature: Icebreaker (Neuromancer)
   Scenario Outline: Every other theme plays through locked and black ICE to its end without errors
     Given motion is allowed
     And my Icebreaker theme is "<theme>"
-    And I am playing "Icebreaker" very fast with seed 10 from the Neuromancer book page
+    And I am playing "Icebreaker" very fast with seed 4 from the Neuromancer book page
     Then the game wears the theme "<theme>"
     When I solve grids until grid 3
     And I press and hold a locked tile
