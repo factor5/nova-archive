@@ -134,13 +134,13 @@ Feature: Book games: the shared game shell
     And nothing on the game screen overflows horizontally
 
   @GM-205
-  Scenario: The text on the buttons cannot be selected
+  Scenario: No text in a game can be selected
     Given I am playing the beta test game from its book page
-    Then no button on the game screen lets me select its text
+    Then no text on the game screen can be selected
     When I tap the game button "Pause"
-    Then no button on the game screen lets me select its text
+    Then no text on the game screen can be selected
     When I tap the game button "Settings"
-    Then no button on the game screen lets me select its text
+    Then no text on the game screen can be selected
 
   @GM-152
   Scenario: A game's own look comes and goes with each panel, one that fails leaves the panel working, and a run's record shows at game over
