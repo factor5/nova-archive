@@ -5,6 +5,7 @@ import {C, CREATURES, MOOD, PATH_WIDE, RING, SHOWN} from '../tuning.js';
 import {guardianPicture} from './guardian.js';
 import {wormPicture} from './burrower.js';
 import {figure} from './sam.js';
+import {giantPicture, questionMark, shadowPicture} from './giant.js';
 
 const TAU = Math.PI * 2;
 const css = ([r, g, b], a = 1) => `rgba(${r},${g},${b},${a})`, number = ([r, g, b]) => r << 16 | g << 8 | b;
@@ -61,6 +62,8 @@ export function portrait(c, what, colours = C) {
   } else if (MOOD[what]) { ring(c, 12, what); if (what === 'angry') mark(c, 'anger'); }
   else if (what === 'guardian') { c.save(); c.scale(0.66, 0.66); guardianPicture(c, what); c.restore(); }
   else if (what === 'burrower') { c.save(); c.scale(0.62, 0.62); wormPicture(c); c.restore(); }
+  else if (what === 'giant') { c.save(); c.scale(0.17, 0.17); giantPicture(c); c.restore(); }
+  else if (what === 'shadow') { c.save(); c.scale(0.17, 0.17); shadowPicture(c); c.restore(); questionMark(c, 17); }
   else if (what === 'sam') figure(c);
   else if (what === 'hunter') BODY.hunter.paint(c, colours);
   else for (const [x, y] of HERD.slice(0, 5)) { c.save(); c.translate(x, y); BODY.grazers.paint(c, colours); c.restore(); }
@@ -120,7 +123,7 @@ export function drawCreatures(scene, world, size, land, name) {
         }
         let s = shown.get(c.id);
         if (!s) shown.set(c.id, s = {bodies: [], meal: null, sign: null, turn: null, round: lit ? 1 : 0, t});
-        const step = (t - s.t) * 2;
+        const passed = Math.max(0, t - s.t), step = passed * 2;   // after the dark ending the time goes back
         s.round = Math.max(0, Math.min(1, s.round + (lit ? step : -step)));   // 0: a herd on its way; 1: it stands round the lamp
 
         // what is left of its patience is what is left of the ring; one that leaves has only a thin ring
@@ -149,7 +152,7 @@ export function drawCreatures(scene, world, size, land, name) {
         if (!c.busy && s.meal) { s.meal.destroy(); s.meal = null; }
         // turn towards it, the short way round
         const short = Math.atan2(Math.sin(wish - (s.turn ?? wish)), Math.cos(wish - (s.turn ?? wish)));
-        s.turn = s.turn === null ? wish : s.turn + short * Math.min(1, (t - s.t) * 9);
+        s.turn = s.turn === null ? wish : s.turn + short * Math.min(1, passed * 9);
         s.t = t;
         const cos = Math.cos(s.turn), sin = Math.sin(s.turn), busy = ['eating', 'attacking', 'sniffing'].includes(c.state);
         if (s.meal) s.meal.setPosition(at.x + 13 * cos, at.y + 13 * sin).setRotation(s.turn + Math.PI / 2);   // the one it caught, in front of it

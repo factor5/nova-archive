@@ -9,6 +9,7 @@ const TAU = Math.PI * 2;
 const number = ([r, g, b]) => r << 16 | g << 8 | b;
 
 const BEHIND = 15;   // how far behind its gate a turret stands, in the map's units
+const GOES_DARK = 0.35, DIM = 0x5a5a62;   // the time between one tool and the next, in seconds, and the tint of one that is off
 const SHOT = 0.4;   // how long a turret's shot is seen, in seconds
 const SIDE = TOOL * 3.4, LARGE = 1.25;   // how many units a picture's canvas shows, and how much larger it stands on the map
 
@@ -108,12 +109,15 @@ export function drawTools(scene, run, map, land, name, showing) {
 
     draw() {
       marks.clear();
+      if (run.phase === 'fled') { shots.clear(); for (const i of [...images, ...Object.values(guns)]) i.setVisible(false); return; }   // the land itself shows that nothing is left
+      const n = run.tools.length, dark = i => run.down !== null && world.t - run.down > i * GOES_DARK;   // at the turn everything goes dark, one after another
+      if (run.down !== null) { const {x, y, rx, ry} = map.town; marks.fillStyle(0x08080d, 0.55 * Math.max(0, Math.min(1, world.t - run.down - n * GOES_DARK))).fillEllipse(x, y, 2 * rx + 12, 2 * ry + 12); }   // the town's own lights last
       run.tools.forEach((t, i) => {
-        const image = images[i], at = map.nodes[t.at] ?? run.spots[t.at], flat = t.kind === 'barricade', trap = t.kind === 'trap', placing = showing(t), lit = t.kind === 'light' && t.on, colour = number(t.kind === 'light' ? C.lamp : C.siren);
+        const image = images[i], at = map.nodes[t.at] ?? run.spots[t.at], flat = t.kind === 'barricade', trap = t.kind === 'trap', placing = showing(t), lit = t.kind === 'light' && (t.on || run.down !== null) && !dark(i), colour = number(t.kind === 'light' ? C.lamp : C.siren);
         image.setVisible(!!at);
         if (placing && !flat && !trap) { const {x, y} = map.nodes[placing], {reach} = CREATURES[t.kind]; marks.fillStyle(colour, 0.1).fillCircle(x, y, reach).lineStyle(1.6, colour, 0.7).strokeCircle(x, y, reach); glow(t.kind, placing, colour, 6, 0.75); }
         if (!at) return;
-        image.setPosition(at.x, at.y).setTexture(`${name}-${pictured(t)}`).setDisplaySize(SIDE * LARGE, SIDE * LARGE).setRotation(flat ? at.turn - Math.PI / 2 : -land.rotation);   // it stands upright, however the map lies; the barricade lies across its path
+        image.setPosition(at.x, at.y).setTexture(`${name}-${t.kind === 'light' && run.down !== null ? lit ? 'light' : 'dark' : pictured(t)}`).setTint(t.kind !== 'light' && dark(i) ? DIM : 0xffffff).setDisplaySize(SIDE * LARGE, SIDE * LARGE).setRotation(flat ? at.turn - Math.PI / 2 : -land.rotation);   // it stands upright, however the map lies; the barricade lies across its path
         if (flat) return drawTime(at);
         if (trap) return t.held === 'grazers' && run.phase === 'wave' && drawCries(at);
         if (lit && placing !== t.at) glow(t.kind, t.at, colour, 5, 0.4);
@@ -126,7 +130,7 @@ export function drawTools(scene, run, map, land, name, showing) {
       shots.clear();
       if (run.phase === 'wave') for (const w of world.redWaves) drawRed(w);
       land.bringToTop(shots);
-      for (const [id, gate] of Object.entries(world.gates)) { drawGun(id, gate); drawElectric(id, gate); }
+      for (const [id, gate] of Object.entries(world.gates)) { drawGun(id, gate); guns[id].setTint(dark(n) ? DIM : 0xffffff); if (!dark(n)) drawElectric(id, gate); }
       for (const [id, {strength, hit}] of Object.entries(world.gates)) if (strength < 1) {
         const {x, y} = map.nodes[id];
         if (strength > 0 && run.phase === 'wave' && world.t - hit < 0.2) marks.fillStyle(number(C.flash), 0.65 * (0.5 + 0.5 * Math.sin(world.t * TAU * 1.5))).fillCircle(x, y, 26);   // under attack

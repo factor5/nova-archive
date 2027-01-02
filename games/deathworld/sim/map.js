@@ -36,8 +36,10 @@ export const MAP = {
   river: {line: [[-10, 262], [54, 262], [104, 246], [156, 232], [216, 238], [280, 240], [326, 258], [370, 262]], width: 22},
   soil: {line: [[370, 316], [300, 326], [246, 346], [210, 396], [200, 449], [176, 510], [164, 570]], width: 32},
   fords: FORDS,
-  /* Where the Guardian lives (README section 31): round which junction, how far that place goes, and where it lies when it was driven aside. */
-  lair: {node: 'e', r: 42, aside: {x: 126, y: 200}},
+  /* Where the Guardian lives (README section 31): round which junction, how far that place goes, where it lies when it was driven aside, and where it runs from the giant. */
+  lair: {node: 'e', r: 42, aside: {x: 126, y: 200}, refuge: 'gorge'},
+  /* The giant's walk (README section 34): from its way in over the middle bridge to a gate. */
+  giant: {way: ['north', 'b', 'e', 'h', 'l', 'northGate']},
   /* Where Sam stands from his first wave on (README section 33): outside the town, beside a gate. */
   sam: {x: 168, y: 433},
   /* Where the barricade may stand (README section 29), by id: on a bridge or at the mouth of a dead end. */

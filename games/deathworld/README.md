@@ -775,3 +775,18 @@ Step 10 of the plan. The author read [the plan with three looks](https://claude.
 - **A game that had finished chapter 4** after wave 11 gets that chapter again from wave 10, with the people it started it with.
 - **The words** of day 152 (wave 12, with the hint "What is coming?"), day 153 (the end of chapter 4, in place of day 146), the dark ending, and Sam's "Did you see? It only wanted to get past." are those of the plan.
 - **One pull request,** because wave 12 makes no sense without its button.
+
+**As built** (the agent's choices, for the author to confirm or change):
+
+- **The giant** comes 74 seconds after the start and needs about half a minute to the gate. There it leans on the gate for 2 seconds, and then the town loses one person every 2 seconds. A gate that others have broken before does not stop it from coming.
+- **The Guardian** runs to the dead end in the east and is back in the next wave. Burrowers, under the ground, don't mind the giant. A herd that it drives to a gate pushes against that. What sat in a trap that it breaks is free, but not seen again.
+- **If the button is pressed before the giant has come,** nothing else comes any more, only the giant, at once and in peace: it breaks nothing, bows and goes.
+- **The button can be pressed one second after it appears,** because it takes the place of "Move a tool", and a tap meant for that could not be taken back. Until it is pressed, all tools still work, and a tool can still be moved by dragging.
+- **The five people:** a town that has very few when the button appears leaves only once half of those are gone, so there is always time to press it. If the loss that breaks the gate would take the last ones, one person is still there.
+- **Going back** plays the wave again from its start with the same calls, unseen and in a moment, so everything stands exactly where it stood.
+- **Sam** says his sentence of the turn after wave 12 whatever else happened in it. The report lists the giant first.
+- **How to play** has a line about wave 12 that names neither the giant nor the turn. The key shows the giant only while it is on the map.
+- **New lines the author has not read:** the hint's three lines, the line in How to play, "The ground shakes. Something very big is on the trail.", "The giant walked over the barricade." (or the trap), "The Guardian runs from the giant.", and the giant's line in the report.
+- **Harm** brings up to two more Hunters in this wave. There is no new offer.
+- **Test runs,** with 24 people and 11 places for the lights, by a player that only switches lights and sounds the sirens: with lights alone the first gate breaks after about 33 seconds. Who sounds the siren only when a gate is nearly broken holds out for about 94 seconds, in 8 of 11 runs until the giant itself breaks the gate, and has lost 1 or 2 people by then. Who sounds it at every Hunter loses the gate after about 51 seconds.
+- **The best score** counts the people left after wave 12.

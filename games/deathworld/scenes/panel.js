@@ -2,7 +2,7 @@
    people, the tools and one large button; and on the map the places to tap, the labels of the ways in, the report and the key.
    It shows the run and turns taps into the run's own calls (sim/run.js); no rule is decided here. */
 import {MAP} from '../sim/map.js';
-import {KEY, LABEL, MORE, SOON, coming, comingBy, deeds, hint, news} from './text.js';
+import {KEY, LABEL, MORE, SOON, TURN, coming, comingBy, deeds, hint, news} from './text.js';
 import {pictured, toolPicture} from './built.js';
 import {portrait} from './creatures.js';
 import {makeCards} from './cards.js';
@@ -11,6 +11,7 @@ import {SAYS} from './diary.js';
 import {KEY_SPAN, landAt} from '../tuning.js';
 
 const ICON = 30, SMALL = 22, HELD = 54;   // CSS pixels: a picture in the key and on a tool's button; one in a label; the tool in the player's hand
+const LATE = 1;   // seconds of the wave before the button of the turn can be pressed: it takes the place of another, and there is no way back
 const SLIP = 10, NEAR = 48;   // CSS pixels: a tap that moves farther is a drag; a held tool goes to a junction this near
 const NAME = {light1: 'Light 1', light2: 'Light 2', siren: 'Siren', barricade: 'Barricade', trap: 'Trap', siren2: 'Siren 2'};
 const TRAP = 'The trap closes by itself on the first animal that steps in.';
@@ -54,6 +55,7 @@ export function makePanel(layer, run, story, {look, sam, done, told, town, harms
   const cards = makeCards($('.dzstory'), run, story, {told, look, turned: () => side, town, harms, places, saves, keeps, toStart});
   const pictures = {};   // what each tool's button shows now
   const tool = id => run.tools.find(t => t.id === id);
+  const offered = () => run.phase === 'wave' && run.turn !== null && run.down === null, quiet = () => run.phase === 'wave' && run.down !== null, pressable = () => offered() && run.world.t - run.turn >= LATE;
   const waiting = () => run.tools.find(t => run.ready(t) && !t.at);   // the next one that has no place yet
 
   /* Before a wave: choose a tool, then tap a place for it; a tap on the chosen light switches it. During a wave a tap switches a light,
@@ -78,8 +80,10 @@ export function makePanel(layer, run, story, {look, sam, done, told, town, harms
   function go() {
     if (drag?.held) return;   // another finger or a key: first the tool in the hand
     const card = cards.now();
-    if (card) { card.main[1]?.(); ready(); }
+    if (run.phase === 'fled') { card.main[1](); seen = run.world.log.length; group = run.group; soon = run.soon; said = ''; }
+    else if (card) { card.main[1]?.(); ready(); }
     else if (run.phase === 'prepare') { run.start(); chosen = null; moving = false; said = ''; group = 0; seen = run.world.log.length; }
+    else if (offered()) { if (pressable()) run.lay(); }
     else if (run.phase === 'wave') { moving = !moving && run.moves > 0; chosen = null; }
     else if (run.phase === 'report' && !cards.lastPage()) { run.next(); ready(); if (run.phase === 'over') done(); }
   }
@@ -159,6 +163,7 @@ export function makePanel(layer, run, story, {look, sam, done, told, town, harms
   });
 
   const state = t => {
+    if (run.down !== null) return 'Off';
     if (t.kind === 'barricade' && t.used && run.world.shut) return run.world.closed() ? 'Closed' : 'Closing';
     if (t.held) return 'Full';
     if (!run.ready(t)) return t.back < waves.length ? `Wave ${t.back + 1}` : 'Used';
@@ -185,21 +190,24 @@ export function makePanel(layer, run, story, {look, sam, done, told, town, harms
       if (t.kind === 'trap') return t.at ? `It closes by itself. ${after}` : `${TRAP} Tap a ring.`;
       return !t.at ? `${after} Tap a ring to place ${NAME[t.id]}.` : t.kind === 'light' ? `${after} Tap ${NAME[t.id]} again to switch it ${t.on ? 'off' : 'on'}.` : after;
     }
+    if (quiet()) return TURN.quiet;
     if (moving) return waits + (chosen ? 'Now tap the ring to move it to.' : 'Tap the tool that you want to move.');
+    if (offered()) return TURN.offered;
     if (run.phase === 'wave') return said || `${tool('barricade').given ? 'Tap a tool to use it.' : tool('siren').given ? 'Tap a light to switch it, or the siren to sound it.' : 'Tap a light to switch it.'}${run.moves ? ` Drag a tool to move it (${run.moves} left).` : ''}`;
     return '';
   }
-  const GO = {prepare: () => `Start wave ${run.wave + 1}`, wave: () => moving ? 'Do not move' : run.moves ? `Move a tool (${run.moves} left)` : 'No moves left', report: () => !told && run.wave + 1 === waves.length ? 'See the result' : run.wave + 1 === waves.length || story.ends(run.wave) ? 'End the chapter' : 'Prepare the next wave', chapter: () => '', over: () => ''};
+  const GO = {prepare: () => `Start wave ${run.wave + 1}`, wave: () => offered() ? TURN.button : quiet() ? '' : moving ? 'Do not move' : run.moves ? `Move a tool (${run.moves} left)` : 'No moves left', report: () => !told && run.wave + 1 === waves.length ? 'See the result' : run.wave + 1 === waves.length || story.ends(run.wave) ? 'End the chapter' : 'Prepare the next wave', chapter: () => '', fled: () => '', over: () => ''};
 
   /* Brings the HTML up to date with the run; cheap when nothing has changed. */
   function refresh() {
-    if (run.phase === 'report' || run.phase === 'over') { moving = false; chosen = null; if (drag) letGo(); }
+    if (offered() && moving) { moving = false; chosen = null; }   // the turn has taken its button
+    if (['report', 'fled', 'over'].includes(run.phase) || quiet()) { moving = false; chosen = null; if (drag) letGo(); }
     const {log, records} = run.world;
     for (; seen < log.length; seen++) said = news(log[seen], records[log[seen].id]) || said;
     if (soon !== run.soon) { soon = run.soon; if (soon) said = SOON; }
     if (group !== run.group) { group = run.group; if (group) said = MORE; }
     const card = cards.now(), covered = key || !!card;
-    const now = JSON.stringify([card, run.expected().map(g => g.length), run.group, run.soon, run.phase, run.wave, run.people, run.moves, chosen, moving, key, fast, said, drag?.held, drag?.node, placed, run.tools.map(t => [t.at, t.on, t.blasts, t.used, t.held]), !!run.world.shut, run.world.closed(), !!run.world.guardian]);
+    const now = JSON.stringify([card, run.expected().map(g => g.length), run.group, run.soon, run.phase, run.wave, run.people, run.moves, chosen, moving, key, fast, said, drag?.held, drag?.node, placed, run.tools.map(t => [t.at, t.on, t.blasts, t.used, t.held]), !!run.world.shut, run.world.closed(), !!run.world.guardian, !!run.world.giant, run.turn, run.down, pressable()]);
     if (now === last) return;
     last = now;
     root.dataset.phase = run.phase;
@@ -228,12 +236,15 @@ export function makePanel(layer, run, story, {look, sam, done, told, town, harms
       s.disabled = covered || run.phase === 'report' || !(free || (there && (run.ready(there) || there.used)));   // a tap on the closed barricade does nothing, and must not reach the light behind it
       s.setAttribute('aria-label', `${stands[s.dataset.node].label}${there ? `: ${NAME[there.id]}` : ''}`);
     }
+    $('.dzgo').toggleAttribute('data-turn', offered());
+    $('.dzgo').toggleAttribute('data-quiet', quiet());
     $('.dzgo').textContent = card ? card.main[0] : GO[run.phase]();
-    $('.dzgo').disabled = key || (!!card && !card.main[1]) || (run.phase === 'wave' && !run.moves);
+    $('.dzgo').disabled = key || (!!card && !card.main[1]) || (run.phase === 'wave' && (offered() ? !pressable() : !run.moves));
     labels();
     $('.dzkeys').hidden = !key;
     $('[data-key=guardian]').parentElement.hidden = !run.world.guardian;
     for (const [id, from] of [['alarmed', false], ['afraid', true], ['angry', true]]) $(`[data-key=${id}]`).parentElement.hidden = run.world.feels !== from;
+    $('[data-key=giant]').parentElement.hidden = !run.world.giant;
     $('[data-key=sam]').parentElement.hidden = !sam();
     $('[data-key=burrower]').parentElement.hidden = !run.creatures.some(c => c.species === 'burrower');
     $(`[data-node=${MAP.lair.node}]`).toggleAttribute('data-guardian', !!run.world.guardian);   // the ring goes round it
@@ -255,7 +266,7 @@ export function makePanel(layer, run, story, {look, sam, done, told, town, harms
       el.toggleAttribute('data-three', here.length > 2);   // smaller, so that it covers no junction
       el.toggleAttribute('data-soon', here.some(r => r.soon));
       if (!here.length) continue;
-      el.innerHTML = here.map(({w, later}) => `<div${later ? ' data-later' : ''}>${[...w.herds.map(n => ['grazers', n]), ...w.hunters ? [['hunter', w.hunters]] : [], ...w.burrowers ? [['burrower', w.burrowers]] : []].map(([s, n]) => `<span><canvas data-show="${s}" aria-hidden="true"></canvas>${n}</span>`).join('')}</div>`).join('');
+      el.innerHTML = here.map(({w, later}) => `<div${later ? ' data-later' : ''}>${[...w.herds.map(n => ['grazers', n]), ...w.hunters ? [['hunter', w.hunters]] : [], ...w.burrowers ? [['burrower', w.burrowers]] : []].map(([s, n]) => `<span><canvas data-show="${s}" aria-hidden="true"></canvas>${n}</span>`).join('')}${w.giant ? '<span data-big>?</span>' : ''}</div>`).join('');
       el.setAttribute('aria-label', here.map(({w, later}) => (later ? 'Next group: ' : '') + coming(w)).join('. '));
       for (const cv of el.querySelectorAll('canvas')) picture(cv, SMALL, 26, c => portrait(c, cv.dataset.show));
     }
@@ -263,7 +274,7 @@ export function makePanel(layer, run, story, {look, sam, done, told, town, harms
   function report() {
     const {lost, creatures, seen: saw} = run.report;
     $('.dzreport').innerHTML = `<h3>Wave ${run.wave + 1}: ${lost ? `${lost} ${lost === 1 ? 'person' : 'people'} lost` : 'nobody lost'}</h3>
-      <ul>${creatures.map(deeds).map(d => `<li><span role="img" aria-label="${d.who}"><canvas data-show="${d.species}"></canvas>${d.heads ?? ''}</span> ${d.did}</li>`).join('')}</ul>${sam() ? `<p class="dzsays">“${SAYS[saw]}”</p>` : ''}`;
+      <ul>${creatures.toSorted((a, b) => (b.species === 'giant') - (a.species === 'giant')).map(deeds).map(d => `<li><span role="img" aria-label="${d.who}"><canvas data-show="${d.species}"></canvas>${d.heads ?? ''}</span> ${d.did}</li>`).join('')}</ul>${sam() ? `<p class="dzsays">“${SAYS[saw]}”</p>` : ''}`;
     $('.dzsays')?.prepend(samPicture(56));
     for (const cv of all('.dzreport [data-show]')) picture(cv, SMALL + 4, 28, c => portrait(c, cv.dataset.show));
   }

@@ -112,6 +112,7 @@ export function paintMap(map, px, look) {
     const i = line.findIndex(p => Math.hypot(p[0] - f.x, p[1] - f.y) === near(line, f.x, f.y)), p = line[Math.max(0, i - 1)], q = line[Math.min(line.length - 1, i + 1)];
     c.save(); c.translate(f.x, f.y); c.rotate(Math.atan2(q[1] - p[1], q[0] - p[0]));
     bridge(c, map.river.width, look.age);
+    if (look.gone) { c.fillStyle = 'rgba(8,8,13,.84)'; c.fillRect(-map.river.width / 2 - 9, -14, map.river.width + 18, 28); }
     c.restore();
   }
 

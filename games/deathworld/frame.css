@@ -55,6 +55,9 @@
 .game-deathworld .dztool[data-busy]{opacity:1;border-color:rgb(255,104,72)}   /* the barricade while it is closed, the trap while it is full */
 .game-deathworld .dzgo{min-height:44px;width:100%}
 .game-deathworld .dzgo:disabled{opacity:.45}
+/* the turn: the large button is pale and glows; once the weapons are down there is nothing to press */
+.game-deathworld .dzgo[data-turn]{background:#dff3ee;color:#12302a;box-shadow:0 0 24px rgba(190,246,255,.8)}
+.game-deathworld .dzgo[data-quiet]{visibility:hidden}
 
 /* on the map: the junctions to tap, and what comes from each way in */
 .game-deathworld .dzon{position:absolute}
@@ -76,6 +79,7 @@
 @keyframes dzsoon{to{box-shadow:0 0 0 5px rgb(255,138,58),0 0 18px 6px rgba(255,138,58,.8)}}
 @media (prefers-reduced-motion:reduce){.game-deathworld .dzfrom[data-soon]{animation:none;box-shadow:0 0 0 4px rgb(255,138,58)}}
 .game-deathworld .dzfrom span{display:inline-flex;align-items:center;font-weight:700}
+.game-deathworld .dzfrom [data-big]{color:rgb(255,138,58);font-size:1.35em;line-height:1}
 
 /* How to play and the story's cards: a picture beside each line */
 .game-deathworld .dzhow{display:flex;align-items:center;gap:10px;text-align:left}

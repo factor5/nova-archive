@@ -7,14 +7,14 @@ import {reaches} from './tools.js';
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /* world, ways: see creatures.js; map(): the land as it is now; does: what it does to others: {beaten(hunter), happened(creature, what, more), damage(creature, gate, most), flash(creature, gate), fire(creature, gate), busy() -> whether the wave still
-   has other creatures, tick}. The Guardian itself is {x, y, path, s, legs, mood: 'calm' | 'enraged', state: 'home' | 'charging' | 'raging' | 'returning' | 'aside' | 'held',
+   has other creatures, tick}. The Guardian itself is {x, y, path, s, legs, mood: 'calm' | 'enraged', state: 'home' | 'charging' | 'raging' | 'returning' | 'aside' | 'held' | 'fleeing' from the giant to its refuge (map.js), for the rest of the wave,
    anger: seconds of rage that are left, warned: seconds of light so far, hurt, fought: in this wave, lies: beside the path, target, sign, record}. */
 export function makeGuardian(world, ways, map, tune, {beaten, happened, damage, flash, fire, busy, tick}) {
   const own = tune.guardian, {lair} = map(), home = {...ways.ofNode(lair.node), x: map().nodes[lair.node].x, y: map().nodes[lair.node].y};
   const g = {species: 'guardian', hurt: false, fought: false, lies: false};
   const settle = () => Object.assign(g, {...home, was: {x: home.x, y: home.y}, legs: [], mood: 'calm', state: 'home', anger: 0, warned: 0, target: null, sign: null, met: new Set()});   // met: the herds it has scattered in this rage
   settle();
-  const show = why => { g.sign = {why, t: world.t}; }, out = () => g.state === 'aside' || g.state === 'held';
+  const show = why => { g.sign = {why, t: world.t}; }, out = () => ['aside', 'held', 'fleeing'].includes(g.state);
   const within = c => dist(c, home) < lair.r;
 
   function enrage() {
@@ -39,7 +39,7 @@ export function makeGuardian(world, ways, map, tune, {beaten, happened, damage, 
   const nearest = list => list.reduce((best, p) => !best || ways.distance(g, p) < ways.distance(g, best) ? p : best, null);
   /* What it goes for: enraged, the nearest animal or whole gate, and it stays with that; else a Hunter in its place. */
   function seek() {
-    if (g.state === 'aside') return null;
+    if (g.state === 'aside' || world.peace) return null;
     if (g.anger <= 0) return nearest(hunters().filter(within));
     const gate = g.target?.gate, t = g.target, still = t && (gate ? world.gates[gate].strength > 0 : !t.gone && !t.beaten && !g.met.has(t));
     return still ? t : nearest([...hunters(), ...world.creatures.filter(c => c.species === 'grazers' && !c.gone && !g.met.has(c)),
@@ -93,7 +93,7 @@ export function makeGuardian(world, ways, map, tune, {beaten, happened, damage, 
       g.s = leg.to;
       g.legs.shift();
       const node = ways.nodeAt(g);
-      if (g.state !== 'aside' && node && world.trap?.node === node && !world.trap.held) {
+      if (g.state !== 'aside' && g.state !== 'fleeing' && node && world.trap?.node === node && !world.trap.held) {
         world.trap.held = 'guardian';
         calm();
         Object.assign(g, {state: 'held', legs: []});
@@ -119,6 +119,8 @@ export function makeGuardian(world, ways, map, tune, {beaten, happened, damage, 
     step() {
       g.was = {x: g.x, y: g.y};
       if (g.state === 'held') return;
+      if (!out() && world.giant?.scares(g)) this.flees();
+      if (g.state === 'fleeing') { g.legs = ways.route(g, ways.ofNode(lair.refuge)); return move(own.run); }
       if (g.state === 'aside') return yieldWay();
       watch();
       if (g.anger > 0 && (g.anger = Math.max(0, g.anger - tick)) === 0) calm();
@@ -131,6 +133,9 @@ export function makeGuardian(world, ways, map, tune, {beaten, happened, damage, 
       if (t.species === 'hunter') fight(t);
       else g.met.add(t);
     },
+    flees() { calm(); Object.assign(g, {state: 'fleeing', warned: 0}); happened(g, 'runs'); },
+    /* The town is quiet: it only goes home. */
+    calms() { if (g.anger > 0) calm(); g.warned = 0; },
     hears(from) { if (!out() && reaches(map(), 'siren', from, g, tune.siren.reach)) enrage(); },
     /* Whether a herd runs from it: in its place, or near it while it is enraged. known: the herd ran from it just before. */
     scares: (c, known) => !out() && dist(c, g.anger > 0 ? g : home) < (g.anger > 0 ? tune.grazers.sight : lair.r) * (known ? tune.keep : 1),

@@ -4,7 +4,9 @@
    and the steps change anything, so the same calls at the same steps always give the same run. No Phaser and no page (DI-19);
    every number comes in: waves (../tuning.js, CHAPTERS), tune (CREATURES), tools (TOOLS: from is the first wave with that tool),
    from, the wave it starts with (0 is the first), ends(wave), whether a chapter ends there, and town (sim/offers.js), what the
-   people have picked, or null for a run without offers; guardian: the first wave with the Guardian; feelings: the first in which the town's noise makes animals angry. */
+   people have picked, or null for a run without offers; guardian: the first wave with the Guardian; feelings: the first in which the town's noise makes animals angry.
+   In a wave with the giant (README section 34) the turn is offered once a gate breaks, and lay() puts the weapons down. If the player waits until only a few
+   are left, those flee in their ship, phase fled, and back() goes back to the moment of the offer: the wave is played again from its start with the same calls. */
 import {creatures} from './creatures.js';
 import {seen} from './sam.js';
 
@@ -24,13 +26,14 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
     const at = ways.nearest(near), [a, b] = [-4, 4].map(d => ways.point({path: at.path, s: at.s + d}));
     return [id, {...at, ...ways.point(at), turn: Math.atan2(b.y - a.y, b.x - a.x)}];
   }));
-  const run = {world, tools, junctions: named(undefined), deadEnds: named('deadEnd'), spots, phase: 'prepare', wave: from, people: tune.people, moves: 0, won: false, report: null, group: 0, soon: false, creatures: [], offer: null, town};   // creatures: all of the wave; offer: two ids, while the town has not picked one; group: the latest of the wave's groups that has come; soon: the next one is about to
-  let first = 0, before = run.people, began = 0, comesAt = [], blew = false;   // the wave's first record, the people and the time when it began, when each of its groups comes, and whether an animal has heard a siren in it
+  const run = {world, tools, junctions: named(undefined), deadEnds: named('deadEnd'), spots, phase: 'prepare', wave: from, people: tune.people, moves: 0, won: false, report: null, group: 0, soon: false, creatures: [], offer: null, town, turn: null, down: null};   // turn: when the weapons could first be put down, or null; down: when they were; creatures: all of the wave; offer: two ids, while the town has not picked one; group: the latest of the wave's groups that has come; soon: the next one is about to
+  let first = 0, before = run.people, began = 0, comesAt = [], blew = false, had = run.people, steps = 0, calls = [], saved = null, few = 0;   // the wave's first record, the people and the time when it began, when each of its groups comes, whether an animal has heard a siren in it; had: the people when it began; steps, calls: how many steps it has had, and what the player did at which, [step, name, ...]; saved: what it began with; few: how many are left when they flee
   const tool = id => tools.find(t => t.id === id);
   /* Where a tool may stand: the barricade on its spots, a light also in a dead end. */
   const places = ({kind}) => kind === 'barricade' ? Object.keys(spots) : kind === 'light' ? [...run.junctions, ...run.deadEnds] : run.junctions;
   /* Whether the player can still place or move it in this wave. */
-  const ready = t => t.given && !t.used && run.wave >= t.back;
+  const ready = t => t.given && !t.used && run.wave >= t.back && !run.down;
+  const did = (...call) => { if (run.phase === 'wave') calls.push([steps, ...call]); return true; };
 
   /* What a tool does to the creatures is the world's; a light in a new place is a new light to them. */
   function place(id, node) {
@@ -43,29 +46,29 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
       world.lights.push(t.light = {node, on: t.on});
     }
     if (t.kind === 'trap') world.trap = {node, held: null};
-    return true;
+    return did('place', id, node);
   }
   function toggle(id) {
     const t = tool(id);
-    if (!t.light || !['prepare', 'wave'].includes(run.phase)) return false;
+    if (!t.light || run.down || !['prepare', 'wave'].includes(run.phase)) return false;
     t.on = t.light.on = !t.on;
-    return true;
+    return did('toggle', id);
   }
   function blast(id = 'siren') {
     const t = tool(id);
-    if (run.phase !== 'wave' || !t?.at || !t.blasts) return false;
+    if (run.phase !== 'wave' || run.down || !t?.at || !t.blasts) return false;
     t.blasts--;
     blew = world.blast(t.at) || blew;
-    return true;
+    return did('blast', id);
   }
 
   function use(t) { t.used = true; t.back = run.wave + tune[t.kind].back; }
   function close() {
     const t = tool('barricade');
-    if (run.phase !== 'wave' || !t?.at || t.used) return false;
+    if (run.phase !== 'wave' || run.down || !t?.at || t.used) return false;
     use(t);
     world.close(spots[t.at]);
-    return true;
+    return did('close');
   }
 
   function prepare(wave) {
@@ -73,6 +76,7 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
     run.phase = 'prepare';
     run.group = 0;
     run.soon = false;
+    run.turn = run.down = null;
     world.guard(wave >= guardian);
     world.feels = wave >= feelings;
     tools.forEach((t, i) => { t.given = kit[i].from <= wave; if (t.used) { if (t.held) world.trap = null; Object.assign(t, {used: false, held: null, at: null}); } });
@@ -104,16 +108,50 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
   }
   function start() {
     if (run.phase !== 'prepare' || run.offer) return false;
+    saved = world.keep();
+    saved.tools = tools.map(({at, on, used, held, back, blasts}) => ({at, on, used, held, back, blasts}));
+    saved.lit = world.lights.map(l => tools.findIndex(t => t.light === l));
+    go();
+    return true;
+  }
+  function go() {
     run.phase = 'wave';
+    run.group = 0;
+    run.turn = run.down = null;
+    steps = 0;
+    calls = [];
     world.kills = 0;
     world.redWaves.length = 0;
     run.moves = tune.moves + (town?.moves(run.wave) ?? 0);
     first = world.records.length;
-    before = run.people;
+    before = had = run.people;
     began = world.t;
     blew = false;
     comesAt = groups(run.creatures).map(g => began + comes(g));
     world.send(run.creatures);
+  }
+  /* The weapons go down: nothing that the town has does anything any more, and nobody is lost from now on. */
+  function lay() {
+    if (run.phase !== 'wave' || run.turn === null || run.down !== null) return false;
+    run.down = world.t;
+    run.moves = 0;
+    run.soon = false;
+    for (const t of tools) if (t.light) t.on = t.light.on = false;
+    world.lay();
+    return true;
+  }
+  /* From the ship back to the moment when the turn was offered. */
+  function back() {
+    if (run.phase !== 'fled') return false;
+    const again = calls;
+    world.back(saved);
+    tools.forEach((t, i) => { Object.assign(t, saved.tools[i]); if (t.kind === 'light') t.light = null; });
+    world.lights = saved.lit.map(i => (tools[i].light = {node: tools[i].at, on: tools[i].on}));
+    const trap = tool('trap');
+    world.trap = trap?.at ? {node: trap.at, held: trap.held} : null;
+    run.people = had;
+    go();
+    for (let i = 0; run.turn === null; step()) for (; i < again.length && again[i][0] === steps; i++) { const [, name, ...args] = again[i]; run[name](...args); }
     return true;
   }
   function next() {
@@ -127,28 +165,42 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
   /* The wave after this one, as the harm done so far would have it, or undefined. */
   const after = () => town && waves[run.wave + 1] ? town.creatures(run.wave + 1, waves[run.wave + 1]) : waves[run.wave + 1];
   /* What of the wave has not come in yet, by group; before the wave, all of it. */
-  const expected = () => groups(run.creatures).map(g => run.phase === 'prepare' ? g : run.phase === 'wave' ? g.filter(c => began + c.at > world.t) : []);
+  const expected = () => groups(run.creatures).map(g => run.phase === 'prepare' ? g : run.phase === 'wave' && run.down === null ? g.filter(c => began + c.at > world.t) : []);
   /* What Sam saw (sam.js) in the wave with these records. */
   const witnessed = wave => seen({
+    turn: run.down !== null,
     shot: wave.some(r => r.shot && r.species !== 'guardian'), siren: blew, cries: wave.some(r => r.species === 'grazers' && r.trapped),
     raged: world.log.some(l => l.what === 'enraged' && l.t >= began), rested: wave.some(r => r.rested && r.end === 'out'),
   });
   function step() {
     if (run.phase !== 'wave') return;
+    steps++;
     world.step();
-    for (const t of tools) if (t.kind === 'trap' && t.at && !t.used && world.trap.held) { t.held = world.trap.held; use(t); }
+    for (const t of tools) if (t.kind === 'trap' && t.at) {
+      if (!world.trap) { use(t); t.at = t.held = null; }   // the giant has walked over it
+      else if (!t.used && world.trap.held) { t.held = world.trap.held; use(t); }
+    }
     const barricade = tool('barricade');
     if (barricade?.used && !world.shut) barricade.at = null;   // open again, and gone
     const left = (comesAt[run.group + 1] ?? Infinity) - world.t;
-    if (left <= 0) { run.group++; run.moves += tune.more; }
-    run.soon = left > 0 && left <= tune.warns;
-    const wave = world.records.slice(first).filter(r => r.species !== 'guardian' || r.beat || r.trapped || r.took || Object.keys(r.hurt).length);   // the Guardian only if it did something
-    run.people = Math.max(0, before - wave.reduce((sum, r) => sum + r.took, 0));
+    if (run.down === null) {
+      if (left <= 0) { run.group++; run.moves += tune.more; }
+      run.soon = left > 0 && left <= tune.warns;
+    }
+    const wave = world.records.slice(first).filter(r => !r.stayed && (r.species !== 'guardian' || r.beat || r.trapped || r.took || Object.keys(r.hurt).length));   // the Guardian only if it did something
+    const lost = wave.reduce((sum, r) => sum + r.took, 0);
+    if (run.turn === null && run.creatures.some(c => c.species === 'giant') && Object.values(world.gates).some(g => g.strength <= 0)) {
+      run.turn = world.t;
+      before = Math.max(before, lost + 1);   // somebody is always there to put them down
+      few = Math.min(tune.flee, Math.floor((before - lost) / 2));
+    }
+    run.people = Math.max(0, before - lost);
     town?.killed(run.wave, world.kills);
-    if (!run.people) run.phase = 'over';
-    else if (world.over()) { run.phase = 'report'; run.report = {lost: before - run.people, creatures: wave, seen: witnessed(wave)}; }
+    if (run.turn !== null && run.down === null && run.people <= few) { run.phase = 'fled'; world.clear(); }
+    else if (!run.people) run.phase = 'over';
+    else if (world.over()) { run.phase = 'report'; run.report = {lost: had - run.people, creatures: wave, seen: witnessed(wave)}; }
   }
 
   enter(from, tune.people);
-  return Object.assign(run, {places, ready, place, pick, toggle, blast, close, enter, start, next, step, expected, after});
+  return Object.assign(run, {places, ready, place, pick, toggle, blast, close, lay, back, enter, start, next, step, expected, after});
 }

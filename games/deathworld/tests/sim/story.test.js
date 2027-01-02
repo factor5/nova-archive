@@ -36,6 +36,15 @@ test('saved data that makes no sense starts a new story', () => {
   for (const bad of [null, {}, {starts: 'x'}, {starts: [12, null]}, {starts: [12, 0]}, {starts: [12, '<b>']}]) assert.deepEqual(story(bad).starts, [12]);
 });
 
+test('a finished chapter that has got one more wave since then has to be played again, with the people it started with', () => {
+  const kills = n => Array(n).fill(0), starts = [12, 13, 14, 15];
+  assert.deepEqual(story({starts, kills: kills(5)}).starts, starts);
+  const s = story({starts, kills: kills(4), picks: []});
+  assert.deepEqual([s.starts, s.finished()], [[12, 13, 14], false]);
+  assert.deepEqual(story({starts: [12, 13, 14], kills: kills(4)}).starts, [12, 13, 14]);
+  assert.deepEqual(story({starts}).starts, starts, 'a game from before the offers does not know its waves');
+});
+
 test('a chapter starts with whole gates, full meadows and no tool placed, and with the tools it has by then', () => {
   const herd = from => ({species: 'grazers', from, at: 0, count: 4}), tools = [{id: 'light1', kind: 'light', from: 0}, {id: 'siren', kind: 'siren', from: 1}];
   const r = startRun(MAP, [[herd('north')], [herd('west')]], CREATURES, {tools, ends: wave => wave === 0});

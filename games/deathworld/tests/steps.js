@@ -3,7 +3,7 @@
 // {t, ran, shown, look, land, offer, built, forests, phase, wave, people, tools, shut, gates, creatures}: shown is the map's place on the page, {x, y, width, height, turned};
 // look counts the looks of the town and the land from 0 (LOOKS in tuning.js), and land is how dark the land is;
 // offer: the two ids to choose from, or null; built: {turret, electric}, the gate that has each, or null; forests: how many still stand;
-// shut: whether the barricade is closed now; held: the species in the trap, or null; guardian: {state, hurt, warned, x, y}, or null; burrowers: [{state, x, y}]; sam: whether Sam has come to the town; redWaves: how many this wave has had; phase is prepare, wave, report, chapter or over; tools lists {id, at, on, blasts}; creatures lists {id, species, count, mood, shows, state, goal,
+// giant: {state, x, y} or null; turn: whether the weapons can be, or have been, put down in this wave; quiet: whether they have; shut: whether the barricade is closed now; held: the species in the trap, or null; guardian: {state, hurt, warned, x, y}, or null; burrowers: [{state, x, y}]; sam: whether Sam has come to the town; redWaves: how many this wave has had; phase is prepare, wave, report, chapter, fled (the dark ending) or over; tools lists {id, at, on, blasts}; creatures lists {id, species, count, mood, shows, state, goal,
 // x, y}, x and y in the map's units (sim/map.js). The panel, the key and the places to tap are HTML (scenes/panel.js). The test
 // options `waves` and `people` give a short run with every tool and no cards, `guardian`, `sam` and `feelings` the first wave that has the Guardian, Sam and the red waves, `chapters` a short story, without offers unless
 // `offers` has them.
@@ -12,7 +12,7 @@ import { expect } from '@playwright/test';
 import { Given } from '../../../tests/fixtures.js';
 import { SEED, openStart, phase, startPlaying, state, tick, waitGame } from '../../../tests/steps/games.js';
 import { MAP } from '../sim/map.js';
-import { lookAt } from '../tuning.js';
+import { leftBehind, lookAt } from '../tuning.js';
 
 const layer = (env, q) => env.page.locator('#gLayer ' + q), key = env => layer(env, '.dzkey');
 
@@ -442,4 +442,46 @@ Given(/^the herd is angry, after one red wave$/, async ({ env }) => {
 });
 Given(/^the herd calms down again$/, async ({ env }) => {
   expect(await waitGame(env, () => window.__gameState().creatures[0]?.shows === 'calm'), JSON.stringify(await state(env))).toBe(true);
+});
+
+// ---------------------------------------------------------------- the giant and the turn
+Given(/^I am playing a "([^"]+)" wave of a herd and the giant, with Sam in the town$/, async ({ env }, game) => {
+  await startPlaying(env, game, 6, SEED, { people: 20, sam: 0, feelings: 0, waves: [[{ species: 'grazers', count: 5, from: 'west', at: 0.5 }, { species: 'giant', from: 'north', at: 2 }]] });
+});
+Given(/^the way in "([^"]+)" announces something very big$/, async ({ env }, from) => {
+  await expect(layer(env, `.dzfrom[data-from=${from}]`)).toHaveAttribute('aria-label', 'Something very big');
+});
+Given(/^the giant stands in the gate$/, async ({ env }) => {
+  expect(await waitGame(env, () => window.__gameState().giant?.state === 'standing', null, 60000), JSON.stringify(await state(env))).toBe(true);
+  expect((await state(env)).gates.northGate).toBe(0);
+});
+/** The button can only be pressed a moment after it has appeared. */
+Given(/^I put the weapons down$/, async ({ env, $testInfo }) => {
+  const go = button(env, 'Put the weapons down');
+  expect(await waitGame(env, () => !document.querySelector('.dzgo[data-turn]')?.disabled), 'it can be pressed').toBe(true);
+  await go.click();
+  const s = await state(env);
+  expect(s.quiet).toBe(true);
+  $testInfo.left = s.people;
+});
+Given(/^no tool can be used$/, async ({ env }) => {
+  for (const b of await layer(env, '.dztool').all()) { await expect(b).toBeDisabled(); await expect(b.locator('span')).toHaveText('Off'); }
+});
+Given(/^the report comes without another person lost$/, async ({ env, $testInfo }) => {
+  expect(await waitGame(env, () => window.__gameState().phase === 'report', null, 60000), JSON.stringify(await state(env))).toBe(true);
+  expect((await state(env)).people).toBe($testInfo.left);
+});
+Given(/^I note how many people there are when the turn is offered$/, async ({ env, $testInfo }) => {
+  const seen = () => { const s = window.__gameState(); if (s.turn) window.__then ??= s.people; return s.phase === 'fled'; };
+  expect(await waitGame(env, seen, null, 90000), JSON.stringify(await state(env))).toBe(true);
+  $testInfo.noted = await env.page.evaluate(() => window.__then);
+  expect((await state(env)).people).toBeLessThan($testInfo.noted);
+});
+Given(/^as many people are there as I noted$/, async ({ env, $testInfo }) => {
+  const s = await state(env);
+  expect([s.phase, s.turn, s.people]).toEqual(['wave', true, $testInfo.noted]);
+});
+Given(/^the valley is (black|not black)$/, async ({ env }, how) => {
+  const black = leftBehind(lookAt(0, 1)).land;
+  expect(await waitGame(env, ({ black, is }) => (window.__gameState().land === black) === is, { black, is: how === 'black' })).toBe(true);
 });
