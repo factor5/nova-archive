@@ -214,12 +214,12 @@ Given(/^I press and hold a locked tile$/, async ({ env }) => {
   expect(env.i, 'a locked tile on this grid').toBeGreaterThanOrEqual(0);
   await hold(env);
 });
-Given(/^I press and hold that tile$/, async ({ env }) => { await hold(env); });
+Given(/^I press and hold (?:that|the set) tile$/, async ({ env }) => { await hold(env); });
 async function hold(env) {
   const [x, y] = await cellXY(env, await state(env), env.i);
   const m = env.page.mouse;
   await m.move(x, y); await m.down();
-  expect(await waitGame(env, i => !window.__gameState().grid.cells[i].lock, env.i), 'the tile unlocked').toBe(true);
+  expect(await waitGame(env, i => { const c = window.__gameState().grid.cells[i]; return !c.lock && c.left !== 0; }, env.i), 'the tile free').toBe(true);
   await m.up();
 }
 
@@ -342,6 +342,23 @@ Given(/^the route of this grid runs twice through a crossing tile$/, async ({ en
   const { cells, path } = (await state(env)).grid, crossing = cells.findIndex(c => c.cross);
   expect(crossing, 'a crossing tile on this grid').toBeGreaterThanOrEqual(0);
   expect(path.filter(i => i === crossing)).toHaveLength(2);
+});
+
+/** Brittle tiles, Biomech's special rule (README 12.14): one off the route, so the grid can still be solved. */
+Given(/^I turn a brittle tile until it sets$/, async ({ env }) => {
+  const s = await state(env);
+  env.i = s.grid.cells.findIndex(c => c.left !== null && !c.path);
+  expect(env.i, 'a brittle tile off the route of this grid').toBeGreaterThanOrEqual(0);
+  env.breakers = s.breakers;
+  await tap(env, s, env.i, s.grid.cells[env.i].left);
+  expect((await state(env)).grid.cells[env.i].left).toBe(0);
+});
+Given(/^that tile can be turned again and one icebreaker is spent$/, async ({ env }) => {
+  await expect.poll(async () => (await state(env)).grid.cells[env.i].left).toBeGreaterThan(0);
+  const s = await state(env), { m } = s.grid.cells[env.i];
+  expect(s.breakers).toBe(env.breakers - 1);
+  await tap(env, s, env.i);
+  expect((await state(env)).grid.cells[env.i].m).toBe(rot1(m));
 });
 
 /** Best scores, one for each board (README 12.9); Network's has the plain name it had before the boards had their own. */

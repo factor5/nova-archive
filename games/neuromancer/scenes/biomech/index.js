@@ -9,6 +9,7 @@ import {pack, packParts, single} from '../studio.js';
 import {along, liveRuns, outsOf} from '../line.js';
 import {LOOK} from '../../tuning.js';
 import {BASE, BEND, CLAWS, FONT, LIVE, MIST, PALE, PARTS, RED, RES, SHELL, caseOf, env, gaugeOf} from './parts.js';
+import {putSpikes, putStone} from './brittle.js';
 import {HALL_END, fogOf, hall, tinted} from './hall.js';
 
 const SIGN = [...'HOST BODY'].join('\u2009\u200a');
@@ -64,11 +65,11 @@ function signOn({c, w, h}, n, res) {
 /* ---- what is drawn when ---- */
 function scene(brush) {
   const ground = brush.layer(0), rest = brush.layer(10), breathing = brush.layer(12), over = brush.layer(14), lit = brush.layer(20), fluid = brush.strips(30), haze = brush.strips(31), front = brush.layer(35),
-    ice = brush.layer(40), hauled = brush.layer(50), wrung = brush.bent(51), sparks = brush.layer(60), hud = brush.layer(70);
+    ice = brush.layer(40), hauled = brush.layer(50), wrung = brush.bent(51), marks = brush.layer(55), sparks = brush.layer(60), hud = brush.layer(70);
   const text = (size, weight = 400) => brush.words(80, {size, font: FONT, weight, shadow: 7});
   const words = {clock: text(17), number: text(14), arming: text(15, 700)};
   const look = t => t.kind + (t.look < .5 ? ':ribs' : ':pores');
-  let grid = null, settled = [], eyes = [];   // when each plate last settled, and where each eye looks: see begin()
+  let grid = null, settled = [], eyes = [], spikes = [];   // when each plate last settled, where each eye looks, and how far a brittle plate's spikes are out, in spikes: see begin()
   let beats = 0;                              // how often the heart has beaten: added up, as its speed changes
 
   /* A picture of tile t that is not on its way round, lit for the way it lies. */
@@ -88,7 +89,7 @@ function scene(brush) {
     layer.put('joint:' + q, x, y, {...o, a: u});
     layer.put('jointLit', x, y, {...o, a: u * light, add: true});
   }
-  function begin({tiles, now}) { grid = tiles; settled = tiles.map(() => now - 9); eyes = tiles.map(() => [0, 0]); }
+  function begin({tiles, cells, now}) { grid = tiles; settled = tiles.map(() => now - 9); eyes = tiles.map(() => [0, 0]); spikes = cells.map(c => c.left ?? 0); }
 
   return {
     /* Behind the grid: growths drift in the hall's fog, one small step more violet every grid. */
@@ -138,10 +139,10 @@ function scene(brush) {
       const {still, sinceStrike, sinceCrack} = v, dying = sinceStrike === null ? 1 : still ? 0 : clamp(1 - sinceStrike / 1.3) ** 1.5, surge = still ? 0 : clamp(1 - sinceCrack / 1.5);
       beats += dt * (1.05 + .85 * surge);
       const at = frac(beats), beat = still ? .3 : knock(at, .12, .07) + .6 * knock(at, .34, .08), breath = v.tiles.map((t, i) => breathOf(t, i, v));
-      const layers = [breathing, lit, fluid, haze, front, ice, hauled, wrung];
+      const layers = [breathing, lit, fluid, haze, front, ice, hauled, wrung, marks];
       for (const l of layers) l.begin();
       plates(v, breath, beat, dying, surge); line(v, dying, surge); bones(v, breath, dying); pulses(v, dying); heart(v, beat, dying); sac(v, dying, surge);
-      dens(v, dt); shells(v); puffs(v); turning(v);
+      dens(v, dt); brittle(v, dt); shells(v); puffs(v); turning(v);
       for (const l of layers) l.end();
       sparks.begin(); spores(v, surge); brush.sparks.draw(sparks, dt); sparks.end();
     },
@@ -171,6 +172,8 @@ function scene(brush) {
         joined() { const {a, b, x, y} = e.link; if (light.has(b) && (a < 0 || light.has(a))) spray(x0 + x * cs, y0 + y * cs, 6, {speed: 70, col: LIVE, size: .9, fall: 160}); },
         crept() { spray(X(c), Y(c), 8, {speed: 80, col: [215, 205, 180], fall: 200}); },
         broke() { spray(X(c), Y(c), 26, {speed: 190, col: [225, 214, 188], life: .55, fall: 320}); },
+        snapped() { spray(X(c), Y(c) - cs * .38, 9, {speed: 130, col: [235, 224, 196], life: .5, fall: 420}); },
+        freed() { spray(X(c), Y(c), 30, {speed: 180, col: [205, 200, 188], life: .55, fall: 360}); },
         cracked() { spray(x0 + (n + SAC) * cs, core.y, 26, {speed: 200, col: LIVE, life: .8, fall: 120}); },
         struck() { tiles.forEach((t, i) => { if (!t.kind) spray(X(i), Y(i), 40, {speed: 240, col: [255, 40, 24], life: .8, size: 1.3, fall: 300}); }); },
       };
@@ -272,6 +275,15 @@ function scene(brush) {
         ice.put('claw:' + k, px, py, {rot}); ice.put('clawRed:' + k, px, py, {rot, a: red, add: true});
       }
       ice.glow(x, y, cs * (.62 + .2 * strike), [215, 6, 0], (.24 + (arming ? .3 * armed * beat : 0) + .4 * strike) * red); ice.glow(x + ex, y + ey, cs * .17, RED, .4 * red);
+    });
+  }
+  /* Brittle plates: a rim of bone with a spike for every turn left. One snaps off with each turn, and the plate turns to stone with the last;
+     freed, it grows three new ones. */
+  function brittle({tiles, cells, X, Y, cs, still}, dt) {
+    cells.forEach(({left}, i) => {
+      if (left === null) return;
+      spikes[i] = still || left < spikes[i] ? left : Math.min(left, spikes[i] + dt * 7);
+      putStone(ice, X(i), Y(i), tiles[i].set, tiles[i].lit); putSpikes(marks, X(i), Y(i), cs, spikes[i], 1 - tiles[i].set);
     });
   }
   /* Locked ICE: four shells that close, strain while held and break away. */

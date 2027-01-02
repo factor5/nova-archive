@@ -18,7 +18,8 @@ const SHOTS = [
 /* A special rule's own picture. */
 const SPECIAL_SHOTS = {linked: {state: 'part', cell: CELL, width: 620, height: 760, of: ['linked']}, oneWay: {state: 'ice', cell: CELL, width: 620, height: 760, of: ['oneWay']},
   dark: {state: 'ice', cell: CELL, width: 620, height: 760, of: ['dark']},
-  crossing: {state: 'crossing', cell: CELL, width: 620, height: 760, of: ['crossing']}};
+  crossing: {state: 'crossing', cell: CELL, width: 620, height: 760, of: ['crossing']},
+  brittle: {state: 'ice', cell: CELL, width: 620, height: 760, of: ['brittle']}};
 const shotsOf = theme => SPECIALS[theme] ? [...SHOTS, SPECIAL_SHOTS[SPECIALS[theme]]] : SHOTS;
 const thingsOf = theme => [...THINGS.map(([thing]) => thing), ...(SPECIALS[theme] ? [SPECIALS[theme]] : [])];
 const themes = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(THEMES), unknown = themes.filter(t => !THEMES[t]);
@@ -63,6 +64,7 @@ function whereabouts() {
     oneWay: at(cells.findIndex(c => c.out), 1.2),
     dark: at(cells.findIndex(c => c.dark), 1.2),
     crossing: at(cells.findIndex(c => c.cross), 1.2),
+    brittle: at(cells.findIndex(c => c.left !== null), 1.2),
     linked: at(cells.findLastIndex(c => c.link === 1), 1.2),
     clock: {x: 44, y: 36, w: 84, h: 50}, breakers: {x: innerWidth - 44, y: 36, w: 84, h: 50},
   };

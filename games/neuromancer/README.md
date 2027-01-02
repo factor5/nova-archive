@@ -86,7 +86,7 @@ In `game.json` (`intro`, `help`, `tips`; the score is labelled "Cores" via `scor
 1. **Bigger grids** (4.3).
 2. **Locked ICE:** a tile that cannot be turned (drawn with a frost outline).
 3. **Black ICE:** a deadly cell. It pulses before it goes live, so the rule reads without explanation.
-4. **Frost** (12.6; creeping ICE until 2027-01-01): it grows from a locked tile onto one beside it for a few seconds, then locks it. Turning that tile shakes it off; breaking the lock it comes from stops it. It can take any tile but black ICE, also one of the route, so it rewards speed and attention.
+4. **Frost** (12.6; creeping ICE until 2027-01-01): it grows from a locked tile onto one beside it for a few seconds, then locks it. Turning that tile shakes it off; breaking the lock it comes from stops it. It can take any tile but black ICE and some special tiles (12.12 to 12.14), also one of the route, so it rewards speed and attention.
 
 **Icebreakers:** a few charges per run (4.2), shown in the canvas; more come from shards and from time over the clock's limit (12.2). Each type is easy to cut if it plays badly.
 
@@ -186,7 +186,7 @@ The values in this table go in `sim/tuning.js`, with Easy's and Hard's (6.1, `D`
 | Locks in the way | none on 4×4, one on 5×5, one or two on 6×6 |
 | Price of an icebreaker | 15 s: to buy one on the spot, or over the 99 s limit to fill one |
 | Shards | on grid 3 and every second grid after it, up to 3 tiles off the route |
-| Special tiles (12.9) | from grid 2; linked tiles: one pair on 4×4 and 5×5, two on 6×6; one-way tiles: two, three and four; dark tiles: three, six and nine; a crossing tile: one on every grid |
+| Special tiles (12.9) | from grid 2; linked tiles: one pair on 4×4 and 5×5, two on 6×6; one-way tiles: two, three and four; dark tiles: three, six and nine; a crossing tile: one on every grid; brittle tiles: two, three and four |
 | Hold to break | 0.5 s |
 | Grid card | 4 s, +3 s per new thing named; a tap goes on after 0.6 s (round 2; was 1.5 s, no tap) |
 
@@ -260,6 +260,7 @@ The author asked for Easy, Normal and Hard "like for the Spice Run", so it is th
 | — | "go ahead with the next" (2027-01-01, with Foundry's linked tiles merged) | Neon city's one-way tiles, the second special rule (12.11) | Icebreaker one-way tiles PR |
 | — | "go ahead" (2027-01-02, with Neon city's one-way tiles merged) | Black glass's dark tiles, the third special rule (12.12) | Icebreaker dark tiles PR |
 | — | "yes all" (Network's crossing tiles, 2027-01-02) | Network's crossing tile, the fourth special rule (12.13) | Icebreaker crossing tiles PR |
+| — | "all yes, go ahead" (Biomech, Synapse and Coolant, 2027-01-02) | Biomech's brittle tiles, the fifth special rule (12.14) | Icebreaker brittle tiles PR |
 
 ## 8. Game-specific tests
 In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, project `game-neuromancer`). The shared shell is covered by `tests/features/13-games.feature`, which drives this game as its beta example. No tests for tuning values.
@@ -286,6 +287,7 @@ In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, proj
 - GM-211: in Neon city the grids with one-way tiles are solved along their arrows, and How to play has a row and a picture for them.
 - GM-216: in Black glass, on grid 2, a tap on a dark tile turns and opens it, the grid is solved, and How to play has a row and a picture for dark tiles.
 - GM-218: on Network the route of grid 2 runs twice through a crossing tile, the grid is solved, and How to play has a row and a picture for it.
+- GM-221: in Biomech, on grid 2, a brittle tile sets after its last turn, a hold frees it for one icebreaker, the grid is solved, and How to play has a row and a picture for brittle tiles.
 - GM-41 (manual): the playtest checklist on the phone.
 
 **Node** (`tests/sim/*.test.js`, `node --test`, run by `tools/check.sh`; states are made by the real simulation, then given small named changes; rule numbers are read from `sim/tuning.js`):
@@ -296,6 +298,7 @@ In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, proj
 - `oneway`: one-way tiles on 450 grids, and that the path runs along every arrow once it stands right; the line follows an arrow and stops before one against it, without a loss; the drawing has the same arrow and light.
 - `dark`: dark tiles on 450 grids: free, out of the line's sight and never pointing at black ICE, with the same grid under them as without; one opens as it is turned or as the line comes beside it, and stays open; frost passes them by; the drawing hides a dark tile's couplings too.
 - `crossing`: a crossing tile on 450 grids: one on each, twice on the route, never locked nor beside black ICE, and every grid can be solved; the line runs straight over it and its lanes never join; it takes no tap, hold or frost; the light runs along each lane in its turn.
+- `brittle`: brittle tiles on 450 grids: free, never an end of the route, with the same grid under them as without, and none needs more turns than it has; one sets with its last turn, and a hold frees it for an icebreaker or time; frost passes them by; the drawing turns a tile to stone only once it has landed.
 - `start` (what a seed fixes), `turning`, `card` (a cracked core), `clock`, `black`, `frost` and `hold`: one file per rule area.
 - `text`: words for every flavour line, new thing on a grid card and way to end, a tip for every game-over heading, and in How to play words for every thing it names, the price of a lock, and how icebreakers are won and how many there can be, as the rules have them.
 - `input`: which finger holds a tile, and that lifting it releases while the phone taking it away cancels (10.4).
@@ -579,7 +582,7 @@ The other visual ideas (groups J to P of [`IDEAS.md`](IDEAS.md)) are not picked 
 | `foundry/` | A theme: `parts.js` (tiles, ICE, case, gauge), `hall.js` (the background), `link.js` (the marks of linked tiles, 12.10), `index.js` (what is drawn when) |
 | `neon/` | A theme: `parts.js` (modules, tubes, ICE, case, gauge), `city.js` (the background), `arrow.js` (the arrows of one-way tiles, 12.11), `index.js` (what is drawn when) |
 | `glass/` | A theme: `parts.js` (rotors, prisms, ICE, case, gauge), `plain.js` (the background), `iris.js` (the shutters of dark tiles, 12.12), `index.js` (what is drawn when) |
-| `biomech/` | A theme: `parts.js` (plates, spine, ICE, case, gauge), `hall.js` (the background), `index.js` (what is drawn when) |
+| `biomech/` | A theme: `parts.js` (plates, spine, ICE, case, gauge), `hall.js` (the background), `brittle.js` (the spikes and the stone of brittle tiles, 12.14), `index.js` (what is drawn when) |
 | `synapse/` | A theme: `neuron.js` (the neuron's shape, at rest and at every point of its turn), `parts.js` (cells, neurons, ICE, case, gauge), `net.js` (the background), `index.js` (what is drawn when) |
 | `coolant/` | A theme: `hose.js` (where a hose runs, for its picture and its liquid), `parts.js` (tanks, hoses, ICE, case, gauge), `wall.js` (the background), `index.js` (what is drawn when) |
 | `plague/` | A theme: `vein.js` (the vein's shape, whole and broken into beads), `parts.js` (cells, veins, viruses, ICE, case, gauge), `plasma.js` (the background), `index.js` (what is drawn when) |
@@ -797,7 +800,7 @@ The other line colours that were tried (Turquoise and Gold; Aurora and Sunrise) 
 - **If an icon cannot be downloaded,** its button shows only the theme's name. The author: "we can show the old colored buttons or simple labels"; the build took the labels, as the strips would need their colours back in all ten themes.
 
 ## 12. The campaign and the new rules (in discussion)
-**Status: the approach was agreed with the author on 2026-12-31. The always-on rules are built (12.4, 12.6), and the first special rules, Foundry's linked tiles (12.10), Neon city's one-way tiles (12.11), Black glass's dark tiles (12.12) and Network's crossing tiles (12.13); the other six and the campaign are not.** The numbers are ideas in [`IDEAS.md`](IDEAS.md). "Board" is the author's word for a theme ([`GLOSSARY.md`](GLOSSARY.md)); the sections above still say theme.
+**Status: the approach was agreed with the author on 2026-12-31. The always-on rules are built (12.4, 12.6), and the first special rules, Foundry's linked tiles (12.10), Neon city's one-way tiles (12.11), Black glass's dark tiles (12.12) Network's crossing tiles (12.13) and Biomech's brittle tiles (12.14); the rules of Synapse and Coolant are decided (12.9) but not built, and the other three and the campaign still need their Q&A.** The numbers are ideas in [`IDEAS.md`](IDEAS.md). "Board" is the author's word for a theme ([`GLOSSARY.md`](GLOSSARY.md)); the sections above still say theme.
 
 **Agreed:** a small set of rules that always holds, and one special rule for each board. "It's an interesting approach. I like it." The reason: many ideas in groups A to E overlap, and all of them together "will make the game too complex". The author also wants a story for a campaign that links all ten boards.
 
@@ -847,7 +850,7 @@ The other line colours that were tried (Turquoise and Gold; Aurora and Sunrise) 
 **Decided in the author's Q&A, 2026-12-31; built in two steps (12.3).** The numbers are first guesses for the playtest.
 - **Built first, in the endless run,** so the author can play them before ten boards depend on them. The campaign comes after.
 - **Locks that block the way (1):** one on a 5×5 grid, up to two on a 6×6. The other locks are harmless, and nothing tells them apart but looking for the route.
-- **Frost (2, 3):** it grows from a locked tile onto a neighbour for a few seconds, then locks it. Turning that tile shakes it off; breaking the source stops it. It can take any tile, also on the live line.
+- **Frost (2, 3):** it grows from a locked tile onto a neighbour for a few seconds, then locks it. Turning that tile shakes it off; breaking the source stops it. It can take any tile, also on the live line, but for dark, crossing and brittle ones (12.12 to 12.14).
 - **Shards (19):** a shard sits on a tile off the short route and gives one icebreaker if the live line runs through it when the core cracks. Shards replace the free icebreaker every 5 cores.
 - **Buying with poison (33):** with no icebreaker left, holding a lock spends 15 s of the clock instead. The ring shows it in another colour; with less than 15 s left it does not work.
 - **Time over the 99 s limit (28)** fills a new icebreaker, 15 s for one. At most three are held, as today.
@@ -1027,3 +1030,15 @@ The author asked for "some sound change or addition to reflect the new additions
 - **The bridge always runs from left to right.** It makes no difference to the line.
 - **A tap on it is silent,** with no sound of refusal and nothing lost.
 - **The best scores on Network stay,** though its grids are no longer the same.
+
+### 12.14 Brittle tiles as built (2027-01-02)
+- **In the rules:** a brittle tile's `left` is the turns it has left, `TURNS` (three) at first; at 0 it is set. Three quarter turns put any tile right, whichever way round it starts, so no grid needs a tile freed. A set tile takes only a hold, which costs the same as a lock and gives it all its turns again. The grid under them is the same as without them.
+- **On the screen:** look B, in `scenes/biomech/brittle.js`: a rim of yellow bone round the tile with three spikes, which stay in place as the tile turns under them. One snaps off with every turn. After the last a crust of stone grows over the tile, and the line still shows through.
+- **The first time:** as with the other rules, the grid card before the first ones names them (on Hard there is none), and How to play has a row for them while Biomech is the board.
+
+**The build's own choices, for the author to confirm on the phone**
+- **Never the first or last tile of the route,** as there is no way round those.
+- **Half of them are on the built-in route** (two of three on 5×5), the others off it. Never a tile that is locked from the start, or the shard's.
+- **A tap on a set tile** sounds the refusal, as on a lock.
+- **Its sounds:** setting sounds like frost that locks a tile, and coming free like a lock that breaks.
+- **A turn too many costs:** tiles only turn clockwise, so once the right way is passed it takes three more turns to come back. Then the tile has to be freed, or gone round.

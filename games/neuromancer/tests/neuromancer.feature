@@ -290,3 +290,17 @@ Feature: Icebreaker (Neuromancer)
     When I tap the game button "Pause"
     And I tap the game button "How to play"
     Then How to play also explains "Crossing tile", with a picture
+
+  @GM-221
+  Scenario: In Biomech a brittle tile sets after its last turn, a hold frees it, and How to play explains brittle tiles
+    Given my Icebreaker theme is "biomech"
+    And I am playing "Icebreaker" very fast with seed 7 from the Neuromancer book page
+    When I solve grids until grid 2
+    And I turn a brittle tile until it sets
+    And I press and hold the set tile
+    Then that tile can be turned again and one icebreaker is spent
+    When I solve the grid
+    Then grid 3 is under way
+    When I tap the game button "Pause"
+    And I tap the game button "How to play"
+    Then How to play also explains "Brittle tiles", with a picture
