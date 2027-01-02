@@ -986,14 +986,14 @@ The author asked for "some sound change or addition to reflect the new additions
 - **No new sound** when the line stops at an arrow: the turn's own sounds, and the orange.
 
 ### 12.12 Dark tiles as built (2027-01-02)
-- **In the rules:** a tile is `dark` until it is turned or the live line is on it or beside it; then the event `opened` comes, and it never goes dark again. The grid under them is the same as without them, so it can be solved the same way.
+- **In the rules:** a tile is `dark` until it is turned or the live line is on it or beside it; it never goes dark again. The grid under them is the same as without them, so it can be solved the same way.
 - **On the screen:** a shutter of nine black blades under the rotor's own latches (`scenes/glass/iris.js`), as on the sketch, which opens from the middle. No coupling shows between a dark tile and the one next to it, as it would tell how it lies.
 - **The first time:** as with the other rules, the grid card before the first ones names them (on Hard there is none), and How to play has a row for them while Black glass is the board.
 
 **The build's own choices, for the author to confirm on the phone**
 - **Half of them are on the built-in route** (two of three on 4×4), the others off it, as with the arrows.
-- **Never pointing at black ICE,** so the line cannot run through a dark tile into it unseen. A dark tile can lie beside black ICE.
-- **Never the tile at the entry,** nor one the line would open at once, so they are all still dark as the grid starts. On a few crowded grids there are fewer than in the table.
-- **Frost passes them by,** as a lock is never hidden. Once open, a tile can freeze like any other.
+- **Never pointing at black ICE itself,** but it can lie beside it. The line can still run through a tile as it opens, and on through an open tile that points at black ICE: one turn then ends the run. It is rare. The open tile shows the danger, and turning the dark one first shows how it lies.
+- **Never the tile at the entry,** nor one the line would open at once, so they are all still dark as the grid starts. On a few crowded grids there are fewer than in the table, very rarely none.
+- **Frost passes them by,** as a lock is never hidden: the one exception to 12.2, where it can take any tile. Once open, a tile can freeze like any other.
 - **The first tap turns and opens** in one.
 - **No new sound** as one opens: the turn's own sounds.

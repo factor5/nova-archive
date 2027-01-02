@@ -25,7 +25,6 @@
    Events:
      gridStarted {number}                   every grid but the first, which newRun starts with no event
      turned {cell}   wentLive               a tile turned, one event for each of a linked pair; the whole line joined the core
-     opened {cell}                          a dark tile has opened: it turned, or the live line came beside it
      cracked {cores, added, gained, shard, news, line}   and the grid card shows: the time added, icebreakers gained, whether the line
                                             ran through a shard, the keys of what is new on the next grid, which flavour line (0 to
                                             LINES - 1)
@@ -40,7 +39,7 @@
      ended {by, cores}                      by one of ENDS */
 import normal, {D} from './tuning.js';
 import {stream} from './rng.js';
-import {makeGrid, gridSeed, live, touches, solved, frostPick, turnsWith, turnCell, opens} from './grid.js';
+import {makeGrid, gridSeed, live, touches, solved, frostPick, turnsWith, turnCell, openedBy} from './grid.js';
 
 export {normal as tuning};
 const RULES = Object.fromEntries(Object.entries(D).map(([level, own]) => [level, {...normal, ...own}]));
@@ -50,7 +49,7 @@ const RATE = 60;                // ticks in a second
 export const TICK = 1 / RATE;   // the simulation moves only in fixed ticks of this many seconds (README 10.3)
 export const seconds = ticks => ticks / RATE;
 export const ACTION_TYPES = ['tick', 'turn', 'press', 'release', 'cancel', 'goOn'];
-export const EVENT_TYPES = ['gridStarted', 'turned', 'opened', 'wentLive', 'cracked', 'armed', 'frosting', 'shaken', 'crept', 'broke', 'refused', 'heartbeat', 'ended'];
+export const EVENT_TYPES = ['gridStarted', 'turned', 'wentLive', 'cracked', 'armed', 'frosting', 'shaken', 'crept', 'broke', 'refused', 'heartbeat', 'ended'];
 export const MODES = ['play', 'live', 'card'];     // solving; the finished line shows; the grid card shows
 export const NEWS = {lock: 'lockFrom', shard: 'shardFrom', black: 'blackFrom', frost: 'frostFrom'};   // what a grid card can name as new, and the rule number that says from which grid
 export const SPECIALS = {foundry: 'linked', neon: 'oneWay', glass: 'dark'};   // the boards with a special rule (README 12.9); a grid card names it as new too, from tuning.specialFrom on
@@ -186,7 +185,7 @@ function turn(s, cell, ev) {
   if (s.frost && turning.includes(s.frost.cell)) shake(s, ev);
   const line = live(s.grid);
   s.live = [...line];
-  for (const i of new Set([...turning.filter(i => cells[i].dark), ...opens(s.grid, line)])) { cells[i].dark = false; ev.push({type: 'opened', cell: i}); }
+  for (const i of [...turning, ...openedBy(s.grid, line)]) cells[i].dark = false;
   if (burned(s, line, ev)) return;   // black ICE first, then a finished line
   if (solved(s.grid, line)) { s.frost = null; setMode(s, 'live'); ev.push({type: 'wentLive'}); }
 }

@@ -3,7 +3,7 @@
 import {TAU, clamp, col, frac, lampOn, makeMap, shade} from '../kit.js';
 
 const BLADES = 9, OUTER = .456;   // the shutter's radius: it covers the rotor and its rim
-export const STEPS = 9;           // from shut (0) to all but gone
+const STEPS = 9;           // from shut (0) to all but gone
 const holeAt = step => .032 + (OUTER - .05) * step / STEPS;
 
 const shutter = (hole, res) => (x, y, o) => {
@@ -23,7 +23,7 @@ export const shutters = (res, env) => Array.from({length: STEPS}, (_, k) => func
   pics[`shutter:${k}`] = yield* shade(yield* makeMap(res, .94, .94, shutter(holeAt(k), res), {dirt: .1}), env);
 });
 
-/* The shutter over a tile that is `dark` so far, 1 shut to 0 open. */
-export function putShutter(layer, x, y, dark) {
-  layer.put(`shutter:${Math.min(STEPS - 1, Math.floor((1 - dark) * STEPS))}`, x, y, {a: clamp(dark * 5)});
+/* A shutter that is so far shut: 1 shut to 0 open. */
+export function putShutter(layer, x, y, far) {
+  layer.put(`shutter:${Math.min(STEPS - 1, Math.floor((1 - far) * STEPS))}`, x, y, {a: clamp(far * 5)});
 }
