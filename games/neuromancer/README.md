@@ -943,7 +943,7 @@ The author asked for "some sound change or addition to reflect the new additions
 ### 12.9 The special rules (decided 2027-01-01)
 **Decided in the author's Q&A, 2027-01-01,** on sketches of the first three rules on their boards.
 - **Always on:** a board's special rule holds wherever the board is played, in the endless run as in the campaign. The author: "I didn't expect those to be present only during the campaign". No playtest setting.
-- **Every board has one,** Network too: crossing tiles (12), where two lines pass over each other without touching. Chosen over restless tiles (16) and a hub open to all four sides, as the gentlest. It still needs a check that good grids can be made with it, and a sketch before it is built.
+- **Every board has one,** Network too: crossing tiles (12), where two lines pass over each other without touching. Chosen over restless tiles (16) and a hub open to all four sides, as the gentlest.
 - **They come before the first locks:** from grid 3 on Easy, 2 on Normal and 1 on Hard.
 - **How many** grows with the grid (first guesses for the playtest):
 
@@ -956,6 +956,12 @@ The author asked for "some sound change or addition to reflect the new additions
 - **Linked tiles (Foundry):** two tiles with the same number and coloured corners turn together (look A; B was a drive shaft between them). While one of the two is locked, neither turns.
 - **One-way tiles (Neon city):** the line stops at an arrow that points against it, and nothing is lost.
 - **Dark tiles (Black glass):** a tile opens when the live line is beside it, or when it is turned once, and stays open. Black ICE, locks and shards are never hidden.
+- **Crossing tiles (Network),** decided 2027-01-02 ("yes all") on a sketch and a check of 300 routes for each grid size:
+  - Look B: one fibre ribbon runs over the other on a bridge, on a metal plate that is screwed down. The screws show that it doesn't turn (A was a wafer like the others).
+  - A crossing is fixed: a tap does nothing, and it never locks or freezes.
+  - One in every grid, whatever its size, always on the route: the built-in route crosses itself there.
+  - It never lies next to black ICE.
+  - The route gets one to four tiles longer. The seconds won for a grid stay as they are until the author has played it.
 - **Each board has its own best score,** for each difficulty, as some boards will be harder than others.
 - **Order:** linked tiles first, with the best scores, in one pull request; the author plays them before the next rule is built.
 
