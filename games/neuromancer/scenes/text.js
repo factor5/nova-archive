@@ -46,6 +46,11 @@ export const SPECIAL = {
     name: 'Brittle tiles',
     help: 'A brittle tile can be turned three times, and every turn breaks off one of its spikes. Then it sets like stone. Press and hold to free it, for an icebreaker or 15 seconds like a lock, and it has three new turns. Frost never grows on it.',
   },
+  twoCores: {
+    news: 'New: two cores. Your line has to reach both at the same time.',
+    name: 'Two cores',
+    help: 'Two brains sleep on the right. One lights up as soon as your line reaches it, but the grid cracks only when both are lit. Split your line at a tile with three ends.',
+  },
 };
 
 export const CARD = {

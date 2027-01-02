@@ -26,6 +26,7 @@ export default {
   dark:{4:3, 5:6, 6:9},               // dark tiles; the larger half of them on the path
   crossing:{4:1, 5:1, 6:1},           // 1 for a crossing tile, 0 for none
   brittle:{4:2, 5:3, 6:4},            // brittle tiles; the larger half of them on the path
+  twoCores:{4:1, 5:1, 6:1},           // 1 for a second core, 0 for none
 
   // icebreakers
   breakersStart:2, breakersMax:3,

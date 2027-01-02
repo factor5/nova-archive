@@ -2,10 +2,10 @@
    between them, the path of the light along the live line, and when each moment is seen. No Phaser and no page, so Node tests it.
    The rules turn a tile at once; the drawing owes it a lift, its quarter turns and a drop. Quick taps add to what is owed, and the
    tile stays up until it has paid them all. The glue (game.js) feeds it the simulation's events and the seconds that pass in play, so it
-   stops on a pause, and asks it two things the drawing decides: whether the light has reached the core (`arrived`), and whether black
+   stops on a pause, and asks it two things the drawing decides: whether the light has reached the core, or both (`arrived`), and whether black
    ICE's strike has been seen (`struckOut`). The sounds follow it too (`landings`, `stones`, `joined`, `takeFewest`, `toCore`, `toLit`). It never changes the simulation's state.
    With reduced motion (still) tiles, couplings and light are where they belong at once. */
-import {DIRS, isSet, laneOf, meets, passes, rotN, sidesFrom} from '../sim/grid.js';
+import {DIRS, coreCells, isSet, laneOf, meets, passes, rotN, sidesFrom} from '../sim/grid.js';
 import {LOOK} from '../tuning.js';
 import {clamp, hash} from './kit.js';
 
@@ -35,13 +35,13 @@ export function createMotion(turn, still) {
        parent: the key of the entry before, or -1, p: how far across the tile it has run}. The key is the cell, but for a crossing tile's lane
        from top to bottom (laneOf in sim/grid.js). */
     light: new Map(),
-    core: 0,       // how far the core has lit up, 0..1
+    cores: [],     // each core: {cell: the tile beside it, lit: how far it has lit up, 0..1}; a second one only on a grid with two
     stirred: 0,    // goes up whenever a part leaves or takes its place, so what rests is drawn again only then
     landings: 0,   // goes up whenever a tile comes to rest after its turns
     stones: 0,     // goes up whenever a brittle tile starts to turn to stone
     get now() { return now; },
     get settled() { return m.tiles.every(t => !t.busy && !t.owed); },
-    get arrived() { return m.core >= 1; },
+    get arrived() { return m.cores.every(c => c.lit >= 1); },
     get struckOut() { return struckAt > LONG_AGO && now - struckAt >= LOOK.strikeSeconds; },
     get sinceStart() { return now - startedAt; },
     get sinceCrack() { return now - crackedAt; },
@@ -57,8 +57,11 @@ export function createMotion(turn, still) {
     },
     /* The fewest it joined since the last call: with reduced motion a tile lands before anyone sees it in the air. */
     takeFewest() { const n = Math.min(fewest, m.joined); fewest = Infinity; return n; },
-    /* On a finished line, the seconds until the core is lit; null while a tile on the way there is in the air. */
-    get toCore() { const left = m.toLit(m.links.at(-1).a); return left === null ? null : left + (1 - m.core) * LOOK.coreSeconds; },
+    /* On a finished line, the seconds until every core is lit; null while a tile on the way there is in the air. */
+    get toCore() {
+      const left = m.cores.map(c => [m.toLit(c.cell), (1 - c.lit) * LOOK.coreSeconds]);
+      return left.some(([run]) => run === null) ? null : Math.max(...left.map(([run, glow]) => run + glow));
+    },
     /* The seconds until the light has run across a tile; null while it, or a tile on the way there, is in the air or off the line. */
     toLit(cell) {
       let left = 0;
@@ -77,8 +80,8 @@ export function createMotion(turn, still) {
 
   /* A grid starts: every part at rest, as the state has it. */
   function start(s) {
-    const {cells, n, r0, r1, number} = s.grid;
-    startedAt = now; crackedAt = armedAt = struckAt = LONG_AGO; doomed = false; moments = []; fewest = Infinity; m.core = 0;
+    const {cells, n, r0, number} = s.grid;
+    startedAt = now; crackedAt = armedAt = struckAt = LONG_AGO; doomed = false; moments = []; fewest = Infinity; m.cores = coreCells(s.grid).map(cell => ({cell, lit: 0}));
     m.tiles = cells.map((c, i) => {
       const kind = c.black ? null : kindOf(c.m);
       let rot = 0;
@@ -92,7 +95,7 @@ export function createMotion(turn, still) {
       if (c < n - 1) m.links.push({a: i, b: i + 1, x: c + 1, y: r + .5, across: true});
       if (r < n - 1) m.links.push({a: i, b: i + n, x: c + .5, y: r + 1, across: false});
     }
-    m.links.push({a: -1, b: r0 * n, x: 0, y: r0 + .5, across: true}, {a: r1 * n + n - 1, b: -2, x: n, y: r1 + .5, across: true});
+    m.links.push({a: -1, b: r0 * n, x: 0, y: r0 + .5, across: true}, ...m.cores.map(({cell}) => ({a: cell, b: -2, x: n, y: Math.floor(cell / n) + .5, across: true})));
     for (const l of m.links) l.shut = joined(l, cells) ? 1 : 0;
     m.light.clear(); relight(s); m.stirred++;
   }
@@ -193,14 +196,16 @@ export function createMotion(turn, still) {
       const to = still ? 1 : o.p + (before && before.over > 0 ? before.over : dt * LOOK.lightSpeed);
       o.p = Math.min(1, to); o.over = Math.max(0, to - 1);
     }
-    const {n, r1, cells} = s.grid;
+    const {n, cells} = s.grid;
     const fade = (was, key) => { const o = m.light.get(key), p = o ? o.p : 0; return still || p > was ? p : Math.max(p, was - dt * LOOK.darkSpeed); };
     m.tiles.forEach((t, i) => {
       if (t.lanes) t.lanes = [fade(t.lanes[0], laneOf(s.grid, i, 8)), fade(t.lanes[1], laneOf(s.grid, i, 1))];
       t.lit = t.lanes ? Math.max(...t.lanes) : fade(t.lit, i);
     });
-    const last = r1 * n + n - 1, there = !!m.light.get(last) && m.light.get(last).p >= 1 && !!(cells[last].m & 2);
-    m.core = still ? +there : clamp(m.core + (there ? dt / LOOK.coreSeconds : -dt * LOOK.darkSpeed));
+    for (const c of m.cores) {
+      const o = m.light.get(c.cell), there = !!o && o.p >= 1 && !!(cells[c.cell].m & 2);
+      c.lit = still ? +there : clamp(c.lit + (there ? dt / LOOK.coreSeconds : -dt * LOOK.darkSpeed));
+    }
   }
   return m;
 }
