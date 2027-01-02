@@ -501,6 +501,7 @@ Feature: Wildward (Deathworld)
     And I tap "6" in the setting "Start at wave"
     And I tap the game button "Done"
     And I tap the game button "Start"
+    And I choose "Wheels" of the two offers
     Then the diary's page "Day 71" is open without Sam's picture, and Sam is not in the town
     When I tap the game button "Pause"
     And I tap the game button "Settings"

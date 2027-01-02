@@ -1,6 +1,6 @@
 /* Wildward: Sam Strong (README section 33), a wanderer with a green hood and a red scarf: his picture on the diary's pages and in the
-   report, and himself on the map, beside the gate. He only watches: nothing in the simulation knows him. */
-import {FIGURE} from '../tuning.js';
+   report, and himself on the map, beside the gate. He only watches: no animal notices him. */
+import {SAM_DRAWN} from '../tuning.js';
 
 const TAU = Math.PI * 2, INK = 'rgb(20,18,15)', HOOD = '#3f5c4a', COAT = '#4b6a52', SCARF = '#a8543c', PACK = '#8a6a44', SKIN = '#c9946c', SHADE = '#a8754f', HAIR = '#2a1d16';
 /* A shape: filled, and with an edge of that width; `d` as in an SVG path. */
@@ -62,16 +62,16 @@ export function drawSam(scene, world, map, land, name, here) {
     paint(px) {
       drop();
       const cv = document.createElement('canvas'), c = cv.getContext('2d');
-      cv.width = cv.height = Math.ceil(FIGURE.size * px);
-      c.scale(px, px); c.translate(FIGURE.size / 2, FIGURE.size / 2); c.scale(FIGURE.size / 24, FIGURE.size / 24);   // figure() fits into 24
+      cv.width = cv.height = Math.ceil(SAM_DRAWN.size * px);
+      c.scale(px, px); c.translate(SAM_DRAWN.size / 2, SAM_DRAWN.size / 2); c.scale(SAM_DRAWN.size / 24, SAM_DRAWN.size / 24);   // figure() fits into 24
       figure(c);
       scene.textures.addCanvas(key, cv);
-      land.addAt(image = scene.add.image(x, y, key).setDisplaySize(FIGURE.size, FIGURE.size), 1);   // right above the map, under everything else
+      land.addAt(image = scene.add.image(x, y, key).setDisplaySize(SAM_DRAWN.size, SAM_DRAWN.size).setRotation(turn).setVisible(here()), 1);   // right above the map, under everything else
     },
     draw() {
-      const far = a => Math.hypot(a.x - x, a.y - y), near = [...world.creatures, ...world.burrowers.all].reduce((a, b) => !a || far(b) < far(a) ? b : a, null);
+      const far = a => Math.hypot(a.x - x, a.y - y), near = [...world.creatures, ...world.burrowers.all, ...world.guardian?.state === 'raging' ? [world.guardian] : []].reduce((a, b) => !a || far(b) < far(a) ? b : a, null);
       const to = near ? Math.atan2(near.y - y, near.x - x) : -Math.PI / 2, off = Math.atan2(Math.sin(to - turn), Math.cos(to - turn));
-      turn += off * Math.min(1, (world.t - last) * FIGURE.turns);
+      turn += off * Math.min(1, (world.t - last) * SAM_DRAWN.turns);
       last = world.t;
       image.setVisible(here()).setRotation(turn);
     },

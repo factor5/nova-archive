@@ -63,10 +63,6 @@ _Avoid_: Furious (that is the planet), angry
 A great worm that digs along the **soft soil** and weakens the **gate** above it. On the map it is a mound of earth; only at the gate its head comes out.
 _Avoid_: Worm (only to describe its look), digger
 
-**Sam**:
-Sam Strong, who comes to the town before the seventh wave, a man. He grew up with herds and understands animals from how they walk and call.
-_Avoid_: The newcomer (only before his name is known), hero
-
 **Hurt**, **aside**:
 After a fight the Guardian is hurt; the next Hunter then drives it aside, off the path, until the wave ends. One wave without a fight heals it.
 _Avoid_: Wounded, beaten
@@ -135,8 +131,8 @@ What a settler writes, and how the story is told: a page on the start screen, be
 _Avoid_: Log, journal
 
 **Sam Strong**:
-The newcomer, who arrives in the **diary** before wave 7 and grew up with herds. Sam is short for Samuel, and he is a man (the author, 2027-01-01); the diary calls him "Sam" after the first page.
-_Avoid_: The stranger, the herder
+The newcomer, who arrives in the **diary** before wave 7 and grew up with herds. He understands animals from how they walk and call, and reads no minds. From then on he stands beside a **gate** and says one sentence after each **wave**. Sam is short for Samuel, and he is a man (the author, 2027-01-01); the diary calls him "Sam" after the first page.
+_Avoid_: The stranger, the herder, hero
 
 **Hint**:
 A short explanation of what is new in a wave, behind a button on the **diary**'s page. (The line under the map that says what the wave after brings is also called a hint, in `scenes/text.js` and older sections.)
