@@ -283,7 +283,7 @@ In `tests/neuromancer.feature`, steps in `tests/steps.js` (Playwright Test, proj
 - GM-208: in Foundry, on grid 2, a tap on a linked tile turns both of the pair, and How to play has a row and a picture for linked tiles.
 - GM-207: a best score on Foundry leaves Network's as it was; the top bar and the game-over screen show the run's board's, and the book page the highest.
 - GM-211: in Neon city the grids with one-way tiles are solved along their arrows, and How to play has a row and a picture for them.
-- GM-214: in Black glass, on grid 2, a tap on a dark tile turns and opens it, the grid is solved, and How to play has a row and a picture for dark tiles.
+- GM-216: in Black glass, on grid 2, a tap on a dark tile turns and opens it, the grid is solved, and How to play has a row and a picture for dark tiles.
 - GM-41 (manual): the playtest checklist on the phone.
 
 **Node** (`tests/sim/*.test.js`, `node --test`, run by `tools/check.sh`; states are made by the real simulation, then given small named changes; rule numbers are read from `sim/tuning.js`):
