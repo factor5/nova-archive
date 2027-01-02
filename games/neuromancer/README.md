@@ -803,7 +803,7 @@ The other line colours that were tried (Turquoise and Gold; Aurora and Sunrise) 
 - **If an icon cannot be downloaded,** its button shows only the theme's name. The author: "we can show the old colored buttons or simple labels"; the build took the labels, as the strips would need their colours back in all ten themes.
 
 ## 12. The campaign and the new rules (in discussion)
-**Status: the approach was agreed with the author on 2026-12-31. The always-on rules are built (12.4, 12.6), and the first special rules, Foundry's linked tiles (12.10), Neon city's one-way tiles (12.11), Black glass's dark tiles (12.12), Network's crossing tiles (12.13) Biomech's brittle tiles (12.14) and Synapse's two cores (12.15); Coolant's rule is decided (12.9) but not built, and the other three and the campaign still need their Q&A.** The numbers are ideas in [`IDEAS.md`](IDEAS.md). "Board" is the author's word for a theme ([`GLOSSARY.md`](GLOSSARY.md)); the sections above still say theme.
+**Status: the approach was agreed with the author on 2026-12-31. The always-on rules are built (12.4, 12.6), and the first special rules, Foundry's linked tiles (12.10), Neon city's one-way tiles (12.11), Black glass's dark tiles (12.12), Network's crossing tiles (12.13), Biomech's brittle tiles (12.14) and Synapse's two cores (12.15); Coolant's rule is decided (12.9) but not built, and the other three and the campaign still need their Q&A.** The numbers are ideas in [`IDEAS.md`](IDEAS.md). "Board" is the author's word for a theme ([`GLOSSARY.md`](GLOSSARY.md)); the sections above still say theme.
 
 **Agreed:** a small set of rules that always holds, and one special rule for each board. "It's an interesting approach. I like it." The reason: many ideas in groups A to E overlap, and all of them together "will make the game too complex". The author also wants a story for a campaign that links all ten boards.
 
@@ -1053,7 +1053,7 @@ The author asked for "some sound change or addition to reflect the new additions
 
 **The build's own choices, for the author to confirm on the phone**
 - **Two cores count as one** in the score, and win the time of one grid, as decided in 12.9.
-- **One grid in four needs no extra tile:** the route already runs past the second core, and a T there reaches it. On the others the branch is one to five tiles long.
+- **One grid in four needs no extra tile:** the route already runs past the second core, and a T there reaches it. On the others the branch is one to five tiles long. Both ways together cover no more of the grid than one route does on the other boards.
 - **A lock can stand in the way of either core,** no more of them than on the other boards, and black ICE never does.
 - **Lighting the first brain has no sound of its own,** only the line's.
 - **The line never has to split twice at one tile:** a shard's branch leaves the route somewhere else.

@@ -49,7 +49,7 @@ export const SPECIAL = {
   twoCores: {
     news: 'New: two cores. Your line has to reach both at the same time.',
     name: 'Two cores',
-    help: 'Two brains sleep on the right. One lights up as soon as your line reaches it, but the grid cracks only when both are lit. Split your line at a tile with three ends.',
+    help: 'With two cores on the right, reaching one is not enough. It lights up, but the grid cracks only when your line reaches both at the same time. Split your line at a tile with three ends.',
   },
 };
 

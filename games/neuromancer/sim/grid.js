@@ -2,7 +2,8 @@
    tests.
    A grid is n x n tiles. Each tile's lines are a bit mask of the sides it opens to: N=1, E=2, S=4, W=8.
    The entry point sits outside the left edge at row r0, the data core outside the right edge at row r1. Two
-   cores: the second one sits there too, at row r2, and the line has to join both.
+   cores: the second one sits there too, at row r2, and the line has to join
+   both, so its path splits at a T; the tiles of the second way then follow those of the first.
    Every grid is built from a solution path first (README.md 4.3): the path tiles are straights and bends that join the entry
    to the core; black ICE is never on the path, and a locked tile on the path is locked the right way round, but for the `blocking`
    ones: those are locked the wrong way round, and never point at black ICE. A shard sits off the path, at the end of a short branch
@@ -86,7 +87,7 @@ function forkFor(R,n,r1,path){
    number of the pair a tile belongs to, or 0; oneWay: how many one-way tiles, at most; out: the side the line may leave such a tile by, as it stands
    now, and outSol: once it stands right (0 for other tiles and off the path); dark, the option: how many dark tiles, at most; dark, of a cell: whether
    it is one still; crossing: 1 for a crossing tile on the path; cross: whether a cell is it; brittle: how many brittle tiles, at most; left: the turns such a tile has left,
-   null for other tiles; twoCores: 1 for a second core; r2: its row, or null; the tiles that lead to it follow the others in path; sol: 0 off the path
+   null for other tiles; twoCores: 1 for a second core, if there is no crossing; r2: its row, or null; the tiles that lead to it follow the others in path; sol: 0 off the path
    and its branch. */
 export function makeGrid(seed,{n,locked=0,blocking=0,black=0,shard=false,linked=0,oneWay=0,dark=0,crossing=0,brittle=0,twoCores=0,pathMax=0.6}){
   const R=rng(seed),most=Math.ceil(n*n*pathMax);
@@ -100,19 +101,17 @@ export function makeGrid(seed,{n,locked=0,blocking=0,black=0,shard=false,linked=
   for(let i=0;crossAt<0&&i<60;i++){   // keep the route from snaking over the whole grid
     r0=Math.floor(R()*n);r1=Math.floor(R()*n);path=walk(R,n,r0,r1);
     fork=twoCores?forkFor(R,n,r1,path):null;
-    if(path.length<=most&&(fork||!twoCores))break;
+    if(path.length+(fork?fork.way.length-1:0)<=most&&(fork||!twoCores))break;
   }
   const cells=Array.from({length:n*n},()=>({m:0,sol:0,path:false,lock:false,black:false,shard:false,link:0,out:0,outSol:0,dark:false,cross:false,left:null}));
   if(crossAt>=0)cells[crossAt].cross=true;
-  path.forEach((ix,i)=>{
-    const a=i===0?W:dirTo(n,ix,path[i-1]),b=i===path.length-1?E:dirTo(n,ix,path[i+1]);
-    Object.assign(cells[ix],{sol:cells[ix].sol|a|b,path:true});   // a crossing gets both its lanes
+  /* Draw a way to a core into the tiles; first: the side it comes in by, or 0 if its first tile has one already. */
+  const lay=(way,first)=>way.forEach((ix,i)=>{
+    cells[ix].sol|=(i?dirTo(n,ix,way[i-1]):first)|(i===way.length-1?E:dirTo(n,ix,way[i+1]));   // a crossing gets both its lanes, and the tile where a fork leaves becomes a T
+    cells[ix].path=true;
   });
-  if(fork){
-    const {way}=fork;
-    way.forEach((ix,i)=>{cells[ix].sol|=(i?dirTo(n,ix,way[i-1]):0)|(i===way.length-1?E:dirTo(n,ix,way[i+1]));cells[ix].path=true});   // the first one becomes a T
-    path.push(...way.slice(1));
-  }
+  lay(path,W);
+  if(fork){lay(fork.way,0);path.push(...fork.way.slice(1))}
   const off=shuffle(R,cells.map((c,i)=>i).filter(i=>!cells[i].path));
   for(const i of off){const x=R();cells[i].m=rotN(x<0.45?3:x<0.75?5:7,Math.floor(R()*4))}   // bend, straight or T, any way round
   for(const i of off.slice(0,black))Object.assign(cells[i],{black:true,m:0});
@@ -136,7 +135,7 @@ export function makeGrid(seed,{n,locked=0,blocking=0,black=0,shard=false,linked=
   return g;
 }
 
-const two=m=>DIRS.filter(([bit])=>m&bit).length===2;   // a straight or a bend
+const twoEnded=m=>DIRS.filter(([bit])=>m&bit).length===2;   // a straight or a bend
 const turnable=c=>!c.lock&&!c.cross,plain=c=>!c.lock&&!c.black&&!c.shard;   // plain: free to get a rule of its own
 /* Whether a path or branch tile stands as it belongs: its lines, and its arrow if it has one. */
 export const stands=c=>c.m===c.sol&&c.out===c.outSol;
@@ -152,7 +151,7 @@ function halves(cells,free,count){
    and an arrow only ever stops the line, so the grid still starts neither solved nor touching black ICE. */
 function addArrows(R,g,count){
   const {n,path,cells}=g;
-  const free=shuffle(R,cells.map((c,i)=>i).filter(i=>plain(cells[i])&&two(cells[i].m))).filter(i=>cells[i].path||!cells[i].sol);
+  const free=shuffle(R,cells.map((c,i)=>i).filter(i=>plain(cells[i])&&twoEnded(cells[i].m))).filter(i=>cells[i].path||!cells[i].sol);
   const [on,off]=halves(cells,free,count);
   for(const i of on){
     const c=cells[i],at=path.indexOf(i);
@@ -225,7 +224,7 @@ function blockers(R,g,most){
 const BRANCH=[3,2];
 function addShard(R,g){
   const {n,cells,path}=g,free=i=>!cells[i].path&&!cells[i].lock&&!cells[i].black,risk=R()<.5;
-  const {from,far}=spread(n,shuffle(R,path.filter(i=>turnable(cells[i])&&two(cells[i].sol))),free);   // a T has no side left for a branch
+  const {from,far}=spread(n,shuffle(R,path.filter(i=>turnable(cells[i])&&twoEnded(cells[i].sol))),free);   // a T has no side left for a branch
   /* How the shard's own tile can stand at the end of its branch: pointing at no black ICE, nor at a locked tile, which could lead to some. */
   const ends=i=>{const back=dirTo(n,i,from.get(i));return [cells[i].m,3,5,7].flatMap(k=>[0,1,2,3].map(q=>rotN(k,q))).filter(m=>m&back&&beside(n,i).every(([bit,j])=>!(m&bit)||bit===back||!(cells[j].black||cells[j].lock)))};
   const all=shuffle(R,[...from.keys()].filter(i=>ends(i).length)),risky=all.filter(i=>beside(n,i).some(([,j])=>cells[j].black));

@@ -28,7 +28,7 @@ export function createMotion(turn, still) {
        0; against, where the light comes to a one-way tile from the wrong side: the cell it comes from (-1 the entry point), or null; shutter, how far a dark
        tile's is shut: 1 shut to 0 open, and 0 for other tiles; set, how far a brittle tile has turned to stone, 0 to 1. */
     tiles: [],
-    /* links: every place where two parts can join: cells a and b (-1 the entry point, -2 the core), x and y in cells from the grid's
+    /* links: every place where two parts can join: cells a and b (-1 the entry point, -2 a core), x and y in cells from the grid's
        corner, across (the line runs left to right), shut (0 open to 1 closed). */
     links: [],
     /* The light, one entry for each tile it runs through, the ones before first: {cell, m: the sides it joins there, from: the side it comes in by,

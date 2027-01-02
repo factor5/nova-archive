@@ -33,7 +33,7 @@ Where the line enters the **grid**, on its left edge.
 _Avoid_: Start, source
 
 **Core**:
-The data core at the right edge that the line must reach; reaching it cracks the core and clears the **grid**. Only Synapse has **two cores**.
+The data core at the right edge that the line must reach; reaching it cracks the core and clears the **grid**. Where there are **two cores**, one alone does neither.
 _Avoid_: Goal, exit
 
 **Live**:
