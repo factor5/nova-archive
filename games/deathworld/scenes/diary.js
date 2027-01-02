@@ -30,6 +30,10 @@ export const DIARY = [
     {title: 'Day 119', page: [SHAKING, 'Nothing is green any more. We burn the dry grass round the wall every evening, so that nothing can hide in it.', 'Sam swept the gate today. He didn’t throw the seeds in the fire. He put them in a pocket, one by one.'],
       gentle: [SHAKING, 'There is still some green by the river. Sam goes there every evening and comes back with mud on his boots.', 'Sam swept the gate today. He didn’t throw the seeds in the fire. He put them in a pocket, one by one.']},
   ], end: {title: 'Day 124', page: ['Sam spoke to all of us tonight. “They are not coming for you,” he said. “They want to get past you.”', 'Nobody wrote it down, so I do it here.', 'Later something called, far up the valley. It was very big. All the herds stood still and listened.']}},
+  {pages: [
+    {title: 'Day 131', page: ['The call came again last night, closer. They arrive in three groups now, one behind the other, and the trails are never empty.', 'Sam took me up on the wall. “Don’t watch the siren,” he said. “Watch them.” When it sounded, I saw them change.', 'I have sounded it every night for months.']},
+    {title: 'Day 140', page: ['Everything that lives in this valley is on the trails now. Not even Sam has seen them walk together before.', 'I asked him if they hate us. “Switch something off,” he said, “and see.” Nobody dared.']},
+  ], end: {title: 'Day 146', page: ['It is very quiet tonight. Even the herds stand still. Something big is on its way.']}},
 ];
 /* What Sam says after a wave, by what he saw in it (sim/sam.js). The author has read these. */
 export const SAYS = {

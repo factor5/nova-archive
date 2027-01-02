@@ -15,6 +15,8 @@ export const KEY = [
   {id: 'goal', label: 'Its goal', show: 'goal', ...path},
   {id: 'calm', label: 'Calm', show: 'calm', ...path},
   {id: 'alarmed', label: 'Alarmed', show: 'alarmed', ...path},
+  {id: 'afraid', label: 'Afraid', show: 'afraid', ...path},
+  {id: 'angry', label: 'Angry', show: 'angry', ...path},
   {id: 'in', label: 'Way in', ...off(nodes.north, 0, 17)},
   {id: 'out', label: 'Way out', ...off(nodes.southeast, -17, -10)},
   {id: 'gate', label: 'Town gate', ...off(nodes.northGate, 0, 0)},
@@ -57,14 +59,19 @@ export const HINTS = [
   {title: 'What is under the soft soil?', lines: [
     ['burrower', 'Burrowers, great worms. They dig to the gate and weaken it from below. Nobody is lost to them, but Hunters walk in through a broken gate.'],
     ['turnsBack', 'Only the siren reaches them. The first blast that one hears drives it back for a while, the second sends it away.']]},
+  {title: 'What are the red waves?', lines: [
+    ['redWave', 'They run out from your siren at each blast, and from the turret and the electric gate. The animals they reach are angry for a while: they glow red. Yellow is only fear.'],
+    ['angry', 'An angry animal does far more harm at a gate, and an angry herd pushes against it though nothing follows.'],
+    ['siren', 'The siren still turns them round. Sound it late, when the gate needs it, and not at every animal you see.']]},
+  null,
 ];
 /* Where each way in's label stands on the map, upright and on its side: the point of the map at the corner of the label that is
    nearest to the way in, and how much of its width and height the label lies to the left of and above that point. */
 export const LABEL = {
   north: {upright: [142, 3, 0, 0], turned: [104, 3, 0, 0]},
-  west: {upright: [3, 194, 0, 1], turned: [3, 230, 0, 1]},
+  west: {upright: [3, 194, 0, 1], turned: [3, 196, 1, 1]},
   east: {upright: [357, 102, 1, 0], turned: [357, 102, 0, 0]},
-  soil: {upright: [357, 296, 1, 1], turned: [357, 300, 0, 1]},
+  soil: {upright: [357, 296, 1, 1], turned: [357, 300, 0, 0]},
 };
 const listed = all => all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`;
 const herd = n => `herd of ${n}`, many = (n, one, more) => n === 1 ? one : `${n} ${more}`;
@@ -86,15 +93,16 @@ export function hint(wave) {
 /* A later group of the wave (README section 22): before it comes, and when it has. */
 export const SOON = 'More are coming!', MORE = 'The next group is here, and brings one more move.';
 export const people = n => many(n, 'one person', 'people');
-/* The species that the barricade has shut in, in words. */
-function shutIn(inside) {
-  const herds = inside.filter(s => s === 'grazers').length, hunters = inside.length - herds;
-  return listed([...herds ? [many(herds, 'a herd', 'herds')] : [], ...hunters ? [many(hunters, 'a Hunter', 'Hunters')] : []]) || 'nothing';
+/* Creatures by their species, in words. */
+function listing(inside) {
+  const [herds, hunters, burrowers] = ['grazers', 'hunter', 'burrower'].map(species => inside.filter(s => s === species).length);
+  return listed([...herds ? [many(herds, 'a herd', 'herds')] : [], ...hunters ? [many(hunters, 'a Hunter', 'Hunters')] : [], ...burrowers ? [many(burrowers, 'a Burrower', 'Burrowers')] : []]) || 'nothing';
 }
 /* What happened just now, for the line under the map; null for what needs no words. */
 export function news({what, took, inside}, record) {
-  if (what === 'closed') return inside ? `The dead end is closed, with ${shutIn(inside)} inside.` : 'The bridge is closed. What comes to it looks for another way.';
+  if (what === 'closed') return inside ? `The dead end is closed, with ${listing(inside)} inside.` : 'The bridge is closed. What comes to it looks for another way.';
   if (what === 'opened') return 'The barricade has opened again.';
+  if (what === 'roused') return `The red wave made ${listing(inside)} angry.`;
   if (what === 'growl') return 'The Guardian growls at the light. Switch it off!';
   if (what === 'enraged') return 'The Guardian is enraged!';
   if (what === 'beat') return 'The Guardian chased off a Hunter, and is hurt.';

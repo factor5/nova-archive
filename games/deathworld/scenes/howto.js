@@ -34,6 +34,11 @@ const PAINT = {
     c.save(); c.translate(9, -8); c.scale(0.6, 0.6); toolPicture(c, 'siren', look.age); c.restore();
   },
   rage(c) { c.save(); c.scale(0.62, 0.62); c.translate(-4, 6); guardianPicture(c, 'guardian-angry'); c.restore(); c.save(); c.translate(9, -9); guardianMark(c, 'rage'); c.restore(); },
+  angry(c) { c.save(); c.scale(0.85, 0.85); portrait(c, 'angry'); portrait(c, 'hunter'); c.translate(10, -10); mark(c, 'anger'); c.restore(); },
+  redWave(c) {   // the siren, and the rings that run out from it
+    c.strokeStyle = css(MOOD.angry); for (const [r, w] of [[10, 2.6], [15, 1.6]]) { c.lineWidth = w; c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.stroke(); }
+    c.save(); c.scale(0.62, 0.62); PAINT.siren(c); c.restore();
+  },
   hurt(c) { c.save(); c.scale(0.66, 0.66); guardianPicture(c, 'guardian', true); c.restore(); },
   sirens(c) { for (const [x, y] of [[-8, -4], [8, 5]]) { c.save(); c.translate(x, y); c.scale(0.68, 0.68); PAINT.siren(c); c.restore(); } },
   move(c) {   // a light on its way to another junction
@@ -89,7 +94,7 @@ const PAINT = {
   speed(c) { c.fillStyle = css(C.lamp); c.strokeStyle = css(C.outline); c.lineWidth = 3; c.lineJoin = 'round'; for (const x of [-10, 1]) { c.beginPath(); c.moveTo(x, -8); c.lineTo(x + 10, 0); c.lineTo(x, 8); c.closePath(); c.stroke(); c.fill(); } },
 };
 /* The picture of each line of `helpMore`. */
-export const PICTURES = ['grazers', 'hunter', 'light', 'siren', 'barricade', 'deadEnd', 'guardian', 'rage', 'trap', 'cry', 'sirens', 'burrower', 'turnsBack', 'move', 'ring', 'marks', 'gate', 'speed', 'feed', 'follow', 'leaf', 'turret', 'electric'];
+export const PICTURES = ['grazers', 'hunter', 'light', 'siren', 'barricade', 'deadEnd', 'guardian', 'rage', 'trap', 'cry', 'sirens', 'burrower', 'turnsBack', 'redWave', 'angry', 'move', 'ring', 'marks', 'gate', 'speed', 'feed', 'follow', 'leaf', 'turret', 'electric'];
 
 /* A canvas with one of them, in the look `now`; the story's cards (cards.js) show them too. */
 export function pictureOf(name, now) {

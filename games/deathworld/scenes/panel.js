@@ -233,6 +233,7 @@ export function makePanel(layer, run, story, {look, sam, done, told, town, harms
     labels();
     $('.dzkeys').hidden = !key;
     $('[data-key=guardian]').parentElement.hidden = !run.world.guardian;
+    for (const id of ['alarmed', 'afraid', 'angry']) $(`[data-key=${id}]`).parentElement.hidden = run.world.feels === (id === 'alarmed');
     $('[data-key=sam]').parentElement.hidden = !sam();
     $('[data-key=burrower]').parentElement.hidden = !run.creatures.some(c => c.species === 'burrower');
     $(`[data-node=${MAP.lair.node}]`).toggleAttribute('data-guardian', !!run.world.guardian);   // the ring goes round it
@@ -251,6 +252,7 @@ export function makePanel(layer, run, story, {look, sam, done, told, town, harms
       el.hidden = !here.length;
       if (el.dataset.is === is) continue;
       el.dataset.is = is;
+      el.toggleAttribute('data-three', here.length > 2);   // smaller, so that it covers no junction
       el.toggleAttribute('data-soon', here.some(r => r.soon));
       if (!here.length) continue;
       el.innerHTML = here.map(({w, later}) => `<div${later ? ' data-later' : ''}>${[...w.herds.map(n => ['grazers', n]), ...w.hunters ? [['hunter', w.hunters]] : [], ...w.burrowers ? [['burrower', w.burrowers]] : []].map(([s, n]) => `<span><canvas data-show="${s}" aria-hidden="true"></canvas>${n}</span>`).join('')}</div>`).join('');

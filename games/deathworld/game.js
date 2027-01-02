@@ -12,7 +12,7 @@ import {dressHowTo} from './scenes/howto.js';
 import {EMPTY} from './scenes/diary.js';
 import {startMenu} from './scenes/menu.js';
 import {makeTown} from './sim/offers.js';
-import {CHAPTERS, CREATURES, GUARDIAN, LOOKS, OFFERS, SAM, TOOLS, lookAt} from './tuning.js';
+import {CHAPTERS, CREATURES, FEELINGS, GUARDIAN, LOOKS, OFFERS, SAM, TOOLS, lookAt} from './tuning.js';
 
 const FIRST = lookAt(0, 0);
 let look = () => FIRST;   // the look that the latest run shows; the first before any run
@@ -23,7 +23,7 @@ export function panel(el, {kind}) {
 
 /* choice: {chapter, saved} that the player has picked on the menu (README section 28), or null; saved: what this game knew already when a
    chapter starts again, which counts also when nothing can be saved on the device.
-   For the tests only: test.chapters, a shorter story, with test.offers or none, or test.waves, a single chapter with every tool and no cards, and with test.guardian, the first wave that has the Guardian, and test.sam, the first with Sam; test.people. */
+   For the tests only: test.chapters, a shorter story, with test.offers or none, or test.waves, a single chapter with every tool and no cards, and with test.guardian, the first wave that has the Guardian, test.sam, the first with Sam, and test.feelings, the first with red waves; test.people. */
 export default function start(game, {Phaser, fit, canvas, layer, settings, progress, saveProgress, toStart, choice, onGameOver, test = {}}) {
   const tune = {...CREATURES, people: test.people ?? CREATURES.people}, plain = !!test.waves;
   const plan = plain ? null : test.offers ?? (test.chapters ? null : OFFERS), ids = plan ? [...new Set(plan.before.flatMap(o => o ?? []))] : [];
@@ -33,7 +33,7 @@ export default function start(game, {Phaser, fit, canvas, layer, settings, progr
   const town = c => plan && makeTown(plan, story.before(c));   // as it was when chapter c started
   const run = startRun(MAP, waves, {...tune, people: story.starts[chapter]}, {
     from: skipped ? Math.min(settings.startAt, waves.length) - 1 : story.first[chapter],
-    tools: plain ? TOOLS.map(t => ({...t, from: 0})) : TOOLS, ends: story.ends, town: town(chapter), guardian: plain ? test.guardian : GUARDIAN,
+    tools: plain ? TOOLS.map(t => ({...t, from: 0})) : TOOLS, ends: story.ends, town: town(chapter), guardian: plain ? test.guardian : GUARDIAN, feelings: plain ? test.feelings : FEELINGS,
   });
   const sam = () => run.wave >= (plain ? test.sam ?? Infinity : SAM);   // he has come to the town
   let owed = 0, played = 0, last = null, ended = false, kept = -1, saved = false;   // owed: seconds played that the simulation has not stepped through yet; kept: the last chapter whose end is counted; saved: and stored
@@ -108,12 +108,12 @@ export default function start(game, {Phaser, fit, canvas, layer, settings, progr
     },
     phase(p) { if (p === 'play') layout(); else ui.drop(); },
     state: () => ({   // for the tests
-      t: played, sam: sam(), ran: run.world.t, shown: view.shown, look: view.lookShown?.row, land: view.lookShown?.land, offer: run.offer, built: Object.fromEntries(['turret', 'electric'].map(what => [what, Object.keys(run.world.gates).find(id => run.world.gates[id][what]) ?? null])),
+      t: played, sam: sam(), waves: run.world.waves.length, ran: run.world.t, shown: view.shown, look: view.lookShown?.row, land: view.lookShown?.land, offer: run.offer, built: Object.fromEntries(['turret', 'electric'].map(what => [what, Object.keys(run.world.gates).find(id => run.world.gates[id][what]) ?? null])),
       forests: run.world.map.forest.filter(f => !f.burnt).length, phase: run.phase, wave: run.wave + 1, people: run.people,
       tools: run.tools.filter(t => t.given).map(({id, at, on, blasts}) => ({id, at, on, blasts})), shut: run.world.closed(), held: run.world.trap?.held ?? null, guardian: run.world.guardian && {state: run.world.guardian.state, hurt: run.world.guardian.hurt, warned: run.world.guardian.warned > 0, x: run.world.guardian.x, y: run.world.guardian.y},
       gates: Object.fromEntries(Object.entries(run.world.gates).map(([id, g]) => [id, g.strength])),
       burrowers: run.world.burrowers.all.map(({state, x, y}) => ({state, x, y})),
-      creatures: run.world.creatures.map(c => ({id: c.id, species: c.species, count: c.count, mood: c.mood, state: c.state, goal: c.goal?.kind ?? null, x: c.x, y: c.y})),
+      creatures: run.world.creatures.map(c => ({id: c.id, species: c.species, count: c.count, mood: c.mood, shows: run.world.anger.shows(c), state: c.state, goal: c.goal?.kind ?? null, x: c.x, y: c.y})),
     }),
     destroy() {
       ro.disconnect();

@@ -41,6 +41,7 @@ const SIGN = {
   patience(c) { for (const [x, y, r] of [[-4.4, 4.2, 1.2], [-1.2, 1.4, 1.9], [3.4, -2, 2.7]]) { oval(c, x, y, r + 0.7, r + 0.7, INK); oval(c, x, y, r, r, css(C.sign)); } },   // it puffs
   prey(c) { strokes(c, css(C.lamp), 2, [[0.8, -5], [0, 0.6]], [[-0.4, 4.6], [-0.4, 4.7]]); },   // !
   shock(c) { strokes(c, css(C.shock), 1.8, [[2, -5.4], [-2, 0.2], [2, 0.2], [-1.6, 5.4]]); },   // a flash of lightning
+  anger(c) { strokes(c, css(MOOD.angry), 1.6, ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].flatMap(([x, y]) => [[[5.4 * x, 1.5 * y], [1.9 * x, 1.7 * y]], [[1.9 * x, 1.7 * y], [1.7 * x, 5.4 * y]]])); },   // a throbbing vein
   siren(c) { strokes(c, css(C.siren), 1.5, [[-3.6, -1.6], [-2.2, -5.6]], [[-0.8, 0.8], [2.6, -2.2]], [[0.8, 4], [5.2, 3]]); },   // it starts
 };
 
@@ -57,7 +58,7 @@ export function portrait(c, what, colours = C) {
   if (what === 'goal') {
     for (const [w, colour] of [[4, css(DARK, 0.8)], [2, css(MOOD.calm)]]) curve(c, colour, w, [-12, 8], [-2, -6], [8, -6]);
     oval(c, 9, -6, 5, 5, css(DARK, 0.8)); oval(c, 9, -6, 3.6, 3.6, css(MOOD.calm));
-  } else if (MOOD[what]) ring(c, 12, what);
+  } else if (MOOD[what]) { ring(c, 12, what); if (what === 'angry') mark(c, 'anger'); }
   else if (what === 'guardian') { c.save(); c.scale(0.66, 0.66); guardianPicture(c, what); c.restore(); }
   else if (what === 'burrower') { c.save(); c.scale(0.62, 0.62); wormPicture(c); c.restore(); }
   else if (what === 'sam') figure(c);
@@ -111,7 +112,7 @@ export function drawCreatures(scene, world, size, land, name) {
       lines.clear(); rings.clear();
       for (const [id, s] of shown) if (!world.creatures.some(c => c.id === id)) { drop(s); shown.delete(id); }
       for (const c of world.creatures) {
-        const lit = c.goal?.kind === 'light' && !c.legs.length, at = {x: c.was.x + (c.x - c.was.x) * between, y: c.was.y + (c.y - c.was.y) * between}, mood = number(MOOD[c.mood]), moving = c.legs.length > 0;
+        const lit = c.goal?.kind === 'light' && !c.legs.length, at = {x: c.was.x + (c.x - c.was.x) * between, y: c.was.y + (c.y - c.was.y) * between}, shows = world.anger.shows(c), angry = shows === 'angry', mood = number(MOOD[shows]), moving = c.legs.length > 0;
         const way = moving ? [at, ...ways.trace(c.legs).slice(1)] : [], end = way.at(-1);
         for (const [w, colour, alpha] of [[3.4, number(DARK), 0.55], [1.7, mood, 0.95]]) if (end) {
           lines.lineStyle(w, colour, alpha); lines.beginPath(); way.forEach((p, i) => i ? lines.lineTo(p.x, p.y) : lines.moveTo(p.x, p.y)); lines.strokePath();
@@ -124,7 +125,8 @@ export function drawCreatures(scene, world, size, land, name) {
 
         // what is left of its patience is what is left of the ring; one that leaves has only a thin ring
         const r = RING[c.species] + (SHOWN.round - 6) * s.round, leaving = c.fed || c.patience <= 0 || c.state === 'leaving', left = c.patience / CREATURES[c.species].patience;
-        if (!leaving) { rings.fillStyle(mood, RIM.fill); rings.fillCircle(at.x, at.y, r); }
+        if (angry) for (const [far, alpha] of [[9, 0.14], [5, 0.2]]) { rings.fillStyle(mood, alpha); rings.fillCircle(at.x, at.y, r + far + Math.sin(t * 8)); }   // it glows
+        if (!leaving || angry) { rings.fillStyle(mood, RIM.fill); rings.fillCircle(at.x, at.y, r); }
         rings.lineStyle(leaving ? 2 : RIM.dark[0], number(DARK), RIM.dark[1]); rings.strokeCircle(at.x, at.y, r);
         rings.lineStyle(...(leaving ? [RIM.leaving[0], mood, RIM.leaving[1]] : [RIM.mood[0], mood, RIM.mood[1]]));
         if (leaving) rings.strokeCircle(at.x, at.y, r);
@@ -132,14 +134,14 @@ export function drawCreatures(scene, world, size, land, name) {
 
         // the way it goes
         const next = way.find(p => Math.hypot(p.x - at.x, p.y - at.y) > 3) || end, wish = next ? Math.atan2(next.y - at.y, next.x - at.x) : s.turn ?? 0;
-        const why = c.sign && t - c.sign.t < SHOWN.sign ? c.sign.why : null;
+        const sign = angry ? {why: 'anger', t: c.roused, lasts: c.angry - c.roused} : {...c.sign, lasts: SHOWN.sign}, why = sign.why && t - sign.t < sign.lasts ? sign.why : null;   // anger stands for all else, for as long as it lasts
         if (s.sign && s.why !== why) { s.sign.destroy(); s.sign = null; }
         if (why) {
           if (!s.sign) { signs.add(s.sign = scene.add.image(0, 0, `${name}-sign-${why}`)); s.why = why; s.side = Math.cos(wish - up) < -0.1 ? -1 : 1; }   // on the side it faces
-          const age = t - c.sign.t, half = SHOWN.wide / 2, within = (v, most) => Math.max(half, Math.min(most - half, v));
+          const age = t - sign.t, half = SHOWN.wide / 2, within = (v, most) => Math.max(half, Math.min(most - half, v));
           const a = up + (s.side > 0 ? -TAU / 8 : -TAU * 3 / 8), far = r + 4 + (why === 'patience' ? age * 2.5 : 0);   // puffs drift away
           const wide = SHOWN.wide * (age < 0.12 ? age / 0.12 * 1.3 : age < 0.24 ? 1.3 - (age - 0.12) / 0.12 * 0.3 : 1 + (why === 'patience' ? 0 : Math.sin(age * 12) * 0.06));   // it pops up
-          s.sign.setPosition(within(at.x + Math.cos(a) * far, size.width), within(at.y + Math.sin(a) * far, size.height)).setRotation(up).setDisplaySize(wide, wide).setFlipX(why !== 'prey' && s.side < 0).setAlpha(Math.min(1, (SHOWN.sign - age) / 0.4));
+          s.sign.setPosition(within(at.x + Math.cos(a) * far, size.width), within(at.y + Math.sin(a) * far, size.height)).setRotation(up).setDisplaySize(wide, wide).setFlipX(why !== 'prey' && s.side < 0).setAlpha(Math.min(1, (sign.lasts - age) / 0.4));
         }
         while (s.bodies.length < c.count) { const {size} = BODY[c.species], b = scene.add.image(0, 0, `${name}-${c.species}`).setDisplaySize(size, size); bodies.add(b); s.bodies.push(b); }
         while (s.bodies.length > c.count) s.bodies.pop().destroy();

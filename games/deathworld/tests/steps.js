@@ -3,9 +3,9 @@
 // {t, ran, shown, look, land, offer, built, forests, phase, wave, people, tools, shut, gates, creatures}: shown is the map's place on the page, {x, y, width, height, turned};
 // look counts the looks of the town and the land from 0 (LOOKS in tuning.js), and land is how dark the land is;
 // offer: the two ids to choose from, or null; built: {turret, electric}, the gate that has each, or null; forests: how many still stand;
-// shut: whether the barricade is closed now; held: the species in the trap, or null; guardian: {state, hurt, warned, x, y}, or null; burrowers: [{state, x, y}]; sam: whether Sam has come to the town; phase is prepare, wave, report, chapter or over; tools lists {id, at, on, blasts}; creatures lists {id, species, count, mood, state, goal,
+// shut: whether the barricade is closed now; held: the species in the trap, or null; guardian: {state, hurt, warned, x, y}, or null; burrowers: [{state, x, y}]; sam: whether Sam has come to the town; waves: how many red waves this wave has had; phase is prepare, wave, report, chapter or over; tools lists {id, at, on, blasts}; creatures lists {id, species, count, mood, shows, state, goal,
 // x, y}, x and y in the map's units (sim/map.js). The panel, the key and the places to tap are HTML (scenes/panel.js). The test
-// options `waves` and `people` give a short run with every tool and no cards, `guardian` and `sam` the first wave that has them, `chapters` a short story, without offers unless
+// options `waves` and `people` give a short run with every tool and no cards, `guardian`, `sam` and `feelings` the first wave that has the Guardian, Sam and the red waves, `chapters` a short story, without offers unless
 // `offers` has them.
 import { readFileSync } from 'node:fs';
 import { expect } from '@playwright/test';
@@ -425,4 +425,21 @@ Given(/^the diary's page "([^"]+)" is open (with|without) Sam's picture, and Sam
   await expect(card(env).locator('h3')).toHaveText(title);
   await expect(card(env).getByRole('img', { name: 'Sam Strong' })).toHaveCount(how === 'with' ? 1 : 0);
   expect((await state(env)).sam).toBe(where === 'in');
+});
+
+// ---------------------------------------------------------------- the red waves
+Given(/^I am playing a "([^"]+)" wave of a herd, with red waves$/, async ({ env }, game) => {
+  await startPlaying(env, game, 4, SEED, { people: 20, feelings: 0, waves: [[{ species: 'grazers', count: 5, from: 'north', at: 0.5 }]] });
+});
+Given(/^the key shows "([^"]+)" of the moods$/, async ({ env }, names) => {
+  await button(env, 'Key').click();
+  await expect(layer(env, '.dzkey li:visible').filter({ hasText: /^(Calm|Alarmed|Afraid|Angry)$/ })).toHaveText(names.split(', '));
+  await button(env, 'Close the key').click();
+});
+Given(/^the herd is angry, after one red wave$/, async ({ env }) => {
+  const s = await state(env);
+  expect([s.waves, s.creatures[0].shows], JSON.stringify(s)).toEqual([1, 'angry']);
+});
+Given(/^the herd calms down again$/, async ({ env }) => {
+  expect(await waitGame(env, () => window.__gameState().creatures[0]?.shows === 'calm'), JSON.stringify(await state(env))).toBe(true);
 });

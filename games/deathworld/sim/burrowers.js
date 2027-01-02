@@ -7,10 +7,10 @@ import {smooth} from './map.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-/* does: what it does to others, and tells: {happened(creature, what, more), damage(creature, gate, most, below), tick}. A Burrower is {id, species, s: how far along
+/* does: what it does to others, and tells: {happened(creature, what, more), damage(creature, gate, most, below), harms(creature) -> how many times its usual harm it does, tick}. A Burrower is {id, species, s: how far along
    the soft soil, x, y, was, state: 'digging' | 'gnawing' at the gate | 'driven' back | 'leaving' the way it came, gnaws: seconds left at the gate,
    back: seconds left of being driven back, record, gone}. */
-export function makeBurrowers(world, map, tune, {happened, damage, tick}) {
+export function makeBurrowers(world, map, tune, {happened, damage, harms, tick}) {
   const own = tune.burrower ?? {}, all = [], line = [];
   for (const [x, y] of smooth(map.soil.line)) { const last = line.at(-1); line.push({x, y, s: last ? last.s + dist(last, {x, y}) : 0}); }
   const long = line.at(-1).s;
@@ -30,7 +30,7 @@ export function makeBurrowers(world, map, tune, {happened, damage, tick}) {
       const up = () => world.gates[gate.id].strength > 0;
       c.gnaws = up() ? Math.max(0, c.gnaws - tick) : 0;   // another may have broken it
       if (up()) {
-        damage(c, gate.id, tick * own.hits, true);
+        damage(c, gate.id, tick * own.hits * harms(c), true);
         if (!up()) { c.record.broke.push(gate.id); happened(c, 'broke', {gate: gate.id}); c.gnaws = 0; }
       }
       if (!c.gnaws) c.state = 'digging';

@@ -202,7 +202,7 @@ test('every offer of the game has its words, and its tables fit the waves', () =
     if (pair) assert.ok(OFFER[pair[0]].ask);
     if (pair?.includes('burn')) assert.ok(MAP.forest[OFFERS.burn] && OFFERS.plant.rx);
     if (pair?.includes('party')) assert.equal(all[wave][OFFERS.away[wave]].species, 'hunter');
-    assert.ok(OFFERS.extra[wave].length <= [1, 2, 3][Math.floor(wave / CHAPTERS[0].waves.length)]);
+    assert.ok(OFFERS.extra[wave].length <= [1, 2, 3, 3][Math.floor(wave / CHAPTERS[0].waves.length)]);
   });
 });
 

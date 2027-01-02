@@ -66,6 +66,9 @@
 .game-deathworld .dzheld{position:absolute;z-index:1;transform:translate(-50%,-50%);pointer-events:none;border-radius:50%}
 .game-deathworld .dzspot:focus-visible,.game-deathworld .dzbtn:focus-visible{outline:3px solid var(--z-ink);outline-offset:1px}
 .game-deathworld .dzfrom{position:absolute;display:grid;gap:3px;padding:2px 5px;border-radius:8px;background:rgba(12,14,10,.8);font-size:13px;white-space:nowrap;box-shadow:0 0 0 2px rgb(255,138,58)}
+.game-deathworld .dzfrom[data-three]{font-size:11px;gap:1px;padding:1px 4px}
+.game-deathworld .dzfrom[data-three] canvas{width:16px!important;height:16px!important}   /* panel.js sets the size on the canvas itself */
+.game-deathworld .dzfrom[data-three] div+div{padding-top:1px}
 .game-deathworld .dzfrom div{display:flex;align-items:center;gap:4px}
 .game-deathworld .dzfrom [data-later]{opacity:.75}   /* a group whose turn it is not yet */
 .game-deathworld .dzfrom div+div{border-top:1px solid rgba(255,207,138,.45);padding-top:3px}
