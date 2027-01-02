@@ -49,9 +49,10 @@ export const sdSeg = (x, y, ax, ay, bx, by) => {
 export const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k / 4; };
 export const rise = (d, w, top) => top * clamp(-d / w);
 export const swell = (d, w, top) => { const t = clamp(-d / w); return top * Math.sqrt(1 - (1 - t) * (1 - t)); };
-/* The distance from a tile's middle line, for the three kinds as motion.js has them unturned; R rounds a bend's corner. */
+/* The distance from a tile's middle line, for the four kinds as motion.js has them unturned; R rounds a bend's corner. */
 export function wireD(kind, x, y, R) {
   if (kind === 'I') return Math.abs(x);
+  if (kind === 'X') return Math.min(Math.abs(x), Math.abs(y));
   if (kind === 'T') return Math.min(Math.abs(x), x > 0 ? Math.abs(y) : Math.hypot(x, y));
   if (y <= -R) return Math.abs(x);
   if (x >= R) return Math.abs(y);

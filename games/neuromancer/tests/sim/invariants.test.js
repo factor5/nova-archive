@@ -6,7 +6,7 @@ import {S, SEEDS, LEVELS, TICK, play, until, toEnd, solve, change, gridWith, loc
 import {live, openedBy, rotN, solved, stands, touches} from '../../sim/grid.js';
 import {rng} from '../../sim/rng.js';
 
-const DEEP = 20, BOARDS = ['network', ...Object.keys(S.SPECIALS)];
+const DEEP = 20, BOARDS = ['station', ...Object.keys(S.SPECIALS)];
 
 /* A seeded player on one of the difficulties, quick or slow (some must hear the heartbeat): it mostly turns the next wrong path tile and sometimes any tile, presses locked tiles (the odd
    seeds let go or slide off some of them), and taps some cards away. */

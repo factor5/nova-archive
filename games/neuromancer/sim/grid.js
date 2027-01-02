@@ -8,7 +8,8 @@
    that can always be joined to it: the path tile where the branch leaves is a T. Linked tiles are two path tiles that turn together;
    the same number of turns puts both where they belong. One-way tiles let the line through in one direction only; those on the path point
    to the core once they stand right. A dark tile hides its lines until it opens; it never points at
-   black ICE itself, though the line can run through it to an open tile that does. */
+   black ICE itself, though the line can run through it to an open tile that does. A crossing tile carries two lanes, left to right and top
+   to bottom, that never join: it never turns or locks, and the path runs through it twice, once along each lane. */
 import {rng} from './rng.js';
 
 export const N=1,E=2,S=4,W=8;
@@ -37,40 +38,64 @@ function walk(R,n,r0,r1){
   }
   go(r0,0);return path;
 }
+/* A random walk like walk's that runs straight through cell x twice, once along each of its lanes; x is then in it twice. At most `most` long;
+   null if none was found soon. */
+function crossWalk(R,n,r0,r1,x,most){
+  const seen=new Set(),path=[];let steps=0;
+  function go(r,c,from){
+    const i=r*n+c,key=i===x&&from&(N|S)?i+n*n:i;
+    if(++steps>4000||seen.has(key)||path.length>=most)return false;
+    seen.add(key);path.push(i);
+    if(c===n-1&&r===r1&&seen.has(x)&&seen.has(x+n*n))return true;
+    for(const [bit,dr,dc] of i===x?DIRS.filter(([bit])=>bit===OPP[from]):shuffle(R,DIRS.slice())){
+      const rr=r+dr,cc=c+dc;
+      if(rr>=0&&rr<n&&cc>=0&&cc<n&&go(rr,cc,OPP[bit]))return true;
+    }
+    path.pop();seen.delete(key);return false;
+  }
+  return go(r0,0,W)?path:null;
+}
 function dirTo(n,a,b){const d=b-a;return d===-n?N:d===1?E:d===n?S:W}
 
-/* opts: {n, locked, blocking, black, shard, linked, oneWay, dark, pathMax} -> {n, r0, r1, path,
-   cells:[{m, sol, path, lock, black, shard, link, out, outSol, dark}]}
+/* opts: {n, locked, blocking, black, shard, linked, oneWay, dark, crossing, pathMax} -> {n, r0, r1, path,
+   cells:[{m, sol, path, lock, black, shard, link, out, outSol, dark, cross}]}
    blocking: how many of the locked tiles block the path, at most; shard: whether it has one; linked: how many pairs, at most; link: the
    number of the pair a tile belongs to, or 0; oneWay: how many one-way tiles, at most; out: the side the line may leave such a tile by, as it stands
    now, and outSol: once it stands right (0 for other tiles and off the path); dark, the option: how many dark tiles, at most; dark, of a cell: whether
-   it is one still; sol: 0 off the path and its branch. */
-export function makeGrid(seed,{n,locked=0,blocking=0,black=0,shard=false,linked=0,oneWay=0,dark=0,pathMax=0.6}){
-  const R=rng(seed);
-  let r0=0,r1=0,path=[];
-  for(let i=0;i<60;i++){   // keep the route from snaking over the whole grid
-    r0=Math.floor(R()*n);r1=Math.floor(R()*n);path=walk(R,n,r0,r1);
-    if(path.length<=Math.ceil(n*n*pathMax))break;
+   it is one still; crossing: 1 for a crossing tile on the path; cross: whether a cell is it; sol: 0 off the path and its branch. */
+export function makeGrid(seed,{n,locked=0,blocking=0,black=0,shard=false,linked=0,oneWay=0,dark=0,crossing=0,pathMax=0.6}){
+  const R=rng(seed),most=Math.ceil(n*n*pathMax);
+  let r0=0,r1=0,path=[],x=-1;   // x: the crossing tile, or -1
+  for(let i=0;crossing&&x<0&&i<60;i++){
+    const at=()=>1+Math.floor(R()*(n-2)),cell=at()*n+at();   // never at the edge, where a lane would lead nowhere
+    r0=Math.floor(R()*n);r1=Math.floor(R()*n);
+    const way=crossWalk(R,n,r0,r1,cell,most);
+    if(way){path=way;x=cell}
   }
-  const cells=Array.from({length:n*n},()=>({m:0,sol:0,path:false,lock:false,black:false,shard:false,link:0,out:0,outSol:0,dark:false}));
+  for(let i=0;x<0&&i<60;i++){   // keep the route from snaking over the whole grid
+    r0=Math.floor(R()*n);r1=Math.floor(R()*n);path=walk(R,n,r0,r1);
+    if(path.length<=most)break;
+  }
+  const cells=Array.from({length:n*n},()=>({m:0,sol:0,path:false,lock:false,black:false,shard:false,link:0,out:0,outSol:0,dark:false,cross:false}));
+  if(x>=0)cells[x].cross=true;
   path.forEach((ix,i)=>{
     const a=i===0?W:dirTo(n,ix,path[i-1]),b=i===path.length-1?E:dirTo(n,ix,path[i+1]);
-    Object.assign(cells[ix],{sol:a|b,path:true});
+    Object.assign(cells[ix],{sol:cells[ix].sol|a|b,path:true});   // a crossing gets both its lanes
   });
   const off=shuffle(R,cells.map((c,i)=>i).filter(i=>!cells[i].path));
   for(const i of off){const x=R();cells[i].m=rotN(x<0.45?3:x<0.75?5:7,Math.floor(R()*4))}   // bend, straight or T, any way round
   for(const i of off.slice(0,black))Object.assign(cells[i],{black:true,m:0});
-  const lockable=shuffle(R,cells.map((c,i)=>i).filter(i=>!cells[i].black));
+  const lockable=shuffle(R,cells.map((c,i)=>i).filter(i=>!cells[i].black&&!cells[i].cross));
   const g={n,r0,r1,path,cells},wrong=blocking?blockers(R,g,Math.min(blocking,locked)):new Map();
   for(const i of [...wrong.keys(),...lockable.filter(i=>!wrong.has(i))].slice(0,locked)){cells[i].lock=true;if(cells[i].path)cells[i].m=wrong.get(i)??cells[i].sol}
   for(const i of path)if(!cells[i].lock)cells[i].m=rotN(cells[i].sol,1+Math.floor(R()*3));
   if(shard)addShard(R,g);
   // the scramble must not start solved, nor with a live line already touching black ICE
   for(let i=0;i<50;i++){
-    const lv=live(g),bad=touching(g,lv),loose=[...lv].filter(j=>!cells[j].lock);
+    const lv=live(g),bad=touching(g,lv),loose=[...lv].filter(j=>turnable(cells[j]));
     if(i>8&&loose.length&&(bad.length||solved(g,lv))){const j=loose[i%loose.length];cells[j].m=rot1(cells[j].m);continue}   // a tile that touches some whichever way it turns: cut the line before it
     if(bad.length){for(const j of bad){cells[j].lock=cells[j].path&&cells[j].lock;if(!cells[j].lock)cells[j].m=rot1(cells[j].m)}continue}
-    if(solved(g,lv)){const j=path.find(j=>!cells[j].lock&&lv.has(j))??loose[0];if(j===undefined)break;cells[j].m=rot1(cells[j].m);continue}
+    if(solved(g,lv)){const j=path.find(j=>turnable(cells[j])&&lv.has(j))??loose[0];if(j===undefined)break;cells[j].m=rot1(cells[j].m);continue}
     break;
   }
   for(let k=1;k<=linked;k++)link(R,g,k);
@@ -79,6 +104,7 @@ export function makeGrid(seed,{n,locked=0,blocking=0,black=0,shard=false,linked=
   return g;
 }
 
+const turnable=c=>!c.lock&&!c.cross;
 /* Whether a path or branch tile stands as it belongs: its lines, and its arrow if it has one. */
 export const stands=c=>c.m===c.sol&&c.out===c.outSol;
 /* Turn a tile a quarter turn clockwise, its arrow with it. */
@@ -140,7 +166,7 @@ const pointsAtBlack=({n,cells},i,m)=>beside(n,i).some(([bit,j])=>m&bit&&cells[j]
 /* The path tiles that are locked the wrong way round, 1 to most of them: Map cell -> how it stands. */
 function blockers(R,g,most){
   const out=new Map(),want=1+Math.floor(R()*most);
-  for(const i of shuffle(R,g.path.slice())){
+  for(const i of shuffle(R,g.path.filter(i=>!g.cells[i].cross))){
     if(out.size>=want)break;
     const {sol}=g.cells[i],ways=[1,2,3].map(q=>rotN(sol,q)).filter(m=>m!==sol&&!pointsAtBlack(g,i,m));
     if(ways.length)out.set(i,pick(R,ways));
@@ -153,7 +179,7 @@ function blockers(R,g,most){
 const BRANCH=[3,2];
 function addShard(R,g){
   const {n,cells,path}=g,free=i=>!cells[i].path&&!cells[i].lock&&!cells[i].black,from=new Map(),far=new Map(),risk=R()<.5;
-  const todo=shuffle(R,path.filter(i=>!cells[i].lock));
+  const todo=shuffle(R,path.filter(i=>turnable(cells[i])));
   for(const i of todo)far.set(i,0);
   while(todo.length){   // breadth first, so every tile is reached by its shortest branch
     const i=todo.shift();
@@ -178,17 +204,24 @@ function addShard(R,g){
    only by its `out` side, and never comes in by it. */
 export const meets=(a,bit,b)=>!!(a.m&bit&&b.m&OPP[bit]);
 export const passes=(a,bit,b)=>meets(a,bit,b)&&(!a.out||a.out===bit)&&b.out!==OPP[bit];
+/* The sides a tile joins for a line that has come in by side `from`: all it opens to, or a crossing's one lane. */
+export const sidesFrom=(c,from)=>c.cross?from|OPP[from]:c.m;
+/* A key for the lane of cell i that the line runs along once it has come in by side `from`: the cell itself, or for a crossing's lane from
+   top to bottom the cell + n * n. */
+export const laneOf=({n,cells},i,from)=>cells[i].cross&&from&(N|S)?i+n*n:i;
 /* The live network: every tile the line reaches from the entry point through matching lines on both sides, and never against an arrow. */
 export function live(g){
   const {n,cells}=g,start=g.r0*n,out=new Set();
   if(cells[start].black||!(cells[start].m&W)||cells[start].out===W)return out;
-  const todo=[start];out.add(start);
+  const todo=[[start,W]],seen=new Set([start]);out.add(start);
   while(todo.length){
-    const i=todo.pop(),r=Math.floor(i/n),c=i%n;
+    const [i,from]=todo.pop(),r=Math.floor(i/n),c=i%n,sides=sidesFrom(cells[i],from);
     for(const [bit,dr,dc] of DIRS){
       const rr=r+dr,cc=c+dc,j=rr*n+cc;
-      if(rr<0||rr>=n||cc<0||cc>=n||out.has(j)||cells[j].black||!passes(cells[i],bit,cells[j]))continue;
-      out.add(j);todo.push(j);
+      if(!(sides&bit)||rr<0||rr>=n||cc<0||cc>=n||cells[j].black||!passes(cells[i],bit,cells[j]))continue;
+      const lane=laneOf(g,j,OPP[bit]);
+      if(seen.has(lane))continue;
+      seen.add(lane);out.add(j);todo.push([j,OPP[bit]]);
     }
   }
   return out;
@@ -206,10 +239,10 @@ export const touches=(g,lv)=>touching(g,lv).length>0;
 /* Solved: the core's tile is live and opens to the core. */
 export function solved(g,lv){const i=g.r1*g.n+g.n-1;return lv.has(i)&&!!(g.cells[i].m&E)}
 
-/* Where frost grows next: {cell, from}, a random tile that is neither locked, dark nor black ICE, and a locked one beside it; null if there is none. */
+/* Where frost grows next: {cell, from}, a random tile that is neither locked, dark, a crossing nor black ICE, and a locked one beside it; null if there is none. */
 export function frostPick({n,cells},random){
   const next=cells.flatMap((c,cell)=>{
-    const from=c.lock||c.black||c.dark?[]:beside(n,cell).map(([,j])=>j).filter(j=>cells[j].lock);
+    const from=c.lock||c.black||c.dark||c.cross?[]:beside(n,cell).map(([,j])=>j).filter(j=>cells[j].lock);
     return from.length?[{cell,from:from[0]}]:[];
   });
   return next.length?pick(random,next):null;

@@ -36,6 +36,11 @@ export const SPECIAL = {
     name: 'Dark tiles',
     help: 'A dark tile hides which way its line goes. It opens when your line comes beside it, or when you turn it once, and then it stays open. Black ICE, locks and shards are never hidden.',
   },
+  crossing: {
+    news: 'New: a crossing tile. Your line runs straight over it, and it can cross itself there.',
+    name: 'Crossing tile',
+    help: 'Two lanes cross here and never touch: your line can only run straight on, and it may use both lanes. The tile is screwed down, so it never turns, locks or freezes. Black ICE is never beside it.',
+  },
 };
 
 export const CARD = {

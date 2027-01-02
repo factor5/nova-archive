@@ -51,7 +51,7 @@ Feature: Icebreaker (Neuromancer)
   @GM-38
   Scenario: A live line that touches black ICE ends the run
     Given motion is allowed
-    And I am playing "Icebreaker" very fast with seed 10 from the Neuromancer book page
+    And I am playing "Icebreaker" very fast with seed 33 from the Neuromancer book page
     When I solve grids until grid 5
     And black ICE has gone live
     And I turn tiles so that the live line touches the black ICE
@@ -278,3 +278,15 @@ Feature: Icebreaker (Neuromancer)
     When I tap the game button "Pause"
     And I tap the game button "How to play"
     Then How to play also explains "Dark tiles", with a picture
+
+  @GM-218
+  Scenario: On Network the line crosses itself on the crossing tile, and How to play explains it
+    Given my Icebreaker theme is "network"
+    And I am playing "Icebreaker" very fast with seed 7 from the Neuromancer book page
+    When I solve grids until grid 2
+    Then the route of this grid runs twice through a crossing tile
+    When I solve the grid
+    Then grid 3 is under way
+    When I tap the game button "Pause"
+    And I tap the game button "How to play"
+    Then How to play also explains "Crossing tile", with a picture

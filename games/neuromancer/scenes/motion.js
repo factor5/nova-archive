@@ -5,12 +5,13 @@
    stops on a pause, and asks it two things the drawing decides: whether the light has reached the core (`arrived`), and whether black
    ICE's strike has been seen (`struckOut`). The sounds follow it too (`landings`, `joined`, `takeFewest`, `toCore`, `toLit`). It never changes the simulation's state.
    With reduced motion (still) tiles, couplings and light are where they belong at once. */
-import {DIRS, meets, passes, rotN} from '../sim/grid.js';
+import {DIRS, laneOf, meets, passes, rotN, sidesFrom} from '../sim/grid.js';
 import {LOOK} from '../tuning.js';
 import {clamp, hash} from './kit.js';
 
-/* Every tile is one of three pictures, turned: a straight (north and south), a bend (north and east), a T (north, east and south). */
-export const CANON = {I: 5, L: 3, T: 7};
+/* Every tile is one of four pictures, turned: a straight (north and south), a bend (north and east), a T (north, east and south); or a
+   crossing tile (X), which never turns. */
+export const CANON = {I: 5, L: 3, T: 7, X: 15};
 const kindOf = m => Object.keys(CANON).find(k => [0, 1, 2, 3].some(q => rotN(CANON[k], q) === m)) || null;
 const BACK = {1: 4, 2: 8, 4: 1, 8: 2};   // a side, and the side of the next tile it meets
 const LONG_AGO = -99;
@@ -19,8 +20,9 @@ const LONG_AGO = -99;
 export function createMotion(turn, still) {
   let now = 0, moments = [], fewest = Infinity;
   const m = {
-    /* tiles[cell]: kind (I, L, T, or null for black ICE); look (0..1, picks its picture); rot, quarter turns made; part, how far it is
-       into the next one; lift, 0 at rest to 1 up; owed, turns still to make; busy, off its place; lit, how bright its own line makes it;
+    /* tiles[cell]: kind (I, L, T, X, or null for black ICE); look (0..1, picks its picture); rot, quarter turns made; part, how far it is
+       into the next one; lift, 0 at rest to 1 up; owed, turns still to make; busy, off its place; lit, how bright its own line makes it; lanes, of a
+       crossing tile, the same for each of its lanes, [left to right, top to bottom], and null for other tiles;
        lockAt and brokeAt, when it was locked and freed; frost, how far frost has grown on it, 0 to 1, and frostFrom, the cell it comes from;
        refusedAt, when a tap or a hold on it was refused; out, the side a one-way tile lets the light out by, as its picture has it unturned, or
        0; against, where the light comes to a one-way tile from the wrong side: the cell it comes from (-1 the entry point), or null; shutter, how far a dark
@@ -29,7 +31,9 @@ export function createMotion(turn, still) {
     /* links: every place where two parts can join: cells a and b (-1 the entry point, -2 the core), x and y in cells from the grid's
        corner, across (the line runs left to right), shut (0 open to 1 closed). */
     links: [],
-    /* The light: cell -> {m, from: the side it comes in by, parent: the cell before, p: how far across the tile it has run}. */
+    /* The light, one entry for each tile it runs through, the ones before first: {cell, m: the sides it joins there, from: the side it comes in by,
+       parent: the key of the entry before, or -1, p: how far across the tile it has run}. The key is the cell, but for a crossing tile's lane
+       from top to bottom (laneOf in sim/grid.js). */
     light: new Map(),
     core: 0,       // how far the core has lit up, 0..1
     stirred: 0,    // goes up whenever a part leaves or takes its place, so what rests is drawn again only then
@@ -47,7 +51,7 @@ export function createMotion(turn, still) {
     /* How many tiles the live line joins by now: a tile in the air, and all that hangs on it, has not joined yet. */
     get joined() {
       const cut = new Set();
-      for (const [i, o] of m.light) if (away(i) || cut.has(o.parent)) cut.add(i);   // the cells before come first
+      for (const [key, o] of m.light) if (away(o.cell) || cut.has(o.parent)) cut.add(key);   // the cells before come first
       return m.light.size - cut.size;
     },
     /* The fewest it joined since the last call: with reduced motion a tile lands before anyone sees it in the air. */
@@ -78,7 +82,7 @@ export function createMotion(turn, still) {
       let rot = 0;
       if (kind) while (rotN(CANON[kind], rot) !== c.m) rot++;
       if (kind === 'I' && hash(i, number, 5) < .5) rot += 2;   // a straight looks the same to the rules either way up
-      return {kind, look: hash(i, number, 6), rot, part: 0, lift: 0, owed: 0, busy: false, lit: 0, lockAt: LONG_AGO, brokeAt: LONG_AGO, frost: 0, frostFrom: -1, refusedAt: LONG_AGO, out: c.out && rotN(c.out, 4 - rot % 4), against: null, shutter: +c.dark};
+      return {kind, look: hash(i, number, 6), rot, part: 0, lift: 0, owed: 0, busy: false, lit: 0, lockAt: LONG_AGO, brokeAt: LONG_AGO, frost: 0, frostFrom: -1, refusedAt: LONG_AGO, lanes: c.cross ? [0, 0] : null, out: c.out && rotN(c.out, 4 - rot % 4), against: null, shutter: +c.dark};
     });
     m.links = [];
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
@@ -160,32 +164,38 @@ export function createMotion(turn, still) {
     m.light.clear();
     for (const t of m.tiles) t.against = null;
     const add = (i, from, parent) => {
-      const was = old.get(i), same = was && was.m === cells[i].m && was.from === from && !m.tiles[i].owed;
-      m.light.set(i, {m: cells[i].m, from, parent, p: same ? was.p : 0, over: 0}); todo.push(i);
+      const key = laneOf(s.grid, i, from), sides = sidesFrom(cells[i], from), was = old.get(key), same = was && was.m === sides && was.from === from && !m.tiles[i].owed;
+      if (m.light.has(key)) return;
+      m.light.set(key, {cell: i, m: sides, from, parent, p: same ? was.p : 0, over: 0}); todo.push(key);
     };
     if (live.has(r0 * n)) add(r0 * n, 8, -1);
     else if (cells[r0 * n].out === 8) m.tiles[r0 * n].against = -1;
     while (todo.length) {
-      const i = todo.shift();
+      const key = todo.shift(), {cell: i, m: sides} = m.light.get(key);
       for (const [bit, dr, dc] of DIRS) {
         const r = Math.floor(i / n) + dr, c = i % n + dc, j = r * n + c;
-        if (r < 0 || r >= n || c < 0 || c >= n || !meets(cells[i], bit, cells[j])) continue;
-        if (passes(cells[i], bit, cells[j])) { if (!m.light.has(j)) add(j, BACK[bit], i); }
+        if (r < 0 || r >= n || c < 0 || c >= n || !(sides & bit) || !meets(cells[i], bit, cells[j])) continue;
+        if (passes(cells[i], bit, cells[j])) add(j, BACK[bit], key);
         else if (cells[j].out === BACK[bit] && !live.has(j)) m.tiles[j].against = i;
       }
     }
   }
   function runLight(s, dt) {
-    for (const [i, o] of m.light) {   // the cells before come first, and hand on what is left of this step
+    for (const o of m.light.values()) {   // the cells before come first, and hand on what is left of this step
       const before = m.light.get(o.parent), cut = before && before.p < 1;
       o.over = 0;
-      if (away(i) || cut) { if (m.tiles[i].owed || cut) o.p = 0; continue; }
+      if (away(o.cell) || cut) { if (m.tiles[o.cell].owed || cut) o.p = 0; continue; }
       if (o.p >= 1) continue;
       const to = still ? 1 : o.p + (before && before.over > 0 ? before.over : dt * LOOK.lightSpeed);
       o.p = Math.min(1, to); o.over = Math.max(0, to - 1);
     }
-    m.tiles.forEach((t, i) => { const o = m.light.get(i), p = o ? o.p : 0; t.lit = still || p > t.lit ? p : Math.max(p, t.lit - dt * LOOK.darkSpeed); });
-    const {n, r1, cells} = s.grid, last = r1 * n + n - 1, there = !!m.light.get(last) && m.light.get(last).p >= 1 && !!(cells[last].m & 2);
+    const {n, r1, cells} = s.grid;
+    const fade = (was, key) => { const o = m.light.get(key), p = o ? o.p : 0; return still || p > was ? p : Math.max(p, was - dt * LOOK.darkSpeed); };
+    m.tiles.forEach((t, i) => {
+      if (t.lanes) t.lanes = [fade(t.lanes[0], laneOf(s.grid, i, 8)), fade(t.lanes[1], laneOf(s.grid, i, 1))];
+      t.lit = t.lanes ? Math.max(...t.lanes) : fade(t.lit, i);
+    });
+    const last = r1 * n + n - 1, there = !!m.light.get(last) && m.light.get(last).p >= 1 && !!(cells[last].m & 2);
     m.core = still ? +there : clamp(m.core + (there ? dt / LOOK.coreSeconds : -dt * LOOK.darkSpeed));
   }
   return m;

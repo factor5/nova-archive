@@ -62,6 +62,10 @@ _Avoid_: Diode, valve
 A **tile** under a shutter that hides which way its line goes. It opens when the line comes beside it, or when it is turned, and stays open. Black glass's **special rule**.
 _Avoid_: Closed, hidden, blind tile
 
+**Crossing tile**:
+A **tile** with two **lanes**, one over the other on a bridge, that never join: the line runs straight on, and can use both. It is screwed down, so it never turns, locks or freezes. Network's **special rule**.
+_Avoid_: Bridge (only the part that carries the upper lane), hub, junction
+
 ### ICE
 
 **ICE**:

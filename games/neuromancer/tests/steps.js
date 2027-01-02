@@ -337,6 +337,13 @@ Given(/^that tile has turned and is open$/, async ({ env }) => {
   expect([m, dark]).toEqual([rot1(env.before), false]);
 });
 
+/** Crossing tiles, Network's special rule (README 12.13). */
+Given(/^the route of this grid runs twice through a crossing tile$/, async ({ env }) => {
+  const { cells, path } = (await state(env)).grid, crossing = cells.findIndex(c => c.cross);
+  expect(crossing, 'a crossing tile on this grid').toBeGreaterThanOrEqual(0);
+  expect(path.filter(i => i === crossing)).toHaveLength(2);
+});
+
 /** Best scores, one for each board (README 12.9); Network's has the plain name it had before the boards had their own. */
 Given(/^my best score in Icebreaker on Network is (\d+)$/, async ({ env }, n) => {
   await env.page.evaluate(n => localStorage.setItem('nova-games-best', JSON.stringify({ 'neuromancer#2': n })), Number(n));
