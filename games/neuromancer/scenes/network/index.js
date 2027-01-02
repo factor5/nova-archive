@@ -56,6 +56,7 @@ function signOn({c, w, h}, n, res) {
 }
 
 /* ---- what is drawn when ---- */
+const laneKey = (cell, k, n) => cell + k * n * n;        // of motion.js's light, for lane k of a crossing tile's `lanes`
 const across = side => side < 4 ? side * 4 : side / 4;   // the side opposite this one
 /* A colour u of the way through a list that starts again after its last. */
 const mixed = (list, u) => { const k = Math.floor(u), a = list[k % list.length], b = list[(k + 1) % list.length]; return a.map((v, i) => lerp(v, b[i], sstep(0, 1, u - k))); };
@@ -176,7 +177,7 @@ function scene(brush) {
       const moments = {
         landed() { for (let k = 0; k < 8; k++) { const a = (k + .5) * TAU / 8; spray(X(c) + Math.cos(a) * cs * .46, Y(c) + Math.sin(a) * cs * .46, 2, {speed: 85, col: FIBRES[k % 5], life: .26, size: .6, dir: a, fan: .9, fall: 0}); } },
         joined() {
-          const {a, b, x, y} = e.link, lane = i => tiles[i]?.lanes && !e.link.across ? i + n * n : i, on = light.has(lane(b)) && (a < 0 || light.has(lane(a)));
+          const {a, b, x, y} = e.link, lane = i => tiles[i]?.lanes ? laneKey(i, +!e.link.across, n) : i, on = light.has(lane(b)) && (a < 0 || light.has(lane(a)));
           for (const side of [0, 1]) spray(x0 + x * cs, y0 + y * cs, on ? 6 : 2, {speed: 130, col: on ? FIBRES[side ? 1 : 3] : SKY, life: .28, size: .7, dir: side * Math.PI + (e.link.across ? QUARTER : 0), fan: .7, fall: 0});
         },
         crept() { spray(X(c), Y(c), 14, {speed: 110, col: ICE, fall: 0}); },
@@ -214,7 +215,7 @@ function scene(brush) {
           const a = much * dying, col = mixed(LAMPS, frac((place * .34 - (still ? 0 : now * .5)) / 3) * 3);
           lit.put('lamp:' + look(t), x, y, {rot, a: a * (.72 + .28 * surge), add: true, col}); lit.put('spill:' + spill, x, y, {rot, a: a * (.55 + .3 * surge), add: true, col});
         };
-        if (t.lanes) t.lanes.forEach((on, k) => { if (on > 0) glow('I', on, places[i + k * n * n], k ? 0 : QUARTER); });   // each lane lights its own sides only
+        if (t.lanes) t.lanes.forEach((on, k) => { if (on > 0) glow('I', on, places[laneKey(i, k, n)], k ? 0 : QUARTER); });   // each lane lights its own sides only
         else glow(t.kind, t.lit, places[i], rot);
         wake(t.lit * dying * clamp(.2 + .8 * (still ? 0 : Math.exp(-(now - woke[i]) * 4)) + .5 * surge));
       } else if (!still) wake(.22 * Math.max(0, Math.sin(now * .7 + t.look * 40)) ** 12);

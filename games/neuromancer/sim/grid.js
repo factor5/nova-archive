@@ -65,19 +65,19 @@ function dirTo(n,a,b){const d=b-a;return d===-n?N:d===1?E:d===n?S:W}
    it is one still; crossing: 1 for a crossing tile on the path; cross: whether a cell is it; sol: 0 off the path and its branch. */
 export function makeGrid(seed,{n,locked=0,blocking=0,black=0,shard=false,linked=0,oneWay=0,dark=0,crossing=0,pathMax=0.6}){
   const R=rng(seed),most=Math.ceil(n*n*pathMax);
-  let r0=0,r1=0,path=[],x=-1;   // x: the crossing tile, or -1
-  for(let i=0;crossing&&x<0&&i<60;i++){
+  let r0=0,r1=0,path=[],crossAt=-1;   // crossAt: the crossing tile, or -1
+  for(let i=0;crossing&&crossAt<0&&i<60;i++){
     const at=()=>1+Math.floor(R()*(n-2)),cell=at()*n+at();   // never at the edge, where a lane would lead nowhere
     r0=Math.floor(R()*n);r1=Math.floor(R()*n);
     const way=crossWalk(R,n,r0,r1,cell,most);
-    if(way){path=way;x=cell}
+    if(way){path=way;crossAt=cell}
   }
-  for(let i=0;x<0&&i<60;i++){   // keep the route from snaking over the whole grid
+  for(let i=0;crossAt<0&&i<60;i++){   // keep the route from snaking over the whole grid
     r0=Math.floor(R()*n);r1=Math.floor(R()*n);path=walk(R,n,r0,r1);
     if(path.length<=most)break;
   }
   const cells=Array.from({length:n*n},()=>({m:0,sol:0,path:false,lock:false,black:false,shard:false,link:0,out:0,outSol:0,dark:false,cross:false}));
-  if(x>=0)cells[x].cross=true;
+  if(crossAt>=0)cells[crossAt].cross=true;
   path.forEach((ix,i)=>{
     const a=i===0?W:dirTo(n,ix,path[i-1]),b=i===path.length-1?E:dirTo(n,ix,path[i+1]);
     Object.assign(cells[ix],{sol:cells[ix].sol|a|b,path:true});   // a crossing gets both its lanes

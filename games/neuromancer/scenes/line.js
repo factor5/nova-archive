@@ -52,9 +52,9 @@ export function evenly(a, b, bend, u) {
    stays even: a T is its stem, then its two arms from the middle. X(cell), Y(cell): a tile's middle; bend: as for curve. */
 export function liveRuns(light, {X, Y, cs}, bend) {
   const runs = [];
-  for (const [i, o] of light) {
+  for (const o of light.values()) {
     if (o.p <= 0) continue;
-    const outs = outsOf(o), place = ([x, y]) => [X(i) + x * cs, Y(i) + y * cs];
+    const i = o.cell, outs = outsOf(o), place = ([x, y]) => [X(i) + x * cs, Y(i) + y * cs];
     const cut = (pts, from, end) => {   // the points from `from` to `end`, the last one part of the way
       const r = pts.slice(from, Math.floor(end) + 1).map(place), k = Math.floor(end), f = end - k;
       if (f > 0) { const [p, q] = [pts[k], pts[k + 1]]; r.push(place([lerp(p[0], q[0], f), lerp(p[1], q[1], f)])); }
