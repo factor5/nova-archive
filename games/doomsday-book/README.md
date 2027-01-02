@@ -1,6 +1,6 @@
 # The Weight of the Living (*Doomsday Book*)
 
-This folder is the game's self-contained package. General rules and the process are in [`../README.md`](../README.md); the engine contract is in [`../engine/README.md`](../engine/README.md). The words the game uses are in [`GLOSSARY.md`](GLOSSARY.md), ideas put off for later in [`POSTPONED.md`](POSTPONED.md). Improvement ideas for the learning curve, still open, are in [`improvement-ideas.md`](improvement-ideas.md).
+This folder is the game's self-contained package. General rules and the process are in [`../README.md`](../README.md); the engine contract is in [`../engine/README.md`](../engine/README.md). The words the game uses are in [`GLOSSARY.md`](GLOSSARY.md), ideas put off for later in [`POSTPONED.md`](POSTPONED.md). Improvement ideas for the learning curve, still open, are in [`improvement-ideas.md`](improvement-ideas.md). A simpler version of the game, decided with the author from 2027-01-02 on and not built yet, is in [`smaller-game.md`](smaller-game.md).
 
 This spec was agreed with the author in a Q&A from 2026-12-12 to 2026-12-13 (wayfinder effort [`plans/doomsday-village/`](../../plans/doomsday-village/map.md), which keeps the reasons behind each decision). It was written from scratch; the core build (section 11, step 1) replaced everything else in this folder.
 
