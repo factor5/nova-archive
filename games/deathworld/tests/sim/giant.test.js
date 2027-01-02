@@ -12,7 +12,7 @@ const TUNE = {
   burrower: {walk: 14, run: 28, shakes: 48, before: 44, gnaws: 14, hits: 0.01, backs: 4},
   light: {reach: 120}, siren: {reach: 130, blasts: 3, panics: 4, backsOff: 4}, barricade: {closes: 1, lasts: 12, back: 2, near: 16},
   trap: {back: 2, cries: 150, near: 20, sniffs: 5}, turret: {aims: 1}, electric: {charges: 10}, anger: {lasts: 10, harms: 3, reach: 80},
-  giant: {walk: 24, run: 40, goes: 50, before: 80, wide: 40, fears: 90, pushes: 1, every: 0.5, bows: 2}, calm: {speed: 150, waits: 1},
+  giant: {walk: 24, run: 40, goes: 50, before: 80, wide: 40, fears: 90, frightens: 1, pushes: 1, every: 0.5, bows: 2}, calm: {late: 0, speed: 150, waits: 1},
 };
 const herd = (from, at = 0) => ({species: 'grazers', from, at, count: 5}), hunter = (from, at = 0) => ({species: 'hunter', from, at}), worm = (at = 0) => ({species: 'burrower', from: 'soil', at}), giant = (at = 0) => ({species: 'giant', from: 'north', at});
 function begin(wave, {place = {}, gates = {}, guardian, tune = {}} = {}) {
@@ -98,7 +98,7 @@ test('the calm wave reaches the animals near the town first, and those it has re
   assert.deepEqual(got, order);
 });
 test('put down before the giant has come, it comes at once, bows without breaking anything and goes', () => {
-  const r = begin([hunter('west'), giant(300)]);
+  const r = begin([hunter('west'), giant(300)], {place: {trap: 'h', light1: 'a'}});
   assert.ok(until(r, () => r.turn !== null));
   const before = JSON.stringify(Object.values(r.world.gates).map(g => g.strength));
   r.lay();
@@ -106,6 +106,17 @@ test('put down before the giant has come, it comes at once, bows without breakin
   assert.equal(JSON.stringify(Object.values(r.world.gates).map(g => g.strength)), before);
   until(r, () => false);
   assert.equal(r.phase, 'report');
+  assert.ok(!logged(r, 'crushed'));
+});
+test('an angry giant is calm at the turn, and the button cannot be pressed at once', () => {
+  const r = begin([giant()], {place: {siren: 'l'}, tune: {calm: {...TUNE.calm, late: 1}}});
+  assert.ok(stands(r));
+  r.blast('siren');
+  assert.equal(r.world.anger.shows(big(r)), 'angry');
+  assert.equal(r.lay(), r.world.t - r.turn >= 1);
+  assert.ok(until(r, () => r.lay() || r.down !== null));
+  r.step();
+  assert.equal(r.world.anger.shows(big(r)), 'calm');
 });
 test('who waits too long is left with a few people, and goes back to the very same moment', () => {
   const r = begin([herd('north'), hunter('west', 1), hunter('east', 4), worm(2), giant(10)], {place: {light1: 'c', light2: 'd', siren: 'l', siren2: 'j', trap: 'b', barricade: 'bridge3'}, guardian: 0});

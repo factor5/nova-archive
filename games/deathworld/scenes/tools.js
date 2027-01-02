@@ -113,7 +113,7 @@ export function drawTools(scene, run, map, land, name, showing) {
       const n = run.tools.length, dark = i => run.down !== null && world.t - run.down > i * GOES_DARK;   // at the turn everything goes dark, one after another
       if (run.down !== null) { const {x, y, rx, ry} = map.town; marks.fillStyle(0x08080d, 0.55 * Math.max(0, Math.min(1, world.t - run.down - n * GOES_DARK))).fillEllipse(x, y, 2 * rx + 12, 2 * ry + 12); }   // the town's own lights last
       run.tools.forEach((t, i) => {
-        const image = images[i], at = map.nodes[t.at] ?? run.spots[t.at], flat = t.kind === 'barricade', trap = t.kind === 'trap', placing = showing(t), lit = t.kind === 'light' && (t.on || run.down !== null) && !dark(i), colour = number(t.kind === 'light' ? C.lamp : C.siren);
+        const image = images[i], at = map.nodes[t.at] ?? run.spots[t.at], flat = t.kind === 'barricade', trap = t.kind === 'trap', placing = showing(t), lit = t.kind === 'light' && (t.on || run.down !== null && t.dims) && !dark(i), colour = number(t.kind === 'light' ? C.lamp : C.siren);
         image.setVisible(!!at);
         if (placing && !flat && !trap) { const {x, y} = map.nodes[placing], {reach} = CREATURES[t.kind]; marks.fillStyle(colour, 0.1).fillCircle(x, y, reach).lineStyle(1.6, colour, 0.7).strokeCircle(x, y, reach); glow(t.kind, placing, colour, 6, 0.75); }
         if (!at) return;

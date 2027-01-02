@@ -6,11 +6,12 @@
 export function makePeace(world, tune, {leave, tick}) {
   const own = tune.calm, reached = c => Math.hypot(c.x - world.peace.x, c.y - world.peace.y) < (world.t - world.peace.t) * own.speed;
   return {
+    /* Whether the calm wave has come to it. */
     reached,
-    /* One step of a creature on a path after the turn: true while it stands still. */
+    /* For each step of a creature on a path after the turn: true while it stands still. Until the calm wave comes to it, it walks on. */
     holds(c) {
       if (!c.quiet) {
-        if (!reached(c)) return true;
+        if (!reached(c)) return false;
         Object.assign(c, {quiet: true, pause: own.waits, angry: 0, upset: 0, startled: 0, mood: 'calm', patience: 0, tired: true, prey: null, trail: null, lure: null, hears: false, busy: 0, beaten: false, wary: false, barred: false, sign: null, seen: [], fear: []});
         leave(c);
       }

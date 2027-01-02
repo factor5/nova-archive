@@ -115,10 +115,10 @@ export const CREATURES = {
   burrower: {walk: 14, run: 28, shakes: 48, before: 44, gnaws: 14, hits: 0.08, backs: 4},
   turret: {aims: 5},   // how long it aims before each shot
   electric: {charges: 15},   // how long the electric gate takes to charge after a shock
-  /* before: how far its middle is from its head; wide: what it treads on, each way; fears: how near it frightens all others; goes: its speed once the town is quiet;
+  /* before: how far its middle is from its head; wide: what it treads on, each way; fears, frightens: how near it frightens all others, and how long a Hunter's fright lasts after that; goes: its speed once the town is quiet;
      pushes: how long it leans on the gate until that breaks; every: then one of the people is lost each time; bows: how long it bows. */
-  giant: {walk: 13, run: 20, goes: 30, before: 80, wide: 42, fears: 95, pushes: 2, every: 2, bows: 3},
-  calm: {speed: 130, waits: 1.2},   // the calm wave, and how long an animal stands still that it has reached
+  giant: {walk: 13, run: 20, goes: 30, before: 80, wide: 42, fears: 95, frightens: 1, pushes: 2, every: 2, bows: 3},
+  calm: {late: 1, speed: 130, waits: 1.2},   // late: how long after the gate has broken the weapons can be put down, because the button takes the place of another; speed: of the calm wave; waits: how long an animal stands still that it has reached
   flee: 5,   // so few people take the ship
   anger: {lasts: 18, harms: 3, reach: 90},   // harms: how many times its usual harm an angry creature does to a gate; reach: of the red wave from a turret or an electric gate; the siren's goes as far as its sound
 };
