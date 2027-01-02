@@ -6,6 +6,7 @@
    from, the wave it starts with (0 is the first), ends(wave), whether a chapter ends there, and town (sim/offers.js), what the
    people have picked, or null for a run without offers; guardian: the first wave with the Guardian. */
 import {creatures} from './creatures.js';
+import {seen} from './sam.js';
 
 /* The wave's groups, in the order in which they come (README section 22): a creature without `group` is in the first. */
 export const groups = wave => [...new Set(wave.map(c => c.group ?? 0))].sort((a, b) => a - b).map(g => wave.filter(c => (c.group ?? 0) === g));
@@ -24,7 +25,7 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
     return [id, {...at, ...ways.point(at), turn: Math.atan2(b.y - a.y, b.x - a.x)}];
   }));
   const run = {world, tools, junctions: named(undefined), deadEnds: named('deadEnd'), spots, phase: 'prepare', wave: from, people: tune.people, moves: 0, won: false, report: null, group: 0, soon: false, creatures: [], offer: null, town};   // creatures: all of the wave; offer: two ids, while the town has not picked one; group: the latest of the wave's groups that has come; soon: the next one is about to
-  let first = 0, before = run.people, began = 0, comesAt = [];   // the wave's first record, the people and the time when it began, and when each of its groups comes
+  let first = 0, before = run.people, began = 0, comesAt = [], blew = false;   // the wave's first record, the people and the time when it began, when each of its groups comes, and whether a siren has sounded in it
   const tool = id => tools.find(t => t.id === id);
   /* Where a tool may stand: the barricade on its spots, a light also in a dead end. */
   const places = ({kind}) => kind === 'barricade' ? Object.keys(spots) : kind === 'light' ? [...run.junctions, ...run.deadEnds] : run.junctions;
@@ -54,6 +55,7 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
     const t = tool(id);
     if (run.phase !== 'wave' || !t?.at || !t.blasts) return false;
     t.blasts--;
+    blew = true;
     world.blast(t.at);
     return true;
   }
@@ -108,6 +110,7 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
     first = world.records.length;
     before = run.people;
     began = world.t;
+    blew = false;
     comesAt = groups(run.creatures).map(g => began + comes(g));
     world.send(run.creatures);
     return true;
@@ -124,6 +127,11 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
   const after = () => town && waves[run.wave + 1] ? town.creatures(run.wave + 1, waves[run.wave + 1]) : waves[run.wave + 1];
   /* What of the wave has not come in yet, by group; before the wave, all of it. */
   const expected = () => groups(run.creatures).map(g => run.phase === 'prepare' ? g : run.phase === 'wave' ? g.filter(c => began + c.at > world.t) : []);
+  /* What Sam saw (sam.js) in the wave with these records. */
+  const witnessed = wave => seen({
+    shot: wave.some(r => r.shot), siren: blew, cries: wave.some(r => r.species === 'grazers' && r.trapped),
+    raged: world.log.some(l => l.what === 'enraged' && l.t >= began), rested: wave.some(r => r.rested),
+  });
   function step() {
     if (run.phase !== 'wave') return;
     world.step();
@@ -137,7 +145,7 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
     run.people = Math.max(0, before - wave.reduce((sum, r) => sum + r.took, 0));
     town?.killed(run.wave, world.kills);
     if (!run.people) run.phase = 'over';
-    else if (world.over()) { run.phase = 'report'; run.report = {lost: before - run.people, creatures: wave}; }
+    else if (world.over()) { run.phase = 'report'; run.report = {lost: before - run.people, creatures: wave, seen: witnessed(wave)}; }
   }
 
   enter(from, tune.people);

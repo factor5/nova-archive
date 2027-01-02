@@ -31,6 +31,15 @@ export const DIARY = [
       gentle: [SHAKING, 'There is still some green by the river. Sam goes there every evening and comes back with mud on his boots.', 'Sam swept the gate today. He didn’t throw the seeds in the fire. He put them in a pocket, one by one.']},
   ], end: {title: 'Day 124', page: ['Sam spoke to all of us tonight. “They are not coming for you,” he said. “They want to get past you.”', 'Nobody wrote it down, so I do it here.', 'Later something called, far up the valley. It was very big. All the herds stood still and listened.']}},
 ];
+/* What Sam says after a wave, by what he saw in it (sim/sam.js). The author has read these. */
+export const SAYS = {
+  shot: 'They were not angry when they came. They are now.',
+  siren: 'It hurts their ears. They didn’t know where to run.',
+  cries: 'It called the others all night.',
+  raged: 'The big one only wants to be left alone.',
+  rested: 'The herd by the light was calm. It only wanted to rest.',
+  passed: 'They were not looking at us. They were looking past us.',
+};
 /* What the settlers can build between waves (README section 26): its picture (howto.js; what changes the land is shown on a small map instead), its name, what it does, and what the
    diary's next page says of it. `ask` is the line above the two, by the first of them. The author has not read these yet. */
 export const OFFER = {

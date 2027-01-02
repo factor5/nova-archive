@@ -108,6 +108,12 @@
 .game-deathworld .dzpage,.game-deathworld .gpanel .gintro{font:italic 16px/1.45 Georgia,"Times New Roman",serif}   /* the diary */
 .game-deathworld .gpanel .gintro{text-align:left}
 .game-deathworld .dzstory .dzday{font-family:Georgia,"Times New Roman",serif}
+/* Sam: his picture beside the title of a diary page, and with what he says under a report */
+.game-deathworld .dzmet{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.game-deathworld .dzsam{flex:none}
+.game-deathworld .dzreport .dzsays{display:flex;align-items:center;gap:10px;position:sticky;bottom:-12px;margin:12px 0 -12px;padding:10px 0;background:rgb(14,24,18);border-top:1px solid rgba(255,255,255,.18);font:italic 16px/1.4 Georgia,"Times New Roman",serif}
+.game-deathworld .dzreport .dzsam{margin:0;background:none}
+@media (orientation:portrait){.game-deathworld .dzreport{max-height:calc(100% - 100px)}}   /* a long one scrolls and stays clear of the frame's corners */
 .game-deathworld .dzkeys .gbtn{width:100%;margin-top:12px;min-height:44px}
 .game-deathworld .dzkey{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;line-height:1.2}
 .game-deathworld .dzkey li{display:flex;align-items:center;gap:8px;min-width:0}

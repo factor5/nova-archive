@@ -113,6 +113,8 @@ export const TOOLS = [{id: 'light1', kind: 'light', from: 0}, {id: 'light2', kin
   {id: 'siren2', kind: 'siren', from: 7}];
 /* The first wave, from 0, with the Guardian (README section 31). */
 export const GUARDIAN = 5;
+/* The first wave, from 0, with Sam, and how he is drawn on the map (README section 33): the side of his picture, and how fast he turns. */
+export const SAM = 6, FIGURE = {size: 30, turns: 3};
 /* The chapters and their waves (README sections 8 and 20): who comes in, from where, and how many seconds after the wave starts. */
 export const CHAPTERS = [
   {name: 'Arrival', waves: [

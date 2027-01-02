@@ -102,3 +102,9 @@ test('the barricade stands on a bridge or at the mouth of a dead end, and never 
   assert.equal(new Set(shut).size, shut.length);
   for (const id of ids('entry')) for (const p of shut) { const to = reach(id, MAP.paths.filter(q => q !== p)); assert.ok(some(to, 'gate') && some(to, 'exit'), `${id} with ${p.from}-${p.to} shut`); }
 });
+
+test('Sam stands outside the town, and on no path', () => {
+  const {sam, town} = MAP;
+  assert.ok(((sam.x - town.x) / town.rx) ** 2 + ((sam.y - town.y) / town.ry) ** 2 > 1);
+  for (const {name, line} of lines) assert.ok(line.every(([x, y]) => Math.hypot(x - sam.x, y - sam.y) > 10), name);
+});

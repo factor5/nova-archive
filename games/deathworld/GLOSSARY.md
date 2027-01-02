@@ -63,6 +63,10 @@ _Avoid_: Furious (that is the planet), angry
 A great worm that digs along the **soft soil** and weakens the **gate** above it. On the map it is a mound of earth; only at the gate its head comes out.
 _Avoid_: Worm (only to describe its look), digger
 
+**Sam**:
+Sam Strong, who comes to the town before the seventh wave, a man. He grew up with herds and understands animals from how they walk and call.
+_Avoid_: The newcomer (only before his name is known), hero
+
 **Hurt**, **aside**:
 After a fight the Guardian is hurt; the next Hunter then drives it aside, off the path, until the wave ends. One wave without a fight heals it.
 _Avoid_: Wounded, beaten

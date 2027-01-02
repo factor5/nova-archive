@@ -11,6 +11,7 @@ export const KEY = [
   {id: 'hunter', label: 'Hunter', show: 'hunter', ...path},
   {id: 'guardian', label: 'Guardian', show: 'guardian', ...path},
   {id: 'burrower', label: 'Burrower', show: 'burrower', ...path},
+  {id: 'sam', label: 'Sam', show: 'sam', ...path},
   {id: 'goal', label: 'Its goal', show: 'goal', ...path},
   {id: 'calm', label: 'Calm', show: 'calm', ...path},
   {id: 'alarmed', label: 'Alarmed', show: 'alarmed', ...path},

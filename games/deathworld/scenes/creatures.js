@@ -4,6 +4,7 @@ import {pathLine} from '../sim/map.js';
 import {C, CREATURES, MOOD, PATH_WIDE, RING, SHOWN} from '../tuning.js';
 import {guardianPicture} from './guardian.js';
 import {wormPicture} from './burrower.js';
+import {figure} from './sam.js';
 
 const TAU = Math.PI * 2;
 const css = ([r, g, b], a = 1) => `rgba(${r},${g},${b},${a})`, number = ([r, g, b]) => r << 16 | g << 8 | b;
@@ -59,6 +60,7 @@ export function portrait(c, what, colours = C) {
   } else if (MOOD[what]) ring(c, 12, what);
   else if (what === 'guardian') { c.save(); c.scale(0.66, 0.66); guardianPicture(c, what); c.restore(); }
   else if (what === 'burrower') { c.save(); c.scale(0.62, 0.62); wormPicture(c); c.restore(); }
+  else if (what === 'sam') figure(c);
   else if (what === 'hunter') BODY.hunter.paint(c, colours);
   else for (const [x, y] of HERD.slice(0, 5)) { c.save(); c.translate(x, y); BODY.grazers.paint(c, colours); c.restore(); }
 }
