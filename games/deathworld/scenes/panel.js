@@ -8,10 +8,9 @@ import {portrait} from './creatures.js';
 import {makeCards} from './cards.js';
 import {samPicture} from './sam.js';
 import {SAYS} from './diary.js';
-import {KEY_SPAN, landAt} from '../tuning.js';
+import {CREATURES, KEY_SPAN, landAt} from '../tuning.js';
 
 const ICON = 30, SMALL = 22, HELD = 54;   // CSS pixels: a picture in the key and on a tool's button; one in a label; the tool in the player's hand
-const LATE = 1;   // seconds of the wave before the button of the turn can be pressed: it takes the place of another, and there is no way back
 const SLIP = 10, NEAR = 48;   // CSS pixels: a tap that moves farther is a drag; a held tool goes to a junction this near
 const NAME = {light1: 'Light 1', light2: 'Light 2', siren: 'Siren', barricade: 'Barricade', trap: 'Trap', siren2: 'Siren 2'};
 const TRAP = 'The trap closes by itself on the first animal that steps in.';
@@ -55,7 +54,7 @@ export function makePanel(layer, run, story, {look, sam, done, told, town, harms
   const cards = makeCards($('.dzstory'), run, story, {told, look, turned: () => side, town, harms, places, saves, keeps, toStart});
   const pictures = {};   // what each tool's button shows now
   const tool = id => run.tools.find(t => t.id === id);
-  const offered = () => run.phase === 'wave' && run.turn !== null && run.down === null, quiet = () => run.phase === 'wave' && run.down !== null, pressable = () => offered() && run.world.t - run.turn >= LATE;
+  const {offered} = run, quiet = () => run.phase === 'wave' && run.down !== null, pressable = () => offered() && run.world.t - run.turn >= CREATURES.calm.late;
   const waiting = () => run.tools.find(t => run.ready(t) && !t.at);   // the next one that has no place yet
 
   /* Before a wave: choose a tool, then tap a place for it; a tap on the chosen light switches it. During a wave a tap switches a light,
@@ -83,7 +82,7 @@ export function makePanel(layer, run, story, {look, sam, done, told, town, harms
     if (run.phase === 'fled') { card.main[1](); seen = run.world.log.length; group = run.group; soon = run.soon; said = ''; }
     else if (card) { card.main[1]?.(); ready(); }
     else if (run.phase === 'prepare') { run.start(); chosen = null; moving = false; said = ''; group = 0; seen = run.world.log.length; }
-    else if (offered()) { if (pressable()) run.lay(); }
+    else if (offered()) run.lay();
     else if (run.phase === 'wave') { moving = !moving && run.moves > 0; chosen = null; }
     else if (run.phase === 'report' && !cards.lastPage()) { run.next(); ready(); if (run.phase === 'over') done(); }
   }
@@ -200,7 +199,6 @@ export function makePanel(layer, run, story, {look, sam, done, told, town, harms
 
   /* Brings the HTML up to date with the run; cheap when nothing has changed. */
   function refresh() {
-    if (offered() && moving) { moving = false; chosen = null; }   // the turn has taken its button
     if (['report', 'fled', 'over'].includes(run.phase) || quiet()) { moving = false; chosen = null; if (drag) letGo(); }
     const {log, records} = run.world;
     for (; seen < log.length; seen++) said = news(log[seen], records[log[seen].id]) || said;

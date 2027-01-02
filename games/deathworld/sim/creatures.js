@@ -62,7 +62,7 @@ export function creatures(map, group, tune) {
       record: world.records[id], sign: null, tired: false, barred: false, wary: false, beaten: false, shocked: false, fear: [],   // barred: it has come to the closed barricade; wary, beaten: see waysFor; fear: what it runs from, as last seen or heard
       // a herd: the meadows it has smelled, the lights it has seen and the one it follows, the Hunters it sees; it has turned round on this path
       smelled: new Set(), lights: new Set(), lure: null, seen: [], turned: false,
-      prey: null, trail: null, fed: false, busy: 0, hears: false, sniff: tune.trap?.sniffs ?? 0,   // a Hunter: its herd, where it last saw one, a catch made, seconds left to eat it, whether the cries from the trap draw it, seconds left to spend there
+      prey: null, trail: null, fed: false, busy: 0, hears: false, dreads: false, sniff: tune.trap?.sniffs ?? 0,   // a Hunter: its herd, where it last saw one, a catch made, seconds left to eat it, whether the cries from the trap draw it, whether it runs from the giant, seconds left to spend there
     };
     c.was = {x: c.x, y: c.y};
     world.creatures.push(c);
@@ -163,10 +163,11 @@ export function creatures(map, group, tune) {
 
   /* A Hunter near the giant runs from it, whatever it was doing, for as long as it is near. */
   function dread(c) {
-    if (!world.giant?.scares(c, c.startled > 0)) return;
-    const {x, y, path, s} = world.giant, fresh = !c.startled;
-    c.startled = Math.max(c.startled, 1);
+    const near = !!world.giant?.scares(c, c.dreads), fresh = near && !(c.dreads && c.startled);
+    c.dreads = near;
+    if (near) c.startled = Math.max(c.startled, tune.giant.frightens);
     if (!fresh) return;
+    const {x, y, path, s} = world.giant;
     Object.assign(c, {heard: {x, y, path, s}, fear: [{x, y, path, s}], shocked: false, prey: null, trail: null, busy: 0});
     choose(c);
   }
@@ -417,7 +418,7 @@ export function creatures(map, group, tune) {
   }
   const mend = () => { for (const g of Object.values(world.gates)) g.strength = 1; };
 
-  const burrowers = world.burrowers = makeBurrowers(world, map, tune, {happened, damage, harms: c => anger.harms(c), tick: TICK}), anger = world.anger = makeAnger(world, () => map, tune, () => [...world.creatures, ...burrowers.all, ...world.giant ? [world.giant] : []]), peace = makePeace(world, tune, {leave, tick: TICK});
+  const burrowers = world.burrowers = makeBurrowers(world, map, tune, {happened, damage, harms: c => anger.harms(c), calmed: c => peace.reached(c), tick: TICK}), anger = world.anger = makeAnger(world, () => map, tune, () => [...world.creatures, ...burrowers.all, ...world.giant ? [world.giant] : []]), peace = makePeace(world, tune, {leave, tick: TICK});
   send(group);
   /* Nothing is on the map or on its way any more. */
   function empty() {

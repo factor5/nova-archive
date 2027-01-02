@@ -93,7 +93,7 @@ export function makeGuardian(world, ways, map, tune, {beaten, happened, damage, 
       g.s = leg.to;
       g.legs.shift();
       const node = ways.nodeAt(g);
-      if (g.state !== 'aside' && g.state !== 'fleeing' && node && world.trap?.node === node && !world.trap.held) {
+      if (g.state !== 'aside' && g.state !== 'fleeing' && node && world.trap?.node === node && !world.trap.held && !world.peace) {
         world.trap.held = 'guardian';
         calm();
         Object.assign(g, {state: 'held', legs: []});

@@ -26,6 +26,7 @@ export function makeGiant(world, ways, map, tune, id, {happened, crush, tick}) {
   function walk(speed) {
     g.far = Math.max(-own.before, Math.min(stop, g.far + speed * tick));
     Object.assign(g, at(g.far));
+    if (world.peace) return;   // it breaks nothing any more
     if (world.shut && world.closed() && dist(ways.point(world.shut), g) < own.wide) crush('barricade');
     if (world.trap && dist(map.nodes[world.trap.node], g) < own.wide) crush('trap');
   }
@@ -37,6 +38,7 @@ export function makeGiant(world, ways, map, tune, id, {happened, crush, tick}) {
     step() {
       g.was = {x: g.x, y: g.y};
       const quiet = !!world.peace;
+      if (quiet) g.angry = 0;
       if (g.state === 'returning') { walk(-own.goes); if (g.far <= -own.before) g.gone = true; return; }
       if (g.state === 'bowing') { if (!(g.busy = Math.max(0, g.busy - tick))) g.state = 'returning'; return; }
       if (quiet && g.far >= stop) { g.state = 'bowing'; g.busy = own.bows; happened(g, 'bows'); return; }

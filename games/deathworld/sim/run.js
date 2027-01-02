@@ -27,12 +27,12 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
     return [id, {...at, ...ways.point(at), turn: Math.atan2(b.y - a.y, b.x - a.x)}];
   }));
   const run = {world, tools, junctions: named(undefined), deadEnds: named('deadEnd'), spots, phase: 'prepare', wave: from, people: tune.people, moves: 0, won: false, report: null, group: 0, soon: false, creatures: [], offer: null, town, turn: null, down: null};   // turn: when the weapons could first be put down, or null; down: when they were; creatures: all of the wave; offer: two ids, while the town has not picked one; group: the latest of the wave's groups that has come; soon: the next one is about to
-  let first = 0, before = run.people, began = 0, comesAt = [], blew = false, had = run.people, steps = 0, calls = [], saved = null, few = 0;   // the wave's first record, the people and the time when it began, when each of its groups comes, whether an animal has heard a siren in it; had: the people when it began; steps, calls: how many steps it has had, and what the player did at which, [step, name, ...]; saved: what it began with; few: how many are left when they flee
+  let first = 0, before = run.people, began = 0, comesAt = [], blew = false, had = run.people, steps = 0, calls = [], saved = null, few = 0;   // the wave's first record, the people (one more than all losses if nobody would be left at the turn) and the time when it began, when each of its groups comes, whether an animal has heard a siren in it; had: the people when it began; steps, calls: how many steps it has had, and what the player did at which, [step, name, ...]; saved: what it began with; few: how many are left when they flee
   const tool = id => tools.find(t => t.id === id);
   /* Where a tool may stand: the barricade on its spots, a light also in a dead end. */
   const places = ({kind}) => kind === 'barricade' ? Object.keys(spots) : kind === 'light' ? [...run.junctions, ...run.deadEnds] : run.junctions;
   /* Whether the player can still place or move it in this wave. */
-  const ready = t => t.given && !t.used && run.wave >= t.back && !run.down;
+  const ready = t => t.given && !t.used && run.wave >= t.back && run.down === null;
   const did = (...call) => { if (run.phase === 'wave') calls.push([steps, ...call]); return true; };
 
   /* What a tool does to the creatures is the world's; a light in a new place is a new light to them. */
@@ -50,13 +50,13 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
   }
   function toggle(id) {
     const t = tool(id);
-    if (!t.light || run.down || !['prepare', 'wave'].includes(run.phase)) return false;
+    if (!t.light || run.down !== null || !['prepare', 'wave'].includes(run.phase)) return false;
     t.on = t.light.on = !t.on;
     return did('toggle', id);
   }
   function blast(id = 'siren') {
     const t = tool(id);
-    if (run.phase !== 'wave' || run.down || !t?.at || !t.blasts) return false;
+    if (run.phase !== 'wave' || run.down !== null || !t?.at || !t.blasts) return false;
     t.blasts--;
     blew = world.blast(t.at) || blew;
     return did('blast', id);
@@ -65,7 +65,7 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
   function use(t) { t.used = true; t.back = run.wave + tune[t.kind].back; }
   function close() {
     const t = tool('barricade');
-    if (run.phase !== 'wave' || run.down || !t?.at || t.used) return false;
+    if (run.phase !== 'wave' || run.down !== null || !t?.at || t.used) return false;
     use(t);
     world.close(spots[t.at]);
     return did('close');
@@ -130,13 +130,14 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
     comesAt = groups(run.creatures).map(g => began + comes(g));
     world.send(run.creatures);
   }
+  const offered = () => run.phase === 'wave' && run.turn !== null && run.down === null;   // the button is there
   /* The weapons go down: nothing that the town has does anything any more, and nobody is lost from now on. */
   function lay() {
-    if (run.phase !== 'wave' || run.turn === null || run.down !== null) return false;
+    if (!offered() || world.t - run.turn < tune.calm.late) return false;
     run.down = world.t;
     run.moves = 0;
     run.soon = false;
-    for (const t of tools) if (t.light) t.on = t.light.on = false;
+    for (const t of tools) if (t.light) { t.dims = t.on; t.on = t.light.on = false; }   // dims: it was on, for drawing
     world.lay();
     return true;
   }
@@ -202,5 +203,5 @@ export function startRun(map, waves, tune, {from = 0, tools: kit = ALL, ends = (
   }
 
   enter(from, tune.people);
-  return Object.assign(run, {places, ready, place, pick, toggle, blast, close, lay, back, enter, start, next, step, expected, after});
+  return Object.assign(run, {places, ready, place, pick, toggle, blast, close, offered, lay, back, enter, start, next, step, expected, after});
 }
