@@ -80,9 +80,9 @@ test('the drawing turns a tile to stone once it has landed, and back once it is 
     m.start(s);
     const {state, events} = play(s, ...turns(cell, G.TURNS));
     for (const e of events) m.event(e, state);
-    if (!still) { m.advance(S.TICK, state); assert.ok(m.tiles[cell].busy && m.tiles[cell].set === 0, 'still in the air'); }
+    if (!still) { m.advance(S.TICK, state); assert.ok(m.tiles[cell].busy && m.tiles[cell].set === 0 && m.stones === 0, 'still in the air'); }
     for (let i = 0; i < 1e4 && m.tiles[cell].set < 1; i++) m.advance(S.TICK, state);
-    assert.deepEqual([m.tiles[cell].set, m.tiles[cell].busy], [1, false]);
+    assert.deepEqual([m.tiles[cell].set, m.tiles[cell].busy, m.stones], [1, false, 1]);
     assert.equal(m.takeMoments().filter(e => e.type === 'snapped').length, G.TURNS);
     const free = change(state, c => { c.grid.cells[cell].left = G.TURNS; });
     for (let i = 0; i < 1e4 && m.tiles[cell].set > 0; i++) m.advance(S.TICK, free);

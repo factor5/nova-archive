@@ -10,7 +10,7 @@ function table(t) {
   t.mock.method(performance, 'now', () => now * 1000);
   const played = [], audio = {ctx: null, sound: true, play: name => played.push([name, now]), vibrate() {}};
   const snd = sounds(audio, {theme: 'network', still: false, arming: 1});
-  const idle = {playing: true, moving: true, landings: 0, joined: 0, fewest: 0, whole: 5, held: false, toArmed: null, toCrack: null, toShard: null, low: null};
+  const idle = {playing: true, moving: true, landings: 0, stones: 0, joined: 0, fewest: 0, whole: 5, held: false, toArmed: null, toCrack: null, toShard: null, low: null};
   return {
     snd, names: () => played.map(([name]) => name), at: name => played.find(p => p[0] === name)?.[1],
     /* Let seconds pass, a frame at a time; going(s): what goes on s seconds from now. */
@@ -26,6 +26,15 @@ test('frost that starts, is shaken off or locks its tile has a sound for each', 
   assert.deepEqual(names(), ['frost', 'shake', 'creep']);
   snd.events([{type: 'broke'}, {type: 'shaken'}]);
   assert.deepEqual(names().slice(3), ['brk'], 'frost that goes with its lock');
+});
+
+test('a brittle tile sounds as it turns to stone, once, and as it comes free', t => {
+  const {snd, names, pass} = table(t);
+  snd.events([{type: 'set'}]);
+  assert.deepEqual(names(), [], 'the tile is still in the air');
+  pass(1, s => ({stones: +(s > .5)}));
+  snd.events([{type: 'freed'}]);
+  assert.deepEqual(names(), ['creep', 'brk']);
 });
 
 test('a new icebreaker sounds after the crack, and after a best score passed with it; without one there is no such sound', t => {

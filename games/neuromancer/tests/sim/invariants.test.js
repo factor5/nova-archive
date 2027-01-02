@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {S, SEEDS, LEVELS, TICK, play, until, toEnd, solve, change, gridWith, lockedCell} from './helpers.js';
-import {TURNS, isSet, live, openedBy, rotN, solved, stands, touches} from '../../sim/grid.js';
+import {TURNS, live, needsHold, openedBy, rotN, solved, stands, touches} from '../../sim/grid.js';
 import {rng} from '../../sim/rng.js';
 
 const DEEP = 20, BOARDS = ['station', ...Object.keys(S.SPECIALS)];
@@ -20,7 +20,7 @@ function playRun(seed, step) {
     if (s.tick % pace || me() < 0.4) return TICK;
     const {path, cells} = s.grid, next = path.find(i => !stands(cells[i]));
     const cell = me() < 0.8 && next !== undefined ? next : Math.floor(me() * cells.length);
-    return {type: cells[cell].lock || isSet(cells[cell]) ? 'press' : 'turn', cell};
+    return {type: needsHold(cells[cell]) ? 'press' : 'turn', cell};
   };
   while (!s.end && s.grid.number <= grids) {
     const want = pick(), a = S.canDo(s, want) ? want : TICK;
@@ -50,7 +50,7 @@ test('invariants hold after every action', () => {
       assert.ok(!solved(s.grid, line), 'a finished line is never left in play');
       assert.ok(s.arming > 0 || !touches(s.grid, line), 'armed black ICE is never survived');
     }
-    if (s.held) assert.ok(s.mode === 'play' && !s.end && (s.grid.cells[s.held.cell].lock || isSet(s.grid.cells[s.held.cell])), 'only a locked or set tile in play is held');
+    if (s.held) assert.ok(s.mode === 'play' && !s.end && needsHold(s.grid.cells[s.held.cell]), 'only a locked or set tile in play is held');
     if (s.frost) assert.ok(s.mode === 'play' && !s.grid.cells[s.frost.cell].lock && s.grid.cells[s.frost.from].lock, 'frost grows from a locked tile onto a free one');
     if (!s.end) assert.deepEqual(openedBy(s.grid, line), [], 'no tile beside the live line is dark');
     for (const c of s.grid.cells) assert.ok(!(c.dark && (c.lock || c.black || c.shard)), 'locks, black ICE and shards are never hidden');
