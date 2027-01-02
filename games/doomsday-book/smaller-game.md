@@ -59,9 +59,22 @@ The author's wish: "a dynamic village map. This could bring more options. A dyna
 
 The roads alone change little. **Who shares a well** changes a lot, because it decides who can infect whom.
 
+### Tempers for the faces (Q11, open)
+Three tempers were tried: **forgiving** (lets the first neglect pass), **grudging** (needs two helps to win back a step of trust) and **follower** (copies what happens to a neighbour). "Reads the faces" is a robot that uses the tempers to choose whom to treat. With Q7, Q8 and the last quarantine price above:
+
+| Village | Sickest first | Reads the faces |
+|---|---|---|
+| Everyone the same | 15.5 | 15.8 |
+| Two of each, two plain | 15.2 | 15.3 |
+| Half grudging | 13.4 | 14.1 |
+| Half followers | 14.9 | 15.4 |
+| Half forgiving | 16.8 | 17.1 |
+
+Family first does about as well as reading the faces in most of these, so tempers add rules to learn and little to decide.
+
 ## 4. Still to discuss
-- Q9 and Q10 above.
-- The eight faces: who they are, and whether they react differently (forgiving, holding a grudge, following a neighbour).
+- Q9, Q10 and Q11 above (Q9 and Q10 were put to the author on 2027-01-02 and not answered in words; later tests assume the recommended answers).
+- The eight faces: who the three new ones are, how a face shows what its home remembers, and what happens when the face dies.
 - What Osric, Joan and Walter mean to the village without their jobs.
 - The steward's chest under the new trust rule.
 - Balance: numbers of doses, hours and starting cases, and whether the game is now too hard.
